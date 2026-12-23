@@ -67,7 +67,8 @@ class ArrivantCreate(BaseModel):
     locataire_telephone: Optional[str] = None
     #  Le compte choisi par la recherche du formulaire de bail, s'il est déjà inscrit.
     locataire_id: Optional[int] = None
-    date_entree: date
+    #  Vide pour un locataire en place dont personne ne connaît l'arrivée (#3956).
+    date_entree: Optional[date] = None
     date_sortie_prevue: Optional[date] = None
     notes: Optional[str] = None
 

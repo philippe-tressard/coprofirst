@@ -110,6 +110,7 @@ const BAIL: FicheLot['baux'][number] = {
 	locataire_email: 'paul.roussel@exemple.test',
 	locataire_telephone: '06 00 00 00 01',
 	date_entree: '2026-03-01',
+	date_entree_connue: true,
 	date_sortie_prevue: null,
 	date_sortie_reelle: null,
 	statut: 'actif',

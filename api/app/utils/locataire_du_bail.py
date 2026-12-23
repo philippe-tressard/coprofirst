@@ -149,16 +149,17 @@ def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) ->
             )
         ).all(),
     )
-    foyers = {_foyer(b) for b in candidats}
-    return sorted(candidats, key=lambda b: b.id) if len(foyers) == 1 else []
+    #  Une entrée que personne ne connaît (#3956) ne fait pas un second foyer.
+    entrees = {b.date_entree for b in candidats} - {None}
+    un_seul = len({_identite(b) for b in candidats}) == 1 and len(entrees) <= 1
+    return sorted(candidats, key=lambda b: b.id) if un_seul else []
 
 
-def _foyer(bail: LocationBail) -> tuple:
-    """Ce qui fait d'une saisie un même arrivant : son identité saisie et son entrée."""
+def _identite(bail: LocationBail) -> tuple:
+    """L'identité saisie d'un arrivant ; avec son entrée, elle fait un même foyer."""
     return (
         *((v or "").strip().casefold() for v in (bail.locataire_nom, bail.locataire_prenom)),
         (bail.locataire_email or "").strip().casefold(),
-        bail.date_entree,
     )
 
 

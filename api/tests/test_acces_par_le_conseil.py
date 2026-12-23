@@ -26,9 +26,9 @@ from app.models.core import LocationBail, Telecommande, TypeLien, TypeLot, Vigik
 from app.routers.bailleur.acces import (
     TransfertAccesIn,
     historique_des_acces,
-    mon_bail,
     recuperer_acces,
 )
+from app.routers.bailleur.vue_locataire import mon_bail
 from app.routers.bailleur.acces_conseil import (
     acces_du_lot,
     historique_du_lot,

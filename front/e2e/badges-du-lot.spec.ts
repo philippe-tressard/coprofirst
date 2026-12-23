@@ -43,8 +43,9 @@ const TC = {
 	cree_le: '2026-12-01T10:00:00',
 };
 
-async function ouvrirBaux(page: Page) {
+async function ouvrirBaux(page: Page, parBail: () => unknown = () => []) {
 	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/bailleur/acces-des-baux-du-conseil') return parBail();
 		if (chemin === '/api/lots/admin/tous') return [APPARTEMENT, PARKING];
 		if (chemin === '/api/bailleur/baux-du-conseil')
 			return [AVEC_COPROPRIETAIRE, SANS_COPROPRIETAIRE];
@@ -92,4 +93,63 @@ test('un copropriétaire inscrit : le conseil lit ses badges, sans case ni bouto
 	await expect(page.getByText(/il décide seul de ses badges/)).toBeVisible();
 	await expect(page.getByRole('checkbox')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /Transférer|Tout récupérer/ })).toHaveCount(0);
+});
+
+/** Le badge du lot, tel que la lecture groupée le rend sous le bail 8. */
+const sousLeBail = (autre: object = {}) => [
+	{ bail_id: 7, acces: [{ ...TC, id: 4, code: 'TC-901', lot_id: 1 }] },
+	{ bail_id: 8, acces: [{ ...TC, ...autre }] },
+];
+
+test('les badges se lisent sous leur bail ; le lot dit « Logement » ou « Parking »', async ({
+	page,
+}) => {
+	await ouvrirBaux(page, () => sousLeBail());
+	await expect(bail(page, '901')).toContainText('TC-901');
+	await expect(bail(page, '902')).toContainText('TC-902');
+	await expect(bail(page, '901').locator('.type-lot')).toHaveText('Logement');
+	//  Un copropriétaire est inscrit sur le 901 : le conseil lit, sans bouton.
+	await expect(bail(page, '901').getByRole('button', { name: /^Re(mettre|ndre)/ })).toHaveCount(0);
+});
+
+test('sous le bail, le badge se remet au locataire puis se rend au bailleur', async ({ page }) => {
+	let chezLui = false;
+	await ouvrirBaux(page, () => sousLeBail(chezLui ? { chez_locataire: true, bail_id: 8 } : {}));
+	for (const [bouton, route, ensuite] of [
+		['Remettre TC-902 au locataire', 'remettre-acces', 'Chez locataire'],
+		['Rendre TC-902 au bailleur', 'rendre-acces', 'Chez bailleur'],
+	] as const) {
+		const geste = bail(page, '902').getByRole('button', { name: bouton });
+		await expect(geste).toBeVisible();
+		const envoi = page.waitForRequest((r) => r.url().endsWith(`/arrivants/8/${route}`));
+		chezLui = route === 'remettre-acces';
+		await geste.click();
+		expect((await envoi).postDataJSON()).toEqual({ vigik_ids: [], tc_ids: [5] });
+		await expect(bail(page, '902')).toContainText(ensuite);
+	}
+});
+
+test('« chez le locataire » sans bail : le badge se rend, et se remet à ce bail', async ({
+	page,
+}) => {
+	await ouvrirBaux(page, () => sousLeBail({ chez_locataire: true, bail_id: null }));
+	await expect(bail(page, '902').getByRole('button', { name: /^Rendre TC-902/ })).toBeEnabled();
+	await expect(bail(page, '902').getByRole('button', { name: /^Remettre TC-902/ })).toBeEnabled();
+});
+
+test('une lecture en échec se dit, elle ne passe pas pour « aucun badge »', async ({ page }) => {
+	await ouvrirBaux(page);
+	await page.route('**/api/bailleur/acces-des-baux-du-conseil', (r) => r.fulfill({ status: 500 }));
+	await page.reload();
+	await expect(bail(page, '902')).toContainText('Impossible de lire les badges de ce lot.');
+});
+
+test('un lot sans badge le dit, au lieu de ne rien montrer', async ({ page }) => {
+	await ouvrirBaux(page, () => [
+		{ bail_id: 7, acces: [] },
+		{ bail_id: 8, acces: [TC] },
+	]);
+	const AUCUN = 'Aucun Vigik ni télécommande rattaché à ce lot.';
+	await expect(bail(page, '901')).toContainText(AUCUN);
+	await expect(bail(page, '902')).not.toContainText(AUCUN);
 });

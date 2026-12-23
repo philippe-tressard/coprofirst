@@ -6,6 +6,7 @@
 <script lang="ts">
 	import type { BailFiche } from '#lib/api/index.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
+	import { entreeDuBail } from '#lib/bail.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { versFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -37,7 +38,7 @@
 			<td><PersonneFiche personne={b.locataire} coordonnees /></td>
 			<td><PersonneFiche personne={b.bailleur} /></td>
 			<td>
-				{fmtDate(b.date_entree)}{SEPARATEUR.fleche}{fmtDate(
+				{entreeDuBail(b, $t, fmtDate)}{SEPARATEUR.fleche}{fmtDate(
 					b.date_sortie_reelle ?? b.date_sortie_prevue,
 				)}
 			</td>

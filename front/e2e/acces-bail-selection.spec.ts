@@ -11,6 +11,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import type { AccesBail } from '#lib/api/index.ts';
 import { BAIL, BAILLEUR } from './bail-donnees';
 
 const LOT = {
@@ -23,7 +24,12 @@ const LOT = {
 	libelle_type_complet: 'Appartement',
 };
 
-function acces(type: 'vigik' | 'telecommande', id: number, code: string, autre: object = {}) {
+function acces(
+	type: 'vigik' | 'telecommande',
+	id: number,
+	code: string,
+	autre: Partial<AccesBail> = {},
+): AccesBail {
 	return {
 		id,
 		code,
@@ -47,7 +53,12 @@ const CHEZ_MOI = acces('vigik', 1, 'V-CHEZ-MOI', { recommande: true });
 const CHEZ_LUI = acces('vigik', 2, 'V-CHEZ-LUI', { chez_locataire: true, bail_id: 7 });
 const TELECOMMANDE = acces('telecommande', 1, 'T-CHEZ-MOI');
 
-async function ouvrir(page: Page, lot = LOT, liste = [CHEZ_MOI, CHEZ_LUI, TELECOMMANDE]) {
+async function ouvrir(
+	page: Page,
+	lot = LOT,
+	liste = [CHEZ_MOI, CHEZ_LUI, TELECOMMANDE],
+	rendus: unknown[] = [],
+) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return BAILLEUR;
 		if (chemin === '/api/lots/mes-lots') return [lot];
@@ -56,6 +67,7 @@ async function ouvrir(page: Page, lot = LOT, liste = [CHEZ_MOI, CHEZ_LUI, TELECO
 		//  Le serveur rend la télécommande confiée ; le Vigik de même id ne bouge pas.
 		if (chemin === '/api/bailleur/baux/7/transferer-acces')
 			return [{ ...TELECOMMANDE, chez_locataire: true, bail_id: 7 }];
+		if (chemin === '/api/bailleur/baux/7/recuperer-acces') return rendus;
 	});
 	await page.goto('/mon-lot');
 	await attendreHydratation(page);
@@ -102,3 +114,32 @@ test('un bail de parking : l’avertissement Vigik, puis ses télécommandes à 
 	await ligne(page, 'T-CHEZ-MOI').getByRole('checkbox').check();
 	await expect(transferer(page)).toHaveText('Transférer (1)');
 });
+
+/*  « Tout récupérer » vise ce que la route reprend (#3962) : les badges de CE bail, et celui
+ *  « chez le locataire » de son lot sans bail. */
+const toutRecuperer = (page: Page) =>
+	page.getByRole('dialog').getByRole('button', { name: /Tout récupérer/ });
+
+test('un badge tenu au titre d’un autre bail n’affiche pas « Tout récupérer »', async ({
+	page,
+}) => {
+	const ailleurs = { ...CHEZ_LUI, bail_id: 99, eligible_transfert: false };
+	const sansBailAilleurs = { ...ailleurs, id: 3, code: 'V-AILLEURS', bail_id: null, lot_id: 44 };
+	await ouvrir(page, LOT, [CHEZ_MOI, ailleurs, sansBailAilleurs]);
+	await expect(ligne(page, 'V-CHEZ-LUI')).toBeVisible();
+	await expect(toutRecuperer(page)).toHaveCount(0);
+});
+
+for (const [cas, rendus, avis] of [
+	['repris', [{ ...CHEZ_LUI, chez_locataire: false, bail_id: null }], 'Accès récupérés'],
+	['rien repris', [], 'Aucun accès à récupérer pour ce bail'],
+] as const) {
+	test(`« Tout récupérer » dit ce que le serveur a rendu : ${cas}`, async ({ page }) => {
+		const sansBail = { ...CHEZ_LUI, bail_id: null, lot_id: BAIL.lot_id };
+		await ouvrir(page, LOT, [CHEZ_MOI, sansBail], [...rendus]);
+		await toutRecuperer(page).click();
+		await page.getByRole('button', { name: 'Confirmer' }).click();
+		await expect(page.getByText(avis)).toBeVisible();
+		await expect(toutRecuperer(page)).toHaveCount(rendus.length ? 0 : 1);
+	});
+}

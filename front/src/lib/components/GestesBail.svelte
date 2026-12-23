@@ -53,6 +53,7 @@
 			const corriger = gestesBail(conseil).corriger;
 			const updated = await corriger(cible.id, {
 				...editLocataire,
+				date_entree: editLocataire.date_entree || null,
 				date_sortie_prevue: editLocataire.date_sortie_prevue || null,
 				locataire_id: editLocataireId ?? null,
 			});
@@ -62,7 +63,12 @@
 			//  (sortie prévue, notes) est propre à chaque bail.
 			const personne = { locataire_id: editLocataireId ?? null, ...coordonnees(editLocataire) };
 			const freres = bauxDeLaPersonne(baux, cible);
-			const relus = [updated, ...(await Promise.all(freres.map((b) => corriger(b.id, personne))))];
+			//  Une entrée inconnue se complète aussi sur eux, qui n'ont pas de crayon (#3956) ;
+			//  une date déjà connue ne bouge pas.
+			const entree = editLocataire.date_entree;
+			const charge = (b: Bail) =>
+				entree && b.date_entree_connue === false ? { ...personne, date_entree: entree } : personne;
+			const relus = [updated, ...(await Promise.all(freres.map((b) => corriger(b.id, charge(b)))))];
 			baux = baux.map((b) => {
 				const relu = relus.find((r) => r.id === b.id);
 				return relu ? { ...relu, objets: b.objets } : b;
@@ -93,12 +99,16 @@
 	<ChargementDiffere charger={() => import('#lib/components/ModaleAccesBail.svelte')}>
 		{#snippet contenu(ModaleAccesBail)}
 			<ModaleAccesBail
-				bailId={bail.id}
+				{bail}
 				titre={$t('Accès — {nom}', { nom: nomLocataire(bail, $t) })}
 				{typeLot}
 				client={conseil ? accesDuConseil : accesDuBailleur}
 				lectureSeule={conseil && !bail.acces_par_le_conseil}
-				on:fermer={() => (bailAcces = null)}
+				on:fermer={() => {
+					bailAcces = null;
+					//  Une liste neuve : l'écran hôte relit les badges montrés sous chaque bail.
+					baux = [...baux];
+				}}
 			/>
 		{/snippet}
 	</ChargementDiffere>

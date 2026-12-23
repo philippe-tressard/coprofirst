@@ -16,11 +16,8 @@
  *
  * ## Les deux structures, et ce qui les sépare
  *
- * `date_entree` ne figure que dans le bail **neuf**. Ce n'est pas un oubli :
- * elle se saisit à l'entrée du locataire et ne se corrige pas depuis cet
- * écran — la déplacer demanderait de décaler un bail, pas de rectifier une
- * coordonnée. La différence est donc **déclarée** par la forme des deux
- * fonctions, au lieu d'être devinée en comparant deux listes.
+ * Depuis le 23/12/2026 (#3956), `date_entree` est facultative et se complète après
+ * coup : elle figure dans les deux gestes, vide quand personne ne la connaît.
  */
 
 import { parAttribut } from '#lib/table-statuts.ts';
@@ -42,17 +39,17 @@ export interface ChampsLocataire {
 	locataire_prenom: string;
 	locataire_email: string;
 	locataire_telephone: string;
+	/**  Vide : personne ne la connaît (#3956). */
+	date_entree: string;
 	date_sortie_prevue: string;
 	notes: string;
 }
 
-/** Un bail qu'on CRÉE : les champs du locataire, plus sa date d'entrée. */
-export interface ChampsBailNeuf extends ChampsLocataire {
-	date_entree: string;
-}
-
 /** Ce qu'un bail existant porte de son locataire — vide s'il n'y en a pas. */
-type SourceBail = Partial<Record<keyof ChampsLocataire, string | null>> | null | undefined;
+type SourceBail =
+	| (Partial<Record<keyof ChampsLocataire, string | null>> & { date_entree_connue?: boolean })
+	| null
+	| undefined;
 
 /**
  * Les champs du locataire, repris d'un bail ou vides.
@@ -67,6 +64,7 @@ export function champsLocataire(bail?: SourceBail): ChampsLocataire {
 		locataire_prenom: bail?.locataire_prenom ?? '',
 		locataire_email: bail?.locataire_email ?? '',
 		locataire_telephone: bail?.locataire_telephone ?? '',
+		date_entree: bail?.date_entree_connue === false ? '' : (bail?.date_entree ?? ''),
 		date_sortie_prevue: bail?.date_sortie_prevue ?? '',
 		notes: bail?.notes ?? '',
 	};
@@ -109,9 +107,14 @@ type ChampsSaisis = Partial<
 	>
 >;
 
-/** Un bail NEUF, vierge. */
-export function bailVierge(): ChampsBailNeuf {
-	return { ...champsLocataire(), date_entree: '' };
+/**  La date d'entrée à afficher — « non renseignée » quand personne ne la connaît : l'API
+ *   sert alors le jour de la saisie, que les apps publiées attendent (#3956). */
+export function entreeDuBail(
+	bail: { date_entree: string; date_entree_connue: boolean },
+	t: Traduire,
+	format: (jour: string) => string,
+): string {
+	return bail.date_entree_connue === false ? t('non renseignée') : format(bail.date_entree);
 }
 
 /*  ══════════════════════════════════════════════════════════════════════════
@@ -377,12 +380,11 @@ export function gestesBail(conseil: boolean) {
 export function refusBailNeuf(
 	conseil: boolean,
 	lotIds: Set<number>,
-	bail: { date_entree?: string | null; locataire_nom?: string | null },
+	bail: { locataire_nom?: string | null },
 	locataireId: number | null,
 	t: Traduire,
 ): string | null {
-	if (lotIds.size === 0 || !bail.date_entree)
-		return t("Sélectionnez au moins un lot et renseignez la date d'entrée");
+	if (lotIds.size === 0) return t('Sélectionnez au moins un lot');
 	if (conseil && !locataireId && !bail.locataire_nom?.trim())
 		return t('Renseignez le nom du locataire');
 	return null;
