@@ -152,9 +152,9 @@ CONSERVATION_HISTORIQUE_BAUX = (
     "suppression, objets et badges remis ou rendus) est conservé avec son auteur et sa date, "
     "comme preuve en cas de litige. Le nom, l'adresse électronique, le téléphone et les notes "
     "saisis n'y sont pas recopiés. Le bailleur, le conseil syndical et le locataire du bail "
-    "peuvent le lire. Il est effacé trois ans après la fin du bail, sa suppression ou le "
-    "dernier geste enregistré, même si le bail ou le compte du bailleur est supprimé avant\xa0; "
-    "le nom d'un auteur en disparaît avec son compte.</li>"
+    "peuvent le lire. Il est effacé trois ans après la fin du bail ou sa suppression, ou après "
+    "le dernier geste enregistré s'il est plus tardif\xa0; supprimer le bail ou le compte du "
+    "bailleur ne l'efface pas avant. Le nom d'un auteur en disparaît avec son compte.</li>"
 )
 
 

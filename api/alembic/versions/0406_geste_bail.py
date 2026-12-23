@@ -5,16 +5,16 @@ corriger, terminer ou supprimer un bail, remettre une clé ou la dire perdue ne 
 aucune trace. Table neuve : l'image précédente l'ignore, revenir en arrière reste un
 changement d'image (#1757).
 
-Revision ID: 0405
-Revises: 0404
+Revision ID: 0406
+Revises: 0405
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0405"
-down_revision = "0404"
+revision = "0406"
+down_revision = "0405"
 branch_labels = None
 depends_on = None
 

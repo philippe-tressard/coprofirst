@@ -450,7 +450,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Remplace** : « sa ligne mène à la fiche de son premier lot » (#3921).
 - **Tenu par** : `api/tests/test_fiches_cs_sans_compte.py`, `front/e2e/fiches-conseil-sans-compte.spec.ts`.
 
-### n° 104 · en vigueur — Un bail a la même carte pour le conseil, le bailleur et le locataire, et son historique
+### n° 105 · en vigueur — Un bail a la même carte pour le conseil, le bailleur et le locataire, et son historique
 23/12/2026 · #3974 · l'utilisateur · §15
 - **Décidé** : Espace CS › Baux, « Gestion locative » du bailleur et « Mes lots » du locataire rendent un bail par le même bloc (`BlocBail`) : lot, dates, badges, inventaire, « 📁 Historique du bail ». Le bailleur a les gestes du conseil sur ses seuls baux, sauf supprimer et accueillir ; « 🔑 Accès » est sur chaque bail, plus sur l'en-tête de la personne, où il n'ouvrait que le premier. Le locataire lit : tous ses baux, terminés compris, sans les notes du bailleur, ni son contact après la fin. Chaque geste garde son auteur et son heure (`geste_bail`), lus avec les badges (`remise_acces`) en une liste. Lecteurs : le bailleur (ses baux), le conseil (tous), le locataire (le sien). Le conseil garde ses gestes sur le bail d'un bailleur inscrit : « Garder, mais tracé » ; les badges restent au bailleur (n° 98). Tout s'efface trois ans après la fin du bail, `remise_acces` comprise ; un bail supprimé se relit aux Archives, « 📁 Baux supprimés ».
 - **Pourquoi** : « la même UX que CS/BAUX sauf restreint aux lots appartenant au bailleur », « le bailleur est prioritaire », « un historique des actions en cas de litige ».

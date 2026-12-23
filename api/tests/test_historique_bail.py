@@ -375,16 +375,17 @@ def test_l_historique_s_efface_trois_ans_apres_la_fin_jamais_avant(session):
     supprime = 9999
     for bail_id in (encours.id, fini.id, supprime):
         _geste_date(session, bail_id, datetime(2026, 12, 1, 9))
-    session.add(
-        RemiseAcces(
-            type_acces="vigik",
-            objet_id=1,
-            code="V-1",
-            bail_id=fini.id,
-            geste="remis",
-            le=datetime(2026, 12, 1, 9),
+    for bail_id in (encours.id, fini.id):
+        session.add(
+            RemiseAcces(
+                type_acces="vigik",
+                objet_id=1,
+                code="V-1",
+                bail_id=bail_id,
+                geste="remis",
+                le=datetime(2026, 12, 1, 9),
+            )
         )
-    )
     session.commit()
 
     assert purger_historique_bail(session, date(2029, 11, 30)) == 0
@@ -396,6 +397,7 @@ def test_l_historique_s_efface_trois_ans_apres_la_fin_jamais_avant(session):
     #  Le bail en cours garde tout, quel que soit son âge.
     assert purger_historique_bail(session, date(2050, 1, 1)) == 0
     assert _restants(session) == {encours.id}
+    assert session.exec(select(RemiseAcces.bail_id)).all() == [encours.id]
 
 
 def test_un_geste_tardif_repousse_la_fin(session):
