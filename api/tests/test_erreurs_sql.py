@@ -46,6 +46,7 @@ CAS = {
     "json illisible": ("select cast(:v as json)", {"v": f"{{{TEMOIN}"}, "22P02", "json"),
     "plusieurs lignes": (INSERER, [{**BON, "c": TEMOIN + "d"}, BON], "23505", "essai_unique"),
     "refusee avant l'envoi": ("select :v", {"v": TEMOIN + "\x00"}, None, "DataError"),
+    "recherche illisible": ("select to_tsquery(:v)", {"v": f"{TEMOIN} ("}, "42601", "tsquery"),
     #  Un message écrit par du code SQL : rien n'en garantit le contenu, seul le code reste.
     "exception du serveur": (
         "do $$ begin raise exception 'refus de %', 'te' || 'moin-48' || '213'; end $$",

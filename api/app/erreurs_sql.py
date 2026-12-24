@@ -29,12 +29,15 @@ from sqlalchemy.engine import Engine, ExceptionContext
 from sqlalchemy.exc import SQLAlchemyError
 
 #: Les classes SQLSTATE dont le message ne cite que des NOMS (table, contrainte, rôle) ou
-#: l'état du serveur, jamais une valeur : il se garde entier. La classe 22 (donnée
-#: illisible) se coupe avant la valeur qu'elle cite ; toute autre ne rend que son code —
-#: défaut fermé.
+#: l'état du serveur, jamais une valeur : il se garde entier. `CITENT_LA_VALEUR` se coupe
+#: avant la citation ; tout autre code ne rend que lui-même — défaut fermé.
 CLASSES_SANS_VALEUR = frozenset(
     {"08", "23", "25", "26", "28", "3D", "3F", "40", "42", "53", "54", "55", "57", "58"}
 )
+
+#: Donnée illisible (classe 22), et contenu d'un paramètre refusé à l'analyse (42601 d'une
+#: recherche plein texte, 42602) : la requête elle-même est écrite à côté.
+CITENT_LA_VALEUR = ("22", "42601", "42602")
 
 #: Les noms que PostgreSQL donne à part de son message.
 _NOMS = (("table", "table_name"), ("colonne", "column_name"), ("contrainte", "constraint_name"))
@@ -55,8 +58,10 @@ def sans_valeur(erreur: BaseException) -> str:
         return str(erreur) if entier else _avant_toute_citation(str(erreur))
     diag = getattr(erreur, "diag", None)
     message = getattr(diag, "message_primary", None) or ""
-    if code[:2] not in CLASSES_SANS_VALEUR:
-        message = _avant_toute_citation(message) if code.startswith("22") else ""
+    if code.startswith(CITENT_LA_VALEUR):
+        message = _avant_toute_citation(message)
+    elif code[:2] not in CLASSES_SANS_VALEUR:
+        message = ""
     noms = [f"{nom} {v}" for nom, champ in _NOMS if (v := getattr(diag, champ, None))]
     return " — ".join([message or "erreur du serveur", ", ".join([f"SQLSTATE {code}", *noms])])
 
