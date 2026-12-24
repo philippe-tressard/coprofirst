@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from sqlmodel import Session
-
-from app.models.charges import CleDeCharges, QuotePartLot
 from tests.aides_plan_niveaux import (  # noqa: F401 — la fixture `scene`
     creer_niveau,
     enregistrer_niveau,
     fixture_scene_du_plan,
+    poser_les_parts,
     un_lot_dessine,
     zone_saisie,
 )
@@ -39,16 +37,6 @@ def test_les_lots_non_places_se_disent_par_etage(scene):
     assert objets["SS 1"] == ["Place (lot\u00a0951)", "Place (lot\u00a0952)"]
 
 
-def _parts(base, valeurs, code="generale", denominateur=1000):
-    with Session(base) as s:
-        cle = CleDeCharges(code=code, libelle=code, denominateur=denominateur)
-        s.add(cle)
-        s.flush()
-        for lot_id, n in valeurs.items():
-            s.add(QuotePartLot(lot_id=lot_id, cle_id=cle.id, numerateur=n))
-        s.commit()
-
-
 def test_l_ecart_aux_tantiemes_compte_le_balcon_a_moitie_et_pas_la_terrasse(scene):
     base, admin, _, _, ids = scene
     n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
@@ -61,10 +49,10 @@ def test_l_ecart_aux_tantiemes_compte_le_balcon_a_moitie_et_pas_la_terrasse(scen
     assert len(_alertes(admin, "tantiemes_non_mesures")) == 1
 
     #  Une clé qui ne couvre qu'un des deux lots ne sert pas de mesure.
-    _parts(base, {ids["l1"]: 1}, "partielle")
+    poser_les_parts(base, {ids["l1"]: 1}, "partielle")
     assert len(_alertes(admin, "tantiemes_non_mesures")) == 1
 
-    _parts(base, {ids["l1"]: 110, ids["l2"]: 100, ids["l3"]: 90})
+    poser_les_parts(base, {ids["l1"]: 110, ids["l2"]: 100, ids["l3"]: 90})
     assert _alertes(admin, "tantiemes_non_mesures") == []
     assert _alertes(admin, "ecart_tantiemes") == []
 
@@ -79,7 +67,7 @@ def test_l_ecart_aux_tantiemes_compte_le_balcon_a_moitie_et_pas_la_terrasse(scen
 
 def test_deux_lots_reunis_se_comparent_ensemble_et_un_duplex_pas_du_tout(scene):
     base, admin, _, _, ids = scene
-    _parts(base, {ids["l1"]: 10, ids["l2"]: 10, ids["l3"]: 400})
+    poser_les_parts(base, {ids["l1"]: 10, ids["l2"]: 10, ids["l3"]: 400})
     n1 = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
     n2 = creer_niveau(admin, batiment_id=ids["bat1"], etage=2)
     enregistrer_niveau(

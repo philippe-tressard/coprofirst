@@ -100,6 +100,16 @@ centaines de points.
   - une place loin de la circulation qui la dessert dans la base ;
   - une colonne dont les cages ne se superposent pas ;
   - deux zones qui se chevauchent, une zone qui sort du contour de son niveau.
+- **Le découpage par les tantièmes** (`utils/plan/proposition.py`, `POST
+  /plan/niveaux/{id}/decoupage`, réservé à l'administrateur). Il reçoit le dessin à l'écran et
+  rend des zones ; il n'enregistre rien :
+  - le couloir dessiné sépare deux rangées de lots ; les cages et toute autre zone sont
+    contournées, et aucun lot n'enjambe une cage. Sans couloir, l'étage est une seule rangée ;
+  - les surfaces suivent les tantièmes de la même clé que les contrôles, balcon compté à moitié,
+    terrasse et jardin à part. L'écart annoncé est celui que les contrôles diront : même calcul
+    (`utils/plan/tantiemes.py`) ;
+  - ce qui empêche de tomber juste se dit, lot par lot : une cage au milieu d'une rangée, un
+    étage trop étroit.
 
 ## 5. La saisie
 
@@ -116,7 +126,11 @@ centaines de points.
    Sur mobile, le plan se consulte sans s'éditer.
 3. **L'aide à la saisie** propose, l'humain valide :
    - un **découpage par les tantièmes** : les lots d'un étage, leur ordre le long du
-     couloir, leurs tantièmes, d'où un premier découpage du contour ;
+     couloir, leurs tantièmes, d'où un premier découpage du contour. **Livré** (#3932), dans
+     l'éditeur, « Découper par les tantièmes » : le plan en montre l'aperçu pendant qu'on range
+     les lots. Une zone de lot déjà dessinée n'est remplacée que si son lot est dans le
+     découpage, ou si elle n'en a aucun, et leur nombre est dit avant ; gardé, le découpage se
+     reprend d'un « Annuler le dernier geste » et ne part qu'à l'enregistrement ;
    - la **lecture d'une photo** de plan incendie ou de croquis, par l'IA de
      l'installation (D22). Elle ne retient que la géométrie et les numéros. La photo n'est
      pas conservée, et un nom de personne écrit dessus n'est jamais repris.
@@ -163,12 +177,17 @@ sont gris et **muets** : ni numéro, ni nature, ni porte. Un local technique n'y
 3. **L'export** du plan en PDF, par exemple pour un affichage de hall : à décider, avec
    la même règle 3.
 
+4. **Le découpage par les tantièmes** (#3932) suit ces choix, à confirmer par l'auteur : un
+   lot sans tantièmes reçoit la surface moyenne des autres et le dit ; un étage qu'aucune clé ne
+   couvre se partage en surfaces égales, sans écart annoncé ; un lot dessiné sur plusieurs
+   étages y répartit ses tantièmes à parts égales.
+
 ## 8. Les lots
 
 | Étape | Ce qu'elle livre | Ticket |
 |---|---|---|
 | 1 | le modèle, le repère, « Situer la résidence » (adresse → parcelle → bâtiments) et l'affichage des contours | #3930 |
 | 2 | l'éditeur de zones (`EditeurNiveau`), la lecture d'un niveau par l'API (`utils/plan/niveaux.py`), la vue Plan et les contrôles de cohérence (`utils/plan/controles.py`) ; la résidence de référence est la première saisie, par l'éditeur | #3931 |
-| 3 | l'aide à la saisie : le découpage par les tantièmes, puis la lecture d'une photo | #3932 |
+| 3 | l'aide à la saisie : le découpage par les tantièmes (livré), puis la lecture d'une photo (à décider) | #3932 |
 | 3 bis | « Où se trouve mon lot », dans « Mes lots & accès » | #3990 |
 | 4 | la vue Plan dans les apps | coprofirst-ios#747, coprofirst-android#660 |

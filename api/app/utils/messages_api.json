@@ -2182,6 +2182,10 @@
       "fr": "Ce niveau est déjà dessiné.",
       "en": "This level is already drawn."
     },
+    "plan_decoupage_sans_place": {
+      "fr": "La place manque pour ces lots : changez-en un de côté, ou retirez-le.",
+      "en": "There is not enough room for these units: move one to the other side, or remove it."
+    },
     "plan_batiment_sans_contour": {
       "fr": "Rattachez d'abord un contour à ce bâtiment, dans « Plan de la résidence ».",
       "en": "First attach an outline to this block, under “Residence plan”."

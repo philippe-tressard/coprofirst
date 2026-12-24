@@ -46,6 +46,8 @@
 	export let cadre: Vue;
 	export let vue: Vue;
 	export let outil: Outil;
+	/** Un aperçu : le plan se déplace et s'agrandit, rien ne s'y choisit ni ne s'y dessine. */
+	export let fige = false;
 	/** La nature d'un rectangle neuf. */
 	export let nature: Forme['nature'];
 	export let choisie: number | null;
@@ -116,7 +118,7 @@
 	};
 
 	function appuyer(e: PointerEvent) {
-		if (e.button !== 0) return;
+		if (e.button !== 0 || fige) return;
 		const { point, echelle } = surLeDessin(svg, e.clientX, e.clientY);
 		const tolerance = AIMANT_PX / echelle;
 		const reperes = reperesDe(formes, null);
@@ -221,6 +223,7 @@
 
 	/** Le fond déplace le plan ; une forme et ses prises gardent leur geste. */
 	const deplaceLePlan = (e: PointerEvent) =>
+		fige ||
 		e.button === 1 ||
 		(outil === 'choisir' && !(e.target as Element).closest('[data-prise]')) ||
 		(e.pointerType === 'touch' && !e.isPrimary);
@@ -234,6 +237,7 @@
 		bind:this={svg}
 		viewBox={vue.join(' ')}
 		class:dessine={outil !== 'choisir'}
+		class:fige
 		role="img"
 		aria-label={$t('Le niveau en cours de dessin. Les zones se règlent aussi dans la liste.')}
 		use:gestesPlan={{ vue, cadre, onVue, deplace: deplaceLePlan }}
@@ -346,6 +350,9 @@
 	}
 	.dessine .prenable {
 		cursor: crosshair;
+	}
+	.fige .prenable {
+		cursor: inherit;
 	}
 	.fond {
 		fill: var(--color-bg);

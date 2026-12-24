@@ -12,8 +12,7 @@ montre à personne.
 - `colonne_decalee` : les cages d'une colonne ne se superposent pas ;
 - `chevauchement`, `hors_contour` : deux zones l'une sur l'autre, une zone qui sort du niveau.
 
-La clé de charges n'est écrite nulle part dans le code (`models/charges`) : on compare avec celle
-qui donne une part à TOUS les lots comparés, et la plus large de celles-là.
+La clé de charges retenue et le poids d'un balcon : `tantiemes`, que le découpage proposé partage.
 """
 
 from __future__ import annotations
@@ -24,7 +23,6 @@ from typing import Iterable, Literal, Optional
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.models.charges import QuotePartLot
 from app.models.copropriete import Lot
 from app.models.plan import NatureZone, PlanNiveau, PlanZone
 from app.utils.batiments import libelle_batiment
@@ -36,22 +34,19 @@ from app.utils.plan.niveaux import (
     anneaux,
     libelle_nature_zone,
     liste_des_niveaux,
+    noms_des_lots,
     polygone,
     zones_des_niveaux,
 )
+from app.utils.plan.tantiemes import POIDS, SEUIL_ECART, Parts, ecarts, parts_de_charges
 from app.utils.tri_naturel import cle_naturelle
 
-#: Au-delà, l'écart entre surface et tantièmes mérite un regard (15 %) — un point de départ,
-#: à régler à l'usage (spec §4).
-SEUIL_ECART = 0.15
 #: Une place est mal desservie si une autre circulation est plus proche d'au moins cela (m).
 ECART_CIRCULATION = 10.0
 #: En dessous, deux zones se touchent sans se chevaucher (m²) : l'épaisseur d'un trait.
 AIRE_NEGLIGEABLE = 0.3
 #: Deux cages d'une colonne se superposent si la plus petite est couverte à ce point.
 PART_SUPERPOSEE = 0.6
-#: Combien vaut un mètre carré, selon ce qui prolonge le lot.
-POIDS = {NatureZone.lot.value: 1.0, NatureZone.balcon.value: 0.5}
 
 Code = Literal[
     "lots_non_places",
@@ -96,7 +91,7 @@ def controler(session: Session, langue: str) -> ControlesPlan:
     for r in resumes:
         for lot in r.lots:
             etages_du_lot[lot] += 1
-    parts = _parts(session)
+    parts = parts_de_charges(session)
     alertes: list[Alerte] = _non_places(lots, places, langue)
     for r in resumes:
         releve = _Releve(f"{r.batiment}, {r.libelle}", niveaux[r.id], zones[r.id], lots_de, langue)
@@ -107,15 +102,6 @@ def controler(session: Session, langue: str) -> ControlesPlan:
         niveaux, zones, {r.id: f"{r.batiment}, {r.libelle}" for r in resumes}, langue
     )
     return ControlesPlan(alertes=alertes, lots_places=len(places), lots_total=len(lots))
-
-
-def _parts(session: Session) -> dict[int, dict[int, int]]:
-    """Par clé de charges, la part de chaque lot — sans les parts nulles."""
-    parts: dict[int, dict[int, int]] = defaultdict(dict)
-    for p in session.exec(select(QuotePartLot)).all():
-        if p.numerateur > 0:
-            parts[p.cle_id][p.lot_id] = p.numerateur
-    return parts
 
 
 def _non_places(lots: Iterable[Lot], places: set[int], langue: str) -> list[Alerte]:
@@ -171,7 +157,7 @@ class _Releve:
         )
 
     def _nom(self, zone: PlanZone) -> str:
-        noms = " + ".join(nom_du_lot(lot, self.langue) for lot in self.lots.get(zone.id, []))
+        noms = noms_des_lots(self.lots.get(zone.id, []), self.langue)
         nature = libelle_nature_zone(zone.nature, self.langue)
         if zone.nature == NatureZone.lot.value:
             return noms or nature
@@ -209,7 +195,7 @@ class _Releve:
             ensembles.append((ids, lots, zones))
         return [(list(lots.values()), zones) for _, lots, zones in ensembles]
 
-    def tantiemes(self, parts: dict[int, dict[int, int]], entiers: set[int]) -> list[Alerte]:
+    def tantiemes(self, parts: Parts, entiers: set[int]) -> list[Alerte]:
         """L'écart entre surface et tantièmes, parmi les lots de même nature du niveau.
 
         `entiers` : les lots dessinés sur un seul niveau. Un duplex a ses tantièmes pour deux
@@ -227,21 +213,15 @@ class _Releve:
         for ensembles in par_nature.values():
             if len(ensembles) < 2:
                 continue
-            ids = {lot.id for lots, _, _ in ensembles for lot in lots}
-            communes = [cle for cle in parts.values() if ids <= cle.keys()]
-            if not communes:
+            mesures = ecarts([({lot.id for lot in lots}, s) for lots, _, s in ensembles], parts)
+            if mesures is None:
                 alertes.append(
                     self._alerte(
                         "tantiemes_non_mesures", [z for _, zones, _ in ensembles for z in zones]
                     )
                 )
                 continue
-            cle = max(communes, key=len)
-            total_surface = sum(s for _, _, s in ensembles)
-            total_parts = sum(cle[i] for i in ids)
-            for lots, zones, surface in ensembles:
-                attendu = sum(cle[lot.id] for lot in lots) / total_parts
-                ecart = surface / total_surface / attendu - 1
+            for (_, zones, _), ecart in zip(ensembles, mesures):
                 if abs(ecart) > SEUIL_ECART:
                     alertes.append(self._alerte("ecart_tantiemes", zones, round(ecart * 100)))
         return alertes

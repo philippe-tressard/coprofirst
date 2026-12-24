@@ -223,12 +223,22 @@ def zones_des_niveaux(
         for zone_id, lot in liens:
             par_zone[zone_id].append(lot)
         for lots in par_zone.values():
-            lots.sort(key=lambda lot: cle_naturelle(_numero(lot)))
+            lots.sort(key=cle_du_numero)
     return par_niveau, par_zone
 
 
 def _numero(lot: Lot) -> str:
     return lot.numero_usage or lot.numero
+
+
+def cle_du_numero(lot: Lot):
+    """L'ordre des lots tel qu'on les lit : la porte ou la place, sinon le numéro de l'acte."""
+    return cle_naturelle(_numero(lot))
+
+
+def noms_des_lots(lots: list[Lot], langue: str) -> str:
+    """« Logement 1 (lot 901) + Logement 2 (lot 902) » : ce qu'une zone réunit."""
+    return " + ".join(nom_du_lot(lot, langue) for lot in lots)
 
 
 def _lot_de_zone(lot: Lot, langue: str) -> LotDeZone:
@@ -364,15 +374,19 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
     )
 
 
-def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> AtelierNiveau:
-    """Le niveau et ce que l'éditeur propose : les lots à placer, les circulations, les natures."""
+def lots_a_portee(session: Session, niveau: PlanNiveau) -> list[Lot]:
+    """Les lots qu'on peut dessiner sur un niveau, ceux des autres étages compris (duplex)."""
     #  Un sous-sol commun : tous les lots sous le sol, quel que soit leur bâtiment.
     chez_lui = (
         Lot.etage < 0 if niveau.batiment_id is None else Lot.batiment_id == niveau.batiment_id
     )
     #  Un lot dessiné ici puis changé de bâtiment reste proposé : on doit pouvoir l'en détacher.
     ici = select(PlanZoneLot.lot_id).join(PlanZone).where(PlanZone.niveau_id == niveau.id)
-    requete = select(Lot).where(or_(chez_lui, Lot.id.in_(ici)))
+    return list(session.exec(select(Lot).where(or_(chez_lui, Lot.id.in_(ici)))).all())
+
+
+def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> AtelierNiveau:
+    """Le niveau et ce que l'éditeur propose : les lots à placer, les circulations, les natures."""
     places = set(session.exec(select(PlanZoneLot.lot_id)).all())
     lots = [
         LotAPlacer(
@@ -380,7 +394,7 @@ def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> Atel
             au_niveau=lot.etage == niveau.etage,
             place=lot.id in places,
         )
-        for lot in session.exec(requete).all()
+        for lot in lots_a_portee(session, niveau)
     ]
     circulations = [
         CirculationDuNiveau(id=n.id, libelle=perimetre_label_un(n.code, langue))

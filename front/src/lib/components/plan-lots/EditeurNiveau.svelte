@@ -39,6 +39,7 @@
 	import { teinteDuLot } from '#lib/plan/teintes.ts';
 	import type { Vue } from '#lib/plan/zoom.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
+	import PanneauDecoupage from './PanneauDecoupage.svelte';
 	import PanneauZone from './PanneauZone.svelte';
 	import ToileEditeur from './ToileEditeur.svelte';
 
@@ -62,6 +63,10 @@
 	let libre = false;
 	let enCours = false;
 	let vue: Vue = cadreDe(niveau);
+	/** On range les lots d'un découpage proposé : le plan en montre l'aperçu, et rien n'y change. */
+	let decoupage = false;
+	let apercu: Forme[] | null = null;
+	let boutonDecoupage: HTMLElement;
 	let reference = signature(histo.present, orientations);
 
 	$: formes = histo.present;
@@ -145,7 +150,26 @@
 		if (!histo.present.some((f) => f.cle === choisie)) choisie = null;
 	}
 
+	function ouvrirDecoupage() {
+		choisir(null);
+		outil = 'choisir';
+		decoupage = true;
+	}
+
+	async function fermerDecoupage() {
+		decoupage = false;
+		apercu = null;
+		await tick();
+		boutonDecoupage?.focus();
+	}
+
+	function garderDecoupage(suivantes: Forme[]) {
+		changer(suivantes, null);
+		fermerDecoupage();
+	}
+
 	function auClavier(e: KeyboardEvent) {
+		if (decoupage) return;
 		const cible = e.target as HTMLElement | null;
 		if (cible?.closest('input, select, textarea, [contenteditable], [role="dialog"]')) return;
 		const commande = e.ctrlKey || e.metaKey;
@@ -221,6 +245,7 @@
 		//  Ouvert par « Montrer sur le plan » : les zones montrées viennent à l'écran.
 		if (montrees.size) toile.scrollIntoView({ block: 'center' });
 		return poserEchap(() => {
+			if (decoupage) return void fermerDecoupage();
 			if (outil === 'choisir') choisir(null);
 			outil = 'choisir';
 		});
@@ -230,13 +255,25 @@
 <svelte:window on:keydown={auClavier} />
 
 <div class="barre">
-	<ChoixPastilles
-		options={outils}
-		bind:valeur={outil}
-		tous={false}
-		libelle={$t('Outil')}
-		defilante={false}
-	/>
+	{#if decoupage}
+		<strong>{$t('Aperçu du découpage')}</strong>
+	{:else}
+		<ChoixPastilles
+			options={outils}
+			bind:valeur={outil}
+			tous={false}
+			libelle={$t('Outil')}
+			defilante={false}
+		/>
+		<button
+			class="btn btn-outline btn-sm"
+			bind:this={boutonDecoupage}
+			disabled={enCours}
+			on:click={ouvrirDecoupage}
+		>
+			{$t('Découper par les tantièmes')}
+		</button>
+	{/if}
 	{#if outil === 'rectangle'}
 		<label class="field nature-neuve">
 			{$t('Nature à dessiner')}
@@ -252,7 +289,7 @@
 			class="btn-icon"
 			aria-label={$t('Annuler le dernier geste')}
 			title={$t('Annuler le dernier geste')}
-			disabled={!histo.passe.length}
+			disabled={decoupage || !histo.passe.length}
 			on:click={() => parcourir(annuler)}
 		>
 			<IconeAction icone="undo-2" />
@@ -261,7 +298,7 @@
 			class="btn-icon"
 			aria-label={$t('Rétablir')}
 			title={$t('Rétablir')}
-			disabled={!histo.futur.length}
+			disabled={decoupage || !histo.futur.length}
 			on:click={() => parcourir(retablir)}
 		>
 			<IconeAction icone="redo-2" />
@@ -269,12 +306,15 @@
 		<BoutonsZoom {vue} {cadre} onVue={(v) => (vue = v)} />
 	</div>
 </div>
-<p class="aide">{aide}</p>
+<p class="aide">
+	{decoupage ? $t('Rien ne change tant que vous n’avez pas gardé ce découpage.') : aide}
+</p>
 
 <div class="deux-colonnes">
 	<div bind:this={toile}>
 		<ToileEditeur
-			{formes}
+			formes={apercu ?? formes}
+			fige={decoupage}
 			{cadre}
 			{vue}
 			outil={outil as Outil}
@@ -292,13 +332,13 @@
 		<div class="gestes enregistrer">
 			<button
 				class="btn btn-primary"
-				disabled={enCours || !modifie}
+				disabled={enCours || decoupage || !modifie}
 				aria-busy={enCours}
 				on:click={enregistrer}
 			>
 				{$t('Enregistrer')}
 			</button>
-			<button class="btn btn-outline" disabled={enCours} on:click={onRelire}>
+			<button class="btn btn-outline" disabled={enCours || decoupage} on:click={onRelire}>
 				{$t('Relire le niveau')}
 			</button>
 			<span class="muted" role="status">
@@ -308,7 +348,16 @@
 	</div>
 
 	<div class="cote-droit">
-		{#if active}
+		{#if decoupage}
+			<PanneauDecoupage
+				{atelier}
+				{formes}
+				{poses}
+				onApercu={(f) => (apercu = f)}
+				onGarder={garderDecoupage}
+				onFermer={fermerDecoupage}
+			/>
+		{:else if active}
 			<PanneauZone
 				forme={active}
 				{atelier}
@@ -340,7 +389,7 @@
 			</fieldset>
 		{/if}
 
-		<fieldset>
+		<fieldset hidden={decoupage}>
 			<legend class="libelle-groupe">{$t('Zones du niveau')}</legend>
 			<ul class="liste">
 				{#each formes as f (f.cle)}
@@ -376,6 +425,10 @@
 	}
 	.barre > .gestes {
 		margin-left: auto;
+	}
+	/*  Les pastilles s'alignent sur les boutons de la barre, sans leur marge de rangée seule. */
+	.barre :global(.filters) {
+		margin-bottom: 0;
 	}
 	.nature-neuve {
 		display: inline-flex;

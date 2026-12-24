@@ -11,23 +11,11 @@
  *    5. au téléphone, le plan se lit et ne se dessine pas.
  */
 import type { Page } from '@playwright/test';
-import type { NiveauPlan, NiveauSaisi } from '../src/lib/api';
+import type { NiveauPlan } from '../src/lib/api';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { ADMIN, ETAGE_1, pastille, reponse, zone } from './plan-donnees';
+import { enregistrer, envoye, ouvrirLEditeur, surEcran, toile } from './plan-editeur-aides';
 import { rect } from './plan-formes';
-
-const toile = (page: Page) => page.getByRole('img', { name: /en cours de dessin/ });
-
-/** Un point du plan, en mètres, à sa place sur l'écran. */
-async function surEcran(page: Page, x: number, y: number): Promise<[number, number]> {
-	return toile(page).evaluate(
-		(svg, [px, py]) => {
-			const p = new DOMPoint(px, py).matrixTransform((svg as SVGSVGElement).getScreenCTM()!);
-			return [p.x, p.y];
-		},
-		[x, y],
-	);
-}
 
 async function glisser(page: Page, de: [number, number], a: [number, number]) {
 	await page.mouse.move(...(await surEcran(page, ...de)));
@@ -38,26 +26,6 @@ async function glisser(page: Page, de: [number, number], a: [number, number]) {
 
 async function cliquer(page: Page, x: number, y: number) {
 	await page.mouse.click(...(await surEcran(page, x, y)));
-}
-
-async function ouvrirLEditeur(page: Page) {
-	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
-	await page.goto('/admin?onglet=lots');
-	await attendreHydratation(page);
-	await page.getByLabel('Niveau', { exact: true }).selectOption({ label: 'Bât. 1 (D), 1er étage' });
-	await expect(toile(page)).toBeVisible();
-	await toile(page).scrollIntoViewIfNeeded();
-}
-
-const enregistrer = (page: Page) => page.getByRole('button', { name: 'Enregistrer', exact: true });
-
-/** Ce que l'enregistrement envoie. */
-async function envoye(page: Page): Promise<NiveauSaisi> {
-	const requete = page.waitForRequest(
-		(r) => r.method() === 'PUT' && r.url().endsWith('/api/plan/niveaux/1'),
-	);
-	await enregistrer(page).click();
-	return (await requete).postDataJSON() as NiveauSaisi;
 }
 
 test.describe('l’éditeur, au bureau', () => {

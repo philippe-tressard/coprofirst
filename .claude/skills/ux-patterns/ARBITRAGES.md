@@ -443,7 +443,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 
 ### n° 103 · en vigueur — Une personne sans compte a sa fiche
 23/12/2026 · #3972 · l'utilisateur (la fiche) ; Claude (le reste, à confirmer) · §15
-- **Décidé** : dans Espace CS › Fiches, le copropriétaire que seul le fichier des lots nomme et le locataire que seul un bail décrit ont une fiche — identité et contact, lots et liens, baux, badges et télécommandes, à vérifier —, sans les sections qui n'existent que par un compte. La recherche et chaque nom « Sans compte » y mènent. Son adresse porte une référence (`fichier-34`, `bail-12`), jamais le nom ; elle cesse de répondre quand la personne s'inscrit. Nommé par le seul fichier des lots, on est « Copropriétaire », jamais « résident » : le fichier ne le dit pas. **Décision de Claude** : « Badge » et « à vérifier » jugent aussi ces personnes dans la recherche, comme leur fiche ; #3921 les en écartait.
+- **Décidé** : dans Espace CS › Fiches, le copropriétaire que seul le fichier des lots nomme et le locataire que seul un bail décrit ont une fiche — identité et contact, lots et liens, baux, badges et télécommandes, à vérifier —, sans les sections qui n'existent que par un compte. La recherche et chaque nom « Sans compte » y mènent. Son adresse porte une référence (`fichier-34`, `bail-12`), jamais le nom ; elle cesse de répondre quand la personne s'inscrit. Nommé par le seul fichier des lots, on est « Copropriétaire », jamais « résident » : le fichier ne le dit pas. **Confirmé par l'utilisateur le 23/12/2026** : « Badge » et « à vérifier » jugent aussi ces personnes dans la recherche, comme leur fiche ; #3921 les en écartait.
 - **Pourquoi** : la recherche ouvrait la fiche d'un de ses lots, où « Autres lots » restait vide : on lisait qu'elle n'en avait qu'un.
 - **Limite connue** : deux homonymes sans compte partagent une fiche, comme dans la recherche (#3921) : elle montre toutes leurs coordonnées et le dit dès qu'elle réunit plusieurs lots. Un compte au même nom, lié à un autre lot, est montré et lié (« Compte au même nom »), jamais tenu pour la même personne : le nom ne le prouve pas.
 - **Écarté** : remplir seulement « Autres lots » sur la fiche du lot.
@@ -473,3 +473,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Divergences déclarées** : dans « Mes lots », les voisins sont muets, box compris (#3990) ; la vue Coupe garde le dernier étage en haut, comme un immeuble.
 - **Écarté** : un champ « box » à saisir sur chaque place.
 - **Tenu par** : `api/tests/test_plan_niveaux.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-editeur.spec.ts`, `front/e2e/plan-mon-lot.spec.ts`.
+
+### n° 107 · en vigueur — Un découpage proposé est un aperçu, et dit ce qu'il remplace
+23/12/2026 · #3932 · l'utilisateur (proposer sans enregistrer, ne rien écraser sans le dire) ; Claude (la forme, à confirmer) · spec `plan-des-lots.md` §5
+- **Décidé** : dans l'éditeur du plan, « Découper par les tantièmes » montre son résultat sur le plan pendant qu'on range les lots de chaque côté du couloir ; les outils et l'enregistrement attendent. Le nombre de zones remplacées est écrit au-dessus du bouton, qui change de nom : « Garder ce découpage » ou « Remplacer par ce découpage ». Gardé, c'est un seul geste à annuler, et rien ne part avant « Enregistrer ». L'ordre se règle par des boutons, au clavier comme à la souris.
+- **Pourquoi** : une proposition est un premier jet ; on la juge dessinée, pas en chiffres.
+- **Écarté** : une boîte de confirmation (elle cacherait le plan qu'on doit juger) ; le glisser-déposer des lots (rien au clavier).
+- **Tenu par** : `front/e2e/plan-decoupage.spec.ts`, `api/tests/test_plan_proposition.py`, `api/tests/test_plan_decoupage.py`.
