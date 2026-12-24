@@ -2,8 +2,9 @@
 
 1. **Le fichier écrit ne dit plus où la photo a été prise**, sous aucune forme (EXIF, XMP,
    commentaire), quel que soit le format reçu : Pillow recopiait le commentaire de lui-même.
-2. **La commande de comptage** trouve les fichiers d'avant, ne change rien, et n'affiche ni
-   nom de fichier ni commentaire.
+2. **La commande de comptage** trouve les images d'avant, documents compris, qui portent
+   encore des métadonnées ou une position ; elle ne change rien, et n'affiche ni nom de
+   fichier ni contenu.
 
 Les images sont fabriquées, le lieu inventé (dépôt public).
 """
@@ -13,12 +14,14 @@ from __future__ import annotations
 import io
 import os
 import sys
+import time
 
 import pytest
-from PIL import Image
+from PIL import Image, TiffImagePlugin
 
 from app.utils import commentaires_photos, images_moteur
 from app.utils.commentaires_photos import _principal, compter, porte_un_commentaire
+from app.utils.images_metadonnees.position import dit_une_position
 from app.utils.stockage import stockage
 from tests.aides_plan_niveaux import fixture_scene_du_plan  # noqa: F401 — la fixture `scene`
 
@@ -102,10 +105,13 @@ def test_le_compte_par_dossier_sans_nom_ni_contenu(volume, capsys):
     assert _principal([]) == 0
     sortie = capsys.readouterr()
     assert sortie.out.splitlines() == [
-        "(racine) : 0 avec commentaire sur 1, 0 illisible(s)",
-        "prive : 1 avec commentaire sur 1, 0 illisible(s)",
-        "tickets : 1 avec commentaire sur 2, 0 illisible(s)",
-        "TOTAL : 2 avec commentaire sur 4, 0 illisible(s)",
+        f"{dossier} avec commentaire, 0 illisible(s)"
+        for dossier in (
+            "(racine) : 1 image(s), 0 avec métadonnées, 0 avec position, 0",
+            "prive : 1 image(s), 1 avec métadonnées, 1 avec position, 1",
+            "tickets : 2 image(s), 1 avec métadonnées, 1 avec position, 1",
+            "TOTAL : 4 image(s), 2 avec métadonnées, 2 avec position, 2",
+        )
     ]
     assert NOM not in sortie.out + sortie.err and LIEU.decode() not in sortie.out + sortie.err
 
@@ -114,9 +120,77 @@ def test_un_compte_qui_n_a_pas_pu_se_faire_n_est_pas_zero(volume, disque_jetable
     stockage().ecrire(f"tickets/{NOM}-coupe.jpg", _photo_localisee()[:30])
     assert _principal([]) == 1
     sortie = capsys.readouterr()
-    assert "TOTAL : 2 avec commentaire sur 5, 1 illisible(s)" in sortie.out
+    assert "TOTAL : 5 image(s), 2 avec métadonnées" in sortie.out
+    assert sortie.out.endswith("1 illisible(s)\n")
     assert "PARTIEL" in sortie.err and NOM not in sortie.err
     assert _principal(["--appliquer"]) == 2, "aucune option : rien ne se corrige ici"
+
+
+def _document(fmt: str, position: bool) -> bytes:
+    """Une image comme en portait la bibliothèque : l'appareil, et le lieu ou pas."""
+    img = Image.new("RGB", (40, 20), "white")
+    exif = img.getexif()
+    exif[271] = "AppareilInventé"
+    gps = {1: "N", 2: (48.0, 51.0, 30.0), 3: "E", 4: (2.0, 21.0, 0.0)} if position else {0: b"2300"}
+    exif.get_ifd(0x8825).update(gps)
+    options: dict = {"exif": exif}
+    if fmt == "TIFF":  # Pillow n'y recopie pas le répertoire GPS d'un EXIF : on le lui donne
+        balises = TiffImagePlugin.ImageFileDirectory_v2()
+        balises[271], balises[0x8825] = "AppareilInventé", gps
+        options = {"tiffinfo": balises}
+    sortie = io.BytesIO()
+    img.save(sortie, format=fmt, **options)
+    return sortie.getvalue()
+
+
+@pytest.mark.parametrize("position", [True, False])
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP", "TIFF", "AVIF"])
+def test_chaque_format_de_document_se_compte(disque_jetable, fmt, position):
+    """Un répertoire GPS sans coordonnées n'est pas une position."""
+    stockage().ecrire(f"prive/{NOM}.x", _document(fmt, position))
+    attendu = {"images": 1, "métadonnées": 1} | ({"position": 1} if position else {})
+    assert compter() == {"prive": attendu}
+
+
+def test_une_image_heic_se_compte(disque_jetable):
+    """Celle d'un iPhone : le format le plus probable d'une photo versée comme document."""
+    from pillow_heif import from_pillow
+
+    img = Image.open(io.BytesIO(_document("JPEG", True)))
+    sortie = io.BytesIO()
+    from_pillow(img).save(sortie, exif=img.getexif().tobytes())
+    stockage().ecrire(f"prive/{NOM}.heic", sortie.getvalue())
+    assert compter() == {"prive": {"images": 1, "métadonnées": 1, "position": 1}}
+
+
+@pytest.mark.parametrize(
+    "octets,attendu",
+    [
+        (b"xmp exif:GPSLatitude=", True),
+        (b"moov udta \xa9xyz +48.8", True),
+        (b"II*\x00" + b"\xff" * 40, False),  # un répertoire hors du fichier
+        (b"MM\x00*", False),
+        (b"rien", False),
+    ],
+)
+def test_une_position_se_lit_ou_qu_elle_soit(octets, attendu):
+    assert dit_une_position(octets) is attendu
+
+
+def test_un_fichier_forge_ne_retient_pas_la_commande():
+    debut = time.monotonic()
+    assert dit_une_position(b"II*\x00\x00\x00\x00\x00" * 1_000_000) is False
+    assert time.monotonic() - debut < 5
+
+
+def test_une_image_qui_ment_sur_son_nom_n_est_pas_dite_propre(disque_jetable, capsys):
+    """Un `.jpg` qui n'en est pas un, un HEIC coupé : illisibles, jamais zéro."""
+    stockage().ecrire(f"prive/{NOM}.jpg", b"<html>une page</html>")
+    stockage().ecrire(f"prive/{NOM}.heic", b"\x00\x00\x00\x18ftypheic")
+    assert _principal([]) == 1
+    sortie = capsys.readouterr()
+    assert "prive : 2 image(s), 0 avec métadonnées" in sortie.out
+    assert "2 illisible(s)" in sortie.out and "PARTIEL" in sortie.err
 
 
 def test_un_volume_vide_est_inconnu(disque_jetable, capsys):
@@ -190,7 +264,7 @@ def test_un_dossier_illisible_rend_le_compte_partiel(volume, capsys):
     finally:
         ferme.chmod(0o700)
     sortie = capsys.readouterr()
-    assert "TOTAL : 1 avec commentaire sur 3" in sortie.out and "PARTIEL" in sortie.err
+    assert "TOTAL : 3 image(s), 1 avec métadonnées" in sortie.out and "PARTIEL" in sortie.err
 
 
 def test_un_fichier_efface_pendant_le_comptage_ne_dit_pas_son_nom(volume, monkeypatch, capsys):
