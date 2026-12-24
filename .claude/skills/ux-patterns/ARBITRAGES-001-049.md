@@ -1,7 +1,7 @@
 # Registre des arbitrages d'interface — tranche n° 1 à 49
 
 Les entrées n° 1 à 49 du registre, à leur forme d'origine. Le registre, son format, ses
-statuts et les entrées n° 50 et suivantes : [`ARBITRAGES.md`](ARBITRAGES.md). Scindé le
+statuts et les autres entrées : [`ARBITRAGES.md`](ARBITRAGES.md). Scindé le
 18/12/2026 à son plafond de 700 lignes, par tranche de numéros (#2910) ; une tranche
 pleine ne reçoit plus d'entrée, une révision s'y écrit à sa place.
 

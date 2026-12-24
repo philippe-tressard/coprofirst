@@ -21,6 +21,7 @@
 		type Forme,
 	} from '#lib/plan/formes.ts';
 	import { fmtNombre, nombreOuNull } from '#lib/utils.ts';
+	import ChoixLot from './ChoixLot.svelte';
 
 	export let forme: Forme;
 	export let atelier: AtelierNiveau;
@@ -44,10 +45,6 @@
 	$: rectangulaire = estRectangle(forme.points);
 	$: attaches = forme.lot_ids.flatMap((id) => atelier.lots.find((l) => l.id === id) ?? []);
 	$: libres = atelier.lots.filter((l) => !forme.lot_ids.includes(l.id));
-	$: listes = [
-		{ titre: $t('À cet étage'), lots: libres.filter((l) => l.au_niveau) },
-		{ titre: $t('Ailleurs'), lots: libres.filter((l) => !l.au_niveau) },
-	].filter((g) => g.lots.length);
 	$: mesures = [
 		{ id: 'gauche', label: $t('Gauche (m)'), valeur: boite[0] - origine[0] },
 		{ id: 'haut', label: $t('Haut (m)'), valeur: boite[1] - origine[1] },
@@ -67,12 +64,6 @@
 				? forme.circulation_perimetre_id
 				: null,
 		});
-	}
-
-	function attacher(champ: HTMLSelectElement) {
-		const id = nombreOuNull(champ.value);
-		champ.value = '';
-		if (id !== null) onModifier({ ...forme, lot_ids: [...forme.lot_ids, id] });
 	}
 
 	function mesurer(id: (typeof mesures)[number]['id'], champ: HTMLInputElement) {
@@ -120,20 +111,12 @@
 					{/each}
 				</div>
 			{/if}
-			<select id="zone-lot" value="" on:change={(e) => attacher(e.currentTarget)}>
-				<option value="">{$t('Choisir un lot…')}</option>
-				{#each listes as g (g.titre)}
-					<optgroup label={g.titre}>
-						{#each g.lots as l (l.id)}
-							<option value={l.id}>
-								{poses.has(l.id) || l.place
-									? $t('{lot} (déjà dessiné)', { lot: l.nom_du_lot })
-									: l.nom_du_lot}
-							</option>
-						{/each}
-					</optgroup>
-				{/each}
-			</select>
+			<ChoixLot
+				id="zone-lot"
+				lots={libres}
+				{poses}
+				onChoisir={(id) => onModifier({ ...forme, lot_ids: [...forme.lot_ids, id] })}
+			/>
 		</div>
 	{/if}
 

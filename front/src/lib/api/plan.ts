@@ -179,6 +179,35 @@ export interface NiveauSaisi {
 	zones: ZoneSaisie[];
 }
 
+/** Un lot du découpage proposé, ou des lots réunis (#3932, `utils/plan/proposition.py`). */
+export interface LotDuDecoupage {
+	lot_ids: number[];
+	nom: string;
+	/** En m², sans balcon ni terrasse. */
+	surface: number;
+	/** L'écart aux tantièmes, en pour cent ; nul s'il ne se mesure pas. */
+	ecart: number | null;
+	/** L'écart sera une alerte des contrôles. */
+	a_verifier: boolean;
+	reserve: 'sans_tantiemes' | 'autre_niveau' | null;
+}
+
+export interface DecoupagePropose {
+	/** Un couloir couché : une rangée au-dessus, une au-dessous. Debout : gauche et droite. */
+	horizontal: boolean;
+	couloir: boolean;
+	/** Faux : les surfaces sont égales, aucune clé de charges ne couvre ces lots. */
+	tantiemes: boolean;
+	/** Faux : la place manque pour ces lots, rangés ainsi ; `zones` est vide. */
+	tient: boolean;
+	rangees: [LotDuDecoupage[], LotDuDecoupage[]];
+	zones: ZoneSaisie[];
+	/** Le rang, dans les zones envoyées, de celles que la proposition remplace. */
+	remplacees: number[];
+	/** Ce qui reste sans zone, en m². */
+	surface_libre: number;
+}
+
 export type CodeAlertePlan =
 	| 'lots_non_places'
 	| 'ecart_tantiemes'
@@ -213,6 +242,11 @@ export const plan = {
 		api.post<NiveauResume>('/plan/niveaux', corps),
 	enregistrerNiveau: (id: number, corps: NiveauSaisi) =>
 		api.put<NiveauPlan>(`/plan/niveaux/${id}`, corps),
+	/** Propose un découpage du dessin envoyé ; n'enregistre rien. Sans `rangees`, l'API range. */
+	decouper: (
+		id: number,
+		corps: Pick<NiveauSaisi, 'contours' | 'zones'> & { rangees: [number[][], number[][]] | null },
+	) => api.post<DecoupagePropose>(`/plan/niveaux/${id}/decoupage`, corps),
 	supprimerNiveau: (id: number) => api.delete<void>(`/plan/niveaux/${id}`),
 	reporterCage: (zoneId: number) => api.post<NiveauPlan>(`/plan/zones/${zoneId}/reporter`),
 	controles: () => api.get<ControlesPlan>('/plan/controles'),

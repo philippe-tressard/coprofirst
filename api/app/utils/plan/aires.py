@@ -21,7 +21,7 @@ from app.utils.plan.geo import Point, a_l_ecran, dedans, distance_au_segment
 Anneaux = Sequence[Sequence[Point]]
 
 #: Deux ordonnées plus proches que cela n'en font qu'une.
-_EPSILON = 1e-9
+EPSILON = 1e-9
 
 
 def vers_niveau(points: Sequence[Point], origine: Point, angle: float) -> list[tuple[float, float]]:
@@ -49,7 +49,7 @@ def axe_des_murs(contours: Anneaux, reference: float) -> float:
     résidence, pour que le niveau se lise dans le même sens que lui."""
     longueurs: dict[float, float] = {}
     for contour in contours:
-        for (x1, y1), (x2, y2) in _cotes(contour):
+        for (x1, y1), (x2, y2) in cotes_de(contour):
             longueur = math.hypot(x2 - x1, y2 - y1)
             if longueur:
                 direction = round(math.degrees(math.atan2(y2 - y1, x2 - x1)) % 90, 1) % 90
@@ -70,18 +70,18 @@ def _ecart(a: float, b: float) -> float:
     return min(d, 90 - d)
 
 
-def _cotes(contour: Sequence[Point]) -> list[tuple[Point, Point]]:
+def cotes_de(contour: Sequence[Point]) -> list[tuple[Point, Point]]:
     n = len(contour)
     return [(contour[i], contour[(i + 1) % n]) for i in range(n)] if n >= 2 else []
 
 
-def _croisements(a: list[tuple[Point, Point]], b: list[tuple[Point, Point]]) -> list[float]:
+def croisements(a: list[tuple[Point, Point]], b: list[tuple[Point, Point]]) -> list[float]:
     """Les ordonnées où un côté de `a` croise un côté de `b`."""
     sortie = []
     for (x1, y1), (x2, y2) in a:
         for (x3, y3), (x4, y4) in b:
             d = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3)
-            if abs(d) < _EPSILON:
+            if abs(d) < EPSILON:
                 continue
             t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / d
             u = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / d
@@ -90,13 +90,13 @@ def _croisements(a: list[tuple[Point, Point]], b: list[tuple[Point, Point]]) -> 
     return sortie
 
 
-def _intervalles(anneaux: Anneaux, y: float) -> list[tuple[float, float]]:
+def intervalles(anneaux: Anneaux, y: float) -> list[tuple[float, float]]:
     """Ce que l'horizontale `y` traverse de la RÉUNION des anneaux, intervalles disjoints."""
     bruts: list[tuple[float, float]] = []
     for anneau in anneaux:
         xs = sorted(
             x1 + (y - y1) * (x2 - x1) / (y2 - y1)
-            for (x1, y1), (x2, y2) in _cotes(anneau)
+            for (x1, y1), (x2, y2) in cotes_de(anneau)
             if (y1 > y) != (y2 > y)
         )
         bruts += list(zip(xs[::2], xs[1::2]))
@@ -124,23 +124,26 @@ def aire_commune(a: Anneaux, b: Anneaux) -> float:
     haut, bas = max(ay1, by1), min(ay2, by2)
     if haut >= bas or max(ax1, bx1) >= min(ax2, bx2):
         return 0.0
-    cotes = [c for anneau in a for c in _cotes(anneau)], [c for anneau in b for c in _cotes(anneau)]
+    cotes = (
+        [c for anneau in a for c in cotes_de(anneau)],
+        [c for anneau in b for c in cotes_de(anneau)],
+    )
     #  Deux anneaux d'un même côté se croisent aussi : leur réunion change là.
     tous = cotes[0] + cotes[1]
     ordonnees = sorted(
         {y for (_, y), _ in tous if haut < y < bas}
-        | {y for y in _croisements(tous, tous) if haut < y < bas}
+        | {y for y in croisements(tous, tous) if haut < y < bas}
         | {haut, bas}
     )
     total = 0.0
     for y1, y2 in zip(ordonnees, ordonnees[1:]):
-        if y2 - y1 < _EPSILON:
+        if y2 - y1 < EPSILON:
             continue
         milieu = (y1 + y2) / 2
         largeur = sum(
             max(0.0, min(f1, f2) - max(d1, d2))
-            for d1, f1 in _intervalles(a, milieu)
-            for d2, f2 in _intervalles(b, milieu)
+            for d1, f1 in intervalles(a, milieu)
+            for d2, f2 in intervalles(b, milieu)
         )
         total += largeur * (y2 - y1)
     return total
@@ -186,12 +189,12 @@ def _demi_boite_libre(points: Sequence[Point], centre: Point, lx: float, ly: flo
     """Combien de fois la boîte de demi-côtés `lx`, `ly` grandit avant de toucher un mur."""
     cx, cy = centre
     libre = math.inf
-    for (x1, y1), (x2, y2) in _cotes(points):
+    for (x1, y1), (x2, y2) in cotes_de(points):
         ax, ay = (x1 - cx) / lx, (y1 - cy) / ly
         dx, dy = (x2 - x1) / lx, (y2 - y1) / ly
         #  L'écart est convexe le long du mur : son minimum est à un bout ou à une cassure.
         cassures = ((-ax, dx), (-ay, dy), (ay - ax, dx - dy), (-ax - ay, dx + dy))
-        for t in (0.0, 1.0, *(n / d for n, d in cassures if abs(d) > _EPSILON)):
+        for t in (0.0, 1.0, *(n / d for n, d in cassures if abs(d) > EPSILON)):
             if 0 <= t <= 1:
                 libre = min(libre, max(abs(ax + t * dx), abs(ay + t * dy)))
     return libre
@@ -202,16 +205,16 @@ def _places_possibles(points: Sequence[Point], masse: Point) -> set[Point]:
     couches = [[(y, x) for x, y in points]]
 
     def milieu(anneaux: Anneaux, en: float, contenant: float) -> float:
-        for debut, fin in _intervalles(anneaux, en):
+        for debut, fin in intervalles(anneaux, en):
             if debut <= contenant <= fin:
                 return (debut + fin) / 2
         return contenant
 
     places = {masse}
     for y in _entre_deux(p[1] for p in points):
-        places |= {((a + b) / 2, y) for a, b in _intervalles([points], y)}
+        places |= {((a + b) / 2, y) for a, b in intervalles([points], y)}
     for x in _entre_deux(p[0] for p in points):
-        places |= {(x, (a + b) / 2) for a, b in _intervalles(couches, x)}
+        places |= {(x, (a + b) / 2) for a, b in intervalles(couches, x)}
     for x, y in list(places):
         for _ in range(2):
             y = milieu(couches, x, y)
@@ -228,22 +231,22 @@ def _entre_deux(valeurs: Iterable[float]) -> list[float]:
 
 def _centre_de_masse(points: Sequence[Point]) -> Point:
     double = sx = sy = 0.0
-    for (x1, y1), (x2, y2) in _cotes(points):
+    for (x1, y1), (x2, y2) in cotes_de(points):
         croix = x1 * y2 - x2 * y1
         double += croix
         sx += (x1 + x2) * croix
         sy += (y1 + y2) * croix
-    return (sx / (3 * double), sy / (3 * double)) if abs(double) > _EPSILON else points[0]
+    return (sx / (3 * double), sy / (3 * double)) if abs(double) > EPSILON else points[0]
 
 
 def distance(point: Point, points: Sequence[Point]) -> float:
     """La distance d'un point au plus proche sommet ou côté d'un polygone, au même repère."""
-    return min((distance_au_segment(point, a, b) for a, b in _cotes(points)), default=math.inf)
+    return min((distance_au_segment(point, a, b) for a, b in cotes_de(points)), default=math.inf)
 
 
 def _sens_du_mur(point: Point, points: Sequence[Point]) -> Point:
     """Le vecteur unitaire du mur le plus proche d'un point ; nul si la zone n'a pas de mur."""
-    cotes = [c for c in _cotes(points) if c[0] != c[1]]
+    cotes = [c for c in cotes_de(points) if c[0] != c[1]]
     if not cotes:
         return (0.0, 0.0)
     (x1, y1), (x2, y2) = min(cotes, key=lambda c: distance_au_segment(point, *c))

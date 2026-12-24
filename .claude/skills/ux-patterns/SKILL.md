@@ -41,7 +41,7 @@ cette skill : numéro, statut, date, ticket, qui a tranché, **pourquoi**, ce qu
 demande qui en défait une se signale d'abord, et si elle est maintenue, l'entrée passe
 `remplacé par n° X` — jamais effacée.
 
-**L'ouvrir avant d'écrire** : `grep -n "^### n° [0-9]" .claude/skills/ux-patterns/ARBITRAGES*.md` (le registre et sa tranche n° 1 à 49),
+**L'ouvrir avant d'écrire** : `grep -n "^### n° [0-9]" .claude/skills/ux-patterns/ARBITRAGES*.md` (le registre et ses tranches fermées),
 puis la notion. Cette skill développe la règle ; le registre dit d'où elle vient, et
 **il ne la recopie pas** : deux versions d'une même règle divergent au premier lot.
 
