@@ -393,27 +393,17 @@ def joindre_au_transfert(session, ticket, qui, tri: Tri | None, message, verseme
     transféré, le plus récent du fil. Rend le nombre de pièces versées.
 
     Cette Suite vient d'être écrite, ou l'avait été par un transfert précédent
-    (`MessageVerse.evolution_id`) : on transfère à nouveau le message qui porte le
+    (`suite_du_message`) : on transfère à nouveau le message qui porte le
     PV, et le PV rejoint son texte (#2515). Sans Suite — le message DÉCRIT
     l'affaire créée, ou il a été écarté —, les pièces ont une Suite à elles.
     """
     from sqlmodel import select
 
     from app.models.core import TicketEvolution
-    from app.models.courriel import MessageVerse
-    from app.utils.courriel_fil import empreinte
+    from app.utils.courriel_meme_message import suite_du_message
     from app.utils.photos import parse_photos
 
-    marque = session.exec(
-        select(MessageVerse)
-        .where(MessageVerse.ticket_id == ticket.id, MessageVerse.empreinte == empreinte(message))
-        .order_by(MessageVerse.id.desc())
-    ).first()
-    cible = (
-        session.get(TicketEvolution, marque.evolution_id)
-        if marque and marque.evolution_id
-        else None
-    )
+    cible = suite_du_message(session, ticket, message)
     versees = (
         session.exec(
             select(TicketEvolution).where(TicketEvolution.versement_id == versement.id)

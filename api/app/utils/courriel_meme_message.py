@@ -28,13 +28,14 @@ Une Suite supprimée ne compte plus (#2536) : on lit les Suites en place, pas le
 
 `suite_jumelle` répond pour la réponse directe, le classement à la main, la
 réaffectation, et le transfert une fois passé son premier tri, sur le texte brut
-(`courriel_transfert._deja_verse`). Elle lit aussi la description — le message qui
+(`deja_au_dossier`). Elle lit aussi la description — le message qui
 a créé le dossier n'a pas de Suite —, et une Suite venue d'une fusion, que précèdent
 « ↪ Venue de … », un état raconté ou « Ouverture de … ».
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection
 from datetime import datetime, timedelta
 from email.utils import parseaddr
@@ -42,10 +43,11 @@ from email.utils import parseaddr
 from sqlmodel import Session, select
 
 from app.models.core import Ticket, TicketEvolution
-from app.models.courriel import MessageVerse
+from app.models.courriel import MessageVerse, VersementCourriel
 from app.utils.courriel_decodage import _html_en_texte, _sans_citation
-from app.utils.courriel_fil import MessageDuFil, empreinte
+from app.utils.courriel_fil import MessageDuFil, empreinte, texte_normalise
 from app.utils.courriel_piece_annoncee import PIECE_ABSENTE, meme_minute
+from app.utils.recuperer import ou_rien
 from app.utils.reponse_courriel import (
     DEBUT_DE_L_ENTETE,
     contenu_de_la_suite,
@@ -54,6 +56,8 @@ from app.utils.reponse_courriel import (
 
 #: Un message plus court ne se cherche pas dans un autre : « Merci » y est partout.
 LONGUEUR_COMPARABLE = 40
+#: Un nombre écrit, avec ses séparateurs : « 1,5 », « 15 », « 1.500 ».
+_NOMBRE = re.compile(r"\d+(?:[.,]\d+)*")
 
 
 def _comparable(texte: str) -> str:
@@ -99,19 +103,10 @@ def suite_jumelle(
     entete, corps = _lire(contenu)
     if not corps:
         return None
-    minute = envoye_le.replace(second=0, microsecond=0)
-    suites = session.exec(
-        select(TicketEvolution)
-        .where(
-            TicketEvolution.ticket_id == ticket.id,
-            TicketEvolution.cree_le >= minute,
-            TicketEvolution.cree_le < minute + timedelta(minutes=1),
-        )
-        .order_by(TicketEvolution.id)
-    ).all()
+    suites = _suites_de_la_minute(session, ticket, envoye_le)
     du_meme_auteur = _suites_marquees(session, ticket, empreintes)
     candidats = [(suite, suite.contenu, suite.id in du_meme_auteur) for suite in suites]
-    if meme_minute(ticket.cree_le, minute):
+    if meme_minute(ticket.cree_le, envoye_le):
         candidats.append((ticket, ticket.description, False))
     for porteur, affiche, reconnu in candidats:
         autre_entete, autre = _lire(affiche)
@@ -120,6 +115,108 @@ def suite_jumelle(
         ):
             return porteur
     return None
+
+
+def deja_au_dossier(session: Session, ticket: Ticket, m: MessageDuFil) -> bool:
+    """Le premier tri d'un transfert, sur le texte REÇU, avant l'assistant : `ticket`
+    a-t-il déjà ce message — du même auteur, à la même minute, mot pour mot (#3998) ?
+
+    🔴 On ne regardait pas la date : la marque, ou les 200 premiers caractères, suffisait.
+    Une relance dans les mêmes mots, un devis corrigé de « 1,5 » en « 15 » étaient écartés.
+    Un non laisse la main à `suite_jumelle`, sur le texte mis en forme.
+
+    Une marque sans Suite est celle d'un message ÉCARTÉ (un merci du conseil) : elle compte
+    toujours (#2536). Sauf dans un transfert qui a créé son dossier : ce peut être celle du
+    message qui le DÉCRIT, et sa relance n'est pas lui.
+    """
+    marques = session.exec(
+        select(MessageVerse).where(
+            MessageVerse.ticket_id == ticket.id, MessageVerse.empreinte == empreinte(m)
+        )
+    ).all()
+    sans_suite = [marque for marque in marques if marque.evolution_id is None]
+    if any(not _decrit_peut_etre(session, marque) for marque in sans_suite):
+        return True
+    if _recopie_a_la_main(session, ticket, m.texte):
+        return True
+    if m.envoye_le is None or moment_de_la_suite(m.envoye_le) != m.envoye_le:
+        return False
+    if sans_suite and meme_minute(ticket.cree_le, m.envoye_le):
+        #  La description a pu être récrite depuis : la marque dit que c'est ce message.
+        return not _nombre_corrige(m.texte, _lire(ticket.description)[1])
+    marquees = {marque.evolution_id for marque in marques}
+    for suite in _suites_de_la_minute(session, ticket, m.envoye_le):
+        recu = _sans_citation(suite.contenu_origine or "") or _lire(suite.contenu)[1]
+        if suite.id in marquees and not _nombre_corrige(m.texte, recu):
+            return True
+        if _contient(recu, m.texte):
+            return True
+    return False
+
+
+def _recopie_a_la_main(session: Session, ticket: Ticket, texte: str) -> bool:
+    """Le conseil a recopié ce message au dossier, sans « Mail reçu de … le … » (demandé le
+    29/09/2026 : il n'est pas doublé). La copie n'a pas de date : le texte ENTIER décide."""
+    contenus = session.exec(
+        select(TicketEvolution.contenu).where(TicketEvolution.ticket_id == ticket.id)
+    ).all()
+    return any(
+        _contient(_html_en_texte(c), texte)
+        for c in (ticket.description, *contenus)
+        if c and DEBUT_DE_L_ENTETE not in c
+    )
+
+
+def _contient(autre: str, texte: str) -> bool:
+    """`autre` porte-t-il tout `texte`, assez long pour s'y chercher, aux mêmes nombres ?"""
+    norme = texte_normalise(texte)
+    return (
+        len(norme) >= LONGUEUR_COMPARABLE
+        and norme in texte_normalise(autre)
+        and not _nombre_corrige(texte, autre)
+    )
+
+
+def _decrit_peut_etre(session: Session, marque: MessageVerse) -> bool:
+    versement = ou_rien(session, VersementCourriel, marque.versement_id)
+    return versement is not None and versement.affaire_creee
+
+
+def _nombre_corrige(texte: str, autre: str) -> bool:
+    """« 1,5 » ici et « 15 » là : les mêmes chiffres, pas le même nombre. Le reste de la
+    ponctuation change d'un client de messagerie à l'autre, et ne prouve rien."""
+    ici, la = (set(_NOMBRE.findall(t or "")) for t in (texte, autre))
+    chiffres = {re.sub("[.,]", "", n) for n in ici - la}
+    return any(re.sub("[.,]", "", n) in chiffres for n in la - ici)
+
+
+def cle_du_message(m: MessageDuFil) -> tuple:
+    """Deux messages d'un même fil sont le même quand tout concorde, date comprise."""
+    return empreinte(m), m.envoye_le, tuple(_NOMBRE.findall(m.texte))
+
+
+def suite_du_message(session: Session, ticket: Ticket, m: MessageDuFil) -> TicketEvolution | None:
+    """La Suite que ce message transféré est devenu, à SA date : une relance dans les mêmes
+    mots a la sienne, et chacune reçoit ses propres pièces."""
+    marquees = _suites_marquees(session, ticket, {empreinte(m)})
+    quand = moment_de_la_suite(m.envoye_le)
+    suites = [s for s in _suites_de_la_minute(session, ticket, quand) if s.id in marquees]
+    return suites[-1] if suites else None
+
+
+def _suites_de_la_minute(session: Session, ticket: Ticket, quand: datetime) -> list:
+    minute = quand.replace(second=0, microsecond=0)
+    return list(
+        session.exec(
+            select(TicketEvolution)
+            .where(
+                TicketEvolution.ticket_id == ticket.id,
+                TicketEvolution.cree_le >= minute,
+                TicketEvolution.cree_le < minute + timedelta(minutes=1),
+            )
+            .order_by(TicketEvolution.id)
+        ).all()
+    )
 
 
 def _suites_marquees(session: Session, ticket: Ticket, empreintes: Collection[str]) -> set:
@@ -199,8 +296,11 @@ def sans_jumelles(session: Session, ticket, prets: list) -> tuple[list, int]:
 
 __all__ = [
     "LONGUEUR_COMPARABLE",
+    "cle_du_message",
+    "deja_au_dossier",
     "empreintes_de",
     "n_ajoute_rien",
     "sans_jumelles",
+    "suite_du_message",
     "suite_jumelle",
 ]
