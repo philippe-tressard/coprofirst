@@ -8,7 +8,7 @@
  * rendrait une 404 (`ongletDepuisChemin`). Les FILTRES de la recherche restent dans
  * l'adresse pendant qu'on lit une fiche : « ‹ Retour » y ramène, telle qu'on l'a quittée.
  */
-import type { FichePersonne, FicheSansCompte } from '#lib/api/index.ts';
+import type { FichePersonne, FicheSansCompte, MaFiche } from '#lib/api/index.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
 import { routeOnglet } from '#lib/routes-onglets.ts';
 
@@ -28,7 +28,7 @@ export interface SectionDeFiche {
 
 /** Les premières sections de la fiche d'une personne, inscrite ou sans compte. */
 export const sectionsDeLaPersonne = (
-	fiche: Pick<FichePersonne | FicheSansCompte, 'lots' | 'baux'>,
+	fiche: Pick<FichePersonne | FicheSansCompte | MaFiche, 'lots' | 'baux'>,
 	t: Traduire,
 ): SectionDeFiche[] => [
 	{ code: 'identite', titre: t('Identité et contact') },

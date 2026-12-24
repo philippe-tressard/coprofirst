@@ -14,12 +14,8 @@
  *
  * ⚠️ La table reste UNE : `PAGES` les concatène, et `lint:pages` continue de
  * refuser une route écrite ailleurs. Deux fichiers, une source.
- *
- * ⚠️ `import type` et non `import` : le type vit dans `pages.ts`, qui importe ce
- * fichier-ci. Un import de VALEUR serait circulaire ; un import de TYPE est
- * effacé à la compilation, donc il n'existe pas à l'exécution.
  */
-import type { PageDef } from './pages';
+import type { PageDef } from './pages-types';
 
 export const PAGES_ROLES: PageDef[] = [
 	{

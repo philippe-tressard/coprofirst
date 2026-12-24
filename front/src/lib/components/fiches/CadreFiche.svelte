@@ -5,6 +5,9 @@
   La fiche d'une personne et celle d'un lot ne diffèrent que par leurs sections ; la
   dernière, « À vérifier », et sa pastille sont les mêmes : elles s'écrivent ici.
 
+  Celle qu'une personne lit d'elle-même (`aVerifier` nul, #4026) n'a ni cette section, ni lien à
+  copier — son adresse ouvre à chacun la sienne — et se dit « document personnel ».
+
   🔗 L'export est un LIEN (`download`), comme celui du parc des badges : la réponse est un
   fichier, que le navigateur reçoit avec la session.
 -->
@@ -27,13 +30,13 @@
 	export let urlPdf: string;
 	/** Les sections propres à la fiche ; « À vérifier » s'y ajoute, la dernière. */
 	export let sections: SectionDeFiche[];
-	export let aVerifier: ConstatPatrimoine[];
+	/** `null` : la fiche que la personne lit d'elle-même. */
+	export let aVerifier: ConstatPatrimoine[] | null;
 
 	let toutes: SectionDeFiche[];
-	$: toutes = [
-		...sections,
-		{ code: 'a-verifier', titre: $t('À vérifier'), compte: aVerifier.length },
-	];
+	$: toutes = aVerifier
+		? [...sections, { code: 'a-verifier', titre: $t('À vérifier'), compte: aVerifier.length }]
+		: sections;
 </script>
 
 <header class="entete">
@@ -44,13 +47,13 @@
 		{/if}
 		<div class="pastilles">
 			<slot name="pastilles" />
-			{#if aVerifier.length}
+			{#if aVerifier?.length}
 				<Badge teinte="badge-orange">{$t('{n} à vérifier', { n: aVerifier.length })}</Badge>
 			{/if}
 		</div>
 	</div>
 	<div class="gestes-fiche">
-		<BoutonLien chemin={lienDeFiche(type, id)} quoi={$t('la fiche')} />
+		{#if aVerifier}<BoutonLien chemin={lienDeFiche(type, id)} quoi={$t('la fiche')} />{/if}
 		<a class="btn btn-outline" href={urlPdf} download>{$t('Exporter en PDF')}</a>
 	</div>
 </header>
@@ -70,14 +73,16 @@
 
 <slot />
 
-<SectionFiche sections={toutes} code="a-verifier">
-	<ConstatsLots constats={aVerifier} videTexte={$t('Rien à vérifier.')} />
-</SectionFiche>
+{#if aVerifier}
+	<SectionFiche sections={toutes} code="a-verifier">
+		<ConstatsLots constats={aVerifier} videTexte={$t('Rien à vérifier.')} />
+	</SectionFiche>
+{/if}
 
 <p class="pied">
-	{$t('Fiche établie le {date}', { date: fmtDate(jourIso()) })}{SEPARATEUR.point}{$t(
-		'confidentielle, réservée au conseil syndical',
-	)}
+	{$t('Fiche établie le {date}', { date: fmtDate(jourIso()) })}{SEPARATEUR.point}{aVerifier
+		? $t('confidentielle, réservée au conseil syndical')
+		: $t('document personnel')}
 </p>
 
 <style>

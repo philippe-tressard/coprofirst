@@ -4,13 +4,13 @@
   (`ticket_visible`) ; le numéro et le titre mènent au dossier.
 -->
 <script lang="ts">
-	import type { AffaireFiche } from '#lib/api/index.ts';
+	import type { AffaireDeMaFiche } from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import { fmtDate } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { lienTicket } from '#lib/tickets.ts';
 
-	export let affaires: AffaireFiche[];
+	export let affaires: AffaireDeMaFiche[];
 	/** Sur la fiche d'un lot : la colonne « Lot » ne dirait que lui. */
 	export let sansLot = false;
 	import PersonneFiche from './PersonneFiche.svelte';

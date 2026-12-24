@@ -9,20 +9,17 @@
   l'aurait recopiée. Le NOM est un slot : la fiche en fait un lien vers la personne.
 -->
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import MentionPersonneExterieure from '#lib/components/MentionPersonneExterieure.svelte';
 	import type { AccesAdmin } from '#lib/api/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 
-	export let acces: Pick<
-		AccesAdmin,
-		| 'porteur_nom'
-		| 'chez_locataire'
-		| 'locataire_nom'
-		| 'porteur_sans_compte'
-		| 'prestataire_id'
-		| 'personne_exterieure'
-	>;
+	/** Le conseil sait en plus si le porteur a un compte et s'il est prestataire. */
+	export let acces: Pick<AccesAdmin, 'porteur_nom' | 'chez_locataire' | 'locataire_nom'> &
+		Partial<Pick<AccesAdmin, 'porteur_sans_compte' | 'prestataire_id'>> & {
+			personne_exterieure: ComponentProps<MentionPersonneExterieure>['personne'];
+		};
 </script>
 
 <slot>{acces.porteur_nom}</slot>
