@@ -49,6 +49,9 @@ LUS_PAR_LES_TESTS: dict[tuple[str, str], str] = {
     ("contrat/circulation.py", "ruptures"): (
         "le contrôle du contrat figé des apps publiées, que sa CI joue par son test"
     ),
+    ("contrat/greffe.py", "envois_perdus"): (
+        "le contrôle de ce que les apps publiées envoient, que sa CI joue par son test"
+    ),
     ("contrat/versions_minimales.py", "sorties_non_prouvees"): (
         "le contrôle des versions minimales des apps, que sa CI joue par son test"
     ),

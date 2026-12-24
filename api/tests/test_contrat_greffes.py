@@ -129,7 +129,7 @@ def test_le_plancher_env_se_lit_sans_ses_commentaires():
 
 
 def test_une_autre_ligne_du_plancher_env_ne_rend_pas_le_controle_inconnu():
-    """Seules les quatre clés de la greffe se lisent : une RAISON mal citée n'y est pour rien."""
+    """Seules les clés de la greffe se lisent : une RAISON mal citée n'y est pour rien."""
     valeurs = gr.lire_plancher_env("RAISON=l'installation connue\n" + PLANCHER_ENV)
     assert valeurs["PLANCHER"] == "v3.155.0"
     assert "RAISON" not in valeurs
@@ -160,6 +160,69 @@ def test_un_champ_greffe_manquant_ou_un_plancher_faux_est_refuse():
     ]
     complete = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
     assert len(gr.ecarts_au_depot("app 1", "v1", "v3.109.0", (complete,), valeurs)) == 1
+
+
+def test_un_facultatif_different_du_depot_est_refuse():
+    greffe = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
+    valeurs = gr.lire_plancher_env(PLANCHER_ENV + 'FACULTATIFS="Fiche.neuf"\n')
+    ecarts = gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs)
+    assert [e.split(" déclaré")[0] for e in ecarts] == ["app 1 : FACULTATIFS"]
+
+
+# ── Un champ requis lu facultatif, un champ écrit (#4007) ─────────────────────
+
+
+def test_un_champ_requis_que_l_app_lit_facultatif_se_fige_au_type_de_la_reference():
+    openapi = _openapi(neuf_requis=True)
+    openapi["components"]["schemas"]["Fiche"]["properties"]["neuf"] = {"type": "string"}
+    reference = inv.inventaire(openapi)
+    greffe = gr.Greffe("v9.9.9", (), ("Fiche.neuf",), facultatifs=("Fiche.neuf",))
+    fige, refus = gr.extraire(greffe, _plancher(), reference, openapi)
+    assert refus == []
+    assert fige["reponses"]["GET /fiche"] == {"$.neuf": "string"}
+    assert gr.verifier(greffe, fige, _plancher(), reference) == []
+    sans = gr.Greffe("v9.9.9", (), ("Fiche.neuf",))
+    assert gr.verifier(sans, fige, _plancher(), reference)[0].endswith("une greffe est facultative")
+    assert _refus(gr.Greffe("v9.9.9", facultatifs=("Fiche.neuf",), champs=("Fiche.neuf",))) == [
+        "facultatif Fiche.neuf : n'est pas requis à v9.9.9"
+    ]
+
+
+def _avec_envoi(champs=("nom", "neuf")) -> dict:
+    """La release, et `PATCH /fiche`, dont le corps `FicheUpdate` gagne `neuf`."""
+    openapi = _openapi()
+    openapi["components"]["schemas"]["FicheUpdate"] = {
+        "type": "object",
+        "properties": {c: {"type": "string"} for c in champs},
+    }
+    corps = {"schema": {"$ref": "#/components/schemas/FicheUpdate"}}
+    openapi["paths"]["/fiche"]["patch"] = {
+        "requestBody": {"content": {"application/json": corps}},
+        "responses": {},
+    }
+    return openapi
+
+
+def test_un_champ_que_l_app_ecrit_se_fige_et_son_retrait_se_voit():
+    openapi = _avec_envoi()
+    reference = inv.inventaire(openapi)
+    plancher = {**_plancher(), "PATCH /fiche": reference["PATCH /fiche"]}
+    greffe = gr.Greffe("v9.9.9", (), ("FicheUpdate.neuf",))
+    fige, refus = gr.extraire(greffe, plancher, reference, openapi)
+    assert (refus, fige["envois"]) == ([], {"PATCH /fiche": ["neuf"]})
+    assert gr.verifier(greffe, fige, plancher, reference) == []
+    assert gr.envois_perdus([fige], openapi) == []
+    #  L'inventaire ne voit pas ce retrait ; `envois_perdus`, si — route retirée comprise.
+    ampute = _avec_envoi(("nom",))
+    assert inv.inventaire(ampute) == reference
+    assert gr.envois_perdus([fige], ampute) == ["PATCH /fiche ← corps.neuf"]
+    assert gr.envois_perdus([fige], _openapi()) == ["PATCH /fiche ← corps.neuf"]
+    #  Un figé retouché : opération que l'app n'a pas, champ oublié.
+    ailleurs = {**fige, "envois": {"PATCH /autre": ["neuf"]}}
+    assert "opération inconnue" in gr.verifier(greffe, ailleurs, plancher, reference)[0]
+    assert gr.verifier(greffe, {**fige, "envois": {}}, plancher, reference) == [
+        "champ FicheUpdate.neuf : figé nulle part"
+    ]
 
 
 # ── Réponses relues et jetons (l'iOS, #3748) ──────────────────────────────────
