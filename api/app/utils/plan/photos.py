@@ -82,7 +82,8 @@ def retoucher(session: Session, corps: RetouchePhotos) -> list[str]:
     """Retire puis ajoute, et valide. Lève `TropDePhotos` sans rien écrire.
 
     La ligne se crée puis se verrouille : deux envois à la même cible s'attendent, et le second
-    lit ce que le premier a posé.
+    lit ce que le premier a posé. Une ligne vidée reste : la supprimer la ferait disparaître sous
+    le second, qui l'attendait.
     """
     session.exec(  # type: ignore[call-overload]
         insert(PlanPhoto).values(etage=corps.etage, lot_id=corps.lot_id).on_conflict_do_nothing()
@@ -106,11 +107,8 @@ def retoucher(session: Session, corps: RetouchePhotos) -> list[str]:
         raise TropDePhotos
     #  Seulement ce que CETTE cible portait : une adresse étrangère n'efface rien (#3832).
     effacer_apres_validation(session, [u for u in avant if u not in photos])
-    if photos:
-        ligne.photos_urls = photos_json(photos)
-        session.add(ligne)
-    else:
-        session.delete(ligne)
+    ligne.photos_urls = photos_json(photos)
+    session.add(ligne)
     session.commit()
     return photos
 

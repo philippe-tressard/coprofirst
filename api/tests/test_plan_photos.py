@@ -112,7 +112,7 @@ def test_deux_ecrans_ouverts_ne_s_effacent_pas(scene, disque_jetable):
 
 
 def test_une_photo_retiree_quitte_le_disque_et_elle_seule(scene, disque_jetable):
-    base, _, conseil, _, ids = scene
+    _, _, conseil, _, ids = scene
     gardee, retiree, ailleurs = (_deposer(conseil) for _ in range(3))
     _retoucher(conseil, etage=-1, ajouter=[gardee, retiree])
     _retoucher(conseil, lot_id=ids["p1"], ajouter=[ailleurs])
@@ -123,8 +123,18 @@ def test_une_photo_retiree_quitte_le_disque_et_elle_seule(scene, disque_jetable)
     assert [stockage().existe(_cle(u)) for u in (gardee, retiree, ailleurs)] == [True, False, True]
 
     assert _retoucher(conseil, etage=-1, retirer=[gardee]).json()["photos"] == []
+    (sous_sol,) = conseil.get("/lots/schema-coupe").json()["sous_sols"]
+    assert sous_sol["photos"] == []
+
+
+def test_la_cible_videe_garde_sa_ligne(scene, disque_jetable):
+    """Supprimée, elle disparaîtrait sous un dépôt qui attend son verrou : une erreur 500."""
+    base, _, conseil, _, _ = scene
+    url = _deposer(conseil)
+    _retoucher(conseil, etage=-1, ajouter=[url])
+    _retoucher(conseil, etage=-1, retirer=[url])
     with Session(base) as s:
-        assert [p.lot_id for p in s.exec(select(PlanPhoto)).all()] == [ids["p1"]]
+        assert s.exec(select(PlanPhoto.photos_urls)).all() == ["[]"]
 
 
 def test_seul_un_sous_sol_ou_sa_place_se_photographie(scene, disque_jetable):
