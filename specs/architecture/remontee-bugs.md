@@ -210,12 +210,14 @@ que sur un lancement manuel (`corriger`), à blanc : il juge, rien n'est poussé
 
 Un workflow à part du dépôt privé (source : `infra/signalements/livrer-signalements.yml`)
 reprend chaque ticket `correctif proposé` : toutes les trois heures, et dès que l'éditeur
-répond. Il ne porte ni agent ni clé Anthropic. Un seul correctif part par passage.
+répond. Il ne porte ni agent ni clé Anthropic. **Une livraison par jour au plus**, tous
+tickets confondus.
 
 | Classe | Ce qui se passe |
 |---|---|
 | limité | dès les contrôles verts : fusion, MEP, puis compte rendu à l'éditeur et « corrigé dans la version X » à l'auteur du signalement |
 | important | annonce à l'éditeur (la PR, son commit, l'heure), puis 12 h de retenue ; « OK » la lève |
+| migration, dépendance, texte juridique, contrat de l'API | jamais par le robot : la PR reste proposée, l'éditeur la livre |
 | sensible | jamais : le palier 2 ne le pousse pas, et une PR qui le serait devenue s'arrête |
 
 **La voix de l'éditeur** (`mot_de_l_editeur`) : la première ligne d'un commentaire de son
@@ -231,22 +233,27 @@ sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces ticke
    `main`, le conducteur les attend). Un contrôle absent depuis un jour rend la main. La garde est rejouée juste
    avant chacune des deux fusions, liées au commit jugé (`--match-head-commit`).
 2. **Un seul conducteur de MEP** : `scripts/poste/conduire-mep.sh --sans-noeud`
-   (`lib-mep-sans-noeud.sh`). Le robot n'atteint pas les nœuds : **le pré-check est INCONNU**,
-   et la PR le dit. Il ne part donc que **seul** — `dev` ne porte rien d'autre, aucune PR
-   `dev → main` d'un autre —, loin de la fenêtre de bascule ; sinon il reporte.
+   (`lib-mep-sans-noeud.sh`). Le robot n'atteint pas les nœuds : son pré-check
+   (`precheck-sans-noeud.sh`) mesure ce qui se voit d'ailleurs et **nomme un par un** les
+   points qu'il ne mesure pas ; tout autre INCONNU l'arrête. Il ne part que **seul** — `dev`
+   ne porte rien d'autre, aucune PR `dev → main` d'un autre, aucune PR prête à partir vers
+   `dev` —, relu juste avant chaque fusion, loin de la bascule ; sinon il reporte.
 3. **« Corrigé » se constate** : le contenu du correctif est dans `main` et le site publie la
    version de `main` (`GET /config`). Un correctif emporté par un train humain se reconnaît
    ainsi. Alors seulement : message à l'auteur, étiquette `déployé`, ticket fermé.
-4. **Un arrêt en route se dit** : commentaire à l'éditeur, un second essai, puis
-   `correctif laissé à l'éditeur`.
+   Le post-check mesurable (santé, contrat, menu, liens, versions) doit passer aussi.
+4. **Un arrêt en route suspend tout** : commentaire à l'éditeur, puis plus aucune livraison,
+   de ce ticket ni d'un autre, avant son « OK ».
 
-**Ce qu'il ne fait pas** : ni pré-check, ni post-check des nœuds, ni retour en arrière. Une
+**Ce qu'il ne fait pas** : ni contrôle des nœuds, avant ou après, ni retour en arrière. Une
 version publiée qui casse autre chose est vue par la surveillance des nœuds et reprise par
 l'éditeur. Un passage tué par GitHub entre la fusion vers `main` et la recréation de `dev`
 laisse `dev` absente : le conducteur suivant la recrée (`assurer_dev`).
 
 **Activation** : variable `LIVRAISON_ACTIVE` du dépôt privé, troisième accord de l'éditeur.
-Sans elle, un lancement manuel décide à blanc. Avant de la poser : prouver que l'annonce lui
+La retirer (Settings › Actions › Variables) éteint le robot, sans déploiement ; « STOP » sur
+le ticket arrête une livraison déjà partie, avant sa prochaine fusion. Sans elle, un
+lancement manuel décide à blanc. Avant de la poser : prouver que l'annonce lui
 arrive par courriel et que sa réponse revient en commentaire de son compte.
 
 ## 6. Le reclassement d'un problème de copropriété (`remontees_bug/reclassement.py`, #3733)

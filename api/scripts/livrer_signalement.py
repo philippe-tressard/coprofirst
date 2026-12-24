@@ -74,6 +74,13 @@ class DepotLu(robot.Depot):
             for c in lus
         ]
 
+    def derniere_livraison(self) -> Optional[datetime]:
+        """Quand le dernier ticket livré a été fermé — la cadence se compte de là."""
+        fermes = self._get(
+            "/issues", state="closed", labels=lv.DEPLOYE, sort="updated", per_page=PAR_PAGE
+        )
+        return max((_instant(t["closed_at"]) for t in fermes), default=None)
+
 
 class LogicielLu(correcteur.Logiciel):
     """Le dépôt public, en LECTURE : fusionner est le métier du conducteur de MEP."""
@@ -179,20 +186,27 @@ def _acces() -> tuple[DepotLu, LogicielLu, str]:
 def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool) -> None:
     depot, logiciel, site = _acces()
     ouverts = depot.ouverts()
+    attendent = {
+        n: mesurer(n, depot, logiciel, site)
+        for n, ticket in sorted(ouverts.items())
+        if lv.a_livrer(robot.etiquettes(ticket))
+    }
+    maintenant = horloge.maintenant()
+    retenue = lv.suspension(list(attendent.values()), depot.derniere_livraison(), maintenant)
     choisi = False
-    for numero in [numero_demande] if numero_demande else sorted(ouverts):
-        ticket = ouverts.get(numero)
-        if ticket is None or not lv.a_livrer(robot.etiquettes(ticket)):
+    for numero, situation in attendent.items():
+        if numero_demande and numero != numero_demande:
             continue
-        maintenant = horloge.maintenant()
-        situation = mesurer(numero, depot, logiciel, site)
         decision = lv.decider(situation, maintenant)
+        if decision.geste == lv.LIVRER and (retenue or choisi):
+            #  Un seul correctif par passage : le train part seul.
+            raison = retenue or "un autre correctif part à ce passage"
+            decision = lv.GesteDeLivraison(geste=lv.ATTENDRE, raison=raison)
         print(f"#{numero} : {decision.geste}{f' — {decision.raison}' if decision.raison else ''}")
         plan = lv.planifier(situation, decision, os.environ["EDITEUR"], maintenant)
         if plan and ecrire:
             depot.jouer(numero, plan)
-        #  Un seul correctif par passage : le train part seul.
-        if decision.geste == lv.LIVRER and not choisi and travail:
+        if decision.geste == lv.LIVRER and travail:
             choisi = True
             correcteur.ecrire(travail, "titre.txt", lv.titre_du_train(numero))
             correcteur.ecrire(travail, "corps.md", lv.corps_du_train(numero, situation.pr.numero))

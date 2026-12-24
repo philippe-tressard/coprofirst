@@ -35,8 +35,10 @@ from app.utils.remontees_bug import correctif as cf
 DEPLOYE = "déployé"
 #: La retenue d'un correctif important, pendant laquelle « STOP » l'arrête (§5).
 RETENUE = timedelta(hours=12)
-#: Au-delà de ce nombre de mises en production interrompues, le ticket revient à l'éditeur.
-ECHECS_MAX = 2
+#: Une livraison par jour au plus, tous tickets confondus.
+CADENCE = timedelta(hours=24)
+#: Une PR s'en propose ; la livrer revient à l'éditeur, quelle que soit la retenue.
+A_LA_MAIN = frozenset({cf.MIGRATION, cf.DEPENDANCE, cf.JURIDIQUE, cf.CONTRAT})
 
 #: Au-delà, un contrôle toujours absent ne viendra plus : l'éditeur le sait, au lieu d'une
 #: attente sans fin.
@@ -119,6 +121,11 @@ class Situation(_Ferme):
     version_main: str = ""
     version_servie: str = ""
 
+    @property
+    def servi(self) -> bool:
+        """Le site sert la version de `main` — deux versions illisibles ne s'égalent pas."""
+        return bool(self.version_main) and self.version_servie == self.version_main
+
 
 class GesteDeLivraison(_Ferme):
     """Le geste, et sa raison : une phrase du robot, jamais un mot du signalement."""
@@ -162,11 +169,11 @@ def _dernier(commentaires: list[Commentaire], entete: str) -> Optional[int]:
     return rangs[-1] if rangs else None
 
 
-def mot_de_l_editeur(commentaires: list[Commentaire]) -> str:
-    """PURE. Ce que l'éditeur a répondu depuis le correctif, ou une chaîne vide. Un « STOP »
-    l'emporte sur tout ce qui suit ; sinon son dernier mot compte, et un « OK » ne vaut
-    que pour l'annonce qui le précède."""
-    depart = _dernier(commentaires, cf.ENTETE_CORRECTIF)
+def mot_de_l_editeur(commentaires: list[Commentaire], depuis: Optional[int] = None) -> str:
+    """PURE. Ce que l'éditeur a répondu depuis le correctif (ou depuis ce rang), ou une
+    chaîne vide. Un « STOP » l'emporte sur tout ce qui suit ; sinon son dernier mot compte,
+    et un « OK » ne vaut que pour l'annonce qui le précède."""
+    depart = _dernier(commentaires, cf.ENTETE_CORRECTIF) if depuis is None else depuis
     if depart is None:
         return ""
     rang_annonce = _dernier(commentaires, ENTETE_ANNONCE)
@@ -184,6 +191,25 @@ def mot_de_l_editeur(commentaires: list[Commentaire]) -> str:
         return ""
     rang, mot = mots[-1]
     return "" if mot == OK and rang < annonce else mot
+
+
+def interrompue(commentaires: list[Commentaire]) -> bool:
+    """PURE. Une mise en production s'est arrêtée en route, et l'éditeur n'a pas dit « OK »
+    depuis. Son dernier mot fait foi ; un « STOP » laisse l'arrêt."""
+    rang = _dernier(commentaires, ENTETE_ECHEC)
+    return rang is not None and mot_de_l_editeur(commentaires[rang:], depuis=0) != OK
+
+
+def suspension(autres: list[Situation], derniere: Optional[datetime], maintenant: datetime) -> str:
+    """PURE. Ce qui retient TOUTE livraison, quel que soit le ticket — ou rien. Après un
+    incident, le robot ne livre plus avant la reprise de l'éditeur."""
+    if en_panne := [s.numero for s in autres if interrompue(s.commentaires)]:
+        return f"mise en production interrompue (n° {en_panne[0]}) : « OK » de l'éditeur attendu"
+    if any(s.dans_main and not s.servi for s in autres):
+        return "un correctif est dans main sans être servi"
+    if derniere is not None and maintenant < derniere + CADENCE:
+        return "une livraison par jour au plus"
+    return ""
 
 
 # ── Ce qui interdit de partir ───────────────────────────────────────────────
@@ -214,6 +240,8 @@ def defauts_de_la_pr(pr: Pr, numero: int, tete_annoncee: str = "") -> list[str]:
         defauts.append("diff illisible")
     elif cf.classer(pr.fichiers)[0] == cf.SENSIBLE:
         defauts.append("correctif sensible : jamais livré par le robot")
+    elif a_la_main := A_LA_MAIN.intersection(cf.classer(pr.fichiers)[1]):
+        defauts.append(f"à livrer par l'éditeur : {', '.join(sorted(a_la_main))}")
     return defauts
 
 
@@ -245,9 +273,9 @@ def verdict_controles(situation: Situation, maintenant: datetime) -> tuple[str, 
 def decider(s: Situation, maintenant: datetime) -> GesteDeLivraison:
     """PURE. Le geste que ce ticket commande maintenant."""
     if s.dans_main:
-        if s.version_main and s.version_servie == s.version_main:
+        if s.servi and not interrompue(s.commentaires):
             return GesteDeLivraison(geste=TERMINER)
-        return GesteDeLivraison(geste=ATTENDRE, raison="dans main, pas encore servi par le site")
+        return GesteDeLivraison(geste=ATTENDRE, raison="dans main, à constater sur le site")
     if _dernier(s.commentaires, cf.ENTETE_CORRECTIF) is None:
         #  Sans ce repère, un « STOP » ne se daterait pas : on ne part pas.
         return GesteDeLivraison(geste=ARRETER, raison="le commentaire du correctif est introuvable")
@@ -265,10 +293,9 @@ def decider(s: Situation, maintenant: datetime) -> GesteDeLivraison:
             return GesteDeLivraison(geste=ARRETER, raison="fusionné, mais absent de main tel quel")
     elif mot == STOP:
         return GesteDeLivraison(geste=ARRETER, raison="« STOP » de l'éditeur")
-    if sum(_du_robot(c, ENTETE_ECHEC) for c in s.commentaires) >= ECHECS_MAX:
-        return GesteDeLivraison(
-            geste=ARRETER, raison=f"{ECHECS_MAX} mises en production interrompues"
-        )
+    if interrompue(s.commentaires):
+        raison = "mise en production interrompue : « OK » de l'éditeur attendu"
+        return GesteDeLivraison(geste=ATTENDRE, raison=raison)
     if mot == AUTRE:
         return GesteDeLivraison(geste=ATTENDRE, raison="l'éditeur a écrit : son « OK » est attendu")
     if s.pr.etat == "fusionnée":
@@ -321,8 +348,8 @@ def interruption(editeur: str, passage: str) -> str:
             ENTETE_ECHEC,
             "",
             f"@{editeur} Le robot s'est arrêté en route : {passage}",
-            "Vérifier l'état de `dev`, de `main` et du site. Il réessaie une fois, puis laisse"
-            " le ticket à l'éditeur.",
+            "Il ne livre plus rien d'ici votre reprise. Vérifiez `dev`, `main` et le site, puis"
+            " répondez **OK** pour qu'il reprenne, ou **STOP** pour lui retirer ce ticket.",
         ]
     )
 
@@ -367,7 +394,8 @@ def corps_du_train(numero: int, pr: int) -> str:
             f"Correctif du signalement n° {int(numero)} (dépôt privé), livré par le robot : PR"
             f" #{int(pr)}, prouvée par son test, relue par un second agent, contrôles verts.",
             "",
-            "Pré-check : INCONNU — le robot n'atteint pas les nœuds. Il ne part que seul, et"
-            " constate ensuite la version servie par le site.",
+            "Pré-check des nœuds : INCONNU — le robot ne les atteint pas ; les points non mesurés"
+            " sont nommés dans `scripts/poste/precheck-sans-noeud.sh`. Il ne part que seul, et"
+            " constate ensuite la version, la santé et le contrat servis.",
         ]
     )

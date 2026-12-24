@@ -164,8 +164,9 @@ le rang du train — c'est lui qui devient le commit de `main`. Trois collisions
 numéro le 10/11 (3.79.0, deux fois 3.81.0) venaient de la version posée lot par lot.
 
 `--sans-noeud` conduit la même MEP sans SSH : c'est le chemin du robot des signalements
-(#3735, `specs/architecture/remontee-bugs.md` §5), jamais celui d'un poste. Pré-check
-INCONNU, donc un train **seul** ; la preuve est la version publiée par le site ; code 3 :
+(#3735, `specs/architecture/remontee-bugs.md` §5), jamais celui d'un poste. Son pré-check,
+`precheck-sans-noeud.sh`, mesure ce qui se voit sans nœud et nomme le reste : **un point
+ajouté à `precheck-mep.sh` s'y range**, sinon son autotest échoue. Il part **seul** ; code 3 :
 reporté. Après un train du robot, `--post-mep` reste à jouer au poste.
 
 ⚠️ **Quatre pièges — les trois premiers rencontrés le 28/08, le quatrième le 25/09 ;

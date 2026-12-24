@@ -147,6 +147,23 @@ def test_une_pr_qui_n_est_plus_celle_du_robot_ne_part_pas_meme_avec_un_ok(ecart)
     assert geste(situation(commentaire("OK", 2), pr=pr_du_robot(**ecart))) == lv.ARRETER
 
 
+@pytest.mark.parametrize(
+    "chemin",
+    [
+        "api/alembic/versions/9999_x.py",
+        "front/package.json",
+        "front/src/lib/mentions-legales.ts",
+        "api/app/contrat/reference.json",
+        "front/tables-clients.json",
+    ],
+)
+def test_migration_dependance_texte_juridique_et_contrat_se_livrent_a_la_main(chemin):
+    """Une PR s'en propose, mais ni la retenue ni un « OK » ne les fait partir seuls."""
+    pr = pr_du_robot(fichiers=[cf.Fichier(chemin=chemin, ajoutees=["a"]), TEST])
+    d = lv.decider(situation(ANNONCE, commentaire("OK", 20), pr=pr), T0 + timedelta(days=2))
+    assert d.geste == lv.ARRETER and "à livrer par l'éditeur" in d.raison
+
+
 def test_un_test_affaibli_est_annonce_et_retenu():
     affaibli = cf.Fichier(chemin="api/tests/test_y.py", ajoutees=["b"], retirees=["assert x"])
     assert geste(situation(pr=pr_du_robot(fichiers=[CODE, affaibli]))) == lv.ANNONCER
@@ -202,13 +219,38 @@ def test_l_etat_de_fusion_inconnu_fait_attendre():
 # ── Après la fusion ─────────────────────────────────────────────────────────
 
 
-def test_une_livraison_interrompue_reprend_puis_s_arrete():
-    fusionnee = pr_du_robot(etat="fusionnée")
-    echec = commentaire(lv.interruption("editeur", "https://exemple.test/1"), 60, ROBOT)
-    assert geste(situation(pr=fusionnee, dev_en_avance=True)) == lv.LIVRER
-    assert geste(situation(echec, pr=fusionnee, dev_en_avance=True), 90) == lv.LIVRER
-    assert geste(situation(echec, echec, pr=fusionnee, dev_en_avance=True), 90) == lv.ARRETER
-    assert geste(situation(pr=fusionnee)) == lv.ARRETER, "ni dans main, ni en attente dans dev"
+ECHEC = commentaire(lv.interruption("editeur", "https://exemple.test/1"), 60, ROBOT)
+
+
+def test_une_livraison_interrompue_attend_la_reprise_de_l_editeur():
+    en_route = {"pr": pr_du_robot(etat="fusionnée"), "dev_en_avance": True}
+    assert geste(situation(**en_route)) == lv.LIVRER
+    assert geste(situation(ECHEC, **en_route), 9000) == lv.ATTENDRE
+    assert geste(situation(commentaire("OK", 30), ECHEC, **en_route), 9000) == lv.ATTENDRE
+    assert geste(situation(ECHEC, commentaire("OK", 70), **en_route), 80) == lv.LIVRER
+    assert geste(situation(ECHEC, commentaire("OK", 70), ECHEC, **en_route), 80) == lv.ATTENDRE
+    assert geste(situation(ECHEC, commentaire("STOP", 70), **en_route), 80) == lv.ARRETER
+    assert geste(situation(pr=pr_du_robot(etat="fusionnée"))) == lv.ARRETER, "ni main, ni dev"
+
+
+def test_un_post_check_en_echec_ne_se_dit_pas_corrige():
+    """La version est servie, mais le conducteur s'est arrêté : l'éditeur tranche."""
+    servi = {"dans_main": True, "version_main": "4.34.0", "version_servie": "4.34.0"}
+    assert geste(situation(ECHEC, **servi)) == lv.ATTENDRE
+    assert geste(situation(ECHEC, commentaire("OK", 70), **servi)) == lv.TERMINER
+
+
+def test_un_incident_retient_toutes_les_livraisons():
+    sain, en_panne = situation(), situation(ECHEC, numero=3)
+    assert lv.suspension([sain], None, T0) == ""
+    assert "n° 3" in lv.suspension([sain, en_panne], None, T0)
+    pas_servi = situation(dans_main=True, version_main="2.0.0", version_servie="1.0.0")
+    assert lv.suspension([sain, pas_servi], None, T0)
+
+
+def test_une_livraison_par_jour_au_plus():
+    assert lv.suspension([], T0, T0 + timedelta(hours=23)) == "une livraison par jour au plus"
+    assert lv.suspension([], T0, T0 + timedelta(hours=24)) == ""
 
 
 def test_un_stop_apres_la_fusion_dans_dev_dit_que_le_correctif_y_est():

@@ -88,20 +88,26 @@ def test_la_garde_relit_tout_avant_chaque_fusion(script, monkeypatch, mesuree, c
 
 
 def test_un_seul_correctif_part_par_passage_avec_son_titre_et_ses_sorties(
-    script, monkeypatch, tmp_path
+    script, monkeypatch, tmp_path, capsys
 ):
+    derniere = None
     etiquettes = [{"name": tri.ETIQUETTE_PERMANENTE}, {"name": cf.PROPOSE}]
     ouverts = {7: {"labels": etiquettes}, 8: {"labels": etiquettes}, 9: {"labels": []}}
-    depot = SimpleNamespace(ouverts=lambda: ouverts)
+    depot = SimpleNamespace(ouverts=lambda: ouverts, derniere_livraison=lambda: derniere)
     monkeypatch.setattr(script, "_acces", lambda: (depot, None, ""))
     monkeypatch.setattr(script, "mesurer", lambda n, *a: situation())
     monkeypatch.setenv("EDITEUR", "editeur")
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "sorties"))
     script.decider(None, tmp_path / "travail", ecrire=False)
+    assert "#8 : attendre — un autre correctif part à ce passage" in capsys.readouterr().out
     sorties = (tmp_path / "sorties").read_text(encoding="utf-8")
     assert sorties == f"numero=7\npr=9\ntete={TETE}\n"
     assert (tmp_path / "travail" / "titre.txt").read_text(encoding="utf-8").startswith("fix: ")
     assert "INCONNU" in (tmp_path / "travail" / "corps.md").read_text(encoding="utf-8")
+    derniere = script.horloge.maintenant()
+    script.decider(None, tmp_path / "travail", ecrire=False)
+    assert "#7 : attendre — une livraison par jour au plus" in capsys.readouterr().out
+    assert (tmp_path / "sorties").read_text(encoding="utf-8") == sorties
 
 
 def test_ce_que_le_robot_charge_ne_se_livre_pas_par_le_robot():
@@ -279,6 +285,27 @@ def test_le_conducteur_rejoue_la_garde_et_lie_la_fusion_au_commit_juge():
     assert fusion.index("garder ") < fusion.index("pr merge")
     assert '--match-head-commit "$TETE_JUGEE"' in fusion
     assert source.count("pr merge ") == 1, "une seule fusion dans le conducteur"
+
+
+def test_sans_l_option_le_conducteur_ne_change_pas():
+    """Au poste, les gestes ajoutés pour le robot ne lisent rien, ne lient rien, ne retiennent
+    rien : les fonctions du script sont jouées avec des commandes qui échoueraient."""
+    source = CONDUCTEUR.read_text(encoding="utf-8")
+    fonctions = "".join(
+        source[(i := source.index(f"\n{nom}() {{")) : source.index("\n}\n", i) + 3]
+        for nom in ("exiger_seul", "garder", "exiger_precheck")
+    )
+    essai = (
+        'SANS_NOEUD=""; GARDE=""; TETE_JUGEE=""; SHA_LOT=""; A_BLANC=""; LOT=7; AUTEUR_LOT=""\n'
+        'for c in g git timeout reporter bash; do eval "$c() { echo APPEL $c; exit 9; }"; done\n'
+        f"{fonctions}\n"
+        'exiger_seul ""; garder 7; echo "options: ${TETE_JUGEE:+--match-head-commit}"'
+    )
+    joue = subprocess.run(["bash", "-uc", essai], capture_output=True, text=True, check=False)
+    assert (joue.returncode, joue.stdout) == (0, "options: \n"), joue.stderr
+    for ligne in source.splitlines():
+        if "precheck-sans-noeud.sh" in ligne and not ligne.startswith("#"):
+            assert ligne.startswith("    "), "hors d'un bloc réservé à --sans-noeud"
 
 
 def test_aucune_expression_ne_s_interpole_dans_un_script():

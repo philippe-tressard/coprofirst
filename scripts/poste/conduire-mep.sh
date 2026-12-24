@@ -41,8 +41,8 @@
 #  créé, rouvert ni relancé, et aucun état n'est écrit.
 #
 #  `--sans-noeud` : d'une machine sans SSH vers les nœuds — le robot des signalements
-#  (#3735). Pré-check INCONNU, donc un train qui part SEUL, et la version publiée par le
-#  site pour preuve (`lib-mep-sans-noeud.sh`). `--garde <script>` : rejoué juste avant
+#  (#3735). Pré-check de ce qui se mesure d'ici (`precheck-sans-noeud.sh`), un train qui
+#  part SEUL, la version publiée par le site pour preuve (`lib-mep-sans-noeud.sh`). `--garde <script>` : rejoué juste avant
 #  chaque fusion ; un code non nul la retient. Code de sortie 3 : reporté, rien d'anormal.
 # =============================================================================
 set -uo pipefail
@@ -185,15 +185,18 @@ attendre_fusionnable() {
   stop "PR #$n : délai de $DELAI_CHECKS_MIN min dépassé"
 }
 
-# exiger_seul [sha du lot dans dev] — sans pré-check, rien d'autre que le lot ne part.
+# exiger_seul [sha du lot dans dev] — sans nœud, rien d'autre que le lot ne part. Avant la
+#  fusion du lot (pas de sha), une PR prête à partir vers `dev` passe d'abord.
 exiger_seul() {
   [ -n "$SANS_NOEUD" ] || return 0
-  local v pr_main commits
+  local v pr_main commits pretes=""
   #  Une lecture manquée n'est jamais « dev ne porte rien » : elle reporte.
   timeout -k 5 60 git fetch -q origin --prune || reporter "dépôt distant muet"
   commits=$(git log --format='%H %s' origin/main..origin/dev) || reporter "dev ou main illisible"
   pr_main=$(g pr list --base main --head dev --state open --json author --jq '.[0].author.login // ""') || pr_main="?"
-  v=$(verdict_train_seul "$commits" "${1:-}" "$pr_main" "$AUTEUR_LOT")
+  [ -n "${1:-}" ] || pretes=$(g pr list --base dev --state open --limit 100 --json number,isDraft,mergeStateStatus,author \
+    --jq "[.[]|select(.number!=$LOT and (.isDraft|not) and (.author.is_bot|not) and (.mergeStateStatus|IN(\"CLEAN\",\"UNKNOWN\")))|.number]|map(tostring)|join(\" \")") || pretes="?"
+  v=$(verdict_train_seul "$commits" "${1:-}" "$pr_main" "$AUTEUR_LOT" "$pretes")
   [ "$v" = OK ] || reporter "${v#REPORTER }"
 }
 
@@ -201,6 +204,7 @@ exiger_seul() {
 #  tête attendue. `TETE_JUGEE` n'est posée que sans nœud : au poste, `gh` ne lie rien. À
 #  blanc, la garde est jouée aussi, et son verdict dit : c'est là qu'elle s'éprouve.
 garder() {
+  exiger_seul "$SHA_LOT"
   if [ -n "$GARDE" ] && ! bash "$GARDE"; then
     [ -n "$A_BLANC" ] || reporter "la garde retient la fusion de #$1"
     dire "À BLANC — la garde retiendrait la fusion de #$1"
@@ -235,7 +239,10 @@ fusionner() {
 #  à blanc, le refus se dit sans arrêter.
 exiger_precheck() {
   local sha=$1 trace couvert arbres="" v
-  [ -n "$SANS_NOEUD" ] && { dire "pré-check : INCONNU, aucun nœud n'est joignable d'ici — le train part seul"; return 0; }
+  if [ -n "$SANS_NOEUD" ]; then
+    SITE="$SITE" bash "$RACINE_DEPOT/scripts/poste/precheck-sans-noeud.sh" || reporter "le pré-check sans nœud s'y oppose"
+    return 0
+  fi
   trace=$(cat "$(dossier_git)/precheck-mep.ok" 2>/dev/null)
   couvert=${trace%% *}
   if [ -n "$couvert" ] && [ -n "$sha" ] && git cat-file -e "$couvert^{commit}" 2>/dev/null \
@@ -290,7 +297,7 @@ if [ "$ETAT_MEMO" = CLOSED ]; then
   reprendre_relance "$PR_MAIN" CLOSED; ETAT_MEMO=$(etat_pr "$PR_MAIN" | cut -d' ' -f1)
 fi
 ETAPE=$(etape_reprise "$ETAT_MEMO")
-TETE_JUGEE=""; AUTEUR_LOT=""
+TETE_JUGEE=""; AUTEUR_LOT=""; SHA_LOT=""
 if [ -n "$SANS_NOEUD" ]; then
   [ "$LOT" != "-" ] && [ -n "$SITE" ] || stop "--sans-noeud exige un lot nommé et SITE (l'adresse du site)"
   [ "$(depart_permis "$(TZ=Europe/Paris date +%H:%M)")" = oui ] || reporter "trop près de la fenêtre de bascule"
@@ -372,7 +379,7 @@ if [ "$ETAPE" = TRAIN ]; then
   SUIVIES=$(g pr list --base dev --state open --limit 100 --json number --jq '[.[].number]|map(tostring)|join(" ")')
   etat_ecrire suivies "$SUIVIES"
   dire "PR suivies (visent dev) : ${SUIVIES:-aucune}"
-  if [ -n "$SANS_NOEUD" ]; then exiger_seul "$SHA_LOT"; TETE_JUGEE=$(git rev-parse origin/dev); fi
+  if [ -n "$SANS_NOEUD" ]; then exiger_seul "$SHA_LOT"; TETE_JUGEE=$(git rev-parse origin/dev); fi   # le `dev` jugé seul
   if [ -n "$PR_MAIN" ]; then fusionner "$PR_MAIN"
   elif [ -n "$GARDE" ]; then TETE_JUGEE=""; garder "dev → main"; fi   # à blanc : pas de PR à lier
 fi
@@ -437,6 +444,11 @@ if [ -n "$SANS_NOEUD" ]; then
   done
   [ -n "$A_BLANC" ] && { dire "✓ À BLANC, sans nœud — version publiée : $P"; exit 0; }
   [ "$P" = "$V" ] || stop "le site publie « $P », pas $V, après $DELAI_DEPLOYE_MIN min — à diagnostiquer depuis un poste"
+  #  L'API et le site redémarrent l'un après l'autre : le post-check se rejoue cinq fois.
+  for ((i = 0; i < 5; i++)); do
+    SITE="$SITE" bash "$RACINE_DEPOT/scripts/poste/precheck-sans-noeud.sh" --post-mep && i=99 || sleep "$PAUSE_S"
+  done
+  [ "$i" -ge 99 ] || stop "version $V publiée, mais le post-check échoue — à diagnostiquer depuis un poste"
   dire "✓ MEP conduite sans nœud — version $V publiée ; le post-check des nœuds reste au poste"; exit 0
 fi
 A=$(sur "$RPI1" 'cat /opt/5hostachy/.active')

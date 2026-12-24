@@ -119,6 +119,11 @@ _SENSIBLES = (
     "api/app/utils/stockage.py",
     "api/app/utils/valeurs.py",
 )
+#: Ce qu'une app installée lit : un changement s'y juge avec les versions en circulation.
+_CONTRAT = ("api/app/contrat/", "front/tables-clients.json")
+#: Les raisons « important » qui se citent ailleurs (`livraison.A_LA_MAIN`).
+MIGRATION, DEPENDANCE, JURIDIQUE = "une migration", "une dépendance", "un texte juridique"
+CONTRAT = "le contrat de l'API"
 _MIGRATIONS = ("api/alembic/", "api/alembic_plateforme/")
 _DEPENDANCES = re.compile(r"(^|/)(requirements[^/]*\.txt|package(-lock)?\.json|pyproject\.toml)$")
 _JURIDIQUE = re.compile(r"(contenus_legaux|textes_legaux|politique|mentions|cgu)", re.IGNORECASE)
@@ -267,15 +272,17 @@ def classer(fichiers: list[Fichier]) -> tuple[str, list[str]]:
     if sum(len(f.ajoutees) + len(f.retirees) for f in code) > LIGNES_MAX:
         raisons.append(f"plus de {LIGNES_MAX} lignes hors tests")
     if any(f.chemin.startswith(_MIGRATIONS) for f in fichiers):
-        raisons.append("une migration")
+        raisons.append(MIGRATION)
+    if any(f.chemin.startswith(_CONTRAT) for f in fichiers):
+        raisons.append(CONTRAT)
     if any(_DEPENDANCES.search(f.chemin) for f in fichiers):
-        raisons.append("une dépendance")
+        raisons.append(DEPENDANCE)
     if any(_ROUTE.match(ligne) for f in code for ligne in f.ajoutees + f.retirees):
         raisons.append("une route ajoutée ou retirée")
     if any(f.chemin.endswith(".svelte") and f.retirees for f in code):
         raisons.append("des lignes d'écran retirées")
     if any(_JURIDIQUE.search(f.chemin) for f in code):
-        raisons.append("un texte juridique")
+        raisons.append(JURIDIQUE)
     if any(f.est_test and f.retirees for f in fichiers):
         raisons.append("des lignes de test retirées")
     return (IMPORTANT if raisons else LIMITE), raisons

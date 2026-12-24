@@ -3,15 +3,16 @@
 #  lib-mep-sans-noeud.sh — la MEP conduite d'une machine qui n'atteint AUCUN nœud
 #
 #  POURQUOI. Le robot des signalements livre depuis GitHub Actions (#3735, palier 3 ;
-#  spec `remontee-bugs.md` §5). Il n'a pas de SSH vers les RPi : ni pré-check, ni ligne
-#  « Déployé: », ni post-check. `conduire-mep.sh --sans-noeud` reste le SEUL conducteur —
+#  spec `remontee-bugs.md` §5). Il n'a pas de SSH vers les RPi : son pré-check
+#  (`precheck-sans-noeud.sh`) nomme un par un les points qu'il ne mesure pas. `conduire-mep.sh --sans-noeud` reste le SEUL conducteur —
 #  version, PR vers `main`, `dev` recréée, PR ramenées ne se réécrivent pas ailleurs — et
 #  compense par trois règles, décidées ici :
 #    1. le train part SEUL : rien d'autre que le lot et sa version dans `dev`, et aucune PR
-#       `dev → main` ouverte par quelqu'un d'autre. Sans pré-check, on n'emporte le travail
+#       `dev → main` ouverte par quelqu'un d'autre. Sans pré-check des nœuds, on n'emporte le travail
 #       de personne ;
 #    2. hors de la fenêtre de bascule, avec la marge d'un train entier ;
-#    3. la preuve est la version PUBLIÉE par le site (`GET /config`, `version_logicielle`).
+#    3. la preuve est la version PUBLIÉE par le site (`GET /config`, `version_logicielle`),
+#       puis `precheck-sans-noeud.sh --post-mep` : santé, contrat, menu, liens.
 #
 #  Fonctions pures, sauf `version_publiee` (une lecture du site), que le post-check
 #  emprunte aussi (`lib-precheck-post.sh`).
@@ -39,16 +40,19 @@ depart_permis() {
   esac
 }
 
-# verdict_train_seul commits sha_du_lot auteur_pr_main auteur_du_lot → OK | REPORTER <raison>
+# verdict_train_seul commits sha_du_lot auteur_pr_main auteur_du_lot pr_pretes
+#    → OK | REPORTER <raison>
 #  `commits` : `git log --format='%H %s' origin/main..origin/dev`. `sha_du_lot` : le commit
 #  de sa fusion dans `dev`, vide tant qu'elle n'a pas eu lieu. `auteur_pr_main` : l'auteur de
 #  la PR `dev → main` ouverte, vide s'il n'y en a pas ; `?` (illisible) n'est l'auteur de
-#  personne, et fait reporter.
+#  personne, et fait reporter. `pr_pretes` : les PR d'une personne vers `dev` prêtes à
+#  partir (vertes, fusionnables) — un rang déjà pris dans la file des MEP ; `?` : illisible.
 verdict_train_seul() {
   local sha sujet
   if [ -n "${3:-}" ] && [ "$3" != "${4:-}" ]; then
     echo "REPORTER une PR dev → main est déjà ouverte"; return
   fi
+  [ -z "${5:-}" ] || { echo "REPORTER PR prête à partir vers dev : $5"; return; }
   while read -r sha sujet; do
     [ -n "$sha" ] || continue
     [ -n "${2:-}" ] && [ "$sha" = "$2" ] && continue
@@ -59,12 +63,15 @@ verdict_train_seul() {
 }
 
 # version_publiee site → la version que l'API publie, ou « INCONNU: <raison> » — jamais vide
-version_publiee() {
+version_publiee() { valeur_publiee "$1" version_logicielle; }
+
+# valeur_publiee site clé → une valeur de `GET /config`, ou « INCONNU: <raison> »
+valeur_publiee() {
   local v
   v=$(curl -s --max-time 15 "$1/api/config" 2>/dev/null | python3 -c \
     'import json,sys
-try: print(json.load(sys.stdin).get("version_logicielle") or "INCONNU: clé absente")
-except Exception as e: print(f"INCONNU: {type(e).__name__}")' 2>/dev/null)
+try: print(json.load(sys.stdin).get(sys.argv[1]) or "INCONNU: clé absente")
+except Exception as e: print(f"INCONNU: {type(e).__name__}")' "$2" 2>/dev/null)
   echo "${v:-INCONNU: python3 absent}"
 }
 
@@ -91,6 +98,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "🔒 un autre lot est entré après le nôtre"  "$AUTRE_LOT" verdict_train_seul "ccc feat: y (#2)"$'\n'"aaa fix: x (#1)" aaa "" "$ROBOT"
   t "🔒 un humain conduit déjà un train"        "$AUTRE_PR"  verdict_train_seul "" "" editeur "$ROBOT"
   t "auteur de la PR illisible : reporter"     "$AUTRE_PR"  verdict_train_seul "" "" "?" "$ROBOT"
+  t "🔒 une PR prête à partir a son rang"       "REPORTER PR prête à partir vers dev : 12" verdict_train_seul "" "" "" "$ROBOT" 12
+  t "🔒 PR prêtes illisibles : reporter"        "REPORTER PR prête à partir vers dev : ?" verdict_train_seul "" "" "" "$ROBOT" "?"
   t "auteur du lot illisible : reporter"       "$AUTRE_PR"  verdict_train_seul "" "" editeur ""
   curl() { printf '%s' "$REPONSE"; }
   REPONSE='{"version_logicielle": "4.33.1"}'

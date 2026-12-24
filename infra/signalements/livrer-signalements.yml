@@ -23,6 +23,7 @@
 #
 # ÉTEINT tant que la variable `LIVRAISON_ACTIVE` ne vaut pas `true` : c'est le troisième
 # accord de l'éditeur, distinct du tri (`TRI_ACTIF`) et du correcteur (`CORRECTIF_ACTIF`).
+# La retirer l'éteint, sans rien déployer.
 # Un lancement manuel est à blanc sauf demande contraire, et n'écrit jamais sans elle.
 
 name: Livraison des correctifs
