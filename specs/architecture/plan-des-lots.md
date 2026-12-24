@@ -156,7 +156,7 @@ coupe.
 
 **Une même lecture partout** (#3992) : « Mes lots & accès », l'Espace CS et l'éditeur de
 l'administration tracent par les mêmes composants (`ZoneTracee`, `ReperesPlan`, `CotesPlan`,
-`EchellePlan`, `FlecheEntree`). Le lot en valeur est un aplat d'or au contour épais, sa porte en rouge gras ; les côtés
+`EchellePlan`, `FlecheEntree`). Le lot en valeur est un aplat d'or au contour épais (fin dans « Mes lots »), sa porte en rouge gras ; les côtés
 se nomment autour du dessin ; un texte garde la même taille à l'écran quelle que soit l'étendue
 du plan. Une place de parking dessinée **avec une porte** est un **box fermé**, tracé entre des
 murs ; sans porte, une place ouverte : rien de plus à saisir. Dans « Mes lots », un box voisin
@@ -171,8 +171,9 @@ sortie, que la légende nomme. La lecture et l'éditeur les tracent par le même
 
 Dans « Mes lots & accès », la fiche d'un lot montre le plan de son niveau (arbitrage de
 l'auteur, 23/12/2026), sous le texte et sur toute la largeur, le bâtiment et l'étage en gras
-au-dessus. Mon lot y est un aplat d'or, qui se voit du premier coup d'œil, sous le même nom que
-partout ailleurs (« Logement 21 (lot 15) », `nom_du_lot`), et sa porte en rouge gras. Son or
+au-dessus. Mon lot y est un aplat d'or, qui se voit du premier coup d'œil, sous son
+numéro seul, écrit gros, et sa porte en rouge gras. Son nom complet (« Logement 21 (lot 15) »,
+`nom_du_lot`) se lit au survol, au focus ou au toucher, comme à l'Espace CS (`NomAuSurvol`). Son or
 bat trois fois quand le plan arrive sous les yeux, puis reste fixe ; il ne bat pas pour qui
 réduit les animations. Les autres lots sont gris et **muets** : ni numéro, ni nature, ni porte.
 Un local technique n'y est ni nommé, ni distingué d'une autre partie commune ; les signes, eux,

@@ -31,7 +31,7 @@
 		<section aria-label={$t('Où se trouve mon lot')}>
 			<h3>
 				{$t('Où se trouve mon lot')}
-				<strong class="lieu">{niveau.batiment}{SEPARATEUR.point}{niveau.libelle}</strong>
+				<span class="lieu">{niveau.batiment}{SEPARATEUR.point}{niveau.libelle}</span>
 			</h3>
 			<ChargementDiffere charger={() => import('./PlanNiveau.svelte')}>
 				{#snippet contenu(PlanNiveau)}

@@ -6,8 +6,11 @@
   un doigt qui déplace le plan ne doit pas quitter l'écran. Le plan ne dit ni une personne, ni
   un tantième, ni une surface : il situe.
 
-  `fiches` à faux — « Mes lots » (#3990) : rien ne se touche, aucune fiche n'est proposée. Les
-  voisins y arrivent déjà muets de l'API (`utils/plan/mes_niveaux`) ; l'écran ne masque rien.
+  Une forme ne porte que le numéro de son lot ; survolée, touchée ou au focus, elle dit son nom
+  complet (`NomAuSurvol`, #3999).
+
+  `fiches` à faux — « Mes lots » (#3990) : aucune fiche n'est proposée. Les voisins y arrivent
+  déjà muets de l'API (`utils/plan/mes_niveaux`) ; l'écran ne masque rien.
 -->
 <script lang="ts">
 	import type { NiveauATracer, ZoneATracer } from '#lib/api/index.ts';
@@ -21,6 +24,7 @@
 	import BoutonsZoom from './BoutonsZoom.svelte';
 	import CotesPlan from './CotesPlan.svelte';
 	import LegendePlan from './LegendePlan.svelte';
+	import NomAuSurvol from './NomAuSurvol.svelte';
 	import ReperesPlan from './ReperesPlan.svelte';
 	import SigneTrace from './SigneTrace.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
@@ -39,11 +43,15 @@
 	/** La place du dessin à l'écran, en pixels. */
 	let largeur = 0;
 	let hauteur = 0;
+	let dessin: HTMLElement;
+	/** Le lot dont le nom complet se lit, et où : le milieu du haut de sa forme. */
+	let nomme: { nom: string; x: number; y: number } | null = null;
 
 	$: cadre = niveau.cadre;
 	$: ouvrir(niveau, viser);
 	$: zoome = zoomDe(vue, cadre) > 1.01;
 	$: tailleMax = enMetres('libelle', cadre, largeur, hauteur);
+	$: tailleDuMien = enMetres('mon_lot', cadre, largeur, hauteur);
 
 	/** Un autre niveau s'ouvre en entier ; un lot demandé, d'assez près pour qu'on le lise. */
 	function ouvrir(n: NiveauATracer, lotId: number | null) {
@@ -61,12 +69,33 @@
 	$: portesAllumees = allumees.flatMap((z) => z.seuils);
 	const nomDe = (z: ZoneATracer) => z.lots.map((l) => l.nom_du_lot).join(', ');
 
+	function nommer(e: Event, z: ZoneATracer) {
+		const forme = (e.currentTarget as Element).getBoundingClientRect();
+		const place = dessin.getBoundingClientRect();
+		const x = forme.left + forme.width / 2 - place.left;
+		//  Le plan agrandi peut couper la forme par le haut : le nom reste sur le dessin.
+		nomme = { nom: nomDe(z), x, y: Math.max(0, forme.top - place.top) };
+	}
+
+	function choisir(e: Event, z: ZoneATracer) {
+		nommer(e, z);
+		if (fiches) choisie = z;
+	}
+
 	function auClavier(e: KeyboardEvent, z: ZoneATracer) {
 		if (e.key !== 'Enter' && e.key !== ' ') return;
 		e.preventDefault();
-		choisie = z;
+		choisir(e, z);
+	}
+
+	/** Le dessin bouge : le nom ne serait plus au-dessus de son lot. */
+	function voir(v: Vue) {
+		vue = v;
+		nomme = null;
 	}
 </script>
+
+<svelte:window on:click|capture={() => (nomme = null)} />
 
 {#snippet trace(z: ZoneATracer)}
 	<ZoneTracee
@@ -75,7 +104,7 @@
 		libelle={z.libelle}
 		centre={z.centre}
 		seuils={z.seuils}
-		{tailleMax}
+		tailleMax={!fiches && z.lots.length ? tailleDuMien : tailleMax}
 		allume={estAllumee(z, allumes, choisie)}
 	/>
 {/snippet}
@@ -83,32 +112,37 @@
 <figure class="niveau">
 	<div class="card cadre">
 		<CotesPlan orientations={niveau.orientations} />
-		<div bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+		<div class="dessin" bind:this={dessin} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
 			<svg
 				class:zoome
+				class:mes-lots={!fiches}
 				class:appel={vu && !fiches}
 				viewBox={vue.join(' ')}
 				style:aspect-ratio="{cadre[2]} / {cadre[3]}"
-				role={fiches ? 'group' : 'img'}
+				role="group"
 				aria-label={$t('Plan : {batiment}, {niveau}', {
 					batiment: niveau.batiment,
 					niveau: niveau.libelle,
 				})}
 				use:quandVisible={() => (vu = true)}
-				use:gestesPlan={{ vue, cadre, onVue: (v) => (vue = v) }}
+				use:gestesPlan={{ vue, cadre, onVue: voir }}
 			>
 				{#each niveau.contours as c, i (i)}
 					<polygon class="contour" points={tracer(c)} vector-effect="non-scaling-stroke" />
 				{/each}
 				{#each niveau.zones as z (z.id)}
-					{#if fiches && z.lots.length}
+					{#if z.lots.length}
 						<g
 							class="lot"
 							role="button"
 							tabindex="0"
 							aria-label={nomDe(z)}
-							aria-pressed={choisie?.id === z.id}
-							on:click={() => (choisie = z)}
+							aria-pressed={fiches ? choisie?.id === z.id : undefined}
+							on:click={(e) => choisir(e, z)}
+							on:pointerenter={(e) => nommer(e, z)}
+							on:pointerleave={() => (nomme = null)}
+							on:focus={(e) => nommer(e, z)}
+							on:blur={() => (nomme = null)}
 							on:keydown={(e) => auClavier(e, z)}
 						>
 							{@render trace(z)}
@@ -134,11 +168,12 @@
 					{hauteur}
 				/>
 			</svg>
+			{#if nomme}<NomAuSurvol {...nomme} {largeur} />{/if}
 		</div>
 	</div>
 
 	<div class="sous-le-plan">
-		<BoutonsZoom {vue} {cadre} onVue={(v) => (vue = v)} />
+		<BoutonsZoom {vue} {cadre} onVue={voir} />
 		{#if fiches}
 			<p class="choisi" role="status">
 				{#if choisie}
@@ -168,6 +203,9 @@
 		position: relative;
 		padding: 1.4rem;
 		box-shadow: none;
+	}
+	.dessin {
+		position: relative;
 	}
 	svg {
 		display: block;
@@ -201,6 +239,12 @@
 		stroke-width: 3.5;
 		stroke-linejoin: round;
 		pointer-events: none;
+	}
+	/*  « Mes lots » : l'aplat d'or qui bat suffit à le trouver ; un trait épais mangerait une place de
+	    parking (demande du 24/12/2026, #3999). */
+	.mes-lots .en-valeur,
+	.mes-lots :global(.zone.allume) {
+		stroke-width: 1.5;
 	}
 	.contour {
 		fill: none;
