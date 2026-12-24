@@ -18,9 +18,10 @@ travers, et plus rien ensuite ne sait la redresser
 
 from __future__ import annotations
 
+import hashlib
 import io
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageSequence
 from pillow_heif import register_heif_opener
 
 #  Les photos HEIC/HEIF d'iPhone (#2389) : Pillow les ouvre comme les autres, et
@@ -76,6 +77,30 @@ def mesurer(images: tuple[bytes, ...]) -> list[tuple[int, int] | None]:
         except Exception:  # noqa: BLE001 — toute erreur Pillow vaut « illisible »
             tailles.append(None)
     return tailles
+
+
+def empreintes(images: tuple[bytes, ...]) -> list[str | None]:
+    """L'empreinte de ce que chaque image AFFICHE — None si elle ne se décode pas en entier.
+
+    Les pixels de toutes ses vues, redressées, et ce qui les fait lire : dimensions, couleurs,
+    transparence, durée. Du fichier lui-même, rien : deux conteneurs différents qui affichent
+    la même image ont la même empreinte.
+    """
+    rendues: list[str | None] = []
+    for data in images:
+        try:
+            img, somme = Image.open(io.BytesIO(data)), hashlib.sha256()
+            #  Un « MPO » est un JPEG suivi d'autres images (complément HDR, relief) qu'un
+            #  navigateur n'affiche pas : seule la première compte.
+            for vue in [img] if img.format == "MPO" else ImageSequence.Iterator(img):
+                lue = [vue.info.get(c) for c in ("icc_profile", "transparency", "duration", "loop")]
+                droite = ImageOps.exif_transpose(vue) or vue
+                somme.update(repr((droite.mode, droite.size, droite.getpalette(), lue)).encode())
+                somme.update(droite.tobytes())
+            rendues.append(somme.hexdigest())
+        except Exception:  # noqa: BLE001 — toute erreur Pillow vaut « illisible »
+            rendues.append(None)
+    return rendues
 
 
 def carres(data: bytes, tailles: tuple[int, ...]) -> dict[int, bytes] | None:

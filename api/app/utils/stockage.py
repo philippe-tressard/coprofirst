@@ -35,7 +35,11 @@ d'ici, et `test_televersement_source_unique.py` une écriture sur disque.
 
 from __future__ import annotations
 
+import os
 import shutil
+import stat
+import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO, Protocol
@@ -57,6 +61,10 @@ DOSSIER_AFFICHES = "annonces-hall"
 #: Les dossiers qu'AUCUN service direct ne sert — Caddy (`Caddyfile`) comme l'API
 #: d'une installation commune (`installation_commune/fichiers`, #2053).
 JAMAIS_SERVIS = frozenset({DOSSIER_PRIVE, DOSSIER_AFFICHES})
+
+
+#: La fin du nom d'un fichier que `remplacer` n'a pas fini de poser.
+_PROVISOIRE = ".provisoire"
 
 
 class CleInvalide(ValueError):
@@ -134,6 +142,30 @@ class StockageDisque:
     def ecrire_flux(self, cle: str, flux: BinaryIO) -> None:
         with self._a_ecrire(cle).open("wb") as sortie:
             shutil.copyfileobj(flux, sortie)
+
+    def remplacer(self, cle: str, octets: bytes) -> None:
+        """Réécrit un fichier EXISTANT d'un seul geste, avec ses droits : coupé en route, il
+        reste celui d'avant, jamais une moitié. `FileNotFoundError` s'il n'existe pas, ou plus :
+        un fichier effacé entre-temps ne revient pas."""
+        chemin = self.chemin(cle)
+        droits = stat.S_IMODE(chemin.stat().st_mode)
+        provisoire = chemin.with_name(f".{uuid.uuid4().hex}{_PROVISOIRE}")
+        try:
+            with provisoire.open("xb") as sortie:
+                sortie.write(octets)
+                sortie.flush()
+                os.fsync(sortie.fileno())
+            provisoire.chmod(droits)
+            chemin.stat()  # effacé pendant l'écriture : on renonce
+            os.replace(provisoire, chemin)
+        finally:
+            provisoire.unlink(missing_ok=True)
+
+    def retirer_les_provisoires(self, dossiers: Iterable[str]) -> None:
+        """Ce qu'un `remplacer` tué en route a laissé sous ces dossiers."""
+        for nom in dossiers:
+            for reste in self.chemin(nom).rglob(f".*{_PROVISOIRE}"):
+                reste.unlink(missing_ok=True)
 
     def lire(self, cle: str) -> bytes:
         return self.chemin(cle).read_bytes()

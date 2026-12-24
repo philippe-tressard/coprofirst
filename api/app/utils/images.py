@@ -170,6 +170,16 @@ def sans_metadonnees(data: bytes) -> bytes:
         return data
 
 
+def meme_affichage(avant: bytes, apres: bytes) -> bool | None:
+    """Ces deux fichiers s'affichent-ils à l'identique ? `None` si l'un ne se décode pas."""
+    try:
+        a, b = _isole("empreintes", (avant, apres), nom="image-empreinte")
+    except EchecIsole as exc:
+        logger.warning("Images non comparées : %s", exc)
+        return None
+    return None if a is None or b is None else a == b
+
+
 def reduire_sous_budget(data: bytes, budget_octets: int) -> bytes:
     """Ramène l'image sous `budget_octets`, au mieux — rend les octets à envoyer.
 

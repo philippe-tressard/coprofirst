@@ -118,6 +118,9 @@ _NIVEAUX: dict[str, int] = {
     #  Le rejeu, sur le nœud qui prend la main, des fichiers effacés sur l'autre (#3878) :
     #  à blanc tant qu'il n'est pas armé ; armé, il efface — la ligne le date.
     "effacements_rejoues": logging.WARNING,
+    #  Le retrait des métadonnées des images stockées avant la v4.36.0 : à blanc ou appliqué,
+    #  des nombres seulement. Appliqué, il réécrit des fichiers — la ligne le date.
+    "images_nettoyees": logging.WARNING,
     #  Le compte rendu d'un point CS / Syndic validé (#2042) : par le lien d'un
     #  présent (sans compte — le jeton seul l'identifie), par le conseil, ou
     #  d'office au bout de 7 jours. Il rend des textes lisibles à l'affaire.
