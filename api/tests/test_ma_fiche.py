@@ -27,9 +27,11 @@ from app.routers.admin.fiches_soi_schemas import MaFiche
 from app.utils.types_acces import VIGIK
 from tests.aides_badges import _badge
 from tests.aides_base import compte
-from tests.aides_fiches_cs import dossier_d_essai
-from tests.aides_http import client_http
-from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_fiches_cs import cles, dossier_d_essai
+from tests.aides_http import (
+    client_http,
+    moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
+)
 from tests.aides_pdf import besoin_weasyprint
 
 #: Les champs du dossier du conseil que « Ma fiche » ne sert à aucune profondeur, hors de
@@ -54,14 +56,6 @@ RETENUS = frozenset(
         "source",
     }
 )
-
-
-def _cles(valeur) -> set[str]:
-    if isinstance(valeur, dict):
-        return set(valeur) | {c for v in valeur.values() for c in _cles(v)}
-    if isinstance(valeur, list):
-        return {c for v in valeur for c in _cles(v)}
-    return set()
 
 
 def _dossier(moteur) -> dict:
@@ -145,13 +139,17 @@ def test_ni_ce_que_le_conseil_se_dit_ni_les_coordonnees_des_autres(moteur, qui):
     donnees = fiche.model_dump(mode="json")
     donnees.pop("compte")
     assert fiche.lots and fiche.baux and fiche.acces, "un dossier vide ne prouve rien"
-    assert not _cles(donnees) & RETENUS, _cles(donnees) & RETENUS
+    assert not cles(donnees) & RETENUS, cles(donnees) & RETENUS
 
     with Session(moteur) as s:
         autre = s.get(Utilisateur, ids["paul" if qui == "claire" else "claire"])
         secrets = [autre.email, autre.telephone]
     secrets += ["paul.roussel@exemple.test", "06 00 00 00 02", "06 00 00 00 03"]
     secrets += ["Remis en main propre", "vert sapin"]
+    if qui == "paul":
+        #  À qui le copropriétaire confie SON badge : le locataire ne le lit pas (#3777).
+        assert "DUPONT" in _fiche(moteur, ids["claire"]).model_dump_json()
+        secrets += ["DUPONT", "Infirmière"]
     for texte in (fiche.model_dump_json(), _html(fiche)):
         for secret in secrets:
             assert secret not in texte, secret
