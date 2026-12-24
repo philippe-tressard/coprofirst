@@ -726,10 +726,7 @@ jobs:
           # L'attente des checks (#3290) : une PR sans aucun run, rouverte une fois,
           # puis stop ; une lecture des runs en échec ne déclenche jamais la relance.
           bash scripts/lib/lib-mep-attente.sh       --selftest
-          # La MEP conduite sans accès aux nœuds, par le robot (#3735) : un train seul,
-          # hors de la bascule ; un site muet ne vaut jamais une version publiée.
-          bash scripts/lib/lib-mep-sans-noeud.sh    --selftest
-          # …et le relais du script, qui doit charger la même bibliothèque.
+          # …et le relais du script, qui joue aussi `lib-mep-sans-noeud.sh` (#3735).
           bash scripts/poste/conduire-mep.sh        --selftest
           # L'exception DATÉE d'un point du pré-check : vérifiée par le point, FAIL
           # passée l'échéance ou au premier fait plus récent (#2631).

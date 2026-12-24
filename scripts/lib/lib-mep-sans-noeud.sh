@@ -27,6 +27,8 @@ fi
 #: Un train prend une heure (CI de la PR vers `main`, images, déploiement) : parti après
 #: cette heure, il arriverait dans la fenêtre de bascule.
 DERNIER_DEPART="00:30"
+#: Le sujet du commit de version : le conducteur l'écrit, `verdict_train_seul` le reconnaît.
+SUJET_BUMP="chore(version): bump v"
 
 # depart_permis HH:MM → oui | non | inconnu
 depart_permis() {
@@ -50,7 +52,7 @@ verdict_train_seul() {
   while read -r sha sujet; do
     [ -n "$sha" ] || continue
     [ -n "${2:-}" ] && [ "$sha" = "$2" ] && continue
-    case "$sujet" in "chore(version): bump v"*) continue ;; esac
+    case "$sujet" in "$SUJET_BUMP"*) continue ;; esac
     echo "REPORTER dev porte autre chose que ce lot"; return
   done <<<"${1:-}"
   echo OK
@@ -76,7 +78,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   }
   ROBOT=app/robot; AUTRE_PR="REPORTER une PR dev → main est déjà ouverte"
   AUTRE_LOT="REPORTER dev porte autre chose que ce lot"
-  BUMP="bbb chore(version): bump v4.33.1"
+  BUMP="bbb ${SUJET_BUMP}4.33.1"
   t "14:00 : on part"                          oui     depart_permis 14:00
   t "00:29 : on part encore"                   oui     depart_permis 00:29
   t "🔒 01:00 : le train arriverait à la bascule" non   depart_permis 01:00

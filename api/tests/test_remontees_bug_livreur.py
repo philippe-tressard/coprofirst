@@ -1,0 +1,241 @@
+"""La livraison d'un correctif du robot, palier 3 : ce que le script MESURE et ÉCRIT, la garde
+rejouée avant chaque fusion, les secrets et l'extinction du workflow (#3735)."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import subprocess
+
+import httpx
+import pytest
+import yaml
+
+from app.utils.remontees_bug import livraison as lv
+from tests.aides_livraison import (
+    AUTRE_TETE,
+    ROBOT,
+    T0,
+    TETE,
+    commentaire,
+    geste,
+    pr_du_robot,
+    situation,
+)
+from tests.aides_remontees_bug import appels_print, importer_script
+
+RACINE = pathlib.Path(__file__).resolve().parents[2]
+WORKFLOW = RACINE / "infra" / "signalements" / "livrer-signalements.yml"
+SCRIPT = RACINE / "api" / "scripts" / "livrer_signalement.py"
+CONDUCTEUR = RACINE / "scripts" / "poste" / "conduire-mep.sh"
+
+
+# ── Le script : ce qu'il mesure, et la garde ────────────────────────────────
+
+
+@pytest.fixture
+def script(monkeypatch):
+    return importer_script(monkeypatch, "livrer_signalement")
+
+
+def test_un_stop_de_la_deuxieme_page_est_lu(script):
+    def repondre(requete: httpx.Request) -> httpx.Response:
+        page = int(requete.url.params["page"])
+        n = script.PAR_PAGE if page == 1 else 1
+        mot = "bavardage" if page == 1 else "STOP"
+        un = {
+            "user": {"login": "editeur"},
+            "body": mot,
+            "author_association": "OWNER",
+            "created_at": "2026-12-20T09:00:00Z",
+        }
+        return httpx.Response(200, json=[un] * n, request=requete)
+
+    depot = script.DepotLu("x/y", "jeton")
+    depot.c = httpx.Client(transport=httpx.MockTransport(repondre))
+    lus = depot.echanges(7)
+    assert len(lus) == script.PAR_PAGE + 1 and lus[-1].corps == "STOP"
+    assert lus[0].cree_le == T0
+
+
+def test_une_liste_de_controles_tronquee_ne_vaut_pas_tout_est_vert(script):
+    logiciel = script.LogicielLu("jeton")
+    corps = {"total_count": 2, "check_runs": [{"name": "suite", "conclusion": "success"}]}
+    logiciel.c = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=corps, request=r))
+    )
+    assert geste(situation(controles=logiciel.controles(TETE))) == lv.ATTENDRE
+
+
+@pytest.mark.parametrize(
+    ("mesuree", "code"),
+    [
+        (situation(), 0),
+        (situation(commentaire("STOP", 3)), 1),
+        (situation(pr=pr_du_robot(tete=AUTRE_TETE)), 1),
+        (situation(pr=pr_du_robot(etat="fusionnée"), dev_en_avance=True), 0),
+    ],
+)
+def test_la_garde_relit_tout_avant_chaque_fusion(script, monkeypatch, mesuree, code):
+    monkeypatch.setattr(script, "_acces", lambda: (None, None, ""))
+    monkeypatch.setattr(script, "mesurer", lambda *a: mesuree)
+    assert script.autoriser(7, TETE) == code
+
+
+def test_le_script_ne_fusionne_ni_ne_pousse(script):
+    """Un seul conducteur de MEP : fusionner et pousser sont ses gestes, gardés par lui."""
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "/merge" not in source and ".pousser(" not in source and "ouvrir_pr" not in source
+
+
+def test_le_journal_ne_porte_aucun_texte():
+    appels = appels_print(SCRIPT)
+    assert len(appels) >= 5
+    for appel in appels:
+        assert not re.search(r"title|body|corps|commentaires", appel), appel
+
+
+def test_un_ticket_livre_est_ferme_comme_termine_et_etiquete(script):
+    """Au niveau HTTP : ce que GitHub reçoit, pas ce que le plan annonce."""
+    recus = []
+
+    def repondre(requete: httpx.Request) -> httpx.Response:
+        recus.append((requete.method, requete.url.path, json.loads(requete.content)))
+        return httpx.Response(200, json={}, request=requete)
+
+    s = situation(dans_main=True, version_main="4.34.0", version_servie="4.34.0")
+    depot = script.DepotLu("x/y", "jeton")
+    depot.c = httpx.Client(transport=httpx.MockTransport(repondre))
+    depot.jouer(7, lv.planifier(s, lv.decider(s, T0), "editeur", T0))
+    assert "@editeur" in recus[0][2]["body"] and "4.34.0" in recus[0][2]["body"]
+    assert recus[-2][2] == {"labels": [lv.DEPLOYE]}
+    assert recus[-1][0] == "PATCH"
+    assert recus[-1][2] == {"state": "closed", "state_reason": "completed"}
+
+
+def test_l_etat_de_fusion_se_relit_tant_que_github_le_calcule(script, monkeypatch):
+    monkeypatch.setattr(script.time, "sleep", lambda s: None)
+    lectures = {"n": 0}
+    pr = {
+        "state": "open",
+        "merged": False,
+        "user": {"login": ROBOT},
+        "head": {"ref": "robot/signalement-7", "sha": TETE, "repo": None},
+        "base": {"ref": "dev"},
+        "html_url": "https://exemple.test/pr/9",
+        "changed_files": 0,
+    }
+
+    def repondre(requete: httpx.Request) -> httpx.Response:
+        if requete.url.path.endswith("/pulls"):
+            return httpx.Response(200, json=[{"number": 9}], request=requete)
+        if requete.url.path.endswith("/commits"):
+            return httpx.Response(200, json=[], request=requete)
+        if "diff" in requete.headers["accept"]:
+            return httpx.Response(200, text="", request=requete)
+        lectures["n"] += 1
+        etat = "unknown" if lectures["n"] < 3 else "clean"
+        return httpx.Response(200, json={**pr, "mergeable_state": etat}, request=requete)
+
+    logiciel = script.LogicielLu("jeton")
+    logiciel.c = httpx.Client(transport=httpx.MockTransport(repondre))
+    lue = logiciel.pr_du_signalement(7)
+    assert lue.fusion == "clean" and not lue.du_depot
+
+
+# ── Le workflow ─────────────────────────────────────────────────────────────
+
+
+def _job() -> dict:
+    jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    assert set(jobs) == {"livrer"}
+    return jobs["livrer"]
+
+
+def _etape(nom: str) -> dict:
+    return next(e for e in _job()["steps"] if e.get("name") == nom)
+
+
+def test_eteint_tant_que_l_editeur_n_a_pas_donne_son_troisieme_accord():
+    job = _job()
+    assert "vars.LIVRAISON_ACTIVE == 'true' &&" in job["if"]
+    assert job["env"]["ECRIRE"] == (
+        "${{ vars.LIVRAISON_ACTIVE == 'true' && inputs.a_blanc != true }}"
+    )
+    jeton = next(e for e in job["steps"] if e.get("id") == "jeton-logiciel")
+    assert "vars.LIVRAISON_ACTIVE == 'true' && inputs.a_blanc != true" in jeton["if"]
+    assert '[ "$ECRIRE" = "true" ] || args+=(--a-blanc)' in _etape("Mettre en production")["run"]
+
+
+def test_seul_l_editeur_reveille_le_robot_par_un_commentaire():
+    assert "github.event.sender.login == github.repository_owner" in _job()["if"]
+
+
+def test_ce_qui_ecrit_fait_tourner_main():
+    branche = _etape("Cloner le logiciel")["env"]["BRANCHE"]
+    assert branche == "${{ env.ECRIRE != 'true' && inputs.branche || 'main' }}"
+
+
+def test_le_job_n_a_ni_agent_ni_cle_anthropic_et_ses_jetons_sont_bornes():
+    texte = json.dumps(_job(), ensure_ascii=False)
+    assert set(re.findall(r"secrets\.(\w+)", texte)) == {"TRI_APP_CLE"}
+    assert "claude" not in texte.lower().replace("anthropic", "")
+    droits = {
+        e["id"]: {k for k in e["with"] if k.startswith("permission-")}
+        for e in _job()["steps"]
+        if "create-github-app-token" in e.get("uses", "")
+    }
+    assert droits == {
+        "jeton": {"permission-issues"},
+        "jeton-logiciel": {"permission-contents", "permission-pull-requests"},
+        "jeton-compte-rendu": {"permission-issues"},
+    }
+    for etape in _job()["steps"]:
+        if "uses" in etape:
+            assert re.search(r"@[0-9a-f]{40}\b", etape["uses"]), etape["uses"]
+
+
+def test_la_mise_en_production_passe_par_le_conducteur_sous_garde():
+    run = _etape("Mettre en production")["run"]
+    assert "scripts/poste/conduire-mep.sh" in run
+    assert "--sans-noeud" in run and "--garde" in run and "autoriser" in run
+    assert "gh pr merge" not in run
+
+
+def test_la_garde_fige_le_ticket_et_le_commit_juges(tmp_path):
+    """Le conducteur pose ses propres variables : la garde lue par nom recevait la tête de
+    `dev`, et retenait toute fusion vers `main`. On joue la garde que le workflow écrit."""
+    run = _etape("Mettre en production")["run"]
+    bloc = run[run.index("garde=") : run.index("args=(")]
+    trace = tmp_path / "trace"
+    (tmp_path / "logiciel" / "api").mkdir(parents=True)
+    faux = tmp_path / "python"
+    faux.write_text(f'#!/bin/sh\necho "$@" > {trace}\n', encoding="utf-8")
+    faux.chmod(0o755)
+    env = {
+        "PATH": f"{tmp_path}:/usr/bin:/bin",
+        "RUNNER_TEMP": str(tmp_path),
+        "GITHUB_WORKSPACE": str(tmp_path),
+        "JETON_TICKETS": "x",
+        "NUMERO": "7",
+        "TETE": TETE,
+    }
+    suite = f'{bloc}\nTETE={AUTRE_TETE}; NUMERO=8; bash "$garde"'
+    subprocess.run(["bash", "-euo", "pipefail", "-c", suite], env=env, check=True)
+    assert trace.read_text().split()[1:] == ["autoriser", "--numero", "7", "--tete", TETE]
+
+
+def test_le_conducteur_rejoue_la_garde_et_lie_la_fusion_au_commit_juge():
+    source = CONDUCTEUR.read_text(encoding="utf-8")
+    fusion = source[source.index("\nfusionner() {") :]
+    fusion = fusion[: fusion.index("\n}\n")]
+    assert fusion.index("garder ") < fusion.index("pr merge")
+    assert '--match-head-commit "$TETE_JUGEE"' in fusion
+    assert source.count("pr merge ") == 1, "une seule fusion dans le conducteur"
+
+
+def test_aucune_expression_ne_s_interpole_dans_un_script():
+    """Une valeur passe par `env:`, jamais par le texte du script."""
+    for etape in _job()["steps"]:
+        assert "${{" not in etape.get("run", ""), etape.get("name")

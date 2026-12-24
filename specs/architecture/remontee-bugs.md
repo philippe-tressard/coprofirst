@@ -241,7 +241,7 @@ sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces ticke
 **Ce qu'il ne fait pas** : ni pré-check, ni post-check des nœuds, ni retour en arrière. Une
 version publiée qui casse autre chose est vue par la surveillance des nœuds et reprise par
 l'éditeur. Un passage tué par GitHub entre la fusion vers `main` et la recréation de `dev`
-laisse `dev` à recréer.
+laisse `dev` absente : le conducteur suivant la recrée (`assurer_dev`).
 
 **Activation** : variable `LIVRAISON_ACTIVE` du dépôt privé, troisième accord de l'éditeur.
 Sans elle, un lancement manuel décide à blanc. Avant de la poser : prouver que l'annonce lui

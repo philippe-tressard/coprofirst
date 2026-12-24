@@ -163,11 +163,13 @@ jobs:
           gh auth setup-git
           git config user.name "coprofirst-tri-signalements[bot]"
           git config user.email "coprofirst-tri-signalements[bot]@users.noreply.github.com"
+          # Le ticket et le commit jugés se FIGENT dans la garde : une variable du même nom,
+          # posée par le conducteur, les remplacerait en route.
           garde="$RUNNER_TEMP/garde.sh"
-          cat > "$garde" <<'GARDE'
-          cd "$GITHUB_WORKSPACE/logiciel/api"
-          GH_TOKEN="$JETON_TICKETS" python scripts/livrer_signalement.py autoriser --numero "$NUMERO" --tete "$TETE"
-          GARDE
+          {
+            echo 'cd "$GITHUB_WORKSPACE/logiciel/api" || exit 1'
+            printf 'GH_TOKEN="$JETON_TICKETS" python scripts/livrer_signalement.py autoriser --numero %q --tete %q\n' "$NUMERO" "$TETE"
+          } > "$garde"
           args=(--lot "$PR" --titre "$(cat "$RUNNER_TEMP/travail/titre.txt")" --corps "$RUNNER_TEMP/travail/corps.md"
                 --sans-noeud --garde "$garde")
           [ "$ECRIRE" = "true" ] || args+=(--a-blanc)

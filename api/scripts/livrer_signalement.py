@@ -26,6 +26,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -42,6 +43,8 @@ from app.utils.remontees_bug import correctif as cf  # noqa: E402
 from app.utils.remontees_bug import livraison as lv  # noqa: E402
 
 PAR_PAGE = 100
+#: Relectures de l'état de fusion, que GitHub calcule en différé.
+ESSAIS_FUSION, PAUSE_FUSION_S = 4, 5
 
 
 def _instant(texte: str) -> datetime:
@@ -92,6 +95,12 @@ class LogicielLu(correcteur.Logiciel):
             return None
         n = int(liste[0]["number"])
         p = self._lire(f"/pulls/{n}").json()
+        #  GitHub calcule l'état de fusion à la première lecture : la suivante le rend.
+        for _ in range(ESSAIS_FUSION):
+            if p["state"] != "open" or p.get("mergeable_state") != "unknown":
+                break
+            time.sleep(PAUSE_FUSION_S)
+            p = self._lire(f"/pulls/{n}").json()
         diff = self._lire(f"/pulls/{n}", accept="application/vnd.github.diff").text
         commits = self._lire(f"/pulls/{n}/commits", per_page=PAR_PAGE).json()
         return lv.Pr(

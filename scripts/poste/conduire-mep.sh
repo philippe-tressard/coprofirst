@@ -76,7 +76,7 @@ ESSAIS_DEV=${ESSAIS_DEV:-24}; PAUSE_DEV_S=${PAUSE_DEV_S:-5}   # suppression asyn
 #  Réorientation asynchrone des PR de la `dev` supprimée : ne pas conclure avant 2 min (#3568).
 DELAI_REORIENTATION_S=${DELAI_REORIENTATION_S:-120}; PAUSE_PASSES_S=${PAUSE_PASSES_S:-15}; PASSES_MAX=${PASSES_MAX:-16}
 
-LOT=""; TITRE=""; CORPS=""; A_BLANC=""; SANS_NOEUD=""; GARDE=""
+LOT=""; TITRE=""; CORPS=""; A_BLANC=""; SANS_NOEUD=""; GARDE=""; SITE="${SITE:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --lot)     LOT=${2:-}; shift 2 ;;
@@ -198,12 +198,16 @@ exiger_seul() {
 }
 
 # garder n° — le dernier mot avant une fusion : la garde de l'appelant (`--garde`), puis la
-#  tête attendue. `TETE` n'est posée que sans nœud : au poste, `gh` ne lie rien.
+#  tête attendue. `TETE_JUGEE` n'est posée que sans nœud : au poste, `gh` ne lie rien. À
+#  blanc, la garde est jouée aussi, et son verdict dit : c'est là qu'elle s'éprouve.
 garder() {
-  [ -n "$GARDE" ] && [ -z "$A_BLANC" ] && { bash "$GARDE" || reporter "la garde retient la fusion de #$1"; }
-  [ -n "$TETE" ] || return 0
-  [ "$(g pr view "$1" --json headRefOid --jq .headRefOid)" = "$TETE" ] \
-    || reporter "PR #$1 : sa tête n'est plus ${TETE:0:8}, le commit jugé"
+  if [ -n "$GARDE" ] && ! bash "$GARDE"; then
+    [ -n "$A_BLANC" ] || reporter "la garde retient la fusion de #$1"
+    dire "À BLANC — la garde retiendrait la fusion de #$1"
+  fi
+  [ -n "$TETE_JUGEE" ] || return 0
+  [ "$(g pr view "$1" --json headRefOid --jq .headRefOid)" = "$TETE_JUGEE" ] \
+    || reporter "PR #$1 : sa tête n'est plus ${TETE_JUGEE:0:8}, le commit jugé"
 }
 
 # fusionner n° — le fait d'abord (`geste_fusion` : déjà fusionnée, rien à faire ; fermée,
@@ -215,7 +219,7 @@ fusionner() {
     STOP) stop "PR #$n fermée sans fusion : la rouvrir ou la retirer du train" ;;
   esac
   garder "$n"
-  agir "fusion de la PR #$n (squash)" g pr merge "$n" --squash ${TETE:+--match-head-commit "$TETE"} \
+  agir "fusion de la PR #$n (squash)" g pr merge "$n" --squash ${TETE_JUGEE:+--match-head-commit "$TETE_JUGEE"} \
     || stop "fusion de #$n refusée"
   [ -n "$A_BLANC" ] && return 0
   for i in 1 2 3 4 5 6 7 8 9 10; do
@@ -264,7 +268,7 @@ poser_version() {
     *) jeter; stop "le bump touche autre chose que les lignes de version : $diff" ;;
   esac
   dire "version $cible posée dans la copie jetable : $diff"
-  git -C "$tmp" -c commit.gpgsign=false commit -q -am "chore(version): bump v$cible
+  git -C "$tmp" -c commit.gpgsign=false commit -q -am "$SUJET_BUMP$cible
 
 Posée par scripts/poste/conduire-mep.sh depuis les préfixes du train (#2631).
 
@@ -286,13 +290,13 @@ if [ "$ETAT_MEMO" = CLOSED ]; then
   reprendre_relance "$PR_MAIN" CLOSED; ETAT_MEMO=$(etat_pr "$PR_MAIN" | cut -d' ' -f1)
 fi
 ETAPE=$(etape_reprise "$ETAT_MEMO")
-TETE=""; AUTEUR_LOT=""
+TETE_JUGEE=""; AUTEUR_LOT=""
 if [ -n "$SANS_NOEUD" ]; then
-  [ "$LOT" != "-" ] && [ -n "${SITE:-}" ] || stop "--sans-noeud exige un lot nommé et SITE (l'adresse du site)"
+  [ "$LOT" != "-" ] && [ -n "$SITE" ] || stop "--sans-noeud exige un lot nommé et SITE (l'adresse du site)"
   [ "$(depart_permis "$(TZ=Europe/Paris date +%H:%M)")" = oui ] || reporter "trop près de la fenêtre de bascule"
-  IFS=$'\t' read -r AUTEUR_LOT TETE SHA_LOT <<<"$(g pr view "$LOT" --json author,headRefOid,mergeCommit \
+  IFS=$'\t' read -r AUTEUR_LOT TETE_JUGEE SHA_LOT <<<"$(g pr view "$LOT" --json author,headRefOid,mergeCommit \
     --jq '[.author.login, .headRefOid, (.mergeCommit.oid // "")] | @tsv')"
-  [ -n "$AUTEUR_LOT" ] && [ -n "$TETE" ] || stop "PR #$LOT illisible"
+  [ -n "$AUTEUR_LOT" ] && [ -n "$TETE_JUGEE" ] || stop "PR #$LOT illisible"
   exiger_seul "${SHA_LOT:-}"
 fi
 [ -n "$PR_MAIN" ] && dire "état mémorisé : PR dev → main #$PR_MAIN ${ETAT_MEMO:-?} → reprise : $ETAPE"
@@ -317,8 +321,8 @@ if [ "$ETAPE" = TRAIN ]; then
     #  `--lot -` : le train est déjà dans `dev` — c'est lui qui part.
     exiger_precheck "$(git rev-parse origin/dev 2>/dev/null)"
   fi
-  if [ -n "$SANS_NOEUD" ] && [ -z "$A_BLANC" ]; then
-    SHA_LOT=$(g pr view "$LOT" --json mergeCommit --jq '.mergeCommit.oid // ""'); TETE=""
+  if [ -n "$SANS_NOEUD" ] && [ -z "$A_BLANC" ]; then   # à blanc, rien n'a été fusionné
+    SHA_LOT=$(g pr view "$LOT" --json mergeCommit --jq '.mergeCommit.oid // ""'); TETE_JUGEE=""
     [ -n "$SHA_LOT" ] || stop "commit de fusion de #$LOT illisible"
     exiger_seul "$SHA_LOT"
   fi
@@ -368,8 +372,9 @@ if [ "$ETAPE" = TRAIN ]; then
   SUIVIES=$(g pr list --base dev --state open --limit 100 --json number --jq '[.[].number]|map(tostring)|join(" ")')
   etat_ecrire suivies "$SUIVIES"
   dire "PR suivies (visent dev) : ${SUIVIES:-aucune}"
-  if [ -n "$SANS_NOEUD" ] && [ -z "$A_BLANC" ]; then exiger_seul "$SHA_LOT"; TETE=$(git rev-parse origin/dev); fi
-  [ -n "$PR_MAIN" ] && fusionner "$PR_MAIN"
+  if [ -n "$SANS_NOEUD" ]; then exiger_seul "$SHA_LOT"; TETE_JUGEE=$(git rev-parse origin/dev); fi
+  if [ -n "$PR_MAIN" ]; then fusionner "$PR_MAIN"
+  elif [ -n "$GARDE" ]; then TETE_JUGEE=""; garder "dev → main"; fi   # à blanc : pas de PR à lier
 fi
 
 # ── 5. Après la fusion : dev, les PR suivies, le déploiement ──

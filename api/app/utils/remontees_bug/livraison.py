@@ -112,7 +112,7 @@ class Situation(_Ferme):
     version_servie: str = ""
 
 
-class Decision(_Ferme):
+class GesteDeLivraison(_Ferme):
     """Le geste, et sa raison : une phrase du robot, jamais un mot du signalement."""
 
     geste: Literal["annoncer", "attendre", "livrer", "arrêter", "terminer"]
@@ -166,7 +166,9 @@ def mot_de_l_editeur(commentaires: list[Commentaire]) -> str:
     mots = [
         (i, lire_mot(c.corps))
         for i, c in enumerate(commentaires)
-        if i > depart and c.association in contrat.ASSOCIATIONS_DE_CONFIANCE
+        if i > depart
+        and c.association in contrat.ASSOCIATIONS_DE_CONFIANCE
+        and not c.auteur.endswith("[bot]")
     ]
     if any(mot == STOP for _, mot in mots):
         return STOP
@@ -227,47 +229,51 @@ def verdict_controles(situation: Situation) -> tuple[str, str]:
 # ── La décision ─────────────────────────────────────────────────────────────
 
 
-def decider(s: Situation, maintenant: datetime) -> Decision:
+def decider(s: Situation, maintenant: datetime) -> GesteDeLivraison:
     """PURE. Le geste que ce ticket commande maintenant."""
     if s.dans_main:
         if s.version_main and s.version_servie == s.version_main:
-            return Decision(geste=TERMINER)
-        return Decision(geste=ATTENDRE, raison="dans main, pas encore servi par le site")
+            return GesteDeLivraison(geste=TERMINER)
+        return GesteDeLivraison(geste=ATTENDRE, raison="dans main, pas encore servi par le site")
     if s.pr is None or s.pr.etat == "fermée":
-        return Decision(geste=ARRETER, raison="la PR du robot est absente ou fermée")
+        return GesteDeLivraison(geste=ARRETER, raison="la PR du robot est absente ou fermée")
     mot = mot_de_l_editeur(s.commentaires)
     if s.pr.etat == "fusionnée":
         if mot == STOP:
-            return Decision(
+            return GesteDeLivraison(
                 geste=ARRETER,
                 raison="« STOP » reçu, mais le correctif est DÉJÀ dans dev : le retirer avant la"
                 " prochaine mise en production",
             )
         if not s.dev_en_avance:
-            return Decision(geste=ARRETER, raison="fusionné, mais absent de main tel quel")
+            return GesteDeLivraison(geste=ARRETER, raison="fusionné, mais absent de main tel quel")
     elif mot == STOP:
-        return Decision(geste=ARRETER, raison="« STOP » de l'éditeur")
+        return GesteDeLivraison(geste=ARRETER, raison="« STOP » de l'éditeur")
     if sum(_du_robot(c, ENTETE_ECHEC) for c in s.commentaires) >= ECHECS_MAX:
-        return Decision(geste=ARRETER, raison=f"{ECHECS_MAX} mises en production interrompues")
+        return GesteDeLivraison(
+            geste=ARRETER, raison=f"{ECHECS_MAX} mises en production interrompues"
+        )
     if mot == AUTRE:
-        return Decision(geste=ATTENDRE, raison="l'éditeur a écrit : son « OK » est attendu")
+        return GesteDeLivraison(geste=ATTENDRE, raison="l'éditeur a écrit : son « OK » est attendu")
     if s.pr.etat == "fusionnée":
-        return Decision(geste=LIVRER, raison="fusionné dans dev, reste la mise en production")
+        return GesteDeLivraison(
+            geste=LIVRER, raison="fusionné dans dev, reste la mise en production"
+        )
 
     rang = _dernier(s.commentaires, ENTETE_ANNONCE)
     annonce = s.commentaires[rang] if rang is not None else None
     commit = _COMMIT_ANNONCE.search(annonce.corps) if annonce else None
     if defauts := defauts_de_la_pr(s.pr, s.numero, commit[1] if commit else ""):
-        return Decision(geste=ARRETER, raison=" ; ".join(defauts))
+        return GesteDeLivraison(geste=ARRETER, raison=" ; ".join(defauts))
     geste, raison = verdict_controles(s)
     if geste != LIVRER:
-        return Decision(geste=geste, raison=raison)
+        return GesteDeLivraison(geste=geste, raison=raison)
     if cf.classer(s.pr.fichiers)[0] == cf.IMPORTANT:
         if annonce is None or commit is None:
-            return Decision(geste=ANNONCER)
+            return GesteDeLivraison(geste=ANNONCER)
         if mot != OK and maintenant < annonce.cree_le + RETENUE:
-            return Decision(geste=ATTENDRE, raison="retenue de l'annonce en cours")
-    return Decision(geste=LIVRER)
+            return GesteDeLivraison(geste=ATTENDRE, raison="retenue de l'annonce en cours")
+    return GesteDeLivraison(geste=LIVRER)
 
 
 # ── Ce qui s'écrit : des gabarits fixes ─────────────────────────────────────
@@ -305,7 +311,9 @@ def interruption(editeur: str, passage: str) -> str:
     )
 
 
-def planifier(s: Situation, d: Decision, editeur: str, maintenant: datetime) -> Optional[tri.Plan]:
+def planifier(
+    s: Situation, d: GesteDeLivraison, editeur: str, maintenant: datetime
+) -> Optional[tri.Plan]:
     """PURE. Ce que la décision écrit au ticket — `None` : rien."""
     if d.geste == ANNONCER:
         return tri.Plan(
@@ -318,7 +326,8 @@ def planifier(s: Situation, d: Decision, editeur: str, maintenant: datetime) -> 
         correction = contrat.ecrire_entrant(
             contrat.Entrant(type=contrat.CORRECTION, version=s.version_servie)
         )
-        ecrits = [f"{ENTETE_LIVRE}\n\nVersion {s.version_servie}, servie par le site.", correction]
+        livre = f"@{editeur} Version {s.version_servie}, servie par le site : {s.pr.adresse}"
+        ecrits = [f"{ENTETE_LIVRE}\n\n{livre}", correction]
         #  Un passage coupé entre le message et l'étiquette ne prévient pas l'auteur deux fois.
         if any(
             c.auteur == contrat.ROBOT_DE_TRI
