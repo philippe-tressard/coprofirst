@@ -9,7 +9,7 @@
 <script lang="ts">
 	import type { NiveauATracer } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { auDroitDesLots } from '#lib/plan/portions.ts';
+	import { portionsDesLots } from '#lib/plan/portions.ts';
 	import NiveauSitue from './NiveauSitue.svelte';
 
 	export let lotId: number | null;
@@ -21,7 +21,7 @@
 	$: allumes = new Set(lotId === null ? [] : [lotId]);
 	$: siens = niveaux
 		.filter((n) => lotId !== null && n.lots.includes(lotId))
-		.flatMap((n) => auDroitDesLots(n, allumes));
+		.flatMap((n) => portionsDesLots(n, allumes));
 </script>
 
 {#if erreur}

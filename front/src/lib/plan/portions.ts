@@ -3,8 +3,8 @@
 //  (`utils/plan/portions`) ; l'étage d'un seul bâtiment se montre tel quel.
 import type { NiveauATracer } from '#lib/api/index.ts';
 
-/** Le niveau, ou une vue par bâtiment au droit duquel un de ces lots est dessiné. */
-export const auDroitDesLots = <N extends NiveauATracer>(niveau: N, lots: Set<number>): N[] => {
+/** Le niveau, ou une vue par bâtiment qui dessert un de ces lots. */
+export const portionsDesLots = <N extends NiveauATracer>(niveau: N, lots: Set<number>): N[] => {
 	const portions = niveau.portions.filter((p) => p.lots.some((id) => lots.has(id)));
 	if (!portions.length) return [niveau];
 	return portions.map(({ batiment_id, batiment, cadre, lots: siens }) => ({

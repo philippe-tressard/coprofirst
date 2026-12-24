@@ -5,7 +5,7 @@
  *  Ce que le test tient :
  *    1. deux lots du même étage sont en or sur UN dessin, l'étage écrit au-dessus ; le plan
  *       s'ouvre sur le bâtiment entier, et un long sous-sol commun sur la portion du
- *       bâtiment au droit du lot (#4019) ; seuls les niveaux de ses lots se lisent ;
+ *       bâtiment qui le dessert (#4019) ; seuls les niveaux de ses lots se lisent ;
  *    2. un lot que personne n'a dessiné est nommé, et mène à la coupe ;
  *    3. toucher un voisin propose sa fiche, et le plan ne revient pas en arrière ;
  *    4. un plan illisible le dit, et le tableau des lots reste ;

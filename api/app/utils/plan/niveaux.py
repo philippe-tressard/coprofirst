@@ -211,20 +211,16 @@ def _sur_le_dessin(nature: NatureZone, langue: str) -> str:
     return libelle_nature_zone(nature, langue)
 
 
-def _contours_rattaches(session: Session, batiment_id: Optional[int]) -> list[tuple[int, Points]]:
+def contours_du_batiment(session: Session, batiment_id: Optional[int]) -> list[Points]:
+    """Les contours lus à l'IGN, dans le repère de la résidence — tous ceux qui sont rattachés
+    quand le niveau n'est à aucun bâtiment."""
     requete = select(PlanBatiment).where(PlanBatiment.batiment_id != None)  # noqa: E711
     if batiment_id is not None:
         requete = select(PlanBatiment).where(PlanBatiment.batiment_id == batiment_id)
     lignes = session.exec(requete.order_by(PlanBatiment.id)).all()
     #  Le GeoJSON ferme ses anneaux ; une zone, elle, ne répète pas son premier sommet.
-    formes = [(x.batiment_id, geo.sans_fermeture(polygone(x.contour))) for x in lignes]
-    return [(bati, forme) for bati, forme in formes if len(forme) >= 3]
-
-
-def contours_du_batiment(session: Session, batiment_id: Optional[int]) -> list[Points]:
-    """Les contours lus à l'IGN, dans le repère de la résidence — tous ceux qui sont rattachés
-    quand le niveau n'est à aucun bâtiment."""
-    return [forme for _, forme in _contours_rattaches(session, batiment_id)]
+    formes = [geo.sans_fermeture(polygone(ligne.contour)) for ligne in lignes]
+    return [f for f in formes if len(f) >= 3]
 
 
 def zones_des_niveaux(
@@ -315,11 +311,11 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
     traces = [z.points for z in servies] + [[e.depuis, e.vers] for e in entrees]
     formes = contours + traces + [[s.point] for s in signes]
     origine = (niveau.origine_x, niveau.origine_y)
-    batis = [
-        (bati, aires.vers_niveau(c, origine, niveau.angle))
-        for bati, c in _contours_rattaches(session, niveau.batiment_id)
-    ]
-    entier = aires.cadre_de([c for _, c in batis] + formes, MARGE)
+    batis = contours_du_batiment(session, niveau.batiment_id)
+    entier = aires.cadre_de(
+        [aires.vers_niveau(c, origine, niveau.angle) for c in batis] + formes, MARGE
+    )
+    dessertes = {x.id: x.circulation_perimetre_id for membres in lots.values() for x in membres}
     #  Le sous-sol d'un seul bâtiment, ouvert dans le cadre des quatre, serait illisible (#3999).
     commun_dessine = niveau.batiment_id is None and bool(formes)
     return NiveauPlan(
@@ -328,7 +324,7 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
         contours=contours,
         orientations=Orientations(**json.loads(niveau.orientations or "{}")),
         cadre=aires.cadre_de(formes, MARGE) if commun_dessine else entier,
-        portions=portions_du_niveau(session, batis, servies, MARGE, langue)
+        portions=portions_du_niveau(session, servies, dessertes, MARGE, langue)
         if commun_dessine
         else [],
         cadre_atelier=entier,

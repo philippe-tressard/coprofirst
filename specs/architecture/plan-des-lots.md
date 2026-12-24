@@ -164,8 +164,8 @@ se nomment autour du dessin ; un texte garde la même taille à l'écran quelle 
 du plan. Une place de parking dessinée **avec une porte** est un **box**, tracé entre des
 murs ; sans porte, un **parking** : rien de plus à saisir. Le lot en prend le nom partout — « Box 1 (lot 443) »,
 « Parking 50 (lot 490) » (#4019) —, et la légende les distingue par le fond autant que par le trait. Pour situer
-un lot (« Mes lots », fiche d'une personne), un niveau commun se montre sur la **portion** du bâtiment au droit
-duquel il est dessiné (`portions`, servies), que le titre nomme ; deux signes voisins s'écartent pour se voir tous
+un lot (« Mes lots », fiche d'une personne), un niveau commun se montre sur la **portion** du bâtiment dont la
+circulation le dessert (`portions`, servies — jamais le contour IGN du dessus), que le titre nomme ; deux signes voisins s'écartent pour se voir tous
 les deux. Dans « Mes lots », un box voisin
 reste muet comme les autres.
 

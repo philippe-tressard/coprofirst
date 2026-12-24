@@ -19,7 +19,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { lienDuPlan } from '#lib/fiches.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
-	import { auDroitDesLots } from '#lib/plan/portions.ts';
+	import { portionsDesLots } from '#lib/plan/portions.ts';
 
 	export let lots: LotDeLaPersonne[];
 
@@ -29,7 +29,7 @@
 
 	$: dessines = new Set(niveaux.flatMap((n) => n.lots));
 	$: nonDessines = lots.filter((l) => !dessines.has(l.id));
-	$: vues = niveaux.flatMap((n) => auDroitDesLots(n, new Set(lots.map((l) => l.id))));
+	$: vues = niveaux.flatMap((n) => portionsDesLots(n, new Set(lots.map((l) => l.id))));
 	const situesSur = (n: NiveauPlan, siens: LotDeLaPersonne[]) =>
 		siens.filter((l) => n.lots.includes(l.id));
 

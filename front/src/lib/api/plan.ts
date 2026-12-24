@@ -168,7 +168,7 @@ export interface OrientationsPlan {
 }
 
 /** Un niveau prêt à tracer. `GET /plan/mes-niveaux` rend celui de mes lots, voisins muets (#3990). */
-/** Ce qu’on montre d’un sous-sol commun pour situer un lot : la portion au droit de son bâtiment. */
+/** Ce qu’on montre d’un sous-sol commun pour situer un lot : la portion du bâtiment qui le dessert. */
 export interface PortionPlan {
 	batiment_id: number;
 	batiment: string;
