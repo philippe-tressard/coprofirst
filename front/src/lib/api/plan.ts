@@ -168,6 +168,14 @@ export interface OrientationsPlan {
 }
 
 /** Un niveau prêt à tracer. `GET /plan/mes-niveaux` rend celui de mes lots, voisins muets (#3990). */
+/** Ce qu’on montre d’un sous-sol commun pour situer un lot : la portion du bâtiment qui le dessert. */
+export interface PortionPlan {
+	batiment_id: number;
+	batiment: string;
+	cadre: [number, number, number, number];
+	lots: number[];
+}
+
 export interface NiveauATracer extends NiveauResume {
 	contours: PointsPlan[];
 	orientations: OrientationsPlan;
@@ -181,6 +189,8 @@ export interface NiveauATracer extends NiveauResume {
 	signes: SignePlan[];
 	legende_signes: SigneChoix[];
 	zones: ZoneATracer[];
+	/** Un niveau commun, bâtiment par bâtiment ; vide pour l’étage d’un seul bâtiment. */
+	portions: PortionPlan[];
 }
 
 export interface NiveauPlan extends NiveauATracer {

@@ -194,6 +194,6 @@ export function lotsPourBadge(lots: LotPourBadge[], nature: string): LotPourBadg
 	];
 }
 
-/** « DUPONT Jean — Place 450 » : le nom d'abord, c'est lui qu'on cherche. */
+/** « DUPONT Jean — Parking 450 » : le nom d'abord, c'est lui qu'on cherche. */
 export const libelleLotPourBadge = (l: LotPourBadge) =>
 	`${l.coproprietaire ? `${l.coproprietaire} — ` : ''}${l.libelle}`;

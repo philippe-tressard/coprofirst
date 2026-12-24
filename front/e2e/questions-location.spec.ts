@@ -21,7 +21,7 @@ const LIBELLES: Record<string, string> = {
 const NOMS: Record<string, string> = {
 	appartement: 'Logement 21',
 	cave: 'Cave',
-	parking: 'Place 50',
+	parking: 'Parking 50',
 };
 
 const lot = (id: number, numero: string, type: string, acces: Record<string, number>) => ({
@@ -66,7 +66,7 @@ test('trois questions, puis seuls les lots retenus partent', async ({ page }) =>
 	await cave.getByText('Non', { exact: true }).click();
 	await expect(enregistrer, 'une question reste sans réponse').toBeDisabled();
 	await parking.getByText('Oui', { exact: true }).click();
-	await expect(page.getByRole('checkbox', { name: /Place 50 \(lot\s462\)/ })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: /Parking 50 \(lot\s462\)/ })).toBeChecked();
 	await expect(page.getByText('1 télécommande')).toBeVisible();
 
 	const requete = page.waitForRequest(

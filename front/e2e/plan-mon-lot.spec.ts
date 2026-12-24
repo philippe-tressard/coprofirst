@@ -86,6 +86,7 @@ const ETAGE: NiveauATracer = {
 	signes: [{ nature: 'extincteur', point: [12, 6.5], angle: 0, libelle: 'Extincteur', texte: '' }],
 	legende_signes: [{ nature: 'extincteur', libelle: 'Extincteur', texte: '', oriente: false }],
 	zones: [mien(11, 0), mien(12, 8), zone(3, 16, {})],
+	portions: [],
 };
 
 const RESIDENT = { ...MEMBRE_CS, role: 'propriétaire', roles: ['propriétaire'] };
@@ -245,4 +246,27 @@ test('une petite place dans un long sous-sol s’ouvre d’assez près pour lire
 	await expect(dessin.getByRole('button', { name: 'Logement 11 (lot 811)' })).toBeInViewport();
 	await tout.click();
 	await expect(dessin).toHaveAttribute('viewBox', '-1 -1 152 12');
+});
+
+test('un parking se montre sur la portion entière de son bâtiment', async ({ page }) => {
+	const SOUS_SOL: NiveauATracer = {
+		...ETAGE,
+		id: 3,
+		batiment_id: null,
+		batiment: 'Commun',
+		libelle: 'SS 2',
+		lots: [11],
+		cadre: [-1, -1, 152, 32],
+		portions: [{ batiment_id: 4, batiment: 'Bât. 4 (A)', cadre: [-1, -1, 60, 32], lots: [11] }],
+	};
+	await ouvrir(
+		page,
+		{ ...RESIDENT, statut: 'copropriétaire_résident' },
+		{ '/api/plan/mes-niveaux': [SOUS_SOL] },
+	);
+	await expect(plan(page)).toContainText('Bât. 4 (A) · SS 2');
+	await expect(plan(page).getByRole('group', { name: 'Plan : Bât. 4 (A), SS 2' })).toHaveAttribute(
+		'viewBox',
+		'-1 -1 60 32',
+	);
 });

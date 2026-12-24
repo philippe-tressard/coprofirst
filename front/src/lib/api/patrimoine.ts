@@ -246,7 +246,7 @@ export interface MonLot {
 	libelle_type_complet: string;
 	/** La nature du règlement en clair, sinon le type — « Logement », « Cave ». */
 	libelle_nature: string;
-	/** Le lot nommé par sa nature et son numéro — « Logement 15 », « Place 450 ». */
+	/** Le lot nommé par sa nature et son numéro — « Logement 15 », « Parking 450 ». */
 	nom_du_lot: string;
 	/** L'étage en clair — « RDC », « 2ème », « SS 1 » ; vide sans étage. */
 	etage_libelle: string;

@@ -50,7 +50,7 @@ router = APIRouter()
 def _lot_info(
     lot_map: dict, session: Session, lot_id: Optional[int], *, langue: str
 ) -> tuple[Optional[str], Optional[str]]:
-    """Le type d'un lot et son libellé « Bât. A — Place 50 (lot 490) ».
+    """Le type d'un lot et son libellé « Bât. A — Parking 50 (lot 490) ».
 
     Écrite une fois : chaque endpoint en portait sa copie jusqu'au 09/09/2026.
 
