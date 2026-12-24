@@ -71,6 +71,7 @@ def test_une_base_abimee_n_est_pas_sauvegardee(sauvegarde, monkeypatch):
     assert not backup.archives(sauvegarde), "aucune archive d'une base abîmée"
 
 
+@pytest.mark.avec_base  # par `backup.run_backup`, que la déduction ne suit pas
 def test_le_poste_relit_l_export_avec_son_propre_code(sauvegarde):
     """Le Python que la copie hors site exécute (`relire_export`), sur l'export réellement produit."""
     backup.run_backup()

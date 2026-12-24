@@ -461,11 +461,9 @@ def pytest_collection_modifyitems(config, items):
     Décidé par ce qu'ils lisent (`aides_balayages.est_un_balayage`), jamais par une
     liste : `scripts/ci/balayages.sh` les joue sans base, au poste et en CI.
     """
-    from tests.aides_balayages import est_un_balayage
+    from tests.aides_balayages import marquer
 
-    for item in items:
-        if str(item.path).endswith(".py") and est_un_balayage(str(item.path)):
-            item.add_marker(pytest.mark.balayage)
+    marquer(items, pytest.mark.balayage)
     from tests.aides_poste import retirer_les_tests_du_poste
 
     retirer_les_tests_du_poste(config, items, os.environ.get("CI"))
