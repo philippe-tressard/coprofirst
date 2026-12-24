@@ -12,6 +12,9 @@
   - Sur téléphone (moins de 768 px), dès deux lots : une clé par bloc — le total, ce
     qu'elle finance, puis la part de chaque lot dessous —, sans défilement de côté. À deux
     lots, le tableau poussait les parts hors de la carte (#3976).
+  - Le lot choisi dans les pastilles de l'écran (`lotChoisi`) a sa colonne surlignée, ou sa
+    part dans chaque bloc au téléphone, sans rien cliquer (#4034). C'est le LOT qui est
+    désigné, jamais sa nature : deux parkings ont chacun leur pastille et leur colonne.
   - L'écart d'une clé (ses parts ne font pas le dénominateur) se dit UNE fois, sous le
     tableau, par la note du serveur : il concerne la copropriété, pas la part du lecteur.
   - La mention sous le tableau dit ce que vaut ce tableau : une lecture du règlement ; ce
@@ -26,15 +29,18 @@
   échec se dit, il ne se rend pas comme une absence de charges.
 -->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import BlocDeCle from '#lib/components/BlocDeCle.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
-	import { AVIS_CHARGES, FICHE_DU_SYNDIC, lotSurligne, partDuLot } from '#lib/charges-lots.ts';
+	import { AVIS_CHARGES, FICHE_DU_SYNDIC, partDuLot } from '#lib/charges-lots.ts';
 	import { lots as lotsApi, type TableauDesCharges } from '#lib/api/index.ts';
 	import { essayer } from '#lib/chargement.ts';
 	import { fmtNombre, fmtPartEnPourcent } from '#lib/utils.ts';
 	import { t } from '#lib/i18n/index.ts';
+
+	/** Le lot choisi à l'écran — `null` là où aucune pastille ne le choisit. */
+	export let lotChoisi: number | null = null;
 
 	const VIDE: TableauDesCharges = { colonnes: [], lignes: [], non_appelees: [] };
 	let tableau: TableauDesCharges = VIDE;
@@ -46,16 +52,20 @@
 	$: plusieurs = tableau.colonnes.length > 1;
 	$: notes = [...tableau.lignes, ...tableau.non_appelees].filter((l) => l.note);
 
-	//  Le surlignage demandé par une carte s'éteint seul : il désigne, il ne marque pas.
-	let minuterie: ReturnType<typeof setTimeout> | undefined;
-	const desabonner = lotSurligne.subscribe((id) => {
-		clearTimeout(minuterie);
-		if (id !== null) minuterie = setTimeout(() => lotSurligne.set(null), 2500);
-	});
-	onDestroy(() => {
-		clearTimeout(minuterie);
-		desabonner();
-	});
+	//  Un seul lot : sa colonne est la seule, la surligner ne désignerait rien.
+	$: surligne = plusieurs ? lotChoisi : null;
+
+	//  Beaucoup de lots dans une fenêtre étroite : le tableau défile dans sa carte, et la
+	//  colonne choisie y est amenée — sans toucher au défilement de la page.
+	let cadre: HTMLElement | undefined;
+	$: if (cadre && surligne !== null) amenerColonne(cadre);
+	async function amenerColonne(c: HTMLElement) {
+		await tick();
+		const colonne = c.querySelector<HTMLElement>('th.surligne');
+		if (!colonne) return;
+		const { offsetLeft: gauche, offsetWidth: largeur } = colonne;
+		c.scrollLeft = Math.min(gauche, Math.max(c.scrollLeft, gauche + largeur - c.clientWidth));
+	}
 
 	//  Un seul lot : sa colonne porte la part entière (« 218/10 006 »), faute de Total.
 	const part = (n: number | undefined, sur: number | null) =>
@@ -84,13 +94,18 @@
 				: $t('Votre part de chaque clé de charges.')}
 		</p>
 
-		<div class="table-wrap vue-tableau">
+		<div class="table-wrap vue-tableau" bind:this={cadre}>
 			<table class="table charges">
 				<thead>
 					<tr>
 						<th scope="col">{$t('Clé de charges')}</th>
 						{#each tableau.colonnes as col (col.lot_id)}
-							<th scope="col" class="nombre" class:surligne={$lotSurligne === col.lot_id}>
+							<th
+								scope="col"
+								class="nombre"
+								class:surligne={surligne === col.lot_id}
+								aria-current={surligne === col.lot_id ? 'true' : undefined}
+							>
 								{col.nom}
 							</th>
 						{/each}
@@ -115,7 +130,7 @@
 								<td
 									class="nombre"
 									class:absent={partDuLot(l, col.lot_id) === undefined}
-									class:surligne={$lotSurligne === col.lot_id}
+									class:surligne={surligne === col.lot_id}
 								>
 									{part(partDuLot(l, col.lot_id), plusieurs ? null : l.denominateur)}
 								</td>
@@ -134,7 +149,7 @@
 		      bascule l'affichage, sans second chargement). -->
 		<ul class="vue-blocs">
 			{#each tableau.lignes as l (l.cle)}
-				<li><BlocDeCle ligne={l} colonnes={tableau.colonnes} /></li>
+				<li><BlocDeCle ligne={l} colonnes={tableau.colonnes} lotChoisi={surligne} /></li>
 			{/each}
 		</ul>
 
@@ -152,7 +167,7 @@
 				</p>
 				<ul class="blocs">
 					{#each tableau.non_appelees as l (l.cle)}
-						<li><BlocDeCle ligne={l} colonnes={tableau.colonnes} /></li>
+						<li><BlocDeCle ligne={l} colonnes={tableau.colonnes} lotChoisi={surligne} /></li>
 					{/each}
 				</ul>
 			</details>
@@ -174,6 +189,11 @@
 <style>
 	.mes-charges {
 		margin-bottom: 1rem;
+	}
+	/*  `normes.css` ne fait défiler qu'au téléphone : ici, dès que les lots sont nombreux. */
+	.vue-tableau {
+		overflow-x: auto;
+		position: relative;
 	}
 	.charges tbody th {
 		text-align: left;
@@ -204,10 +224,19 @@
 	.absent {
 		color: var(--color-text-muted);
 	}
-	/*  Le lot que sa carte désigne : un aplat discret, le temps de le retrouver. */
+	/*  Le lot choisi dans les pastilles : un aplat, et jamais la couleur seule — la colonne est
+	    encadrée d'un trait et ses valeurs sont en gras. */
 	.surligne {
 		background: var(--color-primary-light);
+		font-weight: 700;
+		border-inline: 2px solid var(--color-primary);
 		transition: background-color var(--duree-apparition) var(--ease-out);
+	}
+	thead .surligne {
+		border-top: 2px solid var(--color-primary);
+	}
+	tbody tr:last-child .surligne {
+		border-bottom: 2px solid var(--color-primary);
 	}
 	.cle {
 		font-weight: 600;

@@ -316,3 +316,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « mettre la vue Fiches pour chaque individu et pour lui-même avec le PDF ».
 - **Écarté** : « Mon profil », proposé par Claude ; servir la fiche du conseil en masquant à l'écran (les données partiraient quand même).
 - **Tenu par** : `api/tests/test_ma_fiche.py`, `api/tests/test_ma_fiche_plans.py`, `front/e2e/ma-fiche.spec.ts`.
+
+### n° 113 · en vigueur — Le lot choisi dans « Mes lots » a sa colonne de charges surlignée, sans clic
+24/12/2026 · #4034 · l'utilisateur · §5
+- **Décidé** : les pastilles « Lot affiché » désignent le lot partout sur l'écran : sa colonne du tableau des charges (sa part dans chaque bloc au téléphone), sa fiche, son plan. Le surlignage est permanent et suit la pastille ; jamais la couleur seule : la colonne est encadrée, ses valeurs en gras. Il vise le lot, jamais sa nature : deux parkings ont chacun leur pastille et leur colonne. Chez le bailleur, la même rangée, sur tous ses lots et au-dessus du tableau, remplace celle du plan, qui ne listait que les lots dessinés. Un seul lot : rien n'est surligné.
+- **Pourquoi** : « faire la même chose que le lien faisait, mais sans avoir à cliquer, seulement en étant positionné sur le bon sous-menu ».
+- **Écarté** : le lien « Voir sa colonne dans le tableau des charges » et son surlignage de 2,5 s ; n'afficher que la colonne choisie (on perdrait la comparaison et le total).
+- **Tenu par** : `front/e2e/mes-lots-enrichis.spec.ts`, `front/e2e/plan-mon-lot.spec.ts`.
