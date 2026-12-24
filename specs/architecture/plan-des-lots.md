@@ -173,7 +173,8 @@ Dans « Mes lots & accès », la fiche d'un lot montre le plan de son niveau (ar
 l'auteur, 23/12/2026), sous le texte et sur toute la largeur, le bâtiment et l'étage en gras
 au-dessus. Mon lot y est un aplat d'or, qui se voit du premier coup d'œil, sous son
 numéro seul, écrit gros, et sa porte en rouge gras. Son nom complet (« Logement 21 (lot 15) »,
-`nom_du_lot`) se lit au survol, au focus ou au toucher, comme à l'Espace CS (`NomAuSurvol`). Son or
+`nom_du_lot`) se lit au survol, au focus ou au toucher, comme à l'Espace CS (`NomAuSurvol`). Le plan s'ouvre en entier, sauf si ce numéro n'y serait pas
+lisible — une place dans un long sous-sol — : il s'ouvre alors plus près, « Tout voir » le rend entier. Son or
 bat trois fois quand le plan arrive sous les yeux, puis reste fixe ; il ne bat pas pour qui
 réduit les animations. Les autres lots sont gris et **muets** : ni numéro, ni nature, ni porte.
 Un local technique n'y est ni nommé, ni distingué d'une autre partie commune ; les signes, eux,

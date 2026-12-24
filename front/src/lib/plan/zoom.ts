@@ -68,3 +68,20 @@ export function enMetres(
 	if (!largeur || !hauteur) return plafond;
 	return Math.min(plafond, px / Math.min(largeur / vue[2], hauteur / vue[3]));
 }
+
+/** Sous cette taille, en pixels, le numéro de mon lot ne se lit pas d'un coup d'œil. */
+const LISIBLE_PX = 14;
+
+/** Le plan entier, ou juste assez près de `centre` pour qu'un texte haut de `taille` mètres s'y
+ *  lise : une place de parking dans un sous-sol de cent mètres (#3999). */
+export function vueLisible(
+	cadre: Vue,
+	centre: [number, number],
+	taille: number,
+	largeur: number,
+	hauteur: number,
+): Vue {
+	const px = taille * Math.min(largeur / cadre[2], hauteur / cadre[3]);
+	if (!px || px >= LISIBLE_PX) return cadre;
+	return zoomer(cadre, Math.min(4, LISIBLE_PX / px), centre, cadre);
+}

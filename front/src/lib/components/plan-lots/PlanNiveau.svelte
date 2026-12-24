@@ -18,8 +18,8 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { boiteDe } from '#lib/plan/formes.ts';
 	import { gestesPlan } from '#lib/plan/gestes.ts';
-	import { tracer } from '#lib/plan/trace.ts';
-	import { enMetres, zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
+	import { tailleLibelle, tracer } from '#lib/plan/trace.ts';
+	import { enMetres, vueLisible, zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
 	import { quandVisible } from '#lib/rendu-progressif.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
 	import CotesPlan from './CotesPlan.svelte';
@@ -49,6 +49,8 @@
 
 	$: cadre = niveau.cadre;
 	$: ouvrir(niveau, viser);
+	$: mesure = largeur > 0 && hauteur > 0;
+	$: if (mesure && !fiches) approcher(niveau, allumes);
 	$: zoome = zoomDe(vue, cadre) > 1.01;
 	$: tailleMax = enMetres('libelle', cadre, largeur, hauteur);
 	$: tailleDuMien = enMetres('mon_lot', cadre, largeur, hauteur);
@@ -61,6 +63,15 @@
 		const [x1, y1, x2, y2] = boiteDe(choisie.points);
 		const facteur = Math.min(4, n.cadre[2] / (Math.max(x2 - x1, y2 - y1) * 6));
 		if (facteur > 1) vue = zoomer(n.cadre, facteur, choisie.centre, n.cadre);
+	}
+
+	/** « Mes lots » : le plan s'ouvre en entier, sauf si le numéro de mon lot n'y était pas lisible. */
+	function approcher(n: NiveauATracer, ids: Set<number>) {
+		const mien = n.zones.find((z) => z.lots.some((l) => ids.has(l.id)));
+		if (!mien) return;
+		const max = enMetres('mon_lot', n.cadre, largeur, hauteur);
+		const { taille } = tailleLibelle(mien.points, mien.libelle, mien.centre, max);
+		vue = vueLisible(n.cadre, mien.centre, taille, largeur, hauteur);
 	}
 
 	const estAllumee = (z: ZoneATracer, ids: Set<number>, c: ZoneATracer | null) =>

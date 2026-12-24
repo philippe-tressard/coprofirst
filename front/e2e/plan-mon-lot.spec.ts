@@ -214,3 +214,35 @@ test('le locataire voit l’étage du lot de son bail en cours, pas celui d’un
 	await expect(page.getByText('Bât. 1 / Logement 12')).toBeVisible();
 	await expect(plan(page)).toHaveCount(1);
 });
+
+test('une petite place dans un long sous-sol s’ouvre d’assez près pour lire son numéro', async ({
+	page,
+}) => {
+	const place = (id: number, x: number, reste: Partial<ZoneATracer>): ZoneATracer => ({
+		...zone(id, x, reste),
+		centre: [x + 1.25, 2.5],
+		points: rect(x, 0, 2.5, 5),
+	});
+	const { lots, teinte, libelle } = mien(11, 0);
+	await ouvrir(
+		page,
+		{ ...RESIDENT, statut: 'copropriétaire_résident' },
+		{
+			'/api/plan/mes-niveaux': [
+				{
+					...ETAGE,
+					cadre: [-1, -1, 152, 12],
+					contours: [rect(0, 0, 150, 10)],
+					zones: [place(1, 100, { lots, teinte, libelle }), place(2, 102.5, {})],
+				},
+			],
+		},
+	);
+	const dessin = plan(page).getByRole('group', { name: 'Plan : Bât. 1 (D), 1er étage' });
+	await dessin.scrollIntoViewIfNeeded();
+	const tout = plan(page).getByRole('button', { name: 'Tout voir' });
+	await expect(tout).toBeEnabled();
+	await expect(dessin.getByRole('button', { name: 'Logement 11 (lot 811)' })).toBeInViewport();
+	await tout.click();
+	await expect(dessin).toHaveAttribute('viewBox', '-1 -1 152 12');
+});
