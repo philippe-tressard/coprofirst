@@ -12,24 +12,25 @@
 #  poste avec le reste de la phase rapide.
 #
 #  QUOI. `pytest -m balayage` : le marqueur est posé par le conftest d'après ce
-#  que le test lit (`tests/aides_balayages.est_un_balayage`), jamais par une liste.
-#  Sans `TESTS_BASE_URL` : un balayage qui voudrait la base échoue ici, et son
-#  fichier se déclare `pytestmark = pytest.mark.avec_base`.
+#  que le test lit (`tests/aides_balayages`), jamais par une liste ; celui qui prend
+#  la base en est écarté de la même façon (#4003).
+#  Sans `TESTS_BASE_URL` : un balayage dont la base ne s'est pas déduite échoue ici,
+#  et le test se déclare `@pytest.mark.avec_base`.
 #
 #  Cas zéro : moins de PLANCHER tests passés, c'est que rien n'a été marqué —
 #  rouge, jamais un vert sur rien (`standards/04` §2).
 # =============================================================================
 set -uo pipefail
-#  1 781 passés le 13/12/2026, une fois la lecture d'un fichier nommé reconnue (#3444).
-PLANCHER=1500
+#  2 580 passés le 24/12/2026, les aides suivies d'un module à l'autre (#4003).
+PLANCHER=2200
 cd "$(dirname "$0")/../../api" || exit 1
 sortie=$(env -u TESTS_BASE_URL -u DATABASE_URL python -m pytest -m balayage -q -n auto -p no:cacheprovider 2>&1)
 code=$?
 tail -n 25 <<<"$sortie"
 passes=$(grep -oE '[0-9]+ passed' <<<"$sortie" | tail -1 | grep -oE '[0-9]+')
 if [ "$code" -ne 0 ]; then
-    echo "✗ Un balayage échoue SANS base. S'il lit le dépôt ET exige la base, son fichier"
-    echo "  se déclare : pytestmark = pytest.mark.avec_base (#3172)."
+    echo "✗ Un balayage échoue SANS base. Si c'est la base qui lui manque, le test se"
+    echo "  déclare : @pytest.mark.avec_base (#3172, #4003)."
     exit "$code"
 fi
 if [ "${passes:-0}" -lt "$PLANCHER" ]; then
