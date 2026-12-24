@@ -29,6 +29,7 @@ const PLACE: MonLot = {
 	est_logement_de_reference: false,
 	type_lien: null,
 	nature: 'parking',
+	box: false,
 	numero_usage: '5 & 6',
 	designation_reglement: 'Emplacement',
 	nom_courant: null,

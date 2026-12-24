@@ -39,12 +39,14 @@
 		<span class="lieu">{niveau.batiment}{SEPARATEUR.point}{niveau.libelle}</span>
 	</svelte:element>
 	{#if partages.length}
-		<p class="aide">
-			{$t(
-				'{lots} : la pièce dessinée réunit plusieurs lots, son emplacement exact n’y figure pas.',
-				{ lots: partages.join(', ') },
-			)}
-		</p>
+		<div class="partage">
+			<p class="aide">
+				{$t(
+					'{lots} : la pièce dessinée réunit plusieurs lots, son emplacement exact n’y figure pas.',
+					{ lots: partages.join(', ') },
+				)}
+			</p>
+		</div>
 	{/if}
 	<ChargementDiffere charger={() => import('./PlanNiveau.svelte')}>
 		{#snippet contenu(PlanNiveau)}
@@ -73,7 +75,7 @@
 		font-weight: 700;
 		color: var(--color-primary);
 	}
-	.aide {
-		margin: 0 0 0.6rem;
+	.partage {
+		margin-bottom: 0.6rem;
 	}
 </style>

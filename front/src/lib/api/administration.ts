@@ -9,6 +9,7 @@
 //  ⚠️ La surface publique NE BOUGE PAS : `index.ts` réexporte tout, et les
 //  quarante et un `from '#lib/api/index.ts'` du front ne changent pas d'une ligne.
 import { api, BASE, buildQuery, postFormData } from './client';
+import type { CommandeAccesEnAttente, CommandeTraitee } from './acces';
 import type { ConsommationIA, UsageIA } from './assistant';
 import type { ServiceCopropriete } from './services';
 import type { FiltreGestionnaire, PorteeTelemetrie, TableauTelemetrie } from './telemetrie';
@@ -19,8 +20,6 @@ import type {
 	Accuse,
 	AutoMatchRelance,
 	BailSansLocataire,
-	CommandeAccesEnAttente,
-	CommandeTraitee,
 	CompteEnAttenteEnrichi,
 	CompteTraite,
 	ConfigSauvegarde,

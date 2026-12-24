@@ -48,6 +48,7 @@ function zone(id: number, x: number, reste: Partial<ZoneATracer>): ZoneATracer {
 		centre: [x + 4, 2.5],
 		points: rect(x, 0, 8, 5),
 		seuils: [],
+		partagee: false,
 		lots: [],
 		...reste,
 	};

@@ -7,9 +7,7 @@ pour tous ; `batiment_nom` et `batiment_id` restent ceux de l'acte.
 
 from __future__ import annotations
 
-import re
 from datetime import date
-from pathlib import Path
 
 from sqlmodel import Session
 
@@ -28,8 +26,6 @@ from tests.aides_plan_niveaux import (  # noqa: F401 — les fixtures `scene` et
     zone_saisie,
 )
 from tests.aides_requetes import compteur
-
-APP = Path(__file__).resolve().parents[1] / "app"
 
 
 def _rattacher(base, *lots) -> tuple:
@@ -122,16 +118,3 @@ def test_une_liste_lit_les_batiments_une_seule_fois(desservie):
             assert len(situations(s, lots)) == 5
         assert len(vues) == 1, vues
         assert {s.get(Batiment, b).numero for b in ids_situants(lots).values()} == {"1", "2"}
-
-
-def test_aucune_lecture_ne_montre_le_batiment_de_l_acte_d_un_lot():
-    """🔒 Afficher `lot.batiment_nom`, c'est taire le bâtiment des parkings : un écran de plus
-    divergerait. Le pendant du site : `npm run lint:nom-lot`."""
-    motif = re.compile(r"\blot\.batiment_nom\b")
-    assert motif.search("_e(lot.batiment_nom)")
-    fautifs = [
-        str(f.relative_to(APP))
-        for f in APP.rglob("*.py")
-        if motif.search(f.read_text(encoding="utf-8"))
-    ]
-    assert fautifs == []

@@ -41,6 +41,7 @@ function lot(champs: Partial<MonLot>): MonLot {
 		est_logement_de_reference: true,
 		type_lien: 'propriétaire',
 		nature: 'logement',
+		box: false,
 		numero_usage: null,
 		designation_reglement: null,
 		nom_courant: null,
