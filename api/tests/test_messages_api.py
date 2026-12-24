@@ -267,6 +267,7 @@ TABLES_DE_LIBELLES: tuple[tuple[str, str], ...] = (
     ("app.utils.visibility.socle", "LIBELLES_PUBLIC_CIBLE"),
     ("app.utils.nature_affaire", "LIBELLES_NATURE"),
     ("app.utils.plan.niveaux", "LIBELLES_NATURE"),
+    ("app.utils.plan.mes_niveaux", "_LIBELLES"),
     ("app.utils.badges_fil", "LIBELLES_BADGE_ANNONCE"),
     ("app.utils.badges_fil", "LIBELLES_BADGE_IDEE"),
     ("app.utils.badges_fil", "LIBELLES_BADGE_FIL"),

@@ -16,13 +16,14 @@
 <script lang="ts">
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import CaracteristiquesLot from '#lib/components/CaracteristiquesLot.svelte';
+	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
 	import BadgesDuBail from '#lib/components/BadgesDuBail.svelte';
 	import BauxSupprimes from '#lib/components/BauxSupprimes.svelte';
 	import BlocBail from '#lib/components/BlocBail.svelte';
 	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import QuestionsLocation from '#lib/components/QuestionsLocation.svelte';
-	import { bailleur, type Location, type MonLot } from '#lib/api/index.ts';
+	import { bailleur, type Location, type MonLot, type NiveauATracer } from '#lib/api/index.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
 	import { bauxParEtat, parCle } from '#lib/bail.ts';
 	import { lotSitue } from '#lib/nom-lot.ts';
@@ -32,6 +33,9 @@
 	export let baux: Location[] = [];
 	/** Ses lots : ceux qu'il LOUE (`type_lien` locataire) et ceux qu'il possède. */
 	export let lots: MonLot[] = [];
+	/** Les étages dessinés de ses lots (`plan.mesNiveaux`, #3990). */
+	export let niveaux: NiveauATracer[] = [];
+	export let erreurPlan = '';
 	/** Appelé quand il vient de dire ce qu'il loue : la page relit ses lots. */
 	export let onRattache: () => void = () => {};
 
@@ -87,6 +91,11 @@
 								etageLibelle={bail.lot_etage_libelle}
 								superficie={bail.lot_superficie}
 							/>
+							<PlanDuLot
+								lotId={bail.statut === 'termine' ? null : bail.lot_id}
+								{niveaux}
+								erreur={bail.statut === 'termine' ? '' : erreurPlan}
+							/>
 						</div>
 						{#if bail.statut !== 'termine'}
 							<BadgesDuBail
@@ -136,6 +145,7 @@
 				superficie={lot.superficie}
 				designation={lot}
 			/>
+			<PlanDuLot lotId={lot.id} {niveaux} erreur={erreurPlan} />
 		</div>
 	{/each}
 {/each}

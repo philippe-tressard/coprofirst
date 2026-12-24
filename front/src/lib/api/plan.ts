@@ -70,7 +70,17 @@ export interface CandidatsPlan {
 // ── Les niveaux et leurs zones (#3931) — `utils/plan/niveaux.py`, `atelier.py`, `controles.py` ──
 
 export type NatureZone =
-	'lot' | 'balcon' | 'terrasse' | 'cage' | 'couloir' | 'hall' | 'rampe' | 'sas' | 'local_technique';
+	| 'lot'
+	| 'balcon'
+	| 'terrasse'
+	| 'escalier'
+	| 'ascenseur'
+	| 'cage'
+	| 'couloir'
+	| 'hall'
+	| 'rampe'
+	| 'sas'
+	| 'local_technique';
 
 export interface NiveauResume {
 	id: number;
@@ -92,20 +102,24 @@ export interface LotDeZone {
 	nature: string;
 }
 
-export interface ZonePlan {
+/** Une zone telle qu'on la trace : la vue Plan et « Mes lots » la partagent. */
+export interface ZoneATracer {
 	id: number;
-	nature: NatureZone;
 	/** Ce qui la teinte : la nature du lot, ou celle de la partie commune. */
 	teinte: string;
 	libelle: string;
 	centre: [number, number];
 	points: PointsPlan;
-	portes: PointsPlan;
 	/** Le trait de chaque porte. */
 	seuils: PointsPlan[];
+	lots: LotDeZone[];
+}
+
+export interface ZonePlan extends ZoneATracer {
+	nature: NatureZone;
+	portes: PointsPlan;
 	colonne: number | null;
 	circulation_perimetre_id: number | null;
-	lots: LotDeZone[];
 }
 
 export interface OrientationsPlan {
@@ -115,14 +129,21 @@ export interface OrientationsPlan {
 	gauche: string;
 }
 
-export interface NiveauPlan extends NiveauResume {
-	revision: number;
+/** Un niveau prêt à tracer. `GET /plan/mes-niveaux` rend celui de mes lots, voisins muets (#3990). */
+export interface NiveauATracer extends NiveauResume {
 	contours: PointsPlan[];
 	orientations: OrientationsPlan;
 	/** Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. */
 	cadre: [number, number, number, number];
+	/** Par où l’on entre dans le bâtiment : une flèche, de dehors vers la porte du hall. */
+	entrees: { depuis: [number, number]; vers: [number, number]; libelle: string }[];
 	/** Les teintes présentes, une fois chacune. */
 	legende: { teinte: string; libelle: string }[];
+	zones: ZoneATracer[];
+}
+
+export interface NiveauPlan extends NiveauATracer {
+	revision: number;
 	zones: ZonePlan[];
 }
 
@@ -184,6 +205,7 @@ export interface ControlesPlan {
 
 export const plan = {
 	niveaux: () => api.get<NiveauResume[]>('/plan/niveaux'),
+	mesNiveaux: () => api.get<NiveauATracer[]>('/plan/mes-niveaux'),
 	niveau: (id: number) => api.get<NiveauPlan>(`/plan/niveaux/${id}`),
 	atelier: (id: number) => api.get<AtelierNiveau>(`/plan/niveaux/${id}/atelier`),
 	creerNiveau: (corps: { batiment_id: number | null; etage: number; copier_de: number | null }) =>

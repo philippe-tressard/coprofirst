@@ -70,6 +70,9 @@ class NatureZone(str, Enum):
     #: Le balcon compte à moitié dans la surface comparée aux tantièmes, la terrasse à part.
     balcon = "balcon"
     terrasse = "terrasse"
+    escalier = "escalier"
+    ascenseur = "ascenseur"
+    #: Une cage dessinée avant qu'on distingue les deux (#3990) : lue, plus proposée à neuf.
     cage = "cage"
     couloir = "couloir"
     hall = "hall"
@@ -80,6 +83,8 @@ class NatureZone(str, Enum):
 
 #: Les natures qu'on rattache à des lots ; les autres sont des parties communes.
 NATURES_DE_LOT = (NatureZone.lot, NatureZone.balcon, NatureZone.terrasse)
+#: Celles qui se superposent d'un niveau à l'autre : une colonne, une circulation.
+NATURES_DE_CAGE = (NatureZone.escalier, NatureZone.ascenseur, NatureZone.cage)
 
 
 class PlanNiveau(SQLModel, table=True):

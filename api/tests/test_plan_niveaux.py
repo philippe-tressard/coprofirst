@@ -224,6 +224,50 @@ def test_reporter_une_cage_la_superpose_jusqu_au_sous_sol_commun(scene):
     assert posee["points"] == [[-5, -4], [-2, -4], [-2, 1], [-5, 1]]
 
 
+def test_l_escalier_et_l_ascenseur_se_distinguent(scene):
+    """Le dessin porte l'abrégé, la légende le mot ; une « cage » d'avant se précise (#3990)."""
+    _, admin, _, _, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    haut = creer_niveau(admin, batiment_id=ids["bat1"], etage=2)
+    lu = enregistrer_niveau(admin, n, [zone_saisie("cage", -9, -4, -6, 1)])
+    admin.post(f"/plan/zones/{lu['zones'][0]['id']}/reporter")
+    codes = [x["code"] for x in admin.get(f"/plan/niveaux/{n}/atelier").json()["natures"]]
+    assert {"cage", "escalier", "ascenseur"} <= set(codes)
+
+    zones = [
+        zone_saisie("escalier", -9, -4, -6, 1, colonne=1, circulation_perimetre_id=ids["asc1"]),
+        zone_saisie("ascenseur", -5, -4, -3, 1, colonne=2),
+    ]
+    lu = enregistrer_niveau(admin, n, zones)
+    assert [(z["libelle"], z["colonne"]) for z in lu["zones"]] == [("ESC", 1), ("ASC", 2)]
+    assert [x["libelle"] for x in lu["legende"]] == ["ESC : escalier", "ASC : ascenseur"]
+    codes = [x["code"] for x in admin.get(f"/plan/niveaux/{n}/atelier").json()["natures"]]
+    assert "cage" not in codes
+
+    #  Reporter l'escalier précise la cage déjà posée au-dessus.
+    assert admin.post(f"/plan/zones/{lu['zones'][0]['id']}/reporter").status_code == 200
+    assert [z["nature"] for z in admin.get(f"/plan/niveaux/{haut}").json()["zones"]] == ["escalier"]
+
+
+def test_la_porte_du_hall_sur_la_facade_est_l_entree_a_tous_les_etages(scene):
+    _, admin, _, _, ids = scene
+    rdc = creer_niveau(admin, batiment_id=ids["bat1"], etage=0)
+    haut = creer_niveau(admin, batiment_id=ids["bat1"], etage=2)
+    voisin = creer_niveau(admin, batiment_id=ids["bat2"], etage=0)
+    contour = [[-10, -5], [10, -5], [10, 5], [-10, 5]]
+    #  Deux portes : celle du bas donne dehors, celle du haut sur le couloir.
+    hall = zone_saisie("hall", -1, 0, 1, 5, portes=[[0, 5], [0, 0]])
+    lu = enregistrer_niveau(admin, rdc, [hall], contours=[contour])
+    assert lu["entrees"] == [{"depuis": [0, 6.8], "vers": [0, 5], "libelle": "Entrée résidence"}]
+    #  La flèche tient dans le cadre.
+    assert lu["cadre"][1] + lu["cadre"][3] >= 6.8
+
+    (vue,) = admin.get(f"/plan/niveaux/{haut}").json()["entrees"]
+    assert (vue["depuis"], vue["vers"]) == ([0, 6.8], [0, 5])
+    assert vue["libelle"] == "Entrée résidence (RDC)"
+    assert admin.get(f"/plan/niveaux/{voisin}").json()["entrees"] == []
+
+
 def test_seule_une_cage_se_reporte(scene):
     _, admin, _, _, ids = scene
     n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
@@ -283,7 +327,7 @@ def test_l_atelier_propose_d_abord_les_lots_de_l_etage(scene):
         (ids["l3"], False, False),
     ]
     assert {c["id"] for c in lu["circulations"]} == {ids["asc1"], ids["asc2"]}
-    assert len(lu["natures"]) == 9
+    assert len(lu["natures"]) == 10
     commun = creer_niveau(admin, batiment_id=None, etage=-1)
     lots = admin.get(f"/plan/niveaux/{commun}/atelier").json()["lots"]
     assert {x["id"] for x in lots} == {ids["p1"], ids["p2"]}

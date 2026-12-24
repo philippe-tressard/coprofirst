@@ -80,7 +80,7 @@ from app.utils.courriel_ingestion import (
     examiner,
 )
 from app.utils import courriel_a_classer
-from app.utils.courriel_fil_cite import verser_si_fil_cite
+from app.utils.courriel_fil_cite import completer_si_deja_au_fil, verser_si_fil_cite
 from app.utils.cloche import sonner_systeme
 from app.utils.reponse_courriel import date_d_envoi, suite_de_reponse
 from app.utils.services import SERVICE_REPONSES_COURRIEL, cle_actif, service_actif
@@ -302,6 +302,11 @@ def _decider(session, entetes, corps, recu_le, plancher, authentification, piece
     suite = suite_de_reponse(
         session, ticket, auteur, verdict.expediteur, corps, recu_le, syndic=syndic
     )
+    deja = completer_si_deja_au_fil(
+        session, ticket, auteur, suite, pieces, verdict.expediteur, recu_le, syndic
+    )
+    if deja is not None:
+        return deja
     #  Les pièces jointes (31/10/2026) : une réponse sans mot qui porte un devis
     #  entre au fil quand même.
     suite = courriel_pieces_jointes.joindre(

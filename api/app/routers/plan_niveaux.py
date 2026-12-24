@@ -2,7 +2,7 @@
 
 Spec `specs/architecture/plan-des-lots.md` (D29), étape 2. Lire un niveau est ouvert au conseil et
 à l'administration, comme le reste du plan ; le dessiner et lire les contrôles reviennent à
-l'administration seule.
+l'administration seule. Chacun lit les niveaux de SES lots, voisins muets (`/mes-niveaux`, #3990).
 """
 
 from __future__ import annotations
@@ -10,14 +10,15 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session
 
-from app.auth.deps import require_admin, require_cs_or_admin
+from app.auth.deps import get_current_user, require_admin, require_cs_or_admin
 from app.database import get_session
 from app.models.copropriete import Batiment
 from app.models.core import Utilisateur
-from app.models.plan import NatureZone, PlanNiveau, PlanZone
+from app.models.plan import NATURES_DE_CAGE, PlanNiveau, PlanZone
 from app.utils.langue import langue_de_la_requete
 from app.utils.plan import atelier
 from app.utils.plan.controles import ControlesPlan, controler
+from app.utils.plan.mes_niveaux import NiveauDeMesLots, niveaux_de_mes_lots
 from app.utils.plan.niveaux import (
     AtelierNiveau,
     NiveauPlan,
@@ -42,6 +43,19 @@ def lister(
 ):
     """Les niveaux dessinés, et les lots de chacun."""
     return liste_des_niveaux(session, langue_de_la_requete(request))
+
+
+@router.get("/mes-niveaux", response_model=list[NiveauDeMesLots])
+def mes_niveaux(
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Les niveaux où se trouvent mes lots ; les autres lots y sont muets.
+
+    Aucun identifiant n'est reçu : il n'y a pas d'autre lot à demander.
+    """
+    return niveaux_de_mes_lots(session, user.id, langue_de_la_requete(request))
 
 
 @router.get("/controles", response_model=ControlesPlan)
@@ -148,7 +162,7 @@ def reporter(
 ):
     """Pose une cage à la même place sur tous les niveaux qu'elle traverse."""
     zone = ou_404(session, PlanZone, zone_id, "Zone")
-    if zone.nature != NatureZone.cage.value:
+    if zone.nature not in NATURES_DE_CAGE:
         raise HTTPException(400, "Seule une cage se reporte d'un niveau à l'autre.")
     atelier.reporter_cage(session, zone)
     niveau = ou_404(session, PlanNiveau, zone.niveau_id, NIVEAU)

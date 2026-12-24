@@ -37,6 +37,7 @@
 	export let onReporter: () => void;
 
 	const PORTENT_UN_LOT: Forme['nature'][] = ['lot', 'balcon', 'terrasse'];
+	const SE_SUPERPOSENT: Forme['nature'][] = ['escalier', 'ascenseur', 'cage'];
 
 	$: zone = forme.nature !== 'contour';
 	$: boite = boiteDe(forme.points);
@@ -61,8 +62,10 @@
 			...forme,
 			nature,
 			lot_ids: PORTENT_UN_LOT.includes(nature) ? forme.lot_ids : [],
-			colonne: nature === 'cage' ? forme.colonne : null,
-			circulation_perimetre_id: nature === 'cage' ? forme.circulation_perimetre_id : null,
+			colonne: SE_SUPERPOSENT.includes(nature) ? forme.colonne : null,
+			circulation_perimetre_id: SE_SUPERPOSENT.includes(nature)
+				? forme.circulation_perimetre_id
+				: null,
 		});
 	}
 
@@ -134,7 +137,7 @@
 		</div>
 	{/if}
 
-	{#if forme.nature === 'cage'}
+	{#if SE_SUPERPOSENT.includes(forme.nature)}
 		<div class="field">
 			<label for="zone-circulation">{$t('Escalier ou ascenseur')}</label>
 			<select
