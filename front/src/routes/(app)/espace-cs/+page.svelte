@@ -301,8 +301,8 @@
 						<div class="pending-info">
 							<strong>{cmd.demandeur_nom}</strong>
 							<span class="text-muted-sm">
-								{cmd.batiment
-									? `${cmd.batiment}${SEPARATEUR.point}`
+								{cmd.batiment_situation
+									? `${cmd.batiment_situation}${SEPARATEUR.point}`
 									: ''}{cmd.lot}{SEPARATEUR.point}{$t(
 									typeAccesLabel(cmd.type),
 								)}{SEPARATEUR.point}{fmtNombre(cmd.quantite)}

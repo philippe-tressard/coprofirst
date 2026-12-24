@@ -22,6 +22,7 @@ const annexe = (id: number, numero: string, type: string, nom: string) =>
 		type_appartement: null,
 		batiment_id: null,
 		batiment_nom: null,
+		batiment_situation: null,
 		est_logement_de_reference: false,
 		libelle_nature: nom.split(' ')[0],
 		nom_du_lot: nom,

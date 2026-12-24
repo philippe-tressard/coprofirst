@@ -21,6 +21,7 @@ from app.utils.acces_bail import (
     confies,
     objets_remis,
 )
+from app.utils.batiment_du_lot import situation_du_lot
 from app.utils.batiments import libelle_batiment_ou
 from app.utils.entree_bail import entree_servie
 from app.utils.etages import etage_label
@@ -68,8 +69,12 @@ class BailLocataireOut(BaseModel):
     lot_etage: Optional[int] = None
     #: L'étage en clair — « RDC », « 2ème », « SS 1 » ; vide sans étage (#2633).
     lot_etage_libelle: str = ""
+    #: Le même dans une phrase — « 2ème étage » (#4022).
+    lot_etage_libelle_complet: str = ""
     lot_superficie: Optional[float] = None
     lot_batiment_nom: Optional[str] = None
+    #: Le bâtiment à AFFICHER : celui de l'acte, sinon celui qui dessert le lot (#4022).
+    lot_batiment_situation: Optional[str] = None
     bailleur_nom: str
     bailleur_prenom: str
     bailleur_email: Optional[str]
@@ -164,18 +169,18 @@ def _servir(
         lot_nom=nom_du_lot(bail_lot, langue) if bail_lot else None,
         lot_type=valeur(bail_lot.type) if bail_lot else None,
         lot_type_appartement=bail_lot.type_appartement if bail_lot else None,
-        lot_libelle_type_complet=(
-            libelle_type_complet(bail_lot.type, bail_lot.type_appartement, langue)
-            if bail_lot
-            else None
-        ),
+        lot_libelle_type_complet=(libelle_type_complet(bail_lot, langue) if bail_lot else None),
         lot_etage=bail_lot.etage if bail_lot else None,
         lot_etage_libelle=etage_label(bail_lot.etage, langue=langue) if bail_lot else "",
+        lot_etage_libelle_complet=(
+            etage_label(bail_lot.etage, suffixe=True, langue=langue) if bail_lot else ""
+        ),
         lot_superficie=bail_lot.superficie if bail_lot else None,
         #  🔴 `bail_bat.nom` jusqu'au 02/10/2026 (#1563) : `Batiment` n'a pas de
         #  `nom`, et la route levait dès que le lot du bail avait un bâtiment —
         #  le locataire lisait « Impossible de charger votre bail ».
         lot_batiment_nom=libelle_batiment_ou(bail_bat, None, langue=langue),
+        lot_batiment_situation=situation_du_lot(session, bail_lot, langue),
         **entree_servie(bail),
         bailleur_nom=bailleur.nom if bailleur else "",
         bailleur_prenom=bailleur.prenom if bailleur else "",

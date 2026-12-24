@@ -109,7 +109,26 @@ def test_mon_lot_est_nomme_et_les_voisins_sont_muets(scene):
         "points",
         "seuils",
         "lots",
+        "partagee",
     }
+    assert not any(z["partagee"] for z in niveau["zones"])
+
+
+def test_une_piece_partagee_le_dit_sans_dire_avec_qui(scene):
+    """La cave de deux lots, dessinée d'un seul tenant : la mienne y est, l'écran dit que son
+    emplacement exact n'est pas dessiné (#4022)."""
+    base, admin, conseil, _, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    enregistrer_niveau(admin, n, [zone_saisie("lot", -10, -5, 0, 5, ids["l1"], ids["l2"])])
+    seul, _ = _compte(base, lots=[ids["l1"]])
+    reponse = seul.get("/plan/mes-niveaux")
+    (zone,) = reponse.json()[0]["zones"]
+    assert (zone["libelle"], zone["partagee"]) == ("1", True)
+    assert [x["id"] for x in zone["lots"]] == [ids["l1"]] and "902" not in reponse.text
+    #  À qui a les deux lots, la pièce est à lui ; le conseil les lit tous les deux.
+    deux, _ = _compte(base, lots=[ids["l1"], ids["l2"]])
+    assert deux.get("/plan/mes-niveaux").json()[0]["zones"][0]["partagee"] is False
+    assert conseil.get(f"/plan/niveaux/{n}").json()["zones"][0]["partagee"] is False
 
 
 def test_sans_lot_ou_sans_lien_actif_rien_n_est_servi(scene):

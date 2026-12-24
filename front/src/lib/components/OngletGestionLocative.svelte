@@ -288,7 +288,7 @@
 					{@const lot = [...lots, ...duConseil.lots].find((l) => l.id === bail.lot_id)}
 					<BlocBail
 						{bail}
-						lieu={lot ? lotSitue(lot.batiment_nom, lot.nom_du_lot) : ''}
+						lieu={lot ? lotSitue(lot.batiment_situation, lot.nom_du_lot) : ''}
 						avecStatut={group.baux.length > 1}
 						modifiable={bail.statut !== 'termine'}
 						historique={routes.historique}

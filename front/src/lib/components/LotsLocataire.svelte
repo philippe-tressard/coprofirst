@@ -80,7 +80,7 @@
 			{#each groupe.baux as bail (bail.id)}
 				<BlocBail
 					{bail}
-					lieu={lotSitue(bail.lot_batiment_nom, bail.lot_nom)}
+					lieu={lotSitue(bail.lot_batiment_situation, bail.lot_nom)}
 					avecStatut={groupe.baux.length > 1}
 					historique={bailleur.historiqueLocation}
 				>
@@ -88,7 +88,7 @@
 						<div class="caracteristiques">
 							<CaracteristiquesLot
 								typeComplet={bail.lot_libelle_type_complet}
-								etageLibelle={bail.lot_etage_libelle}
+								etageLibelle={bail.lot_etage_libelle_complet}
 								superficie={bail.lot_superficie}
 							/>
 							<PlanDuLot
@@ -138,10 +138,10 @@
 		</div>{/if}
 	{#each section.lots as lot (lot.id)}
 		<div class="card largeur-saisie carte-lot">
-			<h2 class="carte-lot-titre">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</h2>
+			<h2 class="carte-lot-titre">{lotSitue(lot.batiment_situation, lot.nom_du_lot)}</h2>
 			<CaracteristiquesLot
 				typeComplet={lot.libelle_type_complet}
-				etageLibelle={lot.etage_libelle}
+				etageLibelle={lot.etage_libelle_complet}
 				superficie={lot.superficie}
 				designation={lot}
 			/>

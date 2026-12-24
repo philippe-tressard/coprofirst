@@ -35,6 +35,7 @@ const LOTS = [
 ].map((l) => ({
 	...l,
 	batiment_nom: 'Bât. 1',
+	batiment_situation: 'Bât. 1',
 	libelle_type: l.type,
 	libelle_type_complet: l.type,
 }));
@@ -47,6 +48,7 @@ function zone(id: number, x: number, reste: Partial<ZoneATracer>): ZoneATracer {
 		centre: [x + 4, 2.5],
 		points: rect(x, 0, 8, 5),
 		seuils: [],
+		partagee: false,
 		lots: [],
 		...reste,
 	};
@@ -190,6 +192,7 @@ test('le locataire voit l’étage du lot de son bail en cours, pas celui d’un
 		lot_id,
 		statut,
 		lot_batiment_nom: 'Bât. 1',
+		lot_batiment_situation: 'Bât. 1',
 		lot_nom: `Logement ${lot_id}`,
 		lot_libelle_type_complet: 'Appartement',
 		lot_etage_libelle: '1er',

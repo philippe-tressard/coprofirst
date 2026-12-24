@@ -38,7 +38,16 @@ const BAIL = {
 	date_entree: '2026-01-01',
 	objets: [OBJET],
 };
-const LOTS = [{ id: 1, numero: '12', batiment_nom: 'Bât. 2', type: 'appartement', etage: 2 }];
+const LOTS = [
+	{
+		id: 1,
+		numero: '12',
+		batiment_nom: 'Bât. 2',
+		batiment_situation: 'Bât. 2',
+		type: 'appartement',
+		etage: 2,
+	},
+];
 
 async function ouvrir(page: Page): Promise<Envoi[]> {
 	const envois = releverEnvois(page);

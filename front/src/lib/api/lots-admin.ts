@@ -33,7 +33,7 @@ export const lotsAdmin = {
 		api.delete(`/lots/admin/${lotId}/perimetres/${perimetreId}/${relation}`),
 	/** La porte ou la place d'un lot, corrigée à la main (#3860) ; vide l'efface. */
 	corrigerPorte: (lotId: number, numeroUsage: string) =>
-		api.patch<{ numero_usage: string | null }>(`/lots/admin/${lotId}/porte`, {
+		api.patch<{ numero_usage: string | null; nom_du_lot: string }>(`/lots/admin/${lotId}/porte`, {
 			numero_usage: numeroUsage,
 		}),
 	/** Le nom que les résidents emploient (#3959) ; vide l'efface. Rend le nom recomposé. */

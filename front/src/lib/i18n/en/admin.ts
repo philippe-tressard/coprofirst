@@ -57,7 +57,6 @@ export const ADMIN: Record<string, string> = {
 	Bloquants: 'Blocking',
 	'Bât.': 'Block',
 	'Bât. {batiment} n°{numero}': 'Block {batiment} no. {numero}',
-	'Bât.{id}': 'Block {id}',
 	'Bâtiment 3, toit, parking…': 'Block 3, roof, car park…',
 	"c'est de là que partent les courriels au cabinet.":
 		'that is where emails to the firm are sent from.',

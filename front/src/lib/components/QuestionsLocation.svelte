@@ -81,7 +81,7 @@
 		if (n === 'appartement') {
 			return appartements.length === 1
 				? $t('Résidez-vous dans ce logement : {lot} ?', {
-						lot: lotSitue(appartements[0].batiment_nom, appartements[0].nom_du_lot),
+						lot: lotSitue(appartements[0].batiment_situation, appartements[0].nom_du_lot),
 					})
 				: $t('Résidez-vous dans l’un de ces appartements ?');
 		}
@@ -159,7 +159,7 @@
 						<ChoixPastilles
 							options={appartements.map((l) => ({
 								val: String(l.id),
-								label: lotSitue(l.batiment_nom, l.nom_du_lot),
+								label: lotSitue(l.batiment_situation, l.nom_du_lot),
 							}))}
 							bind:valeur={appartementChoisi}
 							tous={false}
@@ -174,7 +174,7 @@
 							{#each proposes(n) as l (l.id)}
 								<label class="checkbox-field">
 									<input type="checkbox" bind:checked={coches[l.id]} />
-									<span>{lotSitue(l.batiment_nom, l.nom_du_lot)}</span>
+									<span>{lotSitue(l.batiment_situation, l.nom_du_lot)}</span>
 									{#if libelleAcces(l)}<span class="acces">{libelleAcces(l)}</span>{/if}
 								</label>
 							{/each}
