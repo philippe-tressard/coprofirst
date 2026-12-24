@@ -88,6 +88,19 @@ def test_les_niveaux_se_rangent_du_plus_bas_au_plus_haut(scene):
     assert servis[-1]["id"] == commun
 
 
+def test_un_sous_sol_commun_se_cadre_sur_ce_qui_est_dessine(scene):
+    """Un seul bâtiment dessiné, ouvert dans le cadre de tous, serait illisible (#3999)."""
+    _, admin, conseil, _, ids = scene
+    n = creer_niveau(admin, batiment_id=None, etage=-1)
+    vierge = admin.get(f"/plan/niveaux/{n}").json()
+    places = [zone_saisie("lot", 0, 0, 3, 4, ids["p1"])]
+    enregistrer_niveau(admin, n, places, contours=[rect(0, 0, 8, 4)])
+    lu = conseil.get(f"/plan/niveaux/{n}").json()
+    assert lu["cadre"] == [-1, -1, 10, 6]
+    #  L'éditeur garde toute la résidence : on y dessine le bâtiment suivant.
+    assert lu["cadre_atelier"] == vierge["cadre_atelier"] and vierge["cadre_atelier"][2] > 40
+
+
 def test_une_place_avec_une_porte_est_un_box(scene):
     base, admin, conseil, _, ids = scene
     with Session(base) as s:

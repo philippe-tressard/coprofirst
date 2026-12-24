@@ -59,6 +59,7 @@ export function niveau(
 		contours: [rect(0, 0, 24, 12)],
 		orientations: { haut: 'Jardins', droite: '', bas: 'Rue Inventée', gauche: '' },
 		cadre: [-2, -2, 28, 16],
+		cadre_atelier: [-2, -2, 28, 16],
 		entrees: [],
 		legende: [
 			{ teinte: 'logement', libelle: 'Logement' },
