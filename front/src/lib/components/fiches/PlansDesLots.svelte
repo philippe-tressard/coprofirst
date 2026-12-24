@@ -1,7 +1,8 @@
 <!--
   **Où sont les lots d'une personne**, sous leur tableau (section « Lots et liens ») : un plan
   par niveau dessiné où elle en a un, ses lots en or. Deux lots au même étage se montrent sur le
-  même dessin ; un duplex, sur ses deux étages.
+  même dessin ; un duplex, sur ses deux étages. Le plan s'ouvre sur le bâtiment entier, jamais sur
+  le lot seul : c'est lui qui sert de repère (demande du 24/12/2026).
 
   Un lot que personne n'a dessiné est nommé, avec le lien vers la coupe, qui situe tous les lots
   (spec `plan-des-lots.md`, règle 6). Un plan qui n'a pas pu se lire le dit.
@@ -51,13 +52,11 @@
 	>
 		{#each niveaux as niveau (niveau.id)}
 			{@const situes = situesSur(niveau, lots)}
-			{@const ids = situes.map((l) => l.id)}
 			<NiveauSitue
 				titre={situes.map((l) => l.nom_du_lot).join(', ')}
 				rang="h4"
 				{niveau}
-				allumes={new Set(ids)}
-				viser={ids}
+				allumes={new Set(situes.map((l) => l.id))}
 				fiches
 			/>
 		{/each}

@@ -33,7 +33,6 @@
 		{ val: RESIDENCE, label: $t('Résidence') },
 	];
 
-	$: vises = viser === null ? [] : [viser];
 	$: suivre(viser, allumes);
 	$: memeEtage(groupe);
 	//  APRÈS les deux lignes qui changent le bâtiment et l'étage : une instruction `$:` ne se
@@ -123,7 +122,7 @@
 		titreErreur={$t('Impossible d’afficher le plan')}
 	>
 		{#if niveau}
-			<PlanNiveau {niveau} {allumes} viser={vises} />
+			<PlanNiveau {niveau} {allumes} {viser} />
 		{/if}
 	</EtatListe>
 {/if}

@@ -32,8 +32,8 @@
 	export let niveau: NiveauATracer;
 	/** Les lots que l'adresse ou la recherche désigne. */
 	export let allumes: Set<number>;
-	/** Les lots à montrer de près : celui de l'adresse (`?lot=`), ceux d'une personne sur sa fiche. */
-	export let viser: number[] = [];
+	/** Le lot à montrer de près (`?lot=`). */
+	export let viser: number | null = null;
 	/** Toucher un lot le nomme et propose sa fiche : l'espace du conseil et l'administration. */
 	export let fiches = true;
 
@@ -55,18 +55,14 @@
 	$: tailleMax = enMetres('libelle', cadre, largeur, hauteur);
 	$: tailleDuMien = enMetres('mon_lot', cadre, largeur, hauteur);
 
-	/** Un autre niveau s'ouvre en entier ; des lots demandés, d'assez près pour qu'on les lise. Un
-	 *  seul est choisi d'office : sa fiche se propose. */
-	function ouvrir(n: NiveauATracer, ids: number[]) {
-		const premiere = (id: number) => n.zones.find((z) => z.lots.some((l) => l.id === id)) ?? [];
-		//  Deux lots réunis n'ont qu'une forme : elle ne compte qu'une fois.
-		const vises = [...new Set(ids.flatMap(premiere))];
-		choisie = vises.length === 1 ? vises[0] : null;
+	/** Un autre niveau s'ouvre en entier ; un lot demandé, d'assez près pour qu'on le lise. */
+	function ouvrir(n: NiveauATracer, lotId: number | null) {
+		choisie = (lotId !== null && n.zones.find((z) => z.lots.some((l) => l.id === lotId))) || null;
 		vue = n.cadre;
-		if (!vises.length) return;
-		const [x1, y1, x2, y2] = boiteDe(vises.flatMap((z) => z.points));
+		if (!choisie) return;
+		const [x1, y1, x2, y2] = boiteDe(choisie.points);
 		const facteur = Math.min(4, n.cadre[2] / (Math.max(x2 - x1, y2 - y1) * 6));
-		if (facteur > 1) vue = zoomer(n.cadre, facteur, [(x1 + x2) / 2, (y1 + y2) / 2], n.cadre);
+		if (facteur > 1) vue = zoomer(n.cadre, facteur, choisie.centre, n.cadre);
 	}
 
 	/** « Mes lots » : le plan s'ouvre en entier, sauf si le numéro de mon lot n'y était pas lisible. */

@@ -3,8 +3,9 @@
  *  liens », un plan par niveau dessiné où elle en a un.
  *
  *  Ce que le test tient :
- *    1. deux lots du même étage sont en or sur UN dessin, l'étage écrit au-dessus ; une place
- *       d'un long sous-sol s'ouvre de près ; seuls les niveaux de ses lots se lisent ;
+ *    1. deux lots du même étage sont en or sur UN dessin, l'étage écrit au-dessus ; le plan
+ *       s'ouvre sur le bâtiment entier, même pour une petite place d'un long sous-sol ; seuls
+ *       les niveaux de ses lots se lisent ;
  *    2. un lot que personne n'a dessiné est nommé, et mène à la coupe ;
  *    3. toucher un voisin propose sa fiche, et le plan ne revient pas en arrière ;
  *    4. un plan illisible le dit, et le tableau des lots reste ;
@@ -93,7 +94,12 @@ test('chaque lot se voit sur le plan de son niveau @mise-en-page', async ({ page
 	const place = section(page).getByRole('region', { name: 'Place 31 (lot 831)' });
 	await expect(place).toContainText('Commun · SS 2');
 	await expect(place.locator('.zone.allume')).toHaveCount(1);
-	await expect(dessin(page, 'Plan : Commun, SS 2')).not.toHaveAttribute('viewBox', '-1 -1 152 12');
+	//  Le bâtiment entier sert de repère : jamais un gros plan sur le lot.
+	await expect(dessin(page, 'Plan : Commun, SS 2')).toHaveAttribute('viewBox', '-1 -1 152 12');
+	await expect(dessin(page, 'Plan : Bât. 1 (D), 1er étage')).toHaveAttribute(
+		'viewBox',
+		'-2 -2 28 16',
+	);
 
 	//  Le deuxième étage n'est pas à elle : il ne se lit ni ne se montre.
 	expect([...lus].sort()).toEqual(['1', '3']);
@@ -115,14 +121,12 @@ test('chaque lot se voit sur le plan de son niveau @mise-en-page', async ({ page
 test('toucher un voisin propose sa fiche', async ({ page }) => {
 	await ouvrir(page);
 	const place = section(page).getByRole('region', { name: 'Place 31 (lot 831)' });
-	await expect(place.getByRole('link', { name: 'Fiche : Logement (lot 831)' })).toBeVisible();
-	const vue = await dessin(page, 'Plan : Commun, SS 2').getAttribute('viewBox');
 	await place.getByRole('button', { name: 'Logement (lot 832)' }).click();
 	await expect(place.getByRole('link', { name: 'Fiche : Logement (lot 832)' })).toHaveAttribute(
 		'href',
 		'/espace-cs/fiches?lot=32',
 	);
-	await expect(dessin(page, 'Plan : Commun, SS 2')).toHaveAttribute('viewBox', vue!);
+	await expect(dessin(page, 'Plan : Commun, SS 2')).toHaveAttribute('viewBox', '-1 -1 152 12');
 });
 
 test('un plan illisible le dit, et le tableau des lots reste', async ({ page }) => {

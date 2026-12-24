@@ -18,8 +18,6 @@
 	export let allumes: Set<number>;
 	/** Toucher un lot propose sa fiche : au conseil seulement. */
 	export let fiches: boolean;
-	/** Ouvrir au plus près des lots situés. */
-	export let viser: number[] = [];
 </script>
 
 <section aria-label={titre}>
@@ -29,7 +27,7 @@
 	</svelte:element>
 	<ChargementDiffere charger={() => import('./PlanNiveau.svelte')}>
 		{#snippet contenu(PlanNiveau)}
-			<PlanNiveau {niveau} {allumes} {viser} {fiches} />
+			<PlanNiveau {niveau} {allumes} {fiches} />
 		{/snippet}
 	</ChargementDiffere>
 </section>

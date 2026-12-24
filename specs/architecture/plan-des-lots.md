@@ -195,7 +195,8 @@ s'y montrent : un extincteur, des bacs de tri ou la sortie servent à tous (#399
 Espace CS › Fiches : sous le tableau de « Lots et liens », la fiche d'une personne, inscrite ou sans
 compte, montre le plan de chaque niveau dessiné où elle a un lot, ses lots en or, le bâtiment et
 l'étage en gras au-dessus — le cadre de « Mes lots » (`NiveauSitue`). Deux lots du même niveau sont
-sur le même dessin, qui s'ouvre au plus près d'eux.
+sur le même dessin. Il s'ouvre sur le bâtiment entier, jamais de plus près : c'est le bâtiment qui
+sert de repère (« à minima du bâtiment, qu'on se repère »).
 
 - **Le plan du conseil** : les voisins y portent leur numéro, et mènent à leur fiche. L'écran lit
   `GET /plan/niveaux`, puis les seuls niveaux concernés ; la garde est celle des fiches.
