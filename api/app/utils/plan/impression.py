@@ -129,8 +129,8 @@ def _svg(vue: NiveauDeMesLots) -> str:
     gauche, droite = (BANDE if cote else 0.0 for cote in (o.gauche, o.droite))
     haut, bas = (BANDE if cote else 0.0 for cote in (o.haut, o.bas))
     echelle = min((LARGEUR - gauche - droite) / largeur, (HAUTEUR - haut - bas) / hauteur)
-    l, h = largeur * echelle, hauteur * echelle
-    total, dessous = gauche + l + droite, haut + h + bas
+    large, haute = largeur * echelle, hauteur * echelle
+    total, dessous = gauche + large + droite, haut + haute + bas
 
     def pt(p: Point) -> Point:
         return gauche + (p[0] - x0) * echelle, haut + (p[1] - y0) * echelle
@@ -159,18 +159,18 @@ def _svg(vue: NiveauDeMesLots) -> str:
     ]
     dessin += [_entree(e, echelle, pt) for e in vue.entrees]
     cotes = [
-        _texte(gauche + l / 2, BANDE / 2, TAILLE, o.haut, DISCRET),
-        _texte(gauche + l / 2, dessous - BANDE / 2, TAILLE, o.bas, DISCRET),
-        _texte(BANDE / 2, haut + h / 2, TAILLE, o.gauche, DISCRET, tourne=-90),
-        _texte(total - BANDE / 2, haut + h / 2, TAILLE, o.droite, DISCRET, tourne=90),
+        _texte(gauche + large / 2, BANDE / 2, TAILLE, o.haut, DISCRET),
+        _texte(gauche + large / 2, dessous - BANDE / 2, TAILLE, o.bas, DISCRET),
+        _texte(BANDE / 2, haut + haute / 2, TAILLE, o.gauche, DISCRET, tourne=-90),
+        _texte(total - BANDE / 2, haut + haute / 2, TAILLE, o.droite, DISCRET, tourne=90),
     ]
     #  La portion d'un sous-sol coupe les zones de ses voisines : rien ne sort du cadre.
     coupe = f"cadre-{vue.id}-{vue.batiment_id or 0}"
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total:.2f} {dessous:.2f}" '
         f'width="{total:.2f}pt" height="{dessous:.2f}pt" font-family="{FONT_SANS}">'
-        f'<defs><clipPath id="{coupe}"><rect x="{gauche:.2f}" y="{haut:.2f}" width="{l:.2f}" '
-        f'height="{h:.2f}"/></clipPath></defs>'
+        f'<defs><clipPath id="{coupe}"><rect x="{gauche:.2f}" y="{haut:.2f}" width="{large:.2f}" '
+        f'height="{haute:.2f}"/></clipPath></defs>'
         f'<g clip-path="url(#{coupe})">{"".join(dessin)}</g>{"".join(cotes)}</svg>'
     )
 
