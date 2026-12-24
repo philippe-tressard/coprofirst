@@ -7,7 +7,7 @@
   Ce qui sera remplacé est dit ici, avant, et sur le bouton lui-même.
 -->
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { plan as planApi, type AtelierNiveau, type DecoupagePropose } from '#lib/api/index.ts';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -48,7 +48,9 @@
 	$: noms = new Map(atelier.lots.map((l) => [l.id, l.nom_du_lot]));
 	$: places = new Set(rangees.flat(2));
 	$: libres = atelier.lots.filter((l) => !places.has(l.id));
-	$: mesures = new Map(proposition?.rangees.flat().map((l) => [l.lot_ids[0], l]));
+	$: mesures = new Map(
+		proposition?.tient ? proposition.rangees.flat().map((l) => [l.lot_ids[0], l]) : [],
+	);
 	$: remplacees = proposition ? zonesRemplacees(formes, proposition).length : 0;
 	$: cotes = (
 		(proposition?.horizontal ?? true)
@@ -62,6 +64,9 @@
 		panneau.focus();
 		calculer(null);
 	});
+
+	//  Refermé, le panneau n'écoute plus : une réponse tardive reposerait l'aperçu sur l'éditeur.
+	onDestroy(() => demande++);
 
 	async function calculer(voulues: Rangees | null) {
 		const rang = ++demande;
@@ -225,6 +230,10 @@
 	<div role="status">
 		{#if erreur}
 			<p class="avis">{erreur}</p>
+		{:else if proposition && !proposition.tient}
+			<p class="avis">
+				{$t('La place manque pour ces lots : changez-en un de côté, ou retirez-le.')}
+			</p>
 		{:else if proposition && places.size}
 			{#if remplacees}
 				<p class="avis">

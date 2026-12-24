@@ -11,12 +11,14 @@ qui donne une part à TOUS les lots comparés, et la plus large de celles-là.
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Optional, Sequence
+from typing import Iterable, Optional, Sequence, TypeVar
 
 from sqlmodel import Session, select
 
 from app.models.charges import QuotePartLot
 from app.models.plan import NatureZone
+
+Z = TypeVar("Z")
 
 #: Par clé de charges, la part de chaque lot.
 Parts = dict[int, dict[int, int]]
@@ -35,6 +37,20 @@ def parts_de_charges(session: Session) -> Parts:
         if p.numerateur > 0:
             parts[p.cle_id][p.lot_id] = p.numerateur
     return parts
+
+
+def ensembles_de_lots(zones: Iterable[tuple[Z, Sequence[int]]]) -> list[tuple[list[int], list[Z]]]:
+    """Les lots réunis par une même zone, et toutes les zones de cet ensemble."""
+    ensembles: list[tuple[list[int], list[Z]]] = []
+    for zone, membres in zones:
+        if not membres:
+            continue
+        lots, siennes = list(membres), [zone]
+        for e in [e for e in ensembles if set(e[0]) & set(membres)]:
+            ensembles.remove(e)
+            lots, siennes = lots + e[0], e[1] + siennes
+        ensembles.append((list(dict.fromkeys(lots)), siennes))
+    return ensembles
 
 
 def ecarts(ensembles: Sequence[tuple[set[int], float]], parts: Parts) -> Optional[list[float]]:

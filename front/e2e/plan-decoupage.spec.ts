@@ -38,6 +38,7 @@ function decouper(demande: Demande, reste: Partial<DecoupagePropose> = {}): Deco
 		horizontal: true,
 		couloir: true,
 		tantiemes: true,
+		tient: true,
 		rangees: servis,
 		zones: rangees.flatMap((r, cote) =>
 			r.map((lot_ids, i) => ({
@@ -160,6 +161,45 @@ test.describe('le découpage, au bureau', () => {
 		await demander(page, { tantiemes: false, couloir: false });
 		await expect(panneau(page)).toContainText('Aucune clé de charges ne couvre ces lots');
 		await expect(panneau(page)).toContainText('Aucun couloir n’est dessiné');
+	});
+
+	test('refermé avant la réponse, le panneau ne repose pas son aperçu', async ({ page }) => {
+		await demander(page);
+		await expect(lotsDessines(page)).toHaveCount(3);
+		let repondre = () => {};
+		const attente = new Promise<void>((r) => (repondre = r));
+		await page.route('**/api/plan/niveaux/1/decoupage', async (route) => {
+			await attente;
+			await route.fulfill({ json: decouper(route.request().postDataJSON() as Demande) });
+		});
+		//  Le lot 813 n'est pas dessiné : seul un aperçu le montrerait.
+		await panneau(page).getByRole('button', { name: 'Descendre Logement (lot 811)' }).click();
+		await page.keyboard.press('Escape');
+		await expect(panneau(page)).toBeHidden();
+		await expect(lotsDessines(page)).toHaveCount(2);
+		const recue = page.waitForResponse('**/api/plan/niveaux/1/decoupage');
+		repondre();
+		await (await recue).finished();
+		await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
+		await expect(lotsDessines(page)).toHaveCount(2);
+	});
+
+	test('quand la place manque, l’ordre essayé se montre et se corrige', async ({ page }) => {
+		await ouvrirLEditeur(page);
+		await page.route('**/api/plan/niveaux/1/decoupage', (route) =>
+			route.fulfill({
+				json: decouper(route.request().postDataJSON() as Demande, {
+					tient: false,
+					zones: [],
+					remplacees: [],
+				}),
+			}),
+		);
+		await page.getByRole('button', { name: 'Découper par les tantièmes' }).click();
+		await expect(panneau(page)).toContainText('La place manque pour ces lots');
+		await expect(rangee(page, /haut/)).toHaveCount(2);
+		await expect(rangee(page, /haut/).first()).not.toContainText('m²');
+		await expect(garder(page)).toBeDisabled();
 	});
 
 	test('un refus de l’API laisse l’ordre à l’écran et le dessin intact', async ({ page }) => {

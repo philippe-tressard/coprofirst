@@ -198,6 +198,8 @@ export interface DecoupagePropose {
 	couloir: boolean;
 	/** Faux : les surfaces sont égales, aucune clé de charges ne couvre ces lots. */
 	tantiemes: boolean;
+	/** Faux : la place manque pour ces lots, rangés ainsi ; `zones` est vide. */
+	tient: boolean;
 	rangees: [LotDuDecoupage[], LotDuDecoupage[]];
 	zones: ZoneSaisie[];
 	/** Le rang, dans les zones envoyées, de celles que la proposition remplace. */

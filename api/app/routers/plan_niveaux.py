@@ -28,7 +28,6 @@ from app.utils.plan.niveaux import (
     lire_niveau,
     liste_des_niveaux,
 )
-from app.utils.plan.decoupage import PlaceInsuffisante
 from app.utils.plan.proposition import DecoupageDemande, DecoupagePropose, proposer
 from app.utils.recuperer import ou_404
 
@@ -157,10 +156,6 @@ def proposer_un_decoupage(
     niveau = ou_404(session, PlanNiveau, niveau_id, NIVEAU)
     try:
         return proposer(session, niveau, corps, langue_de_la_requete(request))
-    except PlaceInsuffisante as exc:
-        raise HTTPException(
-            400, "La place manque pour ces lots : changez-en un de côté, ou retirez-le."
-        ) from exc
     except atelier.ReferenceInconnue as exc:
         raise HTTPException(400, REFERENCE_INCONNUE) from exc
 

@@ -151,6 +151,8 @@ export const CONSEIL_PLAN_NIVEAUX: Record<string, string> = {
 		'{n} unit area already drawn will be replaced, along with its doors.',
 	'{n} zones de lot déjà dessinées seront remplacées, avec leurs portes.':
 		'{n} unit areas already drawn will be replaced, along with their doors.',
+	'La place manque pour ces lots : changez-en un de côté, ou retirez-le.':
+		'There is not enough room for these units: move one to the other side, or remove it.',
 	'{n} m² restent sans zone.': '{n} m² are left without an area.',
 	'Remplacer par ce découpage': 'Replace with this division',
 	'Garder ce découpage': 'Keep this division',

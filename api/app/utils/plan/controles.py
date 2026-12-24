@@ -38,7 +38,14 @@ from app.utils.plan.niveaux import (
     polygone,
     zones_des_niveaux,
 )
-from app.utils.plan.tantiemes import POIDS, SEUIL_ECART, Parts, ecarts, parts_de_charges
+from app.utils.plan.tantiemes import (
+    POIDS,
+    SEUIL_ECART,
+    Parts,
+    ecarts,
+    ensembles_de_lots,
+    parts_de_charges,
+)
 from app.utils.tri_naturel import cle_naturelle
 
 #: Une place est mal desservie si une autre circulation est plus proche d'au moins cela (m).
@@ -182,18 +189,9 @@ class _Releve:
 
     def _ensembles(self) -> list[tuple[list[Lot], list[PlanZone]]]:
         """Les lots réunis par une même zone, et toutes les zones de cet ensemble."""
-        ensembles: list[tuple[set[int], dict[int, Lot], list[PlanZone]]] = []
-        for zone in self.zones:
-            membres = {lot.id: lot for lot in self.lots.get(zone.id, [])}
-            if not membres:
-                continue
-            touches = [e for e in ensembles if e[0] & membres.keys()]
-            ids, lots, zones = set(membres), dict(membres), [zone]
-            for e in touches:
-                ensembles.remove(e)
-                ids, lots, zones = ids | e[0], lots | e[1], e[2] + zones
-            ensembles.append((ids, lots, zones))
-        return [(list(lots.values()), zones) for _, lots, zones in ensembles]
+        lots = {lot.id: lot for membres in self.lots.values() for lot in membres}
+        ids = ((zone, [lot.id for lot in self.lots.get(zone.id, [])]) for zone in self.zones)
+        return [([lots[i] for i in membres], zones) for membres, zones in ensembles_de_lots(ids)]
 
     def tantiemes(self, parts: Parts, entiers: set[int]) -> list[Alerte]:
         """L'écart entre surface et tantièmes, parmi les lots de même nature du niveau.
