@@ -188,7 +188,9 @@ les voient, eux seuls.
 personnelle. Les photos sont donc **réservées** au conseil, et l'écran **prévient** avant
 l'envoi : cadrer sans plaque ni personne. Rien n'est flouté — une détection qui en manque une
 promettrait à tort. Le jour où le schéma s'ouvrirait à d'autres lecteurs, ses photos ne
-suivraient pas : ce serait une décision à part. « Mes lots » n'en montre aucune.
+suivraient pas : ce serait une décision à part. « Mes lots » n'en montre aucune. La politique
+de confidentialité le dit (texte accepté le 24/12/2026, `seed/contenus_legaux_photos.py`) :
+changer qui les voit ou combien de temps on les garde, c'est aussi la changer.
 
 ### « Où se trouve mon lot » (#3990)
 
