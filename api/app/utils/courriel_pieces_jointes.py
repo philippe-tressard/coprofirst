@@ -55,13 +55,7 @@ transfère : « Pièces jointes transmises par courriel » laissait croire que l
 texte manquait (#2515). Le message est-il déjà versé (on transfère à nouveau
 celui qui porte le PV) ? Sa pièce rejoint sa Suite, le texte n'est pas doublé.
 
-## Une pièce annoncée, absente
-
-Une réponse cite le message d'origine SANS sa pièce jointe : transférer la
-réponse du syndic ne transfère pas le PV que le premier message joignait. Un
-message qui annonce une pièce (« ci-joint », « en annexe »…) quand le courriel
-n'en porte aucune le dit dans sa Suite (`ANNONCE_DE_PIECE`) : sans cela, la
-pièce semblait perdue par le site.
+(Une pièce ANNONCÉE que le courriel ne porte pas : `courriel_piece_annoncee`.)
 
 Un même fichier joint deux fois (le logo d'un fil cité, un envoi doublé) ne
 compte qu'une fois : les pièces se dédoublonnent par empreinte.
@@ -78,6 +72,11 @@ import re
 from dataclasses import dataclass, field
 
 from app.utils.courriel_decodage import _parties, _texte
+from app.utils.courriel_piece_annoncee import (
+    dire_les_pieces_absentes,
+    lever_la_mention,
+    meme_minute,
+)
 from app.utils.destinataires import gestionnaire_ou_premier_admin
 from app.utils.courriel_signature import (
     _cid,
@@ -235,31 +234,53 @@ def _noter_empreinte(session, url: str, empreinte: str) -> None:
         session.add(trace)
 
 
-def _deja_dans_l_affaire(session, ticket) -> set[str]:
-    """Les empreintes des pièces que le fil de l'affaire porte déjà (#2515).
+def _empreintes(session, urls) -> dict[str, str]:
+    """L'empreinte notée de chaque fichier, par URL. Une pièce versée avant #2515 n'en a
+    pas : elle ne se reconnaît pas."""
+    from sqlmodel import select
 
-    Une pièce versée avant ce lot n'a pas d'empreinte : elle ne se reconnaît pas.
-    """
+    from app.models.fichiers_recus import FichierRecu
+    from app.utils.stockage import cle_de_url
+
+    cles = {u: cle_de_url(u) for u in urls}
+    connues = dict(
+        session.exec(
+            select(FichierRecu.cle, FichierRecu.empreinte).where(
+                FichierRecu.cle.in_(set(cles.values()) - {None}),
+                FichierRecu.empreinte.is_not(None),
+            )
+        ).all()
+    )
+    return {u: connues[cle] for u, cle in cles.items() if cle in connues}
+
+
+def _deja_dans_l_affaire(session, ticket) -> set[str]:
+    """Les empreintes des pièces que le fil de l'affaire porte déjà (#2515)."""
     from sqlmodel import select
 
     from app.models.core import TicketEvolution
-    from app.models.fichiers_recus import FichierRecu
     from app.utils.photos import parse_photos
-    from app.utils.stockage import cle_de_url
 
     listes = session.exec(
         select(TicketEvolution.fichiers_urls).where(TicketEvolution.ticket_id == ticket.id)
     ).all()
-    cles = {cle_de_url(u) for liste in listes for u in parse_photos(liste)} - {None}
-    if not cles:
-        return set()
-    return set(
-        session.exec(
-            select(FichierRecu.empreinte).where(
-                FichierRecu.cle.in_(cles), FichierRecu.empreinte.is_not(None)
-            )
-        ).all()
-    )
+    urls = {u for liste in listes for u in parse_photos(liste)}
+    return set(_empreintes(session, urls).values())
+
+
+def pieces_neuves(session, suite, ticket) -> list[str]:
+    """Les pièces de `suite` que le fil de `ticket` n'a pas (`versement_transfert`)."""
+    from app.utils.photos import parse_photos
+
+    urls = parse_photos(suite.fichiers_urls)
+    empreintes, deja = _empreintes(session, urls), _deja_dans_l_affaire(session, ticket)
+    return [u for u in urls if empreintes.get(u) not in deja]
+
+
+def ajouter_pieces(suite, urls: list[str]) -> None:
+    from app.utils.photos import parse_photos, photos_json
+
+    suite.fichiers_urls = photos_json(parse_photos(suite.fichiers_urls) + urls)
 
 
 def verser(session, tri: Tri, auteur) -> tuple[list[str], list[Ecart]]:
@@ -334,13 +355,13 @@ def joindre(
     """
     annonces = [suite] if annonces is None else annonces
     if tri is None or not (tri.pieces or tri.ecarts):
-        _dire_les_pieces_absentes(annonces)
+        dire_les_pieces_absentes(annonces)
         return suite
     #  Une pièce IDENTIQUE déjà dans l'affaire n'y entre pas deux fois (demandé le
     #  04/11/2026) : le rejeu d'un message, un devis rejoint à chaque réponse.
     deja = _deja_dans_l_affaire(session, ticket)
     nouvelles = [p for p in tri.pieces if p.empreinte not in deja]
-    redites = len(tri.pieces) - len(nouvelles)
+    redites = [p for p in tri.pieces if p.empreinte in deja]
     tri = retenir(Tri(pieces=nouvelles, ecarts=tri.ecarts))
     #  Le syndic sans compte (#2554) : ses pièces se notent sous un administrateur —
     #  ce n'est pas une signature, la Suite qui les cite aussitôt dit « Le syndic ».
@@ -349,15 +370,18 @@ def joindre(
         tri = Tri(ecarts=[*tri.ecarts, *(Ecart(p.nom, _SANS_DEPOSANT) for p in tri.pieces)])
     urls, ecarts = verser(session, tri, deposant)
     if not urls and not redites:
-        _dire_les_pieces_absentes(annonces)
+        dire_les_pieces_absentes(annonces)
     if suite is None:
         if not urls:
             return None
         suite = _suite_des_pieces(ticket, auteur, expediteur, envoye_le, syndic=syndic)
     if urls:
-        from app.utils.photos import parse_photos, photos_json
-
-        suite.fichiers_urls = photos_json(parse_photos(suite.fichiers_urls) + urls)
+        ajouter_pieces(suite, urls)
+    #  Le message revient avec SA pièce, jointe, et rien n'en manque : la mention tombe.
+    #  La date le dit : une relance dans les mêmes mots, un autre jour, vient ici aussi.
+    revenu = envoye_le is not None and meme_minute(suite.cree_le, envoye_le)
+    if revenu and not ecarts and any(not p.integree for p in (*tri.pieces, *redites)):
+        lever_la_mention(suite)
     suite.contenu = (suite.contenu or "") + mention_des_ecarts(ecarts)
     if tri.au_dela:
         _prevenir_le_conseil(session, ticket, expediteur, len(tri.au_dela))
@@ -412,27 +436,6 @@ def joindre_au_transfert(session, ticket, qui, tri: Tri | None, message, verseme
         return 0
     session.add(suite)
     return len(parse_photos(suite.fichiers_urls)) - (avant if suite is cible else 0)
-
-
-#: « Ci-joint », « en annexe », « en pièce jointe », « en PJ » : le message
-#: annonce une pièce.
-ANNONCE_DE_PIECE = re.compile(
-    r"\b(ci-?joint(e|s|es)?|en annexe|en pi[eè]ces? jointes?|en p\.?\s?j\b\.?)", re.I
-)
-
-#: Ce que dit la Suite d'un message qui annonce une pièce que le courriel ne porte pas.
-PIECE_ABSENTE = (
-    "<p><em>Ce message annonce une pièce jointe que le courriel reçu ne portait pas "
-    "(une réponse cite le message d'origine sans ses pièces). Pour la verser, "
-    "transférez le message qui la contient à l'adresse des dossiers.</em></p>"
-)
-
-
-def _dire_les_pieces_absentes(suites) -> None:
-    for suite in suites:
-        if suite is not None and ANNONCE_DE_PIECE.search(suite.contenu or ""):
-            if PIECE_ABSENTE not in suite.contenu:
-                suite.contenu += PIECE_ABSENTE
 
 
 def _suite_des_pieces(ticket, auteur, expediteur: str, envoye_le, *, syndic=None):

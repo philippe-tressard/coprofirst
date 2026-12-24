@@ -181,6 +181,11 @@ def texte_retenu(lecture: Lecture, nettoye: str, recu: str) -> Texte:
     return Texte(contenu=lecture.brut, origine=(recu or nettoye)[:MAX_ORIGINE], assiste=True)
 
 
+#: Le début de la ligne d'en-tête d'un message, écrite par le CODE : c'est à lui que
+#: `courriel_meme_message` reconnaît un message (le texte reçu, lui, est échappé).
+DEBUT_DE_L_ENTETE = "<p><em>Mail reçu de "
+
+
 def contenu_de_la_suite(
     expediteur: str,
     nom_du_compte: str,
@@ -208,7 +213,7 @@ def contenu_de_la_suite(
     nom = parseaddr(expediteur or "")[0].strip() or nom_du_compte
     par = f", transféré par {escape(transfere_par, quote=False)}" if transfere_par else ""
     entete = (
-        f"<p><em>Mail reçu de {escape(nom, quote=False)} le "
+        f"{DEBUT_DE_L_ENTETE}{escape(nom, quote=False)} le "
         f"{datetime_longue_paris(envoye_le, langue=LANGUE_PAR_DEFAUT)}{par}</em></p>"
     )
     paragraphes = [p.strip() for p in re.split(r"\n\s*\n", texte) if p.strip()]

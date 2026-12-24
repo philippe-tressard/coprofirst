@@ -23,19 +23,34 @@ lit dans « annonce » —, et une comparaison qui garde la ponctuation : « 1,5
 la même minute : l'auteur et la minute seuls en auraient perdu un.
 
 Une Suite supprimée ne compte plus (#2536) : on lit les Suites en place, pas les marques.
+
+## Une seule porte (#3989, 24/12/2026)
+
+`suite_jumelle` répond pour la réponse directe, le classement à la main, la
+réaffectation, et le transfert une fois passé son premier tri, sur le texte brut
+(`courriel_transfert._deja_verse`). Elle lit aussi la description — le message qui
+a créé le dossier n'a pas de Suite —, et une Suite venue d'une fusion, que précèdent
+« ↪ Venue de … », un état raconté ou « Ouverture de … ».
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import datetime, timedelta
+from email.utils import parseaddr
 
 from sqlmodel import Session, select
 
-from app.models.core import TicketEvolution
+from app.models.core import Ticket, TicketEvolution
 from app.models.courriel import MessageVerse
-from app.utils.courriel_decodage import _html_en_texte
-from app.utils.courriel_fil import empreinte
-from app.utils.reponse_courriel import contenu_de_la_suite, moment_de_la_suite
+from app.utils.courriel_decodage import _html_en_texte, _sans_citation
+from app.utils.courriel_fil import MessageDuFil, empreinte
+from app.utils.courriel_piece_annoncee import PIECE_ABSENTE, meme_minute
+from app.utils.reponse_courriel import (
+    DEBUT_DE_L_ENTETE,
+    contenu_de_la_suite,
+    moment_de_la_suite,
+)
 
 #: Un message plus court ne se cherche pas dans un autre : « Merci » y est partout.
 LONGUEUR_COMPARABLE = 40
@@ -47,22 +62,36 @@ def _comparable(texte: str) -> str:
 
 
 def _lire(contenu: str | None) -> tuple[str, str]:
-    """(« Mail reçu de X le … », le texte affiché), comparables, du contenu d'une Suite.
+    """(« Mail reçu de X le … », le texte affiché ensuite), comparables — vides quand
+    le contenu n'est pas celui d'un message reçu.
 
-    Les paragraphes en italique sont ceux du CODE : cet en-tête, et les mentions de
-    pièces (`reponse_courriel`, `courriel_pieces_jointes`). « , transféré par Y » ne
-    dit pas qui a écrit : il ne compte pas.
+    L'en-tête se cherche par ce qu'il est, pas en tête : une fusion écrit avant lui.
+    Les autres paragraphes en italique sont aussi du CODE (mentions de pièces) : ils
+    ne sont pas du message. « , transféré par Y » ne dit pas qui a écrit.
     """
-    paragraphes = (contenu or "").split("</p>")
-    entete = _html_en_texte(paragraphes[0]).rpartition(", transféré par ")
+    _avant, debut, message = (contenu or "").partition(DEBUT_DE_L_ENTETE)
+    if not debut:
+        return "", ""
+    premier, *paragraphes = message.split("</p>")
+    entete = _html_en_texte(premier).rpartition(", transféré par ")
     corps = "</p>".join(p for p in paragraphes if not p.startswith("<p><em>"))
     return _comparable(entete[0] or entete[2]), _comparable(_html_en_texte(corps))
 
 
 def suite_jumelle(
-    session: Session, ticket_id: int, contenu: str, envoye_le: datetime | None
-) -> TicketEvolution | None:
-    """La Suite en place qui affiche déjà ce que `contenu`, envoyé à cette date, afficherait."""
+    session: Session,
+    ticket: Ticket,
+    contenu: str | None,
+    envoye_le: datetime | None,
+    empreintes: Collection[str] = (),
+) -> TicketEvolution | Ticket | None:
+    """Ce qui affiche déjà, dans `ticket`, ce que `contenu`, envoyé à cette date,
+    afficherait : une Suite en place, ou le dossier lui-même si c'est sa description.
+
+    `empreintes` : celles du message (`courriel_fil.empreinte`), qui portent l'ADRESSE de
+    son auteur. Un client le nomme « Gestion Syndic », un autre par son seul courriel :
+    une Suite marquée de la même adresse est du même auteur, sous un autre nom.
+    """
     #  Date absente ou future : la Suite porte celle de la RELÈVE, et deux relances de
     #  jours différents relevées ensemble auraient la même minute.
     if envoye_le is None or moment_de_la_suite(envoye_le) != envoye_le:
@@ -74,19 +103,63 @@ def suite_jumelle(
     suites = session.exec(
         select(TicketEvolution)
         .where(
-            TicketEvolution.ticket_id == ticket_id,
+            TicketEvolution.ticket_id == ticket.id,
             TicketEvolution.cree_le >= minute,
             TicketEvolution.cree_le < minute + timedelta(minutes=1),
         )
         .order_by(TicketEvolution.id)
     ).all()
-    for suite in suites:
-        autre_entete, autre = _lire(suite.contenu)
-        if entete == autre_entete and (
+    du_meme_auteur = _suites_marquees(session, ticket, empreintes)
+    candidats = [(suite, suite.contenu, suite.id in du_meme_auteur) for suite in suites]
+    if meme_minute(ticket.cree_le, minute):
+        candidats.append((ticket, ticket.description, False))
+    for porteur, affiche, reconnu in candidats:
+        autre_entete, autre = _lire(affiche)
+        if (reconnu or entete == autre_entete) and (
             corps == autre or (len(corps) >= LONGUEUR_COMPARABLE and corps in autre)
         ):
-            return suite
+            return porteur
     return None
+
+
+def _suites_marquees(session: Session, ticket: Ticket, empreintes: Collection[str]) -> set:
+    if not empreintes:
+        return set()
+    return set(
+        session.exec(
+            select(MessageVerse.evolution_id).where(
+                MessageVerse.ticket_id == ticket.id, MessageVerse.empreinte.in_(empreintes)
+            )
+        ).all()
+    )
+
+
+def empreintes_de(suite: TicketEvolution, expediteur: str) -> set[str]:
+    """L'empreinte du message que `suite`, pas encore écrite, porterait par un transfert."""
+    adresse = parseaddr(expediteur or "")[1].lower()
+    if not adresse:
+        return set()
+    texte = _sans_citation(suite.contenu_origine or "") or _lire(suite.contenu)[1]
+    return {
+        empreinte(
+            MessageDuFil(nom="", adresse=adresse, envoye_le=suite.cree_le, texte=texte, brut="")
+        )
+    }
+
+
+def n_ajoute_rien(suite: TicketEvolution, porteur: TicketEvolution | Ticket) -> bool:
+    """Hors du message lui-même, que `suite_jumelle` a comparé, `porteur` dit-il tout ce
+    que `suite` dit ? À demander avant de la supprimer : une pièce non reprise, une note
+    écrite au-dessus de l'en-tête ou en italique se perdraient avec elle.
+    """
+    affiche = porteur.description if isinstance(porteur, Ticket) else porteur.contenu
+    dits = {_comparable(_html_en_texte(p)) for p in (affiche or "").split("</p>")}
+    contenu = (suite.contenu or "").replace(PIECE_ABSENTE, "")
+    avant, _debut, message = contenu.partition(DEBUT_DE_L_ENTETE)
+    hors_message = [p for p in message.split("</p>")[1:] if p.startswith("<p><em>")]
+    return all(
+        _comparable(_html_en_texte(p)) in dits for p in (*avant.split("</p>"), *hors_message) if p
+    )
 
 
 def sans_jumelles(session: Session, ticket, prets: list) -> tuple[list, int]:
@@ -96,14 +169,21 @@ def sans_jumelles(session: Session, ticket, prets: list) -> tuple[list, int]:
     Le message reconnu reçoit sa marque, vers la Suite en place : ses pièces l'y
     rejoignent (`joindre_au_transfert`), et le transfert suivant le reconnaît sans
     l'assistant. Elle porte le versement de cette Suite, pour la suivre s'il se défait.
+
+    Celui que la DESCRIPTION affiche n'en reçoit pas : une marque sans Suite compte
+    pour toujours (#2536), et suivrait une réaffectation dans un dossier qui
+    n'afficherait plus le message. Ses pièces ont une Suite à elles.
     """
-    restants, marques = [], []
+    restants, marques, deja = [], [], 0
     for m, mis in prets:
         quand = moment_de_la_suite(m.envoye_le)
         contenu = contenu_de_la_suite(m.expediteur, m.nom, quand, mis.contenu)
-        jumelle = suite_jumelle(session, ticket.id, contenu, m.envoye_le)
+        jumelle = suite_jumelle(session, ticket, contenu, m.envoye_le)
         if jumelle is None:
             restants.append((m, mis))
+            continue
+        deja += 1
+        if isinstance(jumelle, Ticket):
             continue
         marques.append(
             MessageVerse(
@@ -114,7 +194,13 @@ def sans_jumelles(session: Session, ticket, prets: list) -> tuple[list, int]:
             )
         )
     session.add_all(marques)
-    return restants, len(marques)
+    return restants, deja
 
 
-__all__ = ["LONGUEUR_COMPARABLE", "sans_jumelles", "suite_jumelle"]
+__all__ = [
+    "LONGUEUR_COMPARABLE",
+    "empreintes_de",
+    "n_ajoute_rien",
+    "sans_jumelles",
+    "suite_jumelle",
+]
