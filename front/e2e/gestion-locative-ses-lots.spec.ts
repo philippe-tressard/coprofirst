@@ -5,8 +5,9 @@
  *  les baux de la résidence ; ils vivent désormais en Espace CS › Baux. Un membre
  *  du conseil qui loue son lot ne voit donc ici que ses baux, et les gère par les
  *  routes du bailleur ; celui qui ne loue rien n'a pas l'onglet, et un ancien lien
- *  le mène aux baux de la résidence, dans l'Espace CS ; et quiconque peut les lire —
- *  l'administrateur seul compris, sans Espace CS au menu — y trouve un lien depuis Mes lots.
+ *  le mène aux baux de la résidence, dans l'Espace CS. Mes lots n'offre AUCUN lien vers
+ *  eux, conseil et administrateur compris : une vue globale vit en Espace CS ou en
+ *  administration (#4032).
  */
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { BAIL } from './bail-donnees';
@@ -48,23 +49,18 @@ for (const [depart, arrivee] of [
 	});
 }
 
-test('l’administrateur seul, sans Espace CS au menu, trouve les baux depuis Mes lots', async ({
-	page,
-}) => {
-	const ADMIN_SEUL = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
-	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN_SEUL : undefined));
-	await page.goto('/mon-lot');
-	await attendreHydratation(page);
-	await page.getByRole('link', { name: /Tous les baux de la résidence/ }).click();
-	await expect(page).toHaveURL(/\/espace-cs\/baux$/);
-	await expect(page.getByRole('button', { name: /Nouveau locataire/ })).toBeVisible();
-});
-
-test('un copropriétaire hors du conseil n’a pas ce lien', async ({ page }) => {
-	const COPRO = { ...MEMBRE_CS, role: 'propriétaire', roles: ['propriétaire'] };
-	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? COPRO : undefined));
-	await page.goto('/mon-lot');
-	await attendreHydratation(page);
-	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	await expect(page.getByRole('link', { name: /Tous les baux de la résidence/ })).toHaveCount(0);
-});
+for (const [qui, roles] of [
+	['un membre du conseil', MEMBRE_CS.roles],
+	['un administrateur', ['admin']],
+	['un copropriétaire', ['propriétaire']],
+] as const) {
+	test(`Mes lots n’offre à ${qui} aucun lien vers les baux de la résidence`, async ({ page }) => {
+		const COMPTE = { ...MEMBRE_CS, role: roles[0], roles };
+		await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? COMPTE : undefined));
+		await page.goto('/mon-lot');
+		await attendreHydratation(page);
+		//  L'écran est à son état final : ses lots sont lus (« Aucun lot associé »).
+		await expect(page.getByRole('heading', { name: 'Aucun lot associé' })).toBeVisible();
+		await expect(page.locator('main a[href^="/espace-cs"]')).toHaveCount(0);
+	});
+}

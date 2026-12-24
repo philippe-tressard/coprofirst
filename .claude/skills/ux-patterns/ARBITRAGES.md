@@ -256,10 +256,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 ### n° 105 · en vigueur — Un bail a la même carte pour le conseil, le bailleur et le locataire, et son historique
 23/12/2026 · #3974 · l'utilisateur · §15
 - **Décidé** : Espace CS › Baux, « Gestion locative » du bailleur et « Mes lots » du locataire rendent un bail par le même bloc (`BlocBail`) : lot, dates, badges, inventaire, « 📁 Historique du bail ». Le bailleur a les gestes du conseil sur ses seuls baux, sauf supprimer et accueillir ; « 🔑 Accès » est sur chaque bail, plus sur l'en-tête de la personne, où il n'ouvrait que le premier. Le locataire lit : tous ses baux, terminés compris, sans les notes du bailleur, ni son contact après la fin. Chaque geste garde son auteur et son heure (`geste_bail`), lus avec les badges (`remise_acces`) en une liste. Lecteurs : le bailleur (ses baux), le conseil (tous), le locataire (le sien). Le conseil garde ses gestes sur le bail d'un bailleur inscrit : « Garder, mais tracé » ; les badges restent au bailleur (n° 98). Tout s'efface trois ans après la fin du bail, `remise_acces` comprise ; un bail supprimé se relit aux Archives, « 📁 Baux supprimés ».
+- **Étendu le 24/12/2026** (#4032, l'utilisateur) : « Mes lots & accès » n'offre aucun lien vers les baux de la résidence, conseil et administrateur compris — « ce n'est que la vue de l'utilisateur, les vues globales sont dans admin ou CS ». Un ancien lien `/mon-lot/location` du conseil mène toujours à Espace CS › Baux.
 - **Pourquoi** : « la même UX que CS/BAUX sauf restreint aux lots appartenant au bailleur », « le bailleur est prioritaire », « un historique des actions en cas de litige ».
 - **Limite connue** : l'historique commence à sa mise en service ; il dit qu'un nom, un contact ou une note a changé, jamais sa valeur ; corriger le nom du locataire, même d'une faute, coupe ce que le locataire lit d'avant, rien ne distinguant une faute d'un changement de personne.
 - **Écarté** : garder l'historique sans fin, ou l'effacer avec le bail ; retirer au conseil ses gestes quand un bailleur est inscrit ; recopier le nom ou les notes dans l'historique.
-- **Tenu par** : `api/tests/test_historique_bail.py`, `front/e2e/historique-bail.spec.ts`.
+- **Tenu par** : `api/tests/test_historique_bail.py`, `front/e2e/historique-bail.spec.ts`, `front/e2e/gestion-locative-ses-lots.spec.ts`.
 
 ### n° 106 · en vigueur — Un plan se lit pareil dans « Mes lots », l'Espace CS et l'administration
 23/12/2026 · #3990, #3992 · l'utilisateur · spec `plan-des-lots.md` §6
