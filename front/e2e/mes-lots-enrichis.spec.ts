@@ -382,9 +382,13 @@ for (const [qui, compte] of [
 			await expect(tableau.locator('td.surligne').first()).toHaveCSS('font-weight', '700');
 			await expect(tableau.locator('td.surligne').first()).toHaveCSS('border-left-width', '2px');
 			//  Une case par ligne de clé, sous cet en-tête.
-			await expect(tableau.locator('td.surligne')).toHaveCount(
-				await tableau.locator('tbody tr').count(),
-			);
+			await expect
+				.poll(
+					async () =>
+						(await tableau.locator('td.surligne').count()) -
+						(await tableau.locator('tbody tr').count()),
+				)
+				.toBe(0);
 			await expect(entete).toBeInViewport({ ratio: 1 });
 		}
 	});
