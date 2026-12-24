@@ -50,8 +50,7 @@ from app.models.core import (
 )
 from app.utils.export_imports import xlsx_des_lots
 from app.utils.export_xlsx import nom_date, reponse_classeur
-from app.utils.import_xlsx import etage_de_lot, type_de_lot
-from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
+from app.utils.resolution_lots import lot_de_import, rapprocher_imports, resoudre_imports
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
@@ -303,30 +302,7 @@ def resoudre_import(
         raise HTTPException(400, "Déjà résolu")
 
     # 1. Trouver ou créer le Lot
-    lot = session.get(Lot, imp.lot_id) if imp.lot_id else None
-    if not lot:
-        if imp.batiment_id:
-            # Lot résidentiel/cave : chercher par batiment_id + numero
-            lot = session.exec(
-                select(Lot).where(Lot.batiment_id == imp.batiment_id, Lot.numero == imp.numero)
-            ).first()
-        else:
-            # Parking (batiment_id=None) : chercher par numero parmi les lots de type parking
-            lot = session.exec(
-                select(Lot).where(Lot.batiment_id.is_(None), Lot.numero == imp.numero)  # type: ignore
-            ).first()
-    if not lot:
-        # Créer le Lot (parking autorisé avec batiment_id=None)
-        lot_type, type_app = type_de_lot(imp.type_raw)
-        lot = Lot(
-            batiment_id=imp.batiment_id,  # None pour parking
-            numero=imp.numero,
-            type=lot_type,
-            type_appartement=type_app,
-            etage=etage_de_lot(imp.etage_raw),
-        )
-        session.add(lot)
-        session.flush()
+    lot = lot_de_import(session, imp)
     imp.lot_id = lot.id
 
     # 2. Créer les UserLot pour chaque utilisateur lié

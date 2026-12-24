@@ -30,6 +30,7 @@ from app.models.core import (
     StatutImport,
     StatutLotImport,
     TelecommandeImport,
+    UserLot,
     VigikImport,
 )
 from app.models.prestataires import Prestataire
@@ -47,6 +48,12 @@ from app.utils.import_xlsx import (
     type_de_lot,
 )
 from app.utils.lot_des_imports import trouveur_de_lot
+from app.utils.resolution_lots import (
+    index_des_lots,
+    lot_de_import,
+    rapprocher_imports,
+    resoudre_imports,
+)
 from app.utils.types_acces import TELECOMMANDE, VIGIK
 from tests.aides_badges import _badge, _bail, _compte, _lier, _ligne
 from tests.aides_base import moteur_de_test
@@ -166,6 +173,54 @@ def test_reimporter_les_lots_n_ajoute_rien_meme_une_cave_situee_ailleurs(session
     assert (stats["importes"], stats["doublons"]) == (0, 3)
 
 
+def test_reimporter_des_lots_enrichis_ne_cree_ni_lot_ni_lien(session):
+    """Jugé à l'état FINAL, après le rapprochement et la résolution que l'import enchaîne.
+
+    Des lots que le fichier d'origine ne connaît pas (une place et une cave que l'acte situe
+    dans un bâtiment) et un logement vendu : leurs lignes entrent, et retrouvent leur lot.
+    """
+    b1, b2, *_ = poser_quatre_batiments(session)
+    vendu = _lot(session, "12", TypeLot.appartement, b1)
+    _au_fichier(session, vendu, "ANCIEN Luc", batiment_id=b1)
+    acquereur = _compte(session, "Durand")
+    _lier(session, acquereur, vendu, "bailleur")
+    for lot in (
+        _lot(session, "13", TypeLot.appartement, b2),
+        _lot(session, "40", TypeLot.cave, b2),
+        _lot(session, "90", TypeLot.parking, b2),
+        _lot(session, "91", TypeLot.parking),
+    ):
+        _lier(session, acquereur, lot)
+
+    def etat():
+        return (
+            sorted((lot.batiment_id or 0, lot.numero) for lot in session.exec(select(Lot)).all()),
+            sorted(
+                (li.user_id, li.lot_id, li.type_lien.value, li.actif)
+                for li in session.exec(select(UserLot)).all()
+            ),
+        )
+
+    avant = etat()
+    stats = import_lots.importer_depuis_bytes(X.xlsx_des_lots(session), session)
+    assert (stats["importes"], stats["doublons"], stats["erreurs"]) == (4, 1, [])
+    rapprocher_imports(session)
+    session.flush()
+    assert resoudre_imports(session)["erreurs"] == []
+    session.flush()
+
+    assert etat() == avant
+    assert all(li.lot_id for li in session.exec(select(LotImport)).all())
+
+
+def test_deux_places_du_meme_numero_ne_se_devinent_pas(session):
+    """Un lien posé sur la mauvaise place donnerait accès au lot d'un autre."""
+    b1, b2, *_ = poser_quatre_batiments(session)
+    for b in (b1, b2):
+        _lot(session, "90", TypeLot.parking, b)
+    assert (None, "90") not in index_des_lots(session)
+
+
 def test_le_nom_du_coproprietaire_suit_l_application(session):
     b1, *_ = poser_quatre_batiments(session)
     attendus = {}
@@ -240,10 +295,8 @@ def test_les_badges_reviennent_et_retrouvent_leur_lot(session, neuve, type_acces
     session.commit()
 
     import_lots.importer_depuis_bytes(X.xlsx_des_lots(session), neuve)
-    from app.utils.resolution_lots import _lot_de_import
-
     for li in neuve.exec(select(LotImport)).all():
-        li.lot_id = _lot_de_import(neuve, li).id
+        li.lot_id = lot_de_import(neuve, li).id
     neuve.commit()
     contenu = X.xlsx_des_badges(session, type_acces)
     stats = importeur.importer_depuis_bytes(contenu, neuve)
