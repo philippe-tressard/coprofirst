@@ -37,6 +37,9 @@ test("le lien d'export suit la source, et dit ce que le format tait @mise-en-pag
 		await expect(lien).toHaveAttribute('href', url);
 		await expect(lien).toHaveAttribute('download', '');
 		await expect(page.getByText("Les badges perdus n'y sont pas")).toHaveCount(badges ? 1 : 0);
+		await expect(page.getByText("Une télécommande n'y dit pas sa place")).toHaveCount(
+			source === 'Télécommandes' ? 1 : 0,
+		);
 	}
 
 	await elargirLeTexte(page);

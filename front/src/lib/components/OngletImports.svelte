@@ -80,6 +80,9 @@
 		{#if badges}
 			{$t("Les badges perdus n'y sont pas : le format n'a pas de colonne pour le dire.")}
 		{/if}
+		{#if courante === 'telecommandes'}
+			{$t("Une télécommande n'y dit pas sa place, seulement son copropriétaire.")}
+		{/if}
 	</p>
 </div>
 

@@ -16,6 +16,7 @@ Tout est fictif.
 from __future__ import annotations
 
 import io
+from pathlib import Path
 
 import openpyxl
 import pytest
@@ -463,6 +464,21 @@ def test_sans_etat_descriptif_applique_l_export_est_un_gabarit_deja_rempli(sessi
         "2EME",
     )
     assert lu.cles == [] and not lu.erreurs
+
+
+@pytest.mark.parametrize(
+    "fichier, en_tetes",
+    [
+        ("lib/components/OngletImportLots.svelte", X.EN_TETES_LOTS),
+        ("lib/imports-acces.ts", X.EN_TETES_VIGIK),
+        ("lib/imports-acces.ts", X.EN_TETES_TELECOMMANDES),
+    ],
+    ids=["lots", "vigik", "telecommandes"],
+)
+def test_l_export_ecrit_les_colonnes_que_l_ecran_annonce(fichier, en_tetes):
+    """L'écran dit les colonnes attendues ; l'export doit porter les mêmes, dans l'ordre."""
+    source = (Path(__file__).resolve().parents[2] / "front/src" / fichier).read_text("utf-8")
+    assert f"'{' | '.join(en_tetes)}'" in source
 
 
 # ── Les routes ───────────────────────────────────────────────────────────────

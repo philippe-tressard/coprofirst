@@ -110,4 +110,6 @@ export const ADMIN_7: Record<string, string> = {
 		'What the application knows today, in the columns the import reads back.',
 	"Les badges perdus n'y sont pas : le format n'a pas de colonne pour le dire.":
 		'Lost access fobs are left out: the format has no column to say so.',
+	"Une télécommande n'y dit pas sa place, seulement son copropriétaire.":
+		'A remote control does not state its parking space there, only its co-owner.',
 };
