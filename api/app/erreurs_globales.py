@@ -32,12 +32,16 @@ from fastapi.exception_handlers import (
     http_exception_handler,
     request_validation_exception_handler,
 )
-from fastapi.exceptions import RequestValidationError, StarletteHTTPException
+from fastapi.exceptions import (
+    RequestValidationError,
+    ResponseValidationError,
+    StarletteHTTPException,
+)
 from fastapi.responses import JSONResponse
 from fastapi.utils import is_body_allowed_for_status_code
 from sqlalchemy.exc import OperationalError
 
-from app import contexte
+from app import contexte, erreurs_validation
 from app.route_servie import gabarit, route_effective
 from app.utils import langue, messages_api
 
@@ -183,9 +187,17 @@ async def erreur_validation(request: Request, exc: RequestValidationError):
     )
 
 
+async def reponse_non_conforme(request: Request, exc: ResponseValidationError):
+    """Une réponse que son schéma refuse : la même panne qu'avant (500 et sa trace), sans
+    les valeurs de la réponse — la trace, et celle qu'uvicorn écrit ensuite, les citaient."""
+    erreurs_validation.sans_valeur(exc.errors())
+    raise exc
+
+
 def installer(app: FastAPI) -> None:
     """Branche les gestionnaires sur `app`."""
     app.add_exception_handler(StarletteHTTPException, erreur_http)
     app.add_exception_handler(RequestValidationError, erreur_validation)
+    app.add_exception_handler(ResponseValidationError, reponse_non_conforme)
     app.add_exception_handler(OperationalError, erreur_de_base)
     app.add_exception_handler(Exception, erreur_non_geree)
