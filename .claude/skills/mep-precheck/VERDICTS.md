@@ -37,6 +37,12 @@
   ancêtre de HEAD, et son échec bloquait le lot qui le remplace. Une déclaration
   refusée par 0a ne dépasse rien (`ascendance_0c`, `lib-reecriture.sh`).
 
+- **0c et 16 : quelle PR ?** (#3996) → la même pour les deux, cherchée une fois
+  (`pr_du_lot`, `lib-pr-du-lot.sh`) : par le nom de la branche locale, puis par le SHA de
+  `HEAD`. Par le SHA, seule compte une PR **ouverte** dont c'est la **tête** — dans une pile,
+  GitHub rend aussi les PR du dessus. Aucune, plusieurs, ou GitHub muet : INCONNU, et le
+  détail dit lequel des trois.
+
 - **6** → il compte les `ERROR`/`CRITICAL` de la dernière heure sur l'API de
   production. Depuis le 19/08/2026 (#502), un lot peut **déclarer la signature de
   l'erreur qu'il corrige**, dans `.git/erreur-corrigee` — même forme datée que le

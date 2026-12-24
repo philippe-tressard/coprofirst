@@ -228,7 +228,7 @@ def _verser_le_transfert(session, item, message, corps, qui, ticket, *, creer: b
 def rattacher(session: Session, item: CourrielAClasser, ticket: Ticket, qui: Utilisateur) -> str:
     """Verse le message au fil de `ticket`, comme un transfert de `qui`. Rend le bilan."""
     from app.utils import courriel_pieces_jointes as pj
-    from app.utils.courriel_fil_cite import deja_au_fil
+    from app.utils.courriel_fil_cite import completer_si_deja_au_fil
     from app.utils.reponse_courriel import suite_d_un_message
 
     _exiger_a_classer(item)
@@ -244,38 +244,40 @@ def rattacher(session: Session, item: CourrielAClasser, ticket: Ticket, qui: Uti
         return bilan
     nom, _adresse = _nom(session, item)
     texte = _texte(corps)
-    #  Déjà au fil (#3590) : seules ses pièces nouvelles entrent, s'il en porte.
-    deja = deja_au_fil(session, ticket, item.expediteur, item.envoye_le, texte)
-    suite = None
-    if not deja:
-        suite = suite_d_un_message(
-            session,
-            ticket,
-            qui,
-            expediteur=item.expediteur,
-            nom=nom,
-            texte=texte,
-            recu=corps,
-            envoye_le=item.envoye_le,
-            transfere_par=classe_par,
-        )
-    suite = pj.joindre(
+    suite = suite_d_un_message(
         session,
         ticket,
         qui,
-        suite,
-        pj.trier(message),
         expediteur=item.expediteur,
+        nom=nom,
+        texte=texte,
+        recu=corps,
         envoye_le=item.envoye_le,
+        transfere_par=classe_par,
     )
-    if suite is not None:
-        session.add(suite)
-        if suite.nouveau_statut:
-            ticket.statut = suite.nouveau_statut
+    pieces = pj.trier(message)
+    #  Déjà au fil (#3590, #3989) : seules ses pièces nouvelles entrent, s'il en porte.
+    deja = completer_si_deja_au_fil(
+        session, ticket, qui, suite, pieces, item.expediteur, item.envoye_le
+    )
+    if deja is None:
+        suite = pj.joindre(
+            session,
+            ticket,
+            qui,
+            suite,
+            pieces,
+            expediteur=item.expediteur,
+            envoye_le=item.envoye_le,
+        )
+        if suite is not None:
+            session.add(suite)
+            if suite.nouveau_statut:
+                ticket.statut = suite.nouveau_statut
     ticket.mis_a_jour_le = horloge.maintenant()
     session.add(ticket)
     bilan = f"rattaché au dossier #{ticket.numero} par {classe_par}"
-    if deja:
+    if deja is not None:
         bilan += " — le message y était déjà, il n'est pas doublé"
     _classer(session, item, RATTACHE, qui, ticket, bilan)
     return bilan
