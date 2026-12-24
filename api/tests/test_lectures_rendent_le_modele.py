@@ -195,10 +195,10 @@ def _lot_et_batiment(session):
 
 
 def test_lot_read(session):
-    from app.routers.lots import lot_read
+    from app.routers.lots import _situe, lot_read
 
     _, lot = _lot_et_batiment(session)
-    assert _json(lot_read(lot, langue="fr")) == {
+    assert _json(lot_read(lot, _situe(session, lot, "fr"), langue="fr")) == {
         **ATTENDU_LOT,
         "id": lot.id,
         "batiment_id": lot.batiment_id,
@@ -367,6 +367,7 @@ ATTENDU_LOT = {
     "etage": 2,
     "superficie": 61.5,
     "batiment_nom": "Bât. B",
+    "batiment_situation": "Bât. B",
     "est_logement_de_reference": False,
     "type_lien": None,
     #  La désignation du règlement (#2212) : la nature se déduit du type tant que
@@ -410,10 +411,12 @@ ATTENDU_BAIL = {
     "lot_libelle_type_complet": "Appartement – T3",
     "lot_etage": 2,
     "lot_etage_libelle": "2ème",
+    "lot_etage_libelle_complet": "2ème étage",
     "lot_superficie": 61.5,
     #  🔴 L'ancienne écriture lisait `Batiment.nom`, qui n'existe pas : la route
     #  levait (500) dès que le lot du bail avait un bâtiment.
     "lot_batiment_nom": "Bât. B",
+    "lot_batiment_situation": "Bât. B",
     "bailleur_nom": "BAILLEUR",
     "bailleur_prenom": "Paul",
     #  « Prénom NOM » servi (#2633).

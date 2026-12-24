@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+from importlib import import_module
 
 import pytest
 from sqlmodel import Session
@@ -19,7 +20,7 @@ from app.models.copropriete import Batiment, Copropriete, Lot, NatureLot, TypeLo
 from app.models.core import RoleUtilisateur
 from app.models.perimetre import Perimetre
 from app.models.plan import PlanBatiment, PlanRepere
-from app.utils import horloge
+from app.utils import batiment_du_lot, horloge
 from app.utils.perimetres import libelles
 from app.utils.perimetres.arbre import _lire as arbre_lu
 from app.utils.plan import niveaux
@@ -40,6 +41,25 @@ def fixture_scene_du_plan(monkeypatch):
     """(base, admin, conseil, copropriétaire, identifiants) — un bâtiment tourné et ses lots."""
     with base_http(cles_etrangeres=True) as base:
         yield from _scene(base, monkeypatch)
+
+
+@pytest.fixture(name="desservie")
+def fixture_scene_desservie(scene, monkeypatch):
+    """Les deux ascenseurs de la scène, rangés chacun sous le nœud de son bâtiment."""
+    base, *_, ids = scene
+    with Session(base) as s:
+        for rang in "12":
+            noeud = Perimetre(
+                code=f"essai:bat{rang}", libelle=f"B{rang}", batiment_id=ids[f"bat{rang}"]
+            )
+            s.add(noeud)
+            s.flush()
+            s.get(Perimetre, ids[f"asc{rang}"]).parent_id = noeud.id
+        s.commit()
+        noeuds = arbre_lu(s)
+    for module in (batiment_du_lot, import_module("app.utils.perimetres.arbre")):
+        monkeypatch.setattr(module, "arbre", lambda: noeuds)
+    return scene
 
 
 def _scene(base, monkeypatch):

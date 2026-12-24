@@ -110,6 +110,8 @@ export const CONSEIL_PLAN_NIVEAUX: Record<string, string> = {
 	'Changements non enregistrés': 'Unsaved changes',
 	'Zones du niveau': 'Areas on this level',
 	'Lot à attacher': 'Unit to attach',
+	'{lots} : la pièce dessinée réunit plusieurs lots, son emplacement exact n’y figure pas.':
+		'{lots}: the room drawn holds several units; its exact position is not shown.',
 	'Le niveau en cours de dessin. Les zones se règlent aussi dans la liste.':
 		'The level being drawn. The areas can also be adjusted from the list.',
 	'{largeur} × {hauteur} m': '{largeur} × {hauteur} m',

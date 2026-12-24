@@ -5,12 +5,14 @@ type en majuscule initiale + numéro), sans langue — « Appartement 214 » à 
 anglais — et autrement que le reste de l'application, qui dit « Logement 214 » (nature du
 règlement, « Parking 450 » pour un parking). Deux noms pour un lot, dont un français seul.
 
-🔒 Deux gardes :
+🔒 Trois gardes :
 
 1. `libelle_lot` n'existe plus — ni définition, ni import, ni appel ;
 2. aucune chaîne formatée ne compose le numéro d'un lot avec son type ou sa nature : la
    forme qui refait le nom d'un lot à côté de la porte. Les exceptions sont NOMMÉES, avec
-   leur raison, et le contrôle échoue quand l'une cesse de servir (`standards/05` §7).
+   leur raison, et le contrôle échoue quand l'une cesse de servir (`standards/05` §7) ;
+3. aucune lecture ne montre `lot.batiment_nom`, le bâtiment de l'acte : un parking n'en a
+   pas, et l'écran se tairait (#4022). `utils/batiment_du_lot` situe un lot.
 
 Le comportement — le parc servi en anglais, un seul nom — est dans `test_parc_acces_nom_du_lot.py`.
 """
@@ -105,6 +107,17 @@ def test_aucune_composition_locale_du_nom_d_un_lot():
         "Le numéro d'un lot est composé avec son type à côté de la porte — "
         "`libelles_lot.nom_du_lot(lot, langue)`, ou une exception nommée ici :\n"
         + "\n".join(fautes)
+    )
+
+
+def test_aucune_lecture_ne_montre_le_batiment_de_l_acte_d_un_lot():
+    """Le pendant du site : `npm run lint:nom-lot`."""
+    motif = re.compile(r"\blot\.batiment_nom\b")
+    assert motif.search("_e(lot.batiment_nom)")
+    fautifs = [f"app/{m.rel}" for m in modules_app("", minimum=100) if motif.search(m.source)]
+    assert not fautifs, (
+        "Situer un lot par `batiment_du_lot.situation_du_lot` ou `situations` :\n"
+        + "\n".join(fautifs)
     )
 
 

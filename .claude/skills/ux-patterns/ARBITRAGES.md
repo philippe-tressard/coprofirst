@@ -291,3 +291,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « affiche pour les parkings la portion du bâtiment qui le concerne et mets plutôt parking ou box que place » ; « c'est la légende qui ne permet pas de faire la différence » ; « il manque le bac à sable », caché sous l'extincteur voisin.
 - **Remplace** : « Place 50 (lot 490) » (n° 104) et le sous-sol montré en entier (n° 106, extension #4005). La vue Plan du conseil garde le niveau entier.
 - **Tenu par** : `api/tests/test_plan_portions.py`, `api/tests/test_plan_niveaux.py`, `api/tests/test_libelles_lot_servis.py`, `front/e2e/fiches-conseil-plans.spec.ts`, `front/e2e/plan-niveaux.spec.ts`.
+
+### n° 110 · en vigueur — Un lot se nomme et se situe pareil dans « Mes lots », les Fiches, les Plans et l'administration
+24/12/2026 · #4022 · l'utilisateur · spec `plan-des-lots.md` §6
+- **Décidé** : partout, le nom servi (`nom_du_lot`), l'étage complet et le bâtiment qui SITUE le lot (`batiment_situation` : celui de l'acte, sinon celui que sa circulation dessert). « Box » se dit et se filtre comme une nature. Une pièce dessinée pour plusieurs lots ne nomme que ceux de la personne, et l'écran dit que l'emplacement exact n'y figure pas. Un lot pas encore dessiné se lit juste sous le tableau, avant les plans. La fiche d'un lot montre son plan, comme celle d'une personne. L'échelle est sous le dessin, jamais dessus.
+- **Pourquoi** : « mets en cohérence les différentes vues Mes lots, CS (Fiches et Plans), Admin » ; « pourquoi ça affiche toutes les caves » sur la fiche d'une personne ; « et pourquoi il n'y a pas son logement ».
+- **Écarté** : remplacer `batiment_nom`, que les apps publiées affichent et qui dit l'acte.
+- **Tenu par** : `api/tests/test_batiment_du_lot.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/fiches-conseil-plans.spec.ts`, `front/e2e/admin-lots.spec.ts`, `npm run lint:nom-lot`.

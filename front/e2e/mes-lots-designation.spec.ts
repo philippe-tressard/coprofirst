@@ -32,6 +32,7 @@ const PLACE = lot({
 	etage: -2,
 	batiment_id: null,
 	batiment_nom: null,
+	batiment_situation: null,
 	est_logement_de_reference: false,
 	nature: 'parking',
 	numero_usage: '5 & 6',

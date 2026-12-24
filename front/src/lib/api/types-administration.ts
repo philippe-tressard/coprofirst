@@ -15,7 +15,6 @@
 //  composé à la main, ou la LIGNE de la table telle quelle (`model_dump`). Les
 //  dates arrivent en chaîne ISO sans fuseau (UTC naïf, comme la base).
 import type { User } from './types';
-import type { CommandeAcces } from './acces';
 
 /**  Un « OK » sans autre contenu — la correction d'un message
  *   WhatsApp planifié. */
@@ -161,28 +160,6 @@ export interface AccueilArrivantResultat {
 }
 
 //  ── Demandes à traiter (`routers/admin/acces.py`, `profils.py`) ─────────────────
-
-/**  Une commande de badge en attente : la LIGNE `commande_acces`, plus ce qui la
- *   rend lisible (#1679) — l'espace CS et l'onglet « À traiter » la lisent ici.
- *   La ligne elle-même est `CommandeAcces` (`./acces`) : déclarée UNE fois. */
-export interface CommandeAccesEnAttente extends CommandeAcces {
-	statut: 'en_attente' | 'acceptee' | 'refusee';
-	traite_par_id: number | null;
-	motif_refus: string | null;
-	cree_le: string;
-	traite_le: string | null;
-	/** « ? » quand le compte ou le lot a disparu — vaut pour le suivant. */
-	demandeur_nom: string;
-	/** « Parking 50 (lot 490) » — le nom du lot, comme partout (`nom_du_lot`, #3784). */
-	lot: string;
-	/** « Bât. 4 », `null` pour un lot sans bâtiment. */
-	batiment: string | null;
-}
-
-/**  `POST /admin/commandes-acces/{id}/traiter` : le nouvel état (#2522). */
-export interface CommandeTraitee {
-	statut: 'en_attente' | 'acceptee' | 'refusee';
-}
 
 /**  Une demande de modification de profil en attente : la ligne
  *   `demande_modification_profil`, plus ce qui la rend lisible. */

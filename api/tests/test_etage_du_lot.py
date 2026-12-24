@@ -40,6 +40,7 @@ class _Lot:
         self.tantiemes = None
         self.batiment = None
         self.batiment_id = None
+        self.circulation_perimetre_id = None
 
 
 class _UserLot:

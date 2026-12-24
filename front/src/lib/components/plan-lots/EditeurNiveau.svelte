@@ -93,7 +93,10 @@
 		const lots = f.lot_ids.flatMap((id) => numeros.get(id) ?? []);
 		const nature = natures.get(f.nature);
 		return {
-			nom: f.nom.trim() || (nature?.libelle ?? $t('Contour du niveau')),
+			nom:
+				(f.nature === 'lot' && lots.map((l) => l.nom_du_lot).join(', ')) ||
+				f.nom.trim() ||
+				(nature?.libelle ?? $t('Contour du niveau')),
 			libelle:
 				f.nature === 'lot'
 					? lots.map((l) => l.numero).join(' · ') || '?'

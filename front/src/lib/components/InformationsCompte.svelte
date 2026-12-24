@@ -36,7 +36,7 @@
 		<dd>
 			{#each lots as lot (lot.id)}
 				<span class="ligne-lot">
-					{lotSitue(lot.batiment_nom, lot.nom_du_lot)}
+					{lotSitue(lot.batiment_situation, lot.nom_du_lot)}
 					{#if lot.type_appartement}{SEPARATEUR.point}{lot.type_appartement}{/if}
 					{#if lot.etage != null}{SEPARATEUR.point}{lot.etage_libelle_complet}{/if}
 					{#if lot.superficie}{SEPARATEUR.point}{$t('{superficie} m²', {

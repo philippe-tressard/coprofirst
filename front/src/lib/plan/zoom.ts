@@ -51,7 +51,6 @@ const TEXTES = {
 	libelle: { px: 20, part: 1 / 30 },
 	/** Le numéro de mon lot, dans « Mes lots » : lui seul est écrit, il peut être gros (#3999). */
 	mon_lot: { px: 40, part: 1 / 12 },
-	echelle: { px: 14, part: 1 / 30 },
 } as const;
 
 /** La taille d'un texte du plan, en mètres, pour qu'il se lise pareil sur un étage et sur un

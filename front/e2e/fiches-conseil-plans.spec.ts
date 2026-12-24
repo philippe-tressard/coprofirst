@@ -10,7 +10,9 @@
  *    3. toucher un voisin propose sa fiche, et le plan ne revient pas en arrière ;
  *    4. un plan illisible le dit, et le tableau des lots reste ;
  *    5. la fiche d'une personne sans compte les montre aussi ;
- *    6. rien ne déborde au téléphone (`@mise-en-page`).
+ *    6. rien ne déborde au téléphone (`@mise-en-page`) ;
+ *    7. une pièce dessinée pour plusieurs lots ne nomme que ceux de la personne, et le dit ;
+ *       la fiche d'un lot montre le même plan (#4022).
  */
 import type { Page } from '@playwright/test';
 import type { FichePersonne, NiveauPlan, NiveauResume } from '../src/lib/api';
@@ -49,16 +51,21 @@ const LONG_SOUS_SOL: NiveauPlan = {
 	],
 };
 const NIVEAUX: NiveauPlan[] = [ETAGE_1, ETAGE_2, LONG_SOUS_SOL];
-const RESUMES: NiveauResume[] = NIVEAUX.map(
-	({ id, batiment_id, batiment, etage, libelle, lots }) => ({
-		id,
-		batiment_id,
-		batiment,
-		etage,
-		libelle,
-		lots,
-	}),
-);
+const resumer = ({
+	id,
+	batiment_id,
+	batiment,
+	etage,
+	libelle,
+	lots,
+}: NiveauPlan): NiveauResume => ({
+	id,
+	batiment_id,
+	batiment,
+	etage,
+	libelle,
+	lots,
+});
 
 const LOTS = [
 	lotFiche(11, 'Logement 11 (lot\u00a0811)'),
@@ -68,7 +75,11 @@ const LOTS = [
 ];
 
 /** La fiche demandée, et les niveaux que l'écran a lus. */
-async function ouvrir(page: Page, adresse = 'personne=7'): Promise<string[]> {
+async function ouvrir(
+	page: Page,
+	adresse = 'personne=7',
+	niveaux: NiveauPlan[] = NIVEAUX,
+): Promise<string[]> {
 	const lus: string[] = [];
 	await simulerFiches(page);
 	await page.route('**/api/admin/fiches/personnes/7', (r) =>
@@ -77,11 +88,11 @@ async function ouvrir(page: Page, adresse = 'personne=7'): Promise<string[]> {
 	await page.route('**/api/admin/fiches/sans-compte/bail-3', (r) =>
 		r.fulfill({ json: { ...FICHE_SANS_COMPTE, lots: [LOTS[0]] } }),
 	);
-	await page.route('**/api/plan/niveaux', (r) => r.fulfill({ json: RESUMES }));
+	await page.route('**/api/plan/niveaux', (r) => r.fulfill({ json: niveaux.map(resumer) }));
 	await page.route('**/api/plan/niveaux/*', (r) => {
 		const id = new URL(r.request().url()).pathname.split('/').at(-1)!;
 		lus.push(id);
-		return r.fulfill({ json: NIVEAUX.find((n) => String(n.id) === id) });
+		return r.fulfill({ json: niveaux.find((n) => String(n.id) === id) });
 	});
 	await page.goto(`/espace-cs/fiches?${adresse}`);
 	await attendreHydratation(page);
@@ -128,6 +139,9 @@ test('chaque lot se voit sur le plan de son niveau @mise-en-page', async ({ page
 	);
 	await expect(cave.getByRole('link')).toHaveCount(1);
 
+	//  Ce qui n'est pas dessiné se lit avant les plans : on y cherchait son logement (#4022).
+	expect((await cave.boundingBox())!.y).toBeLessThan((await etage.boundingBox())!.y);
+
 	//  Le plan est sous le tableau, jamais à côté.
 	const table = (await section(page).getByRole('table').boundingBox())!;
 	const cadre = (await dessin(page, 'Plan : Bât. 1 (D), 1er étage').boundingBox())!;
@@ -144,6 +158,39 @@ test('toucher un voisin propose sa fiche', async ({ page }) => {
 		'/espace-cs/fiches?lot=32',
 	);
 	await expect(dessin(page, 'Plan : Bât. 3 (B), SS 2')).toHaveAttribute('viewBox', '95 -1 27 12');
+});
+
+/** Le local de trois caves, dessiné d'un seul tenant. */
+const CAVES: NiveauPlan = {
+	...LONG_SOUS_SOL,
+	id: 4,
+	lots: [31, 41, 42],
+	portions: [],
+	zones: [
+		zone(41, rect(0, 0, 30, 10), {
+			teinte: 'cave',
+			lots: [lot(41, '41'), lot(31, '31'), lot(42, '42')],
+		}),
+	],
+};
+
+test('la cave d’un local partagé ne prête pas celles des voisins', async ({ page }) => {
+	await ouvrir(page, 'personne=7', [CAVES]);
+	const cave = section(page).getByRole('region', { name: 'Parking 31 (lot 831)' });
+	const dessinee = cave.locator('.zone.allume');
+	await expect(dessinee).toHaveCount(1);
+	const plan = dessin(page, 'Plan : Commun, SS 2');
+	await expect(plan).toContainText('31');
+	await expect(plan).not.toContainText('41');
+	await expect(cave).toContainText('la pièce dessinée réunit plusieurs lots');
+});
+
+test('la fiche d’un lot montre son plan', async ({ page }) => {
+	const lus = await ouvrir(page, 'lot=12');
+	const bien = page.getByRole('region', { name: /Le bien/ });
+	await expect(bien.locator('.zone.allume')).toHaveCount(1);
+	await expect(bien).toContainText('Bât. 1 (D) · 1er étage');
+	expect(lus).toEqual(['1']);
 });
 
 test('un plan illisible le dit, et le tableau des lots reste', async ({ page }) => {

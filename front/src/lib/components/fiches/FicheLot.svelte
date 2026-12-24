@@ -15,6 +15,7 @@
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import CadreFiche from './CadreFiche.svelte';
+	import PlansDesLots from './PlansDesLots.svelte';
 	import PersonneFiche from './PersonneFiche.svelte';
 	import SectionFiche from './SectionFiche.svelte';
 	import TableAccesFiche from './TableAccesFiche.svelte';
@@ -42,7 +43,9 @@
 	type="lot"
 	id={lot.id}
 	titre={lot.nom_du_lot}
-	sousTitre={[lot.batiment_nom, lot.etage_libelle_complet].filter(Boolean).join(SEPARATEUR.point)}
+	sousTitre={[lot.batiment_situation, lot.etage_libelle_complet]
+		.filter(Boolean)
+		.join(SEPARATEUR.point)}
 	urlPdf={fiches.urlPdfLot(lot.id)}
 	{sections}
 	aVerifier={fiche.a_verifier}
@@ -61,9 +64,9 @@
 			designation={{ ...lot, quotes_parts: null }}
 		>
 			<svelte:fragment slot="avant">
-				{#if lot.batiment_nom}
+				{#if lot.batiment_situation}
 					<dt>{$t('Bâtiment')}</dt>
-					<dd>{lot.batiment_nom}</dd>
+					<dd>{lot.batiment_situation}</dd>
 				{/if}
 			</svelte:fragment>
 			<svelte:fragment slot="apres">
@@ -81,6 +84,7 @@
 			<p class="muted explication">{lot.explication}</p>
 		{/if}
 		<a class="vers-plan" href={lienDuPlan(lot.id)}>🏢 {$t('Voir sur le plan des lots')}</a>
+		{#key lot.id}<PlansDesLots lots={[lot]} />{/key}
 	</SectionFiche>
 
 	<SectionFiche {sections} code="personnes">

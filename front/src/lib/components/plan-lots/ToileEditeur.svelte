@@ -41,6 +41,7 @@
 	import { enMetres, surLeDessin, type Vue } from '#lib/plan/zoom.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import CotesPlan from './CotesPlan.svelte';
+	import EchellePlan from './EchellePlan.svelte';
 	import ReperesPlan from './ReperesPlan.svelte';
 	import SigneTrace from './SigneTrace.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
@@ -299,7 +300,7 @@
 				</g>
 			{/if}
 		{/each}
-		<ReperesPlan seuils={portesActives} {entrees} {vue} {cadre} {tailleMax} {largeur} {hauteur} />
+		<ReperesPlan seuils={portesActives} {entrees} {tailleMax} />
 		{#if active && active.nature !== 'signe' && outil === 'choisir'}
 			{#if parSommets}
 				{#each active.points as _, i (i)}
@@ -342,6 +343,7 @@
 		{/if}
 	</svg>
 </div>
+<EchellePlan {vue} {largeur} {hauteur} />
 <p class="mesure muted">
 	{#if mesuree}
 		{$t('{largeur} × {hauteur} m', {

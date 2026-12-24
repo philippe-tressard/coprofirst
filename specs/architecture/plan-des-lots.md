@@ -169,6 +169,12 @@ circulation le dessert (`portions`, servies — jamais le contour IGN du dessus)
 les deux. Dans « Mes lots », un box voisin
 reste muet comme les autres.
 
+Le bâtiment d'un lot est le même sur tous les écrans (#4022) : celui de l'acte, sinon celui que sa
+circulation dessert (`utils/batiment_du_lot`, servi en `batiment_situation`). L'échelle se lit sous
+le dessin. Une pièce dessinée d'un seul tenant pour plusieurs lots — un local de caves — ne nomme
+que ceux qu'on regarde, et l'écran dit que l'emplacement exact n'y figure pas (`partagee`) : jamais
+avec qui la pièce est partagée.
+
 **Les locaux et les signes** (#3999) : un local technique a sa teinte et s'écrit sous son nom ;
 les signes sont des pictogrammes, rouges pour le matériel incendie, verts pour le tri et la
 sortie, que la légende nomme. La lecture et l'éditeur les tracent par le même composant
@@ -204,7 +210,9 @@ sert de repère (« à minima du bâtiment, qu'on se repère »).
 
 - **Le plan du conseil** : les voisins y portent leur numéro, et mènent à leur fiche. L'écran lit
   `GET /plan/niveaux`, puis les seuls niveaux concernés ; la garde est celle des fiches.
-- Un lot que personne n'a dessiné est nommé, avec un lien vers la coupe (règle 6).
+- Un lot que personne n'a dessiné est nommé, juste sous le tableau, avec un lien vers la coupe
+  (règle 6).
+- **La fiche d'un lot** montre le même plan, sous « Le bien » (#4022).
 - **L'export PDF de la fiche ne porte pas les plans** : divergence déclarée, tant que la question 3
   du §7 est ouverte.
 

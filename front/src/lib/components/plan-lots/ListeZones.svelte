@@ -24,13 +24,7 @@
 					aria-pressed={f.cle === choisie}
 					on:click={() => onChoisir(f.cle === choisie ? null : f.cle)}
 				>
-					{#if f.nature === 'lot'}
-						{f.lot_ids.length
-							? $t('Lot {numero}', { numero: habit.libelle })
-							: $t('Lot à attacher')}
-					{:else}
-						{habit.nom}
-					{/if}
+					{f.nature === 'lot' && !f.lot_ids.length ? $t('Lot à attacher') : habit.nom}
 				</button>
 			</li>
 		{/each}

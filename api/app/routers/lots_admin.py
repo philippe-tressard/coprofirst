@@ -153,12 +153,18 @@ class PorteOuPlace(BaseModel):
     numero_usage: str | None = Field(default=None, max_length=20)
 
 
-@router.patch("/admin/{lot_id}/porte", response_model=PorteOuPlace)
+class PorteEnregistree(PorteOuPlace):
+    #: Le nom recomposé (`libelles_lot.nom_du_lot`) : l'écran le montre sans le refaire (#4022).
+    nom_du_lot: str
+
+
+@router.patch("/admin/{lot_id}/porte", response_model=PorteEnregistree)
 def corriger_la_porte(
     lot_id: int,
     body: PorteOuPlace,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """La porte ou la place d'un lot, corrigée à la main (#3860) — et rien d'autre.
 
@@ -171,7 +177,9 @@ def corriger_la_porte(
     lot.numero_usage = (body.numero_usage or "").strip() or None
     session.add(lot)
     session.commit()
-    return PorteOuPlace(numero_usage=lot.numero_usage)
+    return PorteEnregistree(
+        numero_usage=lot.numero_usage, nom_du_lot=nom_du_lot(lot, langue_de_la_requete(request))
+    )
 
 
 class NomCourant(BaseModel):
