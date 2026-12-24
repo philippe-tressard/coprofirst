@@ -43,6 +43,7 @@ from app.utils.langue import langue_de_la_requete, langue_des_envois
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.logo import logo_televerse_png
 from app.utils.palettes import CLE_PALETTE
+from app.utils.plan.mes_niveaux import NiveauDeMesLots
 from app.utils.recuperer import ou_404, present_ou_404
 
 router = APIRouter(prefix="/fiches", tags=["fiches-conseil"])
@@ -75,15 +76,21 @@ def _pdf(session: Session, html: str, nom: str) -> Response:
 
 
 def pdf_d_une_personne(
-    session: Session, fiche: FichePersonne | MaFiche, langue: str, nom: str
+    session: Session,
+    fiche: FichePersonne | MaFiche,
+    langue: str,
+    nom: str,
+    niveaux: list[NiveauDeMesLots] | None = None,
 ) -> Response:
-    """La fiche d'une personne en PDF — celle que le conseil exporte, ou la sienne."""
+    """La fiche d'une personne en PDF — celle que le conseil exporte, ou la sienne, avec les
+    plans de ses lots."""
     html = fiches_pdf.html_fiche_personne(
         fiche,
         site_nom=nom_site(config_site(session).get("site_nom")),
         logo_png=logo_televerse_png(session),
         langue=langue,
         site_url=adresse_du_site(),
+        niveaux=niveaux,
     )
     return _pdf(session, html, nom)
 

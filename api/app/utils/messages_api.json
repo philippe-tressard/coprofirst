@@ -3801,6 +3801,22 @@
     "fiche_cs_exception_cs": {
       "fr": "Exception CS",
       "en": "Co-owners' council exception"
+    },
+    "fiche_plan_pas_dessine": {
+      "fr": "Pas encore dessiné sur le plan : {lots}",
+      "en": "Not drawn on the plan yet: {lots}"
+    },
+    "fiche_plan_pas_dessines": {
+      "fr": "Pas encore dessinés sur le plan : {lots}",
+      "en": "Not drawn on the plan yet: {lots}"
+    },
+    "fiche_plan_piece_partagee": {
+      "fr": "{lots} : la pièce dessinée réunit plusieurs lots, son emplacement exact n'y figure pas.",
+      "en": "{lots}: the room drawn holds several units; its exact position is not shown."
+    },
+    "fiche_plan_mention": {
+      "fr": "Plan indicatif, dessiné d'après les contours du cadastre et de la BD TOPO de l'IGN. Il situe les lots ; il ne vaut ni mesurage, ni titre.",
+      "en": "Indicative plan, drawn from the land-register and IGN BD TOPO outlines. It shows where the units are; it is neither an official measurement nor a title deed."
     }
   },
   "lectures": {

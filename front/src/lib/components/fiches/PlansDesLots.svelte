@@ -12,7 +12,8 @@
 
   Le plan entier est ouvert au conseil et à l'administration, comme les fiches : les voisins y
   portent leur numéro. Sur sa propre fiche (`soi`, #4026), une personne lit ses étages, voisins
-  muets, comme dans « Mes lots » : ni fiche au toucher, ni lien vers la coupe. L'export PDF de la fiche ne porte pas ces plans (spec, §7).
+  muets, comme dans « Mes lots » : ni fiche au toucher, ni lien vers la coupe. Son PDF porte les
+  mêmes plans (`utils/plan/impression`) ; l'export d'une fiche du conseil, non (spec, §7).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';

@@ -18,6 +18,8 @@ oubli.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from app.routers.admin.fiches_annuaire import BAIL, FICHIER
 from app.routers.admin.fiches_pdf_blocs import (
     Texte,
@@ -54,6 +56,8 @@ from app.utils.pdf_theme import (
     html_to_pdf,
     regle_page,
 )
+from app.utils.plan.impression import CSS_PLANS, plans_des_lots
+from app.utils.plan.mes_niveaux import NiveauDeMesLots
 
 CSS_FICHE = f"""
 {PALETTE_CSS}
@@ -74,7 +78,7 @@ table.champs td:first-child {{ color: var(--muted); width: 32%; }}
 .vide {{ color: var(--muted); font-style: italic; margin: 2pt 0; }}
 ul.constats {{ margin: 2pt 0; padding-left: 14pt; }}
 ul.constats li {{ margin-bottom: 3pt; }}
-"""
+{CSS_PLANS}"""
 
 
 def _document(
@@ -119,9 +123,10 @@ def html_fiche_personne(
     logo_png: bytes | None,
     langue: str,
     site_url: str = "",
+    niveaux: Sequence[NiveauDeMesLots] | None = None,
 ) -> str:
     """PURE. Le document HTML de la fiche d'une personne, dans la langue — celle que lit le
-    conseil, ou la sienne (`MaFiche`)."""
+    conseil, ou la sienne (`MaFiche`), qui porte les plans de ses lots (`niveaux`)."""
     soi = isinstance(f, MaFiche)
 
     def t(gabarit: str, **valeurs: str) -> str:
@@ -157,7 +162,7 @@ def html_fiche_personne(
         ),
         (
             t("Lots et liens"),
-            _lots(f.lots, t),
+            _lots(f.lots, t) + (plans_des_lots(niveaux, f.lots, t) if niveaux is not None else ""),
         ),
         (t("Baux"), _baux(f.baux, t, soi=soi)),
         (

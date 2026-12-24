@@ -21,6 +21,7 @@ from app.routers.admin.fiches_assemblage import fiche_de_soi
 from app.routers.admin.fiches_soi_schemas import MaFiche
 from app.utils.langue import langue_de_la_requete, langue_des_envois
 from app.utils.limiter import LIMITE_DONNEES_PERSONNELLES, LIMITE_LECTURE_AUTHENTIFIEE, limiter
+from app.utils.plan.mes_niveaux import niveaux_de_mes_lots
 
 router = APIRouter(prefix="/ma-fiche", tags=["ma-fiche"])
 
@@ -43,4 +44,7 @@ def exporter_ma_fiche(
     user: Utilisateur = Depends(get_current_user),
 ):
     langue = langue_des_envois(user)
-    return pdf_d_une_personne(session, fiche_de_soi(session, user, langue), langue, "ma-fiche")
+    #  Les étages de SES lots, voisins muets : la lecture même de « Mes lots » (#3990).
+    niveaux = niveaux_de_mes_lots(session, user.id, langue)
+    fiche = fiche_de_soi(session, user, langue)
+    return pdf_d_une_personne(session, fiche, langue, "ma-fiche", niveaux)

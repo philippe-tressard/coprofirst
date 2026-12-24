@@ -21,6 +21,7 @@ from collections.abc import Callable
 from sqlalchemy import or_
 from sqlmodel import Session, select
 
+from app.auth.appartenance import est_bailleur_du_bail
 from app.auth.operateur import roles_effectifs
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import Batiment, Lot
@@ -338,7 +339,7 @@ def fiche_de_soi(session: Session, compte: Utilisateur, langue: str) -> MaFiche:
         acces=acces_fiche(nommeur, {t: acces_de(session, t, compte.id) for t in TYPES}),
     )
     for bail in complete.baux:
-        if bail.bailleur_id != compte.id:
+        if not est_bailleur_du_bail(bail, compte):
             bail.notes = None
     return MaFiche.model_validate(complete.model_dump())
 
