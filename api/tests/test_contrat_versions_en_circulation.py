@@ -66,8 +66,20 @@ def test_chaque_greffe_figee_est_celle_declaree():
         figees = circ.greffes_figees(v)
         assert [g["au_dessus"] for g in figees] == [g.au_dessus for g in v.greffes], v.nom
         for g in figees:
-            assert set(g) == {"au_dessus", "operations", "reponses", "jetons"}, v.nom
+            assert set(g) - {"envois"} == {"au_dessus", "operations", "reponses", "jetons"}, v.nom
             assert g["operations"] or g["reponses"] or g["jetons"], f"{v.nom} : greffe vide"
+
+
+def test_le_serveur_lit_encore_ce_que_chaque_version_envoie():
+    """Un champ du corps retiré serait ignoré sans un mot : la saisie de l'app se perdrait."""
+    from app.main import app
+
+    openapi, envois = app.openapi(), 0
+    for v in circ.EN_CIRCULATION:
+        figees = circ.greffes_figees(v)
+        envois += sum(len(c) for g in figees for c in g.get("envois", {}).values())
+        assert gr.envois_perdus(figees, openapi) == [], v.nom
+    assert envois, "cas zéro : aucun envoi figé, le contrôle ne lirait rien"
 
 
 # ── Les étiquettes des apps : une version distribuée est déclarée (#2919) ─────
@@ -85,7 +97,7 @@ def test_les_etiquettes_reelles_concordent_avec_les_declarations():
 def test_une_etiquette_non_declaree_est_refusee():
     lues = _lues(
         coprofirst_ios=["v1.0.0", "v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0", "v1.5.0"],
-        coprofirst_android=["v0.8.173", "v0.8.336", "v0.8.339", "v0.8.352", "v0.8.365"],
+        coprofirst_android=["v0.8.173", "v0.8.336", "v0.8.339", "v0.8.352", "v0.8.365", "v0.8.378"],
     )
     assert circ.etiquettes_non_declarees(lues) == [
         "coprofirst-ios v1.5.0 : étiquette d'une version distribuée, sans entrée dans "

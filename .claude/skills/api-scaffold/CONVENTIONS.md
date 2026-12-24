@@ -142,7 +142,7 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   déclare les versions en circulation (`EN_CIRCULATION`), leur contrat est figé dans
   `app/contrat/circulation/<app>-<version>.json` (la référence à leur plancher), augmentée de
   ce que la version greffe au-dessus de son plancher (`greffes` : routes, champs
-  `Schéma.champ`, réponses relues hors du client, jetons d'appareil — relevés à l'étiquette
+  `Schéma.champ` lus ou écrits, requis lus `facultatifs` (#4007), réponses relues hors du client, jetons d'appareil — relevés à l'étiquette
   de l'app, figés dans `<app>-<version>.au-dessus.json` par
   `scripts/check_versions_en_circulation.py --figer-greffes`, `app/contrat/greffe.py`,
   #3722, #3748), et chaque PR est jugée contre eux par `inventaire.comparer`. La CI relit
