@@ -19,9 +19,11 @@ const TEINTES: Record<string, Teinte> = {
 	escalier: { fond: 'var(--color-neutre-bordure)', trait: 'var(--color-text-muted)' },
 	ascenseur: { fond: 'var(--color-border)', trait: 'var(--color-text-muted)' },
 	cage: { fond: 'var(--color-neutre-bordure)', trait: 'var(--color-text-muted)' },
-	//  « Mes lots » (#3990) : le mien ressort comme un lot allumé, les voisins se taisent.
-	mon_lot: { fond: 'var(--color-warning-fond)', trait: 'var(--color-accent)' },
-	autre_lot: { fond: 'var(--color-bg)', trait: 'var(--color-text-muted)' },
+	local_technique: { fond: 'var(--color-jaune-fond)', trait: 'var(--color-jaune-texte)' },
+	//  « Mes lots » (#3990) : le mien est un aplat d'or, comme un lot allumé, et saute aux yeux même
+	//  sur un sous-sol entier ; les voisins s'effacent (#3999).
+	mon_lot: { fond: 'var(--color-accent-plein)', trait: 'var(--color-text)' },
+	autre_lot: { fond: 'var(--color-surface)', trait: 'var(--color-border)' },
 	//  Une zone de lot encore rattachée à aucun : elle attend, et cela se voit.
 	lot: { fond: 'var(--color-surface)', trait: 'var(--color-warning-texte)' },
 };

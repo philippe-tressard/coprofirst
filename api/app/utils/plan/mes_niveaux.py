@@ -7,7 +7,8 @@ lots sont les miens, et ce qu'on tait des autres.
 🔴 Le masquage se fait ICI et pas à l'écran : ce qui part dans la réponse se lit dans le
 navigateur. D'un voisin, il ne part que la forme — ni identifiant, ni numéro, ni nature, ni
 porte. La nature d'une partie commune ne part pas non plus, seul le nom de celles qui aident à
-s'orienter : un local technique reste une partie commune parmi d'autres.
+s'orienter : un local technique reste une partie commune parmi d'autres, sans son nom ni sa
+teinte. Les signes (extincteur, bacs de tri, sortie) servent à tous : ils se montrent (#3999).
 """
 
 from __future__ import annotations
@@ -30,12 +31,14 @@ from app.utils.libelles_lot import nom_sans_acte
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.plan import aires
 from app.utils.plan.niveaux import (
+    COMMUNE,
     DessinNiveau,
     EntreeLegende,
     NiveauPlan,
     NiveauResume,
     ZoneAuTrait,
     ZonePlan,
+    legende_des_teintes,
     lire_niveau,
 )
 from app.utils.recuperer import precharger
@@ -94,7 +97,7 @@ def _taire(niveau: NiveauPlan, noms: dict[int, str], langue: str) -> NiveauDeMes
         NiveauDeMesLots,
         niveau,
         lots=[i for i in niveau.lots if i in noms],
-        legende=legende + [e for e in niveau.legende if e.teinte in teintes],
+        legende=legende + legende_des_teintes(sorted(teintes - set(_LIBELLES)), langue),
         zones=zones,
     )
 
@@ -111,6 +114,8 @@ def _zone(zone: ZonePlan, noms: dict[int, str]) -> ZoneAuTrait:
         )
     else:
         teinte = zone.teinte if commune else AUTRE_LOT
+        if zone.nature == NatureZone.local_technique:
+            teinte = COMMUNE
         libelle = zone.libelle if zone.nature in _REPERES else ""
     return ZoneAuTrait(
         id=zone.id,

@@ -15,12 +15,13 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { boiteDe } from '#lib/plan/formes.ts';
 	import { gestesPlan } from '#lib/plan/gestes.ts';
-	import { teinteDe } from '#lib/plan/teintes.ts';
 	import { tracer } from '#lib/plan/trace.ts';
 	import { enMetres, zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
 	import CotesPlan from './CotesPlan.svelte';
+	import LegendePlan from './LegendePlan.svelte';
 	import ReperesPlan from './ReperesPlan.svelte';
+	import SigneTrace from './SigneTrace.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
 
 	export let niveau: NiveauATracer;
@@ -54,9 +55,8 @@
 
 	const estAllumee = (z: ZoneATracer, ids: Set<number>, c: ZoneATracer | null) =>
 		z.id === c?.id || z.lots.some((l) => ids.has(l.id));
-	$: portesAllumees = niveau.zones
-		.filter((z) => estAllumee(z, allumes, choisie))
-		.flatMap((z) => z.seuils);
+	$: allumees = niveau.zones.filter((z) => estAllumee(z, allumes, choisie));
+	$: portesAllumees = allumees.flatMap((z) => z.seuils);
 	const nomDe = (z: ZoneATracer) => z.lots.map((l) => l.nom_du_lot).join(', ');
 
 	function auClavier(e: KeyboardEvent, z: ZoneATracer) {
@@ -113,6 +113,13 @@
 						{@render trace(z)}
 					{/if}
 				{/each}
+				<!--  Les voisins, tracés après lui, mangeraient la moitié du contour d'un lot en valeur.  -->
+				{#each allumees as z (z.id)}
+					<polygon class="en-valeur" points={tracer(z.points)} vector-effect="non-scaling-stroke" />
+				{/each}
+				{#each niveau.signes as s, i (i)}
+					<SigneTrace {...s} taille={enMetres('libelle', vue, largeur, hauteur)} />
+				{/each}
 				<ReperesPlan
 					seuils={portesAllumees}
 					entrees={niveau.entrees}
@@ -141,15 +148,7 @@
 		{/if}
 	</div>
 
-	<ul class="legende">
-		{#each niveau.legende as l (l.teinte)}
-			{@const teinte = teinteDe(l.teinte)}
-			<li>
-				<span class="pastille" style:background={teinte.fond} style:border-color={teinte.trait}
-				></span>{l.libelle}
-			</li>
-		{/each}
-	</ul>
+	<LegendePlan {niveau} />
 	<figcaption class="muted">
 		{$t(
 			'Plan indicatif, dessiné d’après les contours du cadastre et de la BD TOPO de l’IGN. Il situe les lots ; il ne vaut ni mesurage, ni titre.',
@@ -179,6 +178,13 @@
 	}
 	svg.zoome:active {
 		cursor: grabbing;
+	}
+	.en-valeur {
+		fill: none;
+		stroke: var(--color-text);
+		stroke-width: 3.5;
+		stroke-linejoin: round;
+		pointer-events: none;
 	}
 	.contour {
 		fill: none;
@@ -211,26 +217,6 @@
 		gap: 0.2rem 1rem;
 		margin: 0;
 		font-size: var(--fs-sm);
-	}
-	.legende {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem 1rem;
-		margin: 0.6rem 0 0;
-		padding: 0;
-		list-style: none;
-		font-size: var(--fs-sm);
-	}
-	.legende li {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-	.pastille {
-		width: 0.9rem;
-		height: 0.9rem;
-		border: 1.5px solid;
-		border-radius: 3px;
 	}
 	figcaption {
 		margin-top: 0.5rem;

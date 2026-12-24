@@ -96,6 +96,37 @@ test.describe('l’éditeur, au bureau', () => {
 		await expect(toile(page).locator('.porte-allumee')).toHaveCount(0);
 	});
 
+	test('nommer un local, poser un repère et l’orienter', async ({ page }) => {
+		await ouvrirLEditeur(page);
+		await pastille(page, 'Rectangle').click();
+		await page.getByLabel('Nature à dessiner').selectOption('local_technique');
+		await glisser(page, [2, 8], [8, 11]);
+		await page.getByLabel('Nom du local').fill('Local vélos');
+		await expect(toile(page).getByText('Local vélos', { exact: true })).toBeVisible();
+
+		await pastille(page, 'Repère').click();
+		await cliquer(page, 12, 9);
+		await page.getByLabel('Repère à poser').selectOption('sortie_parking');
+		await cliquer(page, 20, 9);
+		await page.getByLabel('Vers où').selectOption('90');
+		await expect(toile(page).locator('[data-signe]')).toHaveCount(2);
+
+		//  Un repère se déplace, se retire et s'annule comme une zone.
+		await pastille(page, 'Choisir').click();
+		await glisser(page, [12, 9], [12, 11]);
+		await page.keyboard.press('Delete');
+		await expect(toile(page).locator('[data-signe]')).toHaveCount(1);
+		await page.keyboard.press('ControlOrMeta+z');
+
+		const corps = await envoye(page);
+		expect(corps.zones.at(-1)).toMatchObject({ nature: 'local_technique', nom: 'Local vélos' });
+		expect(corps.zones).toHaveLength(4);
+		const [extincteur, sortie] = corps.signes;
+		expect(extincteur).toMatchObject({ nature: 'extincteur', angle: 0 });
+		expect(extincteur.point[1]).toBeCloseTo(11, 0);
+		expect(sortie).toMatchObject({ nature: 'sortie_parking', angle: 90 });
+	});
+
 	test('annuler et rétablir, au bouton et au clavier', async ({ page }) => {
 		await ouvrirLEditeur(page);
 		const lignes = page.getByRole('group', { name: 'Zones du niveau' }).getByRole('button');

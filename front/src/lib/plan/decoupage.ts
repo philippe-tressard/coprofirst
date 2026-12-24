@@ -1,7 +1,7 @@
 //  Le découpage proposé par l'API (#3932, `utils/plan/proposition.py`) : l'ordre des lots que l'on
 //  règle, et ce que la proposition change au dessin — PUR.
 import type { DecoupagePropose, PointsPlan } from '#lib/api/index.ts';
-import { formeNeuve, type Forme } from './formes.ts';
+import { estZone, formeNeuve, type Forme } from './formes.ts';
 
 /** Des lots réunis en une zone ; un lot seul est un ensemble d'un lot. */
 export type Ensemble = number[];
@@ -27,7 +27,7 @@ export function appliquer(formes: Forme[], p: DecoupagePropose): Forme[] {
 
 /** L'API désigne une zone par son rang parmi celles qu'on lui a envoyées. */
 export function zonesRemplacees(formes: Forme[], p: DecoupagePropose): Forme[] {
-	const zones = formes.filter((f) => f.nature !== 'contour');
+	const zones = formes.filter(estZone);
 	return p.remplacees.flatMap((i) => zones[i] ?? []);
 }
 

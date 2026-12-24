@@ -304,13 +304,15 @@ def test_la_porte_du_hall_sur_la_facade_est_l_entree_a_tous_les_etages(scene):
     #  Deux portes : celle du bas donne dehors, celle du haut sur le couloir.
     hall = zone_saisie("hall", -1, 0, 1, 5, portes=[[0, 5], [0, 0]])
     lu = enregistrer_niveau(admin, rdc, [hall], contours=[contour])
-    assert lu["entrees"] == [{"depuis": [0, 6.8], "vers": [0, 5], "libelle": "Entrée résidence"}]
+    (ici,) = lu["entrees"]
+    assert (ici["depuis"], ici["vers"]) == ([0, 6.8], [0, 5])
+    assert (ici["libelle"], ici["a_ce_niveau"]) == ("Entrée résidence", True)
     #  La flèche tient dans le cadre.
     assert lu["cadre"][1] + lu["cadre"][3] >= 6.8
 
     (vue,) = admin.get(f"/plan/niveaux/{haut}").json()["entrees"]
     assert (vue["depuis"], vue["vers"]) == ([0, 6.8], [0, 5])
-    assert vue["libelle"] == "Entrée résidence (RDC)"
+    assert (vue["libelle"], vue["a_ce_niveau"]) == ("Entrée résidence (RDC)", False)
     assert admin.get(f"/plan/niveaux/{voisin}").json()["entrees"] == []
 
 

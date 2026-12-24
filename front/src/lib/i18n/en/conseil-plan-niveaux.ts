@@ -82,6 +82,16 @@ export const CONSEIL_PLAN_NIVEAUX: Record<string, string> = {
 	Porte: 'Door',
 	'Cliquez un mur pour y poser une porte ; cliquez une porte pour la retirer.':
 		'Click a wall to put a door in it; click a door to remove it.',
+	//  Le nom d'un local et les signes (#3999)
+	Repère: 'Marker',
+	'Cliquez là où se trouve le repère choisi : extincteur, bacs de tri, sortie…':
+		'Click where the chosen marker is: fire extinguisher, recycling bins, exit…',
+	'Repère à poser': 'Marker to place',
+	'Vers où': 'Pointing',
+	'Nom du local': 'Room name',
+	'Poubelles, local vélos…': 'Bins, bike store…',
+	'Ce qu’il est, jamais le nom d’une personne. Les résidents ne le voient pas.':
+		'What it is, never a person’s name. Residents do not see it.',
 	'Nature de la zone': 'Type of area',
 	'Nature à dessiner': 'Type to draw',
 	'Annuler le dernier geste': 'Undo the last action',

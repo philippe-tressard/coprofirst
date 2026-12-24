@@ -82,6 +82,42 @@ export type NatureZone =
 	| 'sas'
 	| 'local_technique';
 
+/** Ce qu'un point du dessin signale (#3999) — `utils/plan/signes.py`. */
+export type NatureSigne =
+	'extincteur' | 'bac_sable' | 'plan_incendie' | 'bacs_tri' | 'sortie_parking';
+
+/** Vers où pointe un signe, en degrés, dans le sens des aiguilles d'une montre : 0 vers le haut. */
+export type AngleSigne = 0 | 90 | 180 | 270;
+
+export interface SigneSaisi {
+	nature: NatureSigne;
+	point: [number, number];
+	angle: AngleSigne;
+}
+
+export interface SignePlan extends SigneSaisi {
+	libelle: string;
+	/** Ce qu'on écrit à côté : « Sortie ». */
+	texte: string;
+}
+
+/** Un signe nommé : l'entrée de la légende, et ce que l'éditeur propose de poser. */
+export interface SigneChoix {
+	nature: NatureSigne;
+	libelle: string;
+	texte: string;
+	/** Il montre une direction. */
+	oriente: boolean;
+}
+
+export interface EntreePlan {
+	depuis: [number, number];
+	vers: [number, number];
+	libelle: string;
+	/** La porte est au niveau qu'on regarde ; sinon la flèche n'est qu'un repère. */
+	a_ce_niveau: boolean;
+}
+
 export interface NiveauResume {
 	id: number;
 	/** Nul pour un niveau commun à plusieurs bâtiments. */
@@ -117,6 +153,8 @@ export interface ZoneATracer {
 
 export interface ZonePlan extends ZoneATracer {
 	nature: NatureZone;
+	/** Le nom saisi d'un local technique. */
+	nom: string;
 	portes: PointsPlan;
 	colonne: number | null;
 	circulation_perimetre_id: number | null;
@@ -136,9 +174,12 @@ export interface NiveauATracer extends NiveauResume {
 	/** Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. */
 	cadre: [number, number, number, number];
 	/** Par où l’on entre dans le bâtiment : une flèche, de dehors vers la porte du hall. */
-	entrees: { depuis: [number, number]; vers: [number, number]; libelle: string }[];
+	entrees: EntreePlan[];
 	/** Les teintes présentes, une fois chacune. */
 	legende: { teinte: string; libelle: string }[];
+	/** Les pictogrammes posés sur le dessin, et leur nom, une fois chacun. */
+	signes: SignePlan[];
+	legende_signes: SigneChoix[];
 	zones: ZoneATracer[];
 }
 
@@ -160,10 +201,12 @@ export interface AtelierNiveau {
 	circulations: { id: number; libelle: string }[];
 	/** `sur_le_dessin` : ce qu'on écrit sur la zone — « ESC » pour un escalier. */
 	natures: { code: NatureZone; libelle: string; sur_le_dessin: string }[];
+	signes: SigneChoix[];
 }
 
 export interface ZoneSaisie {
 	nature: NatureZone;
+	nom: string;
 	points: PointsPlan;
 	portes: PointsPlan;
 	colonne: number | null;
@@ -177,6 +220,7 @@ export interface NiveauSaisi {
 	contours: PointsPlan[];
 	orientations: OrientationsPlan;
 	zones: ZoneSaisie[];
+	signes: SigneSaisi[];
 }
 
 /** Un lot du découpage proposé, ou des lots réunis (#3932, `utils/plan/proposition.py`). */

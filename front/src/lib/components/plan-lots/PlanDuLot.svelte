@@ -31,7 +31,7 @@
 		<section aria-label={$t('Où se trouve mon lot')}>
 			<h3>
 				{$t('Où se trouve mon lot')}
-				<span class="lieu">{niveau.batiment}{SEPARATEUR.point}{niveau.libelle}</span>
+				<strong class="lieu">{niveau.batiment}{SEPARATEUR.point}{niveau.libelle}</strong>
 			</h3>
 			<ChargementDiffere charger={() => import('./PlanNiveau.svelte')}>
 				{#snippet contenu(PlanNiveau)}
@@ -52,19 +52,17 @@
 		margin-top: 0;
 	}
 	h3 {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.2rem 1rem;
 		margin: 0 0 0.6rem;
 		font-size: var(--fs-base);
 		font-weight: 600;
 	}
+	/*  L'étage se lit avant le dessin (demande du 24/12/2026, #3999). */
 	.lieu {
-		font-size: var(--fs-sm);
-		font-weight: 400;
-		color: var(--color-text-muted);
+		display: block;
+		margin-top: 0.3rem;
+		font-size: var(--fs-titre);
+		font-weight: 700;
+		color: var(--color-primary);
 	}
 	.echec {
 		margin-bottom: 0;

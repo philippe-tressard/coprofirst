@@ -15,7 +15,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { poserEchap } from '#lib/couche.ts';
-	import type { NiveauPlan, OrientationsPlan } from '#lib/api/index.ts';
+	import type { NatureSigne, NiveauPlan, OrientationsPlan } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import {
 		COTE_MIN,
@@ -25,10 +25,12 @@
 		decalageAimante,
 		deplacerForme,
 		estRectangle,
+		estZone,
 		etirer,
 		formeNeuve,
 		rectangle,
 		reperesDe,
+		signeNeuf,
 		type Boite,
 		type Forme,
 		type Point,
@@ -40,6 +42,7 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import CotesPlan from './CotesPlan.svelte';
 	import ReperesPlan from './ReperesPlan.svelte';
+	import SigneTrace from './SigneTrace.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
 
 	export let formes: Forme[];
@@ -50,12 +53,14 @@
 	export let fige = false;
 	/** La nature d'un rectangle neuf. */
 	export let nature: Forme['nature'];
+	/** Le signe à poser. */
+	export let signe: NatureSigne;
 	export let choisie: number | null;
 	/** La forme choisie se règle-t-elle sommet par sommet ? */
 	export let libre: boolean;
 	/** Les zones d'une alerte ouverte, à montrer. */
 	export let montrees: Set<number>;
-	export let habiller: (f: Forme) => { libelle: string; teinte: string };
+	export let habiller: (f: Forme) => { nom: string; libelle: string; teinte: string };
 	/** Ce qu'on voit de chaque côté, et par où l'on entre : comme en lecture. */
 	export let orientations: OrientationsPlan;
 	export let entrees: NiveauPlan['entrees'];
@@ -102,15 +107,14 @@
 			? formes.map((f) => (f.cle === apercu?.cle ? apercu : f))
 			: [...formes, apercu];
 	$: contours = affichees.filter((f) => f.nature === 'contour');
-	$: zones = affichees.filter((f) => f.nature !== 'contour');
+	$: zones = affichees.filter(estZone);
+	$: signes = affichees.filter((f) => f.nature === 'signe');
 	$: active = affichees.find((f) => f.cle === choisie) ?? null;
 	$: parSommets = !!active && (libre || !estRectangle(active.points));
-	$: boite = active ? boiteDe(active.points) : null;
+	$: boite = active && active.nature !== 'signe' ? boiteDe(active.points) : null;
 	$: portesActives =
-		active && active.nature !== 'contour'
-			? active.portes.map((p) => seuilDe(p, active.points))
-			: [];
-	$: mesuree = apercu ? boiteDe(apercu.points) : boite;
+		active && estZone(active) ? active.portes.map((p) => seuilDe(p, active.points)) : [];
+	$: mesuree = apercu && apercu.nature !== 'signe' ? boiteDe(apercu.points) : boite;
 
 	const milieuDe = (points: [number, number][], i: number): Point => {
 		const [a, b] = [points[i], points[(i + 1) % points.length]];
@@ -131,6 +135,11 @@
 		if (outil === 'porte') {
 			const r = basculerPorte(point, formes, choisie, tolerance * 1.5);
 			if (r) onChanger(r.formes, r.choisie);
+			return;
+		}
+		if (outil === 'signe') {
+			const neuf = signeNeuf(signe, point);
+			onChanger([...formes, neuf], neuf.cle);
 			return;
 		}
 		if (outil === 'rectangle') {
@@ -274,8 +283,24 @@
 				/>
 			</g>
 		{/each}
+		{#each signes as f (f.cle)}
+			{@const habit = habiller(f)}
+			{#if f.signe}
+				<g data-prise="forme" data-i={f.cle} class="prenable">
+					<SigneTrace
+						nature={f.signe}
+						point={f.points[0]}
+						angle={f.angle}
+						libelle={habit.nom}
+						texte={habit.libelle}
+						taille={enMetres('libelle', vue, largeur, hauteur)}
+						allume={f.cle === choisie}
+					/>
+				</g>
+			{/if}
+		{/each}
 		<ReperesPlan seuils={portesActives} {entrees} {vue} {cadre} {tailleMax} {largeur} {hauteur} />
-		{#if active && outil === 'choisir'}
+		{#if active && active.nature !== 'signe' && outil === 'choisir'}
 			{#if parSommets}
 				{#each active.points as _, i (i)}
 					{@const m = milieuDe(active.points, i)}

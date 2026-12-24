@@ -34,6 +34,13 @@ from app.utils.libelles_lot import libelle_type_lot, nature_ou_type, nom_du_lot
 from app.utils.perimetres import arbre, perimetre_label_un
 from app.utils.plan import aires, geo
 from app.utils.plan.entrees import EntreePlan, entrees_du_batiment
+from app.utils.plan.signes import (
+    SigneChoix,
+    SignePlan,
+    legende_des_signes,
+    lire_signes,
+    signes_a_poser,
+)
 from app.utils.tri_naturel import cle_naturelle
 
 Points = list[tuple[float, float]]
@@ -114,6 +121,8 @@ class ZoneAuTrait(BaseModel):
 class ZonePlan(ZoneAuTrait):
     nature: NatureZone
     portes: Points
+    #: Le nom saisi d'un local technique ; vide, il se dit « Local technique ».
+    nom: str = ""
     colonne: Optional[int] = None
     circulation_perimetre_id: Optional[int] = None
 
@@ -135,6 +144,9 @@ class DessinNiveau(BaseModel):
     legende: list[EntreeLegende]
     #: Par où l'on entre dans le bâtiment (`utils/plan/entrees`) : une flèche par porte du hall.
     entrees: list[EntreePlan] = []
+    #: Les pictogrammes posés sur le dessin, et leur nom, une fois chacun.
+    signes: list[SignePlan] = []
+    legende_signes: list[SigneChoix] = []
 
 
 class NiveauPlan(NiveauResume, DessinNiveau):
@@ -169,6 +181,8 @@ class AtelierNiveau(BaseModel):
     #: Les ascenseurs et escaliers de l'arbre des périmètres, pour dire laquelle est une cage.
     circulations: list[CirculationDuNiveau]
     natures: list[NatureChoix]
+    #: Les pictogrammes qu'on peut poser.
+    signes: list[SigneChoix]
 
 
 def polygone(texte: str) -> Points:
@@ -299,7 +313,9 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
     contours = anneaux(niveau.contours)
     servies = [_zone(z, lots.get(z.id, []), langue) for z in zones[niveau.id]]
     entrees = entrees_du_batiment(session, niveau, langue)
+    signes = lire_signes(niveau.signes, langue)
     traces = [z.points for z in servies] + [[e.depuis, e.vers] for e in entrees]
+    traces += [[s.point] for s in signes]
     return NiveauPlan(
         **resume.model_dump(),
         revision=niveau.revision,
@@ -308,21 +324,23 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
         cadre=_cadre(session, niveau, contours + traces),
         zones=servies,
         entrees=entrees,
-        legende=_legende([z.teinte for z in servies], langue),
+        legende=legende_des_teintes([z.teinte for z in servies], langue),
+        signes=signes,
+        legende_signes=legende_des_signes(signes, langue),
     )
 
 
 #: Les parties communes qui ont leur teinte ; les autres (couloir, hall, sas…) la partagent.
-_TEINTES_PROPRES = NATURES_DE_LOT + NATURES_DE_CAGE
-_COMMUNE = "commune"
+_TEINTES_PROPRES = NATURES_DE_LOT + NATURES_DE_CAGE + (NatureZone.local_technique,)
+COMMUNE = "commune"
 #: Une place de parking dessinée avec une porte est un box : rien de plus à saisir (#3992).
 _BOX = "box"
 
 
-def _legende(teintes: list[str], langue: str) -> list[EntreeLegende]:
+def legende_des_teintes(teintes: list[str], langue: str) -> list[EntreeLegende]:
     propres = [n.value for n in _TEINTES_PROPRES]
     presentes = sorted(
-        set(teintes), key=lambda t: (t == _COMMUNE, propres.index(t) + 1 if t in propres else 0, t)
+        set(teintes), key=lambda t: (t == COMMUNE, propres.index(t) + 1 if t in propres else 0, t)
     )
     libelles = {t: _libelle_teinte(t, langue) for t in presentes}
     if _BOX in libelles and NatureLot.parking.value in libelles:
@@ -332,7 +350,7 @@ def _legende(teintes: list[str], langue: str) -> list[EntreeLegende]:
 
 
 def _libelle_teinte(teinte: str, langue: str) -> str:
-    if teinte == _COMMUNE:
+    if teinte == COMMUNE:
         return messages_api.texte("Partie commune", langue)
     if teinte == _BOX:
         return messages_api.texte("Box fermé", langue)
@@ -348,7 +366,7 @@ def _teinte(nature: NatureZone, lots: list[Lot], ferme: bool) -> str:
     if nature == NatureZone.lot and lots:
         teinte = nature_ou_type(lots[0])
         return _BOX if ferme and teinte == NatureLot.parking.value else teinte
-    return nature.value if nature in _TEINTES_PROPRES else _COMMUNE
+    return nature.value if nature in _TEINTES_PROPRES else COMMUNE
 
 
 def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
@@ -358,9 +376,10 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
     if nature == NatureZone.lot:
         libelle = " · ".join(_numero(lot) for lot in lots)
     else:
-        libelle = _sur_le_dessin(nature, langue)
+        libelle = zone.nom or _sur_le_dessin(nature, langue)
     return ZonePlan(
         id=zone.id,
+        nom=zone.nom,
         nature=nature,
         teinte=_teinte(nature, lots, bool(portes)),
         libelle=libelle,
@@ -420,4 +439,5 @@ def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> Atel
             )
             for n in natures
         ],
+        signes=signes_a_poser(langue),
     )

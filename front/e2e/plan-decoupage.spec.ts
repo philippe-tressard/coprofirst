@@ -44,6 +44,7 @@ function decouper(demande: Demande, reste: Partial<DecoupagePropose> = {}): Deco
 			r.map((lot_ids, i) => ({
 				id: null,
 				nature: 'lot' as const,
+				nom: '',
 				points: rect((i * 24) / r.length, cote ? 7 : 0, 24 / r.length, 5),
 				portes: [],
 				colonne: null,

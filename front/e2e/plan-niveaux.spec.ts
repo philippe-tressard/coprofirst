@@ -87,6 +87,22 @@ test('un sous-sol commun se lit à gauche des étages, et un box y a des murs', 
 	expect(await epaisseur(0)).toBeGreaterThan(await epaisseur(1));
 });
 
+test('un local dit son nom, et la légende nomme les repères posés', async ({ page }) => {
+	await lire(page);
+	await pastille(page, 'SS 2').click();
+	const plan = page.getByRole('group', { name: /^Plan : / });
+	await expect(plan.getByText('Local vélos', { exact: true })).toBeVisible();
+	await expect(plan.locator('[data-signe]')).toHaveCount(2);
+	await expect(plan.getByText('Sortie', { exact: true })).toBeVisible();
+	//  La flèche est tournée vers la droite.
+	await expect(plan.locator('[data-signe] .icone').nth(1)).toHaveAttribute(
+		'transform',
+		/^rotate\(90\)/,
+	);
+	for (const nom of ['Local technique', 'Extincteur', 'Sortie du parking'])
+		await expect(page.getByRole('listitem').filter({ hasText: nom })).toBeVisible();
+});
+
 test('le plan d’un niveau tient dans la largeur de l’écran @mise-en-page', async ({ page }) => {
 	await lire(page);
 	await expect(page.getByRole('group', { name: /^Plan : / })).toBeVisible();

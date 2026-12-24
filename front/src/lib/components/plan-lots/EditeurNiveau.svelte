@@ -14,6 +14,7 @@
 	import {
 		plan as planApi,
 		type AtelierNiveau,
+		type NatureSigne,
 		type NatureZone,
 		type NiveauPlan,
 		type NiveauResume,
@@ -29,6 +30,7 @@
 		boiteDe,
 		cleNeuve,
 		deplacerForme,
+		estZone,
 		formesDuNiveau,
 		niveauSaisi,
 		type Forme,
@@ -60,6 +62,7 @@
 	let orientations = { ...niveau.orientations };
 	let outil = 'choisir';
 	let nature: NatureZone = 'lot';
+	let signe: NatureSigne = 'extincteur';
 	let choisie: number | null = null;
 	let libre = false;
 	let enCours = false;
@@ -75,23 +78,26 @@
 	$: outils = outilsDe($t);
 	$: aide = outils.find((o) => o.val === outil)?.aide ?? '';
 	$: active = formes.find((f) => f.cle === choisie) ?? null;
-	$: zones = formes.filter((f) => f.nature !== 'contour');
+	$: zones = formes.filter(estZone);
 	$: poses = new Set(formes.flatMap((f) => f.lot_ids));
 	$: modifie = signature(formes, orientations) !== reference;
 	$: numeros = new Map(atelier.lots.map((l) => [l.id, l]));
 	$: natures = new Map<string, (typeof atelier.natures)[number]>(
 		atelier.natures.map((n) => [n.code, n]),
 	);
+	$: signes = new Map(atelier.signes.map((s) => [s.nature, s]));
 	$: origine = origineDe(formes);
 	$: habiller = (f: Forme) => {
+		const choix = f.signe && signes.get(f.signe);
+		if (choix) return { nom: choix.libelle, libelle: choix.texte, teinte: '' };
 		const lots = f.lot_ids.flatMap((id) => numeros.get(id) ?? []);
 		const nature = natures.get(f.nature);
 		return {
-			nom: nature?.libelle ?? $t('Contour du niveau'),
+			nom: f.nom.trim() || (nature?.libelle ?? $t('Contour du niveau')),
 			libelle:
 				f.nature === 'lot'
 					? lots.map((l) => l.numero).join(' · ') || '?'
-					: (nature?.sur_le_dessin ?? ''),
+					: f.nom.trim() || (nature?.sur_le_dessin ?? ''),
 			teinte: f.nature === 'lot' ? teinteDuLot(lots[0]?.nature, f.portes.length) : f.nature,
 		};
 	};
@@ -130,7 +136,7 @@
 
 	function retirer() {
 		if (!active) return;
-		if (active.nature === 'contour' && formes.length - zones.length === 1) {
+		if (active.nature === 'contour' && formes.filter((f) => f.nature === 'contour').length === 1) {
 			toast('error', $t('Un niveau garde au moins un contour.'));
 			return;
 		}
@@ -222,7 +228,7 @@
 			niveau = await planApi.reporterCage(zone.id);
 			histo = historiqueDe(formesDuNiveau(niveau));
 			reference = signature(histo.present, orientations);
-			choisie = histo.present.filter((f) => f.nature !== 'contour')[rang]?.cle ?? null;
+			choisie = histo.present.filter(estZone)[rang]?.cle ?? null;
 			onEnregistre(niveau);
 		}, $t('La cage est posée sur les autres niveaux dessinés de ce bâtiment.'));
 
@@ -284,6 +290,15 @@
 				{/each}
 			</select>
 		</label>
+	{:else if outil === 'signe'}
+		<label class="field nature-neuve">
+			{$t('Repère à poser')}
+			<select bind:value={signe}>
+				{#each atelier.signes as s (s.nature)}
+					<option value={s.nature}>{s.libelle}</option>
+				{/each}
+			</select>
+		</label>
 	{/if}
 	<div class="gestes">
 		<button
@@ -320,6 +335,7 @@
 			{vue}
 			outil={outil as Outil}
 			{nature}
+			{signe}
 			{choisie}
 			{libre}
 			{montrees}
