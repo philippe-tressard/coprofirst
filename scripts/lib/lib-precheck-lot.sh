@@ -111,12 +111,19 @@ rapporter 0b "$V0B" "Modularité (ce que la CI vérifiera)" "${D0B:-aucun fichie
 #      `SKIP_PRECHECK=1`, donc désarmer les vingt points pour contourner celui-ci.
 #      Un échec porté par un commit dont HEAD DESCEND est dépassé par définition ;
 #      les autres bloquent toujours. `echecs_bloquants` tranche, et est testée.
+#  La PR du lot, cherchée UNE fois pour 0c et 16 : par le nom de la branche, puis par
+#  le commit de tête (`lib-pr-du-lot.sh`, #3996).
+PR_LOT=$(pr_du_lot "$BRANCHE" "$(git rev-parse HEAD)")
+BRANCHE_CI=$(branche_ci_du_lot "$PR_LOT" "$BRANCHE" "$(mode_version_branche "$BRANCHE")")
 if command -v gh >/dev/null 2>&1; then
   #  Les runs sont rendus du PLUS RÉCENT au plus ancien — cet ordre porte la
   #  moitié de la décision, ne pas le trier.
-  RUNS=$(gh run list --branch "$BRANCHE" --limit 5 --json conclusion,headSha \
+  RUNS=""
+  [ -n "$BRANCHE_CI" ] && RUNS=$(gh run list --branch "$BRANCHE_CI" --limit 5 --json conclusion,headSha \
            --jq '.[] | "\(.conclusion):\(.headSha)"' 2>/dev/null)
-  if [ -z "${RUNS:-}" ]; then
+  if [ -z "$BRANCHE_CI" ]; then
+    V0C=INCONNU; DETAIL0C="$(dire_pr_du_lot "$PR_LOT" "$BRANCHE") — état de la CI non mesurable"
+  elif [ -z "${RUNS:-}" ]; then
     #  `gh` présent mais muet (hors ligne, jeton expiré), ou branche sans
     #  historique : une liste vide se lit comme « aucun échec ». On ne déduit
     #  pas un vert d'une sortie vide (socle 04 §1).
@@ -148,7 +155,7 @@ if command -v gh >/dev/null 2>&1; then
 else
   V0C=INCONNU; DETAIL0C="gh absent — état de la CI non mesurable"
 fi
-rapporter 0c "$V0C" "CI de la branche $BRANCHE" "$DETAIL0C"
+rapporter 0c "$V0C" "CI de la branche ${BRANCHE_CI:-$BRANCHE}" "$DETAIL0C"
 
 # 0d — un seul bump de version par TRAIN, et aucun dans un lot (#2631)
 #      Ajouté le 11/08/2026 sur remarque de l'utilisateur : la PR #297 portait
@@ -288,23 +295,26 @@ rapporter 15 "$V15" "Aucun endpoint orphelin" "$ORPH"
 trace_rejeu_lire "$GIT_DEPOT/rejeu-ci.ok"
 H_SHA=$(git rev-parse HEAD 2>/dev/null); H_ARBRE=$(git rev-parse 'HEAD^{tree}' 2>/dev/null)
 V16T=$(verdict_rejeu_ci "${R_SHA:-}" "$H_SHA" "${R_FAIL:-}" "${R_INC:-}" "${R_TREE:-}" "$H_ARBRE")
-ETAT_PR16=ABSENT; D16PR="aucune PR ouverte pour $BRANCHE : pousser et ouvrir la PR, ou \`rejouer-ci.sh --complet\`"
+ETAT_PR16=ABSENT; D16PR=$(dire_pr_du_lot "$PR_LOT" "$BRANCHE")
+[ "$PR_LOT" = ABSENTE ] && D16PR="$D16PR : pousser et ouvrir la PR"
+D16PR="$D16PR ; \`rejouer-ci.sh --complet\` joue tout ici"
 if [ "$V16T" = OK ] && [ "$R_MODE" = rapide ]; then
-  if command -v gh >/dev/null 2>&1; then
+  read -r VOIE16 N16 _ <<< "$PR_LOT"
+  if [ "$VOIE16" = NOM ] || [ "$VOIE16" = SHA ]; then
     #  Mêmes comptes que le conducteur de la MEP (`COMPTES_CHECKS_JQ`, lib-depot.sh).
-    PR16=$(gh pr list --head "$BRANCHE" --state open --limit 1 --json number,headRefOid,statusCheckRollup \
-             --jq ".[0] | select(.) | [.number, .headRefOid, $COMPTES_CHECKS_JQ] | map(tostring) | join(\" \")" 2>/dev/null)
-    read -r N16 OID16 NB16 COURS16 ROUGES16 <<< "${PR16:-}"
-    if [ -n "${OID16:-}" ]; then
+    PR16=$(gh pr view "$N16" --json headRefOid,statusCheckRollup \
+             --jq "[.headRefOid, $COMPTES_CHECKS_JQ] | map(tostring) | join(\" \")" 2>/dev/null)
+    read -r OID16 NB16 COURS16 ROUGES16 <<< "${PR16:-}"
+    if [ -z "${OID16:-}" ]; then
+      D16PR="checks de la PR #$N16 illisibles : GitHub n'a pas répondu"
+    else
       if [ -n "$H_ARBRE" ] && [ "$(git rev-parse "${OID16}^{tree}" 2>/dev/null)" = "$H_ARBRE" ]; then
         ETAT_PR16=$(etat_checks_pr "${NB16:-}" "${COURS16:-}" "${ROUGES16:-}")
-        D16PR="CI de la PR #$N16 : ${NB16:-?} check(s), ${COURS16:-?} en cours, ${ROUGES16:-?} en échec"
+        D16PR="CI de la $(dire_pr_du_lot "$PR_LOT") : ${NB16:-?} check(s), ${COURS16:-?} en cours, ${ROUGES16:-?} en échec"
       else
         D16PR="la PR #$N16 porte un autre arbre que HEAD : pousser d'abord"
       fi
     fi
-  else
-    D16PR="gh absent — CI de la PR non mesurable ; \`rejouer-ci.sh --complet\` joue tout ici"
   fi
 fi
 V16=$(verdict_suite_complete "$V16T" "$R_MODE" "$ETAT_PR16")

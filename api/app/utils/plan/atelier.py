@@ -23,6 +23,7 @@ from app.models.perimetre import Perimetre
 from app.models.plan import (
     NATURES_DE_CAGE,
     NATURES_DE_LOT,
+    NatureSigne,
     NatureZone,
     PlanNiveau,
     PlanRepere,
@@ -38,10 +39,12 @@ from app.utils.plan.niveaux import (
     polygone,
     zones_des_niveaux,
 )
+from app.utils.plan.signes import SIGNES_ORIENTES, AngleSigne
 
 #: Au-delà, ce n'est plus le niveau d'une résidence (mètres, nombre de zones).
 COORDONNEE_MAX = 1_000.0
 MAX_ZONES = 600
+MAX_SIGNES = 200
 #: Une cage est « sur » un niveau si au moins cette part de son aire tombe dans son contour.
 PART_SUR_LE_NIVEAU = 0.5
 
@@ -74,8 +77,13 @@ PolygoneSaisi = Annotated[
 ]
 
 
+#: Un texte écrit sur le dessin : ce qu'on voit d'un côté, le nom d'un local.
+TexteCourt = Annotated[str, Field(max_length=40)]
+
+
 class ZoneSaisie(BaseModel):
     nature: NatureZone
+    nom: TexteCourt = ""
     points: PolygoneSaisi
     portes: list[PointSaisi] = Field(default=[], max_length=10)
     colonne: Optional[int] = Field(default=None, ge=1, le=1_000)
@@ -84,7 +92,8 @@ class ZoneSaisie(BaseModel):
 
     @model_validator(mode="after")
     def _selon_sa_nature(self):
-        """Des lots sur une partie commune, une colonne hors d'une cage : sans objet, donc rien."""
+        """Des lots sur une partie commune, un nom hors d'un local : sans objet, donc rien."""
+        self.nom = self.nom.strip() if self.nature == NatureZone.local_technique else ""
         if self.nature not in NATURES_DE_LOT:
             self.lot_ids = []
         if self.nature not in NATURES_DE_CAGE:
@@ -94,14 +103,23 @@ class ZoneSaisie(BaseModel):
         return self
 
 
-TexteCote = Annotated[str, Field(max_length=40)]
+class SigneSaisi(BaseModel):
+    nature: NatureSigne
+    point: PointSaisi
+    angle: AngleSigne = 0
+
+    @model_validator(mode="after")
+    def _selon_sa_nature(self):
+        if self.nature not in SIGNES_ORIENTES:
+            self.angle = 0
+        return self
 
 
 class OrientationsSaisies(BaseModel):
-    haut: TexteCote = ""
-    droite: TexteCote = ""
-    bas: TexteCote = ""
-    gauche: TexteCote = ""
+    haut: TexteCourt = ""
+    droite: TexteCourt = ""
+    bas: TexteCourt = ""
+    gauche: TexteCourt = ""
 
 
 class NiveauSaisi(BaseModel):
@@ -110,6 +128,8 @@ class NiveauSaisi(BaseModel):
     contours: list[PolygoneSaisi] = Field(min_length=1, max_length=20)
     orientations: OrientationsSaisies = OrientationsSaisies()
     zones: list[ZoneSaisie] = Field(default=[], max_length=MAX_ZONES)
+    #: Absent, les signes du niveau restent : un éditeur ouvert avant eux ne les efface pas.
+    signes: Optional[list[SigneSaisi]] = Field(default=None, max_length=MAX_SIGNES)
 
 
 class NiveauNeuf(BaseModel):
@@ -160,6 +180,7 @@ def creer_niveau(
         if modele
         else json.dumps([aires.vers_niveau(c, origine, angle) for c in batis]),
         orientations=modele.orientations if modele else "{}",
+        signes=modele.signes if modele else "[]",
     )
     session.add(niveau)
     session.flush()
@@ -178,6 +199,7 @@ def _copie(zone: PlanZone, niveau_id: int, contour: str, portes: str) -> PlanZon
     return PlanZone(
         niveau_id=niveau_id,
         nature=zone.nature,
+        nom=zone.nom,
         contour=contour,
         portes=portes,
         colonne=zone.colonne,
@@ -241,6 +263,8 @@ def enregistrer_niveau(session: Session, niveau: PlanNiveau, saisi: NiveauSaisi)
         {cote: texte.strip() for cote, texte in saisi.orientations.model_dump().items()},
         ensure_ascii=False,
     )
+    if saisi.signes is not None:
+        niveau.signes = json.dumps([s.model_dump(mode="json") for s in saisi.signes])
     niveau.revision += 1
     session.add(niveau)
     session.flush()
@@ -248,6 +272,7 @@ def enregistrer_niveau(session: Session, niveau: PlanNiveau, saisi: NiveauSaisi)
         zone = PlanZone(
             niveau_id=niveau.id,
             nature=z.nature.value,
+            nom=z.nom,
             contour=json.dumps(z.points),
             portes=json.dumps(z.portes),
             colonne=z.colonne,

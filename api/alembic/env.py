@@ -6,6 +6,7 @@ from sqlmodel import SQLModel
 
 # Import all models so Alembic can detect them
 import app.models.core  # noqa: F401
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
 from app.utils.revision_base import poser_url_de_l_environnement
 
 config = context.config

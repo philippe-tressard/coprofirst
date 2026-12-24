@@ -1,18 +1,31 @@
 //  Les formes de l'éditeur du plan (#3931) — PUR. Des mètres dans le repère du niveau : x à
 //  droite, y en bas, tels que l'API les sert et les reçoit (`utils/plan/atelier.py`).
-import type { NatureZone, NiveauPlan, NiveauSaisi, PointsPlan } from '#lib/api/index.ts';
+import type {
+	AngleSigne,
+	NatureSigne,
+	NatureZone,
+	NiveauPlan,
+	NiveauSaisi,
+	PointsPlan,
+} from '#lib/api/index.ts';
 
 export type Point = [number, number];
 /** `[x1, y1, x2, y2]` */
 export type Boite = [number, number, number, number];
 
-/** Une zone, ou un morceau du contour du niveau — les deux se dessinent des mêmes gestes. */
+/** Une zone, un morceau du contour du niveau, ou un signe — une forme d'un seul point, qui se
+ *  choisit, se déplace, se retire et s'annule comme les autres. */
 export interface Forme {
 	/** Propre à l'éditeur : elle suit la forme d'un geste à l'autre, enregistrée ou non. */
 	cle: number;
 	/** L'identifiant de la zone en base ; nul tant qu'elle n'est pas enregistrée. */
 	id: number | null;
-	nature: NatureZone | 'contour';
+	nature: NatureZone | 'contour' | 'signe';
+	/** Ce que montre un signe, et vers où. */
+	signe: NatureSigne | null;
+	angle: AngleSigne;
+	/** Le nom d'un local technique. */
+	nom: string;
 	points: PointsPlan;
 	portes: PointsPlan;
 	colonne: number | null;
@@ -37,6 +50,9 @@ export function formeNeuve(nature: Forme['nature'], points: PointsPlan): Forme {
 		cle: cleNeuve(),
 		id: null,
 		nature,
+		signe: null,
+		angle: 0,
+		nom: '',
 		points,
 		portes: [],
 		colonne: null,
@@ -45,17 +61,28 @@ export function formeNeuve(nature: Forme['nature'], points: PointsPlan): Forme {
 	};
 }
 
+export const signeNeuf = (signe: NatureSigne, point: Point, angle: AngleSigne = 0): Forme => ({
+	...formeNeuve('signe', [[auCentimetre(point[0]), auCentimetre(point[1])]]),
+	signe,
+	angle,
+});
+
+/** Une zone du niveau : ni son contour, ni un signe. */
+export const estZone = (f: Forme): boolean => f.nature !== 'contour' && f.nature !== 'signe';
+
 export function formesDuNiveau(niveau: NiveauPlan): Forme[] {
 	return [
 		...niveau.contours.map((c) => formeNeuve('contour', c)),
 		...niveau.zones.map((z) => ({
 			...formeNeuve(z.nature, z.points),
 			id: z.id,
+			nom: z.nom,
 			portes: z.portes,
 			colonne: z.colonne,
 			circulation_perimetre_id: z.circulation_perimetre_id,
 			lot_ids: z.lots.map((l) => l.id),
 		})),
+		...niveau.signes.map((s) => signeNeuf(s.nature, s.point, s.angle)),
 	];
 }
 
@@ -70,11 +97,12 @@ export function niveauSaisi(
 		orientations,
 		contours: formes.filter((f) => f.nature === 'contour').map((f) => f.points),
 		zones: formes.flatMap((f) =>
-			f.nature === 'contour'
+			f.nature === 'contour' || f.nature === 'signe'
 				? []
 				: [
 						{
 							nature: f.nature,
+							nom: f.nom,
 							points: f.points,
 							portes: f.portes,
 							colonne: f.colonne,
@@ -82,6 +110,9 @@ export function niveauSaisi(
 							lot_ids: f.lot_ids,
 						},
 					],
+		),
+		signes: formes.flatMap((f) =>
+			f.signe ? [{ nature: f.signe, point: f.points[0], angle: f.angle }] : [],
 		),
 	};
 }
@@ -131,9 +162,10 @@ export interface Reperes {
 	y: number[];
 }
 
-/** Les droites auxquelles on s'aimante : les sommets de toutes les autres formes. */
+/** Les droites auxquelles on s'aimante : les sommets des autres zones et du contour. */
 export function reperesDe(formes: Forme[], sauf: number | null): Reperes {
-	const points = formes.filter((f) => f.cle !== sauf).flatMap((f) => f.points);
+	const murs = formes.filter((f) => f.cle !== sauf && f.nature !== 'signe');
+	const points = murs.flatMap((f) => f.points);
 	return { x: points.map((p) => p[0]), y: points.map((p) => p[1]) };
 }
 

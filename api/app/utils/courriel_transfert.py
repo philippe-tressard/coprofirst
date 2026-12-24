@@ -24,10 +24,10 @@ ouverte par « *Mail reçu de X le …, transféré par Y* ».
 
 ## Ce qui ne se double pas
 
-Un message déjà versé dans CETTE affaire est sauté : par son empreinte
-(`MessageVerse`), parce que son texte est déjà dans le fil — une copie faite
-à la main avant ce lot n'a pas d'empreinte —, ou, une fois mis en forme, parce
-qu'une Suite l'affiche déjà (`courriel_meme_message`, #3988).
+Un message déjà versé dans CETTE affaire est sauté — du même auteur, à la même
+minute, dans les mêmes mots (`courriel_meme_message`, #3988) : sur le texte reçu
+d'abord, puis mis en forme. À une autre date, c'est une relance : elle entre (#3998).
+Une copie faite à la main n'a pas de date : son texte entier la reconnaît.
 
 ## Ce qui n'entre pas
 
@@ -55,11 +55,11 @@ ni rien retenir : c'était déjà le cas pour un message du syndic.
 
 from __future__ import annotations
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth.adresse_compte import normaliser_adresse
 from app.auth.deps import est_moderateur
-from app.models.core import Ticket, TicketEvolution, Utilisateur
+from app.models.core import Ticket, Utilisateur
 from app.models.courriel import FilCourriel, MessageVerse
 from app.models.tickets import STATUTS_TICKET_CLOS
 from app.utils import horloge
@@ -73,8 +73,6 @@ from app.utils.courriel_affaire_du_fil import (  # ré-exportés : leurs lecteur
 from app.utils.courriel_authenticite import domaine_de
 from app.utils.courriel_decodage import (
     Transfert,
-    _html_en_texte,
-    _sans_citation,
     est_objet_de_transfert,
     transfert_dans,
 )
@@ -85,7 +83,6 @@ from app.utils.courriel_fil import (
     empreinte,
     messages_du_fil,
     repere_ecrit,
-    texte_normalise,
     titre_du_fil,
 )
 from app.utils.courriel_ingestion import (
@@ -95,7 +92,7 @@ from app.utils.courriel_ingestion import (
     REFUSE,
     examiner,
 )
-from app.utils.courriel_meme_message import LONGUEUR_COMPARABLE, sans_jumelles
+from app.utils.courriel_meme_message import cle_du_message, deja_au_dossier, sans_jumelles
 from app.utils.courriel_numero import affaire_du_numero, aide_au_numero
 from app.utils.courriel_pieces_jointes import joindre_au_transfert
 from app.utils.liens import LIEN_COURRIELS_AFFAIRES, lien_ticket
@@ -122,9 +119,6 @@ _TRANSFERT_NON_RECONNU = (
 )
 #: Ce que dit la notification d'un versement réussi : le geste qui le défait.
 _SI_ERREUR = "Une erreur ? Le transfert s'annule ou se déplace depuis le dossier."
-#: Le début d'un message suffit à le reconnaître ; sa fin (la signature) est
-#: justement ce que l'assistant retire.
-DEBUT_COMPARE = 200
 
 
 def domaines_du_site(session: Session) -> set[str]:
@@ -258,32 +252,35 @@ def verser(
 
     #  Le rejeu d'un message déjà versé qui porte sa pièce (#2515) : la pièce entre.
     if not creee and not ajoutees and not jointes:
-        motif = f"rien de nouveau : les {deja} message(s) du fil sont déjà dans le dossier"
+        motif = f"rien de nouveau : les {len(deja)} message(s) du fil sont déjà dans le dossier"
         _prevenir(session, qui, ticket, f"Transfert déjà versé — #{ticket.numero}", motif)
-        return IGNORE, motif, ticket
+        return IGNORE, motif + _trace_des_ecarts(deja), ticket
     ticket.mis_a_jour_le = horloge.maintenant()
     session.add(ticket)
-    motif = _bilan(creee, ajoutees, deja, jointes)
+    motif = _bilan(creee, ajoutees, len(deja), jointes)
     titre = f"Dossier #{ticket.numero} créé" if creee else f"Transfert versé — #{ticket.numero}"
     _prevenir(session, qui, ticket, titre, f"{motif}. {_SI_ERREUR}")
-    return ACCEPTE, motif, ticket
+    return ACCEPTE, motif + _trace_des_ecarts(deja), ticket
 
 
 def _a_verser(session, ticket, messages: list[MessageDuFil]):
-    """Les messages qui ne sont pas encore dans l'affaire, et combien le sont.
+    """Les messages qui ne sont pas encore dans l'affaire, et ceux qui le sont, avec la
+    raison (`deja_au_dossier`).
 
     Lecture seule : c'est le premier des deux temps de `verser`. Deux fois le
     même message dans un même transfert ne compte qu'une fois.
     """
-    fil = texte_du_fil(session, ticket) if ticket is not None else ""
-    vus: set[str] = set()
-    nouveaux, deja = [], 0
+    vus: set[tuple] = set()
+    nouveaux, deja = [], []
     for m in messages:
-        e = empreinte(m)
-        if e in vus or (ticket is not None and _deja_verse(session, ticket, m, fil)):
-            deja += 1
+        cle = cle_du_message(m)
+        raison = "deux fois dans le fil" if cle in vus else None
+        if raison is None and ticket is not None:
+            raison = deja_au_dossier(session, ticket, m)
+        if raison is not None:
+            deja.append((m, raison))
             continue
-        vus.add(e)
+        vus.add(cle)
         nouveaux.append(m)
     return nouveaux, deja
 
@@ -326,6 +323,18 @@ def _bilan(creee: bool, ajoutees: int, deja: int, jointes: int = 0) -> str:
     if jointes:
         morceaux.append(f"{jointes} pièce(s) jointe(s) versée(s)")
     return " ; ".join(morceaux) or "dossier créé"
+
+
+def _trace_des_ecarts(deja: list) -> str:
+    """Au relevé seulement : la date et la raison de chaque message non doublé, jamais son
+    texte ni son auteur. Sans elles, rien ne dit si l'un l'a été à tort (#3998)."""
+    if not deja:
+        return ""
+    dates = (
+        f"{horloge.a_paris(m.envoye_le):%d/%m/%Y %H:%M} ({raison})" if m.envoye_le else raison
+        for m, raison in deja
+    )
+    return f" — non doublé(s) : {' ; '.join(dates)}"
 
 
 def _avant_le_site(session: Session, messages: list[MessageDuFil]) -> list[MessageDuFil]:
@@ -383,42 +392,6 @@ def _marquer(session: Session, ticket: Ticket, m: MessageDuFil, versement, suite
         session.add(versement)
 
 
-def texte_du_fil(session: Session, ticket: Ticket) -> str:
-    """Tout ce que l'affaire dit déjà, normalisé — description et Suites."""
-    evolutions = session.exec(
-        select(TicketEvolution).where(TicketEvolution.ticket_id == ticket.id)
-    ).all()
-    morceaux = [ticket.description or ""]
-    for e in evolutions:
-        #  🔴 Sans citation (#3590) : une réponse gardée telle que reçue porte le
-        #  message qu'elle cite, qui passait alors pour « déjà dans l'affaire ».
-        morceaux += [e.contenu or "", _sans_citation(e.contenu_origine or "")]
-    return texte_normalise(" ".join(_html_en_texte(m) for m in morceaux))
-
-
-def _deja_verse(session: Session, ticket: Ticket, m: MessageDuFil, fil: str) -> bool:
-    """Le message est-il déjà dans l'affaire ? Par sa marque, ou par son texte.
-
-    🔴 Une marque dont la Suite a été SUPPRIMÉE ne compte plus (#2536, 05/11/2026) :
-    supprimer une Suite ne retire pas sa marque, et le fil transféré de nouveau
-    était ignoré — « rien de nouveau » — alors que l'affaire ne portait plus rien.
-    Une marque sans Suite par construction (message écarté, message qui décrit
-    l'affaire créée) compte toujours.
-    """
-    marques = session.exec(
-        select(MessageVerse).where(
-            MessageVerse.ticket_id == ticket.id, MessageVerse.empreinte == empreinte(m)
-        )
-    ).all()
-    if any(
-        marque.evolution_id is None or session.get(TicketEvolution, marque.evolution_id)
-        for marque in marques
-    ):
-        return True
-    norme = texte_normalise(m.texte)
-    return len(norme) >= LONGUEUR_COMPARABLE and norme[:DEBUT_COMPARE] in fil
-
-
 def _creer_affaire(session: Session, qui: Utilisateur, m: MessageDuFil, mis, titre: str) -> Ticket:
     """L'affaire neuve : décrite par le plus ancien message, au nom de son auteur."""
     quand = moment_de_la_suite(m.envoye_le)
@@ -460,6 +433,5 @@ __all__ = [
     "creer_affaire_du_fil",
     "decider_transfert",
     "domaines_du_site",
-    "texte_du_fil",
     "verser",
 ]

@@ -82,7 +82,11 @@ centaines de points.
   terrasse**, ou **partie commune** (escalier, ascenseur, couloir, hall, rampe, sas, local technique).
   Une table de liaison la relie aux lots : une zone peut porter deux lots réunis, et un
   lot peut avoir plusieurs zones (le logement et sa terrasse). Elle porte une ou
-  plusieurs **portes** (un point sur son bord).
+  plusieurs **portes** (un point sur son bord). Un local technique porte un **nom** —
+  « Poubelles », « Local vélos » —, jamais celui d'une personne (#3999).
+- **Les signes** d'un niveau (`plan_niveau.signes`, `utils/plan/signes.py`, #3999) : des points
+  posés sur le dessin — extincteur, bac à sable, plan incendie, bacs de tri, sortie du parking,
+  qui montre une direction. Ni lot, ni surface, ni contrôle de cohérence.
 - **La colonne** : les escaliers et les ascenseurs de niveaux différents qui forment la même cage
   partagent un identifiant de colonne. Le contrôle vérifie qu'elles se superposent.
 
@@ -100,6 +104,16 @@ centaines de points.
   - une place loin de la circulation qui la dessert dans la base ;
   - une colonne dont les cages ne se superposent pas ;
   - deux zones qui se chevauchent, une zone qui sort du contour de son niveau.
+- **Le découpage par les tantièmes** (`utils/plan/proposition.py`, `POST
+  /plan/niveaux/{id}/decoupage`, réservé à l'administrateur). Il reçoit le dessin à l'écran et
+  rend des zones ; il n'enregistre rien :
+  - le couloir dessiné sépare deux rangées de lots ; les cages et toute autre zone sont
+    contournées, et aucun lot n'enjambe une cage. Sans couloir, l'étage est une seule rangée ;
+  - les surfaces suivent les tantièmes de la même clé que les contrôles, balcon compté à moitié,
+    terrasse et jardin à part. L'écart annoncé est celui que les contrôles diront : même calcul
+    (`utils/plan/tantiemes.py`) ;
+  - ce qui empêche de tomber juste se dit, lot par lot : une cage au milieu d'une rangée, un
+    étage trop étroit.
 
 ## 5. La saisie
 
@@ -111,12 +125,17 @@ centaines de points.
    - copier un étage sur un autre, car les étages courants se ressemblent ;
    - reporter d'office une cage sur tous les niveaux de sa colonne ;
    - poser les portes ;
+   - nommer un local technique, et poser les signes avec l'outil « Repère » (#3999) ;
    - rattacher chaque zone à ses lots.
 
    Sur mobile, le plan se consulte sans s'éditer.
 3. **L'aide à la saisie** propose, l'humain valide :
    - un **découpage par les tantièmes** : les lots d'un étage, leur ordre le long du
-     couloir, leurs tantièmes, d'où un premier découpage du contour ;
+     couloir, leurs tantièmes, d'où un premier découpage du contour. **Livré** (#3932), dans
+     l'éditeur, « Découper par les tantièmes » : le plan en montre l'aperçu pendant qu'on range
+     les lots. Une zone de lot déjà dessinée n'est remplacée que si son lot est dans le
+     découpage, ou si elle n'en a aucun, et leur nombre est dit avant ; gardé, le découpage se
+     reprend d'un « Annuler le dernier geste » et ne part qu'à l'enregistrement ;
    - la **lecture d'une photo** de plan incendie ou de croquis, par l'IA de
      l'installation (D22). Elle ne retient que la géométrie et les numéros. La photo n'est
      pas conservée, et un nom de personne écrit dessus n'est jamais repris.
@@ -128,25 +147,41 @@ montre un niveau à la fois, avec un sélecteur d'étage (du plus bas au plus ha
 droite, ouvert au rez-de-chaussée), une échelle, la mention de la
 source et le lot mis en évidence depuis sa fiche. Le dessin abrège l'escalier en « ESC » et
 l'ascenseur en « ASC », que la légende développe. Une **flèche** marque l'entrée du bâtiment,
-à tous ses étages : c'est la porte du hall posée sur la façade, sans autre saisie. Les couleurs distinguent les natures
+à tous ses étages : c'est la porte du hall posée sur la façade, sans autre saisie. Aux autres
+étages que celui de la porte, elle est petite et grise, pour qu'on ne se croie pas au
+rez-de-chaussée (#3999). Les couleurs distinguent les natures
 de lot et les parties communes. Sur mobile, le plan se déplace et se zoome au doigt.
+Le plan s'ouvre centré, à la taille de ce qui est dessiné : le sous-sol d'un seul bâtiment ne
+s'affiche pas dans le cadre de toute la résidence. L'éditeur, lui, garde ce cadre entier, où
+l'on dessine le bâtiment suivant (#3999).
 La vue est une adresse (`?vue=plan|coupe`) ; un lot demandé que personne n'a dessiné ouvre la
 coupe.
 
 **Une même lecture partout** (#3992) : « Mes lots & accès », l'Espace CS et l'éditeur de
 l'administration tracent par les mêmes composants (`ZoneTracee`, `ReperesPlan`, `CotesPlan`,
-`EchellePlan`, `FlecheEntree`). Le lot en valeur est doré, sa porte en rouge gras ; les côtés
+`EchellePlan`, `FlecheEntree`). Le lot en valeur est un aplat d'or au contour épais (fin dans « Mes lots »), sa porte en rouge gras ; les côtés
 se nomment autour du dessin ; un texte garde la même taille à l'écran quelle que soit l'étendue
 du plan. Une place de parking dessinée **avec une porte** est un **box fermé**, tracé entre des
 murs ; sans porte, une place ouverte : rien de plus à saisir. Dans « Mes lots », un box voisin
 reste muet comme les autres.
 
+**Les locaux et les signes** (#3999) : un local technique a sa teinte et s'écrit sous son nom ;
+les signes sont des pictogrammes, rouges pour le matériel incendie, verts pour le tri et la
+sortie, que la légende nomme. La lecture et l'éditeur les tracent par le même composant
+(`SigneTrace`).
+
 ### « Où se trouve mon lot » (#3990)
 
 Dans « Mes lots & accès », la fiche d'un lot montre le plan de son niveau (arbitrage de
-l'auteur, 23/12/2026), sous le texte et sur toute la largeur. Mon lot y est en couleur, avec
-son nom, et sa porte en rouge gras. Les autres lots
-sont gris et **muets** : ni numéro, ni nature, ni porte. Un local technique n'y est pas nommé.
+l'auteur, 23/12/2026), sous le texte et sur toute la largeur, le bâtiment et l'étage en gras
+au-dessus. Mon lot y est un aplat d'or, qui se voit du premier coup d'œil, sous son
+numéro seul, écrit gros, et sa porte en rouge gras. Son nom complet (« Logement 21 (lot 15) »,
+`nom_du_lot`) se lit au survol, au focus ou au toucher, comme à l'Espace CS (`NomAuSurvol`). Le plan s'ouvre en entier, sauf si ce numéro n'y serait pas
+lisible — une place dans un long sous-sol — : il s'ouvre alors plus près, « Tout voir » le rend entier. Son or
+bat trois fois quand le plan arrive sous les yeux, puis reste fixe ; il ne bat pas pour qui
+réduit les animations. Les autres lots sont gris et **muets** : ni numéro, ni nature, ni porte.
+Un local technique n'y est ni nommé, ni distingué d'une autre partie commune ; les signes, eux,
+s'y montrent : un extincteur, des bacs de tri ou la sortie servent à tous (#3999).
 
 - **Mes lots** : ceux qu'un lien actif rattache au compte, et ceux qu'il loue par un bail en
   cours. Un locataire voit donc l'étage du lot qu'il loue.
@@ -163,12 +198,18 @@ sont gris et **muets** : ni numéro, ni nature, ni porte. Un local technique n'y
 3. **L'export** du plan en PDF, par exemple pour un affichage de hall : à décider, avec
    la même règle 3.
 
+4. **Le découpage par les tantièmes** (#3932) suit ces choix, à confirmer par l'auteur : un
+   lot sans tantièmes reçoit la surface moyenne des autres et le dit ; un étage qu'aucune clé ne
+   couvre se partage en surfaces égales, sans écart annoncé ; un lot dessiné sur plusieurs
+   étages y répartit ses tantièmes à parts égales.
+
 ## 8. Les lots
 
 | Étape | Ce qu'elle livre | Ticket |
 |---|---|---|
 | 1 | le modèle, le repère, « Situer la résidence » (adresse → parcelle → bâtiments) et l'affichage des contours | #3930 |
 | 2 | l'éditeur de zones (`EditeurNiveau`), la lecture d'un niveau par l'API (`utils/plan/niveaux.py`), la vue Plan et les contrôles de cohérence (`utils/plan/controles.py`) ; la résidence de référence est la première saisie, par l'éditeur | #3931 |
-| 3 | l'aide à la saisie : le découpage par les tantièmes, puis la lecture d'une photo | #3932 |
+| 3 | l'aide à la saisie : le découpage par les tantièmes (livré), puis la lecture d'une photo (à décider) | #3932 |
 | 3 bis | « Où se trouve mon lot », dans « Mes lots & accès » | #3990 |
+| 3 ter | le nom des locaux techniques, les bacs de tri, le matériel incendie et la sortie du parking | #3999 |
 | 4 | la vue Plan dans les apps | coprofirst-ios#747, coprofirst-android#660 |

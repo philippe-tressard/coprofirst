@@ -27,7 +27,13 @@
 	<polyline class="porte-allumee" points={tracer(s)} vector-effect="non-scaling-stroke" />
 {/each}
 {#each entrees as e, i (i)}
-	<FlecheEntree depuis={e.depuis} vers={e.vers} libelle={e.libelle} taille={tailleMax} />
+	<FlecheEntree
+		depuis={e.depuis}
+		vers={e.vers}
+		libelle={e.libelle}
+		discrete={!e.a_ce_niveau}
+		taille={e.a_ce_niveau ? tailleMax : tailleMax * 0.6}
+	/>
 {/each}
 <EchellePlan {vue} etendue={cadre[2]} taille={enMetres('echelle', vue, largeur, hauteur)} />
 

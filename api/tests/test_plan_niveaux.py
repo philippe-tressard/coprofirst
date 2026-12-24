@@ -88,6 +88,19 @@ def test_les_niveaux_se_rangent_du_plus_bas_au_plus_haut(scene):
     assert servis[-1]["id"] == commun
 
 
+def test_un_sous_sol_commun_se_cadre_sur_ce_qui_est_dessine(scene):
+    """Un seul bâtiment dessiné, ouvert dans le cadre de tous, serait illisible (#3999)."""
+    _, admin, conseil, _, ids = scene
+    n = creer_niveau(admin, batiment_id=None, etage=-1)
+    vierge = admin.get(f"/plan/niveaux/{n}").json()
+    places = [zone_saisie("lot", 0, 0, 3, 4, ids["p1"])]
+    enregistrer_niveau(admin, n, places, contours=[rect(0, 0, 8, 4)])
+    lu = conseil.get(f"/plan/niveaux/{n}").json()
+    assert lu["cadre"] == [-1, -1, 10, 6]
+    #  L'éditeur garde toute la résidence : on y dessine le bâtiment suivant.
+    assert lu["cadre_atelier"] == vierge["cadre_atelier"] and vierge["cadre_atelier"][2] > 40
+
+
 def test_une_place_avec_une_porte_est_un_box(scene):
     base, admin, conseil, _, ids = scene
     with Session(base) as s:
@@ -304,13 +317,15 @@ def test_la_porte_du_hall_sur_la_facade_est_l_entree_a_tous_les_etages(scene):
     #  Deux portes : celle du bas donne dehors, celle du haut sur le couloir.
     hall = zone_saisie("hall", -1, 0, 1, 5, portes=[[0, 5], [0, 0]])
     lu = enregistrer_niveau(admin, rdc, [hall], contours=[contour])
-    assert lu["entrees"] == [{"depuis": [0, 6.8], "vers": [0, 5], "libelle": "Entrée résidence"}]
+    (ici,) = lu["entrees"]
+    assert (ici["depuis"], ici["vers"]) == ([0, 6.8], [0, 5])
+    assert (ici["libelle"], ici["a_ce_niveau"]) == ("Entrée résidence", True)
     #  La flèche tient dans le cadre.
     assert lu["cadre"][1] + lu["cadre"][3] >= 6.8
 
     (vue,) = admin.get(f"/plan/niveaux/{haut}").json()["entrees"]
     assert (vue["depuis"], vue["vers"]) == ([0, 6.8], [0, 5])
-    assert vue["libelle"] == "Entrée résidence (RDC)"
+    assert (vue["libelle"], vue["a_ce_niveau"]) == ("Entrée résidence (RDC)", False)
     assert admin.get(f"/plan/niveaux/{voisin}").json()["entrees"] == []
 
 

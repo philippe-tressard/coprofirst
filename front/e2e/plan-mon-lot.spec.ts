@@ -54,14 +54,16 @@ function zone(id: number, x: number, reste: Partial<ZoneATracer>): ZoneATracer {
 const mien = (id: number, x: number) =>
 	zone(id, x, {
 		teinte: 'mon_lot',
-		libelle: `Logement ${id}`,
+		libelle: `${id}`,
 		seuils: [
 			[
 				[x + 3.5, 5],
 				[x + 4.5, 5],
 			],
 		],
-		lots: [{ id, numero: `${id}`, nom_du_lot: `Logement ${id}`, nature: 'logement' }],
+		lots: [
+			{ id, numero: `${id}`, nom_du_lot: `Logement ${id} (lot\u00a08${id})`, nature: 'logement' },
+		],
 	});
 
 const ETAGE: NiveauATracer = {
@@ -74,11 +76,15 @@ const ETAGE: NiveauATracer = {
 	contours: [rect(0, 0, 24, 8)],
 	orientations: { haut: 'Jardins', droite: '', bas: 'Rue Inventée', gauche: '' },
 	cadre: [-1, -1, 26, 12],
-	entrees: [{ depuis: [12, 9.8], vers: [12, 8], libelle: 'Entrée résidence (RDC)' }],
+	entrees: [
+		{ depuis: [12, 9.8], vers: [12, 8], libelle: 'Entrée résidence (RDC)', a_ce_niveau: false },
+	],
 	legende: [
 		{ teinte: 'mon_lot', libelle: 'Mon lot' },
 		{ teinte: 'autre_lot', libelle: 'Autres lots' },
 	],
+	signes: [{ nature: 'extincteur', point: [12, 6.5], angle: 0, libelle: 'Extincteur', texte: '' }],
+	legende_signes: [{ nature: 'extincteur', libelle: 'Extincteur', texte: '', oriente: false }],
 	zones: [mien(11, 0), mien(12, 8), zone(3, 16, {})],
 };
 
@@ -99,23 +105,51 @@ async function ouvrir(page: Page, moi: unknown, reponses: Record<string, unknown
 
 const plan = (page: Page) => page.getByRole('region', { name: 'Où se trouve mon lot' });
 
-test('la fiche de mon lot montre son étage, le lot en valeur et rien à toucher @mise-en-page', async ({
+test('la fiche de mon lot montre son étage, le lot en valeur sous son numéro @mise-en-page', async ({
 	page,
 }) => {
 	await ouvrir(page, { ...RESIDENT, statut: 'copropriétaire_résident' });
 	await expect(plan(page)).toContainText('Bât. 1 (D) · 1er étage');
-	const dessin = plan(page).getByRole('img', { name: 'Plan : Bât. 1 (D), 1er étage' });
+	const dessin = plan(page).getByRole('group', { name: 'Plan : Bât. 1 (D), 1er étage' });
 	await expect(dessin).toBeVisible();
 	await expect(dessin.locator('.zone.allume')).toHaveCount(1);
-	await expect(dessin).toContainText('Logement 11');
+	//  Son contour passe par-dessus les voisins (#3999).
+	await expect(dessin.locator('.en-valeur')).toHaveCount(1);
+	await expect(dessin.locator('.en-valeur')).toHaveCSS('stroke-width', '1.5px');
+	//  Sous les yeux, l'or bat trois fois puis reste fixe ; jamais pour qui réduit les animations.
+	await dessin.scrollIntoViewIfNeeded();
+	const lot = dessin.locator('.zone.allume');
+	await expect(lot).toHaveCSS('animation-iteration-count', '3');
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await expect(lot).toHaveCSS('animation-name', 'none');
+	//  La forme n'écrit que le numéro ; le nom complet vient au survol, au focus ou au toucher.
+	await expect(dessin.locator('.libelle').first()).toHaveText('11');
+	const mien = dessin.getByRole('button', { name: 'Logement 11 (lot 811)' });
+	const nom = plan(page).locator('.nom');
+	await expect(nom).toHaveCount(0);
+	await mien.hover();
+	await expect(nom).toHaveText('Logement 11 (lot 811)');
+	await page.mouse.move(0, 0);
+	await expect(nom).toHaveCount(0);
+	await mien.click();
+	await expect(nom).toHaveText('Logement 11 (lot 811)');
+	await page.getByRole('heading', { name: 'Bât. 1 / Logement 11 (lot 811)' }).click();
+	await expect(nom).toHaveCount(0);
 	await expect(dessin.locator('.porte-allumee')).toHaveCount(1);
 	//  Le plan est sous le texte de la fiche, jamais à côté.
 	const texte = await page.locator('.carte-lot dl').boundingBox();
 	const cadre = await dessin.boundingBox();
 	expect(cadre!.y).toBeGreaterThan(texte!.y + texte!.height);
-	await expect(dessin).toContainText('Entrée résidence (RDC)');
+	//  L'étage se lit d'abord ; l'entrée, qui est en bas, reste un repère discret (#3999).
+	const etage = plan(page).getByText('Bât. 1 (D) · 1er étage');
+	const entree = dessin.getByText('Entrée résidence (RDC)');
+	await expect(etage).toHaveCSS('font-weight', '700');
+	await expect(entree).toHaveCSS('font-weight', '400');
 	await expect(plan(page)).toContainText('Autres lots');
-	await expect(dessin.locator('[role="button"]')).toHaveCount(0);
+	await expect(dessin.locator('[data-signe]')).toHaveCount(1);
+	await expect(plan(page).getByRole('listitem').filter({ hasText: 'Extincteur' })).toBeVisible();
+	//  Mes deux lots se nomment ; le voisin, muet, n'offre rien.
+	await expect(dessin.getByRole('button')).toHaveCount(2);
 	await expect(plan(page).getByRole('link')).toHaveCount(0);
 	await attendreSansDefilementHorizontal(page);
 
@@ -179,4 +213,36 @@ test('le locataire voit l’étage du lot de son bail en cours, pas celui d’un
 	await page.getByRole('button', { name: /Archives/ }).click();
 	await expect(page.getByText('Bât. 1 / Logement 12')).toBeVisible();
 	await expect(plan(page)).toHaveCount(1);
+});
+
+test('une petite place dans un long sous-sol s’ouvre d’assez près pour lire son numéro', async ({
+	page,
+}) => {
+	const place = (id: number, x: number, reste: Partial<ZoneATracer>): ZoneATracer => ({
+		...zone(id, x, reste),
+		centre: [x + 1.25, 2.5],
+		points: rect(x, 0, 2.5, 5),
+	});
+	const { lots, teinte, libelle } = mien(11, 0);
+	await ouvrir(
+		page,
+		{ ...RESIDENT, statut: 'copropriétaire_résident' },
+		{
+			'/api/plan/mes-niveaux': [
+				{
+					...ETAGE,
+					cadre: [-1, -1, 152, 12],
+					contours: [rect(0, 0, 150, 10)],
+					zones: [place(1, 100, { lots, teinte, libelle }), place(2, 102.5, {})],
+				},
+			],
+		},
+	);
+	const dessin = plan(page).getByRole('group', { name: 'Plan : Bât. 1 (D), 1er étage' });
+	await dessin.scrollIntoViewIfNeeded();
+	const tout = plan(page).getByRole('button', { name: 'Tout voir' });
+	await expect(tout).toBeEnabled();
+	await expect(dessin.getByRole('button', { name: 'Logement 11 (lot 811)' })).toBeInViewport();
+	await tout.click();
+	await expect(dessin).toHaveAttribute('viewBox', '-1 -1 152 12');
 });
