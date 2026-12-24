@@ -10,6 +10,7 @@ from sqlalchemy.util import queue as file_d_attente
 from sqlmodel import create_engine, Session, SQLModel
 
 from app import boucle, connexions_tenues
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
 from app.contexte import de_la_configuration
 
 logger = logging.getLogger("hostachy.db")

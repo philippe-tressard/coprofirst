@@ -44,6 +44,7 @@ import tempfile
 from pathlib import Path
 
 from app import contexte
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
 from app.config import get_settings
 from app.registre import base
 from app.registre.modeles import registre_plateforme

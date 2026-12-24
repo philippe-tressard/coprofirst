@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import FastAPI
+import pytest
+from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
@@ -28,6 +29,20 @@ def _client() -> TestClient:
     @app.get("/base")
     def base():
         raise OperationalError("select 1", {}, Exception("connexion coupée"))
+
+    lien = APIRouter(prefix="/lien")
+
+    @lien.get("/{jeton}/panne")
+    def panne_du_lien(jeton: str):
+        raise ValueError("canari-3427")
+
+    @lien.get("/{jeton}/base")
+    def base_du_lien(jeton: str):
+        raise OperationalError("select 1", {}, Exception("connexion coupée"))
+
+    paquet = APIRouter(prefix="/paquet")
+    paquet.include_router(lien)
+    app.include_router(paquet)
 
     return TestClient(app, raise_server_exceptions=False)
 
@@ -47,3 +62,14 @@ def test_une_base_injoignable_rend_503(caplog):
         reponse = _client().get("/base")
     assert reponse.status_code == 503
     assert "connexion coupée" in "\n".join(r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize("panne", ["panne", "base"])
+def test_le_journal_dit_le_gabarit_jamais_le_chemin_recu(caplog, panne):
+    """🔴 Une adresse porte un jeton (`/points-conseil/lien/{jeton}`) : la panne d'une
+    telle route l'écrivait en clair au journal, gardé trente jours (#3900, #3945)."""
+    with caplog.at_level(logging.ERROR, logger="hostachy.api"):
+        _client().get(f"/paquet/lien/jeton-secret/{panne}?courriel=resident@exemple.test")
+    journal = "\n".join(r.getMessage() for r in caplog.records if r.name == "hostachy.api")
+    assert f"GET /paquet/lien/{{jeton}}/{panne}" in journal, journal
+    assert "jeton-secret" not in journal and "exemple.test" not in journal

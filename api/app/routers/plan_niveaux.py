@@ -28,11 +28,13 @@ from app.utils.plan.niveaux import (
     lire_niveau,
     liste_des_niveaux,
 )
+from app.utils.plan.proposition import DecoupageDemande, DecoupagePropose, proposer
 from app.utils.recuperer import ou_404
 
 router = APIRouter(prefix="/plan", tags=["plan"])
 
 NIVEAU = "Niveau"
+REFERENCE_INCONNUE = "Un lot ou une circulation du plan n'existe plus."
 
 
 @router.get("/niveaux", response_model=list[NiveauResume])
@@ -138,8 +140,24 @@ def enregistrer(
             409, "Ce niveau a été modifié entre-temps. Rechargez-le avant d'enregistrer."
         ) from exc
     except atelier.ReferenceInconnue as exc:
-        raise HTTPException(400, "Un lot ou une circulation du plan n'existe plus.") from exc
+        raise HTTPException(400, REFERENCE_INCONNUE) from exc
     return lire_niveau(session, niveau, langue_de_la_requete(request))
+
+
+@router.post("/niveaux/{niveau_id}/decoupage", response_model=DecoupagePropose)
+def proposer_un_decoupage(
+    niveau_id: int,
+    corps: DecoupageDemande,
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Un découpage du dessin reçu, d'après les tantièmes. Rien n'est enregistré."""
+    niveau = ou_404(session, PlanNiveau, niveau_id, NIVEAU)
+    try:
+        return proposer(session, niveau, corps, langue_de_la_requete(request))
+    except atelier.ReferenceInconnue as exc:
+        raise HTTPException(400, REFERENCE_INCONNUE) from exc
 
 
 @router.delete("/niveaux/{niveau_id}", status_code=204)

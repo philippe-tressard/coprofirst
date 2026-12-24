@@ -14,6 +14,7 @@ import math
 import pytest
 from sqlmodel import Session
 
+from app.models.charges import CleDeCharges, QuotePartLot
 from app.models.copropriete import Batiment, Copropriete, Lot, NatureLot, TypeLot
 from app.models.core import RoleUtilisateur
 from app.models.perimetre import Perimetre
@@ -132,3 +133,14 @@ def un_lot_dessine(admin, ids) -> int:
 
 def zone_saisie(nature, x1, y1, x2, y2, *lots, **k):
     return {"nature": nature, "points": rect(x1, y1, x2, y2), "lot_ids": list(lots), **k}
+
+
+def poser_les_parts(base, valeurs, code="generale", denominateur=1000):
+    """Une clé de charges, et la part de chaque lot."""
+    with Session(base) as s:
+        cle = CleDeCharges(code=code, libelle=code, denominateur=denominateur)
+        s.add(cle)
+        s.flush()
+        for lot_id, n in valeurs.items():
+            s.add(QuotePartLot(lot_id=lot_id, cle_id=cle.id, numerateur=n))
+        s.commit()

@@ -13,6 +13,9 @@ décode le corps JSON avant de résoudre les dépendances, et répondait 422 mê
 Il résout alors les dépendances que la route DÉCLARE (`_refus_des_dependances`) — les mêmes,
 dans le même ordre : aucune règle d'autorisation n'est écrite ici (`security-audit` §11) —
 et rend leur refus, 401 ou 403 ; sans refus, le 422 d'origine.
+
+🔒 Le journal d'une panne dit le GABARIT de la route (`app/route_servie`), jamais le chemin
+reçu : une adresse peut porter un jeton (#3900).
 """
 
 from __future__ import annotations
@@ -31,11 +34,11 @@ from fastapi.exception_handlers import (
 )
 from fastapi.exceptions import RequestValidationError, StarletteHTTPException
 from fastapi.responses import JSONResponse
-from fastapi.routing import APIRoute
 from fastapi.utils import is_body_allowed_for_status_code
 from sqlalchemy.exc import OperationalError
 
 from app import contexte
+from app.route_servie import gabarit, route_effective
 from app.utils import langue, messages_api
 
 _logger = logging.getLogger("hostachy.api")
@@ -50,7 +53,7 @@ def erreur_de_base(request: Request, exc: OperationalError):
     _logger.error(
         "DB OperationalError sur %s %s — pool purgé : %s",
         request.method,
-        request.url.path,
+        gabarit(request.scope),
         exc,
     )
     return JSONResponse(
@@ -70,7 +73,7 @@ def erreur_non_geree(request: Request, exc: Exception):
     _logger.error(
         "Exception non gérée sur %s %s :\n%s",
         request.method,
-        request.url.path,
+        gabarit(request.scope),
         "".join(traceback.format_exception(exc)),
     )
     return JSONResponse(
@@ -135,22 +138,6 @@ def erreurs_traduites(erreurs: list[dict], langue_: str) -> list[dict]:
     return rendues
 
 
-def _route_effective(request: Request) -> Any | None:
-    """La route telle que FastAPI la sert : pour une route d'un routeur inclus, son contexte
-    effectif (dépendances du routeur, surcharges de l'application), sinon la route.
-
-    Lecture d'un détail interne de FastAPI (0.165). S'il change, la route seule : ses
-    dépendances propres, sans celles du routeur ni les surcharges — un refus moins précis
-    (401 pour 403 sous les tests), ou le 422 d'origine ; jamais la fonction de la route.
-    `test_externes_routes_reservees.py` le dit au relèvement de FastAPI.
-    """
-    contexte_ = (request.scope.get("fastapi") or {}).get("effective_route_context")
-    if contexte_ is not None and hasattr(contexte_, "dependant"):
-        return contexte_
-    route = request.scope.get("route")
-    return route if isinstance(route, APIRoute) else None
-
-
 async def _refus_des_dependances(request: Request) -> StarletteHTTPException | None:
     """Le refus que les dépendances DÉCLARÉES par la route lèvent, sans le corps (#3559).
 
@@ -158,8 +145,8 @@ async def _refus_des_dependances(request: Request) -> StarletteHTTPException | N
     résout ici, sans corps — un paramètre de corps n'y rend qu'une erreur, ignorée —, dans
     une pile qui les referme ; la fonction de la route ne s'exécute jamais.
     """
-    route = _route_effective(request)
-    if route is None:
+    route = route_effective(request.scope)
+    if not hasattr(route, "dependant"):
         return None
     async with AsyncExitStack() as pile:
         try:

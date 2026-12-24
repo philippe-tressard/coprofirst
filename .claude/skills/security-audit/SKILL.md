@@ -195,7 +195,7 @@ démarrage).
 🔒 **Les limites valent PAR VISITEUR** depuis le 25/09/2026 (#1300) : Caddy lit
 `Cf-Connecting-Ip` d'un proxy de confiance (le réseau Docker, pas le LAN) et
 uvicorn prend ce qu'il transmet. `api/tests/test_adresse_client.py` tient la
-chaîne. Avant, un seul seau pour tout le site.
+chaîne. Et PAR ROUTE, toutes adresses réunies : 🔒 `test_limite_par_route.py`.
 
 🔒 **Un appel qui se FACTURE** (fournisseur d'IA, `utils.llm.demander`) porte
 `LIMITE_APPEL_FACTURE` : `api/tests/test_limite_appel_facture.py` relève dans le
