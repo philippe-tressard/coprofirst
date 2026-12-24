@@ -2,20 +2,18 @@
 
 Ce que le lot promet, et qu'un test rejoué avec le seul compte qui dépose ne verrait pas :
 - un AUTRE membre du conseil lit la photo, un copropriétaire non, à la porte de Caddy ;
-- le fichier servi ne dit pas où la photo a été prise, sous aucune forme (EXIF, XMP, commentaire) ;
 - deux écrans ouverts sur le même sous-sol ne s'effacent pas l'un l'autre ;
 - une photo retirée quitte le disque, celle d'un autre objet jamais.
 
+Que le fichier ne dise plus où la photo a été prise : `test_commentaires_photos`.
 Les images sont fabriquées, les lots inventés (dépôt public).
 """
 
 from __future__ import annotations
 
-import io
 import json
 
 import pytest
-from PIL import Image
 from sqlmodel import Session, select
 
 from app.models.copropriete import Lot
@@ -24,28 +22,13 @@ from app.models.plan import PlanPhoto
 from app.utils.plan import photos as photos_du_plan
 from app.utils.stockage import stockage
 from tests.aides_http import client_http
+from tests.aides_photos import photo_localisee
 from tests.aides_plan_niveaux import fixture_scene_du_plan  # noqa: F401 — la fixture `scene`
 
-LIEU = b"48,51.5000N"
 
-
-def _photo_localisee(fmt: str = "JPEG") -> bytes:
-    """Une image qui dit où elle a été prise : EXIF, et pour un JPEG XMP et commentaire."""
-    img = Image.new("RGB", (40, 20), "white")
-    exif = img.getexif()
-    exif[271] = "AppareilInventé"
-    exif.get_ifd(0x8825).update({1: "N", 2: (48.0, 51.0, 30.0), 3: "E", 4: (2.0, 21.0, 0.0)})
-    xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" GPSLatitude="' + LIEU + b'"/>'
-    sortie = io.BytesIO()
-    autres = {"xmp": xmp, "comment": LIEU} if fmt == "JPEG" else {}
-    img.save(sortie, format=fmt, exif=exif, **autres)
-    return sortie.getvalue()
-
-
-def _deposer(http, contenu: bytes | None = None, fmt: str = "JPEG") -> str:
-    contenu = contenu or _photo_localisee()
+def _deposer(http) -> str:
     r = http.post(
-        "/uploads/fichier", files={"file": (f"parking.{fmt}", contenu, f"image/{fmt}".lower())}
+        "/uploads/fichier", files={"file": ("parking.jpg", photo_localisee(), "image/jpeg")}
     )
     assert r.status_code == 200, r.text
     return r.json()["url"]
@@ -89,23 +72,6 @@ def test_elles_se_lisent_comme_le_schema(scene, disque_jetable):
     assert _ouvre(proprio, url) == 404, "une photo où peut se lire une plaque fuit"
     assert proprio.get("/lots/schema-coupe").status_code == 403
     assert _retoucher(proprio, lot_id=ids["p1"], ajouter=[url]).status_code == 403
-
-
-@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
-def test_le_fichier_servi_ne_dit_plus_ou_il_a_ete_pris(scene, disque_jetable, fmt):
-    _, _, conseil, _, _ = scene
-    recu = _photo_localisee(fmt)
-    assert Image.open(io.BytesIO(recu)).getexif().get_ifd(0x8825), "le témoin porte un lieu"
-    if fmt == "JPEG":
-        assert recu.count(LIEU) == 2, "et dans son XMP comme dans son commentaire"
-
-    url = _deposer(conseil, recu, fmt)
-    assert url.endswith(".jpg"), "tout format est réencodé, aucun ne se garde tel quel"
-    ecrit = stockage().chemin(_cle(url)).read_bytes()
-    image = Image.open(io.BytesIO(ecrit))
-    assert not dict(image.getexif())
-    assert "xmp" not in image.info and "comment" not in image.info
-    assert LIEU not in ecrit
 
 
 def test_deux_ecrans_ouverts_ne_s_effacent_pas(scene, disque_jetable):
