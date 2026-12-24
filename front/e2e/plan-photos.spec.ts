@@ -54,8 +54,7 @@ async function ouvrir(page: Page): Promise<RetouchePhotos[]> {
 	);
 	await page.route(
 		(url) => url.pathname === '/api/uploads/fichier',
-		(r) =>
-			r.fulfill({ json: { url: '/uploads/fichiers/neuve.jpg', nom: 'neuve.jpg', type: 'image' } }),
+		(r) => r.fulfill({ json: { url: '/uploads/fichiers/neuve.jpg', nom: '', type: 'image' } }),
 	);
 	await page.route(
 		(url) => url.pathname === '/api/plan/photos',
