@@ -11,7 +11,6 @@ La lecture, les contrôles et l'application vivent dans `utils/etat_descriptif` 
 
 from __future__ import annotations
 
-import io
 from datetime import datetime
 from typing import Optional
 
@@ -22,6 +21,7 @@ from sqlmodel import Session, select
 
 from app import contexte
 from app.auth.deps import require_cs_or_admin
+from app.contrat import REPONSE_FICHIER
 from app.database import get_session
 from app.models.copropriete import Batiment
 from app.models.core import Utilisateur
@@ -29,7 +29,6 @@ from app.utils.batiments import libelle_batiment
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.constats import Constat, applicable
 from app.utils.etat_descriptif import (
-    EN_TETES_FIXES,
     FEUILLE_CLES,
     Cle,
     Ligne,
@@ -46,17 +45,18 @@ from app.utils.etat_descriptif_application import (
     ouvrir_lecture_ia,
     poser,
 )
+from app.utils.etat_descriptif_export import xlsx_de_l_etat_descriptif, xlsx_du_gabarit
 from app.utils.etat_descriptif_mentions import lettre_de, nature_de
 from app.utils.etat_descriptif_ia import (
     AUCUN_REGLEMENT,
     USAGE_LECTURE_ETAT_DESCRIPTIF,
     remplir_en_tache_de_fond,
 )
-from app.utils.fichiers import TYPE_XLSX, lire_tableur_recu
+from app.utils.export_xlsx import nom_date, reponse_classeur
+from app.utils.fichiers import lire_tableur_recu
 from app.utils.import_xlsx import feuille_du_classeur, lignes_du_classeur
 from app.utils.libelles_lot import libelle_type_lot
 from app.utils.recuperer import ou_404
-from app.utils.en_tete_fichier import en_tete_fichier
 
 router = APIRouter()
 
@@ -179,24 +179,20 @@ def lire_etat_descriptif(
 @router.get("/admin/etat-descriptif/gabarit")
 def gabarit_etat_descriptif(_: Utilisateur = Depends(require_cs_or_admin)):
     """Le classeur VIDE, en-têtes seuls : produit par la même source que la lecture."""
-    import openpyxl
+    return reponse_classeur(xlsx_du_gabarit(), "etat-descriptif.xlsx")
 
-    classeur = openpyxl.Workbook()
-    feuille = classeur.active
-    feuille.title = "Etat descriptif"
-    feuille.append([*EN_TETES_FIXES, "Charges générales /10000"])
-    #  Ce que finance chaque clé, tel que le règlement le définit (#2251) — facultatif.
-    cles = classeur.create_sheet(FEUILLE_CLES)
-    cles.append(["clé", "ce qu'elle finance"])
-    cles.append(["Charges générales", "Le sol et les parties communes générales"])
-    tampon = io.BytesIO()
-    classeur.save(tampon)
-    tampon.seek(0)
-    return StreamingResponse(
-        tampon,
-        media_type=TYPE_XLSX,
-        headers=en_tete_fichier("etat-descriptif.xlsx"),
-    )
+
+@router.get(
+    "/admin/etat-descriptif/export.xlsx",
+    response_class=StreamingResponse,
+    responses=REPONSE_FICHIER,
+)
+def exporter_etat_descriptif(
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+):
+    """L'état descriptif tel que l'application le connaît, au format de l'import (#4030)."""
+    return reponse_classeur(xlsx_de_l_etat_descriptif(session), nom_date("import-etat-descriptif"))
 
 
 @router.post("/admin/etat-descriptif", response_model=EtatDescriptifLu, status_code=201)

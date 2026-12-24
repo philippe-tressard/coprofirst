@@ -82,6 +82,7 @@ Une divergence légitime qui ne se déclare pas est indistinguable d'un oubli
 from fastapi import APIRouter
 
 from . import (
+    imports_export,
     imports_telecommandes,
     imports_vigik,
     parc,
@@ -121,6 +122,7 @@ router.include_router(personne_exterieure.router)
 #  sont littéraux et à un seul segment — aucun chemin d'import ne leur
 #  ressemble. C'est ce que `test_routes_masquees.py` vérifie, dans les deux sens
 #  et à chaque PR.
+router.include_router(imports_export.router)
 router.include_router(imports_vigik.router)
 router.include_router(imports_telecommandes.router)
 #  Les lectures de ce qu'un badge ouvre (#2217) : chemins fixes à un segment,

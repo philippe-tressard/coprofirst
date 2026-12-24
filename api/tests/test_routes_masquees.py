@@ -42,6 +42,7 @@ import re
 from fastapi.routing import APIRoute
 
 from app.routers.acces import (
+    imports_export,
     imports_telecommandes,
     imports_vigik,
     parc,
@@ -63,6 +64,8 @@ ORDRE = [
     ("personne_exterieure", personne_exterieure),
     #  🔴 Les imports AVANT `parc` depuis le 22/09/2026 : son joker
     #  `/admin/{type_cle}/{objet_id}` avalait `PATCH /admin/imports/{id}`.
+    #  L'export au format de l'import (#4030) : deux segments, le premier fixe.
+    ("imports_export", imports_export),
     ("imports_vigik", imports_vigik),
     ("imports_telecommandes", imports_telecommandes),
     #  Les lectures de ce qu'un badge ouvre (#2217) : chemins fixes à un segment,

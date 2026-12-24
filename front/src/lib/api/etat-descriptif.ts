@@ -70,4 +70,6 @@ export const etatDescriptif = {
 	/** L'assistant lit le règlement versé, en tâche de fond : rend l'état « en cours ». */
 	lireReglement: () => api.post<EtatDescriptif>('/lots/admin/etat-descriptif/lire-reglement', {}),
 	gabaritUrl: (): string => `${BASE}/lots/admin/etat-descriptif/gabarit`,
+	/** L'état descriptif d'aujourd'hui, au format de son import (#4030). */
+	urlExportImport: (): string => `${BASE}/lots/admin/etat-descriptif/export.xlsx`,
 };
