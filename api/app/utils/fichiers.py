@@ -460,6 +460,10 @@ def enregistrer_televersement(file, raw_name: str, user=None) -> str:
     #  Un fichier de n'importe quel type et de n'importe quelle taille entrait.
     #  Les trois règles, l'extension tirée du TYPE et l'écriture : la porte unique.
     octets = lire_fichier_recu(file, "document_prive")
+    if famille_du_fichier(file.content_type, raw_name, ("image",)):
+        from app.utils.images import sans_metadonnees  # différé : images importe ce module
+
+        octets = sans_metadonnees(octets)
     nom = enregistrer_fichier_recu(
         octets,
         raw_name,

@@ -431,6 +431,10 @@ refuse la copie.
   `lire_fichier_recu` (au plus le plafond + 1 octet, #2164) ; chaque famille a un appelant
   (#2156). Une pièce jointe ne cite que `photos.DOSSIERS_DES_PIECES_JOINTES`, et la
   conservation ne retire pas un fichier qu'un autre objet cite (#2157).
+- **Une image versée comme document** (`document_prive`) garde ses pixels, son orientation et son
+  profil de couleurs, et rien d'autre : `images.sans_metadonnees`, en liste blanche, sans décoder
+  ni réencoder ; illisible, elle est gardée telle que reçue et le journal le dit.
+  🔒 `test_images_metadonnees.py`.
 - **Aucune image ne se décode dans le process de l'API** (#2396) : Pillow et ses bibliothèques
   C ne vivent que dans `utils/images_moteur`, exécuté dans un enfant `spawn` par
   `utils/process_isole` ; la porte est `utils/images`, qui nomme le moteur sans l'importer. La
