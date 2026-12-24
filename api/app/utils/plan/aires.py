@@ -241,13 +241,32 @@ def distance(point: Point, points: Sequence[Point]) -> float:
     return min((distance_au_segment(point, a, b) for a, b in _cotes(points)), default=math.inf)
 
 
-def seuil_de_porte(point: Point, points: Sequence[Point], largeur: float) -> list[Point]:
-    """Le segment à tracer pour une porte : `largeur` mètres, le long du mur le plus proche."""
+def _sens_du_mur(point: Point, points: Sequence[Point]) -> Point:
+    """Le vecteur unitaire du mur le plus proche d'un point ; nul si la zone n'a pas de mur."""
     cotes = [c for c in _cotes(points) if c[0] != c[1]]
     if not cotes:
-        return [point, point]
+        return (0.0, 0.0)
     (x1, y1), (x2, y2) = min(cotes, key=lambda c: distance_au_segment(point, *c))
     longueur = math.hypot(x2 - x1, y2 - y1)
-    dx, dy = (x2 - x1) / longueur * largeur / 2, (y2 - y1) / longueur * largeur / 2
+    return ((x2 - x1) / longueur, (y2 - y1) / longueur)
+
+
+def fleche_vers(porte: Point, points: Sequence[Point], longueur: float) -> list[Point]:
+    """`[dehors, porte]` : ce qui arrive droit sur la porte d'une zone, de l'autre côté du mur."""
+    u, v = _sens_du_mur(porte, points)
+    x, y = porte
+    #  À cinq centimètres du mur : dedans, c'est l'autre côté qui donne dehors.
+    if dedans((x - v * 0.05, y + u * 0.05), points):
+        u, v = -u, -v
+    return [
+        (round(x - v * longueur, 2), round(y + u * longueur, 2)),
+        (round(x, 2), round(y, 2)),
+    ]
+
+
+def seuil_de_porte(point: Point, points: Sequence[Point], largeur: float) -> list[Point]:
+    """Le segment à tracer pour une porte : `largeur` mètres, le long du mur le plus proche."""
+    u, v = _sens_du_mur(point, points)
+    dx, dy = u * largeur / 2, v * largeur / 2
     x, y = point
     return [(round(x - dx, 2), round(y - dy, 2)), (round(x + dx, 2), round(y + dy, 2))]

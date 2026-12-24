@@ -11,6 +11,12 @@ le test d'un lot existe forcément au moment où la MEP pose l'étiquette, et la
 rougirait aussitôt, sur `main` et sur toutes les PR, sans qu'aucun commit le puisse
 éviter. Le train suivant le retire, dans un lot ordinaire.
 
+Ce retrait se juge AVANT de publier (#3983) : la dernière étiquette devient l'avant-dernière
+dès que le train pose la sienne. Le point 0i du pré-check joue donc la même règle au rang 0
+(`verdict_precheck`, par `scripts/poste/verifier_tests_migrations.py`). Le 23/12/2026, le
+test de la 0403, livrée en v4.29.0, était vert au rejeu et sur la PR ; `main` a rougi à la
+publication de la v4.30.0.
+
 Fermé par défaut : un argument que l'AST ne résout pas en numéro, ou un dossier hors
 des deux chaînes, se déclare dans `EXCEPTIONS` avec sa raison ; une exception qui ne
 sert plus fait échouer. Les gardes génériques (`test_migration_de_tete.py`,
@@ -20,7 +26,10 @@ sert plus fait échouer. Les gardes génériques (`test_migration_de_tete.py`,
 from __future__ import annotations
 
 import ast
+import pathlib
 import re
+import subprocess
+import sys
 
 from tests.aides_migrations import migrations_livrees
 from tests.aides_sources import sources_api
@@ -92,14 +101,38 @@ def ecarts(sources, livrees, exceptions) -> tuple[list[str], set]:
     return refuses, servies
 
 
-def test_aucun_test_ne_rejoue_une_migration_livree():
-    etiquette, livrees = migrations_livrees(rang=1)
+def juger(rang: int) -> tuple[str, list[str], set]:
+    """L'étiquette de ce rang, les tests qui rejouent une de ses migrations, et les
+    exceptions qui ont servi. Rang 1 : la suite ; rang 0 : le pré-check."""
+    etiquette, livrees = migrations_livrees(rang)
     sources = [
         (chemin.name, texte)
         for chemin, texte in sources_api("tests", minimum=400)
         if chemin.name not in ("aides_migrations.py", "test_migrations_livrees_sans_test.py")
     ]
-    refuses, servies = ecarts(sources, livrees, EXCEPTIONS)
+    return etiquette, *ecarts(sources, livrees, EXCEPTIONS)
+
+
+def verdict_precheck(etiquette: str, version_main: str, refuses: list[str]) -> str:
+    """`VERDICT|détail` du point 0i. PURE.
+
+    L'étiquette doit être celle de la version de `main` : en retard d'une version, elle
+    tairait les migrations que la dernière a livrées — INCONNU, jamais OK."""
+    if not version_main or etiquette != f"v{version_main}":
+        return (
+            f"INCONNU|dernière étiquette {etiquette or '?'}, main en {version_main or '?'} : "
+            "`git fetch --tags`, ou attendre que l'étiquette soit posée"
+        )
+    if refuses:
+        return (
+            f"FAIL|{len(refuses)} test(s) à retirer avant de publier, main rougirait après "
+            f"({etiquette}) : " + " ; ".join(refuses)
+        )
+    return f"OK|aucun test ne rejoue une migration que {etiquette} a livrée"
+
+
+def test_aucun_test_ne_rejoue_une_migration_livree():
+    etiquette, refuses, servies = juger(rang=1)
     assert not refuses, (
         f"Ces tests rejouent une migration que l'étiquette {etiquette} a déjà livrée : "
         "elle ne se rejoue plus en production, retirer le test (#3439).\n" + "\n".join(refuses)
@@ -131,3 +164,32 @@ def test_le_controle_voit_les_trois_refus():
     ]
     _, servies = ecarts([("test_x.py", source)], livrees, {("test_x.py", "charger_migration(nom)")})
     assert servies == {("test_x.py", "charger_migration(nom)")}
+
+
+def test_le_precheck_refuse_avant_la_publication():
+    """Le cas du 23/12/2026, sans git : la 0403 livrée par la dernière étiquette (#3983)."""
+    livrees = frozenset({("copropriete", "0403")})
+    livre = ("test_politique.py", "_m = charger_migration('0403')\n")
+    du_lot = ("test_neuf.py", "_m = charger_migration('0405')\n")
+    refuses, _ = ecarts([livre, du_lot], livrees, {})
+    rendu = verdict_precheck("v4.29.0", "4.29.0", refuses)
+    assert rendu.startswith("FAIL|1 test") and "test_politique.py" in rendu
+    assert "test_neuf.py" not in rendu, "la migration du lot n'est pas encore livrée"
+    assert verdict_precheck("v4.29.0", "4.29.0", []).startswith("OK|")
+    #  Étiquette en retard sur main, ou version illisible : rien n'est mesuré.
+    assert verdict_precheck("v4.28.0", "4.29.0", []).startswith("INCONNU|")
+    assert verdict_precheck("v4.29.0", "", []).startswith("INCONNU|")
+
+
+def test_le_precheck_joue_cette_regle_au_rang_0():
+    """Le script du point 0i rend un verdict lisible, et le pré-check le lance."""
+    racine = pathlib.Path(__file__).resolve().parents[2]
+    script = "scripts/poste/verifier_tests_migrations.py"
+    rendu = subprocess.run(
+        [sys.executable, str(racine / script), "--version-main", "0.0.0"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert re.match(r"INCONNU\|dernière étiquette v\d", rendu), rendu
+    assert script in (racine / "scripts/lib/lib-precheck-lot.sh").read_text(encoding="utf-8")

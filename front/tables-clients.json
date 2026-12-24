@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.60.0",
+  "version": "1.61.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -2058,6 +2058,8 @@
         "Votre propriétaire": "Your landlord",
         "Aucun Vigik ni télécommande ne vous a été confié pour ce lot.": "No Vigik access fob or remote control has been handed to you for this unit.",
         "Lots loués": "Rented units",
+        "Où se trouve mon lot": "Where my unit is",
+        "Le plan de votre étage n’a pas pu être chargé : {erreur}": "The plan of your floor could not be loaded: {erreur}",
         "Un lien de confirmation partira à la nouvelle adresse et un avis à l’actuelle, qui reste celle du compte jusqu’à ce que son titulaire clique sur le lien.": "A confirmation link will be sent to the new address and a notice to the current one, which remains the account’s address until its holder clicks the link.",
         "Un lien de confirmation partira à la nouvelle adresse et un avis à l’actuelle, qui reste celle de votre compte{tiret}connexion comprise{tiret}jusqu’à ce que vous cliquiez sur le lien.": "A confirmation link will be sent to the new address and a notice to the current one, which remains your account’s address{tiret}sign-in included{tiret}until you click the link.",
         "Valeur masquée": "Hidden value",

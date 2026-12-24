@@ -201,7 +201,7 @@ de travail :**
    garde l'écran, pas le texte du DOM (#2900).
 
 🔴 **Après la MEP : `bash scripts/poste/precheck-mep.sh --post-mep`** (#1282,
-25/09/2026). Il ne lance pas les points du LOT (0a à 0h, 15, 16), qui échouent
+25/09/2026). Il ne lance pas les points du LOT (0a à 0i, 15, 16), qui échouent
 par construction une fois le lot fusionné — version inchangée, brief d'un commit
 déjà parti, trace d'un autre commit — et il ajoute **P1** (la ligne `Déployé:` de
 l'actif porte le commit de `origin/main` — ou, pour un actif démarré par la
@@ -222,6 +222,7 @@ n'écrit **jamais** la trace qui autorise un push.
 | 0g | **Rang du bump conforme** à ce que le train apporte (lu dans les préfixes de commit) ; sur un lot, le rang annoncé | OK · ÉCART · FAIL |
 | 0f | **Titre et descriptif de PR préparés** (`.git/pr-brief.md`) | OK · FAIL · INCONNU |
 | 0h | **Migrations de texte légal : prise sur le texte servi** — chaque migration du lot qui nomme un texte légal, jouée en mémoire sur `/api/config/legal` ; un passage ni pris ni déjà servi = FAIL (#2571, le cas de la 0329) | OK · FAIL · INCONNU |
+| 0i | **Aucun test d'une migration déjà livrée** — la dernière étiquette deviendra l'avant-dernière à la publication, et `main` rougirait : retirer le fichier nommé dans le train (#3983) | OK · FAIL · INCONNU |
 | 15 | Aucun endpoint orphelin | OK · FAIL |
 | 16 | **Suite de la CI verte sur cet arbre** : phase rapide au poste (`scripts/poste/rejouer-ci.sh`), pytest et e2e sur la CI de la PR | OK · FAIL · INCONNU |
 | 1 | Site public répond | OK · FAIL · INCONNU |

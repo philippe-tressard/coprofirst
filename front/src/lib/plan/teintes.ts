@@ -14,7 +14,12 @@ const TEINTES: Record<string, Teinte> = {
 	divers: { fond: 'var(--fil-rose-fond)', trait: 'var(--fil-rose)' },
 	balcon: { fond: 'var(--fil-olive-fond)', trait: 'var(--fil-olive)' },
 	terrasse: { fond: 'var(--fil-vert-fond)', trait: 'var(--fil-vert)' },
+	escalier: { fond: 'var(--color-neutre-bordure)', trait: 'var(--color-text-muted)' },
+	ascenseur: { fond: 'var(--color-border)', trait: 'var(--color-text-muted)' },
 	cage: { fond: 'var(--color-neutre-bordure)', trait: 'var(--color-text-muted)' },
+	//  « Mes lots » (#3990) : le mien ressort comme un lot allumé, les voisins se taisent.
+	mon_lot: { fond: 'var(--color-warning-fond)', trait: 'var(--color-accent)' },
+	autre_lot: { fond: 'var(--color-bg)', trait: 'var(--color-text-muted)' },
 	//  Une zone de lot encore rattachée à aucun : elle attend, et cela se voit.
 	lot: { fond: 'var(--color-surface)', trait: 'var(--color-warning-texte)' },
 };

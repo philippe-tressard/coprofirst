@@ -32,6 +32,7 @@ from email.utils import parseaddr
 
 from sqlmodel import Session
 
+from app.utils import horloge
 from app.utils.courriel_affaire_du_fil import compte_a_l_adresse
 from app.utils.courriel_decodage import Transfert
 from app.utils.courriel_fil import FilIllisible, messages_du_fil
@@ -71,7 +72,8 @@ def fil_cite(
     +0000 » : `courriel_fil.date_citee` la relit telle quelle.
     """
     from app.utils.courriel_fil import texte_normalise
-    from app.utils.courriel_transfert import LONGUEUR_COMPARABLE, _a_verser, _avant_le_site
+    from app.utils.courriel_meme_message import LONGUEUR_COMPARABLE
+    from app.utils.courriel_transfert import _a_verser, _avant_le_site
 
     if envoye_le is None:
         return None
@@ -136,4 +138,52 @@ def verser_si_fil_cite(session, ticket, auteur, expediteur, envoye_le, corps, ob
     return None if issue[0] == REFUSE else issue
 
 
-__all__ = ["deja_au_fil", "fil_cite", "nom_et_adresse", "verser_si_fil_cite"]
+def completer_si_deja_au_fil(
+    session, ticket, auteur, suite, pieces, expediteur, envoye_le, syndic=None
+):
+    """La `suite` d'une réponse DIRECTE qu'un transfert a déjà versée (#3988) : elle ne
+    s'écrit pas une seconde fois, seules ses pièces nouvelles rejoignent celle en place.
+    Rend `(décision, motif, affaire)`, ou None pour la voie ordinaire.
+
+    ⚠️ Jamais par `deja_au_fil` : une relance écrite dans les mêmes mots un autre jour
+    est une réponse de plus.
+    """
+    from app.utils.courriel_ingestion import ACCEPTE, IGNORE
+    from app.utils.courriel_meme_message import suite_jumelle
+    from app.utils.courriel_pieces_jointes import joindre
+
+    jumelle = (
+        suite_jumelle(session, ticket.id, suite.contenu, envoye_le) if suite is not None else None
+    )
+    if jumelle is None:
+        return None
+    avant = (jumelle.fichiers_urls, jumelle.contenu)
+    joindre(
+        session,
+        ticket,
+        auteur,
+        jumelle,
+        pieces,
+        expediteur=expediteur,
+        envoye_le=envoye_le,
+        annonces=[],
+        syndic=syndic,
+    )
+    if (jumelle.fichiers_urls, jumelle.contenu) == avant:
+        return IGNORE, "rien de nouveau : ce message est déjà dans le dossier", ticket
+    ticket.mis_a_jour_le = horloge.maintenant()
+    session.add_all([jumelle, ticket])
+    return (
+        ACCEPTE,
+        "message déjà dans le dossier, non doublé : ses pièces jointes y sont reprises",
+        ticket,
+    )
+
+
+__all__ = [
+    "completer_si_deja_au_fil",
+    "deja_au_fil",
+    "fil_cite",
+    "nom_et_adresse",
+    "verser_si_fil_cite",
+]

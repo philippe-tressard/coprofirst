@@ -18,13 +18,22 @@ from sqlmodel import Session, or_, select
 
 from app.models.copropriete import Batiment, Lot
 from app.models.perimetre import DessertePerimetre
-from app.models.plan import NatureZone, PlanBatiment, PlanNiveau, PlanZone, PlanZoneLot
+from app.models.plan import (
+    NATURES_DE_CAGE,
+    NATURES_DE_LOT,
+    NatureZone,
+    PlanBatiment,
+    PlanNiveau,
+    PlanZone,
+    PlanZoneLot,
+)
 from app.utils import messages_api
 from app.utils.batiments import libelle_batiment
 from app.utils.etages import etage_label
 from app.utils.libelles_lot import libelle_type_lot, nature_ou_type, nom_du_lot
 from app.utils.perimetres import arbre, perimetre_label_un
 from app.utils.plan import aires, geo
+from app.utils.plan.entrees import EntreePlan, entrees_du_batiment
 from app.utils.tri_naturel import cle_naturelle
 
 Points = list[tuple[float, float]]
@@ -39,12 +48,20 @@ LIBELLES_NATURE = {
     NatureZone.lot: "Lot",
     NatureZone.balcon: "Balcon",
     NatureZone.terrasse: "Terrasse",
+    NatureZone.escalier: "Escalier",
+    NatureZone.ascenseur: "Ascenseur",
     NatureZone.cage: "Cage",
     NatureZone.couloir: "Couloir",
     NatureZone.hall: "Hall",
     NatureZone.rampe: "Rampe",
     NatureZone.sas: "Sas",
     NatureZone.local_technique: "Local technique",
+}
+#: Ce qu'on écrit SUR le dessin, où la place manque ; la légende dit le mot entier.
+ABREGES = {NatureZone.escalier: "ESC", NatureZone.ascenseur: "ASC"}
+LEGENDES_ABREGEES = {
+    NatureZone.escalier: "ESC : escalier",
+    NatureZone.ascenseur: "ASC : ascenseur",
 }
 
 
@@ -78,9 +95,10 @@ class LotDeZone(BaseModel):
     nature: str
 
 
-class ZonePlan(BaseModel):
+class ZoneAuTrait(BaseModel):
+    """Une zone telle qu'on la trace : ce que la vue Plan et « Mes lots » (#3990) partagent."""
+
     id: int
-    nature: NatureZone
     #: Ce qui la teinte : la nature du lot (`logement`, `commerce`, `cave`, `parking`…), celle
     #: d'un balcon, d'une terrasse ou d'une cage, sinon `commune` — l'entrée de la légende.
     teinte: str
@@ -88,12 +106,16 @@ class ZonePlan(BaseModel):
     libelle: str
     centre: tuple[float, float]
     points: Points
-    portes: Points
     #: Le trait de chaque porte, dans l'ordre de `portes`.
     seuils: list[Points]
+    lots: list[LotDeZone]
+
+
+class ZonePlan(ZoneAuTrait):
+    nature: NatureZone
+    portes: Points
     colonne: Optional[int] = None
     circulation_perimetre_id: Optional[int] = None
-    lots: list[LotDeZone]
 
 
 class EntreeLegende(BaseModel):
@@ -101,8 +123,9 @@ class EntreeLegende(BaseModel):
     libelle: str
 
 
-class NiveauPlan(NiveauResume):
-    revision: int
+class DessinNiveau(BaseModel):
+    """Le fond du dessin d'un niveau, sans ses zones."""
+
     contours: list[Points]
     orientations: Orientations
     #: Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. Le même pour tous les
@@ -110,6 +133,12 @@ class NiveauPlan(NiveauResume):
     cadre: tuple[float, float, float, float]
     #: Les teintes présentes sur le niveau, une fois chacune : les lots d'abord.
     legende: list[EntreeLegende]
+    #: Par où l'on entre dans le bâtiment (`utils/plan/entrees`) : une flèche par porte du hall.
+    entrees: list[EntreePlan] = []
+
+
+class NiveauPlan(NiveauResume, DessinNiveau):
+    revision: int
     zones: list[ZonePlan]
 
 
@@ -250,19 +279,22 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
     resume = _resume(niveau, batiment, zones[niveau.id], lots, langue)
     contours = anneaux(niveau.contours)
     servies = [_zone(z, lots.get(z.id, []), langue) for z in zones[niveau.id]]
+    entrees = entrees_du_batiment(session, niveau, langue)
+    traces = [z.points for z in servies] + [[e.depuis, e.vers] for e in entrees]
     return NiveauPlan(
         **resume.model_dump(),
         revision=niveau.revision,
         contours=contours,
         orientations=Orientations(**json.loads(niveau.orientations or "{}")),
-        cadre=_cadre(session, niveau, contours + [z.points for z in servies]),
+        cadre=_cadre(session, niveau, contours + traces),
         zones=servies,
+        entrees=entrees,
         legende=_legende([z.teinte for z in servies], langue),
     )
 
 
 #: Les parties communes qui ont leur teinte ; les autres (couloir, hall, sas…) la partagent.
-_TEINTES_PROPRES = (NatureZone.lot, NatureZone.balcon, NatureZone.terrasse, NatureZone.cage)
+_TEINTES_PROPRES = NATURES_DE_LOT + NATURES_DE_CAGE
 _COMMUNE = "commune"
 
 
@@ -278,7 +310,10 @@ def _libelle_teinte(teinte: str, langue: str) -> str:
     if teinte == _COMMUNE:
         return messages_api.texte("Partie commune", langue)
     if teinte in {n.value for n in _TEINTES_PROPRES}:
-        return libelle_nature_zone(teinte, langue)
+        abregee = LEGENDES_ABREGEES.get(NatureZone(teinte))
+        return (
+            messages_api.texte(abregee, langue) if abregee else libelle_nature_zone(teinte, langue)
+        )
     return libelle_type_lot(teinte, langue)
 
 
@@ -292,11 +327,12 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
     points = polygone(zone.contour)
     portes = polygone(zone.portes)
     nature = NatureZone(zone.nature)
-    libelle = (
-        " · ".join(_numero(lot) for lot in lots)
-        if nature == NatureZone.lot
-        else libelle_nature_zone(nature, langue)
-    )
+    if nature == NatureZone.lot:
+        libelle = " · ".join(_numero(lot) for lot in lots)
+    elif nature in ABREGES:
+        libelle = messages_api.texte(ABREGES[nature], langue)
+    else:
+        libelle = libelle_nature_zone(nature, langue)
     return ZonePlan(
         id=zone.id,
         nature=nature,
@@ -335,9 +371,16 @@ def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> Atel
         for n in arbre().values()
         if n.id is not None and n.desserte == DessertePerimetre.circulation.value
     ]
+    servi = lire_niveau(session, niveau, langue)
+    #  Une cage à préciser garde sa nature dans la liste tant qu'il en reste une ici.
+    natures = [
+        n
+        for n in NatureZone
+        if n != NatureZone.cage or any(z.nature == NatureZone.cage for z in servi.zones)
+    ]
     return AtelierNiveau(
-        niveau=lire_niveau(session, niveau, langue),
+        niveau=servi,
         lots=sorted(lots, key=lambda x: (not x.au_niveau, x.place, cle_naturelle(x.numero))),
         circulations=sorted(circulations, key=lambda c: cle_naturelle(c.libelle)),
-        natures=[NatureChoix(code=n, libelle=libelle_nature_zone(n, langue)) for n in NatureZone],
+        natures=[NatureChoix(code=n, libelle=libelle_nature_zone(n, langue)) for n in natures],
     )
