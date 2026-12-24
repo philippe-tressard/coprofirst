@@ -8,7 +8,7 @@
 <script lang="ts">
 	import type { PointsPlan } from '#lib/api/index.ts';
 	import { teinteDe } from '#lib/plan/teintes.ts';
-	import { tailleLibelle, tracer } from '#lib/plan/trace.ts';
+	import { INTERLIGNE, tailleLibelle, tracer } from '#lib/plan/trace.ts';
 
 	export let points: PointsPlan;
 	export let teinte: string;
@@ -44,7 +44,12 @@
 		font-size={texte.taille}
 		transform={texte.debout ? `rotate(-90 ${centre[0]} ${centre[1]})` : undefined}
 	>
-		{libelle}
+		{#each texte.lignes as ligne, i (i)}{i ? ' ' : ''}<tspan
+				x={centre[0]}
+				y={centre[1] + (i - (texte.lignes.length - 1) / 2) * INTERLIGNE * texte.taille}
+			>
+				{ligne}
+			</tspan>{/each}
 	</text>
 {/if}
 

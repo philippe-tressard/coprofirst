@@ -67,7 +67,7 @@ def test_mon_lot_est_nomme_et_les_voisins_sont_muets(scene):
     mien, balcon, voisin, terrasse, couloir, technique, escalier, ascenseur = niveau["zones"]
     assert (escalier["libelle"], ascenseur["libelle"]) == ("ESC", "ASC")
 
-    assert (mien["teinte"], mien["libelle"]) == ("mon_lot", "Logement 1")
+    assert (mien["teinte"], mien["libelle"]) == ("mon_lot", "Logement 1 (lot\u00a0901)")
     assert mien["seuils"] and [x["id"] for x in mien["lots"]] == [ids["l1"]]
     assert (balcon["teinte"], balcon["libelle"]) == ("mon_lot", "Balcon")
     for zone in (voisin, terrasse):
@@ -164,7 +164,12 @@ def test_deux_de_mes_lots_sur_le_meme_etage_sont_tous_deux_miens(scene):
         "commune",
     ]
     libelles = [z["libelle"] for z in niveau["zones"]]
-    assert libelles[:4] == ["Logement 1", "Balcon", "Logement 2", "Terrasse"]
+    assert libelles[:4] == [
+        "Logement 1 (lot\u00a0901)",
+        "Balcon",
+        "Logement 2 (lot\u00a0902)",
+        "Terrasse",
+    ]
 
 
 def test_en_anglais_la_legende_et_le_lot_suivent(scene):

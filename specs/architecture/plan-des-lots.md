@@ -171,8 +171,10 @@ sortie, que la légende nomme. La lecture et l'éditeur les tracent par le même
 
 Dans « Mes lots & accès », la fiche d'un lot montre le plan de son niveau (arbitrage de
 l'auteur, 23/12/2026), sous le texte et sur toute la largeur, le bâtiment et l'étage en gras
-au-dessus. Mon lot y est un aplat d'or, qui se voit du premier coup d'œil, avec son nom, et sa
-porte en rouge gras. Les autres lots sont gris et **muets** : ni numéro, ni nature, ni porte.
+au-dessus. Mon lot y est un aplat d'or, qui se voit du premier coup d'œil, sous le même nom que
+partout ailleurs (« Logement 21 (lot 15) », `nom_du_lot`), et sa porte en rouge gras. Son or
+bat trois fois quand le plan arrive sous les yeux, puis reste fixe ; il ne bat pas pour qui
+réduit les animations. Les autres lots sont gris et **muets** : ni numéro, ni nature, ni porte.
 Un local technique n'y est ni nommé, ni distingué d'une autre partie commune ; les signes, eux,
 s'y montrent : un extincteur, des bacs de tri ou la sortie servent à tous (#3999).
 

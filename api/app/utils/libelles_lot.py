@@ -69,11 +69,11 @@ def nature_ou_type(lot) -> str:
     return str(valeur(nature) or valeur(getattr(lot, "type", None)) or "")
 
 
-def nom_sans_acte(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
+def _nom_sans_acte(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« Place 50 », « Logement 321 », « Cave » : le nom d'un lot, sans son numéro de l'acte.
 
-    Là où la place manque — le lot écrit sur le plan de son étage (#3990). Règles :
-    `nom_du_lot`, qui le complète.
+    `nom_du_lot` le complète, et lui seul s'affiche : un lot porte le même nom partout, sur le
+    plan de son étage aussi (#3999).
     """
     courant = (getattr(lot, "nom_courant", None) or "").strip()
     if courant:
@@ -106,7 +106,7 @@ def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """
     numero = str(getattr(lot, "numero", None) or "").strip()
     acte = f" ({messages_api.texte('lot', langue)}\u00a0{numero})" if numero else ""
-    return f"{nom_sans_acte(lot, langue)}{acte}"
+    return f"{_nom_sans_acte(lot, langue)}{acte}"
 
 
 __all__ = [
@@ -115,5 +115,4 @@ __all__ = [
     "libelle_type_lot",
     "nature_ou_type",
     "nom_du_lot",
-    "nom_sans_acte",
 ]

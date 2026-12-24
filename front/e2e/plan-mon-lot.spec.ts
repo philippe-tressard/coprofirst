@@ -54,7 +54,7 @@ function zone(id: number, x: number, reste: Partial<ZoneATracer>): ZoneATracer {
 const mien = (id: number, x: number) =>
 	zone(id, x, {
 		teinte: 'mon_lot',
-		libelle: `Logement ${id}`,
+		libelle: `Logement ${id} (lot\u00a08${id})`,
 		seuils: [
 			[
 				[x + 3.5, 5],
@@ -113,7 +113,13 @@ test('la fiche de mon lot montre son étage, le lot en valeur et rien à toucher
 	await expect(dessin.locator('.zone.allume')).toHaveCount(1);
 	//  Son contour passe par-dessus les voisins (#3999).
 	await expect(dessin.locator('.en-valeur')).toHaveCount(1);
-	await expect(dessin).toContainText('Logement 11');
+	//  Sous les yeux, l'or bat trois fois puis reste fixe ; jamais pour qui réduit les animations.
+	await dessin.scrollIntoViewIfNeeded();
+	const lot = dessin.locator('.zone.allume');
+	await expect(lot).toHaveCSS('animation-iteration-count', '3');
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await expect(lot).toHaveCSS('animation-name', 'none');
+	await expect(dessin).toContainText('Logement 11 (lot 811)');
 	await expect(dessin.locator('.porte-allumee')).toHaveCount(1);
 	//  Le plan est sous le texte de la fiche, jamais à côté.
 	const texte = await page.locator('.carte-lot dl').boundingBox();

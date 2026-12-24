@@ -27,7 +27,7 @@ from app.models.plan import (
 from app.utils import messages_api
 from app.utils.acces_bail import baux_en_cours_du_locataire
 from app.utils.lecture import lire_objet
-from app.utils.libelles_lot import nom_sans_acte
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.plan import aires
 from app.utils.plan.niveaux import (
@@ -81,7 +81,7 @@ def niveaux_de_mes_lots(session: Session, user_id: int, langue: str) -> list[Niv
     niveaux = session.exec(
         select(PlanNiveau).where(PlanNiveau.id.in_(ou)).order_by(PlanNiveau.etage.desc())
     ).all()
-    noms = {lot.id: nom_sans_acte(lot, langue) for lot in precharger(session, Lot, miens)}
+    noms = {lot.id: nom_du_lot(lot, langue) for lot in precharger(session, Lot, miens)}
     return [_taire(lire_niveau(session, n, langue), noms, langue) for n in niveaux]
 
 

@@ -37,6 +37,10 @@ const EXCEPTIONS = {
 		'cible-lien-pulse',
 		'la surbrillance d’une cible de lien dure 2,5 s : elle dit LEQUEL, puis s’efface',
 	],
+	'lib/components/plan-lots/PlanNiveau.svelte': [
+		'appel-du-lot',
+		'l’or de mon lot bat trois fois à l’arrivée du plan sous les yeux (#3999) : il dit OÙ regarder, puis reste fixe',
+	],
 	'styles/decor-fete.css': [
 		'decor-fete-reflet',
 		'le reflet du message de fête (#2312) traverse le texte en 2,4 s, une fois par apparition, après le fondu : un ornement lent, pas une réponse d’interface',

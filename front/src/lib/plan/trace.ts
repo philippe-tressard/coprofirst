@@ -37,11 +37,18 @@ function demiBoiteLibre(points: PointsPlan, [cx, cy]: Point, lx: number, ly: num
 	return libre;
 }
 
+/** Deux lignes d'un même nom, en hauteurs de lettre. */
+export const INTERLIGNE = 1.15;
+
 /** Les tailles auxquelles le nom, centré là, touche le bord de la forme : couché, puis debout.
  *  Une lettre fait 0,72 de large (une capitale : ASC), et le nom garde un peu d'air autour. */
-function taillesPossibles(points: PointsPlan, texte: string, centre: Point): [number, number] {
+function taillesPossibles(points: PointsPlan, texte: string[], centre: Point): [number, number] {
 	if (!estDedans(centre, points)) return [0, 0];
-	const [longueur, hauteur] = [(Math.max(2, texte.length) * 0.72) / 0.85, 1 / 0.6];
+	const lettres = Math.max(2, ...texte.map((l) => l.length));
+	const [longueur, hauteur] = [
+		(lettres * 0.72) / 0.85,
+		(1 + (texte.length - 1) * INTERLIGNE) / 0.6,
+	];
 	return [
 		demiBoiteLibre(points, centre, longueur / 2, hauteur / 2),
 		demiBoiteLibre(points, centre, hauteur / 2, longueur / 2),
@@ -106,7 +113,7 @@ function placesPossibles(points: PointsPlan, masse: Point): Point[] {
 export function interieurDe(points: PointsPlan, texte: string): Point {
 	const masse = centreDeMasse(points);
 	const places = placesPossibles(points, masse).map((c) => {
-		const [couche, debout] = taillesPossibles(points, texte, c);
+		const [couche, debout] = taillesPossibles(points, [texte], c);
 		return {
 			c,
 			taille: Math.max(couche, debout / AVANTAGE_DEBOUT),
@@ -121,16 +128,27 @@ export function interieurDe(points: PointsPlan, texte: string): Point {
 		.sort(({ rang: a }, { rang: b }) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])[0].c;
 }
 
-/** La taille du nom posé en `centre`, sans sortir de la forme, couché ou debout selon ce qui se
- *  lit mieux. */
+/** « Logement 21 (lot 15) » → le nom, puis le lot de l'acte : les deux lignes qu'un nom de lot
+ *  peut prendre (`libelles_lot.nom_du_lot`). Tout autre nom n'en a qu'une. */
+function enDeuxLignes(texte: string): string[] {
+	const [, nom, acte] = /^([^(]+) (\([^()]+\))$/.exec(texte) ?? [];
+	return nom ? [nom, acte] : [texte];
+}
+
+/** Le nom posé en `centre`, sans sortir de la forme : sa taille, couché ou debout, sur une ou deux
+ *  lignes, selon ce qui se lit mieux. */
 export function tailleLibelle(
 	points: PointsPlan,
 	texte: string,
 	centre: Point,
 	max: number,
-): { taille: number; debout: boolean } {
-	const [couche, debout] = taillesPossibles(points, texte, centre).map((t) => Math.min(max, t));
-	return debout > couche * AVANTAGE_DEBOUT
-		? { taille: debout, debout: true }
-		: { taille: couche, debout: false };
+): { taille: number; debout: boolean; lignes: string[] } {
+	const poser = (lignes: string[]) => {
+		const [couche, debout] = taillesPossibles(points, lignes, centre).map((t) => Math.min(max, t));
+		return debout > couche * AVANTAGE_DEBOUT
+			? { taille: debout, debout: true, lignes }
+			: { taille: couche, debout: false, lignes };
+	};
+	const [une, deux] = [poser([texte]), poser(enDeuxLignes(texte))];
+	return deux.taille > une.taille ? deux : une;
 }

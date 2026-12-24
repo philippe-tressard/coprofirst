@@ -17,6 +17,7 @@
 	import { gestesPlan } from '#lib/plan/gestes.ts';
 	import { tracer } from '#lib/plan/trace.ts';
 	import { enMetres, zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
+	import { quandVisible } from '#lib/rendu-progressif.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
 	import CotesPlan from './CotesPlan.svelte';
 	import LegendePlan from './LegendePlan.svelte';
@@ -33,6 +34,7 @@
 	export let fiches = true;
 
 	let vue: Vue = niveau.cadre;
+	let vu = false;
 	let choisie: ZoneATracer | null = null;
 	/** La place du dessin à l'écran, en pixels. */
 	let largeur = 0;
@@ -84,6 +86,7 @@
 		<div bind:clientWidth={largeur} bind:clientHeight={hauteur}>
 			<svg
 				class:zoome
+				class:appel={vu && !fiches}
 				viewBox={vue.join(' ')}
 				style:aspect-ratio="{cadre[2]} / {cadre[3]}"
 				role={fiches ? 'group' : 'img'}
@@ -91,6 +94,7 @@
 					batiment: niveau.batiment,
 					niveau: niveau.libelle,
 				})}
+				use:quandVisible={() => (vu = true)}
 				use:gestesPlan={{ vue, cadre, onVue: (v) => (vue = v) }}
 			>
 				{#each niveau.contours as c, i (i)}
@@ -178,6 +182,18 @@
 	}
 	svg.zoome:active {
 		cursor: grabbing;
+	}
+	/*  « Mes lots » : l'or du lot bat trois fois quand le plan arrive sous les yeux, puis reste fixe
+	    (demande du 24/12/2026, #3999). Jamais sans fin : cela dirait une attente. */
+	@media (prefers-reduced-motion: no-preference) {
+		.appel :global(.zone.allume) {
+			animation: appel-du-lot 900ms ease-in-out 3;
+		}
+	}
+	@keyframes appel-du-lot {
+		50% {
+			fill: var(--color-surface);
+		}
 	}
 	.en-valeur {
 		fill: none;
