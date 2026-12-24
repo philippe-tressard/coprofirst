@@ -700,14 +700,12 @@ jobs:
           bash scripts/lib/lib-modules-sources.sh   --selftest
           bash scripts/lib/lib-parite.sh            --selftest
           bash scripts/lib/lib-cache-build.sh       --selftest
-          # La référence TIRE les images de la CI (#1758) : tirer, attendre, ou
-          # construire en secours — et tout ou rien sur les quatre images.
+          # La référence TIRE les images de la CI, ou construit en secours : tout ou rien (#1758).
           bash scripts/lib/lib-images-ci.sh         --selftest
           # Le code se tire en HTTPS, remote réécrit à la volée (#2367).
           bash scripts/lib/lib-depot-distant.sh     --selftest
-          # Les traces du poste dans le répertoire git DU clone, worktree compris (#1226).
+          # Les traces du poste, worktree compris (#1226) ; la PR d'un lot, points 0c et 16 (#3996).
           bash scripts/lib/lib-depot.selftest.sh
-          # Points 0c et 16 : la PR du lot, par le nom puis par son commit de tête (#3996).
           bash scripts/lib/lib-pr-du-lot.sh         --selftest
           # P12 : retirer la copie d'un lot livré sans rien perdre (#1890).
           bash scripts/poste/retirer-worktree.sh    --selftest

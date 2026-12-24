@@ -85,7 +85,9 @@ pr_du_lot() {
 
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   st=0; H=aaaa1111; X=bbbb2222; Y=cccc3333
-  v() { if [ "$2" = "$3" ]; then echo "PASS  $1"; else echo "FAIL  $1 : « $2 », attendu « $3 »"; st=1; fi; }
+  # shellcheck source=lib-autotest.sh
+  . "$(dirname "${BASH_SOURCE[0]}")/lib-autotest.sh"
+  v() { autotest_egal "$1" "$3" "$2" || st=1; }   # ses appels : obtenu, attendu
 
   #  `gh` est simulé : ce sont les deux LECTURES, leurs échecs compris, qui sont éprouvées.
   GH_NOM=""; GH_NOM_CODE=0; GH_SHA=""; GH_SHA_CODE=0
