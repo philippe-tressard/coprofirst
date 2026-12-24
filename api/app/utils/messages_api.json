@@ -3386,6 +3386,10 @@
       "fr": "Confidentiel — données personnelles réservées au conseil syndical. Ne pas diffuser ; détruire après usage.",
       "en": "Confidential — personal data reserved for the co-owners' council. Do not circulate; destroy after use."
     },
+    "fiche_cs_document_personnel_il_reunit_les_donnees_de_votre_compte": {
+      "fr": "Document personnel — il réunit les données de votre compte. Ne le transmettez qu'aux personnes de votre choix.",
+      "en": "Personal document — it gathers the data held on your account. Share it only with people you choose."
+    },
     "fiche_cs_aucun_bail_enregistre": {
       "fr": "Aucun bail enregistré.",
       "en": "No lease recorded."
@@ -3461,6 +3465,10 @@
     "fiche_cs_coordonnees_objets_remis_notes": {
       "fr": "Coordonnées, objets remis, notes",
       "en": "Contact details, handover items, notes"
+    },
+    "fiche_cs_objets_remis_notes": {
+      "fr": "Objets remis, notes",
+      "en": "Handover items, notes"
     },
     "fiche_cs_mandataire": {
       "fr": "Mandataire",

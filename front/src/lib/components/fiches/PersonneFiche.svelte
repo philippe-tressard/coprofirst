@@ -5,16 +5,17 @@
   pas à lui-même.
 
   Un compte technique cité par un lot arrive ici sans `id` ni `source` : ni lien, ni
-  pastille, ni coordonnées — le serveur ne les sert pas au conseil.
+  pastille, ni coordonnées — le serveur ne les sert pas au conseil. Sur la fiche qu'une
+  personne lit d'elle-même (#4026), les autres n'ont que leur nom.
 -->
 <script lang="ts">
-	import type { PersonneLiee } from '#lib/api/index.ts';
+	import type { PersonneLiee, PersonneNommee } from '#lib/api/index.ts';
 	import { ficheDemandee, versFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import LiensContact from '#lib/components/LiensContact.svelte';
 	import { lieu } from '#lib/lieu.svelte.ts';
 
-	export let personne: PersonneLiee;
+	export let personne: PersonneNommee & Partial<PersonneLiee>;
 	/** Le téléphone et l'adresse, sous le nom. */
 	export let coordonnees = false;
 

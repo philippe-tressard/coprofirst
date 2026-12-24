@@ -1,6 +1,6 @@
 /**
  * Le domaine « conseil-fiches » du catalogue anglais (#3780) : Espace CS › Fiches — la recherche à filtres
- * combinés, la fiche d’une personne et celle d’un lot. La clé est le libellé français ; les termes de
+ * combinés, la fiche d’une personne et celle d’un lot — et « Ma fiche », la sienne (#4026). La clé est le libellé français ; les termes de
  * copropriété viennent du glossaire (`GET /glossaire`), et les libellés que le PDF de la fiche porte aussi
  * ont la traduction du catalogue de l’API (`utils/messages_api.json`).
  * Contrôle : `npm run lint:catalogue`.
@@ -48,6 +48,7 @@ export const CONSEIL_FICHES: Record<string, string> = {
 	Habite: 'Lives in',
 	'Identité et contact': 'Identity and contact',
 	'Impossible d’afficher les fiches': 'Unable to display the records',
+	'Impossible d’afficher votre fiche': 'Unable to display your record',
 	'Idées proposées ({n})': 'Ideas submitted ({n})',
 	Jamais: 'Never',
 	"La fiche complète d'une personne ou d'un lot : identité, lots, baux, mandats, badges, dossiers, participation — et ce qui reste à vérifier. La recherche combine ses filtres : bâtiment, étage, nature du lot, lien, bail, badge.":
@@ -94,6 +95,7 @@ export const CONSEIL_FICHES: Record<string, string> = {
 	'Une demande attend le conseil syndical': "A request is waiting for the co-owners' council",
 	'confidentielle, réservée au conseil syndical':
 		"confidential, reserved for the co-owners' council",
+	'document personnel': 'personal document',
 	'la fiche': 'the record',
 	'nom, lot et situation': 'name, unit and location',
 	'{lot} dans la coupe': '{lot} in the section',

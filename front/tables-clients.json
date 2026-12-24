@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.66.0",
+  "version": "1.67.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -2373,7 +2373,7 @@
         "🗃️ Kanban": "🗃️ Kanban",
         "Les dossiers suivis, par état.": "Cases being followed, by status.",
         "Les dossiers clos et les actualités passées.": "Closed cases and past news.",
-        "Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, et la gestion locative des lots que vous donnez en location.": "Your units (flat, cellar & parking spaces), your Vigik access fobs and car park remotes, and the letting management of the units you let.",
+        "Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, la gestion locative des lots que vous donnez en location, et votre fiche.": "Your units (flat, cellar & parking spaces), your Vigik access fobs and car park remotes, the letting management of the units you let, and your record.",
         "🏠 Mes lots": "🏠 My units",
         "Situation de vos lots dans la résidence : appartements, caves et parkings.": "Your units in the residence: flats, cellars and parking spaces.",
         "🏷️ Mes badges d’accès (Vigik)": "🏷️ My access fobs (Vigik)",
@@ -2382,6 +2382,8 @@
         "Vos télécommandes de parking : celles que vous détenez (tableau ci-dessous), vos demandes (bouton « + Nouvel accès », en haut à droite, pour obtenir une télécommande supplémentaire) et vos déclarations (bouton « + Déclarer un accès », pour signaler une télécommande que vous détenez déjà). <a href=\"/faq#badge-prix\" style=\"font-size:.85rem\">Quel prix pour un badge ou une télécommande ?</a>": "Your car park remotes: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra remote) and your declarations (“+ Declare an access” button, to report a remote you already hold). <a href=\"/faq#badge-prix\" style=\"font-size:.85rem\">How much does an access fob or a remote cost?</a>",
         "📋 Gestion locative": "📋 Lettings",
         "Suivi de vos baux, locataires et documents de gestion locative.": "Follow-up of your leases, tenants and letting documents.",
+        "🗂️ Ma fiche": "🗂️ My record",
+        "Vos informations réunies sur une seule page : coordonnées, lots, baux, badges, dossiers, participation et compte. Elle s’exporte en PDF.": "Your information on a single page: contact details, units, leases, access fobs, cases, participation and account. It can be exported as a PDF.",
         "Coordonnées des membres du Conseil Syndical et du Syndic. En cas d'urgence, contactez le syndic directement par téléphone. Sinon, faites une demande depuis la plateforme.": "Contact details of the co-owners' council members and the managing agent. In an emergency, phone the managing agent directly. Otherwise, make a request from the platform.",
         "Intervenants de la résidence et leurs contrats de maintenance (avec synthèse IA du contrat) et documents contractuels.": "The residence's contractors and their maintenance contracts (with an AI summary of the contract) and contractual documents.",
         "🔧 Prestataires": "🔧 Contractors",
@@ -4602,6 +4604,7 @@
         "Habite": "Lives in",
         "Identité et contact": "Identity and contact",
         "Impossible d’afficher les fiches": "Unable to display the records",
+        "Impossible d’afficher votre fiche": "Unable to display your record",
         "Idées proposées ({n})": "Ideas submitted ({n})",
         "Jamais": "Never",
         "La fiche complète d'une personne ou d'un lot : identité, lots, baux, mandats, badges, dossiers, participation — et ce qui reste à vérifier. La recherche combine ses filtres : bâtiment, étage, nature du lot, lien, bail, badge.": "The full record of a person or a unit: identity, units, leases, mandates, access fobs, cases, participation — and what still needs checking. The search combines its filters: block, floor, kind of unit, link, lease, access fob.",
@@ -4645,6 +4648,7 @@
         "Toutes les natures de lot": "All kinds of unit",
         "Une demande attend le conseil syndical": "A request is waiting for the co-owners' council",
         "confidentielle, réservée au conseil syndical": "confidential, reserved for the co-owners' council",
+        "document personnel": "personal document",
         "la fiche": "the record",
         "nom, lot et situation": "name, unit and location",
         "{lot} dans la coupe": "{lot} in the section",
@@ -5922,7 +5926,7 @@
           "titre": "Mes lots & accès",
           "navLabel": "Mes lots & accès",
           "icone": "key-round",
-          "descriptif": "Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, et la gestion locative des lots que vous donnez en location.",
+          "descriptif": "Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, la gestion locative des lots que vous donnez en location, et votre fiche.",
           "onglets": [
             {
               "id": "lots",
@@ -5957,6 +5961,12 @@
               ],
               "label": "📋 Gestion locative",
               "descriptif": "Suivi de vos baux, locataires et documents de gestion locative."
+            },
+            {
+              "id": "fiche",
+              "route": "/mon-lot/fiche",
+              "label": "🗂️ Ma fiche",
+              "descriptif": "Vos informations réunies sur une seule page : coordonnées, lots, baux, badges, dossiers, participation et compte. Elle s’exporte en PDF."
             }
           ]
         },

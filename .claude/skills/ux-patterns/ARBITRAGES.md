@@ -298,3 +298,12 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « mets en cohérence les différentes vues Mes lots, CS (Fiches et Plans), Admin » ; « pourquoi ça affiche toutes les caves » sur la fiche d'une personne ; « et pourquoi il n'y a pas son logement ».
 - **Écarté** : remplacer `batiment_nom`, que les apps publiées affichent et qui dit l'acte.
 - **Tenu par** : `api/tests/test_batiment_du_lot.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/fiches-conseil-plans.spec.ts`, `front/e2e/admin-lots.spec.ts`, `npm run lint:nom-lot`.
+
+### n° 111 · en vigueur — Chacun lit sa propre fiche, dans « Mes lots & accès »
+24/12/2026 · #4026 · l'utilisateur (la fiche, le PDF, l'emplacement, ce qui est retiré) · §15
+- **Décidé** : « 🗂️ Ma fiche », cinquième onglet de « Mes lots & accès », ouvert à tout compte : la fiche que le conseil lit de cette personne (n° 103 et Espace CS › Fiches, #3780), mêmes sections, même ordre, même PDF. Le compte vient de la session, jamais de l'adresse ; un membre du conseil y lit la même version que tout le monde.
+- **Divergences déclarées** : n'y sont pas le commentaire du conseil sur un badge, l'exception qu'il a décidée, l'auteur d'une modification, « À vérifier » ; le courriel et le téléphone des autres, dont le nom reste ; les liens vers la fiche d'une autre personne ou d'un lot, et « Copier le lien ». La note d'un badge est celle adressée à l'occupant ; les notes d'un bail et d'un objet remis restent au bailleur (#3974) ; les plans taisent les voisins, comme dans « Mes lots ». L'écran et le PDF se disent « document personnel » au lieu de « réservée au conseil syndical ». Restent : suspension de la Communauté, dernière connexion, participation.
+- **Limite connue** : ce PDF n'est pas une réponse complète à une demande d'accès aux données personnelles (RGPD) : il ne dit pas ce qui a été retiré.
+- **Pourquoi** : « mettre la vue Fiches pour chaque individu et pour lui-même avec le PDF ».
+- **Écarté** : « Mon profil », proposé par Claude ; servir la fiche du conseil en masquant à l'écran (les données partiraient quand même).
+- **Tenu par** : `api/tests/test_ma_fiche.py`, `front/e2e/ma-fiche.spec.ts`.
