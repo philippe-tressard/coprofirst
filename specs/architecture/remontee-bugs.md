@@ -246,6 +246,12 @@ sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces ticke
    de ce ticket ni d'un autre, avant son « OK » (ou un « STOP », qui lui retire ce ticket).
    Aucun arrêt automatique ne lève cette suspension.
 
+**Ce qui l'empêche de servir aujourd'hui** (mesuré le 24/12/2026 depuis une machine
+d'Actions) : Cloudflare oppose à ces machines sa vérification anti-robots (403,
+`cf-mitigated: challenge`) partout sauf `/.well-known`. Le pré-check y rend donc INCONNU ou
+échec, et le robot refuse de partir. À résoudre avant l'activation, sans contourner cette
+protection.
+
 **Ce qu'il ne fait pas** : ni contrôle des nœuds, avant ou après, ni retour en arrière. Une
 version publiée qui casse autre chose est vue par la surveillance des nœuds et reprise par
 l'éditeur. Un passage tué par GitHub entre la fusion vers `main` et la recréation de `dev`
