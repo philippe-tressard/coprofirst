@@ -371,6 +371,15 @@
 	</ChargementDiffere>
 {/if}
 
+<!-- ── Onglet : Ma fiche (#4026) ────────────────────────────────────── -->
+{#if mainTab === 'fiche'}
+	<ChargementDiffere charger={() => import('#lib/components/fiches/OngletMaFiche.svelte')}>
+		{#snippet contenu(OngletMaFiche)}
+			<OngletMaFiche />
+		{/snippet}
+	</ChargementDiffere>
+{/if}
+
 <!-- ── Correction d'un bail et ses accès : ouverts aussi depuis la vue bailleur ── -->
 {#if bailEdite || bailAcces}
 	<ChargementDiffere charger={() => import('#lib/components/GestesBail.svelte')}>

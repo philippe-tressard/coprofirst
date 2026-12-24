@@ -231,16 +231,19 @@ sert de repère (« à minima du bâtiment, qu'on se repère »).
 - Un lot que personne n'a dessiné est nommé, juste sous le tableau, avec un lien vers la coupe
   (règle 6).
 - **La fiche d'un lot** montre le même plan, sous « Le bien » (#4022).
-- **L'export PDF de la fiche ne porte pas les plans** : divergence déclarée, tant que la question 3
-  du §7 est ouverte.
+- **Le PDF de « Ma fiche » porte les plans** (24/12/2026, #4026 : « dans la partie lot, il manque les
+  plans des lots ») : ceux de « Mes lots », voisins muets, tracés en SVG par `utils/plan/impression`
+  des mêmes données servies. Divergence déclarée : ni signes, ni échelle sur le papier.
+- **L'export PDF d'une fiche du conseil ne les porte pas** : divergence déclarée, tant que la
+  question 3 du §7 est ouverte.
 
 ## 7. Les questions ouvertes
 
 1. ~~Qui d'autre voit le plan ?~~ **Tranché le 23/12/2026** : chacun voit l'étage de ses
    propres lots, voisins muets (§6, #3990). Le plan entier reste au conseil.
 2. **Les apps natives** reprennent la vue Plan après le site.
-3. **L'export** du plan en PDF, par exemple pour un affichage de hall : à décider, avec
-   la même règle 3.
+3. **L'export** du plan en PDF, par exemple pour un affichage de hall, ou dans l'export d'une fiche
+   du conseil : à décider, avec la même règle 3. Celui de « Ma fiche » est tranché (§6, #4026).
 
 4. **Le découpage par les tantièmes** (#3932) suit ces choix, à confirmer par l'auteur : un
    lot sans tantièmes reçoit la surface moyenne des autres et le dit ; un étage qu'aucune clé ne

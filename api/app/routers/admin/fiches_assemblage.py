@@ -21,6 +21,7 @@ from collections.abc import Callable
 from sqlalchemy import or_
 from sqlmodel import Session, select
 
+from app.auth.appartenance import est_bailleur_du_bail
 from app.auth.operateur import roles_effectifs
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import Batiment, Lot
@@ -35,6 +36,7 @@ from app.models.validations import (
 )
 from app.routers.admin.fiches_annuaire import FICHIER, Annuaire, reference_du_fichier
 from app.routers.admin.fiches_lecture import (
+    TYPES,
     Nommeur,
     Verifications,
     acces_fiche,
@@ -53,6 +55,7 @@ from app.routers.admin.fiches_schemas import (
     LotDeLaPersonne,
     PersonneLiee,
 )
+from app.routers.admin.fiches_soi_schemas import MaFiche
 from app.routers.delegations import lire_delegation
 from app.routers.lots import lot_read
 from app.utils.acces_constats import cle_de_lot
@@ -70,6 +73,7 @@ from app.utils.libelles_lot import nom_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.lots_rattaches import rattachements_du_compte
 from app.utils.noms import cle_de_classement, nom_du_fichier_affiche
+from app.utils.porteurs_acces import acces_de
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.roles_libelles import libelle_role, libelle_statut
 from app.utils.types_acces import libelle_type_acces
@@ -248,14 +252,12 @@ def lots_de_la_personne(
     ]
 
 
-def fiche_personne(
-    session: Session, compte: Utilisateur, lecteur: Utilisateur, langue: str
-) -> FichePersonne:
-    """Tout ce que l'application sait de cette personne, dans l'ordre de ses sections."""
-    nommeur = Nommeur(session, langue, lecteur)
-    verifications = Verifications(session, langue)
-    rattachements = rattachements_du_compte(session, compte.id)
-    lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: True, langue)
+def _dossier(
+    nommeur: Nommeur, compte: Utilisateur, lecteur: Utilisateur, rattachements: list, lues: dict
+) -> dict:
+    """Les sections communes à la fiche que lit le conseil et à celle que la personne lit
+    d'elle-même : tout, sauf ses badges et « À vérifier »."""
+    session, langue = nommeur.session, nommeur.langue
     liens = [(lot, str(valeur(lien.type_lien))) for lot, lien in rattachements]
     lots = lots_de_la_personne(
         nommeur,
@@ -290,7 +292,7 @@ def fiche_personne(
             DemandeModificationProfil.statut_demande == StatutDemandeProfil.en_attente,
         )
     ).first()
-    return FichePersonne(
+    return dict(
         compte=compte_fiche(session, compte, langue),
         lots=lots,
         baux=baux_fiche(nommeur, baux),
@@ -302,15 +304,44 @@ def fiche_personne(
             )
             for d in delegations
         ],
-        acces=acces_fiche(nommeur, verifications.objets_de(compte.id)),
         affaires=affaires_fiche(nommeur, tickets, lecteur),
         participation=participation(session, compte.id),
         commandes=_commandes(nommeur, compte.id),
         demande_profil_en_attente=demande is not None,
+    )
+
+
+def fiche_personne(
+    session: Session, compte: Utilisateur, lecteur: Utilisateur, langue: str
+) -> FichePersonne:
+    """Tout ce que l'application sait de cette personne, dans l'ordre de ses sections."""
+    nommeur = Nommeur(session, langue, lecteur)
+    verifications = Verifications(session, langue)
+    rattachements = rattachements_du_compte(session, compte.id)
+    lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: True, langue)
+    return FichePersonne(
+        **_dossier(nommeur, compte, lecteur, rattachements, lues),
+        acces=acces_fiche(nommeur, verifications.objets_de(compte.id)),
         a_verifier=verifications.de_la_personne(
             compte, {lot.id: lues[lot.id].alertes for lot, _ in rattachements if lot.id in lues}
         ),
     )
+
+
+def fiche_de_soi(session: Session, compte: Utilisateur, langue: str) -> MaFiche:
+    """Le même dossier, lu par la personne elle-même (#4026) : `MaFiche` ne retient que ses
+    champs, donc ni ce que le conseil se dit, ni les coordonnées des autres."""
+    nommeur = Nommeur(session, langue, compte)
+    rattachements = rattachements_du_compte(session, compte.id)
+    lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: False, langue)
+    complete = FichePersonne(
+        **_dossier(nommeur, compte, compte, rattachements, lues),
+        acces=acces_fiche(nommeur, {t: acces_de(session, t, compte.id) for t in TYPES}),
+    )
+    for bail in complete.baux:
+        if not est_bailleur_du_bail(bail, compte):
+            bail.notes = None
+    return MaFiche.model_validate(complete.model_dump())
 
 
 def personnes_du_lot(
