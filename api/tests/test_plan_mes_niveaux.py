@@ -36,11 +36,12 @@ def _etage(admin, ids) -> int:
             zone_saisie("lot", 1, -5, 10, 5, ids["l2"], portes=[[1, 0]]),
             zone_saisie("terrasse", 5, 5, 10, 6.5, ids["l2"]),
             zone_saisie("couloir", -1, -5, 1, 1),
-            zone_saisie("local_technique", -1, 3, 1, 5),
+            zone_saisie("local_technique", -1, 3, 1, 5, nom="Chaufferie"),
             zone_saisie("escalier", -1, 1, 0, 3),
             zone_saisie("ascenseur", 0, 1, 1, 3),
         ],
         orientations={"bas": "Rue"},
+        signes=[{"nature": "extincteur", "point": [0, 0]}],
     )
     return n
 
@@ -66,7 +67,8 @@ def test_mon_lot_est_nomme_et_les_voisins_sont_muets(scene):
     mien, balcon, voisin, terrasse, couloir, technique, escalier, ascenseur = niveau["zones"]
     assert (escalier["libelle"], ascenseur["libelle"]) == ("ESC", "ASC")
 
-    assert (mien["teinte"], mien["libelle"]) == ("mon_lot", "Logement 1")
+    assert (mien["teinte"], mien["libelle"]) == ("mon_lot", "1")
+    assert [x["nom_du_lot"] for x in mien["lots"]] == ["Logement 1 (lot\u00a0901)"]
     assert mien["seuils"] and [x["id"] for x in mien["lots"]] == [ids["l1"]]
     assert (balcon["teinte"], balcon["libelle"]) == ("mon_lot", "Balcon")
     for zone in (voisin, terrasse):
@@ -89,12 +91,15 @@ def test_mon_lot_est_nomme_et_les_voisins_sont_muets(scene):
         ("commune", "Partie commune"),
     ]
     assert niveau["orientations"]["bas"] == "Rue"
+    #  Un extincteur sert à tous : lui se montre (#3999).
+    assert [s["libelle"] for s in niveau["signes"]] == ["Extincteur"]
+    assert [s["libelle"] for s in niveau["legende_signes"]] == ["Extincteur"]
 
     #  Rien d'un voisin nulle part dans la réponse, et aucun champ de plus que ce qui se trace.
     with Session(base) as s:
         autre = s.get(Lot, ids["l2"])
         assert autre.numero not in reponse.text
-    for tu in ("local_technique", "terrasse", '"nature":"lot"', "portes"):
+    for tu in ("local_technique", "Chaufferie", "terrasse", '"nature":"lot"', "portes"):
         assert tu not in reponse.text.replace(" ", "")
     assert {c for z in niveau["zones"] for c in z} == {
         "id",
@@ -160,7 +165,7 @@ def test_deux_de_mes_lots_sur_le_meme_etage_sont_tous_deux_miens(scene):
         "commune",
     ]
     libelles = [z["libelle"] for z in niveau["zones"]]
-    assert libelles[:4] == ["Logement 1", "Balcon", "Logement 2", "Terrasse"]
+    assert libelles[:4] == ["1", "Balcon", "2", "Terrasse"]
 
 
 def test_en_anglais_la_legende_et_le_lot_suivent(scene):

@@ -21,6 +21,8 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.pool import NullPool
 
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
+
 # ── Les gestes d'exploitation ────────────────────────────────────────────────
 
 

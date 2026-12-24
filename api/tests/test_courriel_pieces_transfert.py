@@ -14,6 +14,7 @@ from email.message import EmailMessage
 
 from app.utils import courriel_pieces_jointes as pj
 from app.utils.courriel_boite import traiter
+from app.utils.courriel_piece_annoncee import PIECE_ABSENTE
 from app.utils.courriel_ingestion import ACCEPTE
 from app.utils.photos import parse_photos
 from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des fixtures
@@ -100,8 +101,8 @@ def test_une_piece_ANNONCEE_et_absente_se_dit(monde, disque_jetable):
     )
     assert _transferer(session, cs, objet, corps) == ACCEPTE
     jean, du_syndic = _suites(session, objet)
-    assert pj.PIECE_ABSENTE in jean.contenu
-    assert pj.PIECE_ABSENTE not in du_syndic.contenu, "il n'annonce rien"
+    assert PIECE_ABSENTE in jean.contenu
+    assert PIECE_ABSENTE not in du_syndic.contenu, "il n'annonce rien"
 
 
 def test_cas_zero_une_piece_annoncee_et_versee_ne_dit_rien(monde, disque_jetable):
@@ -110,7 +111,7 @@ def test_cas_zero_une_piece_annoncee_et_versee_ne_dit_rien(monde, disque_jetable
         "Nous nous chargeons", "Ci-joint le bon de commande. Nous nous chargeons"
     )
     assert _transferer(session, cs, objet, corps, pdf=True) == ACCEPTE
-    assert all(pj.PIECE_ABSENTE not in e.contenu for e in _suites(session, objet))
+    assert all(PIECE_ABSENTE not in e.contenu for e in _suites(session, objet))
 
 
 def test_une_piece_IDENTIQUE_deja_dans_l_affaire_n_y_entre_pas_deux_fois(monde, disque_jetable):

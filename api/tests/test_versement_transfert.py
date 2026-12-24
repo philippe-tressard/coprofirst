@@ -13,8 +13,6 @@ le syndic), transféré par un membre du conseil.
 
 from __future__ import annotations
 
-import uuid
-
 import pytest
 from fastapi import HTTPException
 from sqlmodel import select
@@ -28,6 +26,7 @@ from app.utils.courriel_ingestion import ACCEPTE
 from tests.aides_base import compte
 from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des fixtures
     _affaires,
+    _autre_affaire,
     _evolutions,
     _fil,
     _transferer,
@@ -67,21 +66,6 @@ def _dans_le_ticket(session, cs, ticket, syndic, objet):
     session.commit()
     (v,) = versements.versements_de(session, ticket.id)
     return v
-
-
-def _autre_affaire(session, cs, *, statut=StatutTicket.ouvert) -> Ticket:
-    t = Ticket(
-        numero=f"TK-{uuid.uuid4().hex[:6]}",
-        titre="Autre",
-        description="…",
-        categorie="panne",
-        auteur_id=cs.id,
-        statut=statut,
-    )
-    session.add(t)
-    session.commit()
-    session.refresh(t)
-    return t
 
 
 def _compte(session, comptes, roles: str) -> Utilisateur:

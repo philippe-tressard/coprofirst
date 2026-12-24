@@ -138,11 +138,11 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   par `GET /config`). Retirer une route ou un champ : `deprecated` + une entrée dans
   `app/contrat/retraits.RETRAITS` (version V), puis le retrait dans une version ultérieure.
   L'`operationId` vient du chemin (`contrat.identifiant_operation`). 🔒 `test_contrat_api.py`.
-- **Ni tant qu'une version publiée d'une app s'en sert** (#2744) : `app/contrat/circulation.py`
+- **Ni tant qu'une version publiée d'une app s'en sert** (#2744) : `app/contrat/versions_publiees.py`
   déclare les versions en circulation (`EN_CIRCULATION`), leur contrat est figé dans
   `app/contrat/circulation/<app>-<version>.json` (la référence à leur plancher), augmentée de
   ce que la version greffe au-dessus de son plancher (`greffes` : routes, champs
-  `Schéma.champ`, réponses relues hors du client, jetons d'appareil — relevés à l'étiquette
+  `Schéma.champ` lus ou écrits, requis lus `facultatifs` (#4007), réponses relues hors du client, jetons d'appareil — relevés à l'étiquette
   de l'app, figés dans `<app>-<version>.au-dessus.json` par
   `scripts/check_versions_en_circulation.py --figer-greffes`, `app/contrat/greffe.py`,
   #3722, #3748), et chaque PR est jugée contre eux par `inventaire.comparer`. La CI relit

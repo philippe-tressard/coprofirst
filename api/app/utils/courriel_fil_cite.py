@@ -94,7 +94,7 @@ def fil_cite(
         return None
     cites = [m for m in _avant_le_site(session, messages)[1:] if m.texte]
     manquants = _a_verser(session, ticket, cites)[0] if ticket is not None else cites
-    #  Un message court ne se reconnaît pas dans le fil (`_deja_verse`) : il passerait
+    #  Un message court ne se reconnaît pas dans le fil (`deja_au_dossier`) : il passerait
     #  toujours pour manquant, et une simple réponse doublerait le « Nous passons
     #  jeudi » qu'elle cite.
     return (
@@ -102,24 +102,6 @@ def fil_cite(
         if any(len(texte_normalise(m.texte)) >= LONGUEUR_COMPARABLE for m in manquants)
         else None
     )
-
-
-def deja_au_fil(session: Session, ticket, expediteur: str, envoye_le, texte: str) -> bool:
-    """Ce message est-il déjà dans l'affaire — versé par un transfert, ou présent
-    par son texte ? La règle de `courriel_transfert._a_verser`, pour UN message.
-
-    🔴 16/12/2026 : une réponse du syndic, entrée au fil par le transfert du matin,
-    attendait encore d'être classée ; la rattacher l'aurait écrite une seconde
-    fois — la voie ordinaire du classement ne comparait rien.
-    """
-    from app.utils.courriel_fil import MessageDuFil
-    from app.utils.courriel_transfert import _a_verser
-
-    if not texte:
-        return False
-    nom, adresse = nom_et_adresse(session, expediteur)
-    m = MessageDuFil(nom=nom, adresse=adresse.lower(), envoye_le=envoye_le, texte=texte, brut=texte)
-    return not _a_verser(session, ticket, [m])[0]
 
 
 def verser_si_fil_cite(session, ticket, auteur, expediteur, envoye_le, corps, objet, pieces):
@@ -141,38 +123,45 @@ def verser_si_fil_cite(session, ticket, auteur, expediteur, envoye_le, corps, ob
 def completer_si_deja_au_fil(
     session, ticket, auteur, suite, pieces, expediteur, envoye_le, syndic=None
 ):
-    """La `suite` d'une réponse DIRECTE qu'un transfert a déjà versée (#3988) : elle ne
-    s'écrit pas une seconde fois, seules ses pièces nouvelles rejoignent celle en place.
+    """La `suite` d'une réponse directe, ou d'un message classé à la main, que le dossier
+    affiche déjà (#3988, #3989) : elle ne s'écrit pas une seconde fois, seules ses pièces
+    nouvelles entrent — dans la Suite en place, ou dans une Suite à elles quand c'est la
+    description qui l'affiche.
     Rend `(décision, motif, affaire)`, ou None pour la voie ordinaire.
 
-    ⚠️ Jamais par `deja_au_fil` : une relance écrite dans les mêmes mots un autre jour
-    est une réponse de plus.
+    🔴 16/12/2026 : une réponse du syndic, entrée au fil par le transfert du matin,
+    attendait encore d'être classée ; la rattacher l'aurait écrite une seconde fois.
+    ⚠️ Le classement comparait depuis le texte BRUT, sans la date ni la ponctuation : une
+    relance écrite dans les mêmes mots un autre jour ne s'écrivait pas (#3989).
     """
     from app.utils.courriel_ingestion import ACCEPTE, IGNORE
-    from app.utils.courriel_meme_message import suite_jumelle
+    from app.utils.courriel_meme_message import empreintes_de, suite_jumelle
     from app.utils.courriel_pieces_jointes import joindre
 
     jumelle = (
-        suite_jumelle(session, ticket.id, suite.contenu, envoye_le) if suite is not None else None
+        suite_jumelle(session, ticket, suite.contenu, envoye_le, empreintes_de(suite, expediteur))
+        if suite is not None
+        else None
     )
     if jumelle is None:
         return None
-    avant = (jumelle.fichiers_urls, jumelle.contenu)
-    joindre(
+    en_place = None if jumelle is ticket else jumelle
+    avant = (en_place.fichiers_urls, en_place.contenu) if en_place else None
+    porteuse = joindre(
         session,
         ticket,
         auteur,
-        jumelle,
+        en_place,
         pieces,
         expediteur=expediteur,
         envoye_le=envoye_le,
         annonces=[],
         syndic=syndic,
     )
-    if (jumelle.fichiers_urls, jumelle.contenu) == avant:
+    if porteuse is None or (porteuse.fichiers_urls, porteuse.contenu) == avant:
         return IGNORE, "rien de nouveau : ce message est déjà dans le dossier", ticket
     ticket.mis_a_jour_le = horloge.maintenant()
-    session.add_all([jumelle, ticket])
+    session.add_all([porteuse, ticket])
     return (
         ACCEPTE,
         "message déjà dans le dossier, non doublé : ses pièces jointes y sont reprises",
@@ -182,7 +171,6 @@ def completer_si_deja_au_fil(
 
 __all__ = [
     "completer_si_deja_au_fil",
-    "deja_au_fil",
     "fil_cite",
     "nom_et_adresse",
     "verser_si_fil_cite",

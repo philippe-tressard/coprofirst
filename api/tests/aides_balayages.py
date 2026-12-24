@@ -47,6 +47,7 @@ LECTEURS_DU_DEPOT = frozenset(
         "details_leves",
         "arguments_des_portes",
         "textes_des_sources",
+        "erreurs_de_validation",
     }
 )
 

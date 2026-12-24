@@ -10,6 +10,7 @@ import type {
 	PlanResidence,
 	PointsPlan,
 	SchemaCoupe,
+	SigneChoix,
 	ZonePlan,
 } from '../src/lib/api';
 import { MEMBRE_CS } from './aides';
@@ -26,6 +27,7 @@ export function zone(id: number, points: PointsPlan, reste: Partial<ZonePlan>): 
 	return {
 		id,
 		nature: 'lot',
+		nom: '',
 		teinte: 'logement',
 		libelle: (reste.lots ?? []).map((l) => l.numero).join(' · '),
 		centre: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2],
@@ -57,11 +59,14 @@ export function niveau(
 		contours: [rect(0, 0, 24, 12)],
 		orientations: { haut: 'Jardins', droite: '', bas: 'Rue Inventée', gauche: '' },
 		cadre: [-2, -2, 28, 16],
+		cadre_atelier: [-2, -2, 28, 16],
 		entrees: [],
 		legende: [
 			{ teinte: 'logement', libelle: 'Logement' },
 			{ teinte: 'commune', libelle: 'Partie commune' },
 		],
+		signes: [],
+		legende_signes: [],
 		zones: [
 			zone(id * 10 + 1, rect(0, 0, 12, 5), { lots: [lot(lots[0], `${lots[0]}`)] }),
 			zone(id * 10 + 2, rect(12, 0, 12, 5), { lots: [lot(lots[1], `${lots[1]}`)] }),
@@ -76,7 +81,12 @@ export function niveau(
 
 export const ETAGE_2 = niveau(2, 2, '2ème étage', [21, 22]);
 export const ETAGE_1 = niveau(1, 1, '1er étage', [11, 12]);
-/** Un sous-sol commun aux bâtiments : un box, qui a une porte, et une place ouverte. */
+export const SIGNES: SigneChoix[] = [
+	{ nature: 'extincteur', libelle: 'Extincteur', texte: '', oriente: false },
+	{ nature: 'sortie_parking', libelle: 'Sortie du parking', texte: 'Sortie', oriente: true },
+];
+/** Un sous-sol commun aux bâtiments : un box, qui a une porte, une place ouverte, un local nommé,
+ *  un extincteur et la sortie. */
 export const SOUS_SOL: NiveauPlan = {
 	...niveau(3, -2, 'SS 2', [31, 32]),
 	batiment_id: null,
@@ -84,7 +94,19 @@ export const SOUS_SOL: NiveauPlan = {
 	legende: [
 		{ teinte: 'box', libelle: 'Box fermé' },
 		{ teinte: 'parking', libelle: 'Place ouverte' },
+		{ teinte: 'local_technique', libelle: 'Local technique' },
 	],
+	signes: [
+		{ nature: 'extincteur', point: [3, 7], angle: 0, libelle: 'Extincteur', texte: '' },
+		{
+			nature: 'sortie_parking',
+			point: [20, 9],
+			angle: 90,
+			libelle: 'Sortie du parking',
+			texte: 'Sortie',
+		},
+	],
+	legende_signes: SIGNES,
 	zones: [
 		zone(31, rect(0, 0, 12, 5), {
 			teinte: 'box',
@@ -93,6 +115,12 @@ export const SOUS_SOL: NiveauPlan = {
 			lots: [lot(31, '31')],
 		}),
 		zone(32, rect(12, 0, 12, 5), { teinte: 'parking', lots: [lot(32, '32')] }),
+		zone(33, rect(0, 9, 8, 3), {
+			nature: 'local_technique',
+			nom: 'Local vélos',
+			teinte: 'local_technique',
+			libelle: 'Local vélos',
+		}),
 	],
 };
 //  Comme l'API les range : du plus bas au plus haut, les niveaux communs après.
@@ -166,7 +194,9 @@ export const ATELIER: AtelierNiveau = {
 		{ code: 'escalier', libelle: 'Escalier', sur_le_dessin: 'ESC' },
 		{ code: 'cage', libelle: 'Cage', sur_le_dessin: 'Cage' },
 		{ code: 'couloir', libelle: 'Couloir', sur_le_dessin: 'Couloir' },
+		{ code: 'local_technique', libelle: 'Local technique', sur_le_dessin: 'Local technique' },
 	],
+	signes: SIGNES,
 };
 
 export const CONTROLES: ControlesPlan = {

@@ -4,13 +4,14 @@ import {
 	aimanter,
 	decouper,
 	estDedans,
+	estZone,
 	surLeBord,
 	type Forme,
 	type Point,
 	type Reperes,
 } from './formes.ts';
 
-export type Outil = 'choisir' | 'rectangle' | 'couper-v' | 'couper-h' | 'porte';
+export type Outil = 'choisir' | 'rectangle' | 'couper-v' | 'couper-h' | 'porte' | 'signe';
 
 export const outilsDe = (t: Traduire): { val: Outil; label: string; aide: string }[] => [
 	{
@@ -38,11 +39,16 @@ export const outilsDe = (t: Traduire): { val: Outil; label: string; aide: string
 		label: t('Porte'),
 		aide: t('Cliquez un mur pour y poser une porte ; cliquez une porte pour la retirer.'),
 	},
+	{
+		val: 'signe',
+		label: t('Repère'),
+		aide: t('Cliquez là où se trouve le repère choisi : extincteur, bacs de tri, sortie…'),
+	},
 ];
 
 /** La zone sous un point : celle du dessus, en commençant par la zone choisie. */
 export function zoneSous(p: Point, formes: Forme[], choisie: number | null): Forme | null {
-	const dessous = formes.filter((f) => f.nature !== 'contour' && estDedans(p, f.points));
+	const dessous = formes.filter((f) => estZone(f) && estDedans(p, f.points));
 	return dessous.find((f) => f.cle === choisie) ?? dessous.at(-1) ?? null;
 }
 
@@ -78,7 +84,7 @@ export function basculerPorte(
 	tolerance: number,
 ): Resultat | null {
 	const proches = formes
-		.filter((f) => f.nature !== 'contour')
+		.filter(estZone)
 		.map((f) => ({ f, bord: surLeBord(p, f.points) }))
 		.filter(({ bord }) => bord.distance <= tolerance);
 	const visee =

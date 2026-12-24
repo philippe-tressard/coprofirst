@@ -16,7 +16,7 @@ Deux lignes, et rien d'autre :
   par épisode, puis au plus une par `CADENCE_VIDAGE` tant qu'il dure.
 
 🔒 Ce qui n'y paraît JAMAIS : le chemin brut, la chaîne de requête, l'hôte, une adresse,
-un en-tête, un compte — seulement le GABARIT de la route (`/tickets/{ticket_id}`),
+un en-tête, un compte — seulement le GABARIT de la route (`app/route_servie`),
 « non routée » avant le routage. La pile ne porte que fichiers, lignes et fonctions.
 Décisions et mesures : #3900. 🔒 `tests/test_requetes_en_cours.py`.
 """
@@ -32,6 +32,8 @@ import time
 import traceback
 from contextlib import contextmanager
 from typing import Iterator
+
+from app.route_servie import gabarit
 
 logger = logging.getLogger("hostachy.requetes")
 
@@ -54,13 +56,6 @@ _en_cours: dict[int, tuple[float, dict]] = {}
 #: La boucle surveillée, le fil qui la fait tourner, son dernier battement.
 _surveillee: dict[str, object] = {"boucle": None, "fil": None, "battement": 0.0}
 _garde: threading.Thread | None = None
-
-
-def gabarit(scope: dict) -> str:
-    """Le gabarit de la route, jamais le chemin reçu."""
-    route = scope.get("route")
-    chemin = getattr(route, "path", None)
-    return chemin if isinstance(chemin, str) and chemin else "non routée"
 
 
 def _secondes(duree: float) -> str:

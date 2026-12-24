@@ -24,6 +24,7 @@ import time
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
 
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
 from app.utils.revision_base import config_alembic
 
 #: Le temps laissé à une base serveur pour démarrer à côté de l'API.

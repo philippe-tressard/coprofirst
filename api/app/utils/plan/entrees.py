@@ -28,6 +28,9 @@ class EntreePlan(BaseModel):
     vers: tuple[float, float]
     #: « Entrée résidence », et le niveau de la porte quand ce n'est pas celui qu'on regarde.
     libelle: str
+    #: La porte est au niveau qu'on regarde. Sinon la flèche s'efface : elle sert de repère, et
+    #: ne doit pas laisser croire qu'on lit le rez-de-chaussée (#3999).
+    a_ce_niveau: bool
 
 
 def entrees_du_batiment(session: Session, niveau: PlanNiveau, langue: str) -> list[EntreePlan]:
@@ -46,6 +49,7 @@ def entrees_du_batiment(session: Session, niveau: PlanNiveau, langue: str) -> li
             depuis=depuis,
             vers=vers,
             libelle=_libelle(chez, niveau, langue),
+            a_ce_niveau=chez.id == niveau.id,
         )
         for hall, chez in lignes
         for depuis, vers in _fleches(hall, chez, niveau)

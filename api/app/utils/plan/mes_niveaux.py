@@ -7,14 +7,14 @@ lots sont les miens, et ce qu'on tait des autres.
 🔴 Le masquage se fait ICI et pas à l'écran : ce qui part dans la réponse se lit dans le
 navigateur. D'un voisin, il ne part que la forme — ni identifiant, ni numéro, ni nature, ni
 porte. La nature d'une partie commune ne part pas non plus, seul le nom de celles qui aident à
-s'orienter : un local technique reste une partie commune parmi d'autres.
+s'orienter : un local technique reste une partie commune parmi d'autres, sans son nom ni sa
+teinte. Les signes (extincteur, bacs de tri, sortie) servent à tous : ils se montrent (#3999).
 """
 
 from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from app.models.copropriete import Lot
 from app.models.plan import (
     NATURES_DE_CAGE,
     NATURES_DE_LOT,
@@ -26,19 +26,19 @@ from app.models.plan import (
 from app.utils import messages_api
 from app.utils.acces_bail import baux_en_cours_du_locataire
 from app.utils.lecture import lire_objet
-from app.utils.libelles_lot import nom_sans_acte
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.plan import aires
 from app.utils.plan.niveaux import (
+    COMMUNE,
     DessinNiveau,
     EntreeLegende,
     NiveauPlan,
     NiveauResume,
     ZoneAuTrait,
     ZonePlan,
+    legende_des_teintes,
     lire_niveau,
 )
-from app.utils.recuperer import precharger
 
 MON_LOT = "mon_lot"
 AUTRE_LOT = "autre_lot"
@@ -78,12 +78,11 @@ def niveaux_de_mes_lots(session: Session, user_id: int, langue: str) -> list[Niv
     niveaux = session.exec(
         select(PlanNiveau).where(PlanNiveau.id.in_(ou)).order_by(PlanNiveau.etage.desc())
     ).all()
-    noms = {lot.id: nom_sans_acte(lot, langue) for lot in precharger(session, Lot, miens)}
-    return [_taire(lire_niveau(session, n, langue), noms, langue) for n in niveaux]
+    return [_taire(lire_niveau(session, n, langue), miens, langue) for n in niveaux]
 
 
-def _taire(niveau: NiveauPlan, noms: dict[int, str], langue: str) -> NiveauDeMesLots:
-    zones = [_zone(z, noms) for z in niveau.zones]
+def _taire(niveau: NiveauPlan, mes: set[int], langue: str) -> NiveauDeMesLots:
+    zones = [_zone(z, mes) for z in niveau.zones]
     teintes = {z.teinte for z in zones}
     legende = [
         EntreeLegende(teinte=t, libelle=messages_api.texte(libelle, langue))
@@ -93,24 +92,25 @@ def _taire(niveau: NiveauPlan, noms: dict[int, str], langue: str) -> NiveauDeMes
     return lire_objet(
         NiveauDeMesLots,
         niveau,
-        lots=[i for i in niveau.lots if i in noms],
-        legende=legende + [e for e in niveau.legende if e.teinte in teintes],
+        lots=[i for i in niveau.lots if i in mes],
+        legende=legende + legende_des_teintes(sorted(teintes - set(_LIBELLES)), langue),
         zones=zones,
     )
 
 
-def _zone(zone: ZonePlan, noms: dict[int, str]) -> ZoneAuTrait:
-    miens = [lot for lot in zone.lots if lot.id in noms]
+def _zone(zone: ZonePlan, mes: set[int]) -> ZoneAuTrait:
+    miens = [lot for lot in zone.lots if lot.id in mes]
     commune = zone.nature not in NATURES_DE_LOT
     if miens:
         teinte = MON_LOT
-        libelle = (
-            " · ".join(noms[lot.id] for lot in miens)
-            if zone.nature == NatureZone.lot
-            else zone.libelle
-        )
+        #  Le numéro seul, écrit gros ; le nom complet se lit au survol (`lots[].nom_du_lot`).
+        #  Une zone partagée avec un voisin tait le numéro du voisin.
+        lot = zone.nature == NatureZone.lot
+        libelle = " · ".join(x.numero for x in miens) if lot else zone.libelle
     else:
         teinte = zone.teinte if commune else AUTRE_LOT
+        if zone.nature == NatureZone.local_technique:
+            teinte = COMMUNE
         libelle = zone.libelle if zone.nature in _REPERES else ""
     return ZoneAuTrait(
         id=zone.id,

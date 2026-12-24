@@ -11,23 +11,18 @@
  *    5. au téléphone, le plan se lit et ne se dessine pas.
  */
 import type { Page } from '@playwright/test';
-import type { NiveauPlan, NiveauSaisi } from '../src/lib/api';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { ADMIN, ETAGE_1, pastille, reponse, zone } from './plan-donnees';
+import type { NiveauPlan } from '../src/lib/api';
+import { expect, test } from './aides';
+import { ETAGE_1, pastille, zone } from './plan-donnees';
+import {
+	enregistrer,
+	envoye,
+	ouvrirLEditeur,
+	ouvrirLesLots,
+	surEcran,
+	toile,
+} from './plan-editeur-aides';
 import { rect } from './plan-formes';
-
-const toile = (page: Page) => page.getByRole('img', { name: /en cours de dessin/ });
-
-/** Un point du plan, en mètres, à sa place sur l'écran. */
-async function surEcran(page: Page, x: number, y: number): Promise<[number, number]> {
-	return toile(page).evaluate(
-		(svg, [px, py]) => {
-			const p = new DOMPoint(px, py).matrixTransform((svg as SVGSVGElement).getScreenCTM()!);
-			return [p.x, p.y];
-		},
-		[x, y],
-	);
-}
 
 async function glisser(page: Page, de: [number, number], a: [number, number]) {
 	await page.mouse.move(...(await surEcran(page, ...de)));
@@ -38,26 +33,6 @@ async function glisser(page: Page, de: [number, number], a: [number, number]) {
 
 async function cliquer(page: Page, x: number, y: number) {
 	await page.mouse.click(...(await surEcran(page, x, y)));
-}
-
-async function ouvrirLEditeur(page: Page) {
-	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
-	await page.goto('/admin?onglet=lots');
-	await attendreHydratation(page);
-	await page.getByLabel('Niveau', { exact: true }).selectOption({ label: 'Bât. 1 (D), 1er étage' });
-	await expect(toile(page)).toBeVisible();
-	await toile(page).scrollIntoViewIfNeeded();
-}
-
-const enregistrer = (page: Page) => page.getByRole('button', { name: 'Enregistrer', exact: true });
-
-/** Ce que l'enregistrement envoie. */
-async function envoye(page: Page): Promise<NiveauSaisi> {
-	const requete = page.waitForRequest(
-		(r) => r.method() === 'PUT' && r.url().endsWith('/api/plan/niveaux/1'),
-	);
-	await enregistrer(page).click();
-	return (await requete).postDataJSON() as NiveauSaisi;
 }
 
 test.describe('l’éditeur, au bureau', () => {
@@ -119,6 +94,37 @@ test.describe('l’éditeur, au bureau', () => {
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Escape');
 		await expect(toile(page).locator('.porte-allumee')).toHaveCount(0);
+	});
+
+	test('nommer un local, poser un repère et l’orienter', async ({ page }) => {
+		await ouvrirLEditeur(page);
+		await pastille(page, 'Rectangle').click();
+		await page.getByLabel('Nature à dessiner').selectOption('local_technique');
+		await glisser(page, [2, 8], [8, 11]);
+		await page.getByLabel('Nom du local').fill('Local vélos');
+		await expect(toile(page).getByText('Local vélos', { exact: true })).toBeVisible();
+
+		await pastille(page, 'Repère').click();
+		await cliquer(page, 12, 9);
+		await page.getByLabel('Repère à poser').selectOption('sortie_parking');
+		await cliquer(page, 20, 9);
+		await page.getByLabel('Vers où').selectOption('90');
+		await expect(toile(page).locator('[data-signe]')).toHaveCount(2);
+
+		//  Un repère se déplace, se retire et s'annule comme une zone.
+		await pastille(page, 'Choisir').click();
+		await glisser(page, [12, 9], [12, 11]);
+		await page.keyboard.press('Delete');
+		await expect(toile(page).locator('[data-signe]')).toHaveCount(1);
+		await page.keyboard.press('ControlOrMeta+z');
+
+		const corps = await envoye(page);
+		expect(corps.zones.at(-1)).toMatchObject({ nature: 'local_technique', nom: 'Local vélos' });
+		expect(corps.zones).toHaveLength(4);
+		const [extincteur, sortie] = corps.signes;
+		expect(extincteur).toMatchObject({ nature: 'extincteur', angle: 0 });
+		expect(extincteur.point[1]).toBeCloseTo(11, 0);
+		expect(sortie).toMatchObject({ nature: 'sortie_parking', angle: 90 });
 	});
 
 	test('annuler et rétablir, au bouton et au clavier', async ({ page }) => {
@@ -210,9 +216,7 @@ test.describe('l’éditeur, au bureau', () => {
 	});
 
 	test('un contrôle mène à la zone en cause', async ({ page }) => {
-		await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
-		await page.goto('/admin?onglet=lots');
-		await attendreHydratation(page);
+		await ouvrirLesLots(page);
 		await expect(page.getByText('4 lots placés sur 5.')).toBeVisible();
 		await page.getByRole('button', { name: /À vérifier/ }).click();
 		await expect(page.getByText(/Logement \(lot 812\) : dessiné 22\s% plus grand/)).toBeVisible();
@@ -226,9 +230,7 @@ test('au téléphone, l’administration lit les contrôles et ne dessine pas', 
 	page,
 }, info) => {
 	test.skip(!info.project.use.isMobile, 'au bureau, l’éditeur est offert');
-	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
-	await page.goto('/admin?onglet=lots');
-	await attendreHydratation(page);
+	await ouvrirLesLots(page);
 	await expect(page.getByText(/se dessine sur un ordinateur/)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Nouveau niveau' })).toBeHidden();
 	await page.getByRole('button', { name: /À vérifier/ }).click();

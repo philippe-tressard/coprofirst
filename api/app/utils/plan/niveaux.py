@@ -34,6 +34,13 @@ from app.utils.libelles_lot import libelle_type_lot, nature_ou_type, nom_du_lot
 from app.utils.perimetres import arbre, perimetre_label_un
 from app.utils.plan import aires, geo
 from app.utils.plan.entrees import EntreePlan, entrees_du_batiment
+from app.utils.plan.signes import (
+    SigneChoix,
+    SignePlan,
+    legende_des_signes,
+    lire_signes,
+    signes_a_poser,
+)
 from app.utils.tri_naturel import cle_naturelle
 
 Points = list[tuple[float, float]]
@@ -114,6 +121,8 @@ class ZoneAuTrait(BaseModel):
 class ZonePlan(ZoneAuTrait):
     nature: NatureZone
     portes: Points
+    #: Le nom saisi d'un local technique ; vide, il se dit « Local technique ».
+    nom: str = ""
     colonne: Optional[int] = None
     circulation_perimetre_id: Optional[int] = None
 
@@ -129,16 +138,22 @@ class DessinNiveau(BaseModel):
     contours: list[Points]
     orientations: Orientations
     #: Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. Le même pour tous les
-    #: niveaux d'un bâtiment : on passe d'un étage à l'autre sans que rien ne saute.
+    #: niveaux d'un bâtiment : on passe d'un étage à l'autre sans que rien ne saute. Un sous-sol
+    #: commun, lui, se cadre sur ce qui en est dessiné (#3999).
     cadre: tuple[float, float, float, float]
     #: Les teintes présentes sur le niveau, une fois chacune : les lots d'abord.
     legende: list[EntreeLegende]
     #: Par où l'on entre dans le bâtiment (`utils/plan/entrees`) : une flèche par porte du hall.
     entrees: list[EntreePlan] = []
+    #: Les pictogrammes posés sur le dessin, et leur nom, une fois chacun.
+    signes: list[SignePlan] = []
+    legende_signes: list[SigneChoix] = []
 
 
 class NiveauPlan(NiveauResume, DessinNiveau):
     revision: int
+    #: Où l'on dessine : les bâtiments entiers, même quand un seul l'est déjà.
+    cadre_atelier: tuple[float, float, float, float]
     zones: list[ZonePlan]
 
 
@@ -169,6 +184,8 @@ class AtelierNiveau(BaseModel):
     #: Les ascenseurs et escaliers de l'arbre des périmètres, pour dire laquelle est une cage.
     circulations: list[CirculationDuNiveau]
     natures: list[NatureChoix]
+    #: Les pictogrammes qu'on peut poser.
+    signes: list[SigneChoix]
 
 
 def polygone(texte: str) -> Points:
@@ -223,12 +240,22 @@ def zones_des_niveaux(
         for zone_id, lot in liens:
             par_zone[zone_id].append(lot)
         for lots in par_zone.values():
-            lots.sort(key=lambda lot: cle_naturelle(_numero(lot)))
+            lots.sort(key=cle_du_numero)
     return par_niveau, par_zone
 
 
 def _numero(lot: Lot) -> str:
     return lot.numero_usage or lot.numero
+
+
+def cle_du_numero(lot: Lot):
+    """L'ordre des lots tel qu'on les lit : la porte ou la place, sinon le numéro de l'acte."""
+    return cle_naturelle(_numero(lot))
+
+
+def noms_des_lots(lots: list[Lot], langue: str) -> str:
+    """« Logement 1 (lot 901) + Logement 2 (lot 902) » : ce qu'une zone réunit."""
+    return " + ".join(nom_du_lot(lot, langue) for lot in lots)
 
 
 def _lot_de_zone(lot: Lot, langue: str) -> LotDeZone:
@@ -268,14 +295,9 @@ def _resume(niveau, batiment, zones, lots, langue: str) -> NiveauResume:
     )
 
 
-def _cadre(session: Session, niveau: PlanNiveau, formes: list[Points]) -> tuple:
-    """Le cadre commun aux niveaux d'un bâtiment : son contour, et ce qu'un niveau en déborde."""
-    origine = (niveau.origine_x, niveau.origine_y)
-    batis = [
-        aires.vers_niveau(c, origine, niveau.angle)
-        for c in contours_du_batiment(session, niveau.batiment_id)
-    ]
-    tous = [p for forme in batis + formes for p in forme] or [(0.0, 0.0), (10.0, 10.0)]
+def _cadre(formes: list[Points]) -> tuple:
+    """Le rectangle qui contient ces formes, et sa marge."""
+    tous = [p for forme in formes for p in forme] or [(0.0, 0.0), (10.0, 10.0)]
     x0, y0 = min(p[0] for p in tous) - MARGE, min(p[1] for p in tous) - MARGE
     x1, y1 = max(p[0] for p in tous) + MARGE, max(p[1] for p in tous) + MARGE
     return (round(x0, 2), round(y0, 2), round(x1 - x0, 2), round(y1 - y0, 2))
@@ -289,30 +311,40 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
     contours = anneaux(niveau.contours)
     servies = [_zone(z, lots.get(z.id, []), langue) for z in zones[niveau.id]]
     entrees = entrees_du_batiment(session, niveau, langue)
+    signes = lire_signes(niveau.signes, langue)
     traces = [z.points for z in servies] + [[e.depuis, e.vers] for e in entrees]
+    formes = contours + traces + [[s.point] for s in signes]
+    origine = (niveau.origine_x, niveau.origine_y)
+    batis = contours_du_batiment(session, niveau.batiment_id)
+    entier = _cadre([aires.vers_niveau(c, origine, niveau.angle) for c in batis] + formes)
+    #  Le sous-sol d'un seul bâtiment, ouvert dans le cadre des quatre, serait illisible (#3999).
+    commun_dessine = niveau.batiment_id is None and bool(formes)
     return NiveauPlan(
         **resume.model_dump(),
         revision=niveau.revision,
         contours=contours,
         orientations=Orientations(**json.loads(niveau.orientations or "{}")),
-        cadre=_cadre(session, niveau, contours + traces),
+        cadre=_cadre(formes) if commun_dessine else entier,
+        cadre_atelier=entier,
         zones=servies,
         entrees=entrees,
-        legende=_legende([z.teinte for z in servies], langue),
+        legende=legende_des_teintes([z.teinte for z in servies], langue),
+        signes=signes,
+        legende_signes=legende_des_signes(signes, langue),
     )
 
 
 #: Les parties communes qui ont leur teinte ; les autres (couloir, hall, sas…) la partagent.
-_TEINTES_PROPRES = NATURES_DE_LOT + NATURES_DE_CAGE
-_COMMUNE = "commune"
+_TEINTES_PROPRES = NATURES_DE_LOT + NATURES_DE_CAGE + (NatureZone.local_technique,)
+COMMUNE = "commune"
 #: Une place de parking dessinée avec une porte est un box : rien de plus à saisir (#3992).
 _BOX = "box"
 
 
-def _legende(teintes: list[str], langue: str) -> list[EntreeLegende]:
+def legende_des_teintes(teintes: list[str], langue: str) -> list[EntreeLegende]:
     propres = [n.value for n in _TEINTES_PROPRES]
     presentes = sorted(
-        set(teintes), key=lambda t: (t == _COMMUNE, propres.index(t) + 1 if t in propres else 0, t)
+        set(teintes), key=lambda t: (t == COMMUNE, propres.index(t) + 1 if t in propres else 0, t)
     )
     libelles = {t: _libelle_teinte(t, langue) for t in presentes}
     if _BOX in libelles and NatureLot.parking.value in libelles:
@@ -322,7 +354,7 @@ def _legende(teintes: list[str], langue: str) -> list[EntreeLegende]:
 
 
 def _libelle_teinte(teinte: str, langue: str) -> str:
-    if teinte == _COMMUNE:
+    if teinte == COMMUNE:
         return messages_api.texte("Partie commune", langue)
     if teinte == _BOX:
         return messages_api.texte("Box fermé", langue)
@@ -338,7 +370,7 @@ def _teinte(nature: NatureZone, lots: list[Lot], ferme: bool) -> str:
     if nature == NatureZone.lot and lots:
         teinte = nature_ou_type(lots[0])
         return _BOX if ferme and teinte == NatureLot.parking.value else teinte
-    return nature.value if nature in _TEINTES_PROPRES else _COMMUNE
+    return nature.value if nature in _TEINTES_PROPRES else COMMUNE
 
 
 def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
@@ -348,9 +380,10 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
     if nature == NatureZone.lot:
         libelle = " · ".join(_numero(lot) for lot in lots)
     else:
-        libelle = _sur_le_dessin(nature, langue)
+        libelle = zone.nom or _sur_le_dessin(nature, langue)
     return ZonePlan(
         id=zone.id,
+        nom=zone.nom,
         nature=nature,
         teinte=_teinte(nature, lots, bool(portes)),
         libelle=libelle,
@@ -364,15 +397,19 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
     )
 
 
-def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> AtelierNiveau:
-    """Le niveau et ce que l'éditeur propose : les lots à placer, les circulations, les natures."""
+def lots_a_portee(session: Session, niveau: PlanNiveau) -> list[Lot]:
+    """Les lots qu'on peut dessiner sur un niveau, ceux des autres étages compris (duplex)."""
     #  Un sous-sol commun : tous les lots sous le sol, quel que soit leur bâtiment.
     chez_lui = (
         Lot.etage < 0 if niveau.batiment_id is None else Lot.batiment_id == niveau.batiment_id
     )
     #  Un lot dessiné ici puis changé de bâtiment reste proposé : on doit pouvoir l'en détacher.
     ici = select(PlanZoneLot.lot_id).join(PlanZone).where(PlanZone.niveau_id == niveau.id)
-    requete = select(Lot).where(or_(chez_lui, Lot.id.in_(ici)))
+    return list(session.exec(select(Lot).where(or_(chez_lui, Lot.id.in_(ici)))).all())
+
+
+def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> AtelierNiveau:
+    """Le niveau et ce que l'éditeur propose : les lots à placer, les circulations, les natures."""
     places = set(session.exec(select(PlanZoneLot.lot_id)).all())
     lots = [
         LotAPlacer(
@@ -380,7 +417,7 @@ def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> Atel
             au_niveau=lot.etage == niveau.etage,
             place=lot.id in places,
         )
-        for lot in session.exec(requete).all()
+        for lot in lots_a_portee(session, niveau)
     ]
     circulations = [
         CirculationDuNiveau(id=n.id, libelle=perimetre_label_un(n.code, langue))
@@ -406,4 +443,5 @@ def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> Atel
             )
             for n in natures
         ],
+        signes=signes_a_poser(langue),
     )

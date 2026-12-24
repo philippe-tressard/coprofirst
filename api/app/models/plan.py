@@ -87,6 +87,16 @@ NATURES_DE_LOT = (NatureZone.lot, NatureZone.balcon, NatureZone.terrasse)
 NATURES_DE_CAGE = (NatureZone.escalier, NatureZone.ascenseur, NatureZone.cage)
 
 
+class NatureSigne(str, Enum):
+    """Ce qu'un point du dessin signale (#3999)."""
+
+    extincteur = "extincteur"
+    bac_sable = "bac_sable"
+    plan_incendie = "plan_incendie"
+    bacs_tri = "bacs_tri"
+    sortie_parking = "sortie_parking"
+
+
 class PlanNiveau(SQLModel, table=True):
     """Un niveau dessiné : l'étage d'un bâtiment, ou un sous-sol commun à plusieurs."""
 
@@ -111,6 +121,8 @@ class PlanNiveau(SQLModel, table=True):
     contours: str = "[]"
     #: Ce qu'il y a de chaque côté — « Rue », « Parc » (JSON `{haut, droite, bas, gauche}`).
     orientations: str = "{}"
+    #: Les signes posés sur le dessin (JSON `[{nature, point, angle}, …]`, `utils/plan/signes`).
+    signes: str = "[]"
     #: Compte les enregistrements : un éditeur ouvert sur une version dépassée est refusé.
     revision: int = 1
 
@@ -123,6 +135,8 @@ class PlanZone(SQLModel, table=True):
     niveau_id: int = Field(foreign_key="plan_niveau.id", index=True, ondelete="CASCADE")
     #: Une valeur de `NatureZone`, en texte : l'enregistrement n'en admet pas d'autre.
     nature: str
+    #: Lequel est ce local technique — « Poubelles », « Local vélos ». Jamais une personne.
+    nom: str = ""
     #: Le polygone (JSON `[[x, y], …]`), dans le repère du niveau.
     contour: str = "[]"
     #: Les portes, des points posés sur son bord (JSON `[[x, y], …]`).
