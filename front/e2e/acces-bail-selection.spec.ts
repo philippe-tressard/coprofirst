@@ -18,6 +18,7 @@ const LOT = {
 	id: 1,
 	numero: '12',
 	batiment_nom: 'Bât. 2',
+	batiment_situation: 'Bât. 2',
 	type: 'appartement',
 	etage: 2,
 	etage_libelle_complet: '2ème étage',

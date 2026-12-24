@@ -22,6 +22,7 @@ const LOTS = [
 		id: 1,
 		numero: '12',
 		batiment_nom: 'Bât. 2',
+		batiment_situation: 'Bât. 2',
 		type: 'appartement',
 		type_appartement: 'T3',
 		etage: 2,
@@ -34,6 +35,7 @@ const LOTS = [
 		id: 2,
 		numero: '40',
 		batiment_nom: 'Bât. 2',
+		batiment_situation: 'Bât. 2',
 		type: 'local_commercial',
 		etage: 0,
 		libelle_type: 'Local commercial',
@@ -106,10 +108,12 @@ test('le locataire voit l’état de son bail par la table des états', async ({
 					lot_numero: '12',
 					lot_nom: 'Logement 321 (lot\u00a012)',
 					lot_batiment_nom: 'Bât. 2',
+					lot_batiment_situation: 'Bât. 2',
 					lot_type: 'appartement',
 					lot_etage: 2,
-					//  Servi par l'API (`lot_etage_libelle`, #2633) : l'écran le lit.
+					//  Servis par l'API (#2633, #4022) : l'écran lit le complet.
 					lot_etage_libelle: '2ème',
+					lot_etage_libelle_complet: '2ème étage',
 				},
 			];
 	});
@@ -122,7 +126,7 @@ test('le locataire voit l’état de son bail par la table des états', async ({
 	await expect(badge).toHaveClass(/badge-yellow/);
 	await expect(page.getByText('en_cours sortie')).toHaveCount(0);
 	await expect(page.locator('dl')).toContainText('Étage');
-	await expect(page.locator('dl')).toContainText('2ème');
+	await expect(page.locator('dl')).toContainText('2ème étage');
 });
 
 test('supprimer un bail : confirmation partagée, rien n’est envoyé sans elle', async ({ page }) => {

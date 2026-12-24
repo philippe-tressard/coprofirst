@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from app.utils.batiment_du_lot import situation_du_lot
 from app.utils.batiments import libelle_batiment_ou
 from app.auth.deps import (
     est_rattache_au_lot,
@@ -38,9 +39,10 @@ from app.utils.etages import (
 )
 from app.utils.libelles_lot import (
     est_box,
+    libelle_du_type,
     libelle_type_complet,
     libelle_type_lot,
-    nature_ou_type,
+    nature_dite,
     nom_du_lot,
 )
 from app.utils.schema_coupe import SchemaCoupe, schema_en_coupe
@@ -104,11 +106,11 @@ class LotRead(Designation):
     nom_courant: Optional[str] = None
     #  ── Les libellés SERVIS (#2507) : le site et l'app iOS les lisent, aucun ne
     #  les compose (`standards/09` §8, règle 1 ; règles dans `utils/libelles_lot`).
-    #: Le type en clair — « Appartement », « Local commercial ».
+    #: Le type en clair — « Appartement », « Local commercial », « Box » (#4022).
     libelle_type: str = ""
     #: Le type et sa précision — « Appartement – T3 ».
     libelle_type_complet: str = ""
-    #: La nature du règlement en clair, sinon le type — « Logement », « Cave ».
+    #: La nature du règlement en clair, sinon le type — « Logement », « Cave », « Box ».
     libelle_nature: str = ""
     #: Le lot nommé par sa nature et son numéro — « Logement 15 », « Parking 450 ».
     nom_du_lot: str = ""
@@ -119,7 +121,10 @@ class LotRead(Designation):
     etage_libelle_complet: str = ""
 
 
-def lot_read(lot: Lot, designation: Optional[Designation] = None, *, langue: str) -> LotRead:
+def lot_read(lot: Lot, designation: Designation, *, langue: str) -> LotRead:
+    """Le lot, et sa désignation — entière (`designations`), ou réduite au bâtiment qui le situe
+    quand le lecteur n'a pas à voir le reste (`_situe`). Jamais omise : l'écran perdrait le
+    bâtiment sans un mot (#4022)."""
     nature = nature_du_lot(lot)
     lu = lire_objet(
         LotRead,
@@ -128,16 +133,20 @@ def lot_read(lot: Lot, designation: Optional[Designation] = None, *, langue: str
         batiment_nom=libelle_batiment_ou(lot.batiment, None, langue=langue),
         nature=nature.value if nature else None,
         box=est_box(lot),
-        **(designation or Designation()).model_dump(),
+        **designation.model_dump(),
     )
     #  Dans la langue du lecteur (#3392) : le site et les apps les affichent tels quels.
-    lu.libelle_type = libelle_type_lot(lu.type, langue)
-    lu.libelle_type_complet = libelle_type_complet(lu.type, lu.type_appartement, langue)
-    lu.libelle_nature = libelle_type_lot(nature_ou_type(lu), langue)
+    lu.libelle_type = libelle_du_type(lu, langue)
+    lu.libelle_type_complet = libelle_type_complet(lu, langue)
+    lu.libelle_nature = libelle_type_lot(nature_dite(lu), langue)
     lu.nom_du_lot = nom_du_lot(lu, langue)
     lu.etage_libelle = etage_label(lu.etage, langue=langue)
     lu.etage_libelle_complet = etage_label(lu.etage, suffixe=True, langue=langue)
     return lu
+
+
+def _situe(session: Session, lot: Lot, langue: str) -> Designation:
+    return Designation(batiment_situation=situation_du_lot(session, lot, langue))
 
 
 #  Endpoints publics
@@ -161,7 +170,7 @@ def _mes_lectures(session: Session, user: Utilisateur, langue: str) -> list[LotR
     )
     lectures = []
     for lot, lien in rattachements:
-        lecture = lot_read(lot, lues.get(lot.id), langue=langue)
+        lecture = lot_read(lot, lues[lot.id], langue=langue)
         lecture.est_logement_de_reference = reference is not None and lot.id == reference.id
         lecture.type_lien = valeur(lien.type_lien)
         lectures.append(lecture)
@@ -225,7 +234,7 @@ def tous_les_lots(
     #  Le conseil et l'administration lisent le patrimoine entier, tantièmes compris.
     langue = langue_de_la_requete(request)
     lues = designations(session, lots, lambda _lot: True, langue)
-    return [lot_read(lot, lues.get(lot.id), langue=langue) for lot in lots]
+    return [lot_read(lot, lues[lot.id], langue=langue) for lot in lots]
 
 
 @router.get("/schema-coupe", response_model=SchemaCoupe)
@@ -316,7 +325,8 @@ def maj_etage_de_mon_lot(
     session.add(lot)
     session.commit()
     session.refresh(lot)
-    return lot_read(lot, langue=langue_de_la_requete(request))
+    langue = langue_de_la_requete(request)
+    return lot_read(lot, _situe(session, lot, langue), langue=langue)
 
 
 #  Ce que LOUE un locataire, d'après le fichier des lots du syndic (04/10/2026).
@@ -356,7 +366,10 @@ def propositions_de_location(
         proprietaire=user.nom_proprietaire,
         **{
             nature: [
-                LotPropose(**lot_read(lot, langue=langue).model_dump(), acces=acces[lot.id])
+                LotPropose(
+                    **lot_read(lot, _situe(session, lot, langue), langue=langue).model_dump(),
+                    acces=acces[lot.id],
+                )
                 for lot in lots
             ]
             for nature, lots in par_nature.items()

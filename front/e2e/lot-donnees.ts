@@ -15,6 +15,7 @@ export function lot(champs: Partial<MonLot>): MonLot {
 		superficie: null,
 		batiment_id: 1,
 		batiment_nom: 'Bât. 1',
+		batiment_situation: 'Bât. 1',
 		est_logement_de_reference: true,
 		type_lien: 'propriétaire',
 		nature: 'logement',

@@ -62,7 +62,7 @@
 	{#each lotsAvecBail as lot (lot.id)}
 		<div class="lot-possede-card card" class:lot-occupe={!!lot.bail} class:lot-vacant={!lot.bail}>
 			<div class="lpc-header">
-				<span class="lbc-lot-badge">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</span>
+				<span class="lbc-lot-badge">{lotSitue(lot.batiment_situation, lot.nom_du_lot)}</span>
 				{#if lot.bail}
 					<span class="badge badge-green etat-lot">{$t('Occupé')}</span>
 				{:else}
@@ -137,7 +137,7 @@
 					{@const lot = lots.find((l) => l.id === bail.lot_id)}
 					{#if lot}
 						<div class="loc-lot-row">
-							<span class="lbc-lot-badge">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</span>
+							<span class="lbc-lot-badge">{lotSitue(lot.batiment_situation, lot.nom_du_lot)}</span>
 							<span class="text-muted-sm">
 								{bail.date_entree_connue === false
 									? `${$t('Entrée :')} ${$t('non renseignée')}`

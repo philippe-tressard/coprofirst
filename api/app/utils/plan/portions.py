@@ -19,8 +19,8 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.models.copropriete import Batiment
+from app.utils.batiment_du_lot import batiment_par_noeud
 from app.utils.batiments import libelle_batiment
-from app.utils.perimetres import arbre, batiments_cibles
 from app.utils.plan import aires
 
 if TYPE_CHECKING:
@@ -37,13 +37,6 @@ class Portion(BaseModel):
     lots: list[int]
 
 
-def _batiment_par_noeud(noeuds: set[int]) -> dict[int, int]:
-    """« Bât. 4 › Ascenseur » → le bâtiment 4. Un nœud d'aucun bâtiment, ou de plusieurs, manque."""
-    codes = {n.id: n.code for n in arbre().values() if n.id in noeuds}
-    cibles = {ident: batiments_cibles([code]) for ident, code in codes.items()}
-    return {ident: min(batis) for ident, batis in cibles.items() if len(batis) == 1}
-
-
 def portions_du_niveau(
     session: Session,
     zones: Sequence["ZonePlan"],
@@ -58,7 +51,7 @@ def portions_du_niveau(
     n'est d'aucun : il élargirait chaque portion au niveau entier. Sans desserte connue, aucune
     portion : le niveau se montre en entier."""
     noeuds = {z.circulation_perimetre_id for z in zones} | set(dessertes.values())
-    batiment_de = _batiment_par_noeud(noeuds - {None})
+    batiment_de = batiment_par_noeud(noeuds - {None})
 
     lots: dict[int, set[int]] = {}
     formes: dict[int, list] = {}

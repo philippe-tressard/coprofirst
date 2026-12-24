@@ -28,7 +28,9 @@ const COMMANDE = {
 	traite_le: null,
 	demandeur_nom: 'Anne DURAND',
 	lot: 'Parking 12',
-	batiment: 'Bât. 4',
+	//  L'acte ne range ce parking nulle part ; l'ascenseur du bâtiment 4 le dessert (#4022).
+	batiment: null,
+	batiment_situation: 'Bât. 4',
 };
 
 test('une demande d’accès en attente s’affiche, lisible', async ({ page }) => {

@@ -1,41 +1,44 @@
 <!--
   L'échelle d'un plan (#3992) : un trait d'une longueur ronde et son nombre de mètres. Elle suit
-  ce qu'on voit (`vue`) : agrandie, elle reste dans le même coin et à la même taille.
--->
-<svelte:options namespace="svg" />
+  ce qu'on voit (`vue`) : agrandie, elle change de longueur et reste sous le plan.
 
+  SOUS le dessin, jamais dessus (#4022) : dans le coin du bas, elle couvrait le numéro d'une place
+  de parking.
+-->
 <script lang="ts">
 	import { t } from '#lib/i18n/index.ts';
 	import type { Vue } from '#lib/plan/zoom.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 
 	export let vue: Vue;
-	/** La largeur du plan entier, en mètres : la longueur du trait en dépend. */
-	export let etendue: number;
-	/** La taille du texte, en mètres. */
-	export let taille: number;
+	/** La place du dessin à l'écran, en pixels — nulle avant la première mesure. */
+	export let largeur: number;
+	export let hauteur: number;
 
-	$: barre = etendue >= 60 ? 20 : etendue >= 30 ? 10 : 5;
+	/** Les longueurs rondes, de la plus longue à la plus courte. */
+	const LONGUEURS = [20, 10, 5, 2, 1];
+
+	$: metre = Math.min(largeur / vue[2], hauteur / vue[3]);
+	//  Le tiers de ce qu'on voit, au plus : le trait tient toujours sous le plan.
+	$: barre = LONGUEURS.find((m) => m <= vue[2] / 3) ?? 1;
 </script>
 
-<g class="echelle" transform="translate({vue[0] + vue[2] * 0.03} {vue[1] + vue[3] - taille * 0.7})">
-	<line x1="0" y1="0" x2={barre} y2="0" vector-effect="non-scaling-stroke" />
-	<text x={barre + taille * 0.5} y="0" font-size={taille}>
+{#if metre > 0}
+	<div class="echelle">
+		<span class="trait" style:width="{barre * metre}px"></span>
 		{$t('{n} m', { n: fmtNombre(barre) })}
-	</text>
-</g>
+	</div>
+{/if}
 
 <style>
 	.echelle {
-		pointer-events: none;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: var(--fs-xs);
+		white-space: nowrap;
 	}
-	line {
-		stroke: var(--color-text);
-		stroke-width: 2;
-	}
-	text {
-		fill: var(--color-text);
-		letter-spacing: 0;
-		dominant-baseline: central;
+	.trait {
+		border-top: 2px solid var(--color-text);
 	}
 </style>

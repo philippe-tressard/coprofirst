@@ -177,6 +177,8 @@ export interface CommandeAccesEnAttente extends CommandeAcces {
 	lot: string;
 	/** « Bât. 4 », `null` pour un lot sans bâtiment. */
 	batiment: string | null;
+	/** Le bâtiment à afficher : celui de l'acte, sinon celui qui dessert le lot (#4022). */
+	batiment_situation: string | null;
 }
 
 /**  `POST /admin/commandes-acces/{id}/traiter` : le nouvel état (#2522). */

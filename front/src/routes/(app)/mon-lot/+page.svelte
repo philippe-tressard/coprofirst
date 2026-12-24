@@ -332,11 +332,11 @@
 			{#if selectedLot}
 				<div class="card largeur-saisie carte-lot">
 					<h2 class="carte-lot-titre">
-						{lotSitue(selectedLot.batiment_nom, selectedLot.nom_du_lot)}
+						{lotSitue(selectedLot.batiment_situation, selectedLot.nom_du_lot)}
 					</h2>
 					<CaracteristiquesLot
 						typeComplet={selectedLot.libelle_type_complet}
-						etageLibelle={selectedLot.etage_libelle}
+						etageLibelle={selectedLot.etage_libelle_complet}
 						superficie={selectedLot.superficie}
 						designation={selectedLot}
 					>
@@ -344,7 +344,7 @@
 							<dt>{$t('Lot')}</dt>
 							<dd>{selectedLot.numero}</dd>
 							<dt>{$t('Bâtiment')}</dt>
-							<dd>{selectedLot.batiment_nom ?? '—'}</dd>
+							<dd>{selectedLot.batiment_situation ?? '—'}</dd>
 						</svelte:fragment>
 					</CaracteristiquesLot>
 					<PlanDuLot lotId={selectedLot.id} {niveaux} erreur={erreurPlan} />

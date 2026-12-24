@@ -8,7 +8,7 @@ vérifier ») ; le texte tapé, lui, filtre à l'écran la liste reçue, comme p
 
 | Filtre | Sur un lot | Sur une personne |
 |---|---|---|
-| bâtiment, étage, nature | ceux du lot | elle a un lot qui les réunit TOUS |
+| bâtiment, étage, nature | ceux qui le situent (`batiment_du_lot`) | elle a un lot qui les réunit TOUS |
 | lien | un lien actif de cette nature sur le lot | son lien à ce lot-là |
 | bail | un bail en cours sur le lot | bailleur ou locataire d'un bail en cours |
 | badge | un badge ou une télécommande actifs sur le lot | elle en porte un |
@@ -52,12 +52,13 @@ from app.routers.admin.fiches_schemas import (
 )
 from app.utils.acces_constats import cle_de_lot
 from app.utils.baux_en_cours import baux_en_cours
+from app.utils.batiment_du_lot import ids_situants
 from app.utils.batiments import libelle_batiment
 from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.designation_lot import nature_du_lot
 from app.utils.etages import etage_label, type_de_lot
 from app.utils.lecture_lots import designations
-from app.utils.libelles_lot import libelle_type_lot, nom_du_lot
+from app.utils.libelles_lot import est_box, libelle_type_lot, nom_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.messages_api import formuler
 from app.utils.noms import (
@@ -87,10 +88,12 @@ class Criteres:
     badge: Optional[bool] = None
     a_verifier: bool = False
 
-    def du_lot(self, lot: Lot) -> bool:
-        """Les trois filtres qui ne regardent que le lot."""
+    def du_lot(self, lot: Lot, batiment: Optional[int]) -> bool:
+        """Les trois filtres qui ne regardent que le lot. `batiment` : celui qui le SITUE — le
+        parking que l'ascenseur du 4 dessert se dit « Bât. 4 » et se trouve sous ce filtre
+        (#4022)."""
         return (
-            (self.batiment is None or lot.batiment_id == self.batiment)
+            (self.batiment is None or batiment == self.batiment)
             and (self.etage is None or lot.etage == self.etage)
             and (self.nature is None or _nature(lot) == self.nature)
         )
@@ -107,8 +110,9 @@ class Criteres:
 
 
 def _nature(lot: Lot) -> str:
-    """La nature du règlement, sinon le type — ce que `LotRead.libelle_nature` nomme."""
-    return str(valeur(nature_du_lot(lot)) or type_de_lot(lot))
+    """La nature du règlement, sinon le type — ce que `LotRead.libelle_nature` nomme, « Box »
+    compris."""
+    return "box" if est_box(lot) else str(valeur(nature_du_lot(lot)) or type_de_lot(lot))
 
 
 def _a_un_objet_actif(par_type: dict) -> bool:
@@ -123,6 +127,7 @@ class _Lecture:
         self.verifications = Verifications(session, langue)
         self.batiments = {b.id: b for b in session.exec(select(Batiment)).all()}
         self.lots = {lot.id: lot for lot in session.exec(select(Lot)).all()}
+        self.batiment_du_lot = ids_situants(self.lots.values())
         requete = select(Utilisateur)
         if not lecteur.has_role(RoleUtilisateur.admin):
             requete = requete.where(condition_hors_comptes_techniques())
@@ -177,9 +182,12 @@ class _Lecture:
         cellule = self.noms_du_fichier.get(lot.id)
         return (personne_du_fichier(cellule), nom_du_fichier_affiche(cellule)) if cellule else None
 
+    def retient(self, criteres: Criteres, lot: Lot) -> bool:
+        return criteres.du_lot(lot, self.batiment_du_lot.get(lot.id))
+
     def situation(self, lot: Lot) -> str:
         """« Bât. 2 · 3ème étage » — ce qui situe le lot sous son nom."""
-        batiment = self.batiments.get(lot.batiment_id)
+        batiment = self.batiments.get(self.batiment_du_lot.get(lot.id))
         morceaux = [
             libelle_batiment(batiment, self.langue) if batiment else "",
             etage_label(lot.etage, suffixe=True, langue=self.langue),
@@ -194,7 +202,7 @@ def _lignes_des_lots(lu: _Lecture, criteres: Criteres) -> list[LigneRecherche]:
         liens = lu.liens_du_lot.get(lot.id, {})
         nb = len(lu.verifications.du_lot(lot.id, lu.alertes.get(lot.id, [])))
         if not (
-            criteres.du_lot(lot)
+            lu.retient(criteres, lot)
             and (criteres.lien is None or criteres.lien in liens.values())
             and (criteres.bail is None or bool(lu.baux_du_lot.get(lot.id)) == criteres.bail)
             and (
@@ -241,7 +249,7 @@ def _lignes_des_comptes(lu: _Lecture, criteres: Criteres) -> list[tuple[tuple, L
             (
                 not criteres.situe_un_lot
                 or any(
-                    criteres.du_lot(lu.lots[lot_id])
+                    lu.retient(criteres, lu.lots[lot_id])
                     and (criteres.lien is None or type_lien == criteres.lien)
                     for lot_id, type_lien in liens.items()
                 )
@@ -277,7 +285,7 @@ def _lignes_sans_compte(lu: _Lecture, criteres: Criteres) -> list[tuple[tuple, L
     classees = []
     for mentions in lu.annuaire.par_cle.values():
         retenues = [
-            m for m in mentions if criteres.du_lot(m.lot) and criteres.lien in (None, m.lien)
+            m for m in mentions if lu.retient(criteres, m.lot) and criteres.lien in (None, m.lien)
         ]
         a_bail = any(m.source == BAIL for m in mentions)
         nb = len(lu.verifications.du_sans_compte(mentions, lu.alertes))

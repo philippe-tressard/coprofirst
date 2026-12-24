@@ -35,7 +35,7 @@ from app.models.copropriete import Batiment, Lot
 from app.utils.batiments import libelle_batiment
 from app.utils.etages import etage_label
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.libelles_lot import libelle_type_lot, nature_ou_type, nom_du_lot
+from app.utils.libelles_lot import libelle_type_lot, nature_dite, nature_ou_type, nom_du_lot
 from app.utils.perimetres import arbre, perimetre_label_un
 from app.utils.tri_naturel import cle_naturelle
 
@@ -117,7 +117,7 @@ def _case(lot: Lot, langue: str) -> CaseLot:
         numero=lot.numero,
         numero_usage=lot.numero_usage or None,
         nature=nature,
-        libelle_nature=libelle_type_lot(nature, langue),
+        libelle_nature=libelle_type_lot(nature_dite(lot), langue),
         nom_courant=lot.nom_courant or None,
         nom_du_lot=nom_du_lot(lot, langue),
     )

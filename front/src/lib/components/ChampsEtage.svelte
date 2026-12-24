@@ -181,7 +181,7 @@
 			{#each logements as lot (lot.id)}
 				<div class="etage-lot">
 					<label for={`p-etage-lot-${lot.id}`}>
-						{lotSitue(lot.batiment_nom, lot.nom_du_lot)}
+						{lotSitue(lot.batiment_situation, lot.nom_du_lot)}
 					</label>
 					<input
 						id={`p-etage-lot-${lot.id}`}

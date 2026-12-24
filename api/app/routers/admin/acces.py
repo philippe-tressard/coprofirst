@@ -11,8 +11,9 @@ from typing import Any, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, NaiveDatetime
 from sqlmodel import Session, select
+from app.utils.batiment_du_lot import situation_du_lot, situations
 from app.utils.batiments import libelle_batiment_ou
-from app.utils.libelles_lot import SANS_TYPE, libelle_type_lot, nom_du_lot
+from app.utils.libelles_lot import SANS_TYPE, libelle_du_type, nom_du_lot
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -65,6 +66,8 @@ class CommandeAccesEnAttente(BaseModel):
     lot: str
     #: « Bât. 4 », `None` pour un lot sans bâtiment.
     batiment: Optional[str] = None
+    #: Le bâtiment à AFFICHER : celui de l'acte, sinon celui qui dessert le lot (#4022).
+    batiment_situation: Optional[str] = None
 
 
 class CommandeTraitee(BaseModel):
@@ -97,15 +100,16 @@ def list_commandes_acces(
     lots = precharger(session, Lot, {c.lot_id for c in commandes})
     _batiments = precharger(session, Batiment, {lot.batiment_id for lot in lots})
     langue = langue_de_la_requete(request)
+    situes = situations(session, lots, langue)
     result = []
     for cmd in commandes:
         demandeur = session.get(Utilisateur, cmd.user_id)
         lot = session.get(Lot, cmd.lot_id)
-        bat = session.get(Batiment, lot.batiment_id) if lot and lot.batiment_id else None
         item = cmd.model_dump()
         item["demandeur_nom"] = nom_affiche(demandeur.prenom, demandeur.nom) if demandeur else "?"
         item["lot"] = nom_du_lot(lot, langue) if lot else "?"
-        item["batiment"] = libelle_batiment_ou(bat, None, langue=langue)
+        item["batiment"] = libelle_batiment_ou(lot.batiment if lot else None, None, langue=langue)
+        item["batiment_situation"] = situes.get(cmd.lot_id)
         result.append(item)
     return result
 
@@ -225,7 +229,6 @@ def audit_user_lots(
     for ul in rows:
         user = session.get(Utilisateur, ul.user_id)
         lot = session.get(Lot, ul.lot_id)
-        bat = session.get(Batiment, lot.batiment_id) if lot and lot.batiment_id else None
         result.append(
             {
                 "user_lot_id": ul.id,
@@ -238,8 +241,8 @@ def audit_user_lots(
                 "lot_nom": nom_du_lot(lot, langue) if lot else "?",
                 "lot_type": valeur(lot.type) if lot else "?",
                 #  Le type en clair (#2562) : l'écran d'audit rendait « appartement ».
-                "lot_libelle_type": libelle_type_lot(lot.type, langue) if lot else SANS_TYPE,
-                "batiment": libelle_batiment_ou(bat, "—", langue=langue),
+                "lot_libelle_type": libelle_du_type(lot, langue) if lot else SANS_TYPE,
+                "batiment": situation_du_lot(session, lot, langue) or "—",
                 "type_lien": valeur(ul.type_lien),
             }
         )
@@ -304,7 +307,6 @@ def audit_baux_sans_locataire(
     result = []
     for bail in baux:
         lot = session.get(Lot, bail.lot_id)
-        bat = session.get(Batiment, lot.batiment_id) if lot and lot.batiment_id else None
         candidats = []
         if bail.locataire_nom:
             cible = bail.locataire_nom.strip().lower()
@@ -317,7 +319,7 @@ def audit_baux_sans_locataire(
             {
                 "bail_id": bail.id,
                 "lot": nom_du_lot(lot, langue) if lot else "?",
-                "batiment": libelle_batiment_ou(bat, "—", langue=langue),
+                "batiment": situation_du_lot(session, lot, langue) or "—",
                 "locataire_nom": nom_affiche(bail.locataire_prenom, bail.locataire_nom)
                 if (bail.locataire_nom or bail.locataire_prenom)
                 else "—",

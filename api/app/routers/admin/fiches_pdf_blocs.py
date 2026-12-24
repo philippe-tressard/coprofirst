@@ -86,7 +86,7 @@ def _lots(lots: list[LotDeLaPersonne], t: Texte) -> str:
             [
                 _e(lot.nom_du_lot),
                 _e(lot.libelle_type_complet),
-                _e(" · ".join(x for x in (lot.batiment_nom, lot.etage_libelle_complet) if x)),
+                _e(" · ".join(x for x in (lot.batiment_situation, lot.etage_libelle_complet) if x)),
                 _e(lot.type_lien_libelle),
                 "<br>".join(_personne(p, t) for p in lot.occupants),
             ]

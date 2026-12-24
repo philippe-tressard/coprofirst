@@ -264,7 +264,7 @@ def html_fiche_lot(
             _champs(
                 [
                     (t("Nature"), _e(lot.libelle_type_complet)),
-                    (t("Bâtiment"), _e(lot.batiment_nom)),
+                    (t("Bâtiment"), _e(lot.batiment_situation)),
                     (t("Étage"), _e(lot.etage_libelle_complet)),
                     (t("Porte ou place"), _e(lot.numero_usage)),
                     (t("Désignation du règlement"), _e(lot.designation_reglement)),
@@ -310,7 +310,7 @@ def html_fiche_lot(
         ),
         (t("À vérifier"), _constats(f.a_verifier, t)),
     ]
-    situation = " · ".join(x for x in (lot.batiment_nom, lot.etage_libelle_complet) if x)
+    situation = " · ".join(x for x in (lot.batiment_situation, lot.etage_libelle_complet) if x)
     return _document(
         t("Fiche du lot — {nom}", nom=lot.nom_du_lot),
         situation,
