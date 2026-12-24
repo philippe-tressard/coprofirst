@@ -2178,6 +2178,18 @@
       "fr": "Un niveau commun à plusieurs bâtiments est un sous-sol.",
       "en": "A level shared by several blocks is a basement."
     },
+    "plan_photo_deux_cibles": {
+      "fr": "Désignez un sous-sol ou une place, pas les deux.",
+      "en": "Choose a basement level or a space, not both."
+    },
+    "plan_photo_hors_sous_sol": {
+      "fr": "Les photos sont celles d'un sous-sol ou d'une de ses places.",
+      "en": "Photos are for a basement level or one of its spaces."
+    },
+    "plan_photo_trop": {
+      "fr": "Pas plus de {photos_max} photos à cet endroit.",
+      "en": "No more than {photos_max} photos here."
+    },
     "plan_niveau_deja_dessine": {
       "fr": "Ce niveau est déjà dessiné.",
       "en": "This level is already drawn."

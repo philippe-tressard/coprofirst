@@ -11,27 +11,15 @@
  *    6. la résidence située, le plan à l'échelle montre les bâtiments rattachés, et eux
  *       seuls, avec ses sources (#3930).
  *
+ *  Les photos des sous-sols et des places (#3856) : `plan-photos.spec.ts`.
+ *
  *  Les réponses simulées ont le TYPE du client (`#lib/api/schema-coupe`) : un champ que le
  *  serveur ajoute s'ajoute ici (#3446). Les lots sont inventés.
  */
-import type { CaseLotCoupe, PlanResidence, SchemaCoupe } from '../src/lib/api';
+import type { PlanResidence, SchemaCoupe } from '../src/lib/api';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { lotDeCoupe as lot } from './coupe-donnees';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
-
-function lot(id: number, numero: string, nature: string, porte: string | null): CaseLotCoupe {
-	const libelle = { logement: 'Logement', parking: 'Parking', cave: 'Cave' }[nature] ?? nature;
-	return {
-		id,
-		numero,
-		numero_usage: porte,
-		nom_courant: null,
-		nature,
-		libelle_nature: libelle,
-		nom_du_lot:
-			[nature === 'parking' ? 'Place' : libelle, porte].filter(Boolean).join(' ') +
-			` (lot ${numero})`,
-	};
-}
 
 const SCHEMA: SchemaCoupe = {
 	batiments: [
@@ -78,6 +66,7 @@ const SCHEMA: SchemaCoupe = {
 					lots: [lot(31, '417', 'cave', null)],
 				},
 			],
+			photos: [],
 		},
 		{
 			etage: -2,
@@ -90,6 +79,7 @@ const SCHEMA: SchemaCoupe = {
 				},
 				{ code: null, libelle: '', lots: [lot(43, '460', 'parking', '1')] },
 			],
+			photos: [],
 		},
 	],
 	non_situes: [lot(51, '999', 'logement', null)],

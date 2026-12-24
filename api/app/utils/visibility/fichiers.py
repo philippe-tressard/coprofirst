@@ -56,6 +56,7 @@ from app.models.communaute import PetiteAnnonce
 from app.models.core import Utilisateur
 from app.models.evenement import Evenement, EvenementEvolution
 from app.models.fichiers_recus import FichierRecu
+from app.models.plan import PlanPhoto
 from app.models.tickets import MessageTicket, Ticket, TicketEvolution
 from app.utils.photos import DOSSIERS_DES_PIECES_JOINTES, parse_photos
 from app.utils.recuperer import present_ou_404
@@ -99,8 +100,10 @@ def message_lisible(session: Session, user: Utilisateur, message: MessageTicket)
     return ticket is not None and ticket_visible(ticket, user)
 
 
-def _affiche(session: Session, user: Utilisateur, _affiche: AnnonceHall) -> bool:
-    #  Les affiches se préparent et se lisent au conseil (`require_cs_or_admin`).
+def _au_conseil(session: Session, user: Utilisateur, _porteur: object) -> bool:
+    #  Les affiches se préparent et se lisent au conseil (`require_cs_or_admin`). Les photos des
+    #  sous-sols (#3856) aussi, comme le schéma en coupe : 🔴 une plaque peut s'y lire, elles ne
+    #  suivront pas le schéma le jour où il s'ouvrirait à d'autres.
     return est_moderateur(user)
 
 
@@ -135,7 +138,8 @@ PORTEURS = (
     Porteur(Ticket, "fichiers_urls", _ticket),
     Porteur(TicketEvolution, "fichiers_urls", _suite),
     Porteur(MessageTicket, "fichiers_urls", message_lisible),
-    Porteur(AnnonceHall, "images_json", _affiche),
+    Porteur(AnnonceHall, "images_json", _au_conseil),
+    Porteur(PlanPhoto, "photos_urls", _au_conseil),
     Porteur(PetiteAnnonce, "photos_json", _petite_annonce),
     Porteur(Evenement, "photos_urls", _evenement),
     Porteur(Evenement, "fichiers_urls", _evenement),

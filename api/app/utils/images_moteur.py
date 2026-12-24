@@ -40,6 +40,8 @@ def reencoder(data: bytes, max_dim: int, qualite: int) -> bytes | None:
         img = _ouvrir(data).convert("RGB")
         if max(img.size) > max_dim:
             img.thumbnail((max_dim, max_dim), Image.LANCZOS)
+        #  Pillow recopie de l'original le commentaire JPEG, qui peut porter un lieu (#3856).
+        img.info.clear()
         sortie = io.BytesIO()
         img.save(sortie, format="JPEG", quality=qualite, optimize=True)
         return sortie.getvalue()

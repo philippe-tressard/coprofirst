@@ -5,6 +5,7 @@
 //  cadrés à partir de zéro. L'écran les pose dans un `viewBox` de `largeur × hauteur`, et
 //  ne calcule rien.
 import { api } from './client';
+import type { RetouchePhotos } from './schema-coupe';
 
 /** Une suite de points `[x, y]`, en mètres. */
 export type PointsPlan = [number, number][];
@@ -279,6 +280,8 @@ export interface ControlesPlan {
 
 export const plan = {
 	niveaux: () => api.get<NiveauResume[]>('/plan/niveaux'),
+	/** Les photos d'un sous-sol ou d'une place (#3856) ; rend celles de la cible, après le geste. */
+	retoucherPhotos: (geste: RetouchePhotos) => api.post<{ photos: string[] }>('/plan/photos', geste),
 	mesNiveaux: () => api.get<NiveauATracer[]>('/plan/mes-niveaux'),
 	niveau: (id: number) => api.get<NiveauPlan>(`/plan/niveaux/${id}`),
 	atelier: (id: number) => api.get<AtelierNiveau>(`/plan/niveaux/${id}/atelier`),

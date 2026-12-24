@@ -282,3 +282,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : un extincteur ou des bacs servent à tous ; situer un local électrique est une information sensible (règle 3 de la spec).
 - **Écarté** : une nature de zone par sorte de local (chaque résidence a les siens) ; le nom de chaque signe écrit sur le dessin (il couvrirait les places voisines).
 - **Tenu par** : `api/tests/test_plan_signes.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-editeur.spec.ts`.
+
+### n° 109 · en vigueur — Les photos d'un sous-sol sont au conseil, et l'écran prévient des plaques
+24/12/2026 · #3856 · Claude, par délégation (à confirmer) · spec `plan-des-lots.md` §6
+- **Décidé** : dans la vue Coupe, l'en-tête d'un sous-sol et la case d'une place portent un appareil photo qui ouvre leurs photos ; « + Photos » sur l'en-tête en dépose, pour le niveau ou une de ses places. Le conseil et l'administration les déposent et les lisent, eux seuls. Avant l'envoi, l'écran demande de cadrer sans plaque ni personne et dit que rien n'est flouté. Un dépôt et un retrait partent aussitôt, un retrait se confirme.
+- **Pourquoi** : une plaque est une donnée personnelle. Le bouton est à côté de la case, qui reste le lien vers la fiche ; un bouton de dépôt sur chaque case en aurait fait cent.
+- **Écarté** : flouter (une détection qui manque une plaque promet à tort) ; ouvrir les photos à d'autres le jour où le schéma s'ouvrirait ; envoyer la liste entière (l'écran d'un autre effacerait la photo déposée entre-temps).
+- **Tenu par** : `api/tests/test_plan_photos.py`, `front/e2e/plan-photos.spec.ts`.

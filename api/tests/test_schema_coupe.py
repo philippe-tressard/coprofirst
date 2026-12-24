@@ -109,7 +109,10 @@ def test_chaque_lot_trouve_sa_place(batiments):
 
 
 def test_une_case_nomme_le_lot_sans_personne():
-    """La case porte de quoi nommer et retrouver le lot : rien d'une personne ni d'une charge."""
+    """La case porte de quoi nommer et retrouver le lot : rien d'une personne ni d'une charge.
+
+    Ses photos, au sous-sol, ne se lisent qu'au conseil (`test_plan_photos`).
+    """
     from app.utils.schema_coupe import CaseLot
 
     assert set(CaseLot.model_fields) == {
@@ -120,6 +123,8 @@ def test_une_case_nomme_le_lot_sans_personne():
         "nature",
         "libelle_nature",
         "nom_du_lot",
+        #  Réservées au conseil (#3856) : ouvrir le schéma demandera de les en retirer.
+        "photos",
     }
 
 
