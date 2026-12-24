@@ -310,3 +310,51 @@ def test_un_tiff_qui_se_mord_la_queue():
     with pytest.raises(ImageNonLue):
         nettoyer(b"II*\x00" + struct.pack("<I", 8) + repertoires)
     assert time.monotonic() - debut < 5
+
+
+def test_un_heic_aux_tailles_nulles_ne_boucle_pas():
+    """Des morceaux qui se lisent sans avancer : 65 535 tours par élément, sans fin utile."""
+    infe = _boite(b"infe", b"\x02\x00\x00\x00" + struct.pack(">HH", 1, 0) + b"Exif\x00")
+    iinf = _boite(b"iinf", b"\x00" * 4 + struct.pack(">H", 1) + infe)
+    elements = struct.pack(">HHHH", 9, 0, 0, 0xFFFF) * 200
+    iloc = _boite(b"iloc", b"\x01\x00\x00\x00\x00\x00" + struct.pack(">H", 200) + elements)
+    debut = time.monotonic()
+    with pytest.raises(ImageNonLue):
+        nettoyer(_boite(b"ftyp", b"heic") + _boite(b"meta", b"\x00" * 4 + iinf + iloc))
+    assert time.monotonic() - debut < 0.5
+
+
+def test_un_tiff_ne_deplie_pas_des_millions_de_positions():
+    n = 1_000_000
+    entree = struct.pack("<HHII", 330, 4, n, 26)
+    positions = struct.pack(f"<{n}I", *range(26 + 4 * n, 26 + 6 * n, 2))
+    forge = b"II*\x00" + struct.pack("<IH", 8, 1) + entree + b"\x00" * 4 + positions
+    with pytest.raises(ImageNonLue):
+        nettoyer(forge + b"\x00" * (2 * n + 6))
+
+
+def test_une_sequence_ne_garde_que_ses_images():
+    """Une rafale range ses renseignements dans `moov` et dans chaque piste."""
+    renseignement = _boite(b"udta", MARQUE) + _boite(b"uuid", MARQUE) + _boite(b"meta", MARQUE)
+    piste = _boite(b"trak", _boite(b"tkhd", b"PISTE") + renseignement)
+    moov = _boite(b"moov", _boite(b"mvhd", b"FILM") + piste + renseignement)
+    recu = _heic(b"MM\x00*", XMP) + moov
+    propre = nettoyer(recu)
+    assert len(propre) == len(recu) and MARQUE not in propre
+    assert b"mvhdFILM" in propre and b"tkhdPISTE" in propre
+
+
+def test_une_vraie_sequence_reste_animee():
+    images = [_dessin((64, 64)) for _ in range(3)]
+    sortie = io.BytesIO()
+    #  Sans EXIF ni XMP : l'encodeur de Pillow 13.0.0 plante quand une rafale en porte.
+    images[0].save(sortie, format="AVIF", save_all=True, append_images=images[1:])
+    recu = sortie.getvalue()
+    propre = nettoyer(recu)
+    assert b"moov" in recu
+    avant, apres = Image.open(io.BytesIO(recu)), Image.open(io.BytesIO(propre))
+    assert apres.n_frames == avant.n_frames == 3
+    for rang in range(3):
+        avant.seek(rang)
+        apres.seek(rang)
+        assert apres.tobytes() == avant.tobytes()

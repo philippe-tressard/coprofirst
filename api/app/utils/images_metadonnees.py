@@ -9,7 +9,8 @@ réencodée (`images.reencoder_jpeg`). Ce module retire donc le reste **dans le 
 - **L'orientation reste**, seule, dans un EXIF neuf : sans elle, une photo prise de travers
   se retournerait à l'écran.
 - **Ce qui suit l'image part aussi** : la vidéo d'une photo animée, l'image de complément HDR.
-  Un écran HDR montre alors l'image ordinaire.
+  Un écran HDR montre alors l'image ordinaire. De même, un espace de couleurs dit par le seul
+  EXIF, sans profil joint, ne se lit plus — un navigateur ne le lisait pas.
 - Deux conteneurs s'indexent par position (TIFF, HEIF et AVIF) : on y écrit **sur place**, à
   taille constante, sans rien déplacer.
 
@@ -209,6 +210,9 @@ _TIFF_GARDEES = frozenset(
 )
 #: Les balises qui mènent à un répertoire de renseignements : EXIF, GPS, interopérabilité.
 _TIFF_RENSEIGNEMENTS = frozenset({34665, 34853, 40965})
+#: Les positions (bandes, tuiles, pages) qu'un fichier peut demander de lire, en tout : une
+#: bande par ligne sur des dizaines de pages y tient ; au-delà, il viserait la mémoire du nœud.
+_TIFF_POSITIONS_MAX = 500_000
 
 
 class _Tiff:
@@ -220,6 +224,7 @@ class _Tiff:
         self.gardes: list[tuple[int, int]] = []
         self.effaces: list[tuple[int, int]] = []
         self.lus = 0
+        self.positions = 0
 
     def entrees(self, debut: int) -> list[tuple[int, bytes, int, int, int]]:
         """`(balise, entrée, type, position de la valeur, longueur)` d'un répertoire."""
@@ -246,6 +251,9 @@ class _Tiff:
             raise ImageNonLue("TIFF")
         lettre = "H" if genre == 3 else "I"
         n = longueur // _TIFF_TAILLES[genre]
+        self.positions += n
+        if self.positions > _TIFF_POSITIONS_MAX:
+            raise ImageNonLue("TIFF")
         return list(struct.unpack_from(f"{self.ordre}{n}{lettre}", self.data, valeur))
 
     def renseignements(self, debut: int, vus: set[int]) -> None:
@@ -317,7 +325,7 @@ class _Tiff:
 
 #: Les boîtes de premier niveau d'un HEIF ou d'un AVIF ; une autre (vidéo jointe, bloc d'un
 #: fabricant) devient une boîte vide de même taille.
-_HEIF_GARDEES = frozenset({b"ftyp", b"meta", b"mdat", b"moov", b"idat", b"free", b"skip"})
+_HEIF_GARDEES = frozenset({b"ftyp", b"meta", b"mdat", b"idat", b"free", b"skip"})
 _XMP_VIDE = b'<x:xmpmeta xmlns:x="adobe:ns:meta/"/>'
 
 
@@ -375,6 +383,8 @@ def _heif_places(data: bytes, debut: int, idat: int | None, numeros) -> dict[int
     version = lecteur.entier(4) >> 24
     tailles = lecteur.entier(2)
     t_position, t_longueur, t_base, t_index = (tailles >> d & 0xF for d in (12, 8, 4, 0))
+    if not t_longueur:  # des morceaux sans longueur se liraient sans avancer, sans fin
+        raise ImageNonLue("HEIF")
     places = {}
     for _ in range(lecteur.entier(2 if version < 2 else 4)):
         numero = lecteur.entier(2 if version < 2 else 4)
@@ -397,14 +407,29 @@ def _heif_places(data: bytes, debut: int, idat: int | None, numeros) -> dict[int
     return places
 
 
+def _heif_vider(propre: bytearray, debut: int, contenu: int, fin: int) -> None:
+    propre[debut + 4 : debut + 8] = b"free"
+    propre[contenu:fin] = bytes(fin - contenu)
+
+
+def _heif_sequence(data: bytes, propre: bytearray, debut: int, fin: int) -> None:
+    """Une rafale range ses renseignements dans `moov`, et dans chacune de ses pistes."""
+    for genre, d, contenu, f in _boites(data, debut, fin):
+        if genre in (b"udta", b"meta", b"uuid"):
+            _heif_vider(propre, d, contenu, f)
+        elif genre == b"trak":
+            _heif_sequence(data, propre, contenu, f)
+
+
 def _heif(data: bytes) -> bytes:
     propre, metas, touches = bytearray(data), [], 0
     for genre, debut, contenu, fin in _boites(data, 0, len(data)):
         if genre == b"meta":
             metas.append({g: (c, f) for g, _d, c, f in _boites(data, contenu + 4, fin)})
+        elif genre == b"moov":
+            _heif_sequence(data, propre, contenu, fin)
         elif genre not in _HEIF_GARDEES:
-            propre[debut + 4 : debut + 8] = b"free"
-            propre[contenu:fin] = bytes(fin - contenu)
+            _heif_vider(propre, debut, contenu, fin)
     if not metas:
         raise ImageNonLue("HEIF")
     for boites in metas:
