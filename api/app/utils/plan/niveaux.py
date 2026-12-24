@@ -16,7 +16,7 @@ from typing import Optional
 from pydantic import BaseModel
 from sqlmodel import Session, or_, select
 
-from app.models.copropriete import Batiment, Lot
+from app.models.copropriete import Batiment, Lot, NatureLot
 from app.models.perimetre import DessertePerimetre
 from app.models.plan import (
     NATURES_DE_CAGE,
@@ -157,6 +157,8 @@ class CirculationDuNiveau(BaseModel):
 class NatureChoix(BaseModel):
     code: NatureZone
     libelle: str
+    #: Ce qu'on écrit sur le dessin : « ESC » pour un escalier.
+    sur_le_dessin: str = ""
 
 
 class AtelierNiveau(BaseModel):
@@ -179,6 +181,13 @@ def anneaux(texte: str) -> list[Points]:
 
 def libelle_nature_zone(nature: str, langue: str) -> str:
     return messages_api.texte(LIBELLES_NATURE[NatureZone(nature)], langue)
+
+
+def _sur_le_dessin(nature: NatureZone, langue: str) -> str:
+    """Le mot posé sur une partie commune : abrégé là où la place manque."""
+    if nature in ABREGES:
+        return messages_api.texte(ABREGES[nature], langue)
+    return libelle_nature_zone(nature, langue)
 
 
 def contours_du_batiment(session: Session, batiment_id: Optional[int]) -> list[Points]:
@@ -232,7 +241,7 @@ def _lot_de_zone(lot: Lot, langue: str) -> LotDeZone:
 
 
 def liste_des_niveaux(session: Session, langue: str) -> list[NiveauResume]:
-    """Les niveaux dessinés : bâtiment par bâtiment, du plus haut au plus bas, les communs après."""
+    """Les niveaux dessinés : bâtiment par bâtiment, du plus bas au plus haut, les communs après."""
     niveaux = list(session.exec(select(PlanNiveau)).all())
     batiments = {b.id: b for b in session.exec(select(Batiment)).all()}
     zones, lots = zones_des_niveaux(session, [n.id for n in niveaux])
@@ -240,7 +249,7 @@ def liste_des_niveaux(session: Session, langue: str) -> list[NiveauResume]:
         key=lambda n: (
             n.batiment_id is None,
             cle_naturelle(batiments[n.batiment_id].numero) if n.batiment_id else (),
-            -n.etage,
+            n.etage,
         )
     )
     return [_resume(n, batiments.get(n.batiment_id), zones[n.id], lots, langue) for n in niveaux]
@@ -296,6 +305,8 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
 #: Les parties communes qui ont leur teinte ; les autres (couloir, hall, sas…) la partagent.
 _TEINTES_PROPRES = NATURES_DE_LOT + NATURES_DE_CAGE
 _COMMUNE = "commune"
+#: Une place de parking dessinée avec une porte est un box : rien de plus à saisir (#3992).
+_BOX = "box"
 
 
 def _legende(teintes: list[str], langue: str) -> list[EntreeLegende]:
@@ -303,12 +314,18 @@ def _legende(teintes: list[str], langue: str) -> list[EntreeLegende]:
     presentes = sorted(
         set(teintes), key=lambda t: (t == _COMMUNE, propres.index(t) + 1 if t in propres else 0, t)
     )
-    return [EntreeLegende(teinte=t, libelle=_libelle_teinte(t, langue)) for t in presentes]
+    libelles = {t: _libelle_teinte(t, langue) for t in presentes}
+    if _BOX in libelles and NatureLot.parking.value in libelles:
+        #  À côté d'un box, « Parking » ne dirait pas ce qui les distingue.
+        libelles[NatureLot.parking.value] = messages_api.texte("Place ouverte", langue)
+    return [EntreeLegende(teinte=t, libelle=libelle) for t, libelle in libelles.items()]
 
 
 def _libelle_teinte(teinte: str, langue: str) -> str:
     if teinte == _COMMUNE:
         return messages_api.texte("Partie commune", langue)
+    if teinte == _BOX:
+        return messages_api.texte("Box fermé", langue)
     if teinte in {n.value for n in _TEINTES_PROPRES}:
         abregee = LEGENDES_ABREGEES.get(NatureZone(teinte))
         return (
@@ -317,9 +334,10 @@ def _libelle_teinte(teinte: str, langue: str) -> str:
     return libelle_type_lot(teinte, langue)
 
 
-def _teinte(nature: NatureZone, lots: list[Lot]) -> str:
+def _teinte(nature: NatureZone, lots: list[Lot], ferme: bool) -> str:
     if nature == NatureZone.lot and lots:
-        return nature_ou_type(lots[0])
+        teinte = nature_ou_type(lots[0])
+        return _BOX if ferme and teinte == NatureLot.parking.value else teinte
     return nature.value if nature in _TEINTES_PROPRES else _COMMUNE
 
 
@@ -329,14 +347,12 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
     nature = NatureZone(zone.nature)
     if nature == NatureZone.lot:
         libelle = " · ".join(_numero(lot) for lot in lots)
-    elif nature in ABREGES:
-        libelle = messages_api.texte(ABREGES[nature], langue)
     else:
-        libelle = libelle_nature_zone(nature, langue)
+        libelle = _sur_le_dessin(nature, langue)
     return ZonePlan(
         id=zone.id,
         nature=nature,
-        teinte=_teinte(nature, lots),
+        teinte=_teinte(nature, lots, bool(portes)),
         libelle=libelle,
         centre=aires.point_interieur(points, libelle),
         points=points,
@@ -382,5 +398,12 @@ def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> Atel
         niveau=servi,
         lots=sorted(lots, key=lambda x: (not x.au_niveau, x.place, cle_naturelle(x.numero))),
         circulations=sorted(circulations, key=lambda c: cle_naturelle(c.libelle)),
-        natures=[NatureChoix(code=n, libelle=libelle_nature_zone(n, langue)) for n in natures],
+        natures=[
+            NatureChoix(
+                code=n,
+                libelle=libelle_nature_zone(n, langue),
+                sur_le_dessin=_sur_le_dessin(n, langue),
+            )
+            for n in natures
+        ],
     )

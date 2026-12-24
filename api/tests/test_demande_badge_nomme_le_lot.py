@@ -52,8 +52,8 @@ def test_la_cloche_et_le_courriel_nomment_la_place_dans_la_langue_de_chacun(monk
                 for n in s.exec(select(Notification)).all()
                 if n.destinataire_id in membres
             }
-    assert corps["fr"].endswith(" — Place 50 (lot 490)")
-    assert corps["en"].endswith(" — Space 50 (unit 490)")
+    assert corps["fr"].endswith(" — Place 50 (lot\u00a0490)")
+    assert corps["en"].endswith(" — Space 50 (unit\u00a0490)")
     (envoi,) = envois
-    for langue, nom in (("fr", "Place 50 (lot 490)"), ("en", "Space 50 (unit 490)")):
+    for langue, nom in (("fr", "Place 50 (lot\u00a0490)"), ("en", "Space 50 (unit\u00a0490)")):
         assert resoudre(envoi["context"], langue)["lot"] == {"numero": "490", "nom": nom}

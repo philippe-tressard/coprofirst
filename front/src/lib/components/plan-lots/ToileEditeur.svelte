@@ -15,6 +15,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { poserEchap } from '#lib/couche.ts';
+	import type { NiveauPlan, OrientationsPlan } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import {
 		COTE_MIN,
@@ -35,8 +36,10 @@
 	import { gestesPlan } from '#lib/plan/gestes.ts';
 	import { basculerPorte, couperEn, type Outil } from '#lib/plan/outils.ts';
 	import { interieurDe, seuilDe, tracer } from '#lib/plan/trace.ts';
-	import { surLeDessin, type Vue } from '#lib/plan/zoom.ts';
+	import { enMetres, surLeDessin, type Vue } from '#lib/plan/zoom.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import CotesPlan from './CotesPlan.svelte';
+	import ReperesPlan from './ReperesPlan.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
 
 	export let formes: Forme[];
@@ -51,6 +54,9 @@
 	/** Les zones d'une alerte ouverte, à montrer. */
 	export let montrees: Set<number>;
 	export let habiller: (f: Forme) => { libelle: string; teinte: string };
+	/** Ce qu'on voit de chaque côté, et par où l'on entre : comme en lecture. */
+	export let orientations: OrientationsPlan;
+	export let entrees: NiveauPlan['entrees'];
 	export let onVue: (vue: Vue) => void;
 	export let onChoisir: (cle: number | null) => void;
 	export let onChanger: (formes: Forme[], choisie: number | null) => void;
@@ -87,6 +93,7 @@
 	//  Une poignée garde sa taille à l'écran quel que soit le zoom.
 	$: parMetre = largeur && hauteur ? Math.min(largeur / vue[2], hauteur / vue[3]) : 20;
 	$: rayon = 5 / parMetre;
+	$: tailleMax = enMetres('libelle', cadre, largeur, hauteur);
 	$: affichees = !apercu
 		? formes
 		: formes.some((f) => f.cle === apercu?.cle)
@@ -97,6 +104,10 @@
 	$: active = affichees.find((f) => f.cle === choisie) ?? null;
 	$: parSommets = !!active && (libre || !estRectangle(active.points));
 	$: boite = active ? boiteDe(active.points) : null;
+	$: portesActives =
+		active && active.nature !== 'contour'
+			? active.portes.map((p) => seuilDe(p, active.points))
+			: [];
 	$: mesuree = apercu ? boiteDe(apercu.points) : boite;
 
 	const milieuDe = (points: [number, number][], i: number): Point => {
@@ -216,6 +227,7 @@
 </script>
 
 <div class="card toile" bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+	<CotesPlan {orientations} />
 	<!--  Un dessin à la souris : le même travail se fait au clavier dans le panneau, qui liste les
 	      zones et leurs mesures. Le SVG n'est donc pas un arrêt de tabulation. -->
 	<svg
@@ -242,7 +254,7 @@
 					libelle={habit.libelle}
 					centre={interieurDe(f.points, habit.libelle)}
 					seuils={f.portes.map((p) => seuilDe(p, f.points))}
-					tailleMax={cadre[2] / 30}
+					{tailleMax}
 					allume={f.cle === choisie || (f.id !== null && montrees.has(f.id))}
 				/>
 			</g>
@@ -258,6 +270,7 @@
 				/>
 			</g>
 		{/each}
+		<ReperesPlan seuils={portesActives} {entrees} {vue} {cadre} {tailleMax} {largeur} {hauteur} />
 		{#if active && outil === 'choisir'}
 			{#if parSommets}
 				{#each active.points as _, i (i)}
@@ -313,6 +326,7 @@
 
 <style>
 	.toile {
+		position: relative;
 		height: 65vh;
 		min-height: 22rem;
 		padding: 0;

@@ -11,6 +11,8 @@ const TEINTES: Record<string, Teinte> = {
 	commerce: { fond: 'var(--fil-ambre-fond)', trait: 'var(--fil-ambre)' },
 	cave: { fond: 'var(--fil-violet-fond)', trait: 'var(--fil-violet)' },
 	parking: { fond: 'var(--fil-cyan-fond)', trait: 'var(--fil-cyan)' },
+	//  Un box est une place entre des murs : la même teinte, un trait de mur (#3992).
+	box: { fond: 'var(--fil-cyan-fond)', trait: 'var(--color-text)' },
 	divers: { fond: 'var(--fil-rose-fond)', trait: 'var(--fil-rose)' },
 	balcon: { fond: 'var(--fil-olive-fond)', trait: 'var(--fil-olive)' },
 	terrasse: { fond: 'var(--fil-vert-fond)', trait: 'var(--fil-vert)' },
@@ -24,5 +26,10 @@ const TEINTES: Record<string, Teinte> = {
 	lot: { fond: 'var(--color-surface)', trait: 'var(--color-warning-texte)' },
 };
 const COMMUNE: Teinte = { fond: 'var(--color-neutre-fond)', trait: 'var(--color-text-muted)' };
+
+/** Une place de parking dessinée avec une porte est un box — la règle de l'API (`niveaux._teinte`),
+ *  pour une zone qu'elle n'a pas encore vue. */
+export const teinteDuLot = (nature: string | undefined, portes: number): string =>
+	nature === 'parking' && portes ? 'box' : (nature ?? 'lot');
 
 export const teinteDe = (teinte: string): Teinte => TEINTES[teinte] ?? COMMUNE;

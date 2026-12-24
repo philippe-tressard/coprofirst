@@ -158,7 +158,8 @@ export interface AtelierNiveau {
 	niveau: NiveauPlan;
 	lots: LotAPlacer[];
 	circulations: { id: number; libelle: string }[];
-	natures: { code: NatureZone; libelle: string }[];
+	/** `sur_le_dessin` : ce qu'on écrit sur la zone — « ESC » pour un escalier. */
+	natures: { code: NatureZone; libelle: string; sur_le_dessin: string }[];
 }
 
 export interface ZoneSaisie {

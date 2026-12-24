@@ -452,7 +452,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 
 ### n° 104 · en vigueur — Un lot se nomme par sa porte ou sa place, puis son numéro
 23/12/2026 · #3975 · l'utilisateur, sur le format · §2
-- **Décidé** : partout où un lot est nommé — « Place 50 (lot 490) », « Logement 321 (lot 312) » ; porte inconnue, « Cave (lot 417) » ; nom courant (#3959), « Local à vélos (lot 12) ». Porte égale au numéro : les deux se disent. Le nom est SERVI (`nom_du_lot`, `utils/libelles_lot`), dans la langue du lecteur, courriel et cloche compris ; le bâtiment s'y ajoute par `lotSitue` (`#lib/nom-lot`) : « Bât. 1 / Logement 321 (lot 312) ». La vignette de nature du n° 100 disparaît à côté du nom, qui la dit déjà.
+- **Décidé** : partout où un lot est nommé — « Place 50 (lot 490) », « Logement 321 (lot 312) » ; porte inconnue, « Cave (lot 417) » ; nom courant (#3959), « Local à vélos (lot 12) ». Porte égale au numéro : les deux se disent. Le nom est SERVI (`nom_du_lot`, `utils/libelles_lot`), dans la langue du lecteur, courriel et cloche compris ; le bâtiment s'y ajoute par `lotSitue` (`#lib/nom-lot`) : « Bât. 1 / Logement 321 (lot 312) ». « lot » et son numéro sont liés par une espace insécable : la ligne se coupe avant la parenthèse, jamais dedans (#3993). La vignette de nature du n° 100 disparaît à côté du nom, qui la dit déjà.
 - **Divergences déclarées** : un tableau qui a une colonne par numéro (Admin › Lots, état descriptif) ; la case du plan des lots, où la place manque ; le rapprochement d'un fichier du syndic, qui ne connaît que le numéro de lot (`CorrectionImportLot`).
 - **Pourquoi** : « à chaque fois que tu qualifies un bien, le référencer précisément » — l'écran disait « Bât. 1 / 490 » pour la place marquée 50 au sol.
 - **Écarté** : « Lot : 490 / Réf : 50 » (deux étiquettes à déchiffrer, et le mot du lieu passe après celui de l'acte).
@@ -465,3 +465,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Limite connue** : l'historique commence à sa mise en service ; il dit qu'un nom, un contact ou une note a changé, jamais sa valeur ; corriger le nom du locataire, même d'une faute, coupe ce que le locataire lit d'avant, rien ne distinguant une faute d'un changement de personne.
 - **Écarté** : garder l'historique sans fin, ou l'effacer avec le bail ; retirer au conseil ses gestes quand un bailleur est inscrit ; recopier le nom ou les notes dans l'historique.
 - **Tenu par** : `api/tests/test_historique_bail.py`, `front/e2e/historique-bail.spec.ts`.
+
+### n° 106 · en vigueur — Un plan se lit pareil dans « Mes lots », l'Espace CS et l'administration
+23/12/2026 · #3990, #3992 · l'utilisateur · spec `plan-des-lots.md` §6
+- **Décidé** : ESC et ASC sur le dessin, que la légende développe ; le lot en valeur doré, sa porte en rouge gras ; une flèche à l'entrée ; les côtés nommés autour du dessin ; le plan sous le texte, jamais à droite. Les étages se lisent de gauche à droite du plus bas au plus haut, sous-sols compris, et le plan s'ouvre au rez-de-chaussée ; un sous-sol commun est dans la rangée de chaque bâtiment. Une place dessinée avec une porte est un box, tracé entre des murs ; sans porte, une place ouverte. Un nom garde la même taille à l'écran quelle que soit l'étendue du plan.
+- **Pourquoi** : « rendre cohérent toutes les pages relatives aux plans », « dans CS, l'ordre des étages n'est pas intuitif : de gauche à droite, démarre par le RdC », « même les SS ».
+- **Divergences déclarées** : dans « Mes lots », les voisins sont muets, box compris (#3990) ; la vue Coupe garde le dernier étage en haut, comme un immeuble.
+- **Écarté** : un champ « box » à saisir sur chaque place.
+- **Tenu par** : `api/tests/test_plan_niveaux.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-editeur.spec.ts`, `front/e2e/plan-mon-lot.spec.ts`.

@@ -78,7 +78,7 @@ function lot(champs: Partial<MonLot>): MonLot {
 		libelle_type: 'Appartement',
 		libelle_type_complet: 'Appartement – T3',
 		libelle_nature: 'Logement',
-		nom_du_lot: 'Logement (lot 901)',
+		nom_du_lot: 'Logement (lot\u00a0901)',
 		etage_libelle: '1er',
 		etage_libelle_complet: '1er étage',
 		alertes: [
@@ -109,7 +109,7 @@ const PLACE = lot({
 	libelle_type: 'Parking',
 	libelle_type_complet: 'Parking',
 	libelle_nature: 'Parking',
-	nom_du_lot: 'Place 5 & 6 (lot 902)',
+	nom_du_lot: 'Place 5 & 6 (lot\u00a0902)',
 	etage_libelle: 'SS 2',
 	quotes_parts: [
 		{
@@ -182,8 +182,8 @@ test('un nom courant long passe à la ligne : le tableau des charges tient dans 
 	await page.setViewportSize({ width: 1280, height: 900 });
 	const long = 'Local à vélos, poussettes et trottinettes du rez-de-chaussée';
 	await ouvrir(page, PROPRIETAIRE, [
-		lot({ nom_courant: long, nom_du_lot: `${long} (lot 901)` }),
-		{ ...PLACE, nom_courant: long, nom_du_lot: `${long} (lot 902)` },
+		lot({ nom_courant: long, nom_du_lot: `${long} (lot\u00a0901)` }),
+		{ ...PLACE, nom_courant: long, nom_du_lot: `${long} (lot\u00a0902)` },
 	]);
 	const tableau = charges(page).getByRole('table');
 	await expect(tableau.getByRole('columnheader', { name: `${long} (lot 901)` })).toBeVisible();
@@ -191,6 +191,53 @@ test('un nom courant long passe à la ligne : le tableau des charges tient dans 
 		(t) => t.scrollWidth - (t.parentElement as HTMLElement).clientWidth,
 	);
 	expect(depasse).toBeLessThanOrEqual(0);
+});
+
+test('un en-tête de colonne se coupe avant « (lot N) », jamais dedans (#3993) @mise-en-page', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await ouvrir(page, PROPRIETAIRE, [
+		lot({ numero_usage: '21', nom_du_lot: 'Logement 21 (lot\u00a0901)' }),
+		PLACE,
+		CAVE,
+	]);
+	const tableau = charges(page).getByRole('table');
+	await expect(tableau).toBeVisible();
+	//  Lignes du nom entier et de sa parenthèse, pour chaque colonne de lot.
+	const mesurer = () =>
+		tableau.locator('thead th').evaluateAll((ths) =>
+			ths.flatMap((th) => {
+				const noeud = [...th.childNodes].find((n) => n.textContent?.includes('('));
+				if (!noeud) return [];
+				const texte = noeud.textContent ?? '';
+				const lignes = (debut: number, fin: number) => {
+					const r = document.createRange();
+					r.setStart(noeud, debut);
+					r.setEnd(noeud, fin);
+					return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size;
+				};
+				return [
+					{
+						nom: lignes(texte.search(/\S/), texte.trimEnd().length),
+						acte: lignes(texte.indexOf('('), texte.indexOf(')') + 1),
+					},
+				];
+			}),
+		);
+	let coupes = 0;
+	for (let largeur = 1280; largeur >= 780; largeur -= 50) {
+		await page.setViewportSize({ width: largeur, height: 900 });
+		const colonnes = await mesurer();
+		expect(colonnes, `à ${largeur} px`).toHaveLength(3);
+		expect(
+			colonnes.map((c) => c.acte),
+			`« (lot N) » sur une ligne à ${largeur} px`,
+		).toEqual([1, 1, 1]);
+		coupes += colonnes.filter((c) => c.nom > 1).length;
+	}
+	//  Le cas zéro : sans un en-tête passé à la ligne, rien n'aurait été éprouvé.
+	expect(coupes).toBeGreaterThan(0);
 });
 
 test('l’écart d’une clé se dit une fois sous le tableau, et seul le syndic fait foi', async ({
@@ -248,7 +295,7 @@ const CAVE = lot({
 	libelle_type: 'Cave',
 	libelle_type_complet: 'Cave',
 	libelle_nature: 'Cave',
-	nom_du_lot: 'Cave (lot 903)',
+	nom_du_lot: 'Cave (lot\u00a0903)',
 	quotes_parts: PLACE.quotes_parts?.map((q) => ({ ...q, numerateur: 1 })) ?? null,
 });
 

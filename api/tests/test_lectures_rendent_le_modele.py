@@ -384,7 +384,7 @@ ATTENDU_LOT = {
     "libelle_type": "Appartement",
     "libelle_type_complet": "Appartement – T3",
     "libelle_nature": "Logement",
-    "nom_du_lot": "Logement (lot 12)",
+    "nom_du_lot": "Logement (lot\u00a012)",
     "etage_libelle": "2ème",
     "etage_libelle_complet": "2ème étage",
 }
@@ -393,7 +393,7 @@ ATTENDU_ACCES = {
     "type": "vigik",
     "lot_type": "appartement",
     "lot_libelle_type": "Appartement",
-    "lot_label": "Bât. B — Appartement (lot 12)",
+    "lot_label": "Bât. B — Appartement (lot\u00a012)",
     "statut": "actif",
     "chez_locataire": True,
     "eligible_transfert": False,
@@ -403,7 +403,7 @@ ATTENDU_ACCES = {
 }
 ATTENDU_BAIL = {
     "lot_numero": "12",
-    "lot_nom": "Appartement (lot 12)",
+    "lot_nom": "Appartement (lot\u00a012)",
     "lot_type": "appartement",
     "lot_type_appartement": "T3",
     "lot_libelle_type_complet": "Appartement – T3",

@@ -124,13 +124,22 @@ centaines de points.
 ## 6. L'affichage
 
 L'onglet du plan des lots gagne une vue **Plan** à côté de la vue **Coupe**. Le plan
-montre un niveau à la fois, avec un sélecteur d'étage, une échelle, la mention de la
+montre un niveau à la fois, avec un sélecteur d'étage (du plus bas au plus haut, de gauche à
+droite, ouvert au rez-de-chaussée), une échelle, la mention de la
 source et le lot mis en évidence depuis sa fiche. Le dessin abrège l'escalier en « ESC » et
 l'ascenseur en « ASC », que la légende développe. Une **flèche** marque l'entrée du bâtiment,
 à tous ses étages : c'est la porte du hall posée sur la façade, sans autre saisie. Les couleurs distinguent les natures
 de lot et les parties communes. Sur mobile, le plan se déplace et se zoome au doigt.
 La vue est une adresse (`?vue=plan|coupe`) ; un lot demandé que personne n'a dessiné ouvre la
 coupe.
+
+**Une même lecture partout** (#3992) : « Mes lots & accès », l'Espace CS et l'éditeur de
+l'administration tracent par les mêmes composants (`ZoneTracee`, `ReperesPlan`, `CotesPlan`,
+`EchellePlan`, `FlecheEntree`). Le lot en valeur est doré, sa porte en rouge gras ; les côtés
+se nomment autour du dessin ; un texte garde la même taille à l'écran quelle que soit l'étendue
+du plan. Une place de parking dessinée **avec une porte** est un **box fermé**, tracé entre des
+murs ; sans porte, une place ouverte : rien de plus à saisir. Dans « Mes lots », un box voisin
+reste muet comme les autres.
 
 ### « Où se trouve mon lot » (#3990)
 
