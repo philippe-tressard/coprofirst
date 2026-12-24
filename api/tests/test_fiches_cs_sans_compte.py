@@ -96,7 +96,7 @@ def test_la_recherche_mene_a_la_fiche_du_coproprietaire(http, ids):
     lots = {lot["nom_du_lot"]: lot for lot in fiche["lots"]}
     assert (
         list(lots)
-        == ["Logement (lot\u00a0301)", "Cave (lot\u00a0330)", "Place (lot\u00a0460)"]
+        == ["Logement (lot\u00a0301)", "Cave (lot\u00a0330)", "Parking (lot\u00a0460)"]
         == ligne["liens"]
     )
     assert {lot["type_lien_libelle"] for lot in lots.values()} == {"Copropriétaire"}
@@ -115,13 +115,13 @@ def test_la_fiche_du_locataire_reunit_ses_baux(http, ids):
     assert {**fiche, "reference": ""} == {**autre, "reference": ""}
     assert [lot["nom_du_lot"] for lot in fiche["lots"]] == [
         "Logement (lot\u00a0301)",
-        "Place (lot\u00a0470)",
+        "Parking (lot\u00a0470)",
     ]
     #  Le numéro que porte l'un de ses baux ; le bail quitté reste dans l'historique.
     assert fiche["telephones"] == ["06 00 00 00 02"]
     assert {b["lot_nom"] for b in fiche["baux"]} == {
         "Logement (lot\u00a0301)",
-        "Place (lot\u00a0470)",
+        "Parking (lot\u00a0470)",
         "Logement (lot\u00a0120)",
     }
     #  Seul le badge qui lui est remis est le sien.
@@ -136,8 +136,8 @@ def test_la_fiche_du_lot_dit_les_autres_lots_et_mene_aux_fiches(http, ids):
         p["nom"]: p for p in http.get(f"/admin/fiches/lots/{ids['logement']}").json()["personnes"]
     }
     odile, marcel = personnes["Odile ZELLER"], personnes["Marcel ROBIN"]
-    assert odile["autres_lots"] == ["Cave (lot\u00a0330)", "Place (lot\u00a0460)"]
-    assert marcel["autres_lots"] == ["Place (lot\u00a0470)"]
+    assert odile["autres_lots"] == ["Cave (lot\u00a0330)", "Parking (lot\u00a0460)"]
+    assert marcel["autres_lots"] == ["Parking (lot\u00a0470)"]
     assert odile["lien_libelle"] == "Copropriétaire", "le fichier ne dit pas qu'elle y réside"
     assert _fiche(http, odile["fiche_sans_compte"])["nom_affiche"] == "Odile ZELLER"
     assert _fiche(http, marcel["fiche_sans_compte"])["nom_affiche"] == "Marcel ROBIN"
@@ -188,7 +188,7 @@ def test_un_compte_au_meme_nom_est_montre_sans_etre_affirme(moteur, http, ids):
     assert [p["id"] for p in fiche["comptes_du_meme_nom"]] == [odile_id]
     assert [lot["nom_du_lot"] for lot in fiche["lots"]] == [
         "Logement (lot\u00a0301)",
-        "Place (lot\u00a0460)",
+        "Parking (lot\u00a0460)",
     ]
 
 

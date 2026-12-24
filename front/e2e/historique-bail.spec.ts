@@ -110,7 +110,7 @@ test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste
 		if (chemin === '/api/bailleur/mes-locations')
 			return [
 				location({ id: 1 }),
-				location({ id: 2, lot_nom: 'Place 50 (lot\u00a0490)', lot_type: 'parking' }),
+				location({ id: 2, lot_nom: 'Parking 50 (lot\u00a0490)', lot_type: 'parking' }),
 				location({
 					id: 3,
 					lot_nom: 'Cave (lot\u00a07)',
@@ -124,7 +124,7 @@ test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste
 	await expect(page.locator('.carte-bail')).toHaveCount(1);
 	await expect(page.locator('.carte-bail')).toContainText('Jean BAILLEUR');
 	await expect(page.locator('.bloc-bail')).toHaveCount(2);
-	await expect(page.locator('.bloc-bail').nth(1)).toContainText('Bât. 2 / Place 50 (lot 490)');
+	await expect(page.locator('.bloc-bail').nth(1)).toContainText('Bât. 2 / Parking 50 (lot 490)');
 	await expect(
 		page.locator('.bloc-bail').getByRole('button', { name: /Accès|Terminer|Supprimer|Ajouter/ }),
 	).toHaveCount(0);

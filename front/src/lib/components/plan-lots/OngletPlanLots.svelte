@@ -124,7 +124,7 @@
 	<ChampRecherche
 		id="plan-lots-recherche"
 		bind:valeur={recherche}
-		placeholder={$t('214, place 12…')}
+		placeholder={$t('214, parking 12…')}
 		dans={$t('numéro de lot, de porte ou de place')}
 	/>
 </ReglagesListe>

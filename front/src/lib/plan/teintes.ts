@@ -11,8 +11,12 @@ const TEINTES: Record<string, Teinte> = {
 	commerce: { fond: 'var(--fil-ambre-fond)', trait: 'var(--fil-ambre)' },
 	cave: { fond: 'var(--fil-violet-fond)', trait: 'var(--fil-violet)' },
 	parking: { fond: 'var(--fil-cyan-fond)', trait: 'var(--fil-cyan)' },
-	//  Un box est une place entre des murs : la même teinte, un trait de mur (#3992).
-	box: { fond: 'var(--fil-cyan-fond)', trait: 'var(--color-text)' },
+	//  Un box est une place entre des murs : la même teinte, soutenue, et un trait de mur (#3992).
+	//  Le trait seul ne se voyait pas dans la case de la légende (demande du 24/12/2026, #4019).
+	box: {
+		fond: 'color-mix(in srgb, var(--fil-cyan) 35%, var(--color-surface))',
+		trait: 'var(--color-text)',
+	},
 	divers: { fond: 'var(--fil-rose-fond)', trait: 'var(--fil-rose)' },
 	balcon: { fond: 'var(--fil-olive-fond)', trait: 'var(--fil-olive)' },
 	terrasse: { fond: 'var(--fil-vert-fond)', trait: 'var(--fil-vert)' },

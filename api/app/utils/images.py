@@ -154,6 +154,22 @@ def enregistrer_image_recue(
     return stockage().url(f"{dossier}/{nom}")
 
 
+def sans_metadonnees(data: bytes) -> bytes:
+    """L'image versée comme document : ses pixels tels quels, et ce qui l'affiche seulement.
+
+    Une image que le nettoyage ne sait pas lire est rendue **telle que reçue** : un versement
+    qui passait ne se perd pas. Le journal le dit, par le format seul — jamais par le nom du
+    fichier, qui porte souvent celui d'une personne.
+    """
+    from app.utils.images_metadonnees import ImageNonLue, nettoyer
+
+    try:
+        return nettoyer(data)
+    except ImageNonLue as exc:
+        logger.warning("Image gardée telle que reçue, son format ne se lit pas : %s", exc)
+        return data
+
+
 def reduire_sous_budget(data: bytes, budget_octets: int) -> bytes:
     """Ramène l'image sous `budget_octets`, au mieux — rend les octets à envoyer.
 

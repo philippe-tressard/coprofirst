@@ -9,6 +9,7 @@
 <script lang="ts">
 	import type { NiveauATracer } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { portionsDesLots } from '#lib/plan/portions.ts';
 	import NiveauSitue from './NiveauSitue.svelte';
 
 	export let lotId: number | null;
@@ -17,8 +18,10 @@
 	export let erreur = '';
 
 	//  Un duplex est dessiné sur deux étages : les deux se montrent.
-	$: siens = niveaux.filter((n) => lotId !== null && n.lots.includes(lotId));
 	$: allumes = new Set(lotId === null ? [] : [lotId]);
+	$: siens = niveaux
+		.filter((n) => lotId !== null && n.lots.includes(lotId))
+		.flatMap((n) => portionsDesLots(n, allumes));
 </script>
 
 {#if erreur}
@@ -26,7 +29,7 @@
 		{$t('Le plan de votre étage n’a pas pu être chargé : {erreur}', { erreur })}
 	</p>
 {:else}
-	{#each siens as niveau (niveau.id)}
+	{#each siens as niveau (`${niveau.id}-${niveau.batiment_id}`)}
 		<NiveauSitue titre={$t('Où se trouve mon lot')} {niveau} {allumes} fiches={false} />
 	{/each}
 {/if}

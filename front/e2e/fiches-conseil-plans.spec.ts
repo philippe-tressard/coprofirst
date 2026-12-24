@@ -4,8 +4,8 @@
  *
  *  Ce que le test tient :
  *    1. deux lots du même étage sont en or sur UN dessin, l'étage écrit au-dessus ; le plan
- *       s'ouvre sur le bâtiment entier, même pour une petite place d'un long sous-sol ; seuls
- *       les niveaux de ses lots se lisent ;
+ *       s'ouvre sur le bâtiment entier, et un long sous-sol commun sur la portion du
+ *       bâtiment qui le dessert (#4019) ; seuls les niveaux de ses lots se lisent ;
  *    2. un lot que personne n'a dessiné est nommé, et mène à la coupe ;
  *    3. toucher un voisin propose sa fiche, et le plan ne revient pas en arrière ;
  *    4. un plan illisible le dit, et le tableau des lots reste ;
@@ -34,6 +34,15 @@ const LONG_SOUS_SOL: NiveauPlan = {
 	lots: [31, 32],
 	cadre: [-1, -1, 152, 12],
 	contours: [rect(0, 0, 150, 10)],
+	//  Un mètre entre les deux : sur la portion, chacun a sa pastille.
+	signes: [
+		{ nature: 'bac_sable', point: [110, 7], angle: 0, libelle: 'Bac à sable', texte: '' },
+		{ nature: 'extincteur', point: [111, 7], angle: 0, libelle: 'Extincteur', texte: '' },
+	],
+	portions: [
+		{ batiment_id: 2, batiment: 'Bât. 2 (C)', cadre: [40, -1, 27, 12], lots: [33] },
+		{ batiment_id: 3, batiment: 'Bât. 3 (B)', cadre: [95, -1, 27, 12], lots: [31, 32] },
+	],
 	zones: [
 		zone(31, rect(100, 0, 2.5, 5), { teinte: 'parking', lots: [lot(31, '31')] }),
 		zone(32, rect(102.5, 0, 2.5, 5), { teinte: 'parking', lots: [lot(32, '32')] }),
@@ -54,7 +63,7 @@ const RESUMES: NiveauResume[] = NIVEAUX.map(
 const LOTS = [
 	lotFiche(11, 'Logement 11 (lot\u00a0811)'),
 	lotFiche(12, 'Logement 12 (lot\u00a0812)'),
-	lotFiche(31, 'Place 31 (lot\u00a0831)'),
+	lotFiche(31, 'Parking 31 (lot\u00a0831)'),
 	lotFiche(40, 'Cave (lot\u00a0840)'),
 ];
 
@@ -91,11 +100,19 @@ test('chaque lot se voit sur le plan de son niveau @mise-en-page', async ({ page
 	await expect(etage).toContainText('Bât. 1 (D) · 1er étage');
 	await expect(etage.locator('.zone.allume')).toHaveCount(2);
 
-	const place = section(page).getByRole('region', { name: 'Place 31 (lot 831)' });
-	await expect(place).toContainText('Commun · SS 2');
+	const place = section(page).getByRole('region', { name: 'Parking 31 (lot 831)' });
+	await expect(place).toContainText('Bât. 3 (B) · SS 2');
 	await expect(place.locator('.zone.allume')).toHaveCount(1);
-	//  Le bâtiment entier sert de repère : jamais un gros plan sur le lot.
-	await expect(dessin(page, 'Plan : Commun, SS 2')).toHaveAttribute('viewBox', '-1 -1 152 12');
+	//  Le bâtiment entier sert de repère : jamais un gros plan sur le lot, ni tout le sous-sol.
+	const sousSol = dessin(page, 'Plan : Bât. 3 (B), SS 2');
+	await expect(sousSol).toHaveAttribute('viewBox', '95 -1 27 12');
+	//  Deux signes voisins se voient tous les deux (#4019).
+	const [bac, extincteur] = await Promise.all(
+		['bac_sable', 'extincteur'].map((n) =>
+			sousSol.locator(`[data-signe=${n}] circle`).boundingBox(),
+		),
+	);
+	expect(extincteur!.x - bac!.x).toBeGreaterThanOrEqual(bac!.width * 0.95);
 	await expect(dessin(page, 'Plan : Bât. 1 (D), 1er étage')).toHaveAttribute(
 		'viewBox',
 		'-2 -2 28 16',
@@ -120,13 +137,13 @@ test('chaque lot se voit sur le plan de son niveau @mise-en-page', async ({ page
 
 test('toucher un voisin propose sa fiche', async ({ page }) => {
 	await ouvrir(page);
-	const place = section(page).getByRole('region', { name: 'Place 31 (lot 831)' });
+	const place = section(page).getByRole('region', { name: 'Parking 31 (lot 831)' });
 	await place.getByRole('button', { name: 'Logement (lot 832)' }).click();
 	await expect(place.getByRole('link', { name: 'Fiche : Logement (lot 832)' })).toHaveAttribute(
 		'href',
 		'/espace-cs/fiches?lot=32',
 	);
-	await expect(dessin(page, 'Plan : Commun, SS 2')).toHaveAttribute('viewBox', '-1 -1 152 12');
+	await expect(dessin(page, 'Plan : Bât. 3 (B), SS 2')).toHaveAttribute('viewBox', '95 -1 27 12');
 });
 
 test('un plan illisible le dit, et le tableau des lots reste', async ({ page }) => {

@@ -171,7 +171,7 @@ def test_lire_objet_le_derive_prime_sur_l_attribut_et_se_valide():
     from app.utils.lecture import lire_objet
 
     lot = Lot(id=1, numero="12", type=TypeLot.cave, etage=3)
-    lu = lire_objet(LotRead, lot, type="parking", etage="4")
+    lu = lire_objet(LotRead, lot, type="parking", etage="4", box=False)
     assert (lu.type, lu.etage, lu.numero) == ("parking", 4, "12")
 
 
@@ -361,6 +361,7 @@ ATTENDU_EVOLUTION = {
 }
 ATTENDU_LOT = {
     "numero": "12",
+    "box": False,
     "type": "appartement",
     "type_appartement": "T3",
     "etage": 2,

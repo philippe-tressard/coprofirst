@@ -34,6 +34,7 @@ from app.utils.libelles_lot import libelle_type_lot, nature_ou_type, nom_du_lot
 from app.utils.perimetres import arbre, perimetre_label_un
 from app.utils.plan import aires, geo
 from app.utils.plan.entrees import EntreePlan, entrees_du_batiment
+from app.utils.plan.portions import Portion, portions_du_niveau
 from app.utils.plan.signes import (
     SigneChoix,
     SignePlan,
@@ -148,6 +149,9 @@ class DessinNiveau(BaseModel):
     #: Les pictogrammes posés sur le dessin, et leur nom, une fois chacun.
     signes: list[SignePlan] = []
     legende_signes: list[SigneChoix] = []
+    #: Un niveau commun, bâtiment par bâtiment : ce qu'on montre pour situer un lot (#4019).
+    #: Vide pour l'étage d'un seul bâtiment, dont `cadre` est déjà le sien.
+    portions: list[Portion] = []
 
 
 class NiveauPlan(NiveauResume, DessinNiveau):
@@ -295,14 +299,6 @@ def _resume(niveau, batiment, zones, lots, langue: str) -> NiveauResume:
     )
 
 
-def _cadre(formes: list[Points]) -> tuple:
-    """Le rectangle qui contient ces formes, et sa marge."""
-    tous = [p for forme in formes for p in forme] or [(0.0, 0.0), (10.0, 10.0)]
-    x0, y0 = min(p[0] for p in tous) - MARGE, min(p[1] for p in tous) - MARGE
-    x1, y1 = max(p[0] for p in tous) + MARGE, max(p[1] for p in tous) + MARGE
-    return (round(x0, 2), round(y0, 2), round(x1 - x0, 2), round(y1 - y0, 2))
-
-
 def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan:
     """Le niveau servi, prêt à tracer dans son propre repère."""
     zones, lots = zones_des_niveaux(session, [niveau.id])
@@ -316,7 +312,10 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
     formes = contours + traces + [[s.point] for s in signes]
     origine = (niveau.origine_x, niveau.origine_y)
     batis = contours_du_batiment(session, niveau.batiment_id)
-    entier = _cadre([aires.vers_niveau(c, origine, niveau.angle) for c in batis] + formes)
+    entier = aires.cadre_de(
+        [aires.vers_niveau(c, origine, niveau.angle) for c in batis] + formes, MARGE
+    )
+    dessertes = {x.id: x.circulation_perimetre_id for membres in lots.values() for x in membres}
     #  Le sous-sol d'un seul bâtiment, ouvert dans le cadre des quatre, serait illisible (#3999).
     commun_dessine = niveau.batiment_id is None and bool(formes)
     return NiveauPlan(
@@ -324,7 +323,10 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
         revision=niveau.revision,
         contours=contours,
         orientations=Orientations(**json.loads(niveau.orientations or "{}")),
-        cadre=_cadre(formes) if commun_dessine else entier,
+        cadre=aires.cadre_de(formes, MARGE) if commun_dessine else entier,
+        portions=portions_du_niveau(session, servies, dessertes, MARGE, langue)
+        if commun_dessine
+        else [],
         cadre_atelier=entier,
         zones=servies,
         entrees=entrees,
@@ -346,18 +348,14 @@ def legende_des_teintes(teintes: list[str], langue: str) -> list[EntreeLegende]:
     presentes = sorted(
         set(teintes), key=lambda t: (t == COMMUNE, propres.index(t) + 1 if t in propres else 0, t)
     )
-    libelles = {t: _libelle_teinte(t, langue) for t in presentes}
-    if _BOX in libelles and NatureLot.parking.value in libelles:
-        #  À côté d'un box, « Parking » ne dirait pas ce qui les distingue.
-        libelles[NatureLot.parking.value] = messages_api.texte("Place ouverte", langue)
-    return [EntreeLegende(teinte=t, libelle=libelle) for t, libelle in libelles.items()]
+    return [EntreeLegende(teinte=t, libelle=_libelle_teinte(t, langue)) for t in presentes]
 
 
 def _libelle_teinte(teinte: str, langue: str) -> str:
     if teinte == COMMUNE:
         return messages_api.texte("Partie commune", langue)
     if teinte == _BOX:
-        return messages_api.texte("Box fermé", langue)
+        return messages_api.texte("Box", langue)
     if teinte in {n.value for n in _TEINTES_PROPRES}:
         abregee = LEGENDES_ABREGEES.get(NatureZone(teinte))
         return (

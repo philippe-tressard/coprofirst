@@ -55,8 +55,8 @@ def test_le_tableau_des_charges_nomme_les_lots_dans_la_langue():
 
     part = QuotePart(cle="gen", libelle="Générales", numerateur=218, denominateur=1000)
     lot = SimpleNamespace(id=1, numero="450", nature="parking", type="parking", quotes_parts=[part])
-    assert tableau_des_charges([lot]).colonnes[0].nom == "Place (lot\u00a0450)"
-    assert tableau_des_charges([lot], "en").colonnes[0].nom == "Space (unit\u00a0450)"
+    assert tableau_des_charges([lot]).colonnes[0].nom == "Parking (lot\u00a0450)"
+    assert tableau_des_charges([lot], "en").colonnes[0].nom == "Parking space (unit\u00a0450)"
 
 
 def test_chaque_nature_et_chaque_nom_se_disent_en_anglais():
@@ -64,6 +64,6 @@ def test_chaque_nature_et_chaque_nom_se_disent_en_anglais():
     for nature in NatureLot:
         assert libelle_type_lot(nature, "en") != libelle_type_lot(nature), nature
     place = SimpleNamespace(numero="450", nature="parking", type="parking")
-    assert nom_du_lot(place) == "Place (lot\u00a0450)"
-    assert nom_du_lot(place, "en") == "Space (unit\u00a0450)"
+    assert nom_du_lot(place) == "Parking (lot\u00a0450)"
+    assert nom_du_lot(place, "en") == "Parking space (unit\u00a0450)"
     assert libelle_type_complet("appartement", "T2", "en") == "Flat – T2"

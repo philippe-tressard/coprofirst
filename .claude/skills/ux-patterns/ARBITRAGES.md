@@ -247,7 +247,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 
 ### n° 104 · en vigueur — Un lot se nomme par sa porte ou sa place, puis son numéro
 23/12/2026 · #3975 · l'utilisateur, sur le format · §2
-- **Décidé** : partout où un lot est nommé — « Place 50 (lot 490) », « Logement 321 (lot 312) » ; porte inconnue, « Cave (lot 417) » ; nom courant (#3959), « Local à vélos (lot 12) ». Porte égale au numéro : les deux se disent. Le nom est SERVI (`nom_du_lot`, `utils/libelles_lot`), dans la langue du lecteur, courriel et cloche compris ; le bâtiment s'y ajoute par `lotSitue` (`#lib/nom-lot`) : « Bât. 1 / Logement 321 (lot 312) ». « lot » et son numéro sont liés par une espace insécable : la ligne se coupe avant la parenthèse, jamais dedans (#3993). La vignette de nature du n° 100 disparaît à côté du nom, qui la dit déjà.
+- **Décidé** : partout où un lot est nommé — « Parking 50 (lot 490) », « Logement 321 (lot 312) » ; porte inconnue, « Cave (lot 417) » ; nom courant (#3959), « Local à vélos (lot 12) » ; une place dessinée avec une porte, « Box 1 (lot 443) » (n° 109). Porte égale au numéro : les deux se disent. Le nom est SERVI (`nom_du_lot`, `utils/libelles_lot`), dans la langue du lecteur, courriel et cloche compris ; le bâtiment s'y ajoute par `lotSitue` (`#lib/nom-lot`) : « Bât. 1 / Logement 321 (lot 312) ». « lot » et son numéro sont liés par une espace insécable : la ligne se coupe avant la parenthèse, jamais dedans (#3993). La vignette de nature du n° 100 disparaît à côté du nom, qui la dit déjà.
 - **Divergences déclarées** : un tableau qui a une colonne par numéro (Admin › Lots, état descriptif) ; la case du plan des lots, où la place manque ; le rapprochement d'un fichier du syndic, qui ne connaît que le numéro de lot (`CorrectionImportLot`).
 - **Pourquoi** : « à chaque fois que tu qualifies un bien, le référencer précisément » — l'écran disait « Bât. 1 / 490 » pour la place marquée 50 au sol.
 - **Écarté** : « Lot : 490 / Réf : 50 » (deux étiquettes à déchiffrer, et le mot du lieu passe après celui de l'acte).
@@ -284,3 +284,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : un extincteur ou des bacs servent à tous ; situer un local électrique est une information sensible (règle 3 de la spec).
 - **Écarté** : une nature de zone par sorte de local (chaque résidence a les siens) ; le nom de chaque signe écrit sur le dessin (il couvrirait les places voisines).
 - **Tenu par** : `api/tests/test_plan_signes.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-editeur.spec.ts`.
+
+### n° 109 · en vigueur — Un emplacement se nomme « Parking » ou « Box », et se montre sur la portion de son bâtiment
+24/12/2026 · #4019 · l'utilisateur · spec `plan-des-lots.md` §6
+- **Décidé** : « Parking 50 (lot 490) », ou « Box 1 (lot 443) » quand la place est dessinée avec une porte — lu sur le dessin (`Lot.box`), jamais saisi. Dans « Mes lots » et sur la fiche d'une personne, un sous-sol commun s'ouvre sur la portion du bâtiment qui dessert le lot, avec sa cage et sa rampe, que le titre nomme : un plan par bâtiment. La légende distingue box et parking par le fond autant que par le trait. Deux signes voisins s'écartent : aucun n'en couvre un autre.
+- **Pourquoi** : « affiche pour les parkings la portion du bâtiment qui le concerne et mets plutôt parking ou box que place » ; « c'est la légende qui ne permet pas de faire la différence » ; « il manque le bac à sable », caché sous l'extincteur voisin.
+- **Remplace** : « Place 50 (lot 490) » (n° 104) et le sous-sol montré en entier (n° 106, extension #4005). La vue Plan du conseil garde le niveau entier.
+- **Tenu par** : `api/tests/test_plan_portions.py`, `api/tests/test_plan_niveaux.py`, `api/tests/test_libelles_lot_servis.py`, `front/e2e/fiches-conseil-plans.spec.ts`, `front/e2e/plan-niveaux.spec.ts`.

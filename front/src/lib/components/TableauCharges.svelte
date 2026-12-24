@@ -2,7 +2,7 @@
   **Mes charges selon le règlement** — le tableau croisé de « Mes lots » (#2251, maquette A
   arbitrée le 25/10/2026).
 
-  Une ligne par clé, une colonne par lot (« Logement 15 », « Cave 417 », « Place 450 »),
+  Une ligne par clé, une colonne par lot (« Logement 15 », « Cave 417 », « Parking 450 »),
   puis le total et le pourcentage. Sous chaque clé, ce qu'elle finance selon le règlement
   (« Escalier A' — l'escalier qui dessert les deux niveaux de sous-sol ») et combien de lots
   y contribuent. Il remplace trois rendus redondants — le total par clé, le tableau de

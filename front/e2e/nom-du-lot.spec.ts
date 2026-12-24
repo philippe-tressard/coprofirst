@@ -1,7 +1,7 @@
 /*
  *  **Un lot se nomme par sa porte ou sa place, puis son numéro** (#3975).
  *
- *  « Bât. 1 / Logement 321 (lot 312) », « Place 50 (lot 490) », « Cave (lot 417) » quand la
+ *  « Bât. 1 / Logement 321 (lot 312) », « Parking 50 (lot 490) », « Cave (lot 417) » quand la
  *  porte n'est pas connue. Le nom est servi (`nom_du_lot`) ; ici, les écrans qu'aucun autre
  *  spec n'ouvre : la demande d'accès, l'audit des associations, le profil — et la largeur du
  *  téléphone, puisque le nom est plus long que le numéro seul.
@@ -29,7 +29,7 @@ const annexe = (id: number, numero: string, type: string, nom: string) =>
 
 const LOTS = [
 	lot({ id: 1, numero: '312', numero_usage: '321', nom_du_lot: 'Logement 321 (lot\u00a0312)' }),
-	annexe(2, '490', 'parking', 'Place 50 (lot\u00a0490)'),
+	annexe(2, '490', 'parking', 'Parking 50 (lot\u00a0490)'),
 	annexe(3, '417', 'cave', 'Cave (lot\u00a0417)'),
 ];
 /** Un nom courant remplace la nature ET la porte dans le nom servi : elle se lit dessous. */
@@ -70,7 +70,7 @@ test('« Nouvel accès » propose chaque lot sous son nom entier @mise-en-page',
 	await expect(page.getByLabel('Lot concerné').getByRole('option')).toHaveText([
 		'— Sélectionner —',
 		'Bât. 1 / Logement 321 (lot 312)',
-		'Place 50 (lot 490)',
+		'Parking 50 (lot 490)',
 		'Cave (lot 417)',
 	]);
 	await attendreSansDefilementHorizontal(page);
@@ -79,7 +79,7 @@ test('« Nouvel accès » propose chaque lot sous son nom entier @mise-en-page',
 test('« Mes lots » nomme chaque lot, sans défiler en largeur @mise-en-page', async ({ page }) => {
 	await ouvrir(page, BAILLEUR, '/mon-lot');
 	const cartes = page.locator('.lot-possede-card');
-	await expect(cartes.filter({ hasText: 'Place 50 (lot 490)' })).toHaveCount(1);
+	await expect(cartes.filter({ hasText: 'Parking 50 (lot 490)' })).toHaveCount(1);
 	await expect(cartes.filter({ hasText: 'Cave (lot 417)' })).toHaveCount(1);
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page, 'Mes lots');
@@ -102,10 +102,10 @@ test('l’audit trouve un lot par sa place comme par son numéro @mise-en-page',
 	const nom = lignes.first().locator('.nom-lot');
 	expect(await nom.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
 	const champ = page.locator('#audit-lots-recherche');
-	for (const mots of ['place 50', '490']) {
+	for (const mots of ['parking 50', '490']) {
 		await champ.fill(mots);
 		await expect(lignes).toHaveCount(1);
-		await expect(lignes).toContainText('Place 50 (lot 490)');
+		await expect(lignes).toContainText('Parking 50 (lot 490)');
 	}
 	await attendreSansDefilementHorizontal(page);
 });

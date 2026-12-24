@@ -76,8 +76,23 @@ test('un sous-sol commun se lit à gauche des étages, et un box y a des murs', 
 	await expect(pastille(page, 'Commun')).toHaveCount(0);
 	await pastille(page, 'SS 2').click();
 	await expect(pastille(page, 'Bât. 1 (D)')).toHaveClass(/active/);
-	await expect(page.getByText('Box fermé')).toBeVisible();
-	await expect(page.getByText('Place ouverte')).toBeVisible();
+	//  La légende seule doit dire lequel est lequel : un fond et un trait à chacun (#4019).
+	const cases = ['Box', 'Parking'].map((nom) =>
+		page
+			.getByRole('listitem')
+			.filter({ hasText: new RegExp(`^${nom}$`) })
+			.locator('.pastille'),
+	);
+	const styles = await Promise.all(
+		cases.map((c) =>
+			c.evaluate((e) => {
+				const s = getComputedStyle(e);
+				return { fond: s.backgroundColor, trait: parseFloat(s.borderTopWidth) };
+			}),
+		),
+	);
+	expect(styles[0].fond).not.toBe(styles[1].fond);
+	expect(styles[0].trait).toBeGreaterThan(styles[1].trait);
 	const plan = page.getByRole('group', { name: /^Plan : / });
 	const epaisseur = (n: number) =>
 		plan
