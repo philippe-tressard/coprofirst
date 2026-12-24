@@ -28,6 +28,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.utils.dates_fr import datetime_longue_paris
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.remontees_bug import contrat, tri
 from app.utils.remontees_bug import correctif as cf
 
@@ -332,6 +333,7 @@ def annonce(pr: Pr, editeur: str, maintenant: datetime) -> str:
     """PURE. L'annonce d'un correctif important. La mention de l'éditeur garantit l'avis
     par courriel, auquel il répond."""
     classe, raisons = cf.classer(pr.fichiers)
+    depart = datetime_longue_paris(maintenant + RETENUE, LANGUE_PAR_DEFAUT)
     return "\n".join(
         [
             ENTETE_ANNONCE,
@@ -340,7 +342,7 @@ def annonce(pr: Pr, editeur: str, maintenant: datetime) -> str:
             f" {pr.adresse}",
             f"Commit annoncé : `{pr.tete}`",
             "",
-            f"Mise en production à partir du {datetime_longue_paris(maintenant + RETENUE)}.",
+            f"Mise en production à partir du {depart}.",
             "Répondez **STOP** pour l'arrêter, **OK** pour ne pas attendre. Toute autre réponse"
             " la suspend jusqu'à votre « OK ».",
         ]
