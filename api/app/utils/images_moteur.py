@@ -79,6 +79,13 @@ def mesurer(images: tuple[bytes, ...]) -> list[tuple[int, int] | None]:
     return tailles
 
 
+#: Ce que Pillow range à côté des pixels, et qui change ce qu'on voit.
+_INFOS_D_AFFICHAGE = (
+    *("icc_profile", "gamma", "chromaticity", "srgb"),
+    *("transparency", "background", "duration", "loop"),
+)
+
+
 def empreintes(images: tuple[bytes, ...]) -> list[str | None]:
     """L'empreinte de ce que chaque image AFFICHE — None si elle ne se décode pas en entier.
 
@@ -93,7 +100,7 @@ def empreintes(images: tuple[bytes, ...]) -> list[str | None]:
             #  Un « MPO » est un JPEG suivi d'autres images (complément HDR, relief) qu'un
             #  navigateur n'affiche pas : seule la première compte.
             for vue in [img] if img.format == "MPO" else ImageSequence.Iterator(img):
-                lue = [vue.info.get(c) for c in ("icc_profile", "transparency", "duration", "loop")]
+                lue = [vue.info.get(c) for c in _INFOS_D_AFFICHAGE]
                 droite = ImageOps.exif_transpose(vue) or vue
                 somme.update(repr((droite.mode, droite.size, droite.getpalette(), lue)).encode())
                 somme.update(droite.tobytes())

@@ -88,16 +88,21 @@ def sauvegarde_recente(session: Session) -> bool:
     )
 
 
-def _remplacer(session: Session, cle: str, octets: bytes) -> str:
+def _noter_la_taille(session: Session, cle: str, taille: int) -> None:
+    for modele in _PORTEURS_D_UNE_TAILLE:
+        session.execute(
+            update(modele).where(modele.fichier_cle == cle).values(taille_octets=taille)
+        )
+    session.commit()
+
+
+def _remplacer(session: Session, cle: str, propre: bytes, taille_d_avant: int) -> str:
     """Écrit l'image propre, et la taille que la base en dit. Rend l'état obtenu."""
+    _noter_la_taille(session, cle, len(propre))
     try:
-        for modele in _PORTEURS_D_UNE_TAILLE:
-            session.execute(
-                update(modele).where(modele.fichier_cle == cle).values(taille_octets=len(octets))
-            )
-        session.commit()
-        stockage().remplacer(cle, octets)
+        stockage().remplacer(cle, propre)
     except OSError:
+        _noter_la_taille(session, cle, taille_d_avant)  # le fichier est resté celui d'avant
         return _ECHEC
     return _NETTOYEE
 
@@ -129,7 +134,7 @@ def nettoyer_le_volume(
         for cle, octets in images_du_volume(dossiers):
             etat, propre = _juger(octets)
             if appliquer and propre:
-                etat = _remplacer(session, cle, propre)
+                etat = _remplacer(session, cle, propre, len(octets))
             comptes[dossier(cle)].update([_IMAGE, etat])
     finally:
         #  Toujours écrit, même interrompu : la ligne date ce qui a été réécrit.

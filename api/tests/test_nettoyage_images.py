@@ -20,7 +20,7 @@ import os
 from datetime import timedelta
 
 import pytest
-from PIL import Image
+from PIL import Image, PngImagePlugin
 from sqlmodel import Session
 
 from app import contexte
@@ -246,7 +246,7 @@ def test_un_fichier_efface_entre_temps_ne_revient_pas(volume, monkeypatch):
 def test_un_fichier_qui_resiste_se_dit_et_les_autres_partent(
     volume, session, sauvegarde, monkeypatch, capsys
 ):
-    vrai = StockageDisque.remplacer
+    vrai, octets_d_avant = StockageDisque.remplacer, len(stockage().lire(DOC))
 
     def remplacer(self, cle, octets):
         if cle == DOC:
@@ -257,4 +257,18 @@ def test_un_fichier_qui_resiste_se_dit_et_les_autres_partent(
     assert _principal(["prive", "--appliquer"]) == 1
     sortie = capsys.readouterr()
     assert "1 en échec" in sortie.out and "1 nettoyée(s)" in sortie.out
+    assert _taille(session) == octets_d_avant, "la base dit la taille du fichier resté là"
     assert NOM not in sortie.out + sortie.err
+
+
+def test_un_gamma_perdu_est_un_affichage_change():
+    """Un navigateur l'applique : le perdre change les couleurs, à pixels égaux."""
+    img, rendus = Image.new("RGB", (20, 10), "gray"), []
+    for gamma in (None, 45455):
+        blocs = PngImagePlugin.PngInfo()
+        if gamma:
+            blocs.add(b"gAMA", gamma.to_bytes(4, "big"))
+        sortie = io.BytesIO()
+        img.save(sortie, format="PNG", pnginfo=blocs)
+        rendus.append(sortie.getvalue())
+    assert meme_affichage(*rendus) is False
