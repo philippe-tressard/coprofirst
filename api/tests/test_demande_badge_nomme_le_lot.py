@@ -1,4 +1,4 @@
-"""La demande de badge nomme le lot comme partout — « Place 50 (lot 490) » (#3975).
+"""La demande de badge nomme le lot comme partout — « Parking 50 (lot 490) » (#3975).
 
 La cloche et le courriel du conseil disaient « lot 490 » : ni la place à lire au sol, ni la
 langue du destinataire. Le courriel part APRÈS le commit, session close : le nom du lot y
@@ -52,8 +52,11 @@ def test_la_cloche_et_le_courriel_nomment_la_place_dans_la_langue_de_chacun(monk
                 for n in s.exec(select(Notification)).all()
                 if n.destinataire_id in membres
             }
-    assert corps["fr"].endswith(" — Place 50 (lot\u00a0490)")
-    assert corps["en"].endswith(" — Space 50 (unit\u00a0490)")
+    assert corps["fr"].endswith(" — Parking 50 (lot\u00a0490)")
+    assert corps["en"].endswith(" — Parking space 50 (unit\u00a0490)")
     (envoi,) = envois
-    for langue, nom in (("fr", "Place 50 (lot\u00a0490)"), ("en", "Space 50 (unit\u00a0490)")):
+    for langue, nom in (
+        ("fr", "Parking 50 (lot\u00a0490)"),
+        ("en", "Parking space 50 (unit\u00a0490)"),
+    ):
         assert resoudre(envoi["context"], langue)["lot"] == {"numero": "490", "nom": nom}

@@ -67,6 +67,7 @@ export function niveau(
 		],
 		signes: [],
 		legende_signes: [],
+		portions: [],
 		zones: [
 			zone(id * 10 + 1, rect(0, 0, 12, 5), { lots: [lot(lots[0], `${lots[0]}`)] }),
 			zone(id * 10 + 2, rect(12, 0, 12, 5), { lots: [lot(lots[1], `${lots[1]}`)] }),
@@ -92,8 +93,8 @@ export const SOUS_SOL: NiveauPlan = {
 	batiment_id: null,
 	batiment: 'Commun',
 	legende: [
-		{ teinte: 'box', libelle: 'Box fermé' },
-		{ teinte: 'parking', libelle: 'Place ouverte' },
+		{ teinte: 'box', libelle: 'Box' },
+		{ teinte: 'parking', libelle: 'Parking' },
 		{ teinte: 'local_technique', libelle: 'Local technique' },
 	],
 	signes: [

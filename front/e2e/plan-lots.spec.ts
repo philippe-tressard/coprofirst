@@ -27,9 +27,7 @@ function lot(id: number, numero: string, nature: string, porte: string | null): 
 		nom_courant: null,
 		nature,
 		libelle_nature: libelle,
-		nom_du_lot:
-			[nature === 'parking' ? 'Place' : libelle, porte].filter(Boolean).join(' ') +
-			` (lot ${numero})`,
+		nom_du_lot: [libelle, porte].filter(Boolean).join(' ') + ` (lot ${numero})`,
 	};
 }
 

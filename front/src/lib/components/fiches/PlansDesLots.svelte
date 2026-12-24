@@ -2,7 +2,8 @@
   **Où sont les lots d'une personne**, sous leur tableau (section « Lots et liens ») : un plan
   par niveau dessiné où elle en a un, ses lots en or. Deux lots au même étage se montrent sur le
   même dessin ; un duplex, sur ses deux étages. Le plan s'ouvre sur le bâtiment entier, jamais sur
-  le lot seul : c'est lui qui sert de repère (demande du 24/12/2026).
+  le lot seul : c'est lui qui sert de repère (demande du 24/12/2026). Un sous-sol commun se montre
+  sur la portion de ce bâtiment (#4019) : un plan par bâtiment où la personne a un lot.
 
   Un lot que personne n'a dessiné est nommé, avec le lien vers la coupe, qui situe tous les lots
   (spec `plan-des-lots.md`, règle 6). Un plan qui n'a pas pu se lire le dit.
@@ -18,6 +19,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { lienDuPlan } from '#lib/fiches.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
+	import { auDroitDesLots } from '#lib/plan/portions.ts';
 
 	export let lots: LotDeLaPersonne[];
 
@@ -27,6 +29,7 @@
 
 	$: dessines = new Set(niveaux.flatMap((n) => n.lots));
 	$: nonDessines = lots.filter((l) => !dessines.has(l.id));
+	$: vues = niveaux.flatMap((n) => auDroitDesLots(n, new Set(lots.map((l) => l.id))));
 	const situesSur = (n: NiveauPlan, siens: LotDeLaPersonne[]) =>
 		siens.filter((l) => n.lots.includes(l.id));
 
@@ -50,7 +53,7 @@
 		vide={false}
 		titreErreur={$t('Impossible d’afficher le plan des lots')}
 	>
-		{#each niveaux as niveau (niveau.id)}
+		{#each vues as niveau (`${niveau.id}-${niveau.batiment_id}`)}
 			{@const situes = situesSur(niveau, lots)}
 			<NiveauSitue
 				titre={situes.map((l) => l.nom_du_lot).join(', ')}

@@ -3,7 +3,7 @@
 Le parc des accès composait le nom d'un lot lui-même (`batiments.libelle_lot` :
 type en majuscule initiale + numéro), sans langue — « Appartement 214 » à un lecteur
 anglais — et autrement que le reste de l'application, qui dit « Logement 214 » (nature du
-règlement, « Place 450 » pour un parking). Deux noms pour un lot, dont un français seul.
+règlement, « Parking 450 » pour un parking). Deux noms pour un lot, dont un français seul.
 
 🔒 Deux gardes :
 

@@ -89,7 +89,11 @@ test('Badges & TC : la cellule des gestes a la hauteur de sa ligne', async ({ pa
 });
 
 test('Badges & TC : triées par lot, les places suivent leur numéro (#3975)', async ({ page }) => {
-	const places = ['Place 10 (lot\u00a0450)', 'Place 50 (lot\u00a0490)', 'Place 2 (lot\u00a0442)'];
+	const places = [
+		'Parking 10 (lot\u00a0450)',
+		'Parking 50 (lot\u00a0490)',
+		'Parking 2 (lot\u00a0442)',
+	];
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/acces/admin/vigiks')
 			return places.map((lot_libelle, i) => ({
@@ -104,9 +108,9 @@ test('Badges & TC : triées par lot, les places suivent leur numéro (#3975)', a
 	await attendreHydratation(page);
 	await page.getByRole('columnheader', { name: 'Lot' }).getByRole('button').click();
 	await expect(page.locator('tbody tr').filter({ hasText: /\(lot\s\d+\)/ })).toContainText([
-		'Place 2 (lot 442)',
-		'Place 10 (lot 450)',
-		'Place 50 (lot 490)',
+		'Parking 2 (lot 442)',
+		'Parking 10 (lot 450)',
+		'Parking 50 (lot 490)',
 	]);
 });
 

@@ -95,6 +95,8 @@ class LotRead(Designation):
     nature: Optional[str] = None
     #: La porte ou la place (« 5 & 6 »), ce que le résident dit.
     numero_usage: Optional[str] = None
+    #: Dessiné avec une porte ; un parking se nomme alors « Box » (`libelles_lot.est_box`, #4019).
+    box: bool = False
     #: La mention du règlement, telle que l'état descriptif importé l'écrit (#3959).
     designation_reglement: Optional[str] = None
     #: Le nom que les résidents emploient ; `nom_du_lot` le porte déjà (#3959).
@@ -107,7 +109,7 @@ class LotRead(Designation):
     libelle_type_complet: str = ""
     #: La nature du règlement en clair, sinon le type — « Logement », « Cave ».
     libelle_nature: str = ""
-    #: Le lot nommé par sa nature et son numéro — « Logement 15 », « Place 450 ».
+    #: Le lot nommé par sa nature et son numéro — « Logement 15 », « Parking 450 ».
     nom_du_lot: str = ""
     #: L'étage en clair — « RDC », « 2ème », « SS 1 » ; vide sans étage
     #: (`utils/etages.etage_label`).

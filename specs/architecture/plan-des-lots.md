@@ -161,8 +161,12 @@ coupe.
 l'administration tracent par les mêmes composants (`ZoneTracee`, `ReperesPlan`, `CotesPlan`,
 `EchellePlan`, `FlecheEntree`). Le lot en valeur est un aplat d'or au contour épais (fin dans « Mes lots »), sa porte en rouge gras ; les côtés
 se nomment autour du dessin ; un texte garde la même taille à l'écran quelle que soit l'étendue
-du plan. Une place de parking dessinée **avec une porte** est un **box fermé**, tracé entre des
-murs ; sans porte, une place ouverte : rien de plus à saisir. Dans « Mes lots », un box voisin
+du plan. Une place de parking dessinée **avec une porte** est un **box**, tracé entre des
+murs ; sans porte, un **parking** : rien de plus à saisir. Le lot en prend le nom partout — « Box 1 (lot 443) »,
+« Parking 50 (lot 490) » (#4019) —, et la légende les distingue par le fond autant que par le trait. Pour situer
+un lot (« Mes lots », fiche d'une personne), un niveau commun se montre sur la **portion** du bâtiment au droit
+duquel il est dessiné (`portions`, servies), que le titre nomme ; deux signes voisins s'écartent pour se voir tous
+les deux. Dans « Mes lots », un box voisin
 reste muet comme les autres.
 
 **Les locaux et les signes** (#3999) : un local technique a sa teinte et s'écrit sous son nom ;

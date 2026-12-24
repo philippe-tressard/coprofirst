@@ -1,4 +1,4 @@
-"""Le type et le nom d'un lot en clair — « Appartement », « Appartement – T3 », « Place 50 (lot 490) ».
+"""Le type et le nom d'un lot en clair — « Appartement », « Appartement – T3 », « Parking 50 (lot 490) ».
 
 ## Pourquoi ici (#2507, 04/11/2026)
 
@@ -69,8 +69,13 @@ def nature_ou_type(lot) -> str:
     return str(valeur(nature) or valeur(getattr(lot, "type", None)) or "")
 
 
+def est_box(lot) -> bool:
+    """Une place dessinée avec une porte est un box : rien à saisir (#3992, `models/plan`)."""
+    return nature_ou_type(lot) == "parking" and bool(getattr(lot, "box", False))
+
+
 def _nom_sans_acte(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
-    """« Place 50 », « Logement 321 », « Cave » : le nom d'un lot, sans son numéro de l'acte.
+    """« Parking 50 », « Box 1 », « Logement 321 », « Cave » : le nom d'un lot, sans son numéro de l'acte.
 
     `nom_du_lot` le complète, et lui seul s'affiche : un lot porte le même nom partout, sur le
     plan de son étage aussi (#3999).
@@ -78,25 +83,25 @@ def _nom_sans_acte(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
     courant = (getattr(lot, "nom_courant", None) or "").strip()
     if courant:
         return courant
-    nature = nature_ou_type(lot)
     nom = (
-        messages_api.texte("Place", langue)
-        if nature == "parking"
-        else libelle_type_lot(nature, langue)
+        messages_api.texte("Box", langue)
+        if est_box(lot)
+        else libelle_type_lot(nature_ou_type(lot), langue)
     )
     porte = (getattr(lot, "numero_usage", None) or "").strip()
     return f"{nom} {porte}".rstrip()
 
 
 def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
-    """« Place 50 (lot 490) », « Logement 321 (lot 312) », « Cave (lot 417) » (#3975).
+    """« Parking 50 (lot 490) », « Box 1 (lot 443) », « Logement 321 (lot 312) » (#3975).
 
     D'abord ce qu'on lit sur place — la nature, puis la porte ou la place (`numero_usage`) —,
-    ensuite le numéro de lot de l'acte, toujours nommé « lot » : « Place 490 » faisait
+    ensuite le numéro de lot de l'acte, toujours nommé « lot » : « Parking 490 » faisait
     chercher un emplacement 490 à qui se gare au 50. Porte inconnue : elle ne se dit pas,
     et le numéro de lot ne prend jamais sa place.
 
-    « Place » et non « Parking » : c'est ainsi qu'un résident nomme son emplacement.
+    « Parking » ou « Box », plus « Place » : le nom dit si l'emplacement ferme (demande du
+    24/12/2026, #4019).
 
     Un lot qui a un nom courant le porte à la place de la nature et de la porte : « Local à
     vélos (lot 12) » (#3959). C'est une saisie de la copropriété : elle ne se traduit pas.
@@ -111,6 +116,7 @@ def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
 
 __all__ = [
     "SANS_TYPE",
+    "est_box",
     "libelle_type_complet",
     "libelle_type_lot",
     "nature_ou_type",
