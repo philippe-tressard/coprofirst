@@ -73,4 +73,7 @@
 		font-weight: 700;
 		color: var(--color-primary);
 	}
+	.aide {
+		margin: 0 0 0.6rem;
+	}
 </style>
