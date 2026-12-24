@@ -318,18 +318,20 @@ def test_4_la_piece_d_un_message_que_la_description_affiche_n_est_pas_perdue(mon
 def test_4_inverse_une_piece_non_reprise_ou_une_note_garde_la_suite(monde):
     """Ce que la Suite dit de plus que le message partirait avec elle."""
     session, ticket, _syndic, cs, _objet = monde
-    for ajout in ("refusée", "note"):
+    for ajout in ("plan.exe", "Vu.", "Relancé ce matin."):
         cible = _autre_affaire(session, cs)
         _transferer(monde, corps(cible, _NU))
-        _transferer(monde, corps(ticket, _BANDEAU), "refusee" if ajout == "refusée" else None)
+        _transferer(monde, corps(ticket, _BANDEAU), "refusee" if ajout == "plan.exe" else None)
         (suite,) = _evolutions(session, ticket)
-        if ajout == "note":
-            suite.contenu = f"<p>Vu.</p>{suite.contenu}"
-            session.add(suite)
-            session.commit()
+        if ajout == "Vu.":  # au-dessus de l'en-tête
+            suite.contenu = f"<p>{ajout}</p>{suite.contenu}"
+        elif ajout != "plan.exe":  # sous le message
+            suite.contenu += f"<p>{ajout}</p>"
+        session.add(suite)
+        session.commit()
         _reaffecter(monde, cible)
         dernier = _evolutions(session, cible)[-1].contenu
-        assert ("plan.exe" if ajout == "refusée" else "Vu.") in dernier
+        assert ajout in dernier
 
 
 @pytest.mark.parametrize("piece", ["jointe", None])
