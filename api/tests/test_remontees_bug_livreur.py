@@ -93,12 +93,22 @@ def test_un_seul_correctif_part_par_passage_avec_son_titre_et_ses_sorties(
     derniere = None
     etiquettes = [{"name": tri.ETIQUETTE_PERMANENTE}, {"name": cf.PROPOSE}]
     ouverts = {7: {"labels": etiquettes}, 8: {"labels": etiquettes}, 9: {"labels": []}}
-    depot = SimpleNamespace(ouverts=lambda: ouverts, derniere_livraison=lambda: derniere)
+    etat = {"defaut": "annonce vieille de 40 minutes"}
+    depot = SimpleNamespace(
+        ouverts=lambda: ouverts,
+        derniere_livraison=lambda: derniere,
+        etat_du_site=lambda: (None, etat["defaut"]),
+    )
     monkeypatch.setattr(script, "_acces", lambda: (depot, None))
     monkeypatch.setattr(script, "mesurer", lambda n, *a: situation())
     monkeypatch.setenv("EDITEUR", "editeur")
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "sorties"))
-    script.decider(None, tmp_path / "travail", ecrire=False)
+    #  Un site qui n'annonce plus rien : personne ne part, et le passage échoue pour le dire.
+    assert script.decider(None, tmp_path / "travail", ecrire=False) == 1
+    assert "vieille de 40 minutes" in capsys.readouterr().out
+    assert not (tmp_path / "sorties").exists()
+    etat["defaut"] = ""
+    assert script.decider(None, tmp_path / "travail", ecrire=False) == 0
     assert "#8 : attendre — un autre correctif part à ce passage" in capsys.readouterr().out
     sorties = (tmp_path / "sorties").read_text(encoding="utf-8")
     assert sorties == f"numero=7\npr=9\ntete={TETE}\n"

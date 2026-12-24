@@ -122,7 +122,7 @@ def test_une_annonce_perimee_ne_rend_rien(script, monkeypatch, capsys):
 
 
 @pytest.fixture
-def github_simule(monkeypatch, cle_rsa):  # noqa: F811
+def github_simule(monkeypatch, cle_rsa):
     """Un dépôt privé : ses tickets par étiquette, et ce qu'on lui écrit."""
     depot = {"tickets": {}, "etiquette": 200, "ecrits": []}
 

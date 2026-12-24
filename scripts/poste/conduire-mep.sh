@@ -446,6 +446,7 @@ if [ -n "$SANS_NOEUD" ]; then
     sleep "$PAUSE_S"
   done
   [ -n "$A_BLANC" ] && { dire "✓ À BLANC, sans nœud — version annoncée : $P"; exit 0; }
+  [ "$P" = "$V" ] || version_publiee "$SITE" >/dev/null   # relue pour sa raison, sur l'erreur
   [ "$P" = "$V" ] || stop "le site annonce « $P », pas $V, après $DELAI_DEPLOYE_MIN min — à diagnostiquer depuis un poste"
   #  L'API et le site redémarrent l'un après l'autre : le post-check se rejoue cinq fois.
   for ((i = 0; i < 5; i++)); do

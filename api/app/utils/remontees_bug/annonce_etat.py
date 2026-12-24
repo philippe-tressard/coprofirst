@@ -12,6 +12,7 @@ dépôt privé ne réagit à cette modification. Le format et sa lecture : `etat
 from __future__ import annotations
 
 import logging
+from typing import Optional
 
 from app import contrat
 from app.utils import etat_base, horloge, installation
@@ -47,21 +48,24 @@ def annoncer() -> bool:
     """Un passage. Rend vrai si l'annonce est partie ; ne lève jamais."""
     if not installation.est_reference() or not github.configuree():
         return False
-    try:
-        tickets = github.tickets_etiquetes(etat_site.ETIQUETTE)
-        attend = bool(github.tickets_etiquetes(correctif.PROPOSE, ouverts=True))
+
+    def composer(tickets: list[dict], correctif_attend: bool) -> Optional[str]:
         etat = etat_courant()
-        if not a_annoncer(etat, tickets, attend):
-            return False
-        github.poser_etat(etat_site.TITRE, etat_site.ecrire(etat), etat_site.ETIQUETTE, tickets)
+        return etat_site.ecrire(etat) if a_annoncer(etat, tickets, correctif_attend) else None
+
+    try:
+        ecrite = github.tenir_etat(
+            etat_site.TITRE, etat_site.ETIQUETTE, correctif.PROPOSE, composer
+        )
     except github.RemonteeImpossible as exc:
         logger.warning("État du site non annoncé : %s", exc)
         return False
     except Exception as exc:  # noqa: BLE001 — la tâche planifiée ne meurt pas
         logger.warning("État du site non annoncé : %s", type(exc).__name__)
         return False
-    logger.info("État du site annoncé : version %s", etat.version_logicielle)
-    return True
+    if ecrite:
+        logger.info("État du site annoncé : version %s", installation.version_logicielle())
+    return ecrite
 
 
 def enregistrer(planificateur) -> None:

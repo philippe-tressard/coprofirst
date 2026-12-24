@@ -6,7 +6,7 @@ se confondent pas avec les siens.
 
 Le chemin : un JWT RS256 signé de la clé privée de l'App (10 minutes au plus), échangé
 contre un jeton d'installation (une heure), qui ouvre le ticket. Rien n'est gardé : un
-envoi toutes les dix minutes au plus ne justifie pas un cache de jeton.
+passage toutes les cinq minutes au plus ne justifie pas un cache de jeton.
 
 🔴 La clé ne vit que dans le `.env` de la référence (`Settings.remontee_github_cle`,
 déclarée secrète dans `reglages_environnement.json`) ; aucun journal ne la porte, ni le
@@ -206,53 +206,44 @@ def clore(numero: int, *, client: Optional[httpx.Client] = None) -> None:
     _appeler(geste, client)
 
 
-def tickets_etiquetes(
-    etiquette: str, *, ouverts: bool = False, client: Optional[httpx.Client] = None
-) -> list[dict]:
-    """Les tickets du dépôt privé qui portent cette étiquette, tels que GitHub les rend."""
-
-    def geste(c: httpx.Client, entetes: dict) -> list[dict]:
-        r = c.get(
-            f"{API}/repos/{DEPOT}/issues",
-            headers=entetes,
-            params={
-                "labels": etiquette,
-                "state": "open" if ouverts else "all",
-                "sort": "updated",
-                "per_page": 20,
-            },
-        )
-        return _exiger(r, 200, "liste des tickets").json()
-
-    return _appeler(geste, client)
-
-
-def poser_etat(
+def tenir_etat(
     titre: str,
-    corps: str,
     etiquette: str,
-    connus: list[dict],
+    attendu_par: str,
+    composer: Callable[[list[dict], bool], Optional[str]],
     *,
     client: Optional[httpx.Client] = None,
-) -> None:
-    """Réécrit le ticket d'état de l'App, ou l'ouvre s'il n'existe pas (`etat_site`).
+) -> bool:
+    """Tient le ticket d'état de l'App (`etat_site`). `composer` reçoit les tickets qui
+    portent `etiquette` et s'il en est un ouvert qui porte `attendu_par` ; il rend le corps à
+    écrire, ou `None`. Rend vrai si le ticket a été écrit.
 
     L'étiquette doit déjà exister : c'est par elle que le ticket se retrouve, et un ticket
     ouvert sans elle se rouvrirait au passage suivant."""
-    a_moi = [t for t in connus if (t.get("user") or {}).get("login") == APP_DES_NOEUDS]
 
-    def geste(c: httpx.Client, entetes: dict) -> None:
+    def geste(c: httpx.Client, entetes: dict) -> bool:
         base = f"{API}/repos/{DEPOT}"
+
+        def lister(nom: str, etat: str) -> list[dict]:
+            filtre = {"labels": nom, "state": etat, "per_page": 20}
+            return _exiger(
+                c.get(f"{base}/issues", headers=entetes, params=filtre), 200, "liste des tickets"
+            ).json()
+
+        connus = lister(etiquette, "all")
+        corps = composer(connus, bool(lister(attendu_par, "open")))
+        if corps is None:
+            return False
+        a_moi = [t for t in connus if (t.get("user") or {}).get("login") == APP_DES_NOEUDS]
         if a_moi:
-            r = c.patch(
-                f"{base}/issues/{int(a_moi[0]['number'])}", headers=entetes, json={"body": corps}
-            )
-            _exiger(r, 200, "état du site")
-            return
+            adresse = f"{base}/issues/{int(a_moi[0]['number'])}"
+            _exiger(c.patch(adresse, headers=entetes, json={"body": corps}), 200, "état du site")
+            return True
         r = c.get(f"{base}/labels/{quote(etiquette)}", headers=entetes)
         if r.status_code != 200:
             raise RemonteeImpossible(f"étiquette d'état absente (HTTP {r.status_code})")
         neuf = {"title": titre, "body": corps, "labels": [etiquette]}
         _exiger(c.post(f"{base}/issues", headers=entetes, json=neuf), 201, "ticket d'état")
+        return True
 
-    _appeler(geste, client)
+    return _appeler(geste, client)

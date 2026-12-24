@@ -188,7 +188,9 @@ def _acces() -> tuple[DepotLu, LogicielLu]:
     return DepotLu(e["DEPOT"], e["GH_TOKEN"]), LogicielLu(e["GH_TOKEN_LOGICIEL"])
 
 
-def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool) -> None:
+def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool) -> int:
+    """Joue chaque décision. Rend 1 si un correctif peut partir et que le site n'annonce plus
+    rien : le passage échoue, ce qui avertit l'éditeur, au lieu de se reporter sans fin."""
     depot, logiciel = _acces()
     ouverts = depot.ouverts()
     attendent = {
@@ -198,7 +200,7 @@ def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool
     }
     maintenant = horloge.maintenant()
     retenue = lv.suspension(list(attendent.values()), depot.derniere_livraison(), maintenant)
-    choisi = False
+    choisi, code = False, 0
     for numero, situation in attendent.items():
         if numero_demande and numero != numero_demande:
             continue
@@ -212,6 +214,10 @@ def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool
         if plan and ecrire:
             depot.jouer(numero, plan)
         if decision.geste == lv.LIVRER and travail:
+            if defaut := depot.etat_du_site()[1]:
+                print(f"::error::#{numero} pourrait partir, mais l’état du site manque : {defaut}")
+                code = 1
+                continue
             choisi = True
             correcteur.ecrire(travail, "titre.txt", lv.titre_du_train(numero))
             correcteur.ecrire(travail, "corps.md", lv.corps_du_train(numero, situation.pr.numero))
@@ -220,6 +226,7 @@ def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool
             correcteur.sortie_github("tete", situation.pr.tete)
     if not ecrire:
         print("À blanc : rien n’est écrit.")
+    return code
 
 
 def autoriser(numero: int, tete: str) -> int:
@@ -267,9 +274,8 @@ def main() -> int:
         return autoriser(a.numero, a.tete)
     if a.geste == "interrompre":
         interrompre(a.numero, a.passage, a.ecrire)
-    else:
-        decider(a.numero, a.travail, a.ecrire)
-    return 0
+        return 0
+    return decider(a.numero, a.travail, a.ecrire)
 
 
 if __name__ == "__main__":
