@@ -34,6 +34,7 @@ from app.routers.admin.fiches_schemas import (
     FicheSansCompte,
     ResultatRecherche,
 )
+from app.routers.admin.fiches_soi_schemas import MaFiche
 from app.utils import horloge
 from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.config_site import config_site
@@ -42,6 +43,7 @@ from app.utils.langue import langue_de_la_requete, langue_des_envois
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.logo import logo_televerse_png
 from app.utils.palettes import CLE_PALETTE
+from app.utils.plan.mes_niveaux import NiveauDeMesLots
 from app.utils.recuperer import ou_404, present_ou_404
 
 router = APIRouter(prefix="/fiches", tags=["fiches-conseil"])
@@ -71,6 +73,26 @@ def _pdf(session: Session, html: str, nom: str) -> Response:
         media_type="application/pdf",
         headers=en_tete_fichier(f"{nom}-{horloge.aujourd_hui():%Y-%m-%d}.pdf"),
     )
+
+
+def pdf_d_une_personne(
+    session: Session,
+    fiche: FichePersonne | MaFiche,
+    langue: str,
+    nom: str,
+    niveaux: list[NiveauDeMesLots] | None = None,
+) -> Response:
+    """La fiche d'une personne en PDF — celle que le conseil exporte, ou la sienne, avec les
+    plans de ses lots."""
+    html = fiches_pdf.html_fiche_personne(
+        fiche,
+        site_nom=nom_site(config_site(session).get("site_nom")),
+        logo_png=logo_televerse_png(session),
+        langue=langue,
+        site_url=adresse_du_site(),
+        niveaux=niveaux,
+    )
+    return _pdf(session, html, nom)
 
 
 @router.get(
@@ -128,14 +150,7 @@ def exporter_fiche_personne(
     #  Dans la langue du compte qui le demande, comme le suivi des dossiers (#3298).
     langue = langue_des_envois(user)
     fiche = fiche_personne(session, _compte(session, compte_id, user), user, langue)
-    html = fiches_pdf.html_fiche_personne(
-        fiche,
-        site_nom=nom_site(config_site(session).get("site_nom")),
-        logo_png=logo_televerse_png(session),
-        langue=langue,
-        site_url=adresse_du_site(),
-    )
-    return _pdf(session, html, f"fiche-personne-{compte_id}")
+    return pdf_d_une_personne(session, fiche, langue, f"fiche-personne-{compte_id}")
 
 
 def _sans_compte(

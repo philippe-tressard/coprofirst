@@ -1,19 +1,21 @@
 <!--
   Les BADGES ET TÉLÉCOMMANDES d'une fiche du conseil (#3780) — la vue du parc
   (`AccesAdminOut`), sans ses gestes : qui l'a en main (`PorteurAcces`, la cellule du
-  parc), ce qu'il ouvre, son état, et la note que le conseil y a laissée.
+  parc), ce qu'il ouvre, son état, et la note que le conseil y a laissée. Sur sa propre
+  fiche (`soi`, #4026), la note est celle que le conseil ADRESSE à l'occupant.
 -->
 <script lang="ts">
-	import type { AccesFiche } from '#lib/api/index.ts';
+	import type { AccesDeMaFiche, AccesFiche } from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import PorteurAcces from '#lib/components/PorteurAcces.svelte';
-	import { versFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { lieu } from '#lib/lieu.svelte.ts';
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 
-	export let acces: AccesFiche[];
+	type DuConseil = 'commentaire' | 'exception_cs' | 'porteur_sans_compte' | 'prestataire_id';
+	export let acces: (AccesDeMaFiche & Partial<Pick<AccesFiche, DuConseil>>)[];
+	export let soi = false;
+	import LienLot from './LienLot.svelte';
 	import PersonnesFiche from './PersonnesFiche.svelte';
 	import TableFiche from './TableFiche.svelte';
 </script>
@@ -32,13 +34,7 @@
 		<tr>
 			<td>{a.type_libelle}</td>
 			<td class="code">{a.code}</td>
-			<td>
-				{#if a.lot_id}
-					<a href={versFiche($lieu.url, 'lot', a.lot_id)}>{a.lot_libelle ?? '—'}</a>
-				{:else}
-					{a.lot_libelle ?? '—'}
-				{/if}
-			</td>
+			<td><LienLot id={a.lot_id} nom={a.lot_libelle} {soi} /></td>
 			<td>
 				<PorteurAcces acces={a}>
 					{#if a.porteurs.length}
@@ -61,7 +57,7 @@
 					{$t(statutAccesLabel(a.statut))}
 				</Badge>
 			</td>
-			<td class="note">{a.commentaire ?? ''}</td>
+			<td class="note">{(soi ? a.note_occupant : a.commentaire) ?? ''}</td>
 		</tr>
 	{/each}
 </TableFiche>

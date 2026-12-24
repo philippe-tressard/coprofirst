@@ -13,7 +13,9 @@
 	import { t } from '#lib/i18n/index.ts';
 	import LiensContact from './LiensContact.svelte';
 
-	export let personne: PersonneExterieure | null;
+	/** Ses coordonnées manquent sur « Ma fiche » (#4026) : le serveur n'y sert que son nom. */
+	export let personne:
+		(Pick<PersonneExterieure, 'fonction' | 'nom'> & Partial<PersonneExterieure>) | null;
 </script>
 
 {#if personne}

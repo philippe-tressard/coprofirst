@@ -6,19 +6,29 @@
 
   Ce qu'elle ne montre JAMAIS, parce que le serveur ne le sert pas : le sens d'un vote,
   un mot de passe, une session, une préférence d'affichage, la télémétrie.
+
+  La même, lue par la personne elle-même (`MaFiche`, « Mes lots & accès › Ma fiche », #4026) :
+  le serveur en a ôté « À vérifier », ce que le conseil se dit et les coordonnées des autres ;
+  l'écran, les liens vers des fiches qui ne lui sont pas ouvertes (`soi`).
 -->
 <script lang="ts">
-	import { fiches, type FichePersonne } from '#lib/api/index.ts';
+	import {
+		fiches,
+		type DelegationDeMaFiche,
+		type DelegationFiche,
+		type FichePersonne,
+		type MaFiche,
+	} from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import BadgeStatutCompte from '#lib/components/BadgeStatutCompte.svelte';
 	import { fmtDate, fmtDatetime } from '#lib/date.ts';
-	import { sectionsDeLaPersonne, versFiche, type SectionDeFiche } from '#lib/fiches.ts';
+	import { sectionsDeLaPersonne, type SectionDeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { lieu } from '#lib/lieu.svelte.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import CadreFiche from './CadreFiche.svelte';
 	import ChampsFiche from './ChampsFiche.svelte';
+	import PersonneFiche from './PersonneFiche.svelte';
 	import SectionFiche from './SectionFiche.svelte';
 	import SectionsLotsEtBaux from './SectionsLotsEtBaux.svelte';
 	import TableAccesFiche from './TableAccesFiche.svelte';
@@ -26,8 +36,13 @@
 	import TableMandatsFiche from './TableMandatsFiche.svelte';
 	import TableParticipationFiche from './TableParticipationFiche.svelte';
 
-	export let fiche: FichePersonne;
+	export let fiche: FichePersonne | MaFiche;
 
+	$: aVerifier = 'a_verifier' in fiche ? fiche.a_verifier : null;
+	$: soi = aVerifier === null;
+	let delegations: (DelegationDeMaFiche &
+		Partial<Pick<DelegationFiche, 'mandant_id' | 'aidant_id'>>)[];
+	$: delegations = fiche.delegations;
 	$: c = fiche.compte;
 	$: p = fiche.participation;
 	let sections: SectionDeFiche[];
@@ -56,9 +71,9 @@
 	type="personne"
 	id={c.id}
 	titre={c.nom_affiche}
-	urlPdf={fiches.urlPdfPersonne(c.id)}
+	urlPdf={soi ? fiches.urlPdfMaFiche() : fiches.urlPdfPersonne(c.id)}
 	{sections}
-	aVerifier={fiche.a_verifier}
+	{aVerifier}
 >
 	<svelte:fragment slot="pastilles">
 		<BadgeStatutCompte statut={c.statut} />
@@ -95,33 +110,21 @@
 		</ChampsFiche>
 	</SectionFiche>
 
-	<SectionsLotsEtBaux {fiche} {sections} />
+	<SectionsLotsEtBaux {fiche} {sections} {soi} />
 
 	<SectionFiche {sections} code="mandats">
-		<TableMandatsFiche mandats={fiche.mandats} />
-		<TableFiche vide={fiche.delegations.length === 0} messageVide={$t('Aucune délégation.')} suite>
+		<TableMandatsFiche mandats={fiche.mandats} {soi} />
+		<TableFiche vide={delegations.length === 0} messageVide={$t('Aucune délégation.')} suite>
 			<svelte:fragment slot="entetes">
 				<th>{$t('Personne aidée')}</th>
 				<th>{$t('Aidant')}</th>
 				<th>{$t('Période')}</th>
 				<th>{$t('État')}</th>
 			</svelte:fragment>
-			{#each fiche.delegations as d (d.id)}
+			{#each delegations as d (d.id)}
 				<tr>
-					<td>
-						{#if d.mandant_id === c.id}
-							{d.mandant_nom}
-						{:else}
-							<a href={versFiche($lieu.url, 'personne', d.mandant_id)}>{d.mandant_nom}</a>
-						{/if}
-					</td>
-					<td>
-						{#if d.aidant_id === c.id}
-							{d.aidant_nom}
-						{:else}
-							<a href={versFiche($lieu.url, 'personne', d.aidant_id)}>{d.aidant_nom}</a>
-						{/if}
-					</td>
+					<td><PersonneFiche personne={{ id: d.mandant_id, nom: d.mandant_nom }} /></td>
+					<td><PersonneFiche personne={{ id: d.aidant_id, nom: d.aidant_nom }} /></td>
 					<td>{fmtDate(d.date_debut)}{SEPARATEUR.fleche}{fmtDate(d.date_fin)}</td>
 					<td>{d.statut_libelle}</td>
 				</tr>
@@ -130,7 +133,7 @@
 	</SectionFiche>
 
 	<SectionFiche {sections} code="acces">
-		<TableAccesFiche acces={fiche.acces} />
+		<TableAccesFiche acces={fiche.acces} {soi} />
 	</SectionFiche>
 
 	<SectionFiche {sections} code="dossiers">

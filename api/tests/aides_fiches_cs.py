@@ -89,3 +89,12 @@ def lignes_recherche(http, **filtres) -> list[dict]:
     reponse = http.get("/admin/fiches/recherche", params=filtres)
     assert reponse.status_code == 200, reponse.text
     return reponse.json()["lignes"]
+
+
+def cles(valeur) -> set[str]:
+    """Tous les noms de champs d'une réponse, à toute profondeur."""
+    if isinstance(valeur, dict):
+        return set(valeur) | {c for v in valeur.values() for c in cles(v)}
+    if isinstance(valeur, list):
+        return {c for v in valeur for c in cles(v)}
+    return set()
