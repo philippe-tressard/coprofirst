@@ -2,7 +2,7 @@
 
 ## Pourquoi
 
-L'étiquette `vX.Y.Z` d'une app sans entrée dans `circulation.EN_CIRCULATION` fait rougir la
+L'étiquette `vX.Y.Z` d'une app sans entrée dans `versions_publiees.EN_CIRCULATION` fait rougir la
 CI de toute PR du site. Le 24/12/2026, celle de l'Android 0.8.378, posée avant sa
 déclaration, a touché jusqu'à une mise en ligne partie à la même minute (#4007). Déclarer
 d'abord était impossible : `scripts/check_versions_en_circulation.py` lit le plancher et les
