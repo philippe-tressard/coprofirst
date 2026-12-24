@@ -35,8 +35,9 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
     purger_staging,
 )
 
-from app.models.core import Batiment, Lot, StatutImport, VigikImport
+from app.models.core import Batiment, Lot, StatutImport, Vigik, VigikImport
 from app.utils.conservation_donnees import meme_proprietaire
+from app.utils.resolution_acces import codes_places
 
 
 # ── Noms à ignorer automatiquement ────────────────────────────────────────
@@ -60,6 +61,7 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
     if remplacer:
         purger_staging(session, VigikImport, _PURGES_PAR_REMPLACER)
 
+    places = codes_places(session, Vigik)
     # Pré-charger l'index lot (batiment_numero, lot_numero) → lot_id
     lot_index = _build_lot_index(session)
 
@@ -104,7 +106,7 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
                     VigikImport.code == code_raw,
                 )
             ).first()
-            if doublon:
+            if doublon or code_raw in places:
                 stats["doublons"] += 1
                 continue
 

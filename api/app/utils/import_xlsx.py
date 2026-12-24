@@ -19,6 +19,7 @@ standard met en garde.
 """
 
 import io
+import re
 import unicodedata
 from pathlib import Path
 from typing import Callable, Optional
@@ -254,6 +255,8 @@ ETAGE_PAR_MENTION: dict[str, int] = {
     "5EME": 5,
 }
 
+_MENTION_ETAGE = re.compile(r"^(?P<n>\d{1,2})(?P<genre>EME|SS)$")
+
 #: Les valeurs de TYPE qui ne qualifient PAS un appartement — « AP » est le cas
 #: général, « DIV » et « LC » des mentions administratives sans type de logement.
 _TYPE_SANS_QUALIFICATION = ("AP", "DIV", "LC", "")
@@ -281,4 +284,41 @@ def etage_de_lot(etage_raw: Optional[str]) -> Optional[int]:
     ⚠️ Une mention inconnue rend `None` et **n'échoue pas** : un classeur qui
     invente une mention doit importer le lot sans étage, pas bloquer la ligne.
     """
-    return ETAGE_PAR_MENTION.get(normaliser(etage_raw)) if etage_raw else None
+    mention = normaliser(etage_raw)
+    if mention in ETAGE_PAR_MENTION:
+        return ETAGE_PAR_MENTION[mention]
+    #  Au-delà du cinquième, la même écriture (« 8EME », « 4SS ») : ce que l'export écrit
+    #  (`mention_d_etage`) doit se relire.
+    lu = _MENTION_ETAGE.match(mention)
+    return int(lu["n"]) * (-1 if lu["genre"] == "SS" else 1) if lu else None
+
+
+def mention_d_etage(etage: Optional[int]) -> Optional[str]:
+    """Un étage → la mention que `etage_de_lot` relit : « RDC », « 1ER », « 3EME », « 2SS » (#4030)."""
+    if etage is None:
+        return None
+    if etage == 0:
+        return "RDC"
+    if etage < 0:
+        return f"{-etage}SS"
+    return "1ER" if etage == 1 else f"{etage}EME"
+
+
+def mention_de_type(lot, type_raw: Optional[str] = None) -> str:
+    """Un lot → la mention TYPE que `type_de_lot` relit (#4030).
+
+    `type_raw`, la mention d'origine, est gardée tant qu'elle dit encore ce qu'est le lot :
+    « DIV » et « AP » se relisent pareil, et seul le fichier du syndic les distingue.
+    """
+    from app.utils.valeurs import valeur
+
+    if type_raw and type_de_lot(type_raw) == (lot.type, lot.type_appartement):
+        return type_raw
+    genre = str(valeur(lot.type))
+    if genre == "parking":
+        return "PS"
+    if genre == "cave":
+        return "CA"
+    if lot.type_appartement:
+        return lot.type_appartement
+    return {"commerce": "LC", "divers": "DIV"}.get(str(valeur(lot.nature) or ""), "AP")

@@ -28,6 +28,7 @@ from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -36,6 +37,7 @@ from app.utils.libelles_lot import libelle_type_lot
 from app.utils.langue import langue_de_la_requete
 from app.utils.noms import nom_affiche
 from app.auth.deps import require_cs_or_admin
+from app.contrat import REPONSE_FICHIER
 from app.database import get_session
 from app.models.core import (
     Batiment,
@@ -46,6 +48,8 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
+from app.utils.export_imports import xlsx_des_lots
+from app.utils.export_xlsx import nom_date, reponse_classeur
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
 from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from app.utils.recuperer import ou_404
@@ -204,6 +208,17 @@ def list_imports(
     imports = session.exec(stmt).all()
     langue = langue_de_la_requete(request)
     return [_imp_row(imp, session, langue) for imp in imports]
+
+
+@router.get(
+    "/admin/imports/export.xlsx", response_class=StreamingResponse, responses=REPONSE_FICHIER
+)
+def exporter_les_lots(
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+):
+    """Les lots et leurs copropriétaires d'aujourd'hui, au format de l'import (#4030)."""
+    return reponse_classeur(xlsx_des_lots(session), nom_date("import-lots"))
 
 
 @router.get("/admin/imports/stats")

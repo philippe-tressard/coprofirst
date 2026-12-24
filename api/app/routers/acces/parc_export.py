@@ -48,12 +48,12 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.routers.acces.parc import type_acces_demande
 from app.routers.acces.vues import acces_admin_out
-from app.utils import horloge, valeurs
+from app.utils import valeurs
 from app.utils.batiment_des_acces import batiments_des_acces, rang_batiment
 from app.utils.batiments import libelle_batiment
 from app.utils.dates_fr import date_courte
 from app.utils.en_tete_fichier import en_tete_fichier
-from app.utils.fichiers import TYPE_XLSX
+from app.utils.export_xlsx import Feuille, classeur, nom_date, reponse_classeur
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.types_acces import TypeAcces, libelle_type_acces
 
@@ -124,41 +124,16 @@ def csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
 
 
 def xlsx_du_parc(session: Session, type_acces: TypeAcces) -> bytes:
-    """Le classeur d'UN type : chaque cellule en TEXTE, le code compris.
-
-    🔒 **Aucune cellule n'est une formule.** openpyxl lit une chaîne qui commence par
-    « = » comme une formule : un nom ou un commentaire saisi « =HYPERLINK(…) »
-    s'exécuterait à l'ouverture chez le conseil. Le type est donc posé à la main,
-    cellule par cellule, après la valeur.
-    """
-    import openpyxl
-    from openpyxl.styles import Font
-    from openpyxl.utils import get_column_letter
-
-    classeur = openpyxl.Workbook()
-    feuille = classeur.active
-    feuille.title = libelle_type_acces(type_acces.cle, LANGUE_PAR_DEFAUT)[:31]
-    for rang, ligne in enumerate([COLONNES_EXPORT, *lignes_du_parc(session, type_acces)], 1):
-        for colonne, texte in enumerate(ligne, 1):
-            cellule = feuille.cell(row=rang, column=colonne, value=texte)
-            cellule.data_type = "s"
-            #  « @ » : la cellule RESTE du texte si on la retape dans le tableur.
-            cellule.number_format = "@"
-            if rang == 1:
-                cellule.font = Font(bold=True)
-    for colonne, largeur in enumerate(_LARGEURS, 1):
-        feuille.column_dimensions[get_column_letter(colonne)].width = largeur
-    feuille.freeze_panes = "A2"
-    feuille.auto_filter.ref = feuille.dimensions
-    tampon = io.BytesIO()
-    classeur.save(tampon)
-    return tampon.getvalue()
-
-
-def _nom_du_fichier(type_acces: TypeAcces, extension: str) -> str:
-    """`vigik-2026-12-22.xlsx` : le nom porte le type, c'est ce qui remplace la colonne
-    « Type », et ce que l'on relit six mois plus tard dans ses téléchargements."""
-    return f"{type_acces.cle}-{horloge.maintenant().strftime('%Y-%m-%d')}.{extension}"
+    """Le classeur d'UN type : chaque cellule en TEXTE, le code compris, et aucune formule
+    (`utils/export_xlsx`)."""
+    return classeur(
+        Feuille(
+            titre=libelle_type_acces(type_acces.cle, LANGUE_PAR_DEFAUT),
+            en_tetes=COLONNES_EXPORT,
+            lignes=lignes_du_parc(session, type_acces),
+            largeurs=_LARGEURS,
+        )
+    )
 
 
 @router.get(
@@ -176,11 +151,8 @@ def exporter_parc(
     un troisième type d'accès aura son export sans qu'on touche ici. Deux fonctions
     `exporter_vigiks` / `exporter_telecommandes` auraient divergé à la première colonne.
     """
-    return StreamingResponse(
-        iter([xlsx_du_parc(session, type_acces)]),
-        media_type=TYPE_XLSX,
-        headers=en_tete_fichier(_nom_du_fichier(type_acces, "xlsx")),
-    )
+    #  Le nom porte le type : c'est ce qui remplace la colonne « Type ».
+    return reponse_classeur(xlsx_du_parc(session, type_acces), nom_date(type_acces.cle))
 
 
 @router.get(
@@ -198,5 +170,5 @@ def exporter_parc_csv(
     return StreamingResponse(
         iter([csv_du_parc(session, type_acces)]),
         media_type="text/csv; charset=utf-8",
-        headers=en_tete_fichier(_nom_du_fichier(type_acces, "csv")),
+        headers=en_tete_fichier(nom_date(type_acces.cle, "csv")),
     )
