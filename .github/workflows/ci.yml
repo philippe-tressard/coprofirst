@@ -707,6 +707,8 @@ jobs:
           bash scripts/lib/lib-depot-distant.sh     --selftest
           # Les traces du poste dans le répertoire git DU clone, worktree compris (#1226).
           bash scripts/lib/lib-depot.selftest.sh
+          # Points 0c et 16 : la PR du lot, par le nom puis par son commit de tête (#3996).
+          bash scripts/lib/lib-pr-du-lot.sh         --selftest
           # P12 : retirer la copie d'un lot livré sans rien perdre (#1890).
           bash scripts/poste/retirer-worktree.sh    --selftest
           # 🔒 Le verdict du point 19 : barre finale, 404, page derrière une
