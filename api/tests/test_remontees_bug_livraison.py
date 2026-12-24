@@ -233,6 +233,22 @@ def test_une_livraison_interrompue_attend_la_reprise_de_l_editeur():
     assert geste(situation(pr=pr_du_robot(etat="fusionnée"))) == lv.ARRETER, "ni main, ni dev"
 
 
+@pytest.mark.parametrize(
+    "etat",
+    [
+        {"pr": None},
+        {"pr": pr_du_robot(etat="fermée")},
+        {"pr": pr_du_robot(etat="fusionnée")},  # ni dans main, ni dans dev
+    ],
+)
+def test_aucun_arret_automatique_ne_leve_la_suspension(etat):
+    """Rendre le ticket à l'éditeur le sortirait de la file, et la suspension avec lui."""
+    assert geste(situation(ECHEC, **etat), 9000) == lv.ATTENDRE
+    ancien_stop = situation(commentaire("STOP", 30), ECHEC, **etat)
+    assert geste(ancien_stop, 9000) == lv.ATTENDRE, "un « STOP » d'avant l'incident"
+    assert geste(situation(ECHEC, commentaire("STOP", 70), **etat), 9000) == lv.ARRETER
+
+
 def test_un_post_check_en_echec_ne_se_dit_pas_corrige():
     """La version est servie, mais le conducteur s'est arrêté : l'éditeur tranche."""
     servi = {"dans_main": True, "version_main": "4.34.0", "version_servie": "4.34.0"}

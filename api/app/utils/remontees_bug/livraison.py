@@ -195,7 +195,7 @@ def mot_de_l_editeur(commentaires: list[Commentaire], depuis: Optional[int] = No
 
 def interrompue(commentaires: list[Commentaire]) -> bool:
     """PURE. Une mise en production s'est arrêtée en route, et l'éditeur n'a pas dit « OK »
-    depuis. Son dernier mot fait foi ; un « STOP » laisse l'arrêt."""
+    depuis. Un « STOP » donné ensuite retire ce ticket (`decider`) : c'est aussi sa reprise."""
     rang = _dernier(commentaires, ENTETE_ECHEC)
     return rang is not None and mot_de_l_editeur(commentaires[rang:], depuis=0) != OK
 
@@ -276,6 +276,15 @@ def decider(s: Situation, maintenant: datetime) -> GesteDeLivraison:
         if s.servi and not interrompue(s.commentaires):
             return GesteDeLivraison(geste=TERMINER)
         return GesteDeLivraison(geste=ATTENDRE, raison="dans main, à constater sur le site")
+    if interrompue(s.commentaires):
+        #  Avant tout arrêt automatique : lui retirer ce ticket lèverait la suspension sans
+        #  l'éditeur. Seul un « STOP » POSTÉRIEUR à l'incident le retire.
+        rang_echec = _dernier(s.commentaires, ENTETE_ECHEC)
+        if mot_de_l_editeur(s.commentaires[rang_echec:], depuis=0) == STOP:
+            raison = "« STOP » après une interruption : `dev` peut porter le correctif"
+            return GesteDeLivraison(geste=ARRETER, raison=raison)
+        raison = "mise en production interrompue : « OK » de l'éditeur attendu"
+        return GesteDeLivraison(geste=ATTENDRE, raison=raison)
     if _dernier(s.commentaires, cf.ENTETE_CORRECTIF) is None:
         #  Sans ce repère, un « STOP » ne se daterait pas : on ne part pas.
         return GesteDeLivraison(geste=ARRETER, raison="le commentaire du correctif est introuvable")
@@ -293,9 +302,6 @@ def decider(s: Situation, maintenant: datetime) -> GesteDeLivraison:
             return GesteDeLivraison(geste=ARRETER, raison="fusionné, mais absent de main tel quel")
     elif mot == STOP:
         return GesteDeLivraison(geste=ARRETER, raison="« STOP » de l'éditeur")
-    if interrompue(s.commentaires):
-        raison = "mise en production interrompue : « OK » de l'éditeur attendu"
-        return GesteDeLivraison(geste=ATTENDRE, raison=raison)
     if mot == AUTRE:
         return GesteDeLivraison(geste=ATTENDRE, raison="l'éditeur a écrit : son « OK » est attendu")
     if s.pr.etat == "fusionnée":
@@ -349,7 +355,8 @@ def interruption(editeur: str, passage: str) -> str:
             "",
             f"@{editeur} Le robot s'est arrêté en route : {passage}",
             "Il ne livre plus rien d'ici votre reprise. Vérifiez `dev`, `main` et le site, puis"
-            " répondez **OK** pour qu'il reprenne, ou **STOP** pour lui retirer ce ticket.",
+            " répondez **OK** pour qu'il reprenne, ou **STOP** pour lui retirer ce ticket : il"
+            " reprendra alors les autres.",
         ]
     )
 

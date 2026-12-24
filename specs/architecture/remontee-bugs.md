@@ -243,7 +243,8 @@ sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces ticke
    ainsi. Alors seulement : message à l'auteur, étiquette `déployé`, ticket fermé.
    Le post-check mesurable (santé, contrat, menu, liens, versions) doit passer aussi.
 4. **Un arrêt en route suspend tout** : commentaire à l'éditeur, puis plus aucune livraison,
-   de ce ticket ni d'un autre, avant son « OK ».
+   de ce ticket ni d'un autre, avant son « OK » (ou un « STOP », qui lui retire ce ticket).
+   Aucun arrêt automatique ne lève cette suspension.
 
 **Ce qu'il ne fait pas** : ni contrôle des nœuds, avant ou après, ni retour en arrière. Une
 version publiée qui casse autre chose est vue par la surveillance des nœuds et reprise par

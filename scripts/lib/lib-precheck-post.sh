@@ -172,7 +172,7 @@ except Exception:
 
 precheck_associations() {
   local hote numero version ref nom code type identique pk_servi pk_attendu
-  for hote in "$SITE" "$HOTE_DEMO"; do
+  for hote in "$SITE" ${HOTE_DEMO:+"$HOTE_DEMO"}; do   # vide : `precheck-sans-noeud.sh`
     [ "$hote" = "$SITE" ] && numero=P3c || numero=P3d
     version=$(version_publiee "$hote")
     case "$version" in INCONNU*) version="" ;; esac

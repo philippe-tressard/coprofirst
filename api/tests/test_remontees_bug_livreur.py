@@ -134,6 +134,37 @@ def test_ce_que_le_robot_charge_ne_se_livre_pas_par_le_robot():
     assert livrables == [], "à ajouter à `correctif._SENSIBLES`"
 
 
+def test_ce_que_le_conducteur_execute_ne_se_livre_pas_par_le_robot():
+    """Même règle pour les scripts : tout fichier que le conducteur et le pré-check sans nœud
+    sourcent ou lancent, de proche en proche, est sensible. Les chemins se LISENT."""
+    motif = re.compile(r"[\w./-]*\b[\w-]+\.(?:sh|mjs|py)\b")
+    vus, a_lire = set(), [CONDUCTEUR, RACINE / "scripts" / "poste" / "precheck-sans-noeud.sh"]
+    while a_lire:
+        fichier = a_lire.pop()
+        if fichier in vus:
+            continue
+        vus.add(fichier)
+        for ligne in fichier.read_text(encoding="utf-8").splitlines():
+            if ligne.lstrip().startswith(("#", "//", "*")):
+                continue
+            for cite in motif.findall(ligne):
+                nom = cite.removeprefix("RACINE_DEPOT/").lstrip("./")
+                for candidat in (RACINE / nom, fichier.parent / nom):
+                    if candidat.is_file():
+                        a_lire.append(candidat.resolve())
+    charges = {f.relative_to(RACINE).as_posix() for f in vus}
+    assert {
+        "scripts/lib/lib-precheck-liens.sh",
+        "scripts/poste/reprendre-dependabot.py",
+        "front/scripts/sonde-pages-order.mjs",
+        "front/scripts/lib-pages.mjs",
+    } <= charges, "le relevé ne suit plus les scripts"
+    livrables = [
+        c for c in charges if cf.classer([cf.Fichier(chemin=c, ajoutees=["a"])])[0] != cf.SENSIBLE
+    ]
+    assert livrables == [], "à ajouter à `correctif._SENSIBLES`"
+
+
 def test_le_script_ne_fusionne_ni_ne_pousse(script):
     """Un seul conducteur de MEP : fusionner et pousser sont ses gestes, gardés par lui."""
     source = SCRIPT.read_text(encoding="utf-8")

@@ -19,9 +19,10 @@ set -uo pipefail
 RACINE_DEPOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$RACINE_DEPOT" || exit 1
 
-#: Ce qui se mesure d'ici, avant et après.
+#: Ce qui se mesure d'ici, avant et après. Après, seul compte ce que la PRODUCTION sert : un
+#: échec suspend le robot jusqu'à l'éditeur, et une lecture de GitHub n'y suffit pas.
 MESURES_AVANT="1 19 20 21 23 25"
-MESURES_APRES="1 19 20 21 23 25 P3 P3b P3c P3d P4"
+MESURES_APRES="1 19 20 21 P3 P3b P3c P4"
 
 # La liste FERMÉE : « point|raison ». Rien d'autre ne peut rester inconnu.
 non_mesures() {
@@ -53,6 +54,7 @@ non_mesures() {
 18|nœud : le marqueur d'images du standby
 22|nœud : la réplication se lit dans chaque base
 24|alertes Dependabot : l'App n'a pas ce droit ; le robot ne livre pas de dépendance
+P3d|la démo : une autre installation, qui ne se met pas à jour avec ce train
 P1|nœud : la ligne « Déployé: » de l'actif ; la version publiée (P3, P3b) la remplace
 LISTE
 }
@@ -136,13 +138,15 @@ rapporter 1 "$(verdict_http "$CODE")" "Site public" "HTTP ${CODE:-?}"
 precheck_point_liens
 precheck_point_pages
 precheck_point_legal
-precheck_point_pr
-precheck_point_porteurs
-ATTENDUS=$MESURES_AVANT
-if [ "${1:-}" = "--post-mep" ]; then
+if [ "${1:-}" != "--post-mep" ]; then
+  precheck_point_pr
+  precheck_point_porteurs
+  ATTENDUS=$MESURES_AVANT
+else
   ATTENDUS=$MESURES_APRES
   set --   # une bibliothèque sourcée lirait `$1`
   . scripts/lib/lib-precheck-post.sh
+  HOTE_DEMO=""
   precheck_points_post
   #  P4 — le contrat que l'API dit servir est celui de `main` : les apps le lisent là.
   C=$(git show origin/main:api/app/contrat/reference.json 2>/dev/null \
