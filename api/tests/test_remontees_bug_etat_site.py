@@ -4,12 +4,15 @@ la référence l'écrit (#3735, spec `remontee-bugs.md` §5)."""
 from __future__ import annotations
 
 import json
+import logging
 from datetime import timedelta
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from app import contrat as contrat_api
+from app.main import app as application
 from app.utils import etat_base, horloge, installation
 from app.utils.remontees_bug import annonce_etat, contrat, correctif, etat_site, github, tri
 from tests.aides_remontees_bug import cle_rsa, importer_script  # noqa: F401 — fixture
@@ -144,6 +147,7 @@ def github_simule(monkeypatch, cle_rsa):
         github.httpx, "Client", lambda **k: client(transport=httpx.MockTransport(repondre))
     )
     monkeypatch.setattr(installation, "est_reference", lambda: True)
+    monkeypatch.setattr(annonce_etat, "_dernier_refus", {})
     monkeypatch.setattr(installation, "version_logicielle", lambda: "4.36.0")
     return depot
 
@@ -185,6 +189,48 @@ def test_une_base_muette_se_dit(github_simule, monkeypatch):
     monkeypatch.setattr(etat_base, "etat", lambda: etat_base.INDISPONIBLE)
     assert annonce_etat.annoncer()
     assert '"base_repond": false' in github_simule["ecrits"][0][2]["body"]
+
+
+def _panne(quoi):
+    def lever(*args, **kwargs):
+        raise quoi
+
+    return lever
+
+
+@pytest.mark.parametrize(
+    "panne",
+    [
+        "étiquette absente",
+        httpx.ConnectError("réseau coupé"),
+        httpx.ReadTimeout("GitHub muet"),
+        github.RemonteeImpossible("jeton refusé (HTTP 401)"),
+        ValueError("inattendu"),
+    ],
+    ids=["etiquette", "reseau", "delai", "jeton", "inattendu"],
+)
+def test_un_site_qui_ne_peut_pas_annoncer_sert_comme_avant(
+    github_simule, monkeypatch, caplog, panne
+):
+    """Rien ne lève, rien ne s'alerte : une ligne au journal par cause, jamais une par passage,
+    et jamais au niveau ERROR, que le pré-check compte. Le site répond pendant ce temps."""
+    if isinstance(panne, str):
+        github_simule["etiquette"] = 404
+    else:
+        monkeypatch.setattr(github, "_appeler", _panne(panne))
+    with caplog.at_level("INFO"):
+        assert [annonce_etat.annoncer() for _ in range(5)] == [False] * 5
+        assert TestClient(application).get("/health").status_code == 200
+    lignes = [r for r in caplog.records if "non annoncé" in r.getMessage()]
+    assert [r.levelname for r in lignes] == ["WARNING"]
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+
+def test_une_panne_qui_revient_se_redit(github_simule, caplog):
+    for etiquette in (404, 200, 404):
+        github_simule["etiquette"] = etiquette
+        annonce_etat.annoncer()
+    assert sum("non annoncé" in r.getMessage() for r in caplog.records) == 2
 
 
 def test_hors_de_la_reference_rien_ne_part(github_simule, monkeypatch):

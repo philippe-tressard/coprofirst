@@ -257,6 +257,8 @@ du dépôt privé que la référence réécrit (`annonce_etat.py`, sous l'App de
 - L'App des nœuds poste aussi le texte des signalements : l'annonce se reconnaît à l'étiquette
   `état du site`, que rien d'autre ne pose, et à son corps, relu à la lettre.
 - L'étiquette se crée à la main dans le dépôt privé ; sans elle, rien ne s'annonce.
+- Une annonce impossible (étiquette, jeton, réseau) ne lève rien et n'alerte pas : une ligne
+  au journal par cause, et le site sert comme avant.
 - Un correctif prêt alors que l'annonce manque fait échouer le passage : l'éditeur en est
   averti, au lieu d'un report sans fin.
 - Elle ne dit pas que le site public répond, ni ce que le navigateur reçoit : la surveillance

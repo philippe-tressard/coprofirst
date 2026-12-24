@@ -108,6 +108,10 @@ DU_PROCESSUS = {
         "la boucle d'événements du processus, son fil et son battement (#3900)"
     ),
     ("requetes_en_cours.py", "_garde"): ("le fil de garde de la boucle, un par processus (#3900)"),
+    ("utils/remontees_bug/annonce_etat.py", "_dernier_refus"): (
+        "la raison du dernier refus de GitHub, pour ne l'écrire au journal qu'une fois : une "
+        "tâche de la plateforme, chez la référence, aucune donnée de copropriété (#3735)"
+    ),
     ("utils/recherche_affaires.py", "_plat()"): (
         "le repli d'UN caractère (accents, casse) : fonction pure d'un caractère"
     ),
