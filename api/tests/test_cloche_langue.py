@@ -58,7 +58,7 @@ DYNAMIQUES: dict[str, str] = {
     "utils/courriel_transfert.py:motif_affaire_close(ticket.numero)": (
         "phrase de versement_transfert.motif_affaire_close, au catalogue (test ci-dessous)"
     ),
-    "utils/courriel_transfert.py:_bilan(creee, ajoutees, deja, jointes)": (
+    "utils/courriel_transfert.py:_bilan(creee, ajoutees, len(deja), jointes)": (
         "dette : morceaux joints par « ; », restent en français"
     ),
     "routers/tickets/mise_a_jour.py:' ; '.join(changes)": (
