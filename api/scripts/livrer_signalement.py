@@ -13,7 +13,7 @@ par le workflow du dépôt PRIVÉ (source : `infra/signalements/livrer-signaleme
   « STOP » arrivé entre-temps, ou une PR qui a changé, la retient ;
 - `interrompre` dit à l'éditeur qu'une mise en production s'est arrêtée en route.
 
-Aucun agent n'est appelé ici, et rien de ce qu'il a écrit n'est exécuté. Le journal ne
+Aucun agent n'est appelé ici, et ce que ce script charge ne se livre pas par le robot. Le journal ne
 porte que des numéros, des gestes et des phrases du robot.
 
 Environnement : `GH_TOKEN` et `DEPOT` (dépôt privé), `GH_TOKEN_LOGICIEL` (dépôt public),
@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import corriger_signalement as correcteur  # noqa: E402
 import trier_signalement as robot  # noqa: E402
+
 from app.utils import horloge  # noqa: E402
 from app.utils.remontees_bug import correctif as cf  # noqa: E402
 from app.utils.remontees_bug import livraison as lv  # noqa: E402
@@ -111,6 +112,7 @@ class LogicielLu(correcteur.Logiciel):
             du_depot=((p["head"].get("repo") or {}).get("full_name") == correcteur.LOGICIEL),
             base=p["base"]["ref"],
             tete=p["head"]["sha"],
+            cree_le=_instant(p["created_at"]),
             commits=[str((c.get("author") or {}).get("login") or "") for c in commits],
             adresse=p["html_url"],
             fichiers=cf.fichiers_du_patch(diff),

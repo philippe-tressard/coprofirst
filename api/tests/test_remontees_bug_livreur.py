@@ -7,12 +7,16 @@ import json
 import pathlib
 import re
 import subprocess
+import sys
+from types import SimpleNamespace
 
 import httpx
 import pytest
 import yaml
 
+from app.utils.remontees_bug import correctif as cf
 from app.utils.remontees_bug import livraison as lv
+from app.utils.remontees_bug import tri
 from tests.aides_livraison import (
     AUTRE_TETE,
     ROBOT,
@@ -83,6 +87,47 @@ def test_la_garde_relit_tout_avant_chaque_fusion(script, monkeypatch, mesuree, c
     assert script.autoriser(7, TETE) == code
 
 
+def test_un_seul_correctif_part_par_passage_avec_son_titre_et_ses_sorties(
+    script, monkeypatch, tmp_path
+):
+    etiquettes = [{"name": tri.ETIQUETTE_PERMANENTE}, {"name": cf.PROPOSE}]
+    ouverts = {7: {"labels": etiquettes}, 8: {"labels": etiquettes}, 9: {"labels": []}}
+    depot = SimpleNamespace(ouverts=lambda: ouverts)
+    monkeypatch.setattr(script, "_acces", lambda: (depot, None, ""))
+    monkeypatch.setattr(script, "mesurer", lambda n, *a: situation())
+    monkeypatch.setenv("EDITEUR", "editeur")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "sorties"))
+    script.decider(None, tmp_path / "travail", ecrire=False)
+    sorties = (tmp_path / "sorties").read_text(encoding="utf-8")
+    assert sorties == f"numero=7\npr=9\ntete={TETE}\n"
+    assert (tmp_path / "travail" / "titre.txt").read_text(encoding="utf-8").startswith("fix: ")
+    assert "INCONNU" in (tmp_path / "travail" / "corps.md").read_text(encoding="utf-8")
+
+
+def test_ce_que_le_robot_charge_ne_se_livre_pas_par_le_robot():
+    """Le livreur tourne avec un jeton d'écriture : un correctif parti sans relecture humaine
+    ne doit pas y exécuter son propre code. Les imports se LISENT, jamais une liste."""
+    code = (
+        "import sys; sys.path[:0] = ['scripts', '.']\n"
+        "import livrer_signalement, corriger_signalement, trier_signalement\n"
+        "print('\\n'.join(getattr(m, '__file__', None) or '' for m in list(sys.modules.values())))"
+    )
+    api = RACINE / "api"
+    vus = subprocess.run(
+        [sys.executable, "-c", code], cwd=api, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    charges = [
+        pathlib.Path(v).resolve().relative_to(RACINE).as_posix()
+        for v in vus
+        if v and pathlib.Path(v).resolve().is_relative_to(api) and "site-packages" not in v
+    ]
+    assert len(charges) > 20, "aucun import relevé : la mesure est cassée"
+    livrables = [
+        c for c in charges if cf.classer([cf.Fichier(chemin=c, ajoutees=["a"])])[0] != cf.SENSIBLE
+    ]
+    assert livrables == [], "à ajouter à `correctif._SENSIBLES`"
+
+
 def test_le_script_ne_fusionne_ni_ne_pousse(script):
     """Un seul conducteur de MEP : fusionner et pousser sont ses gestes, gardés par lui."""
     source = SCRIPT.read_text(encoding="utf-8")
@@ -125,6 +170,7 @@ def test_l_etat_de_fusion_se_relit_tant_que_github_le_calcule(script, monkeypatc
         "base": {"ref": "dev"},
         "html_url": "https://exemple.test/pr/9",
         "changed_files": 0,
+        "created_at": "2026-12-20T09:00:00Z",
     }
 
     def repondre(requete: httpx.Request) -> httpx.Response:

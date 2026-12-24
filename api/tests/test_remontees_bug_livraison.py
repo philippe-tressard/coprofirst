@@ -8,7 +8,11 @@ workflow : `test_remontees_bug_livreur.py` ; le conducteur a ses autotests
 
 from __future__ import annotations
 
+import pathlib
+from datetime import timedelta
+
 import pytest
+import yaml
 
 from app.utils.remontees_bug import contrat, tri
 from app.utils.remontees_bug import correctif as cf
@@ -20,6 +24,7 @@ from tests.aides_livraison import (
     DOUZE_HEURES,
     IMPORTANT,
     ROBOT,
+    SUITE,
     T0,
     TEST,
     TETE,
@@ -28,6 +33,9 @@ from tests.aides_livraison import (
     pr_du_robot,
     situation,
 )
+
+RACINE = pathlib.Path(__file__).resolve().parents[2]
+
 
 # ── La voix de l'éditeur ────────────────────────────────────────────────────
 
@@ -161,6 +169,32 @@ def test_les_controles_exiges_par_main_sont_tous_verts(controles, exiges, attend
     assert geste(situation(controles=lus, exiges=exiges)) == attendu
 
 
+def test_un_controle_qui_ne_vient_jamais_ne_fait_pas_attendre_sans_fin():
+    absent = situation(exiges=[SUITE, "jamais joué"])
+    assert geste(absent, 23 * 60) == lv.ATTENDRE
+    d = lv.decider(absent, T0 + timedelta(hours=25))
+    assert d.geste == lv.ARRETER and "jamais joué" in d.raison
+
+
+def test_les_controles_reserves_a_main_ne_sont_pas_attendus_sur_une_pr_vers_dev():
+    """« Suite pytest sur PostgreSQL » ne tourne que sur ce qui vise `main` : exigée ici,
+    elle aurait fait attendre toute livraison sans fin."""
+    assert geste(situation(exiges=[SUITE, *lv.CONTROLES_DE_MAIN])) == lv.LIVRER
+    de_main = set()
+    for chemin in (RACINE / ".github" / "workflows").glob("*.yml"):
+        lu = yaml.safe_load(chemin.read_text(encoding="utf-8"))
+        vise = ((lu.get("on") or lu.get(True) or {}) or {}).get("pull_request") or {}
+        if vise.get("branches") == ["main"]:
+            de_main |= {j["name"] for j in lu["jobs"].values() if "name" in j}
+    assert lv.CONTROLES_DE_MAIN <= de_main
+
+
+def test_sans_le_commentaire_du_correctif_rien_ne_part():
+    """Un « STOP » se compte depuis ce repère : introuvable, il serait ignoré."""
+    nu = situation().model_copy(update={"commentaires": [commentaire("STOP", 5)]})
+    assert geste(nu) == lv.ARRETER
+
+
 def test_l_etat_de_fusion_inconnu_fait_attendre():
     assert geste(situation(pr=pr_du_robot(fusion="unknown"))) == lv.ATTENDRE
 
@@ -233,7 +267,8 @@ def test_les_comptes_rendus_restent_dans_le_ticket_et_ne_portent_rien_du_signale
         assert contrat.lire_entrant(corps) is None and "@editeur" in corps
     d = lv.GesteDeLivraison(geste=lv.ARRETER, raison="un contrôle de la CI est rouge")
     plan = lv.planifier(situation(), d, "editeur", T0)
-    assert plan.poser == (cf.LAISSE,) and "@editeur" in plan.commentaires[0]
+    assert (plan.poser, plan.retirer) == ((cf.LAISSE,), (cf.PROPOSE,))
+    assert "@editeur" in plan.commentaires[0]
 
 
 def test_le_titre_du_train_porte_la_marque_du_conducteur_et_un_rang_de_correctif():

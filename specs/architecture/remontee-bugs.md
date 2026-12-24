@@ -177,7 +177,8 @@ il exécute un test écrit par un agent), `relire` (la clé Anthropic seule, jam
 2. **La classe se calcule sur le diff** (`classer`), jamais sur ce qu'en dit l'agent :
    limité, important (les critères du « correctif limité » ci-dessus ; « aucun élément visible
    retiré » se lit, faute de mieux, comme « aucune ligne d'écran `.svelte` retirée »), ou
-   sensible — authentification, droits, secrets, workflows, infrastructure, le robot lui-même,
+   sensible — authentification, droits, secrets, workflows, infrastructure, le robot et tout
+   ce que ses scripts chargent (dépendances Python comprises), ce que la CI exécute pour juger,
    un fichier supprimé, renommé ou binaire, tout chemin hors `api/` et `front/`. **Un
    correctif sensible n'est jamais poussé** : il reste à l'éditeur.
 3. **Le diff se calcule en Python**, jamais par `git` dans la copie du correcteur : il a pu y
@@ -226,7 +227,8 @@ sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces ticke
 **Les barrières, dans le code** :
 1. **La PR se rejuge au moment de partir** : son auteur, sa branche, son unique commit, le
    commit annoncé, la classe recalculée sur le diff que GitHub rend, et tous les contrôles
-   que `main` exige (lus dans sa protection, jamais recopiés). La garde est rejouée juste
+   que `main` exige (lus dans sa protection, jamais recopiés ; ceux qui ne tournent que sur
+   `main`, le conducteur les attend). Un contrôle absent depuis un jour rend la main. La garde est rejouée juste
    avant chacune des deux fusions, liées au commit jugé (`--match-head-commit`).
 2. **Un seul conducteur de MEP** : `scripts/poste/conduire-mep.sh --sans-noeud`
    (`lib-mep-sans-noeud.sh`). Le robot n'atteint pas les nœuds : **le pré-check est INCONNU**,

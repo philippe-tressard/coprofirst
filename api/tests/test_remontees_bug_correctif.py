@@ -109,7 +109,6 @@ def test_un_petit_correctif_teste_est_limite():
         ([(f"api/app/m{i}.py", "a\n", "b\n") for i in range(4)], "plus de 3 fichiers"),
         ([("api/app/m.py", None, "x\n" * 101)], "plus de 100 lignes"),
         ([("api/alembic/versions/0400_x.py", None, "x\n")], "une migration"),
-        ([("api/requirements.txt", "a\n", "a\nb\n")], "une dépendance"),
         ([("front/package.json", "{}\n", '{"a":1}\n')], "une dépendance"),
         ([("api/app/routers/x.py", None, '@router.get("/x")\n')], "une route"),
         ([("front/src/routes/+page.svelte", "<p>a</p>\n", "")], "lignes d'écran retirées"),
@@ -141,6 +140,7 @@ def test_les_tests_ne_comptent_pas_dans_les_plafonds():
         "api/app/utils/remontees_bug/livraison.py",
         "api/tests/aides_sources.py",
         "front/eslint.config.js",
+        "api/requirements.txt",
     ],
 )
 def test_un_chemin_sensible_rend_le_correctif_sensible(chemin):

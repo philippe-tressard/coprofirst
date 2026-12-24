@@ -39,6 +39,7 @@ def pr_du_robot(**champs) -> lv.Pr:
             "du_depot": True,
             "base": "dev",
             "tete": TETE,
+            "cree_le": T0,
             "commits": [ROBOT],
             "adresse": "https://exemple.test/pr/9",
             "fichiers": fichiers,

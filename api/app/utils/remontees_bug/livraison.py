@@ -38,6 +38,13 @@ RETENUE = timedelta(hours=12)
 #: Au-delà de ce nombre de mises en production interrompues, le ticket revient à l'éditeur.
 ECHECS_MAX = 2
 
+#: Au-delà, un contrôle toujours absent ne viendra plus : l'éditeur le sait, au lieu d'une
+#: attente sans fin.
+ATTENTE_CONTROLES = timedelta(hours=24)
+#: Exigés par `main`, joués seulement sur ce qui la vise : une PR vers `dev` ne les a jamais.
+#: Le conducteur les attend, lui, sur la PR vers `main`.
+CONTROLES_DE_MAIN = frozenset({"Suite pytest sur PostgreSQL"})
+
 #: Les gestes : prévenir et retenir, patienter, conduire la mise en production, rendre le
 #: ticket à l'éditeur, constater la correction servie.
 ANNONCER, ATTENDRE, LIVRER = "annoncer", "attendre", "livrer"
@@ -85,6 +92,7 @@ class Pr(_Ferme):
     du_depot: bool
     base: str
     tete: str
+    cree_le: datetime
     #: L'auteur de chaque commit : le robot, une seule fois.
     commits: list[str]
     adresse: str
@@ -209,16 +217,21 @@ def defauts_de_la_pr(pr: Pr, numero: int, tete_annoncee: str = "") -> list[str]:
     return defauts
 
 
-def verdict_controles(situation: Situation) -> tuple[str, str]:
+def verdict_controles(situation: Situation, maintenant: datetime) -> tuple[str, str]:
     """PURE. (geste, raison) des contrôles : `LIVRER` quand tous ceux que `main` exige sont
     verts, qu'aucun autre n'est rouge et que GitHub dit la PR fusionnable. Une liste
     exigée vide est une mesure manquée, jamais « rien n'est exigé »."""
     if any(c.conclusion and c.conclusion not in _VERTS for c in situation.controles):
         return ARRETER, "un contrôle de la CI est rouge"
     verts = {c.nom for c in situation.controles if c.conclusion}
-    en_cours = any(not c.conclusion for c in situation.controles)
-    if not situation.exiges or en_cours or not set(situation.exiges) <= verts:
-        return ATTENDRE, "les contrôles de la CI ne sont pas tous rendus"
+    exiges = set(situation.exiges) - CONTROLES_DE_MAIN
+    if not exiges:
+        return ATTENDRE, "les contrôles exigés par main sont illisibles"
+    manquants = (exiges - verts) | {c.nom for c in situation.controles if not c.conclusion}
+    if manquants:
+        raison = f"contrôles attendus : {', '.join(sorted(manquants))}"
+        trop = maintenant > situation.pr.cree_le + ATTENTE_CONTROLES
+        return (ARRETER if trop else ATTENDRE), raison
     if situation.pr.fusion == "clean":
         return LIVRER, ""
     if situation.pr.fusion == "unknown":
@@ -235,6 +248,9 @@ def decider(s: Situation, maintenant: datetime) -> GesteDeLivraison:
         if s.version_main and s.version_servie == s.version_main:
             return GesteDeLivraison(geste=TERMINER)
         return GesteDeLivraison(geste=ATTENDRE, raison="dans main, pas encore servi par le site")
+    if _dernier(s.commentaires, cf.ENTETE_CORRECTIF) is None:
+        #  Sans ce repère, un « STOP » ne se daterait pas : on ne part pas.
+        return GesteDeLivraison(geste=ARRETER, raison="le commentaire du correctif est introuvable")
     if s.pr is None or s.pr.etat == "fermée":
         return GesteDeLivraison(geste=ARRETER, raison="la PR du robot est absente ou fermée")
     mot = mot_de_l_editeur(s.commentaires)
@@ -265,7 +281,7 @@ def decider(s: Situation, maintenant: datetime) -> GesteDeLivraison:
     commit = _COMMIT_ANNONCE.search(annonce.corps) if annonce else None
     if defauts := defauts_de_la_pr(s.pr, s.numero, commit[1] if commit else ""):
         return GesteDeLivraison(geste=ARRETER, raison=" ; ".join(defauts))
-    geste, raison = verdict_controles(s)
+    geste, raison = verdict_controles(s, maintenant)
     if geste != LIVRER:
         return GesteDeLivraison(geste=geste, raison=raison)
     if cf.classer(s.pr.fichiers)[0] == cf.IMPORTANT:
@@ -321,7 +337,7 @@ def planifier(
         )
     if d.geste == ARRETER:
         corps = f"{ENTETE_ARRET}\n\n@{editeur} Laissé à l'éditeur : {d.raison}."
-        return tri.Plan(commentaires=[corps], poser=(cf.LAISSE,), retirer=())
+        return tri.Plan(commentaires=[corps], poser=(cf.LAISSE,), retirer=(cf.PROPOSE,))
     if d.geste == TERMINER:
         correction = contrat.ecrire_entrant(
             contrat.Entrant(type=contrat.CORRECTION, version=s.version_servie)

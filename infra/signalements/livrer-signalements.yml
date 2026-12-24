@@ -18,8 +18,8 @@
 # Un passage sans correctif en attente s'arrête à sa première étape (une minute d'Actions,
 # soit 240 par mois au plus) ; une livraison dure environ une heure.
 #
-# Aucun agent ici, donc aucune clé Anthropic, et rien de ce que l'agent a écrit n'est
-# exécuté : le job lit des PR et fait tourner le `main` du logiciel.
+# Aucun agent ici, donc aucune clé Anthropic. Le job fait tourner le `main` du logiciel : ce
+# qu'il en charge est classé sensible (`correctif._SENSIBLES`), donc jamais livré par lui.
 #
 # ÉTEINT tant que la variable `LIVRAISON_ACTIVE` ne vaut pas `true` : c'est le troisième
 # accord de l'éditeur, distinct du tri (`TRI_ACTIF`) et du correcteur (`CORRECTIF_ACTIF`).
