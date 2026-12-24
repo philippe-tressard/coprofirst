@@ -18,10 +18,15 @@ export async function surEcran(page: Page, x: number, y: number): Promise<[numbe
 	);
 }
 
-export async function ouvrirLEditeur(page: Page) {
+/** Admin › Copropriété › Lots, avec le plan inventé. */
+export async function ouvrirLesLots(page: Page) {
 	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
 	await page.goto('/admin?onglet=lots');
 	await attendreHydratation(page);
+}
+
+export async function ouvrirLEditeur(page: Page) {
+	await ouvrirLesLots(page);
 	await page.getByLabel('Niveau', { exact: true }).selectOption({ label: 'Bât. 1 (D), 1er étage' });
 	await expect(toile(page)).toBeVisible();
 	await toile(page).scrollIntoViewIfNeeded();

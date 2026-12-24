@@ -39,6 +39,7 @@
 	import { teinteDuLot } from '#lib/plan/teintes.ts';
 	import type { Vue } from '#lib/plan/zoom.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
+	import ListeZones from './ListeZones.svelte';
 	import PanneauDecoupage from './PanneauDecoupage.svelte';
 	import PanneauZone from './PanneauZone.svelte';
 	import ToileEditeur from './ToileEditeur.svelte';
@@ -389,29 +390,9 @@
 			</fieldset>
 		{/if}
 
-		<fieldset hidden={decoupage}>
-			<legend class="libelle-groupe">{$t('Zones du niveau')}</legend>
-			<ul class="liste">
-				{#each formes as f (f.cle)}
-					{@const habit = habiller(f)}
-					<li>
-						<button
-							class="ligne"
-							aria-pressed={f.cle === choisie}
-							on:click={() => choisir(f.cle === choisie ? null : f.cle)}
-						>
-							{#if f.nature === 'lot'}
-								{f.lot_ids.length
-									? $t('Lot {numero}', { numero: habit.libelle })
-									: $t('Lot à attacher')}
-							{:else}
-								{habit.nom}
-							{/if}
-						</button>
-					</li>
-				{/each}
-			</ul>
-		</fieldset>
+		{#if !decoupage}
+			<ListeZones {formes} {choisie} {habiller} onChoisir={choisir} />
+		{/if}
 	</div>
 </div>
 
@@ -455,33 +436,5 @@
 		margin: 0;
 		padding: 0;
 		min-width: 0;
-	}
-	.liste {
-		max-height: 16rem;
-		overflow-y: auto;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-	}
-	.ligne {
-		width: 100%;
-		padding: 0.35rem 0.6rem;
-		border: none;
-		background: none;
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.ligne[aria-pressed='true'] {
-		background: var(--color-info-fond);
-		font-weight: 600;
-	}
-	@media (hover: hover) and (pointer: fine) {
-		.ligne:hover {
-			background: var(--color-bg);
-		}
 	}
 </style>

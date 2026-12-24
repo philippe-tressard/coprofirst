@@ -12,9 +12,16 @@
  */
 import type { Page } from '@playwright/test';
 import type { NiveauPlan } from '../src/lib/api';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { ADMIN, ETAGE_1, pastille, reponse, zone } from './plan-donnees';
-import { enregistrer, envoye, ouvrirLEditeur, surEcran, toile } from './plan-editeur-aides';
+import { expect, test } from './aides';
+import { ETAGE_1, pastille, zone } from './plan-donnees';
+import {
+	enregistrer,
+	envoye,
+	ouvrirLEditeur,
+	ouvrirLesLots,
+	surEcran,
+	toile,
+} from './plan-editeur-aides';
 import { rect } from './plan-formes';
 
 async function glisser(page: Page, de: [number, number], a: [number, number]) {
@@ -178,9 +185,7 @@ test.describe('l’éditeur, au bureau', () => {
 	});
 
 	test('un contrôle mène à la zone en cause', async ({ page }) => {
-		await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
-		await page.goto('/admin?onglet=lots');
-		await attendreHydratation(page);
+		await ouvrirLesLots(page);
 		await expect(page.getByText('4 lots placés sur 5.')).toBeVisible();
 		await page.getByRole('button', { name: /À vérifier/ }).click();
 		await expect(page.getByText(/Logement \(lot 812\) : dessiné 22\s% plus grand/)).toBeVisible();
@@ -194,9 +199,7 @@ test('au téléphone, l’administration lit les contrôles et ne dessine pas', 
 	page,
 }, info) => {
 	test.skip(!info.project.use.isMobile, 'au bureau, l’éditeur est offert');
-	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
-	await page.goto('/admin?onglet=lots');
-	await attendreHydratation(page);
+	await ouvrirLesLots(page);
 	await expect(page.getByText(/se dessine sur un ordinateur/)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Nouveau niveau' })).toBeHidden();
 	await page.getByRole('button', { name: /À vérifier/ }).click();

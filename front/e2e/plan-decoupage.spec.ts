@@ -11,9 +11,8 @@
  */
 import type { Page } from '@playwright/test';
 import type { DecoupagePropose, LotDuDecoupage, NiveauSaisi } from '../src/lib/api';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { ADMIN, reponse } from './plan-donnees';
-import { enregistrer, envoye, ouvrirLEditeur, toile } from './plan-editeur-aides';
+import { expect, test } from './aides';
+import { enregistrer, envoye, ouvrirLEditeur, ouvrirLesLots, toile } from './plan-editeur-aides';
 import { rect } from './plan-formes';
 
 type Rangees = [number[][], number[][]];
@@ -181,9 +180,7 @@ test.describe('le découpage, au bureau', () => {
 
 test('au téléphone, le découpage n’est pas offert', async ({ page }, info) => {
 	test.skip(!info.project.use.isMobile, 'au bureau, il est offert');
-	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
-	await page.goto('/admin?onglet=lots');
-	await attendreHydratation(page);
+	await ouvrirLesLots(page);
 	await expect(page.getByText(/se dessine sur un ordinateur/)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Découper par les tantièmes' })).toBeHidden();
 });
