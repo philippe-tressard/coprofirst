@@ -62,6 +62,7 @@ GIT_DEPOT="$(dossier_git)"
 MARQUEUR="${MARQUEUR:-$GIT_DEPOT/precheck-mep.ok}"
 # shellcheck source=../lib/lib-reecriture.sh
 . "$RACINE_DEPOT/scripts/lib/lib-reecriture.sh"
+. "$RACINE_DEPOT/scripts/lib/lib-pr-du-lot.sh"           # 0c, 16 : la PR ouverte de ce lot (#3996)
 . "$RACINE_DEPOT/scripts/lib/lib-mep-conduite.sh"        # 0d, 0g : la version d'un lot (#2631)
 . "$RACINE_DEPOT/scripts/lib/lib-precheck-exception.sh"  # l'exception DATÉE d'un point (#2631)
 #  Le poste entier, tous les worktrees : un incident déclaré l'est pour toutes les MEP.
