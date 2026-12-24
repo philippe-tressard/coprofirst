@@ -11,11 +11,13 @@
   cherchait son logement parmi des caves (#4022). Un plan qui n'a pas pu se lire le dit.
 
   Le plan entier est ouvert au conseil et à l'administration, comme les fiches : les voisins y
-  portent leur numéro. L'export PDF de la fiche ne porte pas ces plans (spec, §7).
+  portent leur numéro. Sur sa propre fiche (`soi`, #4026), une personne lit ses étages, voisins
+  muets, comme dans « Mes lots » : ni fiche au toucher, ni lien vers la coupe. Son PDF porte les
+  mêmes plans (`utils/plan/impression`) ; l'export d'une fiche du conseil, non (spec, §7).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { plan as planApi, type MonLot, type NiveauPlan } from '#lib/api/index.ts';
+	import { plan as planApi, type MonLot, type NiveauATracer } from '#lib/api/index.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import NiveauSitue from '#lib/components/plan-lots/NiveauSitue.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -25,8 +27,9 @@
 
 	type LotSitue = Pick<MonLot, 'id' | 'nom_du_lot'>;
 	export let lots: LotSitue[];
+	export let soi = false;
 
-	let niveaux: NiveauPlan[] = [];
+	let niveaux: NiveauATracer[] = [];
 	let chargement = true;
 	let erreur = '';
 
@@ -34,14 +37,19 @@
 	$: nonDessines = lots.filter((l) => !dessines.has(l.id));
 	$: ids = new Set(lots.map((l) => l.id));
 	$: vues = niveaux.flatMap((n) => portionsDesLots(nommerSeuls(n, ids), ids));
-	const situesSur = (n: NiveauPlan, siens: LotSitue[]) =>
+	const situesSur = (n: NiveauATracer, siens: LotSitue[]) =>
 		siens.filter((l) => n.lots.includes(l.id));
+
+	/** Ceux du conseil : les étages de ces lots, relevés parmi tous. */
+	async function niveauxDuConseil(): Promise<NiveauATracer[]> {
+		const tous = await planApi.niveaux();
+		const siens = tous.filter((n) => lots.some((l) => n.lots.includes(l.id)));
+		return Promise.all(siens.map((n) => planApi.niveau(n.id)));
+	}
 
 	onMount(async () => {
 		try {
-			const tous = await planApi.niveaux();
-			const siens = tous.filter((n) => lots.some((l) => n.lots.includes(l.id)));
-			niveaux = await Promise.all(siens.map((n) => planApi.niveau(n.id)));
+			niveaux = await (soi ? planApi.mesNiveaux() : niveauxDuConseil());
 		} catch (e) {
 			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
@@ -65,7 +73,11 @@
 					nonDessines.length,
 				)}
 				{#each nonDessines as lot (lot.id)}
-					<a href={lienDuPlan(lot.id)}>{$t('{lot} dans la coupe', { lot: lot.nom_du_lot })}</a>
+					{#if soi}
+						<span>{lot.nom_du_lot}</span>
+					{:else}
+						<a href={lienDuPlan(lot.id)}>{$t('{lot} dans la coupe', { lot: lot.nom_du_lot })}</a>
+					{/if}
 				{/each}
 			</p>
 		{/if}
@@ -76,7 +88,7 @@
 				rang="h4"
 				{niveau}
 				allumes={new Set(situes.map((l) => l.id))}
-				fiches
+				fiches={!soi}
 			/>
 		{/each}
 	</EtatListe>

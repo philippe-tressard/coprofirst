@@ -82,9 +82,8 @@ from app.routers import (
     flux,
 )
 from app.routers import uploads, faq, signalements, annonces_hall, patrimoine
-from app.routers import masquages
-from app.routers import patrimoine_branche, patrimoine_libelle
-from app.routers import equipements
+from app.routers import ma_fiche, masquages
+from app.routers import equipements, patrimoine_branche, patrimoine_libelle
 from app.routers import lectures, manuel, noms
 from app.routers import langue  # langue de l'interface et glossaire (#3296)
 from app.registre import routeur as registre  # le registre des installations (§4.11)
@@ -369,6 +368,7 @@ intergiciels.installer(app)
 # Routeurs
 auth_montage.installer(app)  # tout le préfixe `/auth`, passkeys comprises (#3775)
 app.include_router(lots.router)
+app.include_router(ma_fiche.router)  # la fiche de chacun, lue par lui-même (#4026)
 app.include_router(plan.router)  # le plan des lots (#3930)
 app.include_router(plan_niveaux.router)  # ses niveaux et leurs zones (#3931)
 app.include_router(tickets.router)

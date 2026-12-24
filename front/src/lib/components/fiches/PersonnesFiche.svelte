@@ -3,12 +3,13 @@
   d'un lot, les porteurs d'un badge : un nom par ligne, chacun vers SA fiche.
 -->
 <script lang="ts">
-	import type { PersonneLiee } from '#lib/api/index.ts';
+	import type { PersonneNommee } from '#lib/api/index.ts';
 	import PersonneFiche from './PersonneFiche.svelte';
 
-	export let personnes: PersonneLiee[];
+	export let personnes: (PersonneNommee & { id?: number | null })[];
 </script>
 
-{#each personnes as personne, i (personne.id ?? personne.nom)}
+<!--  Le rang dans la clé : deux homonymes sans numéro la partageraient (écran figé). -->
+{#each personnes as personne, i (`${personne.id ?? personne.nom}-${i}`)}
 	{#if i > 0}<br />{/if}<PersonneFiche {personne} />
 {/each}

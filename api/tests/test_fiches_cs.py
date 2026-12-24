@@ -40,7 +40,7 @@ from app.models.roles import ROLE_OPERATEUR
 from app.routers.admin.fiches_pdf import html_fiche_personne
 from app.routers.admin.fiches_schemas import FichePersonne
 from tests.aides_base import compte
-from tests.aides_fiches_cs import dossier_d_essai, lignes_recherche
+from tests.aides_fiches_cs import cles, dossier_d_essai, lignes_recherche
 from tests.aides_http import (
     client_http,
     moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
@@ -72,15 +72,6 @@ CHAMPS_EXCLUS = frozenset(
         "consentement_rgpd_le",
     }
 )
-
-
-def _cles(valeur) -> set[str]:
-    """Tous les noms de champs d'une réponse JSON, à toute profondeur."""
-    if isinstance(valeur, dict):
-        return set(valeur) | {c for v in valeur.values() for c in _cles(v)}
-    if isinstance(valeur, list):
-        return {c for v in valeur for c in _cles(v)}
-    return set()
 
 
 # ── 1. Le droit ────────────────────────────────────────────────────────────────
@@ -177,7 +168,7 @@ def test_aucune_fiche_ne_sert_un_champ_exclu_ni_le_sens_d_un_vote(moteur):
     ]
     for reponse in reponses:
         assert reponse.status_code == 200
-        assert not (_cles(reponse.json()) & CHAMPS_EXCLUS), _cles(reponse.json()) & CHAMPS_EXCLUS
+        assert not (cles(reponse.json()) & CHAMPS_EXCLUS), cles(reponse.json()) & CHAMPS_EXCLUS
         #  Le vote est compté : l'option choisie ne sort nulle part, pas même en texte.
         assert "vert sapin" not in reponse.text
     #  La garde elle-même : ces noms sont bien des champs du compte ou du vote.

@@ -25,8 +25,8 @@ export const INTERFACE_2: Record<string, string> = {
 	'🗃️ Kanban': '🗃️ Kanban',
 	'Les dossiers suivis, par état.': 'Cases being followed, by status.',
 	'Les dossiers clos et les actualités passées.': 'Closed cases and past news.',
-	'Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, et la gestion locative des lots que vous donnez en location.':
-		'Your units (flat, cellar & parking spaces), your Vigik access fobs and car park remotes, and the letting management of the units you let.',
+	'Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, la gestion locative des lots que vous donnez en location, et votre fiche.':
+		'Your units (flat, cellar & parking spaces), your Vigik access fobs and car park remotes, the letting management of the units you let, and your record.',
 	'🏠 Mes lots': '🏠 My units',
 	'Situation de vos lots dans la résidence : appartements, caves et parkings.':
 		'Your units in the residence: flats, cellars and parking spaces.',
@@ -39,6 +39,9 @@ export const INTERFACE_2: Record<string, string> = {
 	'📋 Gestion locative': '📋 Lettings',
 	'Suivi de vos baux, locataires et documents de gestion locative.':
 		'Follow-up of your leases, tenants and letting documents.',
+	'🗂️ Ma fiche': '🗂️ My record',
+	'Vos informations réunies sur une seule page : coordonnées, lots, baux, badges, dossiers, participation et compte. Elle s’exporte en PDF.':
+		'Your information on a single page: contact details, units, leases, access fobs, cases, participation and account. It can be exported as a PDF.',
 	"Coordonnées des membres du Conseil Syndical et du Syndic. En cas d'urgence, contactez le syndic directement par téléphone. Sinon, faites une demande depuis la plateforme.":
 		"Contact details of the co-owners' council members and the managing agent. In an emergency, phone the managing agent directly. Otherwise, make a request from the platform.",
 	'Intervenants de la résidence et leurs contrats de maintenance (avec synthèse IA du contrat) et documents contractuels.':

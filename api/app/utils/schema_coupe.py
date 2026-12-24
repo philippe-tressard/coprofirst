@@ -20,8 +20,9 @@ montrent se calcule dans l'API »).
 - **Non situés** : un lot sans bâtiment connu, hors sous-sol. Il reste visible : un lot
   ne disparaît jamais du schéma.
 
-Seule la SITUATION des lots est servie : ni personne ni tantième. C'est ce qui permettra
-d'ouvrir un jour le schéma à d'autres lecteurs sans rien retirer de la réponse.
+Seule la SITUATION des lots est servie : ni personne ni tantième. S'y ajoutent les photos des
+sous-sols et de leurs places (#3856), réservées au conseil : ouvrir un jour le schéma à
+d'autres lecteurs demandera de les en retirer (`utils/plan/photos`).
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ from app.utils.etages import etage_label
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import libelle_type_lot, nature_dite, nature_ou_type, nom_du_lot
 from app.utils.perimetres import arbre, perimetre_label_un
+from app.utils.plan.photos import photos_du_plan
 from app.utils.tri_naturel import cle_naturelle
 
 
@@ -56,6 +58,8 @@ class CaseLot(BaseModel):
     nom_courant: Optional[str] = None
     #: « Logement 321 (lot 312) », « Parking 50 (lot 490) ».
     nom_du_lot: str
+    #: Les photos de la place (#3856), au sous-sol seulement.
+    photos: list[str] = []
 
 
 class Niveau(BaseModel):
@@ -91,6 +95,8 @@ class NiveauSousSol(BaseModel):
     #: « SS 1 ».
     libelle: str
     circulations: list[GroupeCirculation]
+    #: Les photos du niveau entier (#3856).
+    photos: list[str] = []
 
 
 class SchemaCoupe(BaseModel):
@@ -110,7 +116,7 @@ def _ordre(case: CaseLot) -> tuple:
     )
 
 
-def _case(lot: Lot, langue: str) -> CaseLot:
+def _case(lot: Lot, photos: list[str], langue: str) -> CaseLot:
     nature = nature_ou_type(lot)
     return CaseLot(
         id=lot.id,
@@ -120,24 +126,27 @@ def _case(lot: Lot, langue: str) -> CaseLot:
         libelle_nature=libelle_type_lot(nature_dite(lot), langue),
         nom_courant=lot.nom_courant or None,
         nom_du_lot=nom_du_lot(lot, langue),
+        photos=photos,
     )
 
 
 def schema_en_coupe(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> SchemaCoupe:
     """Range tous les lots de la copropriété en un schéma.
 
-    Deux requêtes, quelle que soit la taille de la résidence : les lots et les bâtiments.
-    Les libellés des circulations viennent de l'arbre des périmètres, déjà en cache.
+    Trois requêtes, quelle que soit la taille de la résidence : les lots, les bâtiments et les
+    photos. Les libellés des circulations viennent de l'arbre des périmètres, déjà en cache.
     """
     lots = session.exec(select(Lot)).all()
     batiments = {b.id: b for b in session.exec(select(Batiment)).all()}
     noeuds = {n.id: n for n in arbre().values() if n.id is not None}
 
+    photos = photos_du_plan(session)
+
     etages: dict[int, dict[Optional[int], list[CaseLot]]] = {}
     sous_sols: dict[int, dict[Optional[int], list[CaseLot]]] = {}
     non_situes: list[CaseLot] = []
     for lot in lots:
-        case = _case(lot, langue)
+        case = _case(lot, photos.lots.get(lot.id, []), langue)
         if lot.etage is not None and lot.etage < 0:
             #  Une circulation inconnue de l'arbre vaut « sans circulation » : jamais un code brut.
             circulation = lot.circulation_perimetre_id
@@ -188,6 +197,7 @@ def schema_en_coupe(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> Schema
                 etage=etage,
                 libelle=etage_label(etage, suffixe=True, langue=langue),
                 circulations=_circulations(par_noeud),
+                photos=photos.etages.get(etage, []),
             )
             for etage, par_noeud in sorted(sous_sols.items(), reverse=True)
         ],

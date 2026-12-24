@@ -1,12 +1,13 @@
 //  Le domaine **Fiches du conseil** (#3780) : la fiche d'une personne ou d'un lot,
 //  et la recherche à filtres combinés qui y mène — `routers/admin/fiches*.py`.
 //
-//  Réservé au conseil syndical et à l'administrateur. Les types COMPOSENT ceux des
+//  Réservé au conseil syndical et à l'administrateur, sauf `maFiche` : la sienne, à chacun
+//  (#4026, `routers/ma_fiche.py`). Les types COMPOSENT ceux des
 //  lectures existantes (`MonLot`, `Bail`, `AccesAdmin`, `Delegation`,
 //  `ConstatPatrimoine`), comme les schémas du serveur composent les leurs : une
 //  fiche ne redéclare ni un lot ni un bail.
 import { api, BASE } from './client';
-import type { AccesAdmin } from './acces';
+import type { AccesAdmin, PersonneExterieure } from './acces';
 import type { Bail } from './bailleur';
 import type { ConstatPatrimoine } from './etat-descriptif';
 import type { MonLot } from './patrimoine';
@@ -162,6 +163,88 @@ export interface FichePersonne {
 	a_verifier: ConstatPatrimoine[];
 }
 
+/** Quelqu'un d'autre sur MA fiche : son nom, et rien de plus — `PersonneNommee` (#4026). */
+export type PersonneNommee = Pick<PersonneLiee, 'nom'>;
+
+export type LotDeMaFiche = Pick<
+	LotDeLaPersonne,
+	| 'id'
+	| 'nom_du_lot'
+	| 'libelle_type_complet'
+	| 'batiment_situation'
+	| 'etage_libelle_complet'
+	| 'type_lien'
+	| 'type_lien_libelle'
+> & { occupants: PersonneNommee[]; coproprietaires: PersonneNommee[] };
+
+export type BailDeMaFiche = Pick<
+	BailFiche,
+	| 'id'
+	| 'lot_id'
+	| 'lot_nom'
+	| 'statut'
+	| 'statut_libelle'
+	| 'date_entree'
+	| 'date_entree_connue'
+	| 'date_sortie_prevue'
+	| 'date_sortie_reelle'
+	/** Au bailleur seul — `null` pour le locataire. */
+	| 'notes'
+> & {
+	bailleur: PersonneNommee;
+	locataire: PersonneNommee;
+	objets: Omit<BailFiche['objets'][number], 'notes'>[];
+};
+
+export type MandatDeMaFiche = Pick<
+	MandatFiche,
+	'id' | 'lot_id' | 'lot_nom' | 'date_debut' | 'date_fin' | 'actif'
+> & { mandataire: PersonneNommee; bailleur: PersonneNommee };
+
+export type DelegationDeMaFiche = Pick<
+	DelegationFiche,
+	'id' | 'mandant_nom' | 'aidant_nom' | 'date_debut' | 'date_fin' | 'statut_libelle'
+>;
+
+export type AccesDeMaFiche = Pick<
+	AccesFiche,
+	| 'id'
+	| 'code'
+	| 'type_acces'
+	| 'type_libelle'
+	| 'lot_id'
+	| 'lot_libelle'
+	| 'statut'
+	| 'statut_libelle'
+	| 'perimetre_libelle'
+	| 'porteur_nom'
+	| 'chez_locataire'
+	| 'locataire_nom'
+	| 'note_occupant'
+> & {
+	porteurs: PersonneNommee[];
+	personne_exterieure: Pick<PersonneExterieure, 'fonction' | 'nom'> | null;
+};
+
+export type AffaireDeMaFiche = Pick<
+	AffaireFiche,
+	'id' | 'numero' | 'titre' | 'etat_libelle' | 'close' | 'lot_nom' | 'cree_le' | 'ferme_le'
+> & { auteur: PersonneNommee };
+
+/** La fiche qu'une personne lit d'elle-même — `MaFiche` : sans « À vérifier », sans ce que le
+ *  conseil se dit, sans les coordonnées des autres. */
+export interface MaFiche extends Pick<
+	FichePersonne,
+	'compte' | 'participation' | 'commandes' | 'demande_profil_en_attente'
+> {
+	lots: LotDeMaFiche[];
+	baux: BailDeMaFiche[];
+	mandats: MandatDeMaFiche[];
+	delegations: DelegationDeMaFiche[];
+	acces: AccesDeMaFiche[];
+	affaires: AffaireDeMaFiche[];
+}
+
 /** Une personne SANS compte : ce que ses baux et le fichier des lots en disent. */
 export interface FicheSansCompte {
 	reference: string;
@@ -245,9 +328,12 @@ export const fiches = {
 	sansCompte: (reference: string) =>
 		api.get<FicheSansCompte>(`/admin/fiches/sans-compte/${reference}`),
 	lot: (id: number) => api.get<FicheLot>(`/admin/fiches/lots/${id}`),
+	/** La sienne : le serveur la choisit par la session, l'appel ne désigne personne. */
+	maFiche: () => api.get<MaFiche>('/ma-fiche'),
 	//  🔗 Des LIENS, comme l'export du parc (`acces.urlExportParc`) : la réponse est un
 	//  fichier, que le navigateur sait recevoir, cookies de session compris.
 	urlPdfPersonne: (id: number) => `${BASE}/admin/fiches/personnes/${id}/pdf`,
 	urlPdfSansCompte: (reference: string) => `${BASE}/admin/fiches/sans-compte/${reference}/pdf`,
 	urlPdfLot: (id: number) => `${BASE}/admin/fiches/lots/${id}/pdf`,
+	urlPdfMaFiche: () => `${BASE}/ma-fiche/pdf`,
 };
