@@ -151,6 +151,9 @@ l'ascenseur en « ASC », que la légende développe. Une **flèche** marque l'e
 étages que celui de la porte, elle est petite et grise, pour qu'on ne se croie pas au
 rez-de-chaussée (#3999). Les couleurs distinguent les natures
 de lot et les parties communes. Sur mobile, le plan se déplace et se zoome au doigt.
+Le plan s'ouvre centré, à la taille de ce qui est dessiné : le sous-sol d'un seul bâtiment ne
+s'affiche pas dans le cadre de toute la résidence. L'éditeur, lui, garde ce cadre entier, où
+l'on dessine le bâtiment suivant (#3999).
 La vue est une adresse (`?vue=plan|coupe`) ; un lot demandé que personne n'a dessiné ouvre la
 coupe.
 

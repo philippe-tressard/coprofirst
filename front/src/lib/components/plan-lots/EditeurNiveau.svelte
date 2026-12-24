@@ -109,7 +109,7 @@
 	] as const;
 
 	function cadreDe(n: NiveauPlan): Vue {
-		const [x, y, l, h] = n.cadre;
+		const [x, y, l, h] = n.cadre_atelier;
 		return [x - MARGE, y - MARGE, l + 2 * MARGE, h + 2 * MARGE];
 	}
 
