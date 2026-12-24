@@ -310,6 +310,7 @@ def mention_de_type(lot, type_raw: Optional[str] = None) -> str:
     `type_raw`, la mention d'origine, est gardée tant qu'elle dit encore ce qu'est le lot :
     « DIV » et « AP » se relisent pareil, et seul le fichier du syndic les distingue.
     """
+    from app.utils.designation_lot import nature_du_lot
     from app.utils.valeurs import valeur
 
     if type_raw and type_de_lot(type_raw) == (lot.type, lot.type_appartement):
@@ -321,4 +322,4 @@ def mention_de_type(lot, type_raw: Optional[str] = None) -> str:
         return "CA"
     if lot.type_appartement:
         return lot.type_appartement
-    return {"commerce": "LC", "divers": "DIV"}.get(str(valeur(lot.nature) or ""), "AP")
+    return {"commerce": "LC", "divers": "DIV"}.get(str(valeur(nature_du_lot(lot)) or ""), "AP")

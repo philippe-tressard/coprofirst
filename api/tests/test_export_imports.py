@@ -125,7 +125,7 @@ def test_les_lots_reviennent_sur_une_base_neuve(session, neuve):
     lot_seme(session, "90", TypeLot.parking, b2, etage=-2, numero_usage="5 & 6")
     _au_fichier(session, logement, "DUPONT Jean ; Marie", type_raw="T3", batiment_id=b1)
     #  Une ligne du fichier sans lot dans l'application, et une que l'admin a écartée.
-    session.add(LotImport(batiment_id=b2, numero="13", type_raw="ST", nom_coproprietaire="LUNE"))
+    session.add(LotImport(batiment_id=b2, numero="13", type_raw="ST", nom_coproprietaire="MOREL"))
     session.add(
         LotImport(batiment_id=b2, numero="14", type_raw="ST", statut=StatutLotImport.ignore)
     )
@@ -226,7 +226,7 @@ def test_le_nom_du_coproprietaire_suit_l_application(session):
             _lier(session, compte, lot, lien)
         attendus[numero] = attendu
 
-    cas("1", "MARTIN Alix ; Rose", [(martin, "propriétaire")], ("N1", "MARTIN Alix ; Rose"))
+    cas("1", "MARTIN Alix ; Odile", [(martin, "propriétaire")], ("N1", "MARTIN Alix ; Odile"))
     cas(
         "2",
         "MARTIN Alix",
@@ -256,7 +256,7 @@ def _parc(session):
     place = lot_seme(session, "90", TypeLot.parking)
     _au_fichier(session, logement, "DUPONT Jean", batiment_id=b1)
     _au_fichier(session, place, "DUPONT Jean", type_raw="PS")
-    entreprise = Prestataire(nom="Net et Clair", specialite="menage")
+    entreprise = Prestataire(nom="Ascenseurs Témoin", specialite="ascenseur")
     session.add(entreprise)
     session.commit()
     for type_acces, lot in ((VIGIK, logement), (TELECOMMANDE, place)):
@@ -277,7 +277,7 @@ def test_les_badges_reviennent_et_retrouvent_leur_lot(session, neuve, type_acces
     _parc(session)
     #  Ce que le parc n'a pas encore : une ligne à rattacher, une que l'import écarte de
     #  lui-même, une que l'administration a écartée à la main.
-    _ligne(session, type_acces, code="ATTEND", nom="LUNE Rose")
+    _ligne(session, type_acces, code="ATTEND", nom="MOREL Odile")
     for code, nom in (("MAIRIE", "0. ACCES MAIRIE"), ("ECARTE", "ERREUR DE SAISIE")):
         _ligne(session, type_acces, code=code, nom=nom).statut = StatutImport.ignore
     session.commit()
@@ -299,7 +299,7 @@ def test_les_badges_reviennent_et_retrouvent_leur_lot(session, neuve, type_acces
     )
     from app.utils.resolution_acces import en_stock
 
-    assert en_stock(lignes["RESERVE"]) and lignes["MENAGE"].nom_proprietaire == "Net et Clair"
+    assert en_stock(lignes["RESERVE"]) and lignes["MENAGE"].nom_proprietaire == "Ascenseurs Témoin"
     place = lignes["719869E08"]
     trouveur_de_lot(type_acces, neuve)(place)
     lot = neuve.get(Lot, place.lot_id)
@@ -346,9 +346,9 @@ def test_le_locataire_est_celui_du_bail_en_cours_jamais_celui_du_fichier_d_avant
     assert _par_code(session, VIGIK)["719869E08"][-1] == "NOUVEAU Zoé", "l'ordre du fichier"
 
     #  Un locataire saisi par le conseil, sans compte (#3778).
-    bail.locataire_id, bail.locataire_nom, bail.locataire_prenom = None, "Arrivant", "Paul"
+    bail.locataire_id, bail.locataire_nom, bail.locataire_prenom = None, "Perrin", "Paul"
     session.commit()
-    assert _par_code(session, VIGIK)["719869E08"][-1] == "ARRIVANT Paul"
+    assert _par_code(session, VIGIK)["719869E08"][-1] == "PERRIN Paul"
 
     from app.models.core import StatutBail
 
