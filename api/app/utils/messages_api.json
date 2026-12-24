@@ -2198,6 +2198,14 @@
       "fr": "Un lot ou une circulation du plan n'existe plus.",
       "en": "A unit or an access route on the plan no longer exists."
     },
+    "plan_lot_place_deux_fois": {
+      "fr": "Un lot ne se place qu'une fois",
+      "en": "A unit can only be placed once"
+    },
+    "plan_ensemble_sans_lot": {
+      "fr": "Un ensemble réunit au moins un lot",
+      "en": "A group must contain at least one unit"
+    },
     "plan_cage_seulement": {
       "fr": "Seule une cage se reporte d'un niveau à l'autre.",
       "en": "Only a shaft can be carried from one level to another."
