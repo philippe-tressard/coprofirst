@@ -167,8 +167,12 @@ export interface BailLocataire {
 	lot_etage: number | null;
 	/** L'étage en clair — « RDC », « 2ème », « SS 1 » ; vide sans étage (#2633). */
 	lot_etage_libelle: string;
+	/** Le même dans une phrase — « 2ème étage ». */
+	lot_etage_libelle_complet: string;
 	lot_superficie: number | null;
 	lot_batiment_nom: string | null;
+	/** Le bâtiment à afficher : celui de l'acte, sinon celui qui dessert le lot (#4022). */
+	lot_batiment_situation: string | null;
 	bailleur_nom: string;
 	bailleur_prenom: string;
 	/** « Prénom NOM » du bailleur, rendu par le serveur (#2633). */

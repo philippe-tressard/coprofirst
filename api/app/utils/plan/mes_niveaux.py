@@ -8,7 +8,8 @@ lots sont les miens, et ce qu'on tait des autres.
 navigateur. D'un voisin, il ne part que la forme — ni identifiant, ni numéro, ni nature, ni
 porte. La nature d'une partie commune ne part pas non plus, seul le nom de celles qui aident à
 s'orienter : un local technique reste une partie commune parmi d'autres, sans son nom ni sa
-teinte. Les signes (extincteur, bacs de tri, sortie) servent à tous : ils se montrent (#3999).
+teinte. Une pièce que je partage dit seulement qu'elle l'est (`partagee`), jamais avec qui.
+Les signes (extincteur, bacs de tri, sortie) servent à tous : ils se montrent (#3999).
 """
 
 from __future__ import annotations
@@ -126,4 +127,5 @@ def _zone(zone: ZonePlan, mes: set[int]) -> ZoneAuTrait:
         points=zone.points,
         seuils=zone.seuils if miens else [],
         lots=miens,
+        partagee=0 < len(miens) < len(zone.lots),
     )

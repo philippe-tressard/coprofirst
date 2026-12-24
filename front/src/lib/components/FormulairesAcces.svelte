@@ -76,7 +76,7 @@
 						<select bind:value={formLotId} required>
 							<option value="">{$t('— Sélectionner —')}</option>
 							{#each mesLots as lot (lot.id)}
-								<option value={lot.id}>{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</option>
+								<option value={lot.id}>{lotSitue(lot.batiment_situation, lot.nom_du_lot)}</option>
 							{/each}
 						</select>
 					</label>

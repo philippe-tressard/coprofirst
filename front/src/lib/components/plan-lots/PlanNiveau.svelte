@@ -24,6 +24,7 @@
 	import { quandVisible } from '#lib/rendu-progressif.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
 	import CotesPlan from './CotesPlan.svelte';
+	import EchellePlan from './EchellePlan.svelte';
 	import LegendePlan from './LegendePlan.svelte';
 	import NomAuSurvol from './NomAuSurvol.svelte';
 	import ReperesPlan from './ReperesPlan.svelte';
@@ -175,18 +176,11 @@
 				{#each signes as s, i (i)}
 					<SigneTrace {...s} taille={tailleDuSigne} />
 				{/each}
-				<ReperesPlan
-					seuils={portesAllumees}
-					entrees={niveau.entrees}
-					{vue}
-					{cadre}
-					{tailleMax}
-					{largeur}
-					{hauteur}
-				/>
+				<ReperesPlan seuils={portesAllumees} entrees={niveau.entrees} {tailleMax} />
 			</svg>
 			{#if nomme}<NomAuSurvol {...nomme} {largeur} />{/if}
 		</div>
+		<EchellePlan {vue} {largeur} {hauteur} />
 	</div>
 
 	<div class="sous-le-plan">

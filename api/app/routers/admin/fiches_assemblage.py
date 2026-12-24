@@ -239,7 +239,7 @@ def lots_de_la_personne(
     }
     return [
         LotDeLaPersonne(
-            **lot_read(lot, lues.get(lot.id), langue=langue).model_dump(),
+            **lot_read(lot, lues[lot.id], langue=langue).model_dump(),
             type_lien_libelle=libelle,
             occupants=occupants.get(lot.id, []),
             coproprietaires=proprietaires.get(lot.id, []),
@@ -372,7 +372,7 @@ def fiche_lot(session: Session, lot: Lot, lecteur: Utilisateur, langue: str) -> 
     """Tout ce que l'application sait de ce lot, dans l'ordre de ses sections."""
     nommeur = Nommeur(session, langue, lecteur)
     verifications = Verifications(session, langue)
-    designation = designations(session, [lot], lambda _lot: True, langue).get(lot.id)
+    designation = designations(session, [lot], lambda _lot: True, langue)[lot.id]
     baux = session.exec(select(LocationBail).where(LocationBail.lot_id == lot.id)).all()
     mandats = session.exec(select(Mandat).where(Mandat.lot_id == lot.id)).all()
     tickets = session.exec(select(Ticket).where(Ticket.lot_id == lot.id)).all()
@@ -389,5 +389,5 @@ def fiche_lot(session: Session, lot: Lot, lecteur: Utilisateur, langue: str) -> 
         documents=[
             lire_objet(DocumentFiche, d) for d in documents if document_visible(lecteur, d, session)
         ],
-        a_verifier=verifications.du_lot(lot.id, designation.alertes if designation else []),
+        a_verifier=verifications.du_lot(lot.id, designation.alertes),
     )

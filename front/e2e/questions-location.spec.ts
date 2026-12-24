@@ -35,6 +35,7 @@ const lot = (id: number, numero: string, type: string, acces: Record<string, num
 	superficie: null,
 	batiment_id: type === 'parking' ? null : 4,
 	batiment_nom: type === 'parking' ? null : 'Bât. 4',
+	batiment_situation: type === 'parking' ? null : 'Bât. 4',
 	est_logement_de_reference: false,
 	type_lien: null,
 	acces,

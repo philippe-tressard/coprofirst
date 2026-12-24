@@ -356,11 +356,11 @@ function lotLabel(lot: MonLot): string {
 	//  ⚠️ SEPTIÈME écriture du libellé d'étage, et quatrième rendu (« Ét. 2 »).
 	//  Trouvée par `lint:etage-libelle`, pas par une relecture : elle est dans une
 	//  fonction, pas dans un gabarit, et le relevé à la main l'avait sautée.
-	const etiquette = lot.etage_libelle;
+	const etiquette = lot.etage_libelle_complet;
 	const etage = etiquette ? ` · ${etiquette}` : '';
 	const taille = lot.type_appartement ? ` · ${lot.type_appartement}` : '';
 	const surface = lot.superficie ? ` · ${lot.superficie} m²` : '';
-	return `${lotSitue(lot.batiment_nom, lot.nom_du_lot)}${taille}${etage}${surface}`;
+	return `${lotSitue(lot.batiment_situation, lot.nom_du_lot)}${taille}${etage}${surface}`;
 }
 
 /**

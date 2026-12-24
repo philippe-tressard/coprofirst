@@ -37,7 +37,15 @@ const LIGNE = {
 } as LigneImportLot;
 
 const LOTS = [
-	{ id: 101, numero: '12', type: 'appartement', batiment_id: 1, batiment_nom: 'Bât. 1' },
+	{
+		id: 101,
+		numero: '12',
+		type: 'appartement',
+		batiment_id: 1,
+		batiment_nom: 'Bât. 1',
+		batiment_situation: 'Bât. 1',
+		nom_du_lot: 'Appartement 12',
+	},
 ] as MonLot[];
 
 const COMPTES = [

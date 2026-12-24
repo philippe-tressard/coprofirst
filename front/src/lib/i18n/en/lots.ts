@@ -63,7 +63,6 @@ export const LOTS: Record<string, string> = {
 	"Nouvelle demande d'accès": 'New access request',
 	"Type d'accès": 'Access type',
 	'Lot concerné': 'Unit concerned',
-	'Lot {numero}': 'Unit {numero}',
 	Motif: 'Reason',
 	'Raison de la demande…': 'Reason for the request…',
 	'Déclarer un accès existant': 'Declare existing access',

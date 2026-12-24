@@ -14,7 +14,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
-from app.utils.batiments import libelle_batiment_ou
+from app.utils.batiment_du_lot import ids_situants, situation_du_lot
 from app.auth.deps import require_proprietaire
 from app.database import get_session
 from app.models.core import Lot, Batiment, Utilisateur, StatutAcces
@@ -36,7 +36,7 @@ from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
 from app.utils import noms
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import precharger
-from app.utils.libelles_lot import libelle_type_lot, nom_du_lot
+from app.utils.libelles_lot import libelle_du_type, nom_du_lot
 from app.utils.porteurs_acces import acces_de
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
@@ -49,8 +49,8 @@ router = APIRouter()
 
 def _lot_info(
     lot_map: dict, session: Session, lot_id: Optional[int], *, langue: str
-) -> tuple[Optional[str], Optional[str]]:
-    """Le type d'un lot et son libellé « Bât. A — Parking 50 (lot 490) ».
+) -> dict[str, Optional[str]]:
+    """Le type d'un lot, le même en clair, et son libellé « Bât. A — Parking 50 (lot 490) ».
 
     Écrite une fois : chaque endpoint en portait sa copie jusqu'au 09/09/2026.
 
@@ -59,11 +59,13 @@ def _lot_info(
     """
     lot = lot_map.get(lot_id) if lot_id else None
     if not lot:
-        return None, None
-    lot_type = valeur(lot.type)
-    bat = session.get(Batiment, lot.batiment_id) if lot.batiment_id else None
-    batiment = libelle_batiment_ou(bat, texte("Sans bâtiment", langue), langue=langue)
-    return lot_type, f"{batiment} — {nom_du_lot(lot, langue)}"
+        return {"lot_type": None, "lot_libelle_type": None, "lot_label": None}
+    batiment = situation_du_lot(session, lot, langue) or texte("Sans bâtiment", langue)
+    return {
+        "lot_type": valeur(lot.type),
+        "lot_libelle_type": libelle_du_type(lot, langue),
+        "lot_label": f"{batiment} — {nom_du_lot(lot, langue)}",
+    }
 
 
 # ── Accès (Vigik / Télécommandes) liés à un bail ────────────────────────────
@@ -102,14 +104,11 @@ _CHAMP_IDS = {"vigik": "vigik_ids", "telecommande": "tc_ids"}
 
 def _sortie(session: Session, lot_map: dict, cle: str, o, *, langue: str, **extra) -> AccesOut:
     """Un badge tel que les écrans du bail le lisent — une écriture pour les deux types."""
-    lot_type, lot_label = _lot_info(lot_map, session, o.lot_id, langue=langue)
     return lire_objet(
         AccesOut,
         o,
         type=cle,
-        lot_type=lot_type,
-        lot_libelle_type=libelle_type_lot(lot_type, langue) if lot_type else None,
-        lot_label=lot_label,
+        **_lot_info(lot_map, session, o.lot_id, langue=langue),
         **extra,
     )
 
@@ -198,9 +197,7 @@ def badges_par_bail(
     """
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     #  Gardés le temps de la lecture : la session ne retient ses lignes que faiblement.
-    batiments = precharger(
-        session, Batiment, {lot.batiment_id for lot in lot_map.values()} - {None}
-    )
+    batiments = precharger(session, Batiment, set(ids_situants(lot_map.values()).values()))
     servis = []
     for bail in baux:
         du_bail = {

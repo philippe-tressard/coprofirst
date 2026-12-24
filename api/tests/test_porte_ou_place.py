@@ -34,10 +34,14 @@ def test_le_conseil_corrige_la_porte_ou_la_place(batiments, lots_jetables):
         client = TestClient(app)
         corrige = client.patch(f"/lots/admin/{lot_id}/porte", json={"numero_usage": "  66 "})
         assert corrige.status_code == 200
-        assert corrige.json() == {"numero_usage": "66"}, "la saisie se lit sans ses blancs"
+        #  La saisie se lit sans ses blancs, et le nom du lot suit la porte (#4022).
+        assert corrige.json() == {
+            "numero_usage": "66",
+            "nom_du_lot": "Parking 66 (lot\u00a0962)",
+        }
         #  Vidée, la porte s'efface plutôt que de garder un blanc.
         vide = client.patch(f"/lots/admin/{lot_id}/porte", json={"numero_usage": " "})
-        assert vide.json() == {"numero_usage": None}
+        assert vide.json() == {"numero_usage": None, "nom_du_lot": "Parking (lot\u00a0962)"}
         trop_long = client.patch(f"/lots/admin/{lot_id}/porte", json={"numero_usage": "9" * 21})
         assert trop_long.status_code == 422
         assert client.patch("/lots/admin/999999/porte", json={}).status_code == 404

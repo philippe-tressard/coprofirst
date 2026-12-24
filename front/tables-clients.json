@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.66.0",
+  "version": "1.67.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1769,7 +1769,6 @@
         "Nouvelle demande d'accès": "New access request",
         "Type d'accès": "Access type",
         "Lot concerné": "Unit concerned",
-        "Lot {numero}": "Unit {numero}",
         "Motif": "Reason",
         "Raison de la demande…": "Reason for the request…",
         "Déclarer un accès existant": "Declare existing access",
@@ -3144,7 +3143,6 @@
         "Bloquants": "Blocking",
         "Bât.": "Block",
         "Bât. {batiment} n°{numero}": "Block {batiment} no. {numero}",
-        "Bât.{id}": "Block {id}",
         "Bâtiment 3, toit, parking…": "Block 3, roof, car park…",
         "c'est de là que partent les courriels au cabinet.": "that is where emails to the firm are sent from.",
         "Cabinet": "Firm",
@@ -4779,6 +4777,7 @@
         "Changements non enregistrés": "Unsaved changes",
         "Zones du niveau": "Areas on this level",
         "Lot à attacher": "Unit to attach",
+        "{lots} : la pièce dessinée réunit plusieurs lots, son emplacement exact n’y figure pas.": "{lots}: the room drawn holds several units; its exact position is not shown.",
         "Le niveau en cours de dessin. Les zones se règlent aussi dans la liste.": "The level being drawn. The areas can also be adjusted from the list.",
         "{largeur} × {hauteur} m": "{largeur} × {hauteur} m",
         "À cet étage": "On this floor",

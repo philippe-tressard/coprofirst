@@ -34,6 +34,7 @@ export function zone(id: number, points: PointsPlan, reste: Partial<ZonePlan>): 
 		points,
 		portes: [],
 		seuils: [],
+		partagee: false,
 		colonne: null,
 		circulation_perimetre_id: null,
 		lots: [],

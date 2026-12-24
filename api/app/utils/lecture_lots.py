@@ -18,6 +18,7 @@ from app.models.copropriete import Lot, NatureLot
 from app.models.perimetre import LotPerimetre
 from app.utils.alertes_lot import alertes_du_lot, note_de_cle
 from app.utils.lecture import lire_objet
+from app.utils.batiment_du_lot import situations
 from app.utils.constats import Constat
 from app.utils.designation_lot import nature_du_lot
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -60,6 +61,9 @@ class QuotePart(BaseModel):
 class Designation(BaseModel):
     """Les champs calculés d'une lecture de lot — `LotRead` les reçoit tels quels."""
 
+    #: Le bâtiment qui SITUE le lot, à afficher : celui de l'acte, sinon celui qui le dessert
+    #: (`utils/batiment_du_lot`, #4022). `batiment_nom`, lui, reste celui de l'acte.
+    batiment_situation: str | None = None
     circulation: PerimetreDuLot | None = None
     perimetres: list[PerimetreDuLot] = []
     #: `None` quand le lecteur n'a pas à les voir — jamais une liste vide trompeuse.
@@ -159,12 +163,15 @@ def designations(
         ).all()
     }
 
+    situes = situations(session, lots, langue)
+
     def _designation(lot) -> Designation:
         lus = perimetres.get(lot.id, [])
         voit = avec_tantiemes(lot)
         declaree = valeur(getattr(lot, "nature", None))
         parts = quotes.get(lot.id, []) if voit else None
         return Designation(
+            batiment_situation=situes.get(lot.id),
             circulation=_perimetre(lot.circulation_perimetre_id, "circulation"),
             perimetres=lus,
             quotes_parts=parts,

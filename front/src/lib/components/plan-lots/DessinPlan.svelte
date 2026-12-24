@@ -31,38 +31,40 @@
 </script>
 
 <figure class="dessin-plan">
-	<div class="card cadre" bind:clientWidth={large} bind:clientHeight={haut}>
-		<svg
-			viewBox="0 0 {largeur} {hauteur}"
-			role="img"
-			aria-label={description}
-			preserveAspectRatio="xMidYMid meet"
-		>
-			{#each formes as f (f.cle)}
-				<polygon
-					class="forme"
-					class:parcelle={f.nature === 'parcelle'}
-					class:batiment={f.nature === 'batiment'}
-					class:libre={f.nature === 'libre'}
-					class:candidate={f.nature === 'candidate'}
-					class:choisie={f.nature === 'choisie'}
-					class:surligne={f.surligne}
-					points={f.points.map(([x, y]) => `${x},${y}`).join(' ')}
-					vector-effect="non-scaling-stroke"
-				/>
-			{/each}
-			{#each formes as f (f.cle)}
-				{#if f.libelle && f.centre}
-					<text class="libelle" x={f.centre[0]} y={f.centre[1]} font-size={taille}>
-						{f.libelle}
-					</text>
+	<div class="card cadre">
+		<div bind:clientWidth={large} bind:clientHeight={haut}>
+			<svg
+				viewBox="0 0 {largeur} {hauteur}"
+				role="img"
+				aria-label={description}
+				preserveAspectRatio="xMidYMid meet"
+			>
+				{#each formes as f (f.cle)}
+					<polygon
+						class="forme"
+						class:parcelle={f.nature === 'parcelle'}
+						class:batiment={f.nature === 'batiment'}
+						class:libre={f.nature === 'libre'}
+						class:candidate={f.nature === 'candidate'}
+						class:choisie={f.nature === 'choisie'}
+						class:surligne={f.surligne}
+						points={f.points.map(([x, y]) => `${x},${y}`).join(' ')}
+						vector-effect="non-scaling-stroke"
+					/>
+				{/each}
+				{#each formes as f (f.cle)}
+					{#if f.libelle && f.centre}
+						<text class="libelle" x={f.centre[0]} y={f.centre[1]} font-size={taille}>
+							{f.libelle}
+						</text>
+					{/if}
+				{/each}
+				{#if repere}
+					<circle class="repere" cx={repere[0]} cy={repere[1]} r={rayon} />
 				{/if}
-			{/each}
-			{#if repere}
-				<circle class="repere" cx={repere[0]} cy={repere[1]} r={rayon} />
-			{/if}
-			<EchellePlan {vue} etendue={largeur} taille={enMetres('echelle', vue, large, haut)} />
-		</svg>
+			</svg>
+		</div>
+		<EchellePlan {vue} largeur={large} hauteur={haut} />
 	</div>
 	{#if source}
 		<figcaption class="muted">{source}</figcaption>
