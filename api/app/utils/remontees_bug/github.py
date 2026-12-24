@@ -18,12 +18,14 @@ from __future__ import annotations
 import base64
 from datetime import datetime, timedelta, timezone
 from typing import Callable, NamedTuple, Optional, TypeVar
+from urllib.parse import quote
 
 import httpx
 import jwt
 
 from app.config import get_settings
 from app.utils import horloge
+from app.utils.remontees_bug.contrat import APP_DES_NOEUDS
 
 API = "https://api.github.com"
 #: Le dépôt PRIVÉ des signalements — jamais le dépôt public du code.
@@ -200,5 +202,57 @@ def clore(numero: int, *, client: Optional[httpx.Client] = None) -> None:
             json={"state": "closed", "state_reason": "not_planned"},
         )
         _exiger(r, 200, "clôture")
+
+    _appeler(geste, client)
+
+
+def tickets_etiquetes(
+    etiquette: str, *, ouverts: bool = False, client: Optional[httpx.Client] = None
+) -> list[dict]:
+    """Les tickets du dépôt privé qui portent cette étiquette, tels que GitHub les rend."""
+
+    def geste(c: httpx.Client, entetes: dict) -> list[dict]:
+        r = c.get(
+            f"{API}/repos/{DEPOT}/issues",
+            headers=entetes,
+            params={
+                "labels": etiquette,
+                "state": "open" if ouverts else "all",
+                "sort": "updated",
+                "per_page": 20,
+            },
+        )
+        return _exiger(r, 200, "liste des tickets").json()
+
+    return _appeler(geste, client)
+
+
+def poser_etat(
+    titre: str,
+    corps: str,
+    etiquette: str,
+    connus: list[dict],
+    *,
+    client: Optional[httpx.Client] = None,
+) -> None:
+    """Réécrit le ticket d'état de l'App, ou l'ouvre s'il n'existe pas (`etat_site`).
+
+    L'étiquette doit déjà exister : c'est par elle que le ticket se retrouve, et un ticket
+    ouvert sans elle se rouvrirait au passage suivant."""
+    a_moi = [t for t in connus if (t.get("user") or {}).get("login") == APP_DES_NOEUDS]
+
+    def geste(c: httpx.Client, entetes: dict) -> None:
+        base = f"{API}/repos/{DEPOT}"
+        if a_moi:
+            r = c.patch(
+                f"{base}/issues/{int(a_moi[0]['number'])}", headers=entetes, json={"body": corps}
+            )
+            _exiger(r, 200, "état du site")
+            return
+        r = c.get(f"{base}/labels/{quote(etiquette)}", headers=entetes)
+        if r.status_code != 200:
+            raise RemonteeImpossible(f"étiquette d'état absente (HTTP {r.status_code})")
+        neuf = {"title": titre, "body": corps, "labels": [etiquette]}
+        _exiger(c.post(f"{base}/issues", headers=entetes, json=neuf), 201, "ticket d'état")
 
     _appeler(geste, client)

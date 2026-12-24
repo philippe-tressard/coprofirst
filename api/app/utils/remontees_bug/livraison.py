@@ -403,6 +403,6 @@ def corps_du_train(numero: int, pr: int) -> str:
             "",
             "Pré-check des nœuds : INCONNU — le robot ne les atteint pas ; les points non mesurés"
             " sont nommés dans `scripts/poste/precheck-sans-noeud.sh`. Il ne part que seul, et"
-            " constate ensuite la version, la santé et le contrat servis.",
+            " constate ensuite la version et le contrat servis, et que la base répond.",
         ]
     )

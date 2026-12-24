@@ -5,19 +5,22 @@ par le workflow du dépôt PRIVÉ (source : `infra/signalements/livrer-signaleme
     python scripts/livrer_signalement.py decider   [--numero N] [--travail DIR] [--ecrire]
     python scripts/livrer_signalement.py autoriser --numero N --tete SHA
     python scripts/livrer_signalement.py interrompre --numero N --passage URL [--ecrire]
+    python scripts/livrer_signalement.py etat
 
 - `decider` mesure chaque correctif proposé et joue sa décision (`livraison.decider`) :
   annoncer, attendre, arrêter, constater. Le premier qui peut partir est rendu au workflow
   (`numero`, `pr`, `tete`), avec le titre et le corps du train dans `DIR` ;
 - `autoriser` est la garde de `conduire-mep.sh`, rejouée juste avant chaque fusion : un
   « STOP » arrivé entre-temps, ou une PR qui a changé, la retient ;
-- `interrompre` dit à l'éditeur qu'une mise en production s'est arrêtée en route.
+- `interrompre` dit à l'éditeur qu'une mise en production s'est arrêtée en route ;
+- `etat` rend ce que le site annonce servir (`etat_site`), pour le conducteur — ou un code
+  non nul et la raison : une annonce périmée ne prouve rien.
 
 Aucun agent n'est appelé ici, et ce que ce script charge ne se livre pas par le robot. Le journal ne
 porte que des numéros, des gestes et des phrases du robot.
 
 Environnement : `GH_TOKEN` et `DEPOT` (dépôt privé), `GH_TOKEN_LOGICIEL` (dépôt public),
-`SITE` (le site dont la version publiée fait foi), `EDITEUR` (le compte à prévenir).
+`EDITEUR` (le compte à prévenir). `etat` ne lit que les deux premières.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ import trier_signalement as robot  # noqa: E402
 
 from app.utils import horloge  # noqa: E402
 from app.utils.remontees_bug import correctif as cf  # noqa: E402
+from app.utils.remontees_bug import etat_site  # noqa: E402
 from app.utils.remontees_bug import livraison as lv  # noqa: E402
 
 PAR_PAGE = 100
@@ -80,6 +84,11 @@ class DepotLu(robot.Depot):
             "/issues", state="closed", labels=lv.DEPLOYE, sort="updated", per_page=PAR_PAGE
         )
         return max((_instant(t["closed_at"]) for t in fermes), default=None)
+
+    def etat_du_site(self) -> tuple[Optional[etat_site.EtatDuSite], str]:
+        """L'annonce du site et ce qui l'empêche de prouver quoi que ce soit (vide : rien)."""
+        etat = etat_site.dernier(self._get("/issues", state="all", labels=etat_site.ETIQUETTE))
+        return etat, etat_site.defaut(etat, horloge.maintenant())
 
 
 class LogicielLu(correcteur.Logiciel):
@@ -149,17 +158,13 @@ class LogicielLu(correcteur.Logiciel):
         return r.status_code != 404 and int(r.json()["ahead_by"]) > 0
 
 
-def version_servie(site: str) -> str:
-    """La version que le site publie, ou une chaîne vide s'il ne répond pas."""
-    try:
-        r = httpx.get(f"{site}/api/config", timeout=15)
-        r.raise_for_status()
-        return str(r.json().get("version_logicielle") or "")
-    except (httpx.HTTPError, ValueError):
-        return ""
+def version_servie(depot: DepotLu) -> str:
+    """La version que le site annonce servir, ou une chaîne vide si rien ne le prouve."""
+    etat, defaut = depot.etat_du_site()
+    return "" if etat is None or defaut else etat.version_logicielle
 
 
-def mesurer(numero: int, depot: DepotLu, logiciel: LogicielLu, site: str) -> lv.Situation:
+def mesurer(numero: int, depot: DepotLu, logiciel: LogicielLu) -> lv.Situation:
     pr = logiciel.pr_du_signalement(numero)
     situation = lv.Situation(numero=numero, commentaires=depot.echanges(numero), pr=pr)
     if pr is None:
@@ -170,7 +175,7 @@ def mesurer(numero: int, depot: DepotLu, logiciel: LogicielLu, site: str) -> lv.
         situation.version_main = json.loads(logiciel.texte("front/package.json") or "{}").get(
             "version", ""
         )
-        situation.version_servie = version_servie(site)
+        situation.version_servie = version_servie(depot)
     elif pr.etat == "ouverte":
         situation.controles, situation.exiges = logiciel.controles(pr.tete), logiciel.exiges()
     else:
@@ -178,16 +183,16 @@ def mesurer(numero: int, depot: DepotLu, logiciel: LogicielLu, site: str) -> lv.
     return situation
 
 
-def _acces() -> tuple[DepotLu, LogicielLu, str]:
+def _acces() -> tuple[DepotLu, LogicielLu]:
     e = os.environ
-    return DepotLu(e["DEPOT"], e["GH_TOKEN"]), LogicielLu(e["GH_TOKEN_LOGICIEL"]), e["SITE"]
+    return DepotLu(e["DEPOT"], e["GH_TOKEN"]), LogicielLu(e["GH_TOKEN_LOGICIEL"])
 
 
 def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool) -> None:
-    depot, logiciel, site = _acces()
+    depot, logiciel = _acces()
     ouverts = depot.ouverts()
     attendent = {
-        n: mesurer(n, depot, logiciel, site)
+        n: mesurer(n, depot, logiciel)
         for n, ticket in sorted(ouverts.items())
         if lv.a_livrer(robot.etiquettes(ticket))
     }
@@ -219,8 +224,8 @@ def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool
 
 def autoriser(numero: int, tete: str) -> int:
     """0 si ce correctif peut encore partir : tout se relit, « STOP » compris."""
-    depot, logiciel, site = _acces()
-    situation = mesurer(numero, depot, logiciel, site)
+    depot, logiciel = _acces()
+    situation = mesurer(numero, depot, logiciel)
     decision = lv.decider(situation, horloge.maintenant())
     if decision.geste == lv.LIVRER and situation.pr.tete == tete:
         print(f"#{numero} : autorisé")
@@ -237,15 +242,27 @@ def interrompre(numero: int, passage: str, ecrire: bool) -> None:
         robot.Depot(os.environ["DEPOT"], os.environ["GH_TOKEN"]).jouer(numero, plan)
 
 
+def etat() -> int:
+    """L'annonce du site, en JSON, si elle prouve quelque chose — sinon 1, et la raison."""
+    annonce, defaut = DepotLu(os.environ["DEPOT"], os.environ["GH_TOKEN"]).etat_du_site()
+    if annonce is None or defaut:
+        print(f"état du site : {defaut}", file=sys.stderr)
+        return 1
+    print(annonce.model_dump_json())
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("geste", choices=("decider", "autoriser", "interrompre"))
+    p.add_argument("geste", choices=("decider", "autoriser", "interrompre", "etat"))
     p.add_argument("--numero", type=int)
     p.add_argument("--tete", default="")
     p.add_argument("--passage", default="")
     p.add_argument("--travail", type=Path)
     p.add_argument("--ecrire", action="store_true")
     a = p.parse_args()
+    if a.geste == "etat":
+        return etat()
     if a.geste == "autoriser":
         return autoriser(a.numero, a.tete)
     if a.geste == "interrompre":

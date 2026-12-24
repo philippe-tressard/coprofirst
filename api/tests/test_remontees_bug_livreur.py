@@ -82,7 +82,7 @@ def test_une_liste_de_controles_tronquee_ne_vaut_pas_tout_est_vert(script):
     ],
 )
 def test_la_garde_relit_tout_avant_chaque_fusion(script, monkeypatch, mesuree, code):
-    monkeypatch.setattr(script, "_acces", lambda: (None, None, ""))
+    monkeypatch.setattr(script, "_acces", lambda: (None, None))
     monkeypatch.setattr(script, "mesurer", lambda *a: mesuree)
     assert script.autoriser(7, TETE) == code
 
@@ -94,7 +94,7 @@ def test_un_seul_correctif_part_par_passage_avec_son_titre_et_ses_sorties(
     etiquettes = [{"name": tri.ETIQUETTE_PERMANENTE}, {"name": cf.PROPOSE}]
     ouverts = {7: {"labels": etiquettes}, 8: {"labels": etiquettes}, 9: {"labels": []}}
     depot = SimpleNamespace(ouverts=lambda: ouverts, derniere_livraison=lambda: derniere)
-    monkeypatch.setattr(script, "_acces", lambda: (depot, None, ""))
+    monkeypatch.setattr(script, "_acces", lambda: (depot, None))
     monkeypatch.setattr(script, "mesurer", lambda n, *a: situation())
     monkeypatch.setenv("EDITEUR", "editeur")
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "sorties"))
@@ -158,12 +158,11 @@ def test_ce_que_le_conducteur_execute_ne_se_livre_pas_par_le_robot():
                         a_lire.append(candidat.resolve())
     charges = {f.relative_to(RACINE).as_posix() for f in vus}
     assert {
-        "scripts/lib/lib-precheck-liens.sh",
+        "scripts/lib/lib-precheck-post.sh",
         "scripts/lib/lib-mep-dev.sh",
         "scripts/lib/lib-ssh-poste.sh",
         "scripts/poste/reprendre-dependabot.py",
-        "front/scripts/sonde-pages-order.mjs",
-        "front/scripts/lib-pages.mjs",
+        "front/scripts/check-regles-partagees.mjs",
     } <= charges, "le relevé ne suit plus les scripts"
     livrables = [
         c for c in charges if cf.classer([cf.Fichier(chemin=c, ajoutees=["a"])])[0] != cf.SENSIBLE
@@ -289,6 +288,11 @@ def test_la_mise_en_production_passe_par_le_conducteur_sous_garde():
     run = _etape("Mettre en production")["run"]
     assert "scripts/poste/conduire-mep.sh" in run
     assert "--sans-noeud" in run and "--garde" in run and "autoriser" in run
+    #  L'attente du déploiement dépasse l'heure du jeton de l'App : l'annonce du site se lit
+    #  avec celui d'Actions, qui vit autant que le job et ne sait que lire les tickets.
+    assert '--etat "$etat"' in run and 'GH_TOKEN="$JETON_ETAT"' in run
+    assert _etape("Mettre en production")["env"]["JETON_ETAT"] == "${{ github.token }}"
+    assert _job()["permissions"] == {"issues": "read"}
     assert "gh pr merge" not in run
 
 

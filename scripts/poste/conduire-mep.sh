@@ -42,7 +42,8 @@
 #
 #  `--sans-noeud` : d'une machine sans SSH vers les nœuds — le robot des signalements
 #  (#3735). Pré-check de ce qui se mesure d'ici (`precheck-sans-noeud.sh`), un train qui
-#  part SEUL, la version publiée par le site pour preuve (`lib-mep-sans-noeud.sh`). `--garde <script>` : rejoué juste avant
+#  part SEUL, la version que le site annonce pour preuve (`lib-mep-sans-noeud.sh`) :
+#  `--etat <script>` rend cette annonce. `--garde <script>` : rejoué juste avant
 #  chaque fusion ; un code non nul la retient. Code de sortie 3 : reporté, rien d'anormal.
 # =============================================================================
 set -uo pipefail
@@ -76,6 +77,7 @@ ESSAIS_DEV=${ESSAIS_DEV:-24}; PAUSE_DEV_S=${PAUSE_DEV_S:-5}   # suppression asyn
 #  Réorientation asynchrone des PR de la `dev` supprimée : ne pas conclure avant 2 min (#3568).
 DELAI_REORIENTATION_S=${DELAI_REORIENTATION_S:-120}; PAUSE_PASSES_S=${PAUSE_PASSES_S:-15}; PASSES_MAX=${PASSES_MAX:-16}
 
+unset ETAT_DU_SITE   # l'annonce ne se lit que sur option : au poste, c'est le site qu'on lit
 LOT=""; TITRE=""; CORPS=""; A_BLANC=""; SANS_NOEUD=""; GARDE=""; SITE="${SITE:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -84,6 +86,7 @@ while [ $# -gt 0 ]; do
     --corps)   CORPS=${2:-}; shift 2 ;;
     --a-blanc) A_BLANC=1; shift ;;
     --sans-noeud) SANS_NOEUD=1; shift ;;
+    --etat)    ETAT_DU_SITE=${2:-}; [ -f "$ETAT_DU_SITE" ] || { echo "état introuvable : ${ETAT_DU_SITE:-?}"; exit 2; }; export ETAT_DU_SITE; shift 2 ;;
     --garde)   GARDE=${2:-}; [ -f "$GARDE" ] || { echo "garde introuvable : ${GARDE:-?}"; exit 2; }; shift 2 ;;
     *) echo "argument inconnu : $1 (voir l'en-tête)"; exit 2 ;;
   esac
@@ -299,7 +302,7 @@ fi
 ETAPE=$(etape_reprise "$ETAT_MEMO")
 TETE_JUGEE=""; AUTEUR_LOT=""; SHA_LOT=""
 if [ -n "$SANS_NOEUD" ]; then
-  [ "$LOT" != "-" ] && [ -n "$SITE" ] || stop "--sans-noeud exige un lot nommé et SITE (l'adresse du site)"
+  [ "$LOT" != "-" ] && [ -n "$SITE" ] && [ -n "${ETAT_DU_SITE:-}" ] || stop "--sans-noeud exige un lot nommé, SITE (l'adresse du site) et --etat"
   [ "$(depart_permis "$(TZ=Europe/Paris date +%H:%M)")" = oui ] || reporter "trop près de la fenêtre de bascule"
   IFS=$'\t' read -r AUTEUR_LOT TETE_JUGEE SHA_LOT <<<"$(g pr view "$LOT" --json author,headRefOid,mergeCommit \
     --jq '[.author.login, .headRefOid, (.mergeCommit.oid // "")] | @tsv')"
@@ -436,20 +439,20 @@ else
   done
 fi
 if [ -n "$SANS_NOEUD" ]; then
-  V=$(lire_version origin/main); dire "attente de la version $V publiée par $SITE"
+  V=$(lire_version origin/main); dire "attente de la version $V annoncée par $SITE"
   for ((i = 0; i < DELAI_DEPLOYE_MIN * 60 / PAUSE_S; i++)); do
-    P=$(version_publiee "$SITE"); [ "$P" = "$V" ] && break
+    P=$(version_publiee "$SITE" 2>/dev/null); [ "$P" = "$V" ] && break
     [ -n "$A_BLANC" ] && break
     sleep "$PAUSE_S"
   done
-  [ -n "$A_BLANC" ] && { dire "✓ À BLANC, sans nœud — version publiée : $P"; exit 0; }
-  [ "$P" = "$V" ] || stop "le site publie « $P », pas $V, après $DELAI_DEPLOYE_MIN min — à diagnostiquer depuis un poste"
+  [ -n "$A_BLANC" ] && { dire "✓ À BLANC, sans nœud — version annoncée : $P"; exit 0; }
+  [ "$P" = "$V" ] || stop "le site annonce « $P », pas $V, après $DELAI_DEPLOYE_MIN min — à diagnostiquer depuis un poste"
   #  L'API et le site redémarrent l'un après l'autre : le post-check se rejoue cinq fois.
   for ((i = 0; i < 5; i++)); do
     SITE="$SITE" bash "$RACINE_DEPOT/scripts/poste/precheck-sans-noeud.sh" --post-mep && i=99 || sleep "$PAUSE_S"
   done
-  [ "$i" -ge 99 ] || stop "version $V publiée, mais le post-check échoue — à diagnostiquer depuis un poste"
-  dire "✓ MEP conduite sans nœud — version $V publiée ; le post-check des nœuds reste au poste"; exit 0
+  [ "$i" -ge 99 ] || stop "version $V annoncée, mais le post-check échoue — à diagnostiquer depuis un poste"
+  dire "✓ MEP conduite sans nœud — version $V annoncée ; le post-check des nœuds reste au poste"; exit 0
 fi
 A=$(sur "$RPI1" 'cat /opt/5hostachy/.active')
 case "$A" in rpi1) ACTIF=$RPI1 ;; rpi2) ACTIF=$RPI2 ;; *) stop "nœud actif illisible (« ${A:-?} »)" ;; esac

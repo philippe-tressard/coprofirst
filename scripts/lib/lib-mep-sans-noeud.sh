@@ -11,10 +11,15 @@
 #       `dev → main` ouverte par quelqu'un d'autre. Sans pré-check des nœuds, on n'emporte le travail
 #       de personne ;
 #    2. hors de la fenêtre de bascule, avec la marge d'un train entier ;
-#    3. la preuve est la version PUBLIÉE par le site (`GET /config`, `version_logicielle`),
-#       puis `precheck-sans-noeud.sh --post-mep` : santé, contrat, menu, liens.
+#    3. la preuve est la version ANNONCÉE par le site, puis `precheck-sans-noeud.sh
+#       --post-mep` : base, version, contrat, fichiers d'association des apps.
 #
-#  Fonctions pures, sauf `version_publiee` (une lecture du site), que le post-check
+#  D'une machine d'Actions, le site ne se lit pas : sa protection anti-robots la refuse
+#  (24/12/2026), et on ne la contourne pas. Il annonce lui-même son état au dépôt privé
+#  (`remontees_bug/etat_site.py`) ; `ETAT_DU_SITE` nomme le script qui rend cette annonce, et
+#  `valeur_publiee` l'y lit au lieu de `GET /config`.
+#
+#  Fonctions pures, sauf `version_publiee` (une lecture du site ou de son annonce), que le post-check
 #  emprunte aussi (`lib-precheck-post.sh`).
 #
 #  Lancer : bash scripts/lib/lib-mep-sans-noeud.sh --selftest
@@ -65,10 +70,16 @@ verdict_train_seul() {
 # version_publiee site → la version que l'API publie, ou « INCONNU: <raison> » — jamais vide
 version_publiee() { valeur_publiee "$1" version_logicielle; }
 
-# valeur_publiee site clé → une valeur de `GET /config`, ou « INCONNU: <raison> »
+# etat_publie site → le JSON que le site publie, ou celui qu'il a annoncé (`ETAT_DU_SITE`)
+etat_publie() {
+  if [ -n "${ETAT_DU_SITE:-}" ]; then bash "$ETAT_DU_SITE"
+  else curl -s --max-time 15 "$1/api/config" 2>/dev/null; fi
+}
+
+# valeur_publiee site clé → une valeur de cet état, ou « INCONNU: <raison> »
 valeur_publiee() {
   local v
-  v=$(curl -s --max-time 15 "$1/api/config" 2>/dev/null | python3 -c \
+  v=$(etat_publie "$1" | python3 -c \
     'import json,sys
 try: print(json.load(sys.stdin).get(sys.argv[1]) or "INCONNU: clé absente")
 except Exception as e: print(f"INCONNU: {type(e).__name__}")' "$2" 2>/dev/null)
@@ -108,6 +119,12 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "clé absente"                              "INCONNU: clé absente" version_publiee https://exemple.test
   REPONSE=''
   t "🔒 site muet : jamais une version"         "INCONNU: JSONDecodeError" version_publiee https://exemple.test
+  REPONSE='{"version_logicielle": "4.33.1"}'; ETAT_DU_SITE=$(mktemp)
+  echo "echo '{\"version_logicielle\": \"4.34.0\"}'" > "$ETAT_DU_SITE"
+  t "l'annonce remplace la lecture du site"    4.34.0  version_publiee https://exemple.test
+  echo 'exit 1' > "$ETAT_DU_SITE"
+  t "🔒 annonce refusée : jamais la lecture"    "INCONNU: JSONDecodeError" version_publiee https://exemple.test
+  rm -f "$ETAT_DU_SITE"
   if [ "$echecs" -eq 0 ]; then
     echo "✓ MEP sans nœud : un train seul, hors de la bascule, prouvé par la version publiée."
     exit 0

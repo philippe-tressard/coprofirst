@@ -67,6 +67,10 @@ jobs:
          && contains(github.event.issue.labels.*.name, 'correctif proposé'))))
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    # Le jeton d'Actions, qui vit autant que le job, ne sert qu'à lire le ticket où le site
+    # annonce la version qu'il sert.
+    permissions:
+      issues: read
     env:
       DEPOT: ${{ github.repository }}
       EDITEUR: ${{ github.repository_owner }}
@@ -145,7 +149,8 @@ jobs:
           node-version: "26"
 
       # Le jeton de l'App vit une heure : les checks de la PR vers `main` s'attendent au plus
-      # 35 minutes, et l'attente du déploiement, elle, ne demande aucun jeton.
+      # 35 minutes. L'attente du déploiement, qui la dépasse, ne lit que l'annonce du site, avec
+      # le jeton d'Actions.
       - name: Mettre en production
         id: conduite
         if: steps.decision.outputs.numero != ''
@@ -154,6 +159,7 @@ jobs:
           GH_TOKEN: ${{ steps.jeton-logiciel.outputs.token || github.token }}
           GH_TOKEN_LOGICIEL: ${{ steps.jeton-logiciel.outputs.token || github.token }}
           JETON_TICKETS: ${{ steps.jeton.outputs.token }}
+          JETON_ETAT: ${{ github.token }}
           NUMERO: ${{ steps.decision.outputs.numero }}
           PR: ${{ steps.decision.outputs.pr }}
           TETE: ${{ steps.decision.outputs.tete }}
@@ -171,8 +177,13 @@ jobs:
             echo 'cd "$GITHUB_WORKSPACE/logiciel/api" || exit 1'
             printf 'GH_TOKEN="$JETON_TICKETS" python scripts/livrer_signalement.py autoriser --numero %q --tete %q\n' "$NUMERO" "$TETE"
           } > "$garde"
+          etat="$RUNNER_TEMP/etat.sh"
+          {
+            echo 'cd "$GITHUB_WORKSPACE/logiciel/api" || exit 1'
+            echo 'GH_TOKEN="$JETON_ETAT" python scripts/livrer_signalement.py etat'
+          } > "$etat"
           args=(--lot "$PR" --titre "$(cat "$RUNNER_TEMP/travail/titre.txt")" --corps "$RUNNER_TEMP/travail/corps.md"
-                --sans-noeud --garde "$garde")
+                --sans-noeud --etat "$etat" --garde "$garde")
           [ "$ECRIRE" = "true" ] || args+=(--a-blanc)
           code=0
           bash scripts/poste/conduire-mep.sh "${args[@]}" || code=$?

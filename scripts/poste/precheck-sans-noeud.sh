@@ -3,16 +3,17 @@
 #  precheck-sans-noeud.sh — le pré-check et le post-check d'une MEP conduite sans SSH
 #
 #  POURQUOI. `conduire-mep.sh --sans-noeud` (le robot des signalements, #3735) n'atteint
-#  aucun nœud. « Le pré-check est INCONNU » en bloc aurait caché ce qui se mesure d'ici :
-#  le site, les liens des courriels, le menu, les textes légaux, les PR vers `main`. Et un
-#  INCONNU n'est pas un OK (`standards/04` §1).
+#  aucun nœud, et sa machine ne lit pas le site non plus : elle lit ce qu'il ANNONCE
+#  (`ETAT_DU_SITE`, voir `lib-mep-sans-noeud.sh`). « Le pré-check est INCONNU » en bloc
+#  aurait caché ce qui se mesure quand même : l'annonce, la version, le contrat, les PR vers
+#  `main`. Et un INCONNU n'est pas un OK (`standards/04` §1).
 #
 #  Chaque point de `precheck-mep.sh` est donc soit MESURÉ ici, par la même fonction, soit
 #  nommé dans `non_mesures` avec sa raison. Un INCONNU hors de cette liste arrête la MEP,
 #  comme un échec. L'autotest confronte la liste aux points réels : un point ajouté demain
 #  au pré-check échoue ici tant qu'il n'est pas rangé.
 #
-#  Usage : SITE=https://… bash scripts/poste/precheck-sans-noeud.sh [--post-mep|--selftest]
+#  Usage : SITE=https://… ETAT_DU_SITE=<script> bash scripts/poste/precheck-sans-noeud.sh [--post-mep|--selftest]
 #  Sortie : 0 rien ne s'oppose · 1 un point échoue ou n'a pas pu se mesurer
 # =============================================================================
 set -uo pipefail
@@ -21,8 +22,12 @@ cd "$RACINE_DEPOT" || exit 1
 
 #: Ce qui se mesure d'ici, avant et après. Après, seul compte ce que la PRODUCTION sert : un
 #: échec suspend le robot jusqu'à l'éditeur, et une lecture de GitHub n'y suffit pas.
-MESURES_AVANT="1 19 20 21 23 25"
-MESURES_APRES="1 19 20 21 P3 P3b P3c P4"
+#: `ETAT` : l'annonce est fraîche et dit que la base répond. Avant de partir, P3b dit aussi que
+#: le train précédent est bien arrivé.
+MESURES_AVANT="ETAT P3b 23 25"
+MESURES_APRES="ETAT P3b P3c P4"
+#: Les points de ce script seul, absents de `precheck-mep.sh`.
+PROPRES="ETAT P4"
 
 # La liste FERMÉE : « point|raison ». Rien d'autre ne peut rester inconnu.
 non_mesures() {
@@ -37,6 +42,11 @@ non_mesures() {
 0i|test d'une migration livrée : le robot ne livre pas de migration
 15|endpoints orphelins : joué par la CI de la PR, verte exigée
 16|suite de la CI : les contrôles de la PR, tous verts exigés
+1|le site public ne répond pas à cette machine (anti-robots) ; sa surveillance le sonde en continu
+19|liens des courriels : des pages du site, illisibles de cette machine
+20|ordre du menu : une donnée de la base, que le robot ne change pas
+21|textes légaux servis : une donnée de la base, que le robot ne change pas
+P3|pied de page du site : illisible de cette machine ; la version annoncée (P3b) le remplace
 2|nœud : le rôle actif se lit dans .active, sur chaque nœud
 3|nœud : les conteneurs du standby se comptent par docker
 4|nœud : le .env de l'actif
@@ -94,10 +104,11 @@ if [ "${1:-}" = "--selftest" ]; then
     if [ "$obtenu" = "$att" ]; then echo "PASS  $libelle → $obtenu"
     else echo "FAIL  $libelle — attendu « $att », obtenu « $obtenu »"; echecs=$((echecs + 1)); fi
   }
-  t "un point vert"                            OK    juger_point 1 OK
+  t "un point vert"                            OK    juger_point P3b OK
   t "un écart se tolère, comme au poste"       OK    juger_point 23 ECART
   t "un point du nœud, déclaré"                CONNU juger_point 22 INCONNU
-  t "🔒 le site INCONNU arrête"                 REFUS juger_point 1 INCONNU
+  t "🔒 l'annonce du site INCONNUE arrête"      REFUS juger_point ETAT INCONNU
+  t "🔒 la version INCONNUE arrête"             REFUS juger_point P3b INCONNU
   t "🔒 un point neuf INCONNU arrête"           REFUS juger_point 99 INCONNU
   t "🔒 un échec déclaré reste un échec"        REFUS juger_point 22 FAIL
   t "tout rendu, rien refusé"                  OK    conclure "1 19" "1 19" ""
@@ -105,7 +116,7 @@ if [ "${1:-}" = "--selftest" ]; then
   t "🔒 rien d'attendu n'est pas un vert"       "REFUS aucun point attendu" conclure "" "" ""
   t "un refus se nomme"                        "REFUS point(s) 20" conclure "1" "1" " 20"
   reels=$(points_du_precheck)
-  ranges=$({ non_mesures | cut -d'|' -f1; tr ' ' '\n' <<<"$MESURES_AVANT $MESURES_APRES" | grep -v '^P4$'; } | sort -u)
+  ranges=$({ non_mesures | cut -d'|' -f1; tr ' ' '\n' <<<"$MESURES_AVANT $MESURES_APRES" | grep -vxF "${PROPRES// /$'\n'}"; } | sort -u)
   t "🔒 chaque point du pré-check est rangé, et aucun rangé n'a disparu" "" \
     diff <(printf '%s\n' "$reels") <(printf '%s\n' "$ranges")
   t "au moins trente points lus" oui eval '[ "$(wc -l <<<"$reels")" -ge 30 ] && echo oui || echo non'
@@ -116,7 +127,7 @@ if [ "${1:-}" = "--selftest" ]; then
 fi
 
 SITE="${SITE:-}"
-[ -n "$SITE" ] || { echo "SITE (l'adresse du site) est exigé"; exit 1; }
+[ -n "$SITE" ] && [ -f "${ETAT_DU_SITE:-}" ] || { echo "SITE et ETAT_DU_SITE (le script qui rend l'annonce) sont exigés"; exit 1; }
 RENDUS=""; REFUSES=""
 rapporter() {   # le même appel que dans precheck-mep.sh : numéro, verdict, libellé, détail
   local j; j=$(juger_point "$1" "$2"); RENDUS="$RENDUS $1"
@@ -126,27 +137,24 @@ rapporter() {   # le même appel que dans precheck-mep.sh : numéro, verdict, li
 ACTIF="aucun-noeud.invalid"; export ACTIF   # ce qu'une fonction partagée y lirait reste vide
 . scripts/lib/lib-ssh-poste.sh
 . scripts/lib/lib-verdicts-mep.sh
-. scripts/lib/lib-sonde.sh
-. scripts/lib/lib-precheck-liens.sh
-. scripts/lib/lib-precheck-pages.sh
-. scripts/lib/lib-precheck-legal.sh
 . scripts/lib/lib-precheck-pr.sh
-. scripts/lib/lib-mep-sans-noeud.sh
+APRES=""; [ "${1:-}" = "--post-mep" ] && APRES=1
+set --   # une bibliothèque sourcée lirait `$1`
+. scripts/lib/lib-precheck-post.sh   # verdict_version_servie, et version_publiee (l'annonce)
+HOTE_DEMO=""
 
-CODE=$(http_code "$SITE/api/health")
-rapporter 1 "$(verdict_http "$CODE")" "Site public" "HTTP ${CODE:-?}"
-precheck_point_liens
-precheck_point_pages
-precheck_point_legal
-if [ "${1:-}" != "--post-mep" ]; then
+git fetch -q origin 2>/dev/null
+P=$(version_publiee "$SITE")
+case "$P" in INCONNU*) V=INCONNU ;; *) V=OK ;; esac
+rapporter ETAT "$V" "État annoncé par le site" "$P"
+if [ -z "$APRES" ]; then
+  M=$(git show origin/main:front/package.json 2>/dev/null | grep -m1 '"version"' | cut -d'"' -f4)
+  rapporter P3b "$(verdict_version_servie "$M" "$P")" "Version annoncée, celle de main" "main=${M:-?} annoncée=$P"
   precheck_point_pr
   precheck_point_porteurs
   ATTENDUS=$MESURES_AVANT
 else
   ATTENDUS=$MESURES_APRES
-  set --   # une bibliothèque sourcée lirait `$1`
-  . scripts/lib/lib-precheck-post.sh
-  HOTE_DEMO=""
   precheck_points_post
   #  P4 — le contrat que l'API dit servir est celui de `main` : les apps le lisent là.
   C=$(git show origin/main:api/app/contrat/reference.json 2>/dev/null \

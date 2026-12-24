@@ -238,19 +238,28 @@ sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces ticke
    points qu'il ne mesure pas ; tout autre INCONNU l'arrête. Il ne part que **seul** — `dev`
    ne porte rien d'autre, aucune PR `dev → main` d'un autre, aucune PR prête à partir vers
    `dev` —, relu juste avant chaque fusion, loin de la bascule ; sinon il reporte.
-3. **« Corrigé » se constate** : le contenu du correctif est dans `main` et le site publie la
-   version de `main` (`GET /config`). Un correctif emporté par un train humain se reconnaît
+3. **« Corrigé » se constate** : le contenu du correctif est dans `main` et le site annonce la
+   version de `main`. Un correctif emporté par un train humain se reconnaît
    ainsi. Alors seulement : message à l'auteur, étiquette `déployé`, ticket fermé.
-   Le post-check mesurable (santé, contrat, menu, liens, versions) doit passer aussi.
+   Le post-check mesurable (base, version, contrat, fichiers d'association) doit passer aussi.
 4. **Un arrêt en route suspend tout** : commentaire à l'éditeur, puis plus aucune livraison,
    de ce ticket ni d'un autre, avant son « OK » (ou un « STOP », qui lui retire ce ticket).
    Aucun arrêt automatique ne lève cette suspension.
 
-**Ce qui l'empêche de servir aujourd'hui** (mesuré le 24/12/2026 depuis une machine
-d'Actions) : Cloudflare oppose à ces machines sa vérification anti-robots (403,
-`cf-mitigated: challenge`) partout sauf `/.well-known`. Le pré-check y rend donc INCONNU ou
-échec, et le robot refuse de partir. À résoudre avant l'activation, sans contourner cette
-protection.
+**Comment il sait ce que le site sert** (`remontees_bug/etat_site.py`, décision de Philippe du
+24/12/2026). Cloudflare oppose aux machines d'Actions sa vérification anti-robots (403,
+`cf-mitigated: challenge`) partout sauf `/.well-known`. On ne la contourne pas : **le site
+annonce lui-même** la version et le contrat qu'il sert, et si sa base répond, dans un ticket
+du dépôt privé que la référence réécrit (`annonce_etat.py`, sous l'App des nœuds).
+- Toutes les cinq minutes tant qu'un `correctif proposé` est ouvert, et à chaque version neuve ;
+  sinon rien ne s'écrit. Une modification de ticket n'envoie ni courriel ni évènement écouté.
+- **Au-delà de 15 minutes, l'annonce ne prouve plus rien** : un site qui se tait arrête le robot.
+- L'App des nœuds poste aussi le texte des signalements : l'annonce se reconnaît à l'étiquette
+  `état du site`, que rien d'autre ne pose, et à son corps, relu à la lettre.
+- L'étiquette se crée à la main dans le dépôt privé ; sans elle, rien ne s'annonce.
+- Elle ne dit pas que le site public répond, ni ce que le navigateur reçoit : la surveillance
+  des nœuds le sonde en continu. Un défaut du site seul ne se livre de toute façon pas ici (le
+  palier 2 ne prouve que ce qu'un test de l'API montre).
 
 **Ce qu'il ne fait pas** : ni contrôle des nœuds, avant ou après, ni retour en arrière. Une
 version publiée qui casse autre chose est vue par la surveillance des nœuds et reprise par
