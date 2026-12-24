@@ -37,6 +37,7 @@ from app.utils.etages import (
     type_de_lot,
 )
 from app.utils.libelles_lot import (
+    est_box,
     libelle_type_complet,
     libelle_type_lot,
     nature_ou_type,
@@ -95,6 +96,8 @@ class LotRead(Designation):
     nature: Optional[str] = None
     #: La porte ou la place (« 5 & 6 »), ce que le résident dit.
     numero_usage: Optional[str] = None
+    #: Un parking dessiné avec une porte : il se nomme « Box » (`libelles_lot.est_box`, #4019).
+    box: bool = False
     #: La mention du règlement, telle que l'état descriptif importé l'écrit (#3959).
     designation_reglement: Optional[str] = None
     #: Le nom que les résidents emploient ; `nom_du_lot` le porte déjà (#3959).
@@ -107,7 +110,7 @@ class LotRead(Designation):
     libelle_type_complet: str = ""
     #: La nature du règlement en clair, sinon le type — « Logement », « Cave ».
     libelle_nature: str = ""
-    #: Le lot nommé par sa nature et son numéro — « Logement 15 », « Place 450 ».
+    #: Le lot nommé par sa nature et son numéro — « Logement 15 », « Parking 450 ».
     nom_du_lot: str = ""
     #: L'étage en clair — « RDC », « 2ème », « SS 1 » ; vide sans étage
     #: (`utils/etages.etage_label`).
@@ -124,6 +127,7 @@ def lot_read(lot: Lot, designation: Optional[Designation] = None, *, langue: str
         type=type_de_lot(lot),
         batiment_nom=libelle_batiment_ou(lot.batiment, None, langue=langue),
         nature=nature.value if nature else None,
+        box=est_box(lot),
         **(designation or Designation()).model_dump(),
     )
     #  Dans la langue du lecteur (#3392) : le site et les apps les affichent tels quels.

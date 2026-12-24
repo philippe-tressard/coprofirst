@@ -11,7 +11,7 @@ export const CONSEIL_PLAN_LOTS: Record<string, string> = {
 		'Where each unit is: the scale plan of each floor drawn by the administration, and the section — the blocks floor by floor, the parking spaces and cellars grouped by the lift or stairs that lead to them.',
 	'lot {n}': 'unit {n}',
 	'{nom}, n° {porte}': '{nom}, no. {porte}',
-	'214, place 12…': '214, space 12…',
+	'214, parking 12…': '214, parking space 12…',
 	'numéro de lot, de porte ou de place': 'unit, door or space number',
 	'{n} lot trouvé': '{n} unit found',
 	'{n} lots trouvés': '{n} units found',

@@ -5,6 +5,7 @@
 <script lang="ts">
 	import type { FichePersonne, FicheSansCompte } from '#lib/api/index.ts';
 	import type { SectionDeFiche } from '#lib/fiches.ts';
+	import PlansDesLots from './PlansDesLots.svelte';
 	import SectionFiche from './SectionFiche.svelte';
 	import TableBauxFiche from './TableBauxFiche.svelte';
 	import TableLotsFiche from './TableLotsFiche.svelte';
@@ -15,6 +16,7 @@
 
 <SectionFiche {sections} code="lots">
 	<TableLotsFiche lots={fiche.lots} />
+	{#if fiche.lots.length}<PlansDesLots lots={fiche.lots} />{/if}
 </SectionFiche>
 
 <SectionFiche {sections} code="baux">

@@ -80,6 +80,8 @@ ECRIVAINS_DU_STOCKAGE = {
     "PRODUIT par l'assistant puis relu par l'administration — un texte saisi, pas un "
     "fichier reçu : son extension (.md) et son type sont fixés par le code, dans le "
     "dossier privé",
+    "utils/nettoyage_images.py": "une image déjà stockée, RÉÉCRITE sans ses métadonnées à la "
+    "même clé — rien n'est reçu du client, et l'affichage est comparé avant",
 }
 
 #: Les écritures sur disque qui ne sont **pas** des téléversements, nommées une
@@ -436,7 +438,7 @@ def ecrivains(arbre: ast.AST) -> list[int]:
         for n in ast.walk(arbre)
         if isinstance(n, ast.Call)
         and isinstance(n.func, ast.Attribute)
-        and n.func.attr in ("ecrire", "ecrire_flux")
+        and n.func.attr in ("ecrire", "ecrire_flux", "remplacer")
         and (
             _est_stockage(n.func.value)
             or (isinstance(n.func.value, ast.Name) and n.func.value.id in lies)
@@ -459,7 +461,8 @@ def test_le_releve_des_ecrivains_voit_chaque_forme():
         "st = stockage()\n"
         "st.ecrire(cle, b'x')\n"
         "stockage().ecrire_flux(cle, f)\n"
+        "st.remplacer(cle, b'x')\n"
         "st.lire(cle)\n"
         "manuel_pdf_cache.ecrire(cle, pdf, dossier)\n"
     )
-    assert ecrivains(ast.parse(source)) == [2, 3]
+    assert ecrivains(ast.parse(source)) == [2, 3, 4]

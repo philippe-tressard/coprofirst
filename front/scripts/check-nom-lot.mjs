@@ -5,7 +5,7 @@
  *
  * Sept écrans posaient eux-mêmes « Bât. 1 / 490 », « Lot 490 », « N° 490 » ou « Parking -
  * 490 ». Or 490 est le numéro de l'ACTE : la place au sol porte le 50. Un lot se nomme
- * « Place 50 (lot 490) », et c'est l'API qui compose ce nom (`nom_du_lot`,
+ * « Parking 50 (lot 490) », et c'est l'API qui compose ce nom (`nom_du_lot`,
  * `api/app/utils/libelles_lot.py`) — le site et les apps le lisent.
  *
  * ## Ce qu'il refuse

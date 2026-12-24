@@ -78,6 +78,11 @@ dossier de l'installation. Le rôle est l'utilisateur de son URL dans `.env`
 docker compose exec -T postgres psql -U coprofirst -d coprofirst -c "GRANT SET ON PARAMETER session_replication_role TO <rôle>"
 ```
 
+Le rôle reçoit aussi le droit de régler ce que ses propres connexions écrivent au journal
+de PostgreSQL (`lib-bases.base_creer`) : une requête refusée se lit alors dans le journal
+de l'API. Un rôle créé avant ce réglage fonctionne sans lui ; pour le lui donner, la même
+commande avec `log_min_messages` à la place de `session_replication_role`.
+
 ## Déclarer les copropriétés
 
 1. Copier `coproprietes.exemple.json` dans le volume des données de l'API

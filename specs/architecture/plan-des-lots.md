@@ -161,8 +161,12 @@ coupe.
 l'administration tracent par les mêmes composants (`ZoneTracee`, `ReperesPlan`, `CotesPlan`,
 `EchellePlan`, `FlecheEntree`). Le lot en valeur est un aplat d'or au contour épais (fin dans « Mes lots »), sa porte en rouge gras ; les côtés
 se nomment autour du dessin ; un texte garde la même taille à l'écran quelle que soit l'étendue
-du plan. Une place de parking dessinée **avec une porte** est un **box fermé**, tracé entre des
-murs ; sans porte, une place ouverte : rien de plus à saisir. Dans « Mes lots », un box voisin
+du plan. Une place de parking dessinée **avec une porte** est un **box**, tracé entre des
+murs ; sans porte, un **parking** : rien de plus à saisir. Le lot en prend le nom partout — « Box 1 (lot 443) »,
+« Parking 50 (lot 490) » (#4019) —, et la légende les distingue par le fond autant que par le trait. Pour situer
+un lot (« Mes lots », fiche d'une personne), un niveau commun se montre sur la **portion** du bâtiment dont la
+circulation le dessert (`portions`, servies — jamais le contour IGN du dessus), que le titre nomme ; deux signes voisins s'écartent pour se voir tous
+les deux. Dans « Mes lots », un box voisin
 reste muet comme les autres.
 
 **Les locaux et les signes** (#3999) : un local technique a sa teinte et s'écrit sous son nom ;
@@ -190,6 +194,20 @@ s'y montrent : un extincteur, des bacs de tri ou la sortie servent à tous (#399
   identifiant.
 - Un niveau qui n'est pas dessiné n'affiche rien.
 
+### Les lots d'une personne, sur sa fiche (#4005)
+
+Espace CS › Fiches : sous le tableau de « Lots et liens », la fiche d'une personne, inscrite ou sans
+compte, montre le plan de chaque niveau dessiné où elle a un lot, ses lots en or, le bâtiment et
+l'étage en gras au-dessus — le cadre de « Mes lots » (`NiveauSitue`). Deux lots du même niveau sont
+sur le même dessin. Il s'ouvre sur le bâtiment entier, jamais de plus près : c'est le bâtiment qui
+sert de repère (« à minima du bâtiment, qu'on se repère »).
+
+- **Le plan du conseil** : les voisins y portent leur numéro, et mènent à leur fiche. L'écran lit
+  `GET /plan/niveaux`, puis les seuls niveaux concernés ; la garde est celle des fiches.
+- Un lot que personne n'a dessiné est nommé, avec un lien vers la coupe (règle 6).
+- **L'export PDF de la fiche ne porte pas les plans** : divergence déclarée, tant que la question 3
+  du §7 est ouverte.
+
 ## 7. Les questions ouvertes
 
 1. ~~Qui d'autre voit le plan ?~~ **Tranché le 23/12/2026** : chacun voit l'étage de ses
@@ -212,4 +230,5 @@ s'y montrent : un extincteur, des bacs de tri ou la sortie servent à tous (#399
 | 3 | l'aide à la saisie : le découpage par les tantièmes (livré), puis la lecture d'une photo (à décider) | #3932 |
 | 3 bis | « Où se trouve mon lot », dans « Mes lots & accès » | #3990 |
 | 3 ter | le nom des locaux techniques, les bacs de tri, le matériel incendie et la sortie du parking | #3999 |
+| 3 ter | les plans des lots d'une personne, sur sa fiche | #4005 |
 | 4 | la vue Plan dans les apps | coprofirst-ios#747, coprofirst-android#660 |

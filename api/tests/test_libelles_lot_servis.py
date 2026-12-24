@@ -59,11 +59,11 @@ def test_le_type_complet_porte_la_precision_et_se_tait_sans_elle():
 #  ── nomDuLot → `nom_du_lot` ────────────────────────────────────────────────
 
 
-def test_un_parking_se_nomme_place_et_la_nature_passe_avant_le_type():
-    """🔴 « Parking 450 » n'est pas ce que dit un résident : « Place (lot 450) »."""
+def test_un_parking_dit_son_lot_et_la_nature_passe_avant_le_type():
+    """🔴 « Parking 450 » ferait chercher un emplacement 450 : « Parking (lot 450) »."""
     assert (
         nom_du_lot(SimpleNamespace(numero="450", nature="parking", type="parking"))
-        == "Place (lot\u00a0450)"
+        == "Parking (lot\u00a0450)"
     )
     assert nom_du_lot(SimpleNamespace(numero="15", nature="logement", type="appartement")) == (
         "Logement (lot\u00a015)"
@@ -77,14 +77,22 @@ def test_un_parking_se_nomme_place_et_la_nature_passe_avant_le_type():
     ("champs", "fr", "en"),
     [
         #  Ce qu'on lit sur place d'abord, le numéro de l'acte ensuite (#3975).
-        ({"numero_usage": "50"}, "Place 50 (lot\u00a0490)", "Space 50 (unit\u00a0490)"),
-        ({"numero_usage": "5 & 6"}, "Place 5 & 6 (lot\u00a0490)", "Space 5 & 6 (unit\u00a0490)"),
+        ({"numero_usage": "50"}, "Parking 50 (lot\u00a0490)", "Parking space 50 (unit\u00a0490)"),
+        (
+            {"numero_usage": "5 & 6"},
+            "Parking 5 & 6 (lot\u00a0490)",
+            "Parking space 5 & 6 (unit\u00a0490)",
+        ),
         #  Porte égale au lot : les deux se disent, sinon on ne sait plus lequel on lit.
-        ({"numero_usage": "490"}, "Place 490 (lot\u00a0490)", "Space 490 (unit\u00a0490)"),
+        (
+            {"numero_usage": "490"},
+            "Parking 490 (lot\u00a0490)",
+            "Parking space 490 (unit\u00a0490)",
+        ),
         #  Inconnue ou vide : elle ne se dit pas, et le lot ne prend pas sa place.
-        ({"numero_usage": None}, "Place (lot\u00a0490)", "Space (unit\u00a0490)"),
-        ({"numero_usage": "  "}, "Place (lot\u00a0490)", "Space (unit\u00a0490)"),
-        ({}, "Place (lot\u00a0490)", "Space (unit\u00a0490)"),
+        ({"numero_usage": None}, "Parking (lot\u00a0490)", "Parking space (unit\u00a0490)"),
+        ({"numero_usage": "  "}, "Parking (lot\u00a0490)", "Parking space (unit\u00a0490)"),
+        ({}, "Parking (lot\u00a0490)", "Parking space (unit\u00a0490)"),
         #  Le nom courant remplace la nature et la porte (#3959).
         (
             {"numero_usage": "50", "nom_courant": "Local"},

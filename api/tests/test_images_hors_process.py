@@ -42,7 +42,7 @@ IMPORTS_PIL_ADMIS = {
 }
 
 #: Les gestes que `images` confie au moteur — chacun nommé, aucun importé.
-GESTES = {"reencoder", "mesurer", "reduire", "carres"}
+GESTES = {"reencoder", "mesurer", "reduire", "carres", "empreintes"}
 
 #: Le nom du process d'essai — une constante : un littéral passé à `nom=` serait lu
 #: comme un nom de personne par `test_identites_fictives.py`.
@@ -195,6 +195,9 @@ def test_chaque_geste_rend_son_resultat_sans_ouvrir_pillow_ici(pillow_espionne):
     assert len(reduite) < len(photo) and reduite[:3] == b"\xff\xd8\xff"
     carres = images.carres_png(photo, (16, 64))
     assert sorted(carres) == [16, 64] and carres[64][:4] == b"\x89PNG"
+    assert images.meme_affichage(photo, photo) is True
+    assert images.meme_affichage(photo, _png(2000, (0, 0, 9))) is False
+    assert images.meme_affichage(photo, b"pas une image") is None
     with pytest.raises(ValueError):
         images.reencoder_jpeg(b"GIF89a tronque")
     assert pillow_espionne == [], "une image s'est ouverte dans le process de l'API"

@@ -34,7 +34,7 @@ def test_les_lots_non_places_se_disent_par_etage(scene):
     assert ["Logement 2 (lot\u00a0902)"] in objets.values() and [
         "Logement (lot\u00a0903)"
     ] in objets.values()
-    assert objets["SS 1"] == ["Place (lot\u00a0951)", "Place (lot\u00a0952)"]
+    assert objets["SS 1"] == ["Parking (lot\u00a0951)", "Parking (lot\u00a0952)"]
 
 
 def test_l_ecart_aux_tantiemes_compte_le_balcon_a_moitie_et_pas_la_terrasse(scene):
@@ -98,8 +98,8 @@ def test_une_place_plus_proche_d_une_autre_circulation(scene):
     assert _alertes(admin, "place_loin") == []
     enregistrer_niveau(admin, n, places(ids["p2"], ids["p1"]))
     assert {a["objets"][0] for a in _alertes(admin, "place_loin")} == {
-        "Place (lot\u00a0951)",
-        "Place (lot\u00a0952)",
+        "Parking (lot\u00a0951)",
+        "Parking (lot\u00a0952)",
     }
 
 

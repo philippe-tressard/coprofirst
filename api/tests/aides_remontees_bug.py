@@ -132,7 +132,7 @@ SCRIPTS_DU_ROBOT = pathlib.Path(__file__).resolve().parents[1] / "scripts"
 
 
 def importer_script(monkeypatch, nom: str):
-    """Un script du robot, importé comme un module : il vit hors du paquet `app`."""
+    """Un script d'`api/scripts/`, importé comme un module : il vit hors du paquet `app`."""
     monkeypatch.syspath_prepend(str(SCRIPTS_DU_ROBOT))
     return importlib.import_module(nom)
 

@@ -12,7 +12,11 @@
 	{#each niveau.legende as l (l.teinte)}
 		{@const teinte = teinteDe(l.teinte)}
 		<li>
-			<span class="pastille" style:background={teinte.fond} style:border-color={teinte.trait}
+			<span
+				class="pastille"
+				class:murs={l.teinte === 'box'}
+				style:background={teinte.fond}
+				style:border-color={teinte.trait}
 			></span>{l.libelle}
 		</li>
 	{/each}
@@ -46,6 +50,11 @@
 		height: 0.9rem;
 		border: 1.5px solid;
 		border-radius: 3px;
+	}
+	/*  Le trait de mur du dessin (`ZoneTracee`). */
+	.pastille.murs {
+		border-width: 2.5px;
+		border-radius: 0;
 	}
 	.signe {
 		display: grid;

@@ -138,17 +138,19 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   par `GET /config`). Retirer une route ou un champ : `deprecated` + une entrée dans
   `app/contrat/retraits.RETRAITS` (version V), puis le retrait dans une version ultérieure.
   L'`operationId` vient du chemin (`contrat.identifiant_operation`). 🔒 `test_contrat_api.py`.
-- **Ni tant qu'une version publiée d'une app s'en sert** (#2744) : `app/contrat/circulation.py`
+- **Ni tant qu'une version publiée d'une app s'en sert** (#2744) : `app/contrat/versions_publiees.py`
   déclare les versions en circulation (`EN_CIRCULATION`), leur contrat est figé dans
   `app/contrat/circulation/<app>-<version>.json` (la référence à leur plancher), augmentée de
   ce que la version greffe au-dessus de son plancher (`greffes` : routes, champs
-  `Schéma.champ`, réponses relues hors du client, jetons d'appareil — relevés à l'étiquette
+  `Schéma.champ` lus ou écrits, requis lus `facultatifs` (#4007), réponses relues hors du client, jetons d'appareil — relevés à l'étiquette
   de l'app, figés dans `<app>-<version>.au-dessus.json` par
   `scripts/check_versions_en_circulation.py --figer-greffes`, `app/contrat/greffe.py`,
   #3722, #3748), et chaque PR est jugée contre eux par `inventaire.comparer`. La CI relit
   les greffes par les seules références des étiquettes : les releases se purgent. Une dérogation se déclare datée, avec
   son échéance (`DEROGATIONS`). Une version publiée (piste de test comprise) : entrée, étiquette, contrat figé ; publication, sortie et `inventaire.LIMITES` : la docstring.
-  🔒 `test_contrat_versions_en_circulation.py`, `test_contrat_greffes.py`, `test_contrat_limites.py`, `test_versions_minimales.py` ; CI : `scripts/check_versions_en_circulation.py`.
+  **La déclarer AVANT de poser l'étiquette** (#4008) : son entrée, plus une `Annonce` au commit
+  entier de l'app (`app/contrat/annonces.py`) — sinon l'étiquette fait rougir toutes les PR.
+  🔒 `test_contrat_versions_en_circulation.py`, `test_contrat_versions_annoncees.py`, `test_contrat_greffes.py`, `test_contrat_limites.py`, `test_versions_minimales.py` ; CI : `scripts/check_versions_en_circulation.py`.
 - **Tables du site que l'app iOS lit** (#2634) : `front/tables-clients.json`, GÉNÉRÉE par
   `node front/scripts/tables-clients.mjs --ecrire` depuis `tables-clients.registre.mjs`
   (constantes LITTÉRALES de `#lib`, lues dans l'arbre syntaxique), jointe à la release. Une

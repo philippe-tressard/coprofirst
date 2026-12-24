@@ -16,7 +16,6 @@ balayage. Rien ne comparait les index d'une base migrée à ceux des modèles.
 
 from __future__ import annotations
 
-import pytest
 from alembic import command
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.pool import NullPool
@@ -97,7 +96,6 @@ def _index_de_la_base(url: str) -> set[tuple[str, str]]:
         moteur.dispose()
 
 
-@pytest.mark.avec_base
 def test_une_base_d_avant_0362_recoit_les_index_des_modeles():
     adresse, retirer = adresse_de_test()
     try:
