@@ -299,3 +299,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « mets en cohérence les différentes vues Mes lots, CS (Fiches et Plans), Admin » ; « pourquoi ça affiche toutes les caves » sur la fiche d'une personne ; « et pourquoi il n'y a pas son logement ».
 - **Écarté** : remplacer `batiment_nom`, que les apps publiées affichent et qui dit l'acte.
 - **Tenu par** : `api/tests/test_batiment_du_lot.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/fiches-conseil-plans.spec.ts`, `front/e2e/admin-lots.spec.ts`, `npm run lint:nom-lot`.
+
+### n° 111 · en vigueur — Les photos d'un sous-sol sont au conseil, et l'écran prévient des plaques
+24/12/2026 · #3856 · Claude, par délégation (à confirmer) · spec `plan-des-lots.md` §6
+- **Décidé** : dans la vue Coupe, l'en-tête d'un sous-sol et la case d'une place portent un appareil photo qui ouvre leurs photos ; « + Photos » sur l'en-tête en dépose, pour le niveau ou une de ses places. Le conseil et l'administration les déposent et les lisent, eux seuls. Avant l'envoi, l'écran demande de cadrer sans plaque ni personne et dit que rien n'est flouté. Un dépôt et un retrait partent aussitôt, un retrait se confirme.
+- **Pourquoi** : une plaque est une donnée personnelle. Le bouton est à côté de la case, qui reste le lien vers la fiche ; un bouton de dépôt sur chaque case en aurait fait cent.
+- **Écarté** : flouter (une détection qui manque une plaque promet à tort) ; ouvrir les photos à d'autres le jour où le schéma s'ouvrirait ; envoyer la liste entière (l'écran d'un autre effacerait la photo déposée entre-temps).
+- **Limite connue** : une place remontée au-dessus du sol garde ses photos et son bouton, mais ne se choisit plus dans la saisie ; on les retire en la remettant au sous-sol.
+- **Tenu par** : `api/tests/test_plan_photos.py`, `front/e2e/plan-photos.spec.ts`.

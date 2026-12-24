@@ -26,6 +26,7 @@ from app.models.courriel import CourrielAClasser as CourrielAClasser
 from app.models.perimetre import LotPerimetre as LotPerimetre
 from app.models.plan import PlanBatiment as PlanBatiment
 from app.models.plan import PlanNiveau as PlanNiveau
+from app.models.plan import PlanPhoto as PlanPhoto
 from app.models.plan import PlanRepere as PlanRepere
 from app.models.plan import PlanZone as PlanZone
 from app.models.plan import PlanZoneLot as PlanZoneLot

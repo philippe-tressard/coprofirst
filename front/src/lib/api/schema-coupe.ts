@@ -19,6 +19,8 @@ export interface CaseLotCoupe {
 	nom_courant: string | null;
 	/** « Logement 321 (lot 312) », servi. */
 	nom_du_lot: string;
+	/** Les photos de la place, au sous-sol (#3856) — conseil et administration. */
+	photos: string[];
 }
 
 /** Un étage d'un bâtiment, au-dessus du sol. */
@@ -52,6 +54,8 @@ export interface SousSolCoupe {
 	/** « SS 1 », servi. */
 	libelle: string;
 	circulations: GroupeCirculationCoupe[];
+	/** Les photos du niveau entier (#3856). */
+	photos: string[];
 }
 
 export interface SchemaCoupe {
@@ -60,4 +64,12 @@ export interface SchemaCoupe {
 	sous_sols: SousSolCoupe[];
 	/** Sans étage, ou au-dessus du sol sans bâtiment : jamais retirés du schéma. */
 	non_situes: CaseLotCoupe[];
+}
+
+/** Ce qu'on ajoute ou retire, sur UNE cible : un sous-sol (`etage`) ou une place (`lot_id`). */
+export interface RetouchePhotos {
+	etage?: number;
+	lot_id?: number;
+	ajouter?: string[];
+	retirer?: string[];
 }
