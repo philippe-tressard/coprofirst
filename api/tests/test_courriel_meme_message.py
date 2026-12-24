@@ -93,7 +93,7 @@ def test_une_suite_SUPPRIMEE_ne_compte_plus(monde, assistant):
 def test_detacher_ne_laisse_qu_une_marque_au_message_recopie_autrement(monde, assistant):
     """La seconde marque, sans Suite, aurait compté pour toujours (#2536)."""
     session, ticket, _syndic, cs, _objet = monde
-    _suites_apres(monde, *(corps(ticket, t) for t in FORMES["lien de la signature"]))
+    _suites_apres(monde, *(corps(ticket, t) for t in FORMES["bandeau avant le texte"]))
     (v,) = versements.versements_de(session, ticket.id)
     session.commit()
     assert len(versements._marques(session, v)) == 2

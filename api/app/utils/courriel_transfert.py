@@ -252,29 +252,33 @@ def verser(
 
     #  Le rejeu d'un message déjà versé qui porte sa pièce (#2515) : la pièce entre.
     if not creee and not ajoutees and not jointes:
-        motif = f"rien de nouveau : les {deja} message(s) du fil sont déjà dans le dossier"
+        motif = f"rien de nouveau : les {len(deja)} message(s) du fil sont déjà dans le dossier"
         _prevenir(session, qui, ticket, f"Transfert déjà versé — #{ticket.numero}", motif)
-        return IGNORE, motif, ticket
+        return IGNORE, motif + _trace_des_ecarts(deja), ticket
     ticket.mis_a_jour_le = horloge.maintenant()
     session.add(ticket)
-    motif = _bilan(creee, ajoutees, deja, jointes)
+    motif = _bilan(creee, ajoutees, len(deja), jointes)
     titre = f"Dossier #{ticket.numero} créé" if creee else f"Transfert versé — #{ticket.numero}"
     _prevenir(session, qui, ticket, titre, f"{motif}. {_SI_ERREUR}")
-    return ACCEPTE, motif, ticket
+    return ACCEPTE, motif + _trace_des_ecarts(deja), ticket
 
 
 def _a_verser(session, ticket, messages: list[MessageDuFil]):
-    """Les messages qui ne sont pas encore dans l'affaire, et combien le sont.
+    """Les messages qui ne sont pas encore dans l'affaire, et ceux qui le sont, avec la
+    raison (`deja_au_dossier`).
 
     Lecture seule : c'est le premier des deux temps de `verser`. Deux fois le
     même message dans un même transfert ne compte qu'une fois.
     """
     vus: set[tuple] = set()
-    nouveaux, deja = [], 0
+    nouveaux, deja = [], []
     for m in messages:
         cle = cle_du_message(m)
-        if cle in vus or (ticket is not None and deja_au_dossier(session, ticket, m)):
-            deja += 1
+        raison = "deux fois dans le fil" if cle in vus else None
+        if raison is None and ticket is not None:
+            raison = deja_au_dossier(session, ticket, m)
+        if raison is not None:
+            deja.append((m, raison))
             continue
         vus.add(cle)
         nouveaux.append(m)
@@ -319,6 +323,18 @@ def _bilan(creee: bool, ajoutees: int, deja: int, jointes: int = 0) -> str:
     if jointes:
         morceaux.append(f"{jointes} pièce(s) jointe(s) versée(s)")
     return " ; ".join(morceaux) or "dossier créé"
+
+
+def _trace_des_ecarts(deja: list) -> str:
+    """Au relevé seulement : la date et la raison de chaque message non doublé, jamais son
+    texte ni son auteur. Sans elles, rien ne dit si l'un l'a été à tort (#3998)."""
+    if not deja:
+        return ""
+    dates = (
+        f"{horloge.a_paris(m.envoye_le):%d/%m/%Y %H:%M} ({raison})" if m.envoye_le else raison
+        for m, raison in deja
+    )
+    return f" — non doublé(s) : {' ; '.join(dates)}"
 
 
 def _avant_le_site(session: Session, messages: list[MessageDuFil]) -> list[MessageDuFil]:

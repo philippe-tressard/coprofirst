@@ -11,17 +11,24 @@ import pytest
 from sqlmodel import select
 
 from app.models.courriel import MessageVerse
+from app.utils import courriel_meme_message as meme_message
+from app.utils import llm
 from app.utils import versement_transfert as versements
 from app.utils.courriel_ingestion import ACCEPTE, IGNORE
+from app.utils.courriel_transfert import decider_transfert
 from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des fixtures
-    _autre_affaire,
+    _AUTH_OK,
+    _RELEVE,
+    _entetes_transfert,
     _evolutions,
+    _notifs,
     monde,
     scene,
 )
 from tests.aides_meme_message import (  # noqa: F401 — `assistant` est une fixture
     AUTRES,
     DEVIS,
+    FORMES,
     UTILE,
     assistant,
     corps,
@@ -169,3 +176,91 @@ def test_une_relance_apres_un_detachement_entre(monde):
     assert transferer(monde, corps(nouvelle, DEVIS[0])) == IGNORE
     assert transferer(monde, corps(nouvelle, DEVIS[0], heure="17:45")) == ACCEPTE
     assert len(_evolutions(session, nouvelle)) == 1
+
+
+# ── Le même message, recopié autrement ────────────────────────────────────────
+
+_LONG = f"{_PIED}\n\n{AUTRES[1]}"
+
+
+@pytest.fixture()
+def assistant_coupe(monkeypatch):
+    async def refuse(*_, **__):
+        raise llm.ErreurLLM("coupé")
+
+    monkeypatch.setattr(llm, "demander", refuse)
+
+
+@pytest.mark.parametrize("forme", ["lien de la signature", "image de la signature"])
+def test_une_signature_recopiee_autrement_ne_double_pas_sans_l_assistant(
+    monde, dossier, assistant_coupe, forme
+):
+    premier, second = (f"{_LONG}\n\n{t}" for t in FORMES[forme])
+    ticket = dossier(premier)
+    assert transferer(monde, corps(ticket, second)) == IGNORE
+    assert len(_evolutions(monde[0], ticket)) == dossier.deja
+
+
+def test_un_message_court_a_la_signature_recopiee_dans_un_meme_fil_entre_une_fois(monde):
+    session, ticket, *_ = monde
+    fil = corps(ticket, "D'accord. a@exemple.test") + (
+        "\nLe 12 septembre 2026 à 10:20, Ulysse Fictif <ulysse.fictif@exemple.test> a écrit :\n\n"
+        "> D'accord. a@exemple.test <mailto:a@exemple.test>\n"
+    )
+    assert transferer(monde, fil) == ACCEPTE
+    assert len(_evolutions(session, ticket)) == 1
+
+
+def test_le_meme_message_avec_et_sans_ses_secondes_entre_une_fois(monde):
+    session, ticket, *_ = monde
+    fil = corps(ticket, AUTRES[1], heure="10:20:37") + (
+        "\nLe 12 septembre 2026 à 10:20, Ulysse Fictif <ulysse.fictif@exemple.test> a écrit :\n\n"
+        f"> {AUTRES[1]}\n"
+    )
+    assert transferer(monde, fil) == ACCEPTE
+    assert len(_evolutions(session, ticket)) == 1
+
+
+def test_la_piece_va_au_bon_montant(monde):
+    session, ticket, *_ = monde
+    for texte in DEVIS:
+        transferer(monde, corps(ticket, texte))
+    assert transferer(monde, corps(ticket, DEVIS[0]), "jointe") == ACCEPTE
+    assert pieces_par_suite(session, ticket) == [1, 0]
+
+
+@pytest.mark.parametrize(
+    ("avant", "apres", "meme"),
+    [
+        ("150 000 €", "1 500,00 €", False),
+        ("le 1/12", "le 11/2", False),
+        ("1", "15", False),
+        ("15, contre 1,5 avant", "1,5", False),
+        ("1 500 €", "1\u00a0500\n€", True),
+        ("a@exemple.test", "a@exemple.test <mailto:a@exemple.test>", True),
+    ],
+)
+def test_ce_qui_separe_deux_textes(avant, apres, meme):
+    debut = "Le devis de la fontaine du jardin d'essai se lit ainsi : "
+    assert meme_message._contient(debut + avant, debut + apres) is meme
+
+
+# ── Ce que le relevé garde d'un message non doublé ────────────────────────────
+
+
+def test_le_releve_dit_la_date_et_la_raison_sans_le_texte_ni_l_auteur(monde):
+    session, ticket, _syndic, cs, objet = monde
+    texte = corps(ticket, DEVIS[0])
+    transferer(monde, texte)
+    decision, motif, _affaire = decider_transfert(
+        session,
+        _entetes_transfert(cs.email, f"TR: RE: {objet}"),
+        texte,
+        _RELEVE,
+        None,
+        _AUTH_OK,
+    )
+    assert decision == IGNORE
+    assert motif.endswith("— non doublé(s) : 12/09/2026 10:20 (marque)")
+    assert "Fictif" not in motif and "fontaine" not in motif
+    assert "non doublé" not in _notifs(session, cs)[-1].corps, "le détail reste au relevé"

@@ -56,8 +56,10 @@ from app.utils.reponse_courriel import (
 
 #: Un message plus court ne se cherche pas dans un autre : « Merci » y est partout.
 LONGUEUR_COMPARABLE = 40
-#: Un nombre écrit, avec ses séparateurs : « 1,5 », « 15 », « 1.500 ».
-_NOMBRE = re.compile(r"\d+(?:[.,]\d+)*")
+#: Un nombre écrit, avec ses séparateurs : « 1,5 », « 15 », « 1 500,00 », « 1/12 ».
+_NOMBRE = re.compile(r"\d+(?: \d{3}(?!\d))*(?:[.,/]\d+)*")
+#: Ce qu'un client ajoute à une adresse, un lien, une image de signature.
+_AJOUTS = re.compile(r"<(?:mailto:|https?://)[^<>\s]*>|\[cid:[^\[\]\s]*\]", re.I)
 
 
 def _comparable(texte: str) -> str:
@@ -96,9 +98,7 @@ def suite_jumelle(
     son auteur. Un client le nomme « Gestion Syndic », un autre par son seul courriel :
     une Suite marquée de la même adresse est du même auteur, sous un autre nom.
     """
-    #  Date absente ou future : la Suite porte celle de la RELÈVE, et deux relances de
-    #  jours différents relevées ensemble auraient la même minute.
-    if envoye_le is None or moment_de_la_suite(envoye_le) != envoye_le:
+    if not _date_sure(envoye_le):
         return None
     entete, corps = _lire(contenu)
     if not corps:
@@ -117,13 +117,29 @@ def suite_jumelle(
     return None
 
 
-def deja_au_dossier(session: Session, ticket: Ticket, m: MessageDuFil) -> bool:
-    """Le premier tri d'un transfert, sur le texte REÇU, avant l'assistant : `ticket`
-    a-t-il déjà ce message — du même auteur, à la même minute, mot pour mot (#3998) ?
+def _mots(texte: str) -> str:
+    """Le texte reçu réduit à ce qui ne change pas d'un client de messagerie à l'autre : ses
+    lettres et ses nombres. « 1,5 » n'est pas « 15 », ni « 1/12 » « 11/2 » ; le lien ajouté
+    à une adresse et l'image d'une signature ne comptent pas."""
+
+    def nombre(trouve: re.Match) -> str:
+        return f" nb{re.sub('[.,/]', 'sep', trouve[0].replace(' ', ''))}nb "
+
+    a_plat = " ".join(_AJOUTS.sub(" ", texte or "").split())
+    return texte_normalise(_NOMBRE.sub(nombre, a_plat))
+
+
+def deja_au_dossier(session: Session, ticket: Ticket, m: MessageDuFil) -> str | None:
+    """Le premier tri d'un transfert, sur le texte REÇU, avant l'assistant : pourquoi
+    `ticket` a déjà ce message — même minute, mêmes mots, mêmes nombres (#3998) —, ou None.
 
     🔴 On ne regardait pas la date : la marque, ou les 200 premiers caractères, suffisait.
     Une relance dans les mêmes mots, un devis corrigé de « 1,5 » en « 15 » étaient écartés.
-    Un non laisse la main à `suite_jumelle`, sur le texte mis en forme.
+    Un None laisse la main à `suite_jumelle`, sur le texte mis en forme.
+
+    L'auteur se lit dans la marque (son adresse). Sans marque, le texte entier, à la même
+    minute, suffit : une réponse directe et un transfert nomment souvent le même auteur
+    autrement.
 
     Une marque sans Suite est celle d'un message ÉCARTÉ (un merci du conseil) : elle compte
     toujours (#2536). Sauf dans un transfert qui a créé son dossier : ce peut être celle du
@@ -136,22 +152,32 @@ def deja_au_dossier(session: Session, ticket: Ticket, m: MessageDuFil) -> bool:
     ).all()
     sans_suite = [marque for marque in marques if marque.evolution_id is None]
     if any(not _decrit_peut_etre(session, marque) for marque in sans_suite):
-        return True
+        return "sans suite la première fois"
     if _recopie_a_la_main(session, ticket, m.texte):
-        return True
-    if m.envoye_le is None or moment_de_la_suite(m.envoye_le) != m.envoye_le:
-        return False
-    if sans_suite and meme_minute(ticket.cree_le, m.envoye_le):
+        return "copie à la main"
+    if not _date_sure(m.envoye_le):
+        return None
+    if meme_minute(ticket.cree_le, m.envoye_le):
+        decrit = _lire(ticket.description)[1]
         #  La description a pu être récrite depuis : la marque dit que c'est ce message.
-        return not _nombre_corrige(m.texte, _lire(ticket.description)[1])
-    marquees = {marque.evolution_id for marque in marques}
-    for suite in _suites_de_la_minute(session, ticket, m.envoye_le):
-        recu = _sans_citation(suite.contenu_origine or "") or _lire(suite.contenu)[1]
-        if suite.id in marquees and not _nombre_corrige(m.texte, recu):
-            return True
-        if _contient(recu, m.texte):
-            return True
-    return False
+        if sans_suite and not _nombre_corrige(m.texte, decrit):
+            return "marque"
+        if _contient(decrit, m.texte):
+            return "texte"
+    suite = suite_du_message(session, ticket, m)
+    if suite is None:
+        return None
+    return "marque" if suite.id in {marque.evolution_id for marque in marques} else "texte"
+
+
+def _date_sure(envoye_le: datetime | None) -> bool:
+    """Absente ou future, la Suite porte la date de la RELÈVE : deux relances de jours
+    différents, relevées ensemble, auraient la même minute."""
+    return envoye_le is not None and moment_de_la_suite(envoye_le) == envoye_le
+
+
+def _recu(suite: TicketEvolution) -> str:
+    return _sans_citation(suite.contenu_origine or "") or _lire(suite.contenu)[1]
 
 
 def _recopie_a_la_main(session: Session, ticket: Ticket, texte: str) -> bool:
@@ -168,13 +194,9 @@ def _recopie_a_la_main(session: Session, ticket: Ticket, texte: str) -> bool:
 
 
 def _contient(autre: str, texte: str) -> bool:
-    """`autre` porte-t-il tout `texte`, assez long pour s'y chercher, aux mêmes nombres ?"""
-    norme = texte_normalise(texte)
-    return (
-        len(norme) >= LONGUEUR_COMPARABLE
-        and norme in texte_normalise(autre)
-        and not _nombre_corrige(texte, autre)
-    )
+    """`autre` porte-t-il tout `texte`, assez long pour s'y chercher ?"""
+    mots = _mots(texte)
+    return len(texte_normalise(texte)) >= LONGUEUR_COMPARABLE and mots in _mots(autre)
 
 
 def _decrit_peut_etre(session: Session, marque: MessageVerse) -> bool:
@@ -183,25 +205,33 @@ def _decrit_peut_etre(session: Session, marque: MessageVerse) -> bool:
 
 
 def _nombre_corrige(texte: str, autre: str) -> bool:
-    """« 1,5 » ici et « 15 » là : les mêmes chiffres, pas le même nombre. Le reste de la
-    ponctuation change d'un client de messagerie à l'autre, et ne prouve rien."""
-    ici, la = (set(_NOMBRE.findall(t or "")) for t in (texte, autre))
-    chiffres = {re.sub("[.,]", "", n) for n in ici - la}
-    return any(re.sub("[.,]", "", n) in chiffres for n in la - ici)
+    """« 1,5 » ici et « 15 » là : les mêmes chiffres, pas le même nombre. L'empreinte ne
+    les sépare pas ; le reste du texte affiché peut différer, l'assistant l'a repris."""
+    ici, la = (set(re.findall(r"nb(\d+(?:sep\d+)*)nb", _mots(t))) for t in (texte, autre))
+    chiffres = {n.replace("sep", "") for n in ici - la}
+    return any(n.replace("sep", "") in chiffres for n in la - ici)
 
 
 def cle_du_message(m: MessageDuFil) -> tuple:
-    """Deux messages d'un même fil sont le même quand tout concorde, date comprise."""
-    return empreinte(m), m.envoye_le, tuple(_NOMBRE.findall(m.texte))
+    """Deux messages d'un même fil sont le même quand tout concorde, à la minute près :
+    cité, il perd ses secondes."""
+    minute = m.envoye_le and m.envoye_le.replace(second=0, microsecond=0)
+    return (m.adresse or m.nom).lower(), minute, _mots(m.texte)
 
 
 def suite_du_message(session: Session, ticket: Ticket, m: MessageDuFil) -> TicketEvolution | None:
-    """La Suite que ce message transféré est devenu, à SA date : une relance dans les mêmes
-    mots a la sienne, et chacune reçoit ses propres pièces."""
+    """La Suite que ce message est devenu, à SA date, par sa marque ou par son texte reçu :
+    une relance dans les mêmes mots, un montant corrigé ont la leur, et chacune reçoit ses
+    propres pièces."""
     marquees = _suites_marquees(session, ticket, {empreinte(m)})
-    quand = moment_de_la_suite(m.envoye_le)
-    suites = [s for s in _suites_de_la_minute(session, ticket, quand) if s.id in marquees]
-    return suites[-1] if suites else None
+    suites = _suites_de_la_minute(session, ticket, moment_de_la_suite(m.envoye_le))
+    siennes = [
+        s
+        for s in suites
+        if (s.id in marquees and not _nombre_corrige(m.texte, _recu(s)))
+        or _contient(_recu(s), m.texte)
+    ]
+    return siennes[-1] if siennes else None
 
 
 def _suites_de_la_minute(session: Session, ticket: Ticket, quand: datetime) -> list:
@@ -259,9 +289,9 @@ def n_ajoute_rien(suite: TicketEvolution, porteur: TicketEvolution | Ticket) -> 
     )
 
 
-def sans_jumelles(session: Session, ticket, prets: list) -> tuple[list, int]:
+def sans_jumelles(session: Session, ticket, prets: list) -> tuple[list, list]:
     """Des messages `(message, mise en forme)` d'un transfert, ceux que le fil n'AFFICHE
-    pas encore, et combien il en affiche déjà.
+    pas encore, et ceux qu'il affiche déjà, avec la raison (`deja_au_dossier`).
 
     Le message reconnu reçoit sa marque, vers la Suite en place : ses pièces l'y
     rejoignent (`joindre_au_transfert`), et le transfert suivant le reconnaît sans
@@ -271,7 +301,7 @@ def sans_jumelles(session: Session, ticket, prets: list) -> tuple[list, int]:
     pour toujours (#2536), et suivrait une réaffectation dans un dossier qui
     n'afficherait plus le message. Ses pièces ont une Suite à elles.
     """
-    restants, marques, deja = [], [], 0
+    restants, marques, deja = [], [], []
     for m, mis in prets:
         quand = moment_de_la_suite(m.envoye_le)
         contenu = contenu_de_la_suite(m.expediteur, m.nom, quand, mis.contenu)
@@ -279,7 +309,7 @@ def sans_jumelles(session: Session, ticket, prets: list) -> tuple[list, int]:
         if jumelle is None:
             restants.append((m, mis))
             continue
-        deja += 1
+        deja.append((m, "même affichage"))
         if isinstance(jumelle, Ticket):
             continue
         marques.append(
