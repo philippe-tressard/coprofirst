@@ -396,13 +396,11 @@ jobs:
         # tests changeaient de moteur d'un run à l'autre sans que le dépôt bouge.
         run: pip install -r requirements-dev.txt
 
-      # Les versions DISTRIBUÉES des apps (#2919) : chaque étiquette `vX.Y.Z` de
-      # coprofirst-ios et coprofirst-android a son entrée dans
-      # `app/contrat/circulation.py`, et chaque contrat figé est la référence de
-      # son plancher. Déclarée avant son étiquette, elle se lit au commit annoncé
-      # (`app/contrat/annonces.py`, #4008), et la sortie le dit.
-      # Réseau (dépôts publics, étiquette du plancher) : sans lui,
-      # INCONNU (2), jamais vert. Ici parce que l'app s'importe dans ce job.
+      # Les versions DISTRIBUÉES des apps (#2919) : chaque étiquette `vX.Y.Z` de leurs
+      # dépôts a son entrée dans `app/contrat/circulation.py` — ou s'annonce avant,
+      # `annonces.py`, #4008 — et chaque contrat figé est la référence de son plancher.
+      # Réseau (dépôts publics) : sans lui, INCONNU (2), jamais vert. Ici parce que
+      # l'app s'importe dans ce job.
       - name: Versions publiées des apps déclarées (contrat figé)
         working-directory: api
         run: python scripts/check_versions_en_circulation.py

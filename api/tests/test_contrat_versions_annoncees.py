@@ -21,7 +21,7 @@ import pytest
 from app.contrat import annonces as an
 from app.contrat import circulation as circ
 from app.utils import horloge
-from scripts import check_versions_en_circulation as script
+from tests.aides_remontees_bug import importer_script
 
 APP = "coprofirst-android"
 PROMIS, AUTRE = "a" * 40, "b" * 40
@@ -33,7 +33,12 @@ def _version(version: str) -> circ.VersionPubliee:
 
 
 @pytest.fixture
-def controle(monkeypatch, capsys):
+def script(monkeypatch):
+    return importer_script(monkeypatch, "check_versions_en_circulation")
+
+
+@pytest.fixture
+def controle(script, monkeypatch, capsys):
     """Joue le script sur une 0.9.1 étiquetée et une 0.9.2 déclarée ; rend (code, sortie)."""
 
     def jouer(
@@ -146,7 +151,7 @@ def test_un_commit_illisible_rend_inconnu(controle):
     assert "INCONNU" in sortie and "OK" not in sortie
 
 
-def test_les_etiquettes_se_lisent_avec_leur_commit(monkeypatch):
+def test_les_etiquettes_se_lisent_avec_leur_commit(script, monkeypatch):
     """Une étiquette annotée désigne un objet : c'est le commit derrière (`^{}`) qui compte."""
     lignes = f"{AUTRE}\trefs/tags/v0.9.1\n{'c' * 40}\trefs/tags/v0.9.2\n{PROMIS}\trefs/tags/v0.9.2^{{}}\n"
     monkeypatch.setattr(script, "_git", lambda *a: lignes)
