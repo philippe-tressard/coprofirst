@@ -431,12 +431,11 @@ refuse la copie.
   `lire_fichier_recu` (au plus le plafond + 1 octet, #2164) ; chaque famille a un appelant
   (#2156). Une pièce jointe ne cite que `photos.DOSSIERS_DES_PIECES_JOINTES`, et la
   conservation ne retire pas un fichier qu'un autre objet cite (#2157).
-- **Aucune image ne se décode dans le process de l'API** (#2396) : Pillow et ses bibliothèques
-  C ne vivent que dans `utils/images_moteur`, exécuté dans un enfant `spawn` par
-  `utils/process_isole` ; la porte est `utils/images`, qui nomme le moteur sans l'importer. La
-  relève des courriels n'ouvre aucune image avant d'avoir autorisé l'expéditeur
-  (`courriel_pieces_jointes.retenir`). 🔒 `test_images_hors_process.py`,
-  `test_courriel_pieces_jointes.py`.
+- **Aucune image ne se décode dans le process de l'API** (#2396) : Pillow et ses bibliothèques C ne vivent que dans
+  `utils/images_moteur`, exécuté dans un enfant `spawn` par `utils/process_isole` ; la porte, `utils/images`, le nomme
+  sans l'importer. Une image versée comme document ne garde que ce qui l'affiche (`images.sans_metadonnees`, 🔒
+  `test_images_metadonnees.py`). La relève des courriels n'ouvre aucune image avant d'avoir autorisé l'expéditeur
+  (`courriel_pieces_jointes.retenir`). 🔒 `test_images_hors_process.py`, `test_courriel_pieces_jointes.py`.
 - **Un fichier servi (`/uploads/*`) se lit par son PORTEUR** (#2154) :
   `utils/visibility/fichiers.exiger_fichier_lisible`, appelée par `/auth/verifier-acces`
   (`forward_auth` de Caddy) et par la route de l'installation commune. Le fichier se lit si
