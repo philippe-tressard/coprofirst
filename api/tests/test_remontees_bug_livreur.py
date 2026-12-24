@@ -137,24 +137,30 @@ def test_ce_que_le_robot_charge_ne_se_livre_pas_par_le_robot():
 def test_ce_que_le_conducteur_execute_ne_se_livre_pas_par_le_robot():
     """Même règle pour les scripts : tout fichier que le conducteur et le pré-check sans nœud
     sourcent ou lancent, de proche en proche, est sensible. Les chemins se LISENT."""
-    motif = re.compile(r"[\w./-]*\b[\w-]+\.(?:sh|mjs|py)\b")
+    #  Ce qu'un script source ou lance ; ce qu'un module importe. Un chemin seulement CITÉ
+    #  (l'exemple d'un autotest, une table de règles) est une donnée.
+    lance = re.compile(r"""(?:^|[\s;(])(?:\.|bash|node|python3?) +"?([$\w./-]+\.(?:sh|mjs|py))\b""")
+    importe = re.compile(r"""\bfrom '(\.[\w./-]+\.mjs)'""")
     vus, a_lire = set(), [CONDUCTEUR, RACINE / "scripts" / "poste" / "precheck-sans-noeud.sh"]
     while a_lire:
         fichier = a_lire.pop()
         if fichier in vus:
             continue
         vus.add(fichier)
+        motif = lance if fichier.suffix == ".sh" else importe
         for ligne in fichier.read_text(encoding="utf-8").splitlines():
             if ligne.lstrip().startswith(("#", "//", "*")):
                 continue
             for cite in motif.findall(ligne):
-                nom = cite.removeprefix("RACINE_DEPOT/").lstrip("./")
+                nom = cite.removeprefix("$RACINE_DEPOT/")
                 for candidat in (RACINE / nom, fichier.parent / nom):
                     if candidat.is_file():
                         a_lire.append(candidat.resolve())
     charges = {f.relative_to(RACINE).as_posix() for f in vus}
     assert {
         "scripts/lib/lib-precheck-liens.sh",
+        "scripts/lib/lib-mep-dev.sh",
+        "scripts/lib/lib-ssh-poste.sh",
         "scripts/poste/reprendre-dependabot.py",
         "front/scripts/sonde-pages-order.mjs",
         "front/scripts/lib-pages.mjs",
