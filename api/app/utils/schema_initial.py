@@ -34,6 +34,7 @@ from alembic import command
 from sqlalchemy import create_engine, inspect
 from sqlmodel import SQLModel
 
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
 from app.utils.revision_base import ALEMBIC_INI, config_alembic
 
 

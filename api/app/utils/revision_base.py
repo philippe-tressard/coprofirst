@@ -38,6 +38,8 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
+
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 #: La lecture de la révision posée — ici, et dans l'archive d'une copropriété (#2949).
 LIRE_REVISION = "SELECT version_num FROM alembic_version"

@@ -14,6 +14,7 @@
 	import {
 		plan as planApi,
 		type AtelierNiveau,
+		type NatureSigne,
 		type NatureZone,
 		type NiveauPlan,
 		type NiveauResume,
@@ -29,6 +30,7 @@
 		boiteDe,
 		cleNeuve,
 		deplacerForme,
+		estZone,
 		formesDuNiveau,
 		niveauSaisi,
 		type Forme,
@@ -39,6 +41,8 @@
 	import { teinteDuLot } from '#lib/plan/teintes.ts';
 	import type { Vue } from '#lib/plan/zoom.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
+	import ListeZones from './ListeZones.svelte';
+	import PanneauDecoupage from './PanneauDecoupage.svelte';
 	import PanneauZone from './PanneauZone.svelte';
 	import ToileEditeur from './ToileEditeur.svelte';
 
@@ -58,10 +62,15 @@
 	let orientations = { ...niveau.orientations };
 	let outil = 'choisir';
 	let nature: NatureZone = 'lot';
+	let signe: NatureSigne = 'extincteur';
 	let choisie: number | null = null;
 	let libre = false;
 	let enCours = false;
 	let vue: Vue = cadreDe(niveau);
+	/** On range les lots d'un découpage proposé : le plan en montre l'aperçu, et rien n'y change. */
+	let decoupage = false;
+	let apercu: Forme[] | null = null;
+	let boutonDecoupage: HTMLElement;
 	let reference = signature(histo.present, orientations);
 
 	$: formes = histo.present;
@@ -69,23 +78,26 @@
 	$: outils = outilsDe($t);
 	$: aide = outils.find((o) => o.val === outil)?.aide ?? '';
 	$: active = formes.find((f) => f.cle === choisie) ?? null;
-	$: zones = formes.filter((f) => f.nature !== 'contour');
+	$: zones = formes.filter(estZone);
 	$: poses = new Set(formes.flatMap((f) => f.lot_ids));
 	$: modifie = signature(formes, orientations) !== reference;
 	$: numeros = new Map(atelier.lots.map((l) => [l.id, l]));
 	$: natures = new Map<string, (typeof atelier.natures)[number]>(
 		atelier.natures.map((n) => [n.code, n]),
 	);
+	$: signes = new Map(atelier.signes.map((s) => [s.nature, s]));
 	$: origine = origineDe(formes);
 	$: habiller = (f: Forme) => {
+		const choix = f.signe && signes.get(f.signe);
+		if (choix) return { nom: choix.libelle, libelle: choix.texte, teinte: '' };
 		const lots = f.lot_ids.flatMap((id) => numeros.get(id) ?? []);
 		const nature = natures.get(f.nature);
 		return {
-			nom: nature?.libelle ?? $t('Contour du niveau'),
+			nom: f.nom.trim() || (nature?.libelle ?? $t('Contour du niveau')),
 			libelle:
 				f.nature === 'lot'
 					? lots.map((l) => l.numero).join(' · ') || '?'
-					: (nature?.sur_le_dessin ?? ''),
+					: f.nom.trim() || (nature?.sur_le_dessin ?? ''),
 			teinte: f.nature === 'lot' ? teinteDuLot(lots[0]?.nature, f.portes.length) : f.nature,
 		};
 	};
@@ -97,7 +109,7 @@
 	] as const;
 
 	function cadreDe(n: NiveauPlan): Vue {
-		const [x, y, l, h] = n.cadre;
+		const [x, y, l, h] = n.cadre_atelier;
 		return [x - MARGE, y - MARGE, l + 2 * MARGE, h + 2 * MARGE];
 	}
 
@@ -124,7 +136,7 @@
 
 	function retirer() {
 		if (!active) return;
-		if (active.nature === 'contour' && formes.length - zones.length === 1) {
+		if (active.nature === 'contour' && formes.filter((f) => f.nature === 'contour').length === 1) {
 			toast('error', $t('Un niveau garde au moins un contour.'));
 			return;
 		}
@@ -145,7 +157,26 @@
 		if (!histo.present.some((f) => f.cle === choisie)) choisie = null;
 	}
 
+	function ouvrirDecoupage() {
+		choisir(null);
+		outil = 'choisir';
+		decoupage = true;
+	}
+
+	async function fermerDecoupage() {
+		decoupage = false;
+		apercu = null;
+		await tick();
+		boutonDecoupage?.focus();
+	}
+
+	function garderDecoupage(suivantes: Forme[]) {
+		changer(suivantes, null);
+		fermerDecoupage();
+	}
+
 	function auClavier(e: KeyboardEvent) {
+		if (decoupage) return;
 		const cible = e.target as HTMLElement | null;
 		if (cible?.closest('input, select, textarea, [contenteditable], [role="dialog"]')) return;
 		const commande = e.ctrlKey || e.metaKey;
@@ -197,7 +228,7 @@
 			niveau = await planApi.reporterCage(zone.id);
 			histo = historiqueDe(formesDuNiveau(niveau));
 			reference = signature(histo.present, orientations);
-			choisie = histo.present.filter((f) => f.nature !== 'contour')[rang]?.cle ?? null;
+			choisie = histo.present.filter(estZone)[rang]?.cle ?? null;
 			onEnregistre(niveau);
 		}, $t('La cage est posée sur les autres niveaux dessinés de ce bâtiment.'));
 
@@ -221,6 +252,7 @@
 		//  Ouvert par « Montrer sur le plan » : les zones montrées viennent à l'écran.
 		if (montrees.size) toile.scrollIntoView({ block: 'center' });
 		return poserEchap(() => {
+			if (decoupage) return void fermerDecoupage();
 			if (outil === 'choisir') choisir(null);
 			outil = 'choisir';
 		});
@@ -230,13 +262,25 @@
 <svelte:window on:keydown={auClavier} />
 
 <div class="barre">
-	<ChoixPastilles
-		options={outils}
-		bind:valeur={outil}
-		tous={false}
-		libelle={$t('Outil')}
-		defilante={false}
-	/>
+	{#if decoupage}
+		<strong>{$t('Aperçu du découpage')}</strong>
+	{:else}
+		<ChoixPastilles
+			options={outils}
+			bind:valeur={outil}
+			tous={false}
+			libelle={$t('Outil')}
+			defilante={false}
+		/>
+		<button
+			class="btn btn-outline btn-sm"
+			bind:this={boutonDecoupage}
+			disabled={enCours}
+			on:click={ouvrirDecoupage}
+		>
+			{$t('Découper par les tantièmes')}
+		</button>
+	{/if}
 	{#if outil === 'rectangle'}
 		<label class="field nature-neuve">
 			{$t('Nature à dessiner')}
@@ -246,13 +290,22 @@
 				{/each}
 			</select>
 		</label>
+	{:else if outil === 'signe'}
+		<label class="field nature-neuve">
+			{$t('Repère à poser')}
+			<select bind:value={signe}>
+				{#each atelier.signes as s (s.nature)}
+					<option value={s.nature}>{s.libelle}</option>
+				{/each}
+			</select>
+		</label>
 	{/if}
 	<div class="gestes">
 		<button
 			class="btn-icon"
 			aria-label={$t('Annuler le dernier geste')}
 			title={$t('Annuler le dernier geste')}
-			disabled={!histo.passe.length}
+			disabled={decoupage || !histo.passe.length}
 			on:click={() => parcourir(annuler)}
 		>
 			<IconeAction icone="undo-2" />
@@ -261,7 +314,7 @@
 			class="btn-icon"
 			aria-label={$t('Rétablir')}
 			title={$t('Rétablir')}
-			disabled={!histo.futur.length}
+			disabled={decoupage || !histo.futur.length}
 			on:click={() => parcourir(retablir)}
 		>
 			<IconeAction icone="redo-2" />
@@ -269,16 +322,20 @@
 		<BoutonsZoom {vue} {cadre} onVue={(v) => (vue = v)} />
 	</div>
 </div>
-<p class="aide">{aide}</p>
+<p class="aide">
+	{decoupage ? $t('Rien ne change tant que vous n’avez pas gardé ce découpage.') : aide}
+</p>
 
 <div class="deux-colonnes">
 	<div bind:this={toile}>
 		<ToileEditeur
-			{formes}
+			formes={apercu ?? formes}
+			fige={decoupage}
 			{cadre}
 			{vue}
 			outil={outil as Outil}
 			{nature}
+			{signe}
 			{choisie}
 			{libre}
 			{montrees}
@@ -292,13 +349,13 @@
 		<div class="gestes enregistrer">
 			<button
 				class="btn btn-primary"
-				disabled={enCours || !modifie}
+				disabled={enCours || decoupage || !modifie}
 				aria-busy={enCours}
 				on:click={enregistrer}
 			>
 				{$t('Enregistrer')}
 			</button>
-			<button class="btn btn-outline" disabled={enCours} on:click={onRelire}>
+			<button class="btn btn-outline" disabled={enCours || decoupage} on:click={onRelire}>
 				{$t('Relire le niveau')}
 			</button>
 			<span class="muted" role="status">
@@ -308,7 +365,16 @@
 	</div>
 
 	<div class="cote-droit">
-		{#if active}
+		{#if decoupage}
+			<PanneauDecoupage
+				{atelier}
+				{formes}
+				{poses}
+				onApercu={(f) => (apercu = f)}
+				onGarder={garderDecoupage}
+				onFermer={fermerDecoupage}
+			/>
+		{:else if active}
 			<PanneauZone
 				forme={active}
 				{atelier}
@@ -340,29 +406,9 @@
 			</fieldset>
 		{/if}
 
-		<fieldset>
-			<legend class="libelle-groupe">{$t('Zones du niveau')}</legend>
-			<ul class="liste">
-				{#each formes as f (f.cle)}
-					{@const habit = habiller(f)}
-					<li>
-						<button
-							class="ligne"
-							aria-pressed={f.cle === choisie}
-							on:click={() => choisir(f.cle === choisie ? null : f.cle)}
-						>
-							{#if f.nature === 'lot'}
-								{f.lot_ids.length
-									? $t('Lot {numero}', { numero: habit.libelle })
-									: $t('Lot à attacher')}
-							{:else}
-								{habit.nom}
-							{/if}
-						</button>
-					</li>
-				{/each}
-			</ul>
-		</fieldset>
+		{#if !decoupage}
+			<ListeZones {formes} {choisie} {habiller} onChoisir={choisir} />
+		{/if}
 	</div>
 </div>
 
@@ -376,6 +422,10 @@
 	}
 	.barre > .gestes {
 		margin-left: auto;
+	}
+	/*  Les pastilles s'alignent sur les boutons de la barre, sans leur marge de rangée seule. */
+	.barre :global(.filters) {
+		margin-bottom: 0;
 	}
 	.nature-neuve {
 		display: inline-flex;
@@ -402,33 +452,5 @@
 		margin: 0;
 		padding: 0;
 		min-width: 0;
-	}
-	.liste {
-		max-height: 16rem;
-		overflow-y: auto;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-	}
-	.ligne {
-		width: 100%;
-		padding: 0.35rem 0.6rem;
-		border: none;
-		background: none;
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.ligne[aria-pressed='true'] {
-		background: var(--color-info-fond);
-		font-weight: 600;
-	}
-	@media (hover: hover) and (pointer: fine) {
-		.ligne:hover {
-			background: var(--color-bg);
-		}
 	}
 </style>

@@ -82,6 +82,42 @@ export type NatureZone =
 	| 'sas'
 	| 'local_technique';
 
+/** Ce qu'un point du dessin signale (#3999) — `utils/plan/signes.py`. */
+export type NatureSigne =
+	'extincteur' | 'bac_sable' | 'plan_incendie' | 'bacs_tri' | 'sortie_parking';
+
+/** Vers où pointe un signe, en degrés, dans le sens des aiguilles d'une montre : 0 vers le haut. */
+export type AngleSigne = 0 | 90 | 180 | 270;
+
+export interface SigneSaisi {
+	nature: NatureSigne;
+	point: [number, number];
+	angle: AngleSigne;
+}
+
+export interface SignePlan extends SigneSaisi {
+	libelle: string;
+	/** Ce qu'on écrit à côté : « Sortie ». */
+	texte: string;
+}
+
+/** Un signe nommé : l'entrée de la légende, et ce que l'éditeur propose de poser. */
+export interface SigneChoix {
+	nature: NatureSigne;
+	libelle: string;
+	texte: string;
+	/** Il montre une direction. */
+	oriente: boolean;
+}
+
+export interface EntreePlan {
+	depuis: [number, number];
+	vers: [number, number];
+	libelle: string;
+	/** La porte est au niveau qu'on regarde ; sinon la flèche n'est qu'un repère. */
+	a_ce_niveau: boolean;
+}
+
 export interface NiveauResume {
 	id: number;
 	/** Nul pour un niveau commun à plusieurs bâtiments. */
@@ -117,6 +153,8 @@ export interface ZoneATracer {
 
 export interface ZonePlan extends ZoneATracer {
 	nature: NatureZone;
+	/** Le nom saisi d'un local technique. */
+	nom: string;
 	portes: PointsPlan;
 	colonne: number | null;
 	circulation_perimetre_id: number | null;
@@ -136,14 +174,19 @@ export interface NiveauATracer extends NiveauResume {
 	/** Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. */
 	cadre: [number, number, number, number];
 	/** Par où l’on entre dans le bâtiment : une flèche, de dehors vers la porte du hall. */
-	entrees: { depuis: [number, number]; vers: [number, number]; libelle: string }[];
+	entrees: EntreePlan[];
 	/** Les teintes présentes, une fois chacune. */
 	legende: { teinte: string; libelle: string }[];
+	/** Les pictogrammes posés sur le dessin, et leur nom, une fois chacun. */
+	signes: SignePlan[];
+	legende_signes: SigneChoix[];
 	zones: ZoneATracer[];
 }
 
 export interface NiveauPlan extends NiveauATracer {
 	revision: number;
+	/** Où l’on dessine : les bâtiments entiers, même quand un seul l’est déjà. */
+	cadre_atelier: [number, number, number, number];
 	zones: ZonePlan[];
 }
 
@@ -160,10 +203,12 @@ export interface AtelierNiveau {
 	circulations: { id: number; libelle: string }[];
 	/** `sur_le_dessin` : ce qu'on écrit sur la zone — « ESC » pour un escalier. */
 	natures: { code: NatureZone; libelle: string; sur_le_dessin: string }[];
+	signes: SigneChoix[];
 }
 
 export interface ZoneSaisie {
 	nature: NatureZone;
+	nom: string;
 	points: PointsPlan;
 	portes: PointsPlan;
 	colonne: number | null;
@@ -177,6 +222,36 @@ export interface NiveauSaisi {
 	contours: PointsPlan[];
 	orientations: OrientationsPlan;
 	zones: ZoneSaisie[];
+	signes: SigneSaisi[];
+}
+
+/** Un lot du découpage proposé, ou des lots réunis (#3932, `utils/plan/proposition.py`). */
+export interface LotDuDecoupage {
+	lot_ids: number[];
+	nom: string;
+	/** En m², sans balcon ni terrasse. */
+	surface: number;
+	/** L'écart aux tantièmes, en pour cent ; nul s'il ne se mesure pas. */
+	ecart: number | null;
+	/** L'écart sera une alerte des contrôles. */
+	a_verifier: boolean;
+	reserve: 'sans_tantiemes' | 'autre_niveau' | null;
+}
+
+export interface DecoupagePropose {
+	/** Un couloir couché : une rangée au-dessus, une au-dessous. Debout : gauche et droite. */
+	horizontal: boolean;
+	couloir: boolean;
+	/** Faux : les surfaces sont égales, aucune clé de charges ne couvre ces lots. */
+	tantiemes: boolean;
+	/** Faux : la place manque pour ces lots, rangés ainsi ; `zones` est vide. */
+	tient: boolean;
+	rangees: [LotDuDecoupage[], LotDuDecoupage[]];
+	zones: ZoneSaisie[];
+	/** Le rang, dans les zones envoyées, de celles que la proposition remplace. */
+	remplacees: number[];
+	/** Ce qui reste sans zone, en m². */
+	surface_libre: number;
 }
 
 export type CodeAlertePlan =
@@ -213,6 +288,11 @@ export const plan = {
 		api.post<NiveauResume>('/plan/niveaux', corps),
 	enregistrerNiveau: (id: number, corps: NiveauSaisi) =>
 		api.put<NiveauPlan>(`/plan/niveaux/${id}`, corps),
+	/** Propose un découpage du dessin envoyé ; n'enregistre rien. Sans `rangees`, l'API range. */
+	decouper: (
+		id: number,
+		corps: Pick<NiveauSaisi, 'contours' | 'zones'> & { rangees: [number[][], number[][]] | null },
+	) => api.post<DecoupagePropose>(`/plan/niveaux/${id}/decoupage`, corps),
 	supprimerNiveau: (id: number) => api.delete<void>(`/plan/niveaux/${id}`),
 	reporterCage: (zoneId: number) => api.post<NiveauPlan>(`/plan/zones/${zoneId}/reporter`),
 	controles: () => api.get<ControlesPlan>('/plan/controles'),

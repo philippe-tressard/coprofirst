@@ -65,11 +65,12 @@ from sqlmodel import Session, select
 
 from app.models.core import Ticket, TicketEvolution, Utilisateur
 from app.models.courriel import FilCourriel, MessageVerse, VersementCourriel
-from app.models.tickets import STATUTS_TICKET_CLOS, StatutTicket
+from app.models.tickets import STATUTS_TICKET_CLOS
 from app.utils import horloge
 from app.utils.conservation_donnees import vider_auteur_du_versement
 from app.utils.recuperer import ou_rien
 from app.utils.valeurs import valeur
+from app.utils.versement_deplacement import deplacer, garder_les_pieces
 
 
 # ── La trace, posée par `courriel_transfert.verser` ─────────────────────────
@@ -241,8 +242,11 @@ def annuler(session: Session, v: VersementCourriel) -> Ticket:
     return ticket
 
 
-def reaffecter(session: Session, v: VersementCourriel, cible: Ticket, qui: Utilisateur) -> Ticket:
-    """Verse ailleurs ce que le versement a écrit. Rend l'affaire qui le reçoit."""
+def reaffecter(
+    session: Session, v: VersementCourriel, cible: Ticket, qui: Utilisateur, *, neuve: bool = False
+) -> Ticket:
+    """Verse ailleurs ce que le versement a écrit. Rend l'affaire qui le reçoit.
+    `neuve` : la cible vient d'être détachée de ce versement (`detacher`)."""
     _exiger_defaisable(session, v)
     _exiger_cible(v, cible)
     source = session.get(Ticket, v.ticket_id)
@@ -261,7 +265,7 @@ def reaffecter(session: Session, v: VersementCourriel, cible: Ticket, qui: Utili
     else:
         _rendre_le_statut(source, v)
     statut_cible = valeur(cible.statut)
-    _deplacer(session, v, cible, suites, marques)
+    deplacer(session, cible, suites, marques, neuve=neuve)
     _rendre_le_fil(session, v, cible.id)
     v.ticket_id = cible.id
     v.affaire_creee = False
@@ -302,11 +306,11 @@ def detacher(session: Session, v: VersementCourriel, qui: Utilisateur) -> Ticket
             session.delete(marque)
         else:
             marque.evolution_id = None
-    session.delete(premiere)
+    garder_les_pieces(session, premiere)
     session.flush()
     #  Le reste suit le chemin d'une réaffectation — une seule écriture du
     #  déplacement, du statut rendu et du lien du fil.
-    reaffecter(session, v, nouvelle, qui)
+    reaffecter(session, v, nouvelle, qui, neuve=True)
     v.affaire_creee = True
     v.statut_avant = None
     session.add(v)
@@ -382,52 +386,6 @@ def _description_en_suite(session, v: VersementCourriel, source: Ticket) -> Tick
     session.add(suite)
     session.flush()
     return suite
-
-
-def _deplacer(session, v, cible: Ticket, suites, marques) -> None:
-    """Chaque Suite passe dans la cible — sauf ce que la cible porte déjà,
-    reconnu comme au versement : par l'empreinte, ou par le texte reçu."""
-    from app.utils.courriel_fil import texte_normalise
-    from app.utils.courriel_meme_message import LONGUEUR_COMPARABLE
-    from app.utils.courriel_transfert import DEBUT_COMPARE, texte_du_fil
-    from app.utils.nature_affaire import est_actualite
-
-    deja = set(
-        session.exec(select(MessageVerse.empreinte).where(MessageVerse.ticket_id == cible.id)).all()
-    )
-    fil = texte_du_fil(session, cible)
-    marque_de = {m.evolution_id: m for m in marques if m.evolution_id is not None}
-    retirees: set[int] = set()
-    for suite in suites:
-        marque = marque_de.get(suite.id)
-        norme = texte_normalise(suite.contenu_origine or "")
-        if (marque is not None and marque.empreinte in deja) or (
-            len(norme) >= LONGUEUR_COMPARABLE and norme[:DEBUT_COMPARE] in fil
-        ):
-            session.delete(suite)
-            if marque is not None:
-                session.delete(marque)
-                retirees.add(marque.id)
-            continue
-        suite.ticket_id = cible.id
-        if suite.type == "etat":
-            #  Une réponse du syndic fait avancer l'affaire qui la reçoit, pas
-            #  celle qu'elle quitte — même règle qu'au versement
-            #  (`reponse_courriel.suite_mise_en_forme`).
-            if valeur(cible.statut) == StatutTicket.ouvert.value and not est_actualite(cible):
-                suite.ancien_statut = StatutTicket.ouvert.value
-                cible.statut = suite.nouveau_statut
-            else:
-                suite.type, suite.ancien_statut, suite.nouveau_statut = "commentaire", None, None
-        session.add(suite)
-    for marque in marques:
-        if marque.id in retirees:
-            continue
-        if marque.evolution_id is None and marque.empreinte in deja:
-            session.delete(marque)  # un message écarté que la cible a déjà
-            continue
-        marque.ticket_id = cible.id
-        session.add(marque)
 
 
 __all__ = [

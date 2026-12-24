@@ -64,6 +64,7 @@ from sqlalchemy import (
 )
 from sqlmodel import SQLModel
 
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
 from app.utils import horloge
 from app.utils.revision_base import LIRE_REVISION
 import app.models.core  # noqa: F401 — enregistre TOUTES les tables (#1157)

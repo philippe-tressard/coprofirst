@@ -3,12 +3,14 @@
   position et ses mesures en mètres, ses gestes. C'est aussi le chemin au clavier de tout ce que
   la toile fait à la souris (`standards/11` §2).
 
+  Un signe (#3999) n'a qu'une place et, pour la sortie, une direction.
+
   Un lot s'attache à une zone de lot, de balcon ou de terrasse ; une zone peut en porter
   plusieurs (deux logements réunis). Les lots de l'étage viennent d'abord, ceux déjà dessinés
   sont dits tels : un duplex se dessine deux fois.
 -->
 <script lang="ts">
-	import type { AtelierNiveau, NatureZone } from '#lib/api/index.ts';
+	import type { AngleSigne, AtelierNiveau, NatureSigne, NatureZone } from '#lib/api/index.ts';
 	import PastilleRetirable from '#lib/components/PastilleRetirable.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import {
@@ -16,11 +18,13 @@
 		boiteDe,
 		deplacerForme,
 		estRectangle,
+		estZone,
 		etirer,
 		type Boite,
 		type Forme,
 	} from '#lib/plan/formes.ts';
 	import { fmtNombre, nombreOuNull } from '#lib/utils.ts';
+	import ChoixLot from './ChoixLot.svelte';
 
 	export let forme: Forme;
 	export let atelier: AtelierNiveau;
@@ -39,20 +43,27 @@
 	const PORTENT_UN_LOT: Forme['nature'][] = ['lot', 'balcon', 'terrasse'];
 	const SE_SUPERPOSENT: Forme['nature'][] = ['escalier', 'ascenseur', 'cage'];
 
-	$: zone = forme.nature !== 'contour';
+	$: ponctuel = forme.nature === 'signe';
+	$: signe = atelier.signes.find((s) => s.nature === forme.signe);
+	$: directions = [
+		{ angle: 0, libelle: $t('En haut') },
+		{ angle: 90, libelle: $t('À droite') },
+		{ angle: 180, libelle: $t('En bas') },
+		{ angle: 270, libelle: $t('À gauche') },
+	] as const;
 	$: boite = boiteDe(forme.points);
 	$: rectangulaire = estRectangle(forme.points);
 	$: attaches = forme.lot_ids.flatMap((id) => atelier.lots.find((l) => l.id === id) ?? []);
 	$: libres = atelier.lots.filter((l) => !forme.lot_ids.includes(l.id));
-	$: listes = [
-		{ titre: $t('À cet étage'), lots: libres.filter((l) => l.au_niveau) },
-		{ titre: $t('Ailleurs'), lots: libres.filter((l) => !l.au_niveau) },
-	].filter((g) => g.lots.length);
 	$: mesures = [
 		{ id: 'gauche', label: $t('Gauche (m)'), valeur: boite[0] - origine[0] },
 		{ id: 'haut', label: $t('Haut (m)'), valeur: boite[1] - origine[1] },
-		{ id: 'largeur', label: $t('Largeur (m)'), valeur: boite[2] - boite[0] },
-		{ id: 'hauteur', label: $t('Hauteur (m)'), valeur: boite[3] - boite[1] },
+		...(ponctuel
+			? []
+			: ([
+					{ id: 'largeur', label: $t('Largeur (m)'), valeur: boite[2] - boite[0] },
+					{ id: 'hauteur', label: $t('Hauteur (m)'), valeur: boite[3] - boite[1] },
+				] as const)),
 	] as const;
 
 	const auCentimetre = (v: number) => Math.round(v * 100) / 100;
@@ -61,6 +72,7 @@
 		onModifier({
 			...forme,
 			nature,
+			nom: nature === 'local_technique' ? forme.nom : '',
 			lot_ids: PORTENT_UN_LOT.includes(nature) ? forme.lot_ids : [],
 			colonne: SE_SUPERPOSENT.includes(nature) ? forme.colonne : null,
 			circulation_perimetre_id: SE_SUPERPOSENT.includes(nature)
@@ -69,10 +81,9 @@
 		});
 	}
 
-	function attacher(champ: HTMLSelectElement) {
-		const id = nombreOuNull(champ.value);
-		champ.value = '';
-		if (id !== null) onModifier({ ...forme, lot_ids: [...forme.lot_ids, id] });
+	function changerSigne(nature: NatureSigne) {
+		const oriente = atelier.signes.find((s) => s.nature === nature)?.oriente;
+		onModifier({ ...forme, signe: nature, angle: oriente ? forme.angle : 0 });
 	}
 
 	function mesurer(id: (typeof mesures)[number]['id'], champ: HTMLInputElement) {
@@ -88,7 +99,35 @@
 </script>
 
 <div class="panneau">
-	{#if zone}
+	{#if ponctuel}
+		<div class="field">
+			<label for="signe-nature">{$t('Repère')}</label>
+			<select
+				id="signe-nature"
+				value={forme.signe}
+				on:change={(e) => changerSigne(e.currentTarget.value as NatureSigne)}
+			>
+				{#each atelier.signes as s (s.nature)}
+					<option value={s.nature}>{s.libelle}</option>
+				{/each}
+			</select>
+		</div>
+		{#if signe?.oriente}
+			<div class="field">
+				<label for="signe-direction">{$t('Vers où')}</label>
+				<select
+					id="signe-direction"
+					value={forme.angle}
+					on:change={(e) =>
+						onModifier({ ...forme, angle: Number(e.currentTarget.value) as AngleSigne })}
+				>
+					{#each directions as d (d.angle)}
+						<option value={d.angle}>{d.libelle}</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
+	{:else if estZone(forme)}
 		<div class="field">
 			<label for="zone-nature">{$t('Nature de la zone')}</label>
 			<select
@@ -103,6 +142,24 @@
 		</div>
 	{:else}
 		<p class="muted">{$t('Le contour du niveau : ce que les murs extérieurs enferment.')}</p>
+	{/if}
+
+	{#if forme.nature === 'local_technique'}
+		<div class="field">
+			<label for="zone-nom">{$t('Nom du local')}</label>
+			<input
+				id="zone-nom"
+				type="text"
+				maxlength="40"
+				placeholder={$t('Poubelles, local vélos…')}
+				aria-describedby="zone-nom-aide"
+				value={forme.nom}
+				on:input={(e) => onModifier({ ...forme, nom: e.currentTarget.value })}
+			/>
+			<p class="muted aide-nom" id="zone-nom-aide">
+				{$t('Ce qu’il est, jamais le nom d’une personne. Les résidents ne le voient pas.')}
+			</p>
+		</div>
 	{/if}
 
 	{#if PORTENT_UN_LOT.includes(forme.nature)}
@@ -120,20 +177,12 @@
 					{/each}
 				</div>
 			{/if}
-			<select id="zone-lot" value="" on:change={(e) => attacher(e.currentTarget)}>
-				<option value="">{$t('Choisir un lot…')}</option>
-				{#each listes as g (g.titre)}
-					<optgroup label={g.titre}>
-						{#each g.lots as l (l.id)}
-							<option value={l.id}>
-								{poses.has(l.id) || l.place
-									? $t('{lot} (déjà dessiné)', { lot: l.nom_du_lot })
-									: l.nom_du_lot}
-							</option>
-						{/each}
-					</optgroup>
-				{/each}
-			</select>
+			<ChoixLot
+				id="zone-lot"
+				lots={libres}
+				{poses}
+				onChoisir={(id) => onModifier({ ...forme, lot_ids: [...forme.lot_ids, id] })}
+			/>
 		</div>
 	{/if}
 
@@ -171,9 +220,13 @@
 			</div>
 		{/each}
 	</div>
-	<p class="muted surface">
-		{$t('Surface dessinée : {n} m²', { n: fmtNombre(Math.round(aireDe(forme.points) * 10) / 10) })}
-	</p>
+	{#if !ponctuel}
+		<p class="muted surface">
+			{$t('Surface dessinée : {n} m²', {
+				n: fmtNombre(Math.round(aireDe(forme.points) * 10) / 10),
+			})}
+		</p>
+	{/if}
 
 	{#if rectangulaire}
 		<label class="case">
@@ -212,7 +265,8 @@
 		grid-template-columns: 1fr 1fr;
 		gap: 0 0.6rem;
 	}
-	.surface {
+	.surface,
+	.aide-nom {
 		margin: 0;
 		font-size: var(--fs-sm);
 	}

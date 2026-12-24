@@ -338,7 +338,8 @@ def test_creer_depuis_une_reponse_qui_cite_decrit_l_affaire_par_le_message_cite(
 
 def test_rattacher_un_message_deja_au_fil_ne_le_double_pas(file, monde):
     """🔴 16/12/2026 : la réponse du syndic, entrée au fil par un transfert du matin,
-    attendait encore d'être classée ; rattachée, elle s'écrivait une seconde fois."""
+    attendait encore d'être classée ; rattachée, elle s'écrivait une seconde fois.
+    Le transfert cite l'heure d'envoi du courriel reçu (`_RECU`) : c'est le même message."""
     session, ticket, syndic, cs = file
     texte = "Notre service juridique étudie la procédure en référé et vous revient."
     _recevoir(
@@ -348,7 +349,7 @@ def test_rattacher_un_message_deja_au_fil_ne_le_double_pas(file, monde):
         texte=(
             "\n\nDébut du message réexpédié :\n\n"
             f"De: Gestion Syndic <{syndic.email}>\nObjet: Badges\n"
-            "Date: 5 novembre 2026 à 11:11:00 UTC+1\n\n" + texte + "\n"
+            "Date: 5 novembre 2026 à 12:29:00 UTC+1\n\n" + texte + "\n"
         ),
     )
     route.rattacher(

@@ -137,7 +137,7 @@ hôtes fictifs valent hors du code de l'API : ils restent dans `CLAUDE.md`.
 - JWT HS256 en cookies `httponly=True`, `secure=settings.cookie_secure`,
   `samesite="strict"` ; CORS en liste explicite, jamais `["*"]` avec `credentials=True` ;
   limitation de débit (slowapi) sur `/auth/*` et sur toute route qui éprouve un secret — mot
-  de passe ou clé partagée —, une constante par intention (`utils/limiter`) ; 🔒
+  de passe ou clé partagée —, une constante par intention, comptée par visiteur et par route (`utils/limiter`) ; 🔒
   `test_limites_debit_auth.py` relève ces routes par ce qu'elles appellent.
 - **Réglages** : `PUT /config` n'écrit qu'une clé déclarée dans `utils/reglages`, une clé
   n'appartient qu'à un onglet, un réglage écrivable est lu ; qui règle quoi :
@@ -154,6 +154,11 @@ hôtes fictifs valent hors du code de l'API : ils restent dans `CLAUDE.md`.
   écrit (#2941) ; **jamais de donnée personnelle dans une
   ligne de journal** (un identifiant, jamais une adresse, un mot de passe ou un jeton) ;
   niveau `WARNING`, jamais `ERROR` (🔒 `test_journal_securite.py`).
+- **L'adresse d'une requête dans un journal** : son gabarit complet, `route_servie.gabarit(scope)`,
+  jamais `request.url` (un chemin porte parfois un jeton) ni `scope["route"].path` (sans le
+  préfixe du paquet) — 🔒 `test_journal_acces.py` (#3900). **Une erreur SQL** se tait sur ses valeurs
+  à la source, `erreurs_sql`, que tout module qui crée un moteur importe — 🔒 `test_erreurs_sql.py` ;
+  un schéma, par `erreurs_validation` (`app/__init__`) — 🔒 `test_erreurs_validation.py`.
 - **HTML d'un utilisateur côté serveur** : `utils/html_sur` (🔒 `test_html_sur.py`).
   **Courriel reçu lu par le modèle** : `utils/ia_courriel.lire_un_courriel`, qui ne rend
   que du texte (🔒 `test_ia_courriel.py`, `test_canari_ia.py`).

@@ -36,19 +36,24 @@ export function aRendre(total: number, limite: number, requis = -1): number {
  * témoin se pose donc dans un `{#key}` sur le nombre rendu, et chaque paquet
  * en monte un neuf — qui, s'il est encore proche, en demande un autre.
  */
-export function quandProche(noeud: HTMLElement, rappel: () => void) {
+export const quandProche = (noeud: Element, rappel: () => void) =>
+	observer(noeud, rappel, { rootMargin: AVANCE });
+
+/** Action Svelte : appelle `rappel` quand la moitié du nœud est sous les yeux. Une animation
+ *  lancée au chargement serait finie avant qu'on descende jusqu'à lui (#3999). */
+export const quandVisible = (noeud: Element, rappel: () => void) =>
+	observer(noeud, rappel, { threshold: 0.5 });
+
+function observer(noeud: Element, rappel: () => void, options: IntersectionObserverInit) {
 	//  Sans observateur (rendu serveur, très vieux navigateur) : tout se rend.
 	if (typeof IntersectionObserver === 'undefined') {
 		rappel();
 		return {};
 	}
 	let appeler = rappel;
-	const vues = new IntersectionObserver(
-		(entrees) => {
-			if (entrees.some((e) => e.isIntersecting)) appeler();
-		},
-		{ rootMargin: AVANCE },
-	);
+	const vues = new IntersectionObserver((entrees) => {
+		if (entrees.some((e) => e.isIntersecting)) appeler();
+	}, options);
 	vues.observe(noeud);
 	return {
 		update(suivant: () => void) {

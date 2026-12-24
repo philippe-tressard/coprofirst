@@ -206,6 +206,21 @@ def _affaires(session, objet):
     return session.exec(select(Ticket).where(Ticket.titre == objet).order_by(Ticket.id)).all()
 
 
+def _autre_affaire(session, cs, *, statut=StatutTicket.ouvert) -> Ticket:
+    t = Ticket(
+        numero=f"TK-{uuid.uuid4().hex[:6]}",
+        titre="Autre",
+        description="…",
+        categorie="panne",
+        auteur_id=cs.id,
+        statut=statut,
+    )
+    session.add(t)
+    session.commit()
+    session.refresh(t)
+    return t
+
+
 def _transferer(session, cs, objet, corps, *, sujet=None, auth=_AUTH_OK):
     return traiter(
         session,

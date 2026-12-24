@@ -38,6 +38,7 @@
 {#if libelle}
 	<text
 		class="libelle"
+		class:sur-l-or={allume || teinte === 'mon_lot'}
 		x={centre[0]}
 		y={centre[1]}
 		font-size={texte.taille}
@@ -57,9 +58,9 @@
 	}
 	/*  Une règle bat un attribut de présentation : l'allumage l'emporte sur la teinte. */
 	.zone.allume {
-		fill: var(--color-warning-fond);
-		stroke: var(--color-accent);
-		stroke-width: 3;
+		fill: var(--color-accent-plein);
+		stroke: var(--color-text);
+		stroke-width: 3.5;
 	}
 	.porte {
 		fill: none;
@@ -75,5 +76,8 @@
 		dominant-baseline: central;
 		pointer-events: none;
 		user-select: none;
+	}
+	.libelle.sur-l-or {
+		fill: var(--color-sur-accent);
 	}
 </style>

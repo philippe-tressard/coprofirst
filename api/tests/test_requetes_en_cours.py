@@ -62,6 +62,31 @@ def test_une_requete_lente_dit_son_gabarit_et_rien_de_personnel(monkeypatch, cap
     assert not R._en_cours, "une requête servie est restée inscrite"
 
 
+@pytest.mark.parametrize(
+    ("demande", "gabarit"),
+    [
+        #  Un routeur inclus dans un paquet : « /installation » seul, le 23/12/2026.
+        ("/admin/installation", "/admin/installation"),
+        ("/admin/fiches/personnes/48213/pdf", "/admin/fiches/personnes/{compte_id}/pdf"),
+        #  Un routeur monté directement, puis une route sans préfixe.
+        ("/tickets/48213", "/tickets/{ticket_id}"),
+        ("/health", "/health"),
+    ],
+)
+def test_le_gabarit_est_complet_prefixe_du_paquet_compris(monkeypatch, caplog, demande, gabarit):
+    """🔴 Lu en production : « GET /installation » pour `/admin/installation` (#3900)."""
+    from app.main import app
+
+    monkeypatch.setattr(R, "SEUIL_LENTE", 0.0)
+    caplog.set_level(logging.WARNING, logger="hostachy.requetes")
+    with TestClient(app) as client:
+        caplog.clear()
+        client.get(demande)
+    lignes = [r.getMessage() for r in caplog.records if r.name == "hostachy.requetes"]
+    assert any(ligne.startswith(f"Requête lente : GET {gabarit} →") for ligne in lignes), lignes
+    assert "48213" not in "\n".join(lignes)
+
+
 def test_la_boucle_figee_se_dit_pendant_le_gel(monkeypatch, caplog):
     """🔴 Le fait : la boucle bloquée, le vidage arrive AVANT la fin du blocage."""
     monkeypatch.setattr(R, "SEUIL_FIGEE", 0.4)
