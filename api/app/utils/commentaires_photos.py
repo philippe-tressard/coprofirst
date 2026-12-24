@@ -45,6 +45,8 @@ from app.utils.stockage import stockage
 _COMMENTAIRE, _DEBUT_IMAGE, _FIN = 0xFE, 0xDA, 0xD9
 #: Les marqueurs sans longueur : `TEM`, et les reprises `RST0` à `RST7`.
 _SANS_LONGUEUR = frozenset({0x01, *range(0xD0, 0xD8)})
+#: Un volume sans image ne vaut pas zéro : il est peut-être mal monté.
+AUCUNE_IMAGE = "INCONNU : aucune image lue."
 #: Ce qu'il faut lire d'un fichier pour y reconnaître une image.
 _TETE = 16
 
@@ -144,7 +146,7 @@ def _principal(arguments: list[str]) -> int:
         return 1
     total = sum(comptes.values(), collections.Counter())
     if not total:
-        print("INCONNU : aucune image lue.", file=sys.stderr)
+        print(AUCUNE_IMAGE, file=sys.stderr)
         return 1
     for nom, n in [*sorted(comptes.items()), ("TOTAL", total)]:
         print(

@@ -56,7 +56,7 @@ from sqlmodel import Session
 from app.models.diagnostics import DiagnosticRapport
 from app.models.documents import Document
 from app.utils import horloge
-from app.utils.commentaires_photos import dossiers_illisibles, images_du_volume
+from app.utils.commentaires_photos import AUCUNE_IMAGE, dossiers_illisibles, images_du_volume
 from app.utils.fichiers_sans_porteur import dossier, fichiers_du_volume
 from app.utils.images import meme_affichage
 from app.utils.images_metadonnees import ImageNonLue, nettoyer
@@ -178,7 +178,7 @@ def _principal(arguments: list[str]) -> int:
             return 1
     total = sum(comptes.values(), collections.Counter())
     if not total:
-        print("INCONNU : aucune image lue.", file=sys.stderr)
+        print(AUCUNE_IMAGE, file=sys.stderr)
         return 1
     print("Appliqué." if appliquer else "À blanc : rien n'est écrit.")
     for nom, n in [*sorted(comptes.items()), ("TOTAL", total)]:
