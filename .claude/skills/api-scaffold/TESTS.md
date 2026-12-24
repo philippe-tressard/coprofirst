@@ -33,10 +33,12 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `BIBLIOTHEQUES_SYSTEME`, `INTERDITS_DANS_LES_IMAGES`, `ROUES_A_COMPILER`, confrontés aux
   Dockerfile par `licences_image.py` ; l'image construite : `api/scripts/verifier_heif.py`.
 - **Un test qui lit le dépôt est un balayage** (#3172) : le conftest le marque `balayage`
-  d'après ce qu'il lit (`aides_balayages.est_un_balayage` : une aide de lecture, `ast.parse`,
-  `glob`, la lecture d'un chemin ancré à `__file__` ou `racine_depot()` (#3444), directement ou par une fonction ou fixture du module), et `scripts/ci/balayages.sh`
-  le joue SANS base, au poste, dans la phase rapide du rejeu. S'il exige aussi la base, son
-  fichier le déclare : `pytestmark = pytest.mark.avec_base` (🔒 `test_balayages.py`).
+  d'après ce qu'il MENTIONNE, de proche en proche entre les modules des tests (`aides_balayages`,
+  #4003) — `ast.parse`, `glob`, la lecture d'un chemin ancré à `__file__` ou `racine_depot()` —,
+  et `scripts/ci/balayages.sh` le joue SANS base, au poste, dans la phase rapide du rejeu. Une
+  aide neuve n'a rien à déclarer. La base se déduit de même : dans un fichier dont un test la
+  prend, seuls ceux qui lisent le dépôt sans elle sont joués là. Ce que la déduction ne voit pas
+  (le pas échoue en le disant) : `@pytest.mark.avec_base` sur le test (🔒 `test_balayages.py`).
   Joué par ce seul pas en CI : la suite du même job l'exclut (`BALAYAGES_DEJA_JOUES`), et sa
   base n'est pas remise à neuf pour lui (#3461, 🔒 `test_suite_postgresql_une_fois.py`).
   Un balayage qui descend dans tout un arbre (consignes, documents, scripts) lit la portée de
