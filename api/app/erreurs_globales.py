@@ -187,7 +187,7 @@ async def erreur_validation(request: Request, exc: RequestValidationError):
     )
 
 
-async def reponse_non_conforme(request: Request, exc: ResponseValidationError):
+def reponse_non_conforme(request: Request, exc: ResponseValidationError):
     """Une réponse que son schéma refuse : la même panne qu'avant (500 et sa trace), sans
     les valeurs de la réponse — la trace, et celle qu'uvicorn écrit ensuite, les citaient."""
     erreurs_validation.sans_valeur(exc.errors())
