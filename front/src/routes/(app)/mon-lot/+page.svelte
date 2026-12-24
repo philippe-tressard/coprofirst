@@ -326,7 +326,7 @@
 
 			<!--  Mes charges, lot par lot et au total (#2251, maquette A). -->
 			<div class="largeur-saisie">
-				<TableauCharges />
+				<TableauCharges lotChoisi={selectedLot?.id ?? null} />
 			</div>
 
 			{#if selectedLot}

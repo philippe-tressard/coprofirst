@@ -21,10 +21,9 @@
   ## La désignation du règlement (#2215)
 
   `designation` — un `MonLot` — ajoute ce que l'état descriptif dit du lot : sa porte
-  ou sa place, où il est SITUÉ, ce qui le DESSERT, ses tantièmes (absents pour qui
-  n'a pas à les lire : le serveur rend `null`) et les alertes du lot. Les parts se lisent
-  dans le tableau croisé (`TableauCharges`, #2251) : la carte y renvoie, par
-  `DetailReglementLot`, écrit une fois pour toutes les vues.
+  ou sa place, où il est SITUÉ, ce qui le DESSERT, et les alertes du lot
+  (`DetailReglementLot`, écrit une fois pour toutes les vues). Les parts se lisent dans le
+  tableau croisé (`TableauCharges`, #2251), pas ici.
   Les libellés des périmètres viennent du serveur aussi : aucun n'est recomposé ici.
 -->
 <script lang="ts">
@@ -41,13 +40,7 @@
 	/** Le lot tel que `/lots/mes-lots` le rend — sa désignation du règlement. */
 	export let designation: Pick<
 		MonLot,
-		| 'id'
-		| 'numero_usage'
-		| 'designation_reglement'
-		| 'nom_courant'
-		| 'perimetres'
-		| 'quotes_parts'
-		| 'alertes'
+		'numero_usage' | 'designation_reglement' | 'nom_courant' | 'perimetres' | 'alertes'
 	> | null = null;
 
 	$: situe = (designation?.perimetres ?? []).filter((p) => p.relation === 'situe_dans');
