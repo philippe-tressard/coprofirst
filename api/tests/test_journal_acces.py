@@ -77,3 +77,20 @@ def test_la_route_d_une_requete_se_lit_par_route_servie():
     assert lecteurs == ["route_servie.py"], (
         f"{lecteurs} : passer par `route_servie.gabarit` ou `route_effective`"
     )
+
+
+CREE_UN_MOTEUR = re.compile(r"\b(?:create_engine|engine_from_config)\(")
+
+
+def test_qui_cree_un_moteur_charge_la_garde_des_erreurs_sql():
+    """🔒 `erreurs_sql` tait les valeurs d'une requête refusée sur TOUS les moteurs du
+    processus, à la condition d'y être importé — un outil lancé seul compris."""
+    alembic = pathlib.Path(__file__).resolve().parents[1]
+    sources = {m.rel: m.source for m in modules_app()} | {
+        str(p.relative_to(alembic)): p.read_text(encoding="utf-8")
+        for p in alembic.glob("alembic*/env.py")
+    }
+    createurs = {rel for rel, source in sources.items() if CREE_UN_MOTEUR.search(source)}
+    assert {"database.py", "dialecte.py", "alembic/env.py"} <= createurs, createurs
+    sans = [r for r in sorted(createurs) if "from app import erreurs_sql" not in sources[r]]
+    assert not sans, f"{sans} : ajouter `from app import erreurs_sql`"

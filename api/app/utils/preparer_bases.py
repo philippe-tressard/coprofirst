@@ -39,6 +39,7 @@ import sys
 
 from alembic import command
 
+from app import erreurs_sql  # noqa: F401 — aucune valeur dans une erreur SQL
 from app.utils.attendre_base import DELAI_SECONDES, attendre
 from app.utils.revision_base import config_alembic, etat_revision
 from app.utils.schema_initial import poser_si_neuve

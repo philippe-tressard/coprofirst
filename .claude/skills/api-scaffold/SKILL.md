@@ -156,7 +156,8 @@ hôtes fictifs valent hors du code de l'API : ils restent dans `CLAUDE.md`.
   niveau `WARNING`, jamais `ERROR` (🔒 `test_journal_securite.py`).
 - **L'adresse d'une requête dans un journal** : son gabarit complet, `route_servie.gabarit(scope)`,
   jamais `request.url` (un chemin porte parfois un jeton) ni `scope["route"].path` (sans le
-  préfixe du paquet) — 🔒 `test_journal_acces.py` (#3900).
+  préfixe du paquet) — 🔒 `test_journal_acces.py` (#3900). **Une erreur SQL** se tait sur ses valeurs
+  à la source, `erreurs_sql`, que tout module qui crée un moteur importe — 🔒 `test_erreurs_sql.py`.
 - **HTML d'un utilisateur côté serveur** : `utils/html_sur` (🔒 `test_html_sur.py`).
   **Courriel reçu lu par le modèle** : `utils/ia_courriel.lire_un_courriel`, qui ne rend
   que du texte (🔒 `test_ia_courriel.py`, `test_canari_ia.py`).
