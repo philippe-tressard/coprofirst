@@ -268,7 +268,7 @@ def test_un_dossier_illisible_rend_le_compte_partiel(volume, capsys):
 
 
 def test_un_fichier_efface_pendant_le_comptage_ne_dit_pas_son_nom(volume, monkeypatch, capsys):
-    def parcours(_racine, _dossiers):
+    def parcours(_racine):
         raise FileNotFoundError(2, "No such file or directory", f"/app/uploads/tickets/{NOM}.jpg")
         yield
 

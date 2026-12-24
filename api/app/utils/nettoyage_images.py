@@ -57,7 +57,7 @@ from app.models.diagnostics import DiagnosticRapport
 from app.models.documents import Document
 from app.utils import horloge
 from app.utils.commentaires_photos import dossiers_illisibles, images_du_volume
-from app.utils.fichiers_sans_porteur import dossier
+from app.utils.fichiers_sans_porteur import dossier, fichiers_du_volume
 from app.utils.images import meme_affichage
 from app.utils.images_metadonnees import ImageNonLue, nettoyer
 from app.utils.journal_securite import journaliser_securite
@@ -124,9 +124,9 @@ def nettoyer_le_volume(
     """Juge — et, si `appliquer`, nettoie — les images stockées. Rend des nombres par dossier."""
     comptes: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     if appliquer:
-        stockage().retirer_les_provisoires(dossiers)
+        stockage().retirer_les_provisoires()
     try:
-        for cle, octets in images_du_volume(dossiers or ("",)):
+        for cle, octets in images_du_volume(dossiers):
             etat, propre = _juger(octets)
             if appliquer and propre:
                 etat = _remplacer(session, cle, propre)
@@ -148,11 +148,11 @@ def _en_clair(n: collections.Counter) -> str:
 def _principal(arguments: list[str]) -> int:
     appliquer = "--appliquer" in arguments
     dossiers = [a.rstrip("/") for a in arguments if a != "--appliquer"]
-    presents = {f.name for f in stockage().racine.iterdir() if f.is_dir()}
+    presents = {dossier(c) for c, _f, _e in fichiers_du_volume(stockage().racine)}
     if any(d not in presents for d in dossiers) or (appliquer and not dossiers):
         print(
             f"usage : python -m {__spec__.name} [dossier …] [--appliquer]\n"
-            "Un dossier est un premier niveau du volume ; --appliquer exige d'en nommer.",
+            "Un dossier se nomme comme dans le compte, « (racine) » compris ; --appliquer exige d'en nommer.",
             file=sys.stderr,
         )
         return 2

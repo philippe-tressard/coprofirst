@@ -39,7 +39,6 @@ import os
 import shutil
 import stat
 import uuid
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO, Protocol
@@ -161,11 +160,10 @@ class StockageDisque:
         finally:
             provisoire.unlink(missing_ok=True)
 
-    def retirer_les_provisoires(self, dossiers: Iterable[str]) -> None:
-        """Ce qu'un `remplacer` tué en route a laissé sous ces dossiers."""
-        for nom in dossiers:
-            for reste in self.chemin(nom).rglob(f".*{_PROVISOIRE}"):
-                reste.unlink(missing_ok=True)
+    def retirer_les_provisoires(self) -> None:
+        """Ce qu'un `remplacer` tué en route a laissé dans le volume."""
+        for reste in self.racine.rglob(f".*{_PROVISOIRE}"):
+            reste.unlink(missing_ok=True)
 
     def lire(self, cle: str) -> bytes:
         return self.chemin(cle).read_bytes()

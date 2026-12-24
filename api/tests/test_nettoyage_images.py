@@ -165,6 +165,15 @@ def test_une_seule_vue_qui_change_se_voit(fmt):
     assert meme_affichage(*rendus) is False
 
 
+def test_une_image_de_la_racine_se_nettoie_sous_le_nom_du_compte(volume, sauvegarde):
+    """Le compte la dit dans « (racine) » : ce nom doit pouvoir s'appliquer, et rien d'autre."""
+    stockage().ecrire(f"{NOM}.jpg", _image())
+    avant = _etat(volume)
+    assert _principal(["(racine)", "--appliquer"]) == 0
+    apres = _etat(volume)
+    assert {c for c in avant if apres[c] != avant[c]} == {f"{NOM}.jpg"}
+
+
 def test_une_image_coupee_est_gardee(volume, sauvegarde, session):
     """Elle se nettoierait, mais son affichage ne se compare pas."""
     coupe = _image()[:-200]

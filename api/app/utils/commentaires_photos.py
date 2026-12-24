@@ -32,7 +32,7 @@ import collections
 import io
 import os
 import sys
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterator
 from pathlib import PurePosixPath
 from typing import BinaryIO
 
@@ -78,10 +78,12 @@ def _est_une_image(cle: str, tete: bytes) -> bool:
     )
 
 
-def images_du_volume(dossiers: Iterable[str] = ("",)) -> Iterator[tuple[str, bytes | None]]:
-    """Chaque image stockée — sous ces `dossiers` — : sa clé et ses octets, `None` si le
+def images_du_volume(dossiers: Collection[str] = ()) -> Iterator[tuple[str, bytes | None]]:
+    """Chaque image stockée — ou celles de ces `dossiers`, « (racine) » compris — : sa clé et ses octets, `None` si le
     fichier ne s'ouvre pas. Un fichier vide n'en est pas une."""
-    for cle, chemin, _ecrit in fichiers_du_volume(stockage().racine, dossiers):
+    for cle, chemin, _ecrit in fichiers_du_volume(stockage().racine):
+        if dossiers and dossier(cle) not in dossiers:
+            continue
         try:
             with chemin.open("rb") as fichier:
                 tete = fichier.read(_TETE)
