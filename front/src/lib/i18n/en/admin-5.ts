@@ -78,6 +78,9 @@ export const ADMIN_5: Record<string, string> = {
 	'TC chez le locataire': 'Remote held by the tenant',
 	tous: 'everyone',
 	'tous (hérité)': 'everyone (inherited)',
+	'Tous les baux de la résidence, actifs et terminés, se lisent dans {baux}.':
+		'All the leases of the residence, current and ended, can be read in {baux}.',
+	'Espace CS › Baux': "Co-owners' council area › Leases",
 	'Tous les baux en cours ont leur locataire rattaché':
 		'All current leases have their tenant linked',
 	'Tous les contrôles sont passés.': 'All checks have passed.',

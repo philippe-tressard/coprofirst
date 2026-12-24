@@ -7,7 +7,7 @@
  *  routes du bailleur ; celui qui ne loue rien n'a pas l'onglet, et un ancien lien
  *  le mène aux baux de la résidence, dans l'Espace CS. Mes lots n'offre AUCUN lien vers
  *  eux, conseil et administrateur compris : une vue globale vit en Espace CS ou en
- *  administration (#4032).
+ *  administration (#4032) — l'administrateur seul, sans Espace CS au menu, y trouve son lien.
  */
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { BAIL } from './bail-donnees';
@@ -64,3 +64,16 @@ for (const [qui, roles] of [
 		await expect(page.locator('main a[href^="/espace-cs"]')).toHaveCount(0);
 	});
 }
+
+test('l’administrateur seul, sans Espace CS au menu, trouve les baux depuis Admin › Audit lots', async ({
+	page,
+}) => {
+	const ADMIN_SEUL = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
+	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN_SEUL : undefined));
+	await page.goto('/admin?onglet=audit_lots');
+	await attendreHydratation(page);
+	await expect(page.getByText('Tous les baux en cours ont leur locataire rattaché')).toBeVisible();
+	await page.getByRole('link', { name: 'Espace CS › Baux' }).click();
+	await expect(page).toHaveURL(/\/espace-cs\/baux$/);
+	await expect(page.getByRole('button', { name: /Nouveau locataire/ })).toBeVisible();
+});
