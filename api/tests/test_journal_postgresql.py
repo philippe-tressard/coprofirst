@@ -22,6 +22,8 @@ from app.database import creer_moteur
 from tests.aides_base import url_des_tests
 from tests.aides_compose import RACINE
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 LIB_BASES = RACINE / "deploiement" / "standard" / "lib-bases.sh"
 TEMOIN = "temoin-48213@exemple.test"
 
