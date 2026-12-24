@@ -113,15 +113,16 @@ if [ "${1:-}" = "--selftest" ]; then
   exit 0
 fi
 
-[ -n "${SITE:-}" ] || { echo "SITE (l'adresse du site) est exigé"; exit 1; }
+SITE="${SITE:-}"
+[ -n "$SITE" ] || { echo "SITE (l'adresse du site) est exigé"; exit 1; }
 RENDUS=""; REFUSES=""
 rapporter() {   # le même appel que dans precheck-mep.sh : numéro, verdict, libellé, détail
   local j; j=$(juger_point "$1" "$2"); RENDUS="$RENDUS $1"
   [ "$j" = REFUS ] && REFUSES="$REFUSES $1"
   printf '%-6s %-4s %-46s %-8s %s\n' "$j" "$1" "$3" "$2" "${4:-}"
 }
-sur() { return 1; }   # aucun nœud : ce qu'une fonction partagée y lirait reste vide
-ACTIF=""; export ACTIF
+ACTIF="aucun-noeud.invalid"; export ACTIF   # ce qu'une fonction partagée y lirait reste vide
+. scripts/lib/lib-ssh-poste.sh
 . scripts/lib/lib-verdicts-mep.sh
 . scripts/lib/lib-sonde.sh
 . scripts/lib/lib-precheck-liens.sh
