@@ -52,10 +52,10 @@ from app.utils.coproprietaires_exportes import (
     coproprietaires_par_lot,
     lignes_situees,
     nom_de_fichier,
+    nom_ecrit,
 )
 from app.utils.export_xlsx import Cellule, Feuille, classeur
 from app.utils.import_xlsx import mention_d_etage, mention_de_type, normaliser
-from app.utils.locataire_du_bail import noms_affiches
 from app.utils.noms import cle_de_personne
 from app.utils.recuperer import precharger
 from app.utils.tri_naturel import cle_naturelle
@@ -151,11 +151,20 @@ def _locataires_par_lot(session: Session) -> tuple[dict[int, str], set[int]]:
     baux = session.exec(select(LocationBail)).all()
     en_cours = [b for b in baux if b.statut != StatutBail.termine]
     noms: dict[int, list[str]] = defaultdict(list)
-    nommes = noms_affiches(session, en_cours)
+    locataires = {
+        u.id: u for u in precharger(session, Utilisateur, {b.locataire_id for b in en_cours})
+    }
     comptes = {(b.lot_id, b.locataire_id) for b in en_cours if b.locataire_id}
     for bail in en_cours:
-        if nommes.get(bail.id):
-            noms[bail.lot_id].append(nommes[bail.id])
+        #  Le compte s'il y en a un, sinon le nom saisi (`locataire_du_bail`).
+        compte = locataires.get(bail.locataire_id)
+        nom = (
+            nom_de_fichier(compte)
+            if compte
+            else nom_ecrit(bail.locataire_nom, bail.locataire_prenom)
+        )
+        if nom:
+            noms[bail.lot_id].append(nom)
     for lot_id, compte in session.exec(
         select(UserLot.lot_id, Utilisateur)
         .join(Utilisateur, Utilisateur.id == UserLot.user_id)

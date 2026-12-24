@@ -354,7 +354,14 @@ def test_le_locataire_est_celui_du_bail_en_cours_jamais_celui_du_fichier_d_avant
     assert _par_code(session, VIGIK)["719869E08"][-1] == "PARTI Luc"
 
     bail = _bail(session, logement, bailleur, locataire)
-    assert "NOUVEAU" in _par_code(session, VIGIK)["719869E08"][-1]
+    locataire.prenom = "Zoé"
+    session.commit()
+    assert _par_code(session, VIGIK)["719869E08"][-1] == "NOUVEAU Zoé", "l'ordre du fichier"
+
+    #  Un locataire saisi par le conseil, sans compte (#3778).
+    bail.locataire_id, bail.locataire_nom, bail.locataire_prenom = None, "Arrivant", "Paul"
+    session.commit()
+    assert _par_code(session, VIGIK)["719869E08"][-1] == "ARRIVANT Paul"
 
     from app.models.core import StatutBail
 

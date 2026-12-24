@@ -42,9 +42,13 @@ class CoproprietaireExporte(NamedTuple):
     numero: Optional[str] = None
 
 
+def nom_ecrit(nom: Optional[str], prenom: Optional[str]) -> str:
+    """« DUPONT Jean » : l'ordre et la casse du fichier du syndic."""
+    return " ".join(p for p in ((nom or "").strip().upper(), (prenom or "").strip()) if p)
+
+
 def nom_de_fichier(compte: Utilisateur) -> str:
-    """« DUPONT Jean » : un compte, dans l'ordre du fichier du syndic."""
-    return " ".join(p for p in ((compte.nom or "").strip().upper(), compte.prenom or "") if p)
+    return nom_ecrit(compte.nom, compte.prenom)
 
 
 def _est_nomme(nom_du_fichier: str, compte: Utilisateur) -> bool:
