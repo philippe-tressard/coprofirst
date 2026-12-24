@@ -23,8 +23,13 @@ de la release, que la purge retire (`purge-paquets.sh`) ; et la greffe déclaré
   relues hors du client ne se lisent nulle part (`greffe.LIMITE_IOS`).
 Une greffe oubliée dans la déclaration ne serait protégée par rien.
 
-🔴 Un dépôt illisible ou une étiquette du serveur introuvable rend **INCONNU** et
-sort en **2** — jamais OK (`standards/04` §1).
+Une version peut se déclarer AVANT son étiquette (#4008, `app/contrat/annonces.py`) : ses
+sources se lisent alors au commit annoncé, et la sortie dit « déclarée, pas encore
+étiquetée ».
+
+🔴 Un dépôt ou un commit illisible, une étiquette du serveur introuvable rendent
+**INCONNU** et sortent en **2** — jamais OK (`standards/04` §1). Les écarts déjà trouvés
+s'écrivent quand même.
 
 Usage (depuis `api/`, dans la CI : job « Tests Python ») :
     python scripts/check_versions_en_circulation.py
@@ -44,8 +49,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.contrat import annonces as an  # noqa: E402
 from app.contrat import circulation as circ  # noqa: E402
 from app.contrat import greffe as gr  # noqa: E402
+from app.utils import horloge  # noqa: E402
+from app.utils.dates_fr import date_courte  # noqa: E402
 
 DEPOT_DES_APPS = "https://github.com/philippe-tressard/{app}.git"
 REFERENCE = "api/app/contrat/reference.json"
@@ -53,12 +61,17 @@ REFERENCE = "api/app/contrat/reference.json"
 OPENAPI_DE_LA_RELEASE = (
     "https://github.com/philippe-tressard/coprofirst/releases/download/{etiquette}/openapi.json"
 )
-#: Un fichier du dépôt d'une app, lu à l'étiquette : où elle déclare plancher et greffes.
-SOURCE_DE_L_APP = "https://raw.githubusercontent.com/philippe-tressard/{app}/{etiquette}/{chemin}"
+#: Un fichier du dépôt d'une app, où elle déclare plancher et greffes — lu à l'étiquette, ou
+#: au commit annoncé tant qu'elle n'est pas posée.
+SOURCE_DE_L_APP = "https://raw.githubusercontent.com/philippe-tressard/{app}/{revision}/{chemin}"
 
 
 class Inconnu(Exception):
     pass
+
+
+#: Ce qui empêche de juger : un INCONNU, jamais un OK.
+ILLISIBLE = (Inconnu, subprocess.TimeoutExpired, OSError, ValueError)
 
 
 def _git(*args: str) -> str:
@@ -68,11 +81,15 @@ def _git(*args: str) -> str:
     return r.stdout
 
 
-def etiquettes(app: str) -> list[str]:
-    sortie = _git("ls-remote", "--tags", "--refs", DEPOT_DES_APPS.format(app=app))
-    return [
-        ligne.split("refs/tags/", 1)[1] for ligne in sortie.splitlines() if "refs/tags/" in ligne
-    ]
+def etiquettes(app: str) -> dict[str, str]:
+    """{étiquette: commit}. Une étiquette annotée a deux lignes, la seconde (`^{}`) dit le
+    commit : elle suit la première, et la remplace."""
+    commits = {}
+    for ligne in _git("ls-remote", "--tags", DEPOT_DES_APPS.format(app=app)).splitlines():
+        if "\trefs/tags/" in ligne:
+            commit, nom = ligne.split("\trefs/tags/", 1)
+            commits[nom.removesuffix("^{}")] = commit
+    return commits
 
 
 def reference_au_plancher(plancher: str) -> dict:
@@ -124,20 +141,23 @@ def greffes_fausses() -> list[str]:
     return ecarts
 
 
-def _source(app: str, etiquette: str, chemin: str) -> str:
-    return _lire(SOURCE_DE_L_APP.format(app=app, etiquette=etiquette, chemin=chemin))
+def _source(app: str, revision: str, chemin: str) -> str:
+    return _lire(SOURCE_DE_L_APP.format(app=app, revision=revision, chemin=chemin))
 
 
-def greffes_hors_depot() -> list[str]:
+def greffes_hors_depot(attendues: tuple[an.Annonce, ...] = ()) -> list[str]:
+    """`attendues` : les annonces sans étiquette, lues à leur commit."""
     ecarts = []
+    commits = {a.cle: a.commit for a in attendues}
     for v in circ.EN_CIRCULATION:
+        revision = commits.get((v.app, v.etiquette), v.etiquette)
         if v.app == "coprofirst-android":
-            valeurs = gr.lire_plancher_env(_source(v.app, v.etiquette, "contrat/plancher.env"))
-            ecarts += gr.ecarts_au_depot(v.nom, v.etiquette, v.plancher, v.greffes, valeurs)
+            valeurs = gr.lire_plancher_env(_source(v.app, revision, "contrat/plancher.env"))
+            ecarts += gr.ecarts_au_depot(v.nom, revision, v.plancher, v.greffes, valeurs)
         elif v.app == "coprofirst-ios":
             plancher_lu, portes = gr.lire_depot_ios(
-                _source(v.app, v.etiquette, "scripts/generateurs/_plancher.py"),
-                _source(v.app, v.etiquette, "scripts/generateurs/contrat.py"),
+                _source(v.app, revision, "scripts/generateurs/_plancher.py"),
+                _source(v.app, revision, "scripts/generateurs/contrat.py"),
             )
             ecarts += gr.ecarts_au_depot_ios(v.nom, v.plancher, v.greffes, plancher_lu, portes)
     return ecarts
@@ -172,27 +192,57 @@ def planchers_faux() -> list[str]:
     ]
 
 
+def etiquettes_et_annonces(lues: dict[str, dict[str, str]]) -> list[str]:
+    """Une version en attente ne se réclame pas ; tout le reste se juge comme avant."""
+    attendues = {a.cle for a in an.en_attente(lues, an.ANNONCEES)}
+    declarees = {(v.app, v.etiquette) for v in circ.EN_CIRCULATION}
+    reclamees = tuple(v for v in circ.EN_CIRCULATION if (v.app, v.etiquette) not in attendues)
+    aujourd_hui = horloge.aujourd_hui()
+    return (
+        circ.etiquettes_non_declarees({app: list(e) for app, e in lues.items()}, reclamees)
+        + an.mal_ecrites(an.ANNONCEES, declarees, aujourd_hui)
+        + an.ecarts(lues, an.ANNONCEES, aujourd_hui)
+    )
+
+
 def main() -> int:
-    try:
-        if sys.argv[1:] == ["--figer-greffes"]:
+    if sys.argv[1:] == ["--figer-greffes"]:
+        try:
             return figer_greffes()
+        except ILLISIBLE as e:
+            print(f"INCONNU — {e}")
+            return 2
+    trouves, inconnu = 0, None
+    attendues: tuple[an.Annonce, ...] = ()
+    try:
         lues = {app: etiquettes(app) for app in circ.APPS}
-        ecarts = (
-            circ.etiquettes_non_declarees(lues)
-            + planchers_faux()
-            + greffes_fausses()
-            + greffes_hors_depot()
+        attendues = an.en_attente(lues, an.ANNONCEES)
+        for juger in (
+            lambda: etiquettes_et_annonces(lues),
+            planchers_faux,
+            greffes_fausses,
+            lambda: greffes_hors_depot(attendues),
+        ):
+            for e in juger():
+                trouves += 1
+                print(f"ÉCART — {e}")
+    except ILLISIBLE as e:
+        inconnu = e
+    for a in attendues:
+        echeance = f"le {date_courte(a.echeance)}" if a.echeance else "INCONNUE"
+        print(
+            f"ANNONCÉE — {a} : déclarée, pas encore étiquetée "
+            f"(commit {a.commit[:7]}, échéance {echeance})"
         )
-    except (Inconnu, subprocess.TimeoutExpired, OSError, ValueError) as e:
-        print(f"INCONNU — {e}")
+    if inconnu is not None:
+        print(f"INCONNU — {inconnu}")
         return 2
-    for e in ecarts:
-        print(f"ÉCART — {e}")
-    if ecarts:
+    if trouves:
         return 1
+    en_attente = f", dont {len(attendues)} déclarée, pas encore étiquetée" if attendues else ""
     print(
-        f"OK — {len(circ.EN_CIRCULATION)} version(s) en circulation, étiquettes, planchers "
-        "et greffes concordants"
+        f"OK — {len(circ.EN_CIRCULATION)} version(s) en circulation{en_attente} : étiquettes, "
+        "planchers et greffes concordants"
     )
     print(f"LIMITE — iOS : {gr.LIMITE_IOS}")
     return 0
