@@ -185,6 +185,8 @@ export interface NiveauATracer extends NiveauResume {
 
 export interface NiveauPlan extends NiveauATracer {
 	revision: number;
+	/** Où l’on dessine : les bâtiments entiers, même quand un seul l’est déjà. */
+	cadre_atelier: [number, number, number, number];
 	zones: ZonePlan[];
 }
 

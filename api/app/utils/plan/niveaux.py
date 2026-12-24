@@ -138,7 +138,8 @@ class DessinNiveau(BaseModel):
     contours: list[Points]
     orientations: Orientations
     #: Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. Le même pour tous les
-    #: niveaux d'un bâtiment : on passe d'un étage à l'autre sans que rien ne saute.
+    #: niveaux d'un bâtiment : on passe d'un étage à l'autre sans que rien ne saute. Un sous-sol
+    #: commun, lui, se cadre sur ce qui en est dessiné (#3999).
     cadre: tuple[float, float, float, float]
     #: Les teintes présentes sur le niveau, une fois chacune : les lots d'abord.
     legende: list[EntreeLegende]
@@ -151,6 +152,8 @@ class DessinNiveau(BaseModel):
 
 class NiveauPlan(NiveauResume, DessinNiveau):
     revision: int
+    #: Où l'on dessine : les bâtiments entiers, même quand un seul l'est déjà.
+    cadre_atelier: tuple[float, float, float, float]
     zones: list[ZonePlan]
 
 
@@ -292,14 +295,9 @@ def _resume(niveau, batiment, zones, lots, langue: str) -> NiveauResume:
     )
 
 
-def _cadre(session: Session, niveau: PlanNiveau, formes: list[Points]) -> tuple:
-    """Le cadre commun aux niveaux d'un bâtiment : son contour, et ce qu'un niveau en déborde."""
-    origine = (niveau.origine_x, niveau.origine_y)
-    batis = [
-        aires.vers_niveau(c, origine, niveau.angle)
-        for c in contours_du_batiment(session, niveau.batiment_id)
-    ]
-    tous = [p for forme in batis + formes for p in forme] or [(0.0, 0.0), (10.0, 10.0)]
+def _cadre(formes: list[Points]) -> tuple:
+    """Le rectangle qui contient ces formes, et sa marge."""
+    tous = [p for forme in formes for p in forme] or [(0.0, 0.0), (10.0, 10.0)]
     x0, y0 = min(p[0] for p in tous) - MARGE, min(p[1] for p in tous) - MARGE
     x1, y1 = max(p[0] for p in tous) + MARGE, max(p[1] for p in tous) + MARGE
     return (round(x0, 2), round(y0, 2), round(x1 - x0, 2), round(y1 - y0, 2))
@@ -315,13 +313,19 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
     entrees = entrees_du_batiment(session, niveau, langue)
     signes = lire_signes(niveau.signes, langue)
     traces = [z.points for z in servies] + [[e.depuis, e.vers] for e in entrees]
-    traces += [[s.point] for s in signes]
+    formes = contours + traces + [[s.point] for s in signes]
+    origine = (niveau.origine_x, niveau.origine_y)
+    batis = contours_du_batiment(session, niveau.batiment_id)
+    entier = _cadre([aires.vers_niveau(c, origine, niveau.angle) for c in batis] + formes)
+    #  Le sous-sol d'un seul bâtiment, ouvert dans le cadre des quatre, serait illisible (#3999).
+    commun_dessine = niveau.batiment_id is None and bool(formes)
     return NiveauPlan(
         **resume.model_dump(),
         revision=niveau.revision,
         contours=contours,
         orientations=Orientations(**json.loads(niveau.orientations or "{}")),
-        cadre=_cadre(session, niveau, contours + traces),
+        cadre=_cadre(formes) if commun_dessine else entier,
+        cadre_atelier=entier,
         zones=servies,
         entrees=entrees,
         legende=legende_des_teintes([z.teinte for z in servies], langue),
