@@ -230,7 +230,7 @@
 	}
 	@keyframes appel-du-lot {
 		50% {
-			fill: var(--color-surface);
+			fill-opacity: 0;
 		}
 	}
 	.en-valeur {

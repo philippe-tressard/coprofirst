@@ -18,7 +18,7 @@
 </script>
 
 <span
-	class="nom"
+	class="card nom"
 	bind:offsetWidth={sienne}
 	style:left="{gauche}px"
 	style:top="{y}px"
@@ -35,9 +35,6 @@
 		max-width: 100%;
 		padding: 0.3rem 0.6rem;
 		transform: translateY(calc(-100% - 0.4rem));
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		background: var(--color-surface);
 		box-shadow: var(--shadow);
 		font-size: var(--fs-base);
 		font-weight: 600;
