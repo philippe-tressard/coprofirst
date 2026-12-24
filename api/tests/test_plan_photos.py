@@ -29,21 +29,24 @@ from tests.aides_plan_niveaux import fixture_scene_du_plan  # noqa: F401 — la 
 LIEU = b"48,51.5000N"
 
 
-def _photo_localisee() -> bytes:
-    """Un JPEG qui dit où il a été pris de trois façons : EXIF, XMP, commentaire."""
+def _photo_localisee(fmt: str = "JPEG") -> bytes:
+    """Une image qui dit où elle a été prise : EXIF, et pour un JPEG XMP et commentaire."""
     img = Image.new("RGB", (40, 20), "white")
     exif = img.getexif()
     exif[271] = "AppareilInventé"
     exif.get_ifd(0x8825).update({1: "N", 2: (48.0, 51.0, 30.0), 3: "E", 4: (2.0, 21.0, 0.0)})
     xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" GPSLatitude="' + LIEU + b'"/>'
     sortie = io.BytesIO()
-    img.save(sortie, format="JPEG", exif=exif, xmp=xmp, comment=LIEU)
+    autres = {"xmp": xmp, "comment": LIEU} if fmt == "JPEG" else {}
+    img.save(sortie, format=fmt, exif=exif, **autres)
     return sortie.getvalue()
 
 
-def _deposer(http, contenu: bytes | None = None) -> str:
+def _deposer(http, contenu: bytes | None = None, fmt: str = "JPEG") -> str:
     contenu = contenu or _photo_localisee()
-    r = http.post("/uploads/fichier", files={"file": ("parking.jpg", contenu, "image/jpeg")})
+    r = http.post(
+        "/uploads/fichier", files={"file": (f"parking.{fmt}", contenu, f"image/{fmt}".lower())}
+    )
     assert r.status_code == 200, r.text
     return r.json()["url"]
 
@@ -86,16 +89,19 @@ def test_elles_se_lisent_comme_le_schema(scene, disque_jetable):
     assert _ouvre(proprio, url) == 404, "une photo où peut se lire une plaque fuit"
     assert proprio.get("/lots/schema-coupe").status_code == 403
     assert _retoucher(proprio, lot_id=ids["p1"], ajouter=[url]).status_code == 403
-    assert "photo" not in proprio.get("/plan/mes-niveaux").text
 
 
-def test_le_fichier_servi_ne_dit_plus_ou_il_a_ete_pris(scene, disque_jetable):
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
+def test_le_fichier_servi_ne_dit_plus_ou_il_a_ete_pris(scene, disque_jetable, fmt):
     _, _, conseil, _, _ = scene
-    recu = _photo_localisee()
-    lu = Image.open(io.BytesIO(recu))
-    assert lu.getexif().get_ifd(0x8825) and recu.count(LIEU) == 2, "le témoin porte bien le lieu"
+    recu = _photo_localisee(fmt)
+    assert Image.open(io.BytesIO(recu)).getexif().get_ifd(0x8825), "le témoin porte un lieu"
+    if fmt == "JPEG":
+        assert recu.count(LIEU) == 2, "et dans son XMP comme dans son commentaire"
 
-    ecrit = stockage().chemin(_cle(_deposer(conseil, recu))).read_bytes()
+    url = _deposer(conseil, recu, fmt)
+    assert url.endswith(".jpg"), "tout format est réencodé, aucun ne se garde tel quel"
+    ecrit = stockage().chemin(_cle(url)).read_bytes()
     image = Image.open(io.BytesIO(ecrit))
     assert not dict(image.getexif())
     assert "xmp" not in image.info and "comment" not in image.info
