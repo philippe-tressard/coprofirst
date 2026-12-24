@@ -115,8 +115,10 @@ _RELEVES = [
 def test_un_lot_sert_son_etage_en_clair(etage, court, complet):
     from app.models.copropriete import Lot, TypeLot
     from app.routers.lots import lot_read
+    from app.utils.lecture_lots import Designation
 
-    lu = lot_read(Lot(id=1, numero="12", type=TypeLot.appartement, etage=etage), langue="fr")
+    lot = Lot(id=1, numero="12", type=TypeLot.appartement, etage=etage)
+    lu = lot_read(lot, Designation(), langue="fr")
     assert (lu.etage_libelle, lu.etage_libelle_complet) == (court, complet)
 
 

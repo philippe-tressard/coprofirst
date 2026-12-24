@@ -140,6 +140,30 @@ export interface CommandeAcces {
 	cree_le: string;
 }
 
+/**  Une commande de badge en attente : la LIGNE `commande_acces`, plus ce qui la
+ *   rend lisible (#1679) — l'espace CS et l'onglet « À traiter » la lisent ici.
+ *   La ligne elle-même est `CommandeAcces` : déclarée UNE fois. */
+export interface CommandeAccesEnAttente extends CommandeAcces {
+	statut: 'en_attente' | 'acceptee' | 'refusee';
+	traite_par_id: number | null;
+	motif_refus: string | null;
+	cree_le: string;
+	traite_le: string | null;
+	/** « ? » quand le compte ou le lot a disparu — vaut pour le suivant. */
+	demandeur_nom: string;
+	/** « Parking 50 (lot 490) » — le nom du lot, comme partout (`nom_du_lot`, #3784). */
+	lot: string;
+	/** « Bât. 4 », `null` pour un lot sans bâtiment. */
+	batiment: string | null;
+	/** Le bâtiment à afficher : celui de l'acte, sinon celui qui dessert le lot (#4022). */
+	batiment_situation: string | null;
+}
+
+/**  `POST /admin/commandes-acces/{id}/traiter` : le nouvel état (#2522). */
+export interface CommandeTraitee {
+	statut: 'en_attente' | 'acceptee' | 'refusee';
+}
+
 /**  Ce que rend le signalement d'une perte — `AccesSignalePerdu` (`resident_schemas`). */
 export interface AccesSignalePerdu {
 	statut: StatutAcces;

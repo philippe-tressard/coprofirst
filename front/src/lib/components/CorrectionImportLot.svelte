@@ -14,6 +14,7 @@
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { TYPES_LIEN } from '#lib/liens-lot.ts';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let imp: LigneImportLot;
@@ -56,7 +57,7 @@
 			<option value="">{$t('— Non lié —')}</option>
 			{#each lots as l (l.id)}
 				<option value={String(l.id)}>
-					{l.batiment_nom ?? $t('Bât.{id}', { id: l.batiment_id ?? '' })} — {l.numero} ({l.libelle_type})
+					{lotSitue(l.batiment_situation, l.nom_du_lot)}
 				</option>
 			{/each}
 		</select>

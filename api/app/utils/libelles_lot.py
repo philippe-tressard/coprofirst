@@ -22,8 +22,6 @@ l'absence de type rend « — ».
 
 from __future__ import annotations
 
-from typing import Optional
-
 from app.utils.valeurs import valeur
 from app.utils import messages_api
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -38,6 +36,7 @@ _LIBELLES = {
     "logement": "Logement",
     "commerce": "Commerce",
     "divers": "Divers",
+    "box": "Box",
 }
 
 #: Ce que rend un lot sans type : un tiret, jamais une chaîne vide.
@@ -55,14 +54,6 @@ def libelle_type_lot(code, langue: str = LANGUE_PAR_DEFAUT) -> str:
     return lisible[:1].upper() + lisible[1:]
 
 
-def libelle_type_complet(
-    code, type_appartement: Optional[str] = None, langue: str = LANGUE_PAR_DEFAUT
-) -> str:
-    """« Appartement – T3 » : le type, et sa précision quand le lot en porte une."""
-    base = libelle_type_lot(code, langue)
-    return f"{base} – {type_appartement}" if type_appartement else base
-
-
 def nature_ou_type(lot) -> str:
     """La nature du règlement (`nature`), sinon le type du lot — ce qui NOMME le lot."""
     nature = getattr(lot, "nature", None)
@@ -74,6 +65,26 @@ def est_box(lot) -> bool:
     return nature_ou_type(lot) == "parking" and bool(getattr(lot, "box", False))
 
 
+def nature_dite(lot) -> str:
+    """Le code de ce qu'un lot EST pour qui le lit : `box`, sinon sa nature ou son type (#4022).
+
+    Un box reste un `parking` au règlement (`Lot.nature`) ; ce code ne sert qu'à le dire et à le
+    filtrer."""
+    return "box" if est_box(lot) else nature_ou_type(lot)
+
+
+def libelle_du_type(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """« Appartement », « Cave », « Box » : le type d'un lot en clair."""
+    return libelle_type_lot("box" if est_box(lot) else getattr(lot, "type", None), langue)
+
+
+def libelle_type_complet(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """« Appartement – T3 » : le type, et sa précision quand le lot en porte une."""
+    base = libelle_du_type(lot, langue)
+    precision = getattr(lot, "type_appartement", None)
+    return f"{base} – {precision}" if precision else base
+
+
 def _nom_sans_acte(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« Parking 50 », « Box 1 », « Logement 321 », « Cave » : le nom d'un lot, sans son numéro de l'acte.
 
@@ -83,11 +94,7 @@ def _nom_sans_acte(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
     courant = (getattr(lot, "nom_courant", None) or "").strip()
     if courant:
         return courant
-    nom = (
-        messages_api.texte("Box", langue)
-        if est_box(lot)
-        else libelle_type_lot(nature_ou_type(lot), langue)
-    )
+    nom = libelle_type_lot(nature_dite(lot), langue)
     porte = (getattr(lot, "numero_usage", None) or "").strip()
     return f"{nom} {porte}".rstrip()
 
@@ -117,8 +124,10 @@ def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
 __all__ = [
     "SANS_TYPE",
     "est_box",
+    "libelle_du_type",
     "libelle_type_complet",
     "libelle_type_lot",
+    "nature_dite",
     "nature_ou_type",
     "nom_du_lot",
 ]

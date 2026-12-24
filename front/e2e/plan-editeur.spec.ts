@@ -77,7 +77,11 @@ test.describe('l’éditeur, au bureau', () => {
 	test('l’éditeur dessine comme la page qu’on lira', async ({ page }) => {
 		await ouvrirLEditeur(page);
 		await expect(page.getByText('Rue Inventée', { exact: true })).toBeVisible();
-		await expect(toile(page).getByText('10 m', { exact: true })).toBeVisible();
+		//  Sous le dessin, jamais dessus : elle couvrait le numéro d'une place (#4022).
+		const echelle = page.locator('.toile + .echelle');
+		const [dessin, trait] = [await toile(page).boundingBox(), await echelle.boundingBox()];
+		await expect(echelle).toHaveText(/^\s*\d+ m\s*$/);
+		expect(trait!.y).toBeGreaterThanOrEqual(dessin!.y + dessin!.height);
 
 		await pastille(page, 'Rectangle').click();
 		await page.getByLabel('Nature à dessiner').selectOption('escalier');
@@ -131,7 +135,7 @@ test.describe('l’éditeur, au bureau', () => {
 		await ouvrirLEditeur(page);
 		const lignes = page.getByRole('group', { name: 'Zones du niveau' }).getByRole('button');
 		await expect(lignes).toHaveCount(4);
-		await lignes.filter({ hasText: 'Lot 12' }).click();
+		await lignes.filter({ hasText: 'Logement (lot 812)' }).click();
 		await page.getByRole('button', { name: 'Retirer du plan' }).click();
 		await expect(lignes).toHaveCount(3);
 		await page.getByRole('button', { name: 'Annuler le dernier geste' }).click();

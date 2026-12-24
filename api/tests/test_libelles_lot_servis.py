@@ -52,8 +52,11 @@ def test_les_types_du_reglement_et_l_absence():
 
 
 def test_le_type_complet_porte_la_precision_et_se_tait_sans_elle():
-    assert libelle_type_complet("appartement", "T3") == "Appartement – T3"
-    assert libelle_type_complet("cave", None) == "Cave"
+    assert (
+        libelle_type_complet(SimpleNamespace(type="appartement", type_appartement="T3"))
+        == "Appartement – T3"
+    )
+    assert libelle_type_complet(SimpleNamespace(type="cave")) == "Cave"
 
 
 #  ── nomDuLot → `nom_du_lot` ────────────────────────────────────────────────

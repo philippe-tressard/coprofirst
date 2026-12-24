@@ -23,6 +23,7 @@ const LOGEMENT = {
 	id: 3,
 	numero: '15',
 	batiment_nom: 'Bât. 4',
+	batiment_situation: 'Bât. 4',
 	type: 'appartement',
 	etage: 2,
 	est_logement_de_reference: true,

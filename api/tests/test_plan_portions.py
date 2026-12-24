@@ -2,43 +2,19 @@
 
 from __future__ import annotations
 
-from importlib import import_module
-
-import pytest
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur, TypeLien, UserLot
-from app.models.perimetre import Perimetre
-from app.utils.perimetres.arbre import _lire as arbre_lu
-from app.utils.plan import portions
 from tests.aides_http import client_http
-from tests.aides_plan_niveaux import (  # noqa: F401 — la fixture `scene`
+from tests.aides_plan_niveaux import (  # noqa: F401 — les fixtures `scene` et `desservie`
     creer_niveau,
     enregistrer_niveau,
+    fixture_scene_desservie,
     fixture_scene_du_plan,
     rect,
     un_lot_dessine,
     zone_saisie,
 )
-
-
-@pytest.fixture(name="desservie")
-def fixture_scene_desservie(scene, monkeypatch):
-    """Les deux ascenseurs de la scène, rangés chacun sous le nœud de son bâtiment."""
-    base, *_, ids = scene
-    with Session(base) as s:
-        for rang in "12":
-            noeud = Perimetre(
-                code=f"essai:bat{rang}", libelle=f"B{rang}", batiment_id=ids[f"bat{rang}"]
-            )
-            s.add(noeud)
-            s.flush()
-            s.get(Perimetre, ids[f"asc{rang}"]).parent_id = noeud.id
-        s.commit()
-        noeuds = arbre_lu(s)
-    for module in (portions, import_module("app.utils.perimetres.arbre")):
-        monkeypatch.setattr(module, "arbre", lambda: noeuds)
-    return scene
 
 
 def _sous_sol(admin, ids) -> int:

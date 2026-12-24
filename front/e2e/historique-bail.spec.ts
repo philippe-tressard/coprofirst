@@ -40,6 +40,7 @@ const location = (champs: object) => ({
 	...BAIL,
 	lot_nom: 'Logement 321 (lot\u00a012)',
 	lot_batiment_nom: 'Bât. 2',
+	lot_batiment_situation: 'Bât. 2',
 	lot_type: 'appartement',
 	bailleur_cle: 'compte:7',
 	bailleur_nom_affiche: 'Jean BAILLEUR',

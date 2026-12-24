@@ -66,4 +66,7 @@ def test_chaque_nature_et_chaque_nom_se_disent_en_anglais():
     place = SimpleNamespace(numero="450", nature="parking", type="parking")
     assert nom_du_lot(place) == "Parking (lot\u00a0450)"
     assert nom_du_lot(place, "en") == "Parking space (unit\u00a0450)"
-    assert libelle_type_complet("appartement", "T2", "en") == "Flat – T2"
+    assert (
+        libelle_type_complet(SimpleNamespace(type="appartement", type_appartement="T2"), "en")
+        == "Flat – T2"
+    )

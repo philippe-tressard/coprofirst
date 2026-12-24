@@ -148,6 +148,8 @@ export interface ZoneATracer {
 	points: PointsPlan;
 	/** Le trait de chaque porte. */
 	seuils: PointsPlan[];
+	/** La pièce est aussi à des lots que `lots` tait : l'écran le dit (#4022). */
+	partagee: boolean;
 	lots: LotDeZone[];
 }
 

@@ -24,7 +24,13 @@ import type { Locator, Page, Request } from '@playwright/test';
 import { attendreHydratation, boiteStable, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { lot } from './lot-donnees';
 
-const LOGEMENT = lot({ id: 3, numero: '15', batiment_nom: 'Bât. 4', etage: 2 });
+const LOGEMENT = lot({
+	id: 3,
+	numero: '15',
+	batiment_nom: 'Bât. 4',
+	batiment_situation: 'Bât. 4',
+	etage: 2,
+});
 
 /**  Ouvre le profil ; rend la liste des écritures (méthode, chemin, corps). */
 async function ouvrirProfil(page: Page) {

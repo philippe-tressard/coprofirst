@@ -117,6 +117,9 @@ class ZoneAuTrait(BaseModel):
     #: Le trait de chaque porte, dans l'ordre de `portes`.
     seuils: list[Points]
     lots: list[LotDeZone]
+    #: La pièce est aussi à des lots que `lots` tait : l'emplacement exact du mien n'est pas
+    #: dessiné, et l'écran le dit (#4022). Toujours faux sur le plan entier, qui les nomme tous.
+    partagee: bool = False
 
 
 class ZonePlan(ZoneAuTrait):

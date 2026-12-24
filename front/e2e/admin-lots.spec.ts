@@ -24,9 +24,12 @@ const PLACE: MonLot = {
 	superficie: null,
 	batiment_id: null,
 	batiment_nom: null,
+	//  Aucun bâtiment dans l'acte ; celui dont l'ascenseur le dessert le situe (#4022).
+	batiment_situation: 'Bât. 3',
 	est_logement_de_reference: false,
 	type_lien: null,
 	nature: 'parking',
+	box: false,
 	numero_usage: '5 & 6',
 	designation_reglement: 'Emplacement',
 	nom_courant: null,
@@ -61,7 +64,7 @@ const PLACE: MonLot = {
 	libelle_type: 'Parking',
 	libelle_type_complet: 'Parking',
 	libelle_nature: 'Parking',
-	nom_du_lot: 'Parking 902',
+	nom_du_lot: 'Parking 5 & 6 (lot\u00a0902)',
 	etage_libelle: 'SS 2',
 	etage_libelle_complet: 'SS 2',
 };
@@ -89,14 +92,15 @@ const CLE: CleDeChargesReglee = {
 /** Un nom proche du plafond de la route (60 caractères). */
 const NOM_LONG = 'Local à vélos, poussettes et trottinettes du rez-de-chaussée';
 
-async function ouvrir(page: Page, place: MonLot = PLACE) {
+async function ouvrir(page: Page, ...places: MonLot[]) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
-		if (chemin === '/api/lots/admin/tous') return [place];
+		if (chemin === '/api/lots/admin/tous') return places.length ? places : [PLACE];
 		if (chemin === '/api/lots/admin/constats') return CONSTATS;
 		if (chemin === '/api/lots/admin/cles') return [CLE];
 		if (chemin === '/api/lots/admin/cles/7') return { ...CLE, appelee: false };
-		if (chemin === '/api/lots/admin/2/porte') return { numero_usage: '66' };
+		if (chemin === '/api/lots/admin/2/porte')
+			return { numero_usage: '66', nom_du_lot: 'Parking 66 (lot\u00a0902)' };
 		if (chemin === '/api/lots/admin/2/nom-courant')
 			return { nom_courant: 'Box des vélos', nom_du_lot: 'Box des vélos (lot\u00a0902)' };
 	});
@@ -154,6 +158,7 @@ test('la porte ou la place se corrige sur la ligne dépliée, et la ligne la mon
 	await champ.blur();
 	expect((await envoi).postDataJSON()).toEqual({ numero_usage: '66' });
 	await expect(page.getByRole('cell', { name: '66', exact: true })).toBeVisible();
+	await expect(page.getByRole('cell', { name: 'Parking 66 (lot 902)' })).toBeVisible();
 	await expect(page.getByText('Un prochain import de l’état descriptif la réécrit')).toBeVisible();
 });
 
@@ -170,9 +175,29 @@ test('le nom courant se saisit à côté de la désignation du règlement, et la
 	await champ.fill('Box des vélos');
 	await champ.blur();
 	expect((await envoi).postDataJSON()).toEqual({ nom_courant: 'Box des vélos' });
-	await expect(page.getByRole('cell', { name: 'Parking Box des vélos' })).toBeVisible();
+	await expect(page.getByRole('cell', { name: 'Box des vélos (lot 902)' })).toBeVisible();
 	await page.getByPlaceholder('N° de lot, nom courant').fill('velos');
-	await expect(page.getByRole('cell', { name: '902', exact: true })).toBeVisible();
+	await expect(page.getByRole('cell', { name: 'Box des vélos (lot 902)' })).toBeVisible();
+});
+
+test('un lot se nomme et se situe comme dans les fiches, et un box a sa pastille', async ({
+	page,
+}) => {
+	const box: MonLot = {
+		...PLACE,
+		id: 3,
+		numero: '903',
+		numero_usage: '7',
+		box: true,
+		libelle_nature: 'Box',
+		nom_du_lot: 'Box 7 (lot\u00a0903)',
+	};
+	await ouvrir(page, PLACE, box);
+	const ligne = page.getByRole('row', { name: /Parking 5 & 6 \(lot 902\)/ });
+	await expect(ligne).toContainText('Bât. 3');
+	await page.getByRole('button', { name: 'Box', exact: true }).click();
+	await expect(page.getByRole('cell', { name: 'Box 7 (lot 903)' })).toBeVisible();
+	await expect(ligne).toHaveCount(0);
 });
 
 test('le tableau défile seul : la page ne s’élargit pas, même en texte large (#2437) @mise-en-page', async ({

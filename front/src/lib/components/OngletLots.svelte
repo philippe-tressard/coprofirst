@@ -107,8 +107,7 @@
 	async function corrigerPorte(lot: MonLot, saisie: string) {
 		porteEnCours = lot.id;
 		try {
-			const { numero_usage } = await lotsAdmin.corrigerPorte(lot.id, saisie);
-			lots = remplacerParId(lots, { ...lot, numero_usage });
+			lots = remplacerParId(lots, { ...lot, ...(await lotsAdmin.corrigerPorte(lot.id, saisie)) });
 			toast('success', $t('Porte ou place du lot {numero} enregistrée', { numero: lot.numero }));
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -160,14 +159,18 @@
 	}
 
 	//  Le libellé d'une nature est SERVI avec chaque lot (`libelle_nature`, #2507) :
-	//  la pastille prend celui du premier lot qui la porte.
-	$: natures = [...new Map(lots.filter((l) => l.nature).map((l) => [l.nature, l.libelle_nature]))]
+	//  la pastille prend celui du premier lot qui la porte. Un box est un parking au règlement,
+	//  mais il se nomme et se cherche comme un box (#4022).
+	const filtreDe = (l: MonLot) => (l.box ? 'box' : l.nature);
+	$: natures = [
+		...new Map(lots.filter((l) => l.nature).map((l) => [filtreDe(l), l.libelle_nature])),
+	]
 		.sort(([a], [b]) => String(a).localeCompare(String(b)))
 		.map(([n, label]) => ({ val: String(n), label }));
 	$: affiches = lots
-		.filter((l) => !nature || l.nature === nature)
+		.filter((l) => !nature || filtreDe(l) === nature)
 		.filter((l) =>
-			contientTousLesMots([l.numero, l.numero_usage, l.nom_courant, l.batiment_nom], recherche),
+			contientTousLesMots([l.nom_du_lot, l.numero_usage, l.batiment_situation], recherche),
 		)
 		.sort((a, b) => a.numero.localeCompare(b.numero, 'fr', { numeric: true }));
 	$: selectionnables = arbre.filter((p) => p.actif && p.selectionnable !== false);
@@ -245,14 +248,13 @@
 				<tbody>
 					{#each affiches as l (l.id)}
 						<tr>
-							<td class="numero-lot">{l.numero}</td>
-							<td>{l.batiment_nom ?? '—'}</td>
+							<td class="nom-lot">{l.nom_du_lot}</td>
+							<td>{l.batiment_situation ?? '—'}</td>
 							<td>
 								{l.libelle_nature}
-								{#if l.nom_courant}<div class="nom-courant">{l.nom_courant}</div>{/if}
 							</td>
 							<td>{l.numero_usage ?? '—'}</td>
-							<td>{l.etage === null ? '—' : l.etage_libelle}</td>
+							<td>{l.etage_libelle_complet || '—'}</td>
 							<td>{desservi(l)}</td>
 							<td>
 								<button
@@ -387,12 +389,8 @@
 		overflow-x: auto;
 		position: relative;
 	}
-	.numero-lot {
+	.nom-lot {
 		font-weight: 600;
-	}
-	.nom-courant {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
 		overflow-wrap: anywhere;
 	}
 	.porte {

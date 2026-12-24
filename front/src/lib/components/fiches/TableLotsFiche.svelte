@@ -32,7 +32,7 @@
 			<td><a href={versFiche($lieu.url, 'lot', lot.id)}>{lot.nom_du_lot}</a></td>
 			<td>{lot.libelle_type_complet}</td>
 			<td>
-				{[lot.batiment_nom, lot.etage_libelle_complet].filter(Boolean).join(SEPARATEUR.point)}
+				{[lot.batiment_situation, lot.etage_libelle_complet].filter(Boolean).join(SEPARATEUR.point)}
 			</td>
 			<td>{lot.type_lien_libelle}</td>
 			<td>

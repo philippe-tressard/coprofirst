@@ -216,7 +216,10 @@ export interface MonLot {
 	etage: number | null;
 	superficie: number | null;
 	batiment_id: number | null;
+	/** Le bâtiment de l'ACTE — nul pour un parking ; un écran affiche `batiment_situation`. */
 	batiment_nom: string | null;
+	/** Le bâtiment à afficher : celui de l'acte, sinon celui qui dessert le lot (#4022). */
+	batiment_situation: string | null;
 	est_logement_de_reference: boolean;
 	/** Mon lien à ce lot : `locataire` pour un lot que je LOUE, sinon propriétaire, bailleur… */
 	type_lien: string | null;
@@ -224,6 +227,8 @@ export interface MonLot {
 	nature: string | null;
 	/** La porte ou la place, ce que le résident dit (« 5 & 6 »). */
 	numero_usage: string | null;
+	/** Un parking dessiné avec une porte : il se nomme et se filtre « Box » (#4022). */
+	box: boolean;
 	/** La mention du règlement, telle que l'état descriptif l'écrit (#3959). */
 	designation_reglement: string | null;
 	/** Le nom que les résidents emploient ; `nom_du_lot` le porte déjà (#3959). */

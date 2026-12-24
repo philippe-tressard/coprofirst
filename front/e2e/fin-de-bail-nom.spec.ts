@@ -18,7 +18,16 @@ import { simulerAnglais } from './anglais';
 //  Des valeurs de module, pas des littéraux après un champ de nom
 //  (`test_identites_fictives.py`) : ce sont des formes, pas des personnes.
 const NOMS = ['Indivision <Martin>', 'Durand &amp; fils', "L'Héritier"];
-const LOTS = [{ id: 1, numero: '12', batiment_nom: 'Bât. 2', type: 'appartement', etage: 2 }];
+const LOTS = [
+	{
+		id: 1,
+		numero: '12',
+		batiment_nom: 'Bât. 2',
+		batiment_situation: 'Bât. 2',
+		type: 'appartement',
+		etage: 2,
+	},
+];
 
 function bailDe(locataire: string) {
 	return {

@@ -1,20 +1,26 @@
-"""Compter les photos stockées qui portent encore un commentaire JPEG (#4010).
+"""Compter les images stockées qui portent encore des métadonnées (#4010, documents compris).
 
-Jusqu'à #4010, le réencodage d'une image reçue recopiait le commentaire de l'original, qui
-peut dire un lieu ou un nom (`images_moteur.reencoder`). Cette commande dit combien de
-fichiers déjà stockés en portent un, pour décider s'il faut les reprendre.
+Une photo reçue perdait déjà EXIF et XMP au réencodage, mais gardait le **commentaire** de
+l'original (#4010) ; une image versée comme **document** se gardait telle que reçue jusqu'à la
+v4.36.0. Cette commande dit combien de fichiers d'avant en portent encore, et combien disent
+une position, pour décider s'il faut les reprendre (`nettoyage_images`).
 
 ```bash
 docker compose exec -T -u app api python -m app.utils.commentaires_photos
 ```
 
-**Lecture seule** : elle n'écrit ni sur le volume ni en base, et n'ouvre pas la base. Elle
-lit l'en-tête de chaque JPEG, reconnu à ses octets et non à son nom, sans décoder l'image.
-Elle n'affiche que des nombres par dossier : jamais un nom de fichier, qui porte souvent
-celui d'une personne, ni le texte d'un commentaire.
+**Lecture seule** : elle n'écrit ni sur le volume ni en base, et n'ouvre pas la base. Elle ne
+décode aucune image, et n'affiche que des nombres par dossier : jamais un nom de fichier, qui
+porte souvent celui d'une personne, ni le contenu d'une métadonnée.
 
-**Limite** : un commentaire écrit après le début de l'image n'est pas vu. Le réencodage n'en
-écrit pas là ; un fichier gardé tel que reçu (bibliothèque documentaire) le pourrait.
+Par dossier :
+
+- **image(s)** : les fichiers reconnus à leurs octets, ou à leur extension ;
+- **avec métadonnées** : ce que le nettoyage retirerait — la même fonction en juge
+  (`images_metadonnees.nettoyer`), les deux ne peuvent donc pas se contredire ;
+- **avec position** : un minimum, dont `images_metadonnees.position` dit la limite ;
+- **avec commentaire** : un commentaire JPEG avant l'image, la question de #4010 ;
+- **illisible(s)** : ce qu'on ne sait pas lire. Jamais compté comme propre.
 
 Code de sortie : 0 quand tout est lu ; 1 quand le compte est INCONNU ou partiel ; 2 pour un
 usage refusé. 🔒 `test_commentaires_photos.py`.
@@ -23,17 +29,26 @@ usage refusé. 🔒 `test_commentaires_photos.py`.
 from __future__ import annotations
 
 import collections
+import io
 import os
 import sys
+from collections.abc import Collection, Iterator
+from pathlib import PurePosixPath
 from typing import BinaryIO
 
+from app.utils.fichiers import FAMILLES, signature_incoherente
 from app.utils.fichiers_sans_porteur import dossier, fichiers_du_volume
-from app.utils.signatures_fichiers import signature_incoherente
+from app.utils.images_metadonnees import ImageNonLue, nettoyer
+from app.utils.images_metadonnees.position import dit_une_position
 from app.utils.stockage import stockage
 
 _COMMENTAIRE, _DEBUT_IMAGE, _FIN = 0xFE, 0xDA, 0xD9
 #: Les marqueurs sans longueur : `TEM`, et les reprises `RST0` à `RST7`.
 _SANS_LONGUEUR = frozenset({0x01, *range(0xD0, 0xD8)})
+#: Un volume sans image ne vaut pas zéro : il est peut-être mal monté.
+AUCUNE_IMAGE = "INCONNU : aucune image lue."
+#: Ce qu'il faut lire d'un fichier pour y reconnaître une image.
+_TETE = 16
 
 
 def porte_un_commentaire(jpeg: BinaryIO) -> bool | None:
@@ -56,19 +71,59 @@ def porte_un_commentaire(jpeg: BinaryIO) -> bool | None:
     return None
 
 
-def compter() -> dict[str, collections.Counter]:
-    """Par dossier : `avec` et `sans` commentaire, et `illisible`."""
-    comptes: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+def _est_une_image(cle: str, tete: bytes) -> bool:
+    """D'après ses octets, ou son extension : un fichier nommé `.jpg` qui ne se lit pas est une
+    image illisible, pas un fichier sans rapport."""
+    extensions = FAMILLES["image"].extensions
+    return PurePosixPath(cle).suffix.lower() in {*extensions, ".jpeg", ".tif"} or any(
+        signature_incoherente(tete, e) is None for e in extensions
+    )
+
+
+def images_du_volume(dossiers: Collection[str] = ()) -> Iterator[tuple[str, bytes | None]]:
+    """Chaque image stockée — ou celles de ces `dossiers`, « (racine) » compris — : sa clé et ses octets, `None` si le
+    fichier ne s'ouvre pas. Un fichier vide n'en est pas une."""
     for cle, chemin, _ecrit in fichiers_du_volume(stockage().racine):
+        if dossiers and dossier(cle) not in dossiers:
+            continue
         try:
             with chemin.open("rb") as fichier:
-                if signature_incoherente(fichier.read(3), ".jpg"):
+                tete = fichier.read(_TETE)
+                if not tete or not _est_une_image(cle, tete):
                     continue
-                trouve = porte_un_commentaire(fichier)
+                octets = tete + fichier.read()
         except OSError:
-            trouve = None
-        etat = "illisible" if trouve is None else "avec" if trouve else "sans"
-        comptes[dossier(cle)][etat] += 1
+            octets = None
+        yield cle, octets
+
+
+def _etats(octets: bytes | None) -> list[str]:
+    """Ce qu'on dit d'une image."""
+    if octets is None:
+        return ["illisible"]
+    commentaire = False
+    if octets.startswith(b"\xff\xd8\xff"):
+        commentaire = porte_un_commentaire(io.BytesIO(octets))
+    try:
+        propre = nettoyer(octets) == octets
+    except ImageNonLue:
+        return ["illisible"]
+    if commentaire is None:
+        return ["illisible"]
+    if propre:
+        return []
+    return [
+        "métadonnées",
+        *(["position"] if dit_une_position(octets) else []),
+        *(["commentaire"] if commentaire else []),
+    ]
+
+
+def compter() -> dict[str, collections.Counter]:
+    """Par dossier : `images`, `métadonnées`, `position`, `commentaire`, `illisible`."""
+    comptes: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for cle, octets in images_du_volume():
+        comptes[dossier(cle)].update(["images", *_etats(octets)])
     return dict(comptes)
 
 
@@ -91,11 +146,13 @@ def _principal(arguments: list[str]) -> int:
         return 1
     total = sum(comptes.values(), collections.Counter())
     if not total:
-        print("INCONNU : aucun JPEG lu.", file=sys.stderr)
+        print(AUCUNE_IMAGE, file=sys.stderr)
         return 1
     for nom, n in [*sorted(comptes.items()), ("TOTAL", total)]:
         print(
-            f"{nom} : {n['avec']} avec commentaire sur {n.total()}, {n['illisible']} illisible(s)"
+            f"{nom} : {n['images']} image(s), {n['métadonnées']} avec métadonnées, "
+            f"{n['position']} avec position, {n['commentaire']} avec commentaire, "
+            f"{n['illisible']} illisible(s)"
         )
     if total["illisible"] or fermes:
         print(
