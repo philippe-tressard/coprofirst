@@ -91,6 +91,8 @@ def test_la_version_publiee_est_bien_la_constante():
     dernier est déjà couvert par `test_demarrage.py`.
     """
     source = _MAIN.read_text(encoding="utf-8")
-    assert len(re.findall(r'"version":\s*contrat\.VERSION_CONTRAT', source)) == 2, (
+    #  Une seule réponse depuis #3735 : les deux formes d'installation passent par
+    #  `utils/etat_base`. Une seconde écriture, même juste, rouvrirait la copie.
+    assert len(re.findall(r'"version":\s*contrat\.VERSION_CONTRAT', source)) == 1, (
         "La réponse de `/health` doit réutiliser `contrat.VERSION_CONTRAT` et non un littéral."
     )

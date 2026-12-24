@@ -105,7 +105,7 @@ secret de production. Le même passage de la tâche `remontees_bug` envoie, puis
 - **Correctif limité** = tous à la fois : au plus 3 fichiers applicatifs (tests exclus) et
   100 lignes hors tests ; ni migration, ni dépendance, ni route ajoutée ou retirée ; aucun
   élément visible retiré ; aucun texte juridique touché.
-- Réponse de l'auteur : un retour au courriel de notification, publié en commentaire ; seule
+- Réponse de l'éditeur : un retour au courriel de notification, publié en commentaire ; seule
   une réponse de son compte compte.
 - L'agent qui lit le signalement n'a aucun secret de production et ne fusionne pas ; un second
   agent relit le correctif sans voir le signalement.
@@ -162,7 +162,7 @@ correctif du robot avant sa MEP.
 Un ticket que le tri a jugé `bug réel` passe à un **correcteur** : un second appel de
 `claude -p`, qui lit le signalement et écrit le correctif et son test dans une copie de
 `dev` — Read, Grep, Glob, Edit et Write bornés à sa copie, rien qui exécute. Le palier
-s'arrête à une **PR vers `dev`** : le robot ne fusionne pas et ne lance aucune MEP (palier 3).
+s'arrête à une **PR vers `dev`** : la fusion et la MEP sont le palier 3.
 
 **Cinq jobs, chacun avec ses seuls secrets** (workflow du dépôt privé) : `choisir` (jeton de
 l'App, lecture du dépôt privé), `corriger` (la clé Anthropic seule), `eprouver` (aucun secret :
@@ -177,7 +177,8 @@ il exécute un test écrit par un agent), `relire` (la clé Anthropic seule, jam
 2. **La classe se calcule sur le diff** (`classer`), jamais sur ce qu'en dit l'agent :
    limité, important (les critères du « correctif limité » ci-dessus ; « aucun élément visible
    retiré » se lit, faute de mieux, comme « aucune ligne d'écran `.svelte` retirée »), ou
-   sensible — authentification, droits, secrets, workflows, infrastructure, le robot lui-même,
+   sensible — authentification, droits, secrets, workflows, infrastructure, le robot et tout
+   ce que ses scripts chargent (dépendances Python comprises), ce que la CI exécute pour juger,
    un fichier supprimé, renommé ou binaire, tout chemin hors `api/` et `front/`. **Un
    correctif sensible n'est jamais poussé** : il reste à l'éditeur.
 3. **Le diff se calcule en Python**, jamais par `git` dans la copie du correcteur : il a pu y
@@ -200,10 +201,80 @@ consomme pas le ticket : le job échoue, ce qui avertit l'éditeur.
 droits (`permission-*`). `dev` n'est pas protégée : seul le code du robot pousse, et jamais
 ailleurs que sur `robot/…` ; l'agent ne voit aucun jeton. La CI de la PR jouera le test du
 correcteur avec le jeton `issues: write` de l'alerte d'échec : risque accepté par Philippe le
-même jour, rien ne fusionnant sans lui.
+même jour, rien ne fusionnant sans lui tant que le palier 3 est éteint.
 
 **Activation** : variable `CORRECTIF_ACTIF` du dépôt privé — sans elle, le correcteur ne passe
 que sur un lancement manuel (`corriger`), à blanc : il juge, rien n'est poussé ni écrit.
+
+### La livraison — palier 3 (`remontees_bug/livraison.py`, `api/scripts/livrer_signalement.py`)
+
+Un workflow à part du dépôt privé (source : `infra/signalements/livrer-signalements.yml`)
+reprend chaque ticket `correctif proposé` : toutes les trois heures, et dès que l'éditeur
+répond. Il ne porte ni agent ni clé Anthropic. **Une livraison par jour au plus**, tous
+tickets confondus.
+
+| Classe | Ce qui se passe |
+|---|---|
+| limité | dès les contrôles verts : fusion, MEP, puis compte rendu à l'éditeur et « corrigé dans la version X » à l'auteur du signalement |
+| important | annonce à l'éditeur (la PR, son commit, l'heure), puis 12 h de retenue ; « OK » la lève |
+| migration, dépendance, texte juridique, contrat de l'API | jamais par le robot : la PR reste proposée, l'éditeur la livre |
+| sensible | jamais : le palier 2 ne le pousse pas, et une PR qui le serait devenue s'arrête |
+
+**La voix de l'éditeur** (`mot_de_l_editeur`) : la première ligne d'un commentaire de son
+compte. « STOP » ou « NON » en tête arrête, à tout moment et quelle que soit la classe ;
+« OK », seul, ne vaut que pour l'annonce qui le précède ; tout autre mot **suspend** jusqu'à
+son « OK ». Une ligne citée n'est pas une réponse. Limite : une session Claude qui commente
+sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces tickets.
+
+**Les barrières, dans le code** :
+1. **La PR se rejuge au moment de partir** : son auteur, sa branche, son unique commit, le
+   commit annoncé, la classe recalculée sur le diff que GitHub rend, et tous les contrôles
+   que `main` exige (lus dans sa protection, jamais recopiés ; ceux qui ne tournent que sur
+   `main`, le conducteur les attend). Un contrôle absent depuis un jour rend la main. La garde est rejouée juste
+   avant chacune des deux fusions, liées au commit jugé (`--match-head-commit`).
+2. **Un seul conducteur de MEP** : `scripts/poste/conduire-mep.sh --sans-noeud`
+   (`lib-mep-sans-noeud.sh`). Le robot n'atteint pas les nœuds : son pré-check
+   (`precheck-sans-noeud.sh`) mesure ce qui se voit d'ailleurs et **nomme un par un** les
+   points qu'il ne mesure pas ; tout autre INCONNU l'arrête. Il ne part que **seul** — `dev`
+   ne porte rien d'autre, aucune PR `dev → main` d'un autre, aucune PR prête à partir vers
+   `dev` —, relu juste avant chaque fusion, loin de la bascule ; sinon il reporte.
+3. **« Corrigé » se constate** : le contenu du correctif est dans `main` et le site annonce la
+   version de `main`. Un correctif emporté par un train humain se reconnaît
+   ainsi. Alors seulement : message à l'auteur, étiquette `déployé`, ticket fermé.
+   Le post-check mesurable (base, version, contrat, fichiers d'association) doit passer aussi.
+4. **Un arrêt en route suspend tout** : commentaire à l'éditeur, puis plus aucune livraison,
+   de ce ticket ni d'un autre, avant son « OK » (ou un « STOP », qui lui retire ce ticket).
+   Aucun arrêt automatique ne lève cette suspension.
+
+**Comment il sait ce que le site sert** (`remontees_bug/etat_site.py`, décision de Philippe du
+24/12/2026). Cloudflare oppose aux machines d'Actions sa vérification anti-robots (403,
+`cf-mitigated: challenge`) partout sauf `/.well-known`. On ne la contourne pas : **le site
+annonce lui-même** la version et le contrat qu'il sert, et si sa base répond, dans un ticket
+du dépôt privé que la référence réécrit (`annonce_etat.py`, sous l'App des nœuds).
+- Toutes les cinq minutes tant qu'un `correctif proposé` est ouvert, et à chaque version neuve ;
+  sinon rien ne s'écrit. Une modification de ticket n'envoie ni courriel ni évènement écouté.
+- **Au-delà de 15 minutes, l'annonce ne prouve plus rien** : un site qui se tait arrête le robot.
+- L'App des nœuds poste aussi le texte des signalements : l'annonce se reconnaît à l'étiquette
+  `état du site`, que rien d'autre ne pose, et à son corps, relu à la lettre.
+- L'étiquette se crée à la main dans le dépôt privé ; sans elle, rien ne s'annonce.
+- Une annonce impossible (étiquette, jeton, réseau) ne lève rien et n'alerte pas : une ligne
+  au journal par cause, et le site sert comme avant.
+- Un correctif prêt alors que l'annonce manque fait échouer le passage : l'éditeur en est
+  averti, au lieu d'un report sans fin.
+- Elle ne dit pas que le site public répond, ni ce que le navigateur reçoit : la surveillance
+  des nœuds le sonde en continu. Un défaut du site seul ne se livre de toute façon pas ici (le
+  palier 2 ne prouve que ce qu'un test de l'API montre).
+
+**Ce qu'il ne fait pas** : ni contrôle des nœuds, avant ou après, ni retour en arrière. Une
+version publiée qui casse autre chose est vue par la surveillance des nœuds et reprise par
+l'éditeur. Un passage tué par GitHub entre la fusion vers `main` et la recréation de `dev`
+laisse `dev` absente : le conducteur suivant la recrée (`assurer_dev`).
+
+**Activation** : variable `LIVRAISON_ACTIVE` du dépôt privé, troisième accord de l'éditeur.
+La retirer (Settings › Actions › Variables) éteint le robot, sans déploiement ; « STOP » sur
+le ticket arrête une livraison déjà partie, avant sa prochaine fusion. Sans elle, un
+lancement manuel décide à blanc. Avant de la poser : prouver que l'annonce lui
+arrive par courriel et que sa réponse revient en commentaire de son compte.
 
 ## 6. Le reclassement d'un problème de copropriété (`remontees_bug/reclassement.py`, #3733)
 
