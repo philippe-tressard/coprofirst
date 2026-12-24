@@ -94,7 +94,7 @@ def fil_cite(
         return None
     cites = [m for m in _avant_le_site(session, messages)[1:] if m.texte]
     manquants = _a_verser(session, ticket, cites)[0] if ticket is not None else cites
-    #  Un message court ne se reconnaît pas dans le fil (`_deja_verse`) : il passerait
+    #  Un message court ne se reconnaît pas dans le fil (`deja_au_dossier`) : il passerait
     #  toujours pour manquant, et une simple réponse doublerait le « Nous passons
     #  jeudi » qu'elle cite.
     return (

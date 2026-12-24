@@ -1,6 +1,6 @@
 """Un même message, recopié autrement d'un courriel à l'autre — les formes relevées (#3988).
 
-Partagé par `test_courriel_meme_message` et `test_courriel_meme_message_voisins` (#3989) ;
+Partagé par `test_courriel_meme_message`, ses voisins (#3989) et `test_courriel_relance_perdue` (#3998) ;
 `assistant` est une FIXTURE : un fichier de tests l'IMPORTE pour que pytest la trouve.
 Noms, adresses et textes inventés (`standards/14`).
 """
@@ -11,10 +11,21 @@ from email.message import EmailMessage
 from types import SimpleNamespace
 
 import pytest
+from sqlmodel import select
 
+from app.models.core import Ticket
 from app.utils import courriel_pieces_jointes as pj
 from app.utils import llm
-from tests.aides_courriel import image_png
+from app.utils.courriel_boite import traiter
+from app.utils.courriel_ingestion import ACCEPTE
+from app.utils.photos import parse_photos
+from tests.aides_courriel import (
+    _AUTH_OK,
+    _RELEVE,
+    _entetes_transfert,
+    _evolutions,
+    image_png,
+)
 
 ULYSSE = "Ulysse Fictif <ulysse.fictif@exemple.test>"
 UTILE = "Bonsoir,\n\nLa boîte à outils est verte\n\nÀ bientôt"
@@ -106,3 +117,31 @@ def message_recu(texte=UTILE, *, de=ULYSSE, piece: str | None = "jointe") -> Ema
 
 def pieces_du_message(piece: str = "jointe"):
     return pj.trier(message_recu(piece=piece))
+
+
+def transferer(monde, texte, piece=None):
+    session, _ticket, _syndic, cs, objet = monde
+    decision = traiter(
+        session,
+        _entetes_transfert(cs.email, f"TR: RE: {objet}"),
+        texte,
+        _RELEVE,
+        authentification=_AUTH_OK,
+        pieces=pieces_du_message(piece) if piece else None,
+    )
+    session.commit()
+    return decision
+
+
+def pieces_par_suite(session, ticket) -> list[int]:
+    """Le nombre de pièces de chaque Suite, dans l'ordre."""
+    return [len(parse_photos(e.fichiers_urls)) for e in _evolutions(session, ticket)]
+
+
+def cree_par(monde, texte, **autrement) -> Ticket:
+    """Le dossier que CE transfert a créé."""
+    session, _ticket, _syndic, cs, _objet = monde
+    assert transferer(monde, corps(None, texte, **autrement)) == ACCEPTE
+    return session.exec(
+        select(Ticket).where(Ticket.auteur_id == cs.id).order_by(Ticket.id.desc())
+    ).first()

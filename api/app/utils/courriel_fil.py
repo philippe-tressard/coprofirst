@@ -389,7 +389,8 @@ def texte_normalise(texte: str) -> str:
 
 
 def empreinte(message: MessageDuFil) -> str:
-    """Ce qui reconnaît un message déjà versé, quel que soit le transfert qui le porte."""
+    """L'auteur et les mots d'un message, quel que soit le transfert qui le porte. Ni sa
+    date ni ses virgules : une relance a la même (`courriel_meme_message.deja_au_dossier`)."""
     qui = (message.adresse or message.nom).lower()
     return hashlib.sha256(f"{qui}|{texte_normalise(message.texte)}".encode()).hexdigest()
 
