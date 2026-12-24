@@ -24,6 +24,8 @@ bougeront ensemble.
 exactement le plafond qu'elle avait. Renommer et rerégler sont deux gestes.
 """
 
+import logging
+
 from fastapi import HTTPException, Request
 from limits import parse
 from slowapi import Limiter
@@ -35,6 +37,18 @@ from slowapi.util import get_remote_address
 #  site, et un attaquant qui épuisait `/auth/login` bloquait tous les résidents.
 #  Les valeurs ci-dessous n'ont pas changé : elles valent désormais par adresse.
 limiter = Limiter(key_func=get_remote_address)
+
+
+def _sans_adresse_ni_chemin(ligne: logging.LogRecord) -> bool:
+    """À chaque 429, slowapi écrit l'adresse du client et le chemin REÇU, jeton compris, et
+    son journal remonte à celui de l'API : il n'en reste que la limite atteinte (#3900).
+    🔒 `test_journal_acces.py`, sur le vrai slowapi."""
+    if str(ligne.msg).startswith("ratelimit ") and ligne.args:
+        ligne.msg, ligne.args = "Limite de débit atteinte : %s", ligne.args[:1]
+    return True
+
+
+logging.getLogger("slowapi").addFilter(_sans_adresse_ni_chemin)
 
 #: Une requête qui soumet un **secret devinable** — mot de passe, jeton de
 #: réinitialisation, jeton de vérification d'adresse. C'est la limite qui

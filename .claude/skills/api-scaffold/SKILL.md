@@ -154,6 +154,9 @@ hôtes fictifs valent hors du code de l'API : ils restent dans `CLAUDE.md`.
   écrit (#2941) ; **jamais de donnée personnelle dans une
   ligne de journal** (un identifiant, jamais une adresse, un mot de passe ou un jeton) ;
   niveau `WARNING`, jamais `ERROR` (🔒 `test_journal_securite.py`).
+- **L'adresse d'une requête dans un journal** : son gabarit complet, `route_servie.gabarit(scope)`,
+  jamais `request.url` (un chemin porte parfois un jeton) ni `scope["route"].path` (sans le
+  préfixe du paquet) — 🔒 `test_journal_acces.py` (#3900).
 - **HTML d'un utilisateur côté serveur** : `utils/html_sur` (🔒 `test_html_sur.py`).
   **Courriel reçu lu par le modèle** : `utils/ia_courriel.lire_un_courriel`, qui ne rend
   que du texte (🔒 `test_ia_courriel.py`, `test_canari_ia.py`).
