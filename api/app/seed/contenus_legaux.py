@@ -53,6 +53,7 @@ from app.seed.contenus_legaux_personnes_exterieures import (
     CONSERVATION_PERSONNES_EXTERIEURES,
     PERSONNES_EXTERIEURES,
 )
+from app.seed.contenus_legaux_photos import PHOTOS_PIECES_JOINTES, PHOTOS_SOUS_SOLS
 from app.seed.contenus_legaux_etat_descriptif import LECTURE_ETAT_DESCRIPTIF
 from app.seed.contenus_legaux_sauvegardes import SAUVEGARDES, SERVEUR_DE_SECOURS
 from app.seed.contenus_legaux_suivi_affaires import RESUME_ET_FUSION
@@ -366,10 +367,11 @@ DEFAULT_LEGAL = {
         "d'identification\xa0:</strong> nom, prénom, adresse e-mail, téléphone "
         "(facultatif).</li><li><strong>Données de résidence\xa0:</strong> lot(s) associé(s), bâtiment, "
         "tantièmes.</li><li><strong>Données d'usage\xa0:</strong> tickets soumis, messages échangés, "
-        "documents téléchargés.</li>" + DONNEES_TECHNIQUES + "<li><strong>Photos et "
-        "pièces jointes\xa0:</strong> images et documents que vous déposez sur un ticket, une actualité,"
-        " une annonce ou un contrat. Les métadonnées de prise de vue (EXIF, dont la géolocalisation) "
-        "sont <strong>retirées</strong> au téléversement.</li><li><strong>Objets d'accès\xa0:</strong> "
+        "documents téléchargés.</li>"
+        + DONNEES_TECHNIQUES
+        + PHOTOS_PIECES_JOINTES
+        + PHOTOS_SOUS_SOLS
+        + "<li><strong>Objets d'accès\xa0:</strong> "
         "badges Vigik et télécommandes de parking, avec leur porteur et le lot auquel ils sont "
         "rattachés.</li>"
         + TELEMETRIE_COLLECTE

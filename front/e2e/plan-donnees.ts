@@ -145,6 +145,7 @@ export const caseDe = (id: number) => ({
 	nature: 'logement',
 	libelle_nature: 'Logement',
 	nom_du_lot: `Logement (lot ${800 + id})`,
+	photos: [],
 });
 export const SCHEMA: SchemaCoupe = {
 	batiments: [

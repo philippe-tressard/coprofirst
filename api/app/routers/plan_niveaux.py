@@ -15,6 +15,7 @@ from app.database import get_session
 from app.models.copropriete import Batiment
 from app.models.core import Utilisateur
 from app.models.plan import NATURES_DE_CAGE, PlanNiveau, PlanZone
+from app.routers import plan_photos
 from app.utils.langue import langue_de_la_requete
 from app.utils.plan import atelier
 from app.utils.plan.controles import ControlesPlan, controler
@@ -32,6 +33,7 @@ from app.utils.plan.proposition import DecoupageDemande, DecoupagePropose, propo
 from app.utils.recuperer import ou_404
 
 router = APIRouter(prefix="/plan", tags=["plan"])
+router.include_router(plan_photos.router)
 
 NIVEAU = "Niveau"
 REFERENCE_INCONNUE = "Un lot ou une circulation du plan n'existe plus."

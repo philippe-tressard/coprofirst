@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.66.0",
+  "version": "1.67.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4669,6 +4669,14 @@
         "Non situés": "Not located",
         "Étage non renseigné": "Floor not recorded",
         "Bâtiment non renseigné : la fiche du lot dit ce qui manque.": "Block not recorded: the unit’s record says what is missing.",
+        "{n} photo": "{n} photo",
+        "{n} photos": "{n} photos",
+        "Voir les photos de {lieu}": "View the photos of {lieu}",
+        "Déposer ou retirer des photos de {lieu}": "Add or remove photos of {lieu}",
+        "Ce que montre la photo": "What the photo shows",
+        "Le sous-sol entier": "The whole basement level",
+        "Cette photo": "This photo",
+        "Cadrez sans plaque d’immatriculation ni personne : rien n’est flouté. Seuls le conseil syndical et l’administration voient ces photos.": "Keep number plates and people out of the frame: nothing is blurred. Only the co-owners’ council and the administration see these photos.",
         "Voir sur le plan des lots": "See on the unit map",
         "Plan de la résidence": "Residence plan",
         "Impossible de lire le plan de la résidence": "Unable to read the residence plan",
