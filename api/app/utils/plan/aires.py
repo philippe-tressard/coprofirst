@@ -187,13 +187,26 @@ def taille_du_libelle(points: Sequence[Point], texte: str, centre: Point) -> flo
     """La taille à laquelle `texte`, centré là, touche le bord de la zone — nulle hors d'elle.
 
     Couché, ou debout s'il y gagne assez : sa taille y est alors ramenée à celle d'un nom couché."""
+    couche, debout = _tailles_possibles(points, texte, centre)
+    return max(couche, debout / _AVANTAGE_DEBOUT)
+
+
+def pose_du_libelle(points: Sequence[Point], texte: str, centre: Point) -> tuple[float, bool]:
+    """La taille à laquelle l'écrire, et s'il se lit mieux debout — ce que l'écran calcule de son
+    côté (`trace.ts`, `tailleLibelle`), pour qui trace sans lui (`impression`)."""
+    couche, debout = _tailles_possibles(points, texte, centre)
+    return (debout, True) if debout > couche * _AVANTAGE_DEBOUT else (couche, False)
+
+
+def _tailles_possibles(points: Sequence[Point], texte: str, centre: Point) -> tuple[float, float]:
+    """Couché, puis debout."""
     if not dedans(centre, points):
-        return 0.0
+        return 0.0, 0.0
     #  Pour une taille de 1 : une lettre fait 0,72 de large, et le nom garde un peu d'air autour.
     longueur, hauteur = max(2, len(texte)) * 0.72 / 0.85, 1 / 0.6
     couche = _demi_boite_libre(points, centre, longueur / 2, hauteur / 2)
     debout = _demi_boite_libre(points, centre, hauteur / 2, longueur / 2)
-    return max(couche, debout / _AVANTAGE_DEBOUT)
+    return couche, debout
 
 
 def _demi_boite_libre(points: Sequence[Point], centre: Point, lx: float, ly: float) -> float:

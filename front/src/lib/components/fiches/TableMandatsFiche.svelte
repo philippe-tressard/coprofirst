@@ -1,15 +1,15 @@
 <!--  Les MANDATS DE GESTION d'une fiche du conseil (#3780) : qui gère quel lot, pour qui.  -->
 <script lang="ts">
-	import type { MandatFiche } from '#lib/api/index.ts';
+	import type { MandatDeMaFiche } from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import { fmtDate } from '#lib/date.ts';
-	import { versFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { lieu } from '#lib/lieu.svelte.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import LienLot from './LienLot.svelte';
 	import PersonneFiche from './PersonneFiche.svelte';
 
-	export let mandats: MandatFiche[];
+	export let mandats: MandatDeMaFiche[];
+	export let soi = false;
 	export let sansLot = false;
 	import TableFiche from './TableFiche.svelte';
 </script>
@@ -25,7 +25,7 @@
 	{#each mandats as m (m.id)}
 		<tr>
 			{#if !sansLot}
-				<td><a href={versFiche($lieu.url, 'lot', m.lot_id)}>{m.lot_nom}</a></td>
+				<td><LienLot id={m.lot_id} nom={m.lot_nom} {soi} /></td>
 			{/if}
 			<td><PersonneFiche personne={m.mandataire} coordonnees /></td>
 			<td><PersonneFiche personne={m.bailleur} /></td>

@@ -27,7 +27,7 @@ from typing import Optional
 from pydantic import NaiveDatetime
 from sqlalchemy import exists
 from sqlalchemy.orm import column_property
-from sqlmodel import Field, SQLModel, UniqueConstraint
+from sqlmodel import CheckConstraint, Field, SQLModel, UniqueConstraint
 
 from app.models.copropriete import Lot
 
@@ -159,6 +159,27 @@ class PlanZoneLot(SQLModel, table=True):
     __tablename__ = "plan_zone_lot"
     zone_id: int = Field(foreign_key="plan_zone.id", primary_key=True, ondelete="CASCADE")
     lot_id: int = Field(foreign_key="lot.id", primary_key=True, index=True, ondelete="CASCADE")
+
+
+class PlanPhoto(SQLModel, table=True):
+    """Les photos d'un niveau de sous-sol, ou d'un lot de sous-sol (#3856) : une ligne par cible.
+
+    Le sous-sol se désigne par son étage, pas par un `PlanNiveau` : le schéma en coupe existe
+    sans qu'aucun niveau soit dessiné. Elles se lisent au conseil et à l'administration seuls
+    (`visibility/fichiers.PORTEURS`) : une plaque d'immatriculation peut s'y voir.
+    """
+
+    __tablename__ = "plan_photo"
+    __table_args__ = (
+        CheckConstraint("(etage IS NULL) <> (lot_id IS NULL)", name="ck_plan_photo_cible"),
+    )
+    id: Optional[int] = Field(default=None, primary_key=True)
+    etage: Optional[int] = Field(default=None, unique=True)
+    lot_id: Optional[int] = Field(
+        default=None, foreign_key="lot.id", unique=True, ondelete="CASCADE"
+    )
+    #: Les adresses des photos (tableau JSON, `utils/photos`).
+    photos_urls: str = "[]"
 
 
 #: `lot.box` : ce lot est dessiné avec une porte (#4019). LU avec le lot, dans la même requête,

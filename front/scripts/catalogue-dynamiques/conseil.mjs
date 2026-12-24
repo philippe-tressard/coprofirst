@@ -59,6 +59,8 @@ export function declarations({ valeur }) {
 
 /** Une traduction égale à sa clé, voulue. */
 export const IDENTIQUES = {
+	'{n} photo': 'même mot dans les deux langues (#3856)',
+	'{n} photos': 'même mot dans les deux langues (#3856)',
 	PDF: 'format de fichier, le même en anglais',
 	Reporting: 'même mot dans les deux langues (le nom de l’onglet du conseil)',
 	'https://...': 'une adresse d’exemple, dans un champ vide',

@@ -67,6 +67,11 @@ from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.recuperer import ou_404, present_ou_404
 
 
+def est_bailleur_du_bail(bail: LocationBail, user: Utilisateur) -> bool:
+    """Ce compte est-il le bailleur de ce bail ? Un bail sans bailleur inscrit n'est à personne."""
+    return bail.bailleur_id == user.id
+
+
 def exiger_bail_du_bailleur(session: Session, bail_id: int, user: Utilisateur) -> LocationBail:
     """Le bail, s'il est celui de ce bailleur — **403** sinon.
 
@@ -79,7 +84,7 @@ def exiger_bail_du_bailleur(session: Session, bail_id: int, user: Utilisateur) -
     utile qu'un « introuvable » qui enverrait chercher une erreur de saisie.
     """
     bail = ou_404(session, LocationBail, bail_id, "Bail")
-    if bail.bailleur_id != user.id and not est_moderateur(user):
+    if not est_bailleur_du_bail(bail, user) and not est_moderateur(user):
         raise HTTPException(status_code=403, detail="Accès interdit")
     return bail
 

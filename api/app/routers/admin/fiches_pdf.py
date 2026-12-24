@@ -11,11 +11,14 @@ oubli.
 - Les textes fixes viennent de la section `documents` du catalogue (`formuler_document`),
   dans la langue du compte qui demande l'export ; ce que la copropriété a écrit reste tel.
 - Le document porte la mention « Confidentiel » : il réunit des données personnelles, à
-  l'usage du seul conseil syndical.
+  l'usage du seul conseil syndical. Celui qu'une personne tire de SA fiche (`MaFiche`,
+  #4026) porte « Document personnel », sans la section « À vérifier ».
 - Le thème — palette, page, moteur — vient de `pdf_theme`, jamais d'ici.
 """
 
 from __future__ import annotations
+
+from collections.abc import Sequence
 
 from app.routers.admin.fiches_annuaire import BAIL, FICHIER
 from app.routers.admin.fiches_pdf_blocs import (
@@ -39,6 +42,7 @@ from app.routers.admin.fiches_schemas import (
     FichePersonne,
     FicheSansCompte,
 )
+from app.routers.admin.fiches_soi_schemas import MaFiche
 from app.utils import horloge
 from app.utils.dates_fr import date_courte, datetime_longue_paris
 from app.utils.messages_api import formuler_document
@@ -52,6 +56,8 @@ from app.utils.pdf_theme import (
     html_to_pdf,
     regle_page,
 )
+from app.utils.plan.impression import CSS_PLANS, plans_des_lots
+from app.utils.plan.mes_niveaux import NiveauDeMesLots
 
 CSS_FICHE = f"""
 {PALETTE_CSS}
@@ -72,7 +78,7 @@ table.champs td:first-child {{ color: var(--muted); width: 32%; }}
 .vide {{ color: var(--muted); font-style: italic; margin: 2pt 0; }}
 ul.constats {{ margin: 2pt 0; padding-left: 14pt; }}
 ul.constats li {{ margin-bottom: 3pt; }}
-"""
+{CSS_PLANS}"""
 
 
 def _document(
@@ -84,12 +90,20 @@ def _document(
     site_nom: str,
     logo_png: bytes | None,
     langue: str,
+    personnel: bool = False,
 ) -> str:
     edite = t("Édité le {date}", date=date_courte(horloge.aujourd_hui()))
     corps = "".join(f"<h2>{i}. {nom}</h2>{html}" for i, (nom, html) in enumerate(sections, 1))
-    confidentiel = t(
-        "Confidentiel — données personnelles réservées au conseil syndical. "
-        "Ne pas diffuser ; détruire après usage."
+    mention = (
+        t(
+            "Document personnel — il réunit les données de votre compte. "
+            "Ne le transmettez qu'aux personnes de votre choix."
+        )
+        if personnel
+        else t(
+            "Confidentiel — données personnelles réservées au conseil syndical. "
+            "Ne pas diffuser ; détruire après usage."
+        )
     )
     return document_html(
         _e(titre),
@@ -97,15 +111,23 @@ def _document(
         f"{entete_rapport(logo_png, site_nom, edite)}"
         f"<h1>{_e(titre)}</h1>"
         + (f'<p class="sous-titre">{_e(sous_titre)}</p>' if sous_titre else "")
-        + f'<p class="confidentiel">{confidentiel}</p>{corps}',
+        + f'<p class="confidentiel">{mention}</p>{corps}',
         langue=langue,
     )
 
 
 def html_fiche_personne(
-    f: FichePersonne, *, site_nom: str, logo_png: bytes | None, langue: str, site_url: str = ""
+    f: FichePersonne | MaFiche,
+    *,
+    site_nom: str,
+    logo_png: bytes | None,
+    langue: str,
+    site_url: str = "",
+    niveaux: Sequence[NiveauDeMesLots] | None = None,
 ) -> str:
-    """PURE. Le document HTML de la fiche d'une personne, dans la langue."""
+    """PURE. Le document HTML de la fiche d'une personne, dans la langue — celle que lit le
+    conseil, ou la sienne (`MaFiche`), qui porte les plans de ses lots (`niveaux`)."""
+    soi = isinstance(f, MaFiche)
 
     def t(gabarit: str, **valeurs: str) -> str:
         return formuler_document(gabarit, langue, **valeurs)
@@ -140,9 +162,9 @@ def html_fiche_personne(
         ),
         (
             t("Lots et liens"),
-            _lots(f.lots, t),
+            _lots(f.lots, t) + (plans_des_lots(niveaux, f.lots, t) if niveaux is not None else ""),
         ),
-        (t("Baux"), _baux(f.baux, t)),
+        (t("Baux"), _baux(f.baux, t, soi=soi)),
         (
             t("Mandats et délégations"),
             _mandats(f.mandats, t)
@@ -160,7 +182,7 @@ def html_fiche_personne(
                 t("Aucune délégation."),
             ),
         ),
-        (t("Badges et télécommandes"), _acces(f.acces, t)),
+        (t("Badges et télécommandes"), _acces(f.acces, t, soi=soi)),
         (t("Dossiers"), _affaires(f.affaires, t, site_url)),
         (
             t("Participation"),
@@ -191,8 +213,9 @@ def html_fiche_personne(
                 ]
             ),
         ),
-        (t("À vérifier"), _constats(f.a_verifier, t)),
     ]
+    if isinstance(f, FichePersonne):
+        sections.append((t("À vérifier"), _constats(f.a_verifier, t)))
     return _document(
         t("Fiche de {nom}", nom=c.nom_affiche),
         c.statut_libelle,
@@ -201,6 +224,7 @@ def html_fiche_personne(
         site_nom=site_nom,
         logo_png=logo_png,
         langue=langue,
+        personnel=soi,
     )
 
 

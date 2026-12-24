@@ -41,6 +41,12 @@ EXIGENCES = [
         ("photo", "image"),
     ),
     (
+        #  24/12/2026 (#3856) : une plaque peut s'y lire ; qui les voit et jusqu'à quand.
+        "les photos des sous-sols et de leurs places",
+        ("models/plan.py", "photos_urls"),
+        ("photos des sous-sols",),
+    ),
+    (
         "les objets d'accès rattachés à une personne",
         ("models/acces.py", "user_id"),
         ("badge", "vigik", "télécommande", "telecommande"),

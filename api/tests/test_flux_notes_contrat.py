@@ -42,10 +42,13 @@ LECTEURS_DES_NOTES = {"utils/visibility/contrats.py", "utils/synthese_contrat.py
 #: le bail du locataire arrivant (#3778) ; et les notes d'un bail que le PDF de la fiche du
 #: conseil reprend (#3780) — le conseil lit déjà ce bail, notes et objets remis compris
 #: (`GET /tous-les-baux`, `require_cs_or_admin`, `BailOut`).
+#: `fiches_assemblage` ne les lit pas : il les TAIT à qui n'est pas le bailleur, sur « Ma
+#: fiche » (#4026, `test_ma_fiche.py`).
 AUTRES_NOTES = {
     "routers/bailleur/baux.py",
     "routers/bailleur/objets.py",
     "routers/bailleur/arrivants.py",
+    "routers/admin/fiches_assemblage.py",
     "routers/admin/fiches_pdf_blocs.py",
 }
 

@@ -8,6 +8,8 @@ Sortis de `fiches_pdf` par notion quand la participation s'y est découpée en s
 
 - 🔴 Tout texte est ÉCHAPPÉ par `_e` : noms, notes d'un bail, commentaire du conseil sur un
   badge, titres d'affaires viennent de personnes.
+- Les mêmes blocs rendent la fiche qu'une personne lit d'elle-même (`fiches_soi_schemas`,
+  #4026) : les autres n'y ont qu'un nom, et la note d'un badge est celle qui lui est adressée.
 """
 
 from __future__ import annotations
@@ -25,7 +27,16 @@ from app.routers.admin.fiches_schemas import (
     Participation,
     PersonneLiee,
 )
+from app.routers.admin.fiches_soi_schemas import (
+    AccesDeMaFiche,
+    AffaireDeMaFiche,
+    BailDeMaFiche,
+    LotDeMaFiche,
+    MandatDeMaFiche,
+    PersonneNommee,
+)
 from app.utils import horloge
+from app.utils.acces_personne_exterieure import PersonneExterieureOut
 from app.utils.constats import Constat
 from app.utils.dates_fr import date_courte
 from app.utils.liens import lien_ticket
@@ -63,19 +74,19 @@ def _champs(paires: list[tuple[str, str]]) -> str:
     return f'<table class="champs"><tbody>{lignes}</tbody></table>'
 
 
-def _personne(p: PersonneLiee, t: Texte) -> str:
+def _personne(p: PersonneLiee | PersonneNommee, t: Texte) -> str:
     """Un nom, et « sans compte » quand la personne n'en a pas."""
-    suffixe = (
-        f' <span class="note">({t("sans compte")})</span>' if p.id is None and p.source else ""
-    )
-    return _e(p.nom) + suffixe
+    sans_compte = isinstance(p, PersonneLiee) and p.id is None and p.source
+    return _e(p.nom) + (f' <span class="note">({t("sans compte")})</span>' if sans_compte else "")
 
 
-def _coordonnees(p: PersonneLiee) -> str:
+def _coordonnees(p: PersonneLiee | PersonneExterieureOut | PersonneNommee) -> str:
+    if isinstance(p, PersonneNommee):
+        return ""
     return "<br>".join(_e(v) for v in (p.courriel, p.telephone) if v)
 
 
-def _lots(lots: list[LotDeLaPersonne], t: Texte) -> str:
+def _lots(lots: list[LotDeLaPersonne] | list[LotDeMaFiche], t: Texte) -> str:
     """Les lots d'une personne, inscrite ou non."""
     #  La colonne « Copropriétaire » ne paraît que si un lot n'est pas à la personne seule.
     copro = any(lot.coproprietaires for lot in lots)
@@ -97,7 +108,7 @@ def _lots(lots: list[LotDeLaPersonne], t: Texte) -> str:
     )
 
 
-def _baux(baux: list[BailFiche], t: Texte) -> str:
+def _baux(baux: list[BailFiche] | list[BailDeMaFiche], t: Texte, *, soi: bool = False) -> str:
     lignes = []
     for b in baux:
         entree = _jour(b.date_entree) if b.date_entree_connue else "—"
@@ -123,14 +134,14 @@ def _baux(baux: list[BailFiche], t: Texte) -> str:
             t("Bailleur"),
             t("Période"),
             t("État"),
-            t("Coordonnées, objets remis, notes"),
+            t("Objets remis, notes") if soi else t("Coordonnées, objets remis, notes"),
         ],
         lignes,
         t("Aucun bail enregistré."),
     )
 
 
-def _mandats(mandats: list[MandatFiche], t: Texte) -> str:
+def _mandats(mandats: list[MandatFiche] | list[MandatDeMaFiche], t: Texte) -> str:
     return _table(
         [t("Lot"), t("Mandataire"), t("Pour"), t("Période"), t("État")],
         [
@@ -147,18 +158,23 @@ def _mandats(mandats: list[MandatFiche], t: Texte) -> str:
     )
 
 
-def _confie_a(a: AccesFiche, t: Texte) -> str:
+def _confie_a(a: AccesFiche | AccesDeMaFiche, t: Texte) -> str:
     """La personne extérieure à qui le lot a confié le badge (#3777), sous son porteur."""
     p = a.personne_exterieure
     if p is None:
         return ""
-    lignes = [f"{_e(p.fonction)} — {_e(p.nom)}", _e(p.telephone), _e(p.courriel)]
+    lignes = [f"{_e(p.fonction)} — {_e(p.nom)}", _coordonnees(p)]
     return f'<br><span class="note">{t("Confié à une personne extérieure")}</span><br>' + (
         "<br>".join(x for x in lignes if x)
     )
 
 
-def _acces(acces: list[AccesFiche], t: Texte) -> str:
+def _statut_acces(a: AccesFiche | AccesDeMaFiche, t: Texte) -> str:
+    exception = isinstance(a, AccesFiche) and a.exception_cs
+    return _e(a.statut_libelle) + (f"<br>{t('Exception CS')}" if exception else "")
+
+
+def _acces(acces: list[AccesFiche] | list[AccesDeMaFiche], t: Texte, *, soi: bool = False) -> str:
     return _table(
         [
             t("Type"),
@@ -175,9 +191,9 @@ def _acces(acces: list[AccesFiche], t: Texte) -> str:
                 _e(a.code),
                 _e(a.lot_libelle),
                 _e(a.porteur_nom) + _confie_a(a, t),
-                _e(a.statut_libelle) + (f"<br>{t('Exception CS')}" if a.exception_cs else ""),
+                _statut_acces(a, t),
                 _e(a.perimetre_libelle),
-                _e(a.commentaire),
+                _e(a.note_occupant if soi else a.commentaire),
             ]
             for a in acces
         ],
@@ -185,7 +201,9 @@ def _acces(acces: list[AccesFiche], t: Texte) -> str:
     )
 
 
-def _affaires(affaires: list[AffaireFiche], t: Texte, site_url: str) -> str:
+def _affaires(
+    affaires: list[AffaireFiche] | list[AffaireDeMaFiche], t: Texte, site_url: str
+) -> str:
     return _table(
         [t("N°"), t("Dossier"), t("État"), t("Ouvert le"), t("Clos le"), t("Auteur")],
         [
@@ -195,7 +213,7 @@ def _affaires(affaires: list[AffaireFiche], t: Texte, site_url: str) -> str:
                 _e(a.etat_libelle),
                 _jour(a.cree_le),
                 _jour(a.ferme_le),
-                _e(a.auteur_nom),
+                _e(a.auteur.nom),
             ]
             for a in affaires
         ],

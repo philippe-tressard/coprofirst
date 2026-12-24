@@ -23,31 +23,14 @@ from app.utils import commentaires_photos, images_moteur
 from app.utils.commentaires_photos import _principal, compter, porte_un_commentaire
 from app.utils.images_metadonnees.position import dit_une_position
 from app.utils.stockage import stockage
+from tests.aides_photos import LIEU, photo_localisee
 from tests.aides_plan_niveaux import fixture_scene_du_plan  # noqa: F401 — la fixture `scene`
-
-LIEU = b"48,51.5000N"
-
-
-def _photo_localisee(fmt: str = "JPEG") -> bytes:
-    """Une image qui dit où elle a été prise, par chaque voie que son format permet."""
-    img = Image.new("RGB", (40, 20), "white")
-    exif = img.getexif()
-    exif[271] = "AppareilInventé"
-    exif.get_ifd(0x8825).update({1: "N", 2: (48.0, 51.0, 30.0), 3: "E", 4: (2.0, 21.0, 0.0)})
-    xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" GPSLatitude="' + LIEU + b'"/>'
-    autres = {
-        "JPEG": {"exif": exif, "xmp": xmp, "comment": LIEU},
-        "GIF": {"comment": LIEU},
-    }.get(fmt, {"exif": exif})
-    sortie = io.BytesIO()
-    img.save(sortie, format=fmt, **autres)
-    return sortie.getvalue()
 
 
 @pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP", "GIF"])
 def test_le_fichier_ecrit_ne_dit_plus_ou_il_a_ete_pris(scene, disque_jetable, fmt):
     _, _, conseil, _, _ = scene
-    recu = _photo_localisee(fmt)
+    recu = photo_localisee(fmt)
     temoin = Image.open(io.BytesIO(recu))
     assert temoin.getexif().get_ifd(0x8825) or LIEU in recu, "le témoin porte un lieu"
 
@@ -86,7 +69,7 @@ NOM = "parking-de-quelquun"
 @pytest.fixture
 def volume(disque_jetable):
     """Deux dossiers, un fichier à la racine, un JPEG sous un autre nom, et du bruit."""
-    localisee = _photo_localisee()
+    localisee = photo_localisee()
     propre = images_moteur.reencoder(localisee, 1600, 85)
     fichiers = {
         f"tickets/{NOM}-1.jpg": localisee,
@@ -117,7 +100,7 @@ def test_le_compte_par_dossier_sans_nom_ni_contenu(volume, capsys):
 
 
 def test_un_compte_qui_n_a_pas_pu_se_faire_n_est_pas_zero(volume, disque_jetable, capsys):
-    stockage().ecrire(f"tickets/{NOM}-coupe.jpg", _photo_localisee()[:30])
+    stockage().ecrire(f"tickets/{NOM}-coupe.jpg", photo_localisee()[:30])
     assert _principal([]) == 1
     sortie = capsys.readouterr()
     assert "TOTAL : 5 image(s), 2 avec métadonnées" in sortie.out
