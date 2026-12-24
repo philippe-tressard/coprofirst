@@ -4,7 +4,7 @@
   session (`GET /ma-fiche`), sans ce que le conseil se dit ni les coordonnées des autres
   (`routers/admin/fiches_soi_schemas`).
 
-  Même rendu que la fiche du conseil (`FichePersonne`) ; ses écarts : arbitrage n° 111.
+  Même rendu que la fiche du conseil (`FichePersonne`) ; ses écarts : arbitrage n° 112.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';

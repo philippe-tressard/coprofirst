@@ -12,6 +12,7 @@ import re
 from io import BytesIO
 from xml.etree import ElementTree
 
+import pytest
 from pypdf import PdfReader
 from sqlmodel import Session
 
@@ -21,6 +22,7 @@ from app.routers.admin.fiches_pdf import html_fiche_personne
 from app.utils.plan.mes_niveaux import niveaux_de_mes_lots
 from tests.aides_http import client_http
 from tests.aides_pdf import besoin_weasyprint
+from tests.aides_photos import photo_localisee
 from tests.aides_plan_niveaux import (  # noqa: F401 — les fixtures `scene` et `desservie`
     creer_niveau,
     enregistrer_niveau,
@@ -63,8 +65,8 @@ def _sous_sol(admin, ids) -> None:
     )
 
 
-def _moi(base, *lots):
-    http, ident = client_http(base, RoleUtilisateur.résident)
+def _moi(base, *lots, role=RoleUtilisateur.résident):
+    http, ident = client_http(base, role)
     with Session(base) as s:
         for lot_id in lots:
             s.add(
@@ -179,3 +181,25 @@ def test_le_pdf_rendu_porte_le_plan(scene, caplog):
         assert nom in serre, f"{nom} n'est pas dans le PDF rendu : {lu}"
     refus = [m.getMessage() for m in caplog.records if "svg" in m.getMessage().lower()]
     assert not refus, refus
+
+
+@pytest.mark.parametrize("role", [RoleUtilisateur.résident, RoleUtilisateur.conseil_syndical])
+def test_les_photos_des_sous_sols_restent_au_conseil(desservie, disque_jetable, role):
+    """🔴 Une plaque peut s'y lire (#3856) : ni la photo de ma place ni celle du sous-sol n'entrent
+    dans ma fiche, mon plan ou mon PDF — un membre du conseil y lit la même version."""
+    base, admin, conseil, _, ids = desservie
+    _sous_sol(admin, ids)
+    urls = []
+    for cible in ({"etage": -1}, {"lot_id": ids["p1"]}):
+        envoi = {"file": ("parking.jpg", photo_localisee(), "image/jpeg")}
+        urls.append(conseil.post("/uploads/fichier", files=envoi).json()["url"])
+        r = conseil.post("/plan/photos", json={**cible, "ajouter": urls[-1:]})
+        assert r.json() == {"photos": urls[-1:]}, "le témoin : la photo est bien posée"
+    http, moi = _moi(base, ids["p1"], role=role)
+    lu = [http.get("/ma-fiche").text, http.get("/plan/mes-niveaux").text, _html(base, moi)]
+    assert "951" in lu[1] and len(_plans(lu[2])) == 1, "le témoin : ma place est là"
+    for texte in lu:
+        assert not [u for u in urls if u.rsplit("/", 1)[1] in texte]
+        assert "/uploads/" not in texte and "data:image" not in texte
+    #  Un champ neuf qui en porterait se verrait ici ; `photo_url` est le portrait du compte.
+    assert {m for t in lu for m in re.findall(r"\w*photo\w*", t.lower())} <= {"photo_url"}

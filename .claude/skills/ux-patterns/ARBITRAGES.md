@@ -267,7 +267,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Étendu le 24/12/2026** (#4005, l'utilisateur) : la fiche d'une personne montre, sous le tableau de ses lots, un plan par niveau où elle en a un, dans le même cadre (`NiveauSitue`) ; le conseil y lit les voisins, et le plan s'ouvre sur le bâtiment entier, jamais sur le lot seul (« à minima du bâtiment, qu'on se repère »).
 - **Pourquoi** : « rendre cohérent toutes les pages relatives aux plans », « dans CS, l'ordre des étages n'est pas intuitif : de gauche à droite, démarre par le RdC », « même les SS ».
 - **Divergences déclarées** : dans « Mes lots », les voisins sont muets, box compris (#3990) ; la vue Coupe garde le dernier étage en haut, comme un immeuble.
-- **Divergence déclarée** : l'export PDF d'une fiche du conseil ne porte pas les plans (spec §7, question 3) ; celui de « Ma fiche » les porte (n° 111).
+- **Divergence déclarée** : l'export PDF d'une fiche du conseil ne porte pas les plans (spec §7, question 3) ; celui de « Ma fiche » les porte (n° 112).
 - **Écarté** : un champ « box » à saisir sur chaque place ; le nom complet écrit dans la forme (essayé le 24/12/2026 : illisible sur une cave ou une place).
 - **Tenu par** : `api/tests/test_plan_niveaux.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-editeur.spec.ts`, `front/e2e/plan-mon-lot.spec.ts`, `front/e2e/fiches-conseil-plans.spec.ts`.
 
@@ -299,7 +299,15 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : remplacer `batiment_nom`, que les apps publiées affichent et qui dit l'acte.
 - **Tenu par** : `api/tests/test_batiment_du_lot.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/fiches-conseil-plans.spec.ts`, `front/e2e/admin-lots.spec.ts`, `npm run lint:nom-lot`.
 
-### n° 111 · en vigueur — Chacun lit sa propre fiche, dans « Mes lots & accès »
+### n° 111 · en vigueur — Les photos d'un sous-sol sont au conseil, et l'écran prévient des plaques
+24/12/2026 · #3856 · Claude, par délégation (à confirmer) · spec `plan-des-lots.md` §6
+- **Décidé** : dans la vue Coupe, l'en-tête d'un sous-sol et la case d'une place portent un appareil photo qui ouvre leurs photos ; « + Photos » sur l'en-tête en dépose, pour le niveau ou une de ses places. Le conseil et l'administration les déposent et les lisent, eux seuls. Avant l'envoi, l'écran demande de cadrer sans plaque ni personne et dit que rien n'est flouté. Un dépôt et un retrait partent aussitôt, un retrait se confirme.
+- **Pourquoi** : une plaque est une donnée personnelle. Le bouton est à côté de la case, qui reste le lien vers la fiche ; un bouton de dépôt sur chaque case en aurait fait cent.
+- **Écarté** : flouter (une détection qui manque une plaque promet à tort) ; ouvrir les photos à d'autres le jour où le schéma s'ouvrirait ; envoyer la liste entière (l'écran d'un autre effacerait la photo déposée entre-temps).
+- **Limite connue** : une place remontée au-dessus du sol garde ses photos et son bouton, mais ne se choisit plus dans la saisie ; on les retire en la remettant au sous-sol.
+- **Tenu par** : `api/tests/test_plan_photos.py`, `front/e2e/plan-photos.spec.ts`.
+
+### n° 112 · en vigueur — Chacun lit sa propre fiche, dans « Mes lots & accès »
 24/12/2026 · #4026 · l'utilisateur (la fiche, le PDF, l'emplacement, ce qui est retiré) · §15
 - **Décidé** : « 🗂️ Ma fiche », cinquième onglet de « Mes lots & accès », ouvert à tout compte : la fiche que le conseil lit de cette personne (n° 103 et Espace CS › Fiches, #3780), mêmes sections, même ordre, même PDF. Le compte vient de la session, jamais de l'adresse ; un membre du conseil y lit la même version que tout le monde.
 - **Divergences déclarées** : n'y sont pas le commentaire du conseil sur un badge, l'exception qu'il a décidée, l'auteur d'une modification, « À vérifier » ; le courriel et le téléphone des autres, dont le nom reste ; les liens vers la fiche d'une autre personne ou d'un lot, et « Copier le lien ». La note d'un badge est celle adressée à l'occupant ; les notes d'un bail et d'un objet remis restent au bailleur (#3974) ; les plans taisent les voisins, comme dans « Mes lots », à l'écran et dans le PDF (« dans la partie lot, il manque les plans des lots »), où ne figurent ni les signes ni l'échelle. L'écran et le PDF se disent « document personnel » au lieu de « réservée au conseil syndical ». Restent : suspension de la Communauté, dernière connexion, participation.
