@@ -1,7 +1,7 @@
 """Le serveur ne casse aucune version publiée des apps (#2744).
 
 Le contrat COURANT est comparé au contrat FIGÉ de chaque version en circulation
-(`app/contrat/circulation.py`) par le jugement du contrat lui-même
+(`app/contrat/versions_publiees.py`) par le jugement du contrat lui-même
 (`inventaire.comparer`) : une opération retirée, un champ de réponse retiré ou
 retypé, une entrée requise neuve casseraient l'app installée.
 """
@@ -16,6 +16,7 @@ import pytest
 from app.contrat import circulation as circ
 from app.contrat import greffe as gr
 from app.contrat import inventaire as inv
+from app.contrat import versions_publiees as publiees
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +57,7 @@ def test_aucun_contrat_fige_orphelin():
     attendus = {v.fichier.name for v in circ.EN_CIRCULATION} | {
         v.fichier_greffes.name for v in circ.EN_CIRCULATION if v.greffes
     }
-    assert {f.name for f in circ.DOSSIER.glob("*.json")} == attendus
+    assert {f.name for f in publiees.DOSSIER.glob("*.json")} == attendus
 
 
 def test_chaque_greffe_figee_est_celle_declaree():
@@ -101,7 +102,7 @@ def test_une_etiquette_non_declaree_est_refusee():
     )
     assert circ.etiquettes_non_declarees(lues) == [
         "coprofirst-ios v1.5.0 : étiquette d'une version distribuée, sans entrée dans "
-        "EN_CIRCULATION ni SORTIES (app/contrat/circulation.py)"
+        "EN_CIRCULATION (app/contrat/versions_publiees.py) ni SORTIES"
     ]
 
 
@@ -128,7 +129,7 @@ def test_une_version_sortie_n_est_plus_reclamee():
 @pytest.fixture
 def version_essai(tmp_path, monkeypatch):
     """Une version publiée dont on écrit le contrat figé — et, si elle greffe, ses greffes."""
-    monkeypatch.setattr(circ, "DOSSIER", tmp_path)
+    monkeypatch.setattr(publiees, "DOSSIER", tmp_path)
 
     def figer(operations, greffe_figee=None):
         greffes = (gr.Greffe("v9.9.9", ("/greffee",)),) if greffe_figee else ()
