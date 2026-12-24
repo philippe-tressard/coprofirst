@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.63.0",
+  "version": "1.64.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4626,6 +4626,8 @@
         "Petites annonces ({n})": "Classified ads ({n})",
         "Pour": "For",
         "Propriétaire déclaré": "Declared owner",
+        "Pas encore dessiné sur le plan :": "Not drawn on the plan yet:",
+        "Pas encore dessinés sur le plan :": "Not drawn on the plan yet:",
         "Publié le": "Published on",
         "Période": "Period",
         "Retour à la recherche": "Back to the search",
@@ -4647,6 +4649,7 @@
         "confidentielle, réservée au conseil syndical": "confidential, reserved for the co-owners' council",
         "la fiche": "the record",
         "nom, lot et situation": "name, unit and location",
+        "{lot} dans la coupe": "{lot} in the section",
         "{n} personne": "{n} person",
         "{n} personnes": "{n} people",
         "{n} à vérifier": "{n} to check",
