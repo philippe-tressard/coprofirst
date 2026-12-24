@@ -381,14 +381,9 @@ for (const [qui, compte] of [
 			//  Jamais la couleur seule : un trait et du gras la désignent aussi.
 			await expect(tableau.locator('td.surligne').first()).toHaveCSS('font-weight', '700');
 			await expect(tableau.locator('td.surligne').first()).toHaveCSS('border-left-width', '2px');
-			//  Une case par ligne de clé, sous cet en-tête.
-			await expect
-				.poll(
-					async () =>
-						(await tableau.locator('td.surligne').count()) -
-						(await tableau.locator('tbody tr').count()),
-				)
-				.toBe(0);
+			//  Une case par ligne de clé, sous cet en-tête : aucune ligne n'en manque, ni n'en a deux.
+			await expect(tableau.locator('tbody tr:not(:has(td.surligne))')).toHaveCount(0);
+			await expect(tableau.locator('td.surligne ~ td.surligne')).toHaveCount(0);
 			await expect(entete).toBeInViewport({ ratio: 1 });
 		}
 	});
