@@ -44,3 +44,25 @@ export function surLeDessin(
 	const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
 	return { point: [p.x, p.y], echelle: m.a };
 }
+
+/** La taille d'un texte à l'écran, en pixels, et sa part maximale de la largeur du plan : au
+ *  téléphone, vingt pixels couvriraient la moitié du dessin. */
+const TEXTES = {
+	libelle: { px: 20, part: 1 / 30 },
+	echelle: { px: 14, part: 1 / 30 },
+} as const;
+
+/** La taille d'un texte du plan, en mètres, pour qu'il se lise pareil sur un étage et sur un
+ *  sous-sol dix fois plus long (#3992). `largeur` et `hauteur` : la place du dessin, en pixels —
+ *  nulles avant la première mesure. */
+export function enMetres(
+	texte: keyof typeof TEXTES,
+	vue: Vue,
+	largeur: number,
+	hauteur: number,
+): number {
+	const { px, part } = TEXTES[texte];
+	const plafond = vue[2] * part;
+	if (!largeur || !hauteur) return plafond;
+	return Math.min(plafond, px / Math.min(largeur / vue[2], hauteur / vue[3]));
+}

@@ -63,33 +63,51 @@ def test_un_parking_se_nomme_place_et_la_nature_passe_avant_le_type():
     """🔴 « Parking 450 » n'est pas ce que dit un résident : « Place (lot 450) »."""
     assert (
         nom_du_lot(SimpleNamespace(numero="450", nature="parking", type="parking"))
-        == "Place (lot 450)"
+        == "Place (lot\u00a0450)"
     )
     assert nom_du_lot(SimpleNamespace(numero="15", nature="logement", type="appartement")) == (
-        "Logement (lot 15)"
+        "Logement (lot\u00a015)"
     )
-    assert nom_du_lot(SimpleNamespace(numero="417", nature=None, type="cave")) == "Cave (lot 417)"
+    assert (
+        nom_du_lot(SimpleNamespace(numero="417", nature=None, type="cave")) == "Cave (lot\u00a0417)"
+    )
 
 
 @pytest.mark.parametrize(
     ("champs", "fr", "en"),
     [
         #  Ce qu'on lit sur place d'abord, le numéro de l'acte ensuite (#3975).
-        ({"numero_usage": "50"}, "Place 50 (lot 490)", "Space 50 (unit 490)"),
-        ({"numero_usage": "5 & 6"}, "Place 5 & 6 (lot 490)", "Space 5 & 6 (unit 490)"),
+        ({"numero_usage": "50"}, "Place 50 (lot\u00a0490)", "Space 50 (unit\u00a0490)"),
+        ({"numero_usage": "5 & 6"}, "Place 5 & 6 (lot\u00a0490)", "Space 5 & 6 (unit\u00a0490)"),
         #  Porte égale au lot : les deux se disent, sinon on ne sait plus lequel on lit.
-        ({"numero_usage": "490"}, "Place 490 (lot 490)", "Space 490 (unit 490)"),
+        ({"numero_usage": "490"}, "Place 490 (lot\u00a0490)", "Space 490 (unit\u00a0490)"),
         #  Inconnue ou vide : elle ne se dit pas, et le lot ne prend pas sa place.
-        ({"numero_usage": None}, "Place (lot 490)", "Space (unit 490)"),
-        ({"numero_usage": "  "}, "Place (lot 490)", "Space (unit 490)"),
-        ({}, "Place (lot 490)", "Space (unit 490)"),
+        ({"numero_usage": None}, "Place (lot\u00a0490)", "Space (unit\u00a0490)"),
+        ({"numero_usage": "  "}, "Place (lot\u00a0490)", "Space (unit\u00a0490)"),
+        ({}, "Place (lot\u00a0490)", "Space (unit\u00a0490)"),
         #  Le nom courant remplace la nature et la porte (#3959).
-        ({"numero_usage": "50", "nom_courant": "Local"}, "Local (lot 490)", "Local (unit 490)"),
+        (
+            {"numero_usage": "50", "nom_courant": "Local"},
+            "Local (lot\u00a0490)",
+            "Local (unit\u00a0490)",
+        ),
     ],
 )
 def test_un_lot_se_nomme_par_sa_porte_puis_son_numero(champs, fr, en):
     lot = SimpleNamespace(numero="490", nature="parking", type="parking", **champs)
     assert (nom_du_lot(lot), nom_du_lot(lot, "en")) == (fr, en)
+
+
+@pytest.mark.parametrize("langue", ["fr", "en"])
+def test_le_mot_lot_ne_se_separe_pas_de_son_numero(langue):
+    """🔴 « LOGEMENT 21 (LOT » puis « 901) » en tête de colonne : la ligne se coupait là (#3993).
+
+    Le reste du nom se coupe toujours : un nom courant long passe à la ligne (#3959).
+    """
+    lot = SimpleNamespace(numero="901", nature="logement", numero_usage="21")
+    nom = nom_du_lot(lot, langue)
+    assert nom.split(" ")[-1] in ("(lot\u00a0901)", "(unit\u00a0901)")
+    assert len(nom.split(" ")) == 3
 
 
 #  ── tableauDesCharges → `GET /lots/mes-charges` ────────────────────────────
@@ -118,8 +136,8 @@ def test_le_tableau_additionne_mes_parts_par_cle_et_ecarte_les_lots_sans_part():
     )
     t = tableau_des_charges([logement, cave, loue])
     assert [(c.lot_id, c.nom) for c in t.colonnes] == [
-        (1, "Logement (lot 15)"),
-        (2, "Cave (lot 417)"),
+        (1, "Logement (lot\u00a015)"),
+        (2, "Cave (lot\u00a0417)"),
     ]
     assert [(x.cle, x.total) for x in t.lignes] == [("gen", 205)]
     assert [(p.lot_id, p.numerateur) for p in t.lignes[0].parts] == [(1, 200), (2, 5)]
@@ -156,7 +174,7 @@ def test_la_route_sert_le_tableau_de_mes_lots_et_les_libelles():
         "Appartement – T3",
         "2ème",
     )
-    assert lu["nom_du_lot"] == "Logement (lot 15)"
+    assert lu["nom_du_lot"] == "Logement (lot\u00a015)"
     assert charges["colonnes"] == [{"lot_id": lot_id, "nom": lu["nom_du_lot"]}]
     assert [(x["cle"], x["total"], x["denominateur"]) for x in charges["lignes"]] == [
         ("gen", 218, 1000)

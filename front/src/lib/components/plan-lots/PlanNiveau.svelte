@@ -17,10 +17,10 @@
 	import { gestesPlan } from '#lib/plan/gestes.ts';
 	import { teinteDe } from '#lib/plan/teintes.ts';
 	import { tracer } from '#lib/plan/trace.ts';
-	import { zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
-	import { fmtNombre } from '#lib/utils.ts';
+	import { enMetres, zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
-	import FlecheEntree from './FlecheEntree.svelte';
+	import CotesPlan from './CotesPlan.svelte';
+	import ReperesPlan from './ReperesPlan.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
 
 	export let niveau: NiveauATracer;
@@ -33,18 +33,14 @@
 
 	let vue: Vue = niveau.cadre;
 	let choisie: ZoneATracer | null = null;
+	/** La place du dessin à l'écran, en pixels. */
+	let largeur = 0;
+	let hauteur = 0;
 
 	$: cadre = niveau.cadre;
 	$: ouvrir(niveau, viser);
 	$: zoome = zoomDe(vue, cadre) > 1.01;
-	$: tailleMax = cadre[2] / 30;
-	$: barre = cadre[2] >= 30 ? 10 : 5;
-	$: cotes = [
-		{ cle: 'haut', texte: niveau.orientations.haut },
-		{ cle: 'droite', texte: niveau.orientations.droite },
-		{ cle: 'bas', texte: niveau.orientations.bas },
-		{ cle: 'gauche', texte: niveau.orientations.gauche },
-	].filter((c) => c.texte);
+	$: tailleMax = enMetres('libelle', cadre, largeur, hauteur);
 
 	/** Un autre niveau s'ouvre en entier ; un lot demandé, d'assez près pour qu'on le lise. */
 	function ouvrir(n: NiveauATracer, lotId: number | null) {
@@ -84,66 +80,50 @@
 
 <figure class="niveau">
 	<div class="card cadre">
-		{#each cotes as c (c.cle)}
-			<span
-				class="cote"
-				class:haut={c.cle === 'haut'}
-				class:droite={c.cle === 'droite'}
-				class:bas={c.cle === 'bas'}
-				class:gauche={c.cle === 'gauche'}
+		<CotesPlan orientations={niveau.orientations} />
+		<div bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+			<svg
+				class:zoome
+				viewBox={vue.join(' ')}
+				style:aspect-ratio="{cadre[2]} / {cadre[3]}"
+				role={fiches ? 'group' : 'img'}
+				aria-label={$t('Plan : {batiment}, {niveau}', {
+					batiment: niveau.batiment,
+					niveau: niveau.libelle,
+				})}
+				use:gestesPlan={{ vue, cadre, onVue: (v) => (vue = v) }}
 			>
-				{c.texte}
-			</span>
-		{/each}
-		<svg
-			class:zoome
-			viewBox={vue.join(' ')}
-			style:aspect-ratio="{cadre[2]} / {cadre[3]}"
-			role={fiches ? 'group' : 'img'}
-			aria-label={$t('Plan : {batiment}, {niveau}', {
-				batiment: niveau.batiment,
-				niveau: niveau.libelle,
-			})}
-			use:gestesPlan={{ vue, cadre, onVue: (v) => (vue = v) }}
-		>
-			{#each niveau.contours as c, i (i)}
-				<polygon class="contour" points={tracer(c)} vector-effect="non-scaling-stroke" />
-			{/each}
-			{#each niveau.zones as z (z.id)}
-				{#if fiches && z.lots.length}
-					<g
-						class="lot"
-						role="button"
-						tabindex="0"
-						aria-label={nomDe(z)}
-						aria-pressed={choisie?.id === z.id}
-						on:click={() => (choisie = z)}
-						on:keydown={(e) => auClavier(e, z)}
-					>
+				{#each niveau.contours as c, i (i)}
+					<polygon class="contour" points={tracer(c)} vector-effect="non-scaling-stroke" />
+				{/each}
+				{#each niveau.zones as z (z.id)}
+					{#if fiches && z.lots.length}
+						<g
+							class="lot"
+							role="button"
+							tabindex="0"
+							aria-label={nomDe(z)}
+							aria-pressed={choisie?.id === z.id}
+							on:click={() => (choisie = z)}
+							on:keydown={(e) => auClavier(e, z)}
+						>
+							{@render trace(z)}
+						</g>
+					{:else}
 						{@render trace(z)}
-					</g>
-				{:else}
-					{@render trace(z)}
-				{/if}
-			{/each}
-			<!--  Par-dessus toutes les zones : le couloir, tracé après, en couvrait la moitié. -->
-			{#each portesAllumees as s, i (i)}
-				<polyline class="porte-allumee" points={tracer(s)} vector-effect="non-scaling-stroke" />
-			{/each}
-			{#each niveau.entrees as e, i (i)}
-				<FlecheEntree depuis={e.depuis} vers={e.vers} libelle={e.libelle} taille={tailleMax} />
-			{/each}
-			<!--  À une marge du bas qui suit le texte, donc la largeur : un sous-sol tout en long le coupait. -->
-			<g
-				class="echelle"
-				transform="translate({vue[0] + vue[2] * 0.03} {vue[1] + vue[3] - vue[2] * 0.016})"
-			>
-				<line x1="0" y1="0" x2={barre} y2="0" vector-effect="non-scaling-stroke" />
-				<text x={barre + vue[2] * 0.012} y="0" font-size={vue[2] / 42}>
-					{$t('{n} m', { n: fmtNombre(barre) })}
-				</text>
-			</g>
-		</svg>
+					{/if}
+				{/each}
+				<ReperesPlan
+					seuils={portesAllumees}
+					entrees={niveau.entrees}
+					{vue}
+					{cadre}
+					{tailleMax}
+					{largeur}
+					{hauteur}
+				/>
+			</svg>
+		</div>
 	</div>
 
 	<div class="sous-le-plan">
@@ -200,34 +180,6 @@
 	svg.zoome:active {
 		cursor: grabbing;
 	}
-	.cote {
-		position: absolute;
-		font-size: var(--fs-xs);
-		color: var(--color-text-muted);
-		white-space: nowrap;
-	}
-	.cote.haut {
-		top: 0.15rem;
-		left: 50%;
-		transform: translateX(-50%);
-	}
-	.cote.bas {
-		bottom: 0.15rem;
-		left: 50%;
-		transform: translateX(-50%);
-	}
-	.cote.gauche {
-		left: 0.15rem;
-		top: 50%;
-		writing-mode: vertical-rl;
-		transform: translateY(-50%) rotate(180deg);
-	}
-	.cote.droite {
-		right: 0.15rem;
-		top: 50%;
-		writing-mode: vertical-rl;
-		transform: translateY(-50%);
-	}
 	.contour {
 		fill: none;
 		stroke: var(--color-text);
@@ -245,21 +197,6 @@
 	.lot:focus-visible :global(.zone) {
 		stroke: var(--color-accent);
 		stroke-width: 5;
-	}
-	/*  La porte du lot en valeur : en rouge gras (demande du 23/12/2026). */
-	.porte-allumee {
-		fill: none;
-		stroke: var(--color-danger);
-		stroke-width: 6;
-		pointer-events: none;
-	}
-	.echelle line {
-		stroke: var(--color-text);
-		stroke-width: 2;
-	}
-	.echelle text {
-		fill: var(--color-text);
-		dominant-baseline: central;
 	}
 	.sous-le-plan {
 		display: flex;

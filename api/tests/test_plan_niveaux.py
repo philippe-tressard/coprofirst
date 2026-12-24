@@ -11,7 +11,7 @@ import math
 import pytest
 from sqlmodel import Session, select
 
-from app.models.copropriete import Lot
+from app.models.copropriete import Lot, NatureLot, TypeLot
 from app.models.plan import PlanBatiment, PlanNiveau, PlanZone, PlanZoneLot
 from app.utils.plan import aires, geo
 from app.utils.plan.lecture import enregistrer
@@ -75,6 +75,52 @@ def test_ce_que_l_editeur_envoie_est_ce_qu_il_relit(scene):
     assert servi["orientations"]["bas"] == "Rue"
     assert [e["teinte"] for e in servi["legende"]] == ["logement", "balcon", "commune"]
     assert servi["legende"][0]["libelle"] == "Logement"
+
+
+def test_les_niveaux_se_rangent_du_plus_bas_au_plus_haut(scene):
+    """Leurs pastilles se lisent de gauche à droite en montant, sous-sols compris (#3992)."""
+    _, admin, conseil, _, ids = scene
+    for etage in (2, -1, 0, 1):
+        creer_niveau(admin, batiment_id=ids["bat1"], etage=etage)
+    commun = creer_niveau(admin, batiment_id=None, etage=-2)
+    servis = conseil.get("/plan/niveaux").json()
+    assert [n["etage"] for n in servis] == [-1, 0, 1, 2, -2]
+    assert servis[-1]["id"] == commun
+
+
+def test_une_place_avec_une_porte_est_un_box(scene):
+    base, admin, conseil, _, ids = scene
+    with Session(base) as s:
+        places = [
+            Lot(
+                batiment_id=ids["bat1"],
+                numero=numero,
+                etage=-1,
+                nature=NatureLot.parking,
+                type=TypeLot.parking,
+            )
+            for numero in ("951", "952")
+        ]
+        s.add_all(places)
+        s.commit()
+        box, ouverte = (p.id for p in places)
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=-1)
+    enregistrer_niveau(
+        admin,
+        n,
+        [
+            zone_saisie("lot", -9, -4, -6, 1, box, portes=[(-7.5, 1)]),
+            zone_saisie("lot", -6, -4, -3, 1, ouverte),
+        ],
+    )
+    servi = conseil.get(f"/plan/niveaux/{n}").json()
+    assert [z["teinte"] for z in servi["zones"]] == ["box", "parking"]
+    assert {e["teinte"]: e["libelle"] for e in servi["legende"]} == {
+        "box": "Box fermé",
+        "parking": "Place ouverte",
+    }
+    natures = admin.get(f"/plan/niveaux/{n}/atelier").json()["natures"]
+    assert ("Escalier", "ESC") in {(x["libelle"], x["sur_le_dessin"]) for x in natures}
 
 
 def test_le_plan_ne_dit_ni_personne_ni_tantieme(scene):

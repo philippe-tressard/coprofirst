@@ -38,10 +38,10 @@ function demiBoiteLibre(points: PointsPlan, [cx, cy]: Point, lx: number, ly: num
 }
 
 /** Les tailles auxquelles le nom, centré là, touche le bord de la forme : couché, puis debout.
- *  Une lettre fait 0,62 de large, et le nom garde un peu d'air autour. */
+ *  Une lettre fait 0,72 de large (une capitale : ASC), et le nom garde un peu d'air autour. */
 function taillesPossibles(points: PointsPlan, texte: string, centre: Point): [number, number] {
 	if (!estDedans(centre, points)) return [0, 0];
-	const [longueur, hauteur] = [(Math.max(2, texte.length) * 0.62) / 0.9, 1 / 0.6];
+	const [longueur, hauteur] = [(Math.max(2, texte.length) * 0.72) / 0.85, 1 / 0.6];
 	return [
 		demiBoiteLibre(points, centre, longueur / 2, hauteur / 2),
 		demiBoiteLibre(points, centre, hauteur / 2, longueur / 2),

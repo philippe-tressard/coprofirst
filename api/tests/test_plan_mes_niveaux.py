@@ -12,7 +12,7 @@ import pytest
 from sqlmodel import Session, select
 
 from app.models.bailleur import LocationBail, StatutBail
-from app.models.copropriete import Lot
+from app.models.copropriete import Lot, NatureLot
 from app.models.core import RoleUtilisateur, StatutUtilisateur, TypeLien, UserLot
 from tests.aides_http import client_http
 from tests.aides_plan_niveaux import (  # noqa: F401 — la fixture `scene`
@@ -169,3 +169,19 @@ def test_en_anglais_la_legende_et_le_lot_suivent(scene):
     http, _ = _compte(base, lots=[ids["l1"]])
     (niveau,) = http.get("/plan/mes-niveaux", headers={"Accept-Language": "en"}).json()
     assert niveau["legende"][0]["libelle"] == "My unit"
+
+
+def test_le_box_d_un_voisin_ne_se_devine_pas(scene):
+    """Rien ne dit qu'une place voisine est fermée : ni teinte, ni légende, ni porte (#3992)."""
+    base, admin, _, _, ids = scene
+    with Session(base) as s:
+        for lot in (s.get(Lot, ids["l1"]), s.get(Lot, ids["l2"])):
+            lot.nature = NatureLot.parking
+            s.add(lot)
+        s.commit()
+    _etage(admin, ids)
+    moi, _ = _compte(base, [ids["l1"]])
+    (servi,) = moi.get("/plan/mes-niveaux").json()
+    voisin = servi["zones"][2]
+    assert (voisin["teinte"], voisin["libelle"], voisin["seuils"]) == ("autre_lot", "", [])
+    assert not {"box", "parking"} & {e["teinte"] for e in servi["legende"]}

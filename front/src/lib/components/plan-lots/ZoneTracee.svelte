@@ -26,6 +26,7 @@
 <polygon
 	class="zone"
 	class:allume
+	class:murs={teinte === 'box'}
 	points={tracer(points)}
 	fill={couleurs.fond}
 	stroke={couleurs.trait}
@@ -50,6 +51,9 @@
 	.zone {
 		stroke-width: 1.5;
 		stroke-linejoin: round;
+	}
+	.zone.murs {
+		stroke-width: 2.5;
 	}
 	/*  Une règle bat un attribut de présentation : l'allumage l'emporte sur la teinte. */
 	.zone.allume {
