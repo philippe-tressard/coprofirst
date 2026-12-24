@@ -190,6 +190,19 @@ s'y montrent : un extincteur, des bacs de tri ou la sortie servent à tous (#399
   identifiant.
 - Un niveau qui n'est pas dessiné n'affiche rien.
 
+### Les lots d'une personne, sur sa fiche (#4005)
+
+Espace CS › Fiches : sous le tableau de « Lots et liens », la fiche d'une personne, inscrite ou sans
+compte, montre le plan de chaque niveau dessiné où elle a un lot, ses lots en or, le bâtiment et
+l'étage en gras au-dessus — le cadre de « Mes lots » (`NiveauSitue`). Deux lots du même niveau sont
+sur le même dessin, qui s'ouvre au plus près d'eux.
+
+- **Le plan du conseil** : les voisins y portent leur numéro, et mènent à leur fiche. L'écran lit
+  `GET /plan/niveaux`, puis les seuls niveaux concernés ; la garde est celle des fiches.
+- Un lot que personne n'a dessiné est nommé, avec un lien vers la coupe (règle 6).
+- **L'export PDF de la fiche ne porte pas les plans** : divergence déclarée, tant que la question 3
+  du §7 est ouverte.
+
 ## 7. Les questions ouvertes
 
 1. ~~Qui d'autre voit le plan ?~~ **Tranché le 23/12/2026** : chacun voit l'étage de ses
@@ -212,4 +225,5 @@ s'y montrent : un extincteur, des bacs de tri ou la sortie servent à tous (#399
 | 3 | l'aide à la saisie : le découpage par les tantièmes (livré), puis la lecture d'une photo (à décider) | #3932 |
 | 3 bis | « Où se trouve mon lot », dans « Mes lots & accès » | #3990 |
 | 3 ter | le nom des locaux techniques, les bacs de tri, le matériel incendie et la sortie du parking | #3999 |
+| 3 ter | les plans des lots d'une personne, sur sa fiche | #4005 |
 | 4 | la vue Plan dans les apps | coprofirst-ios#747, coprofirst-android#660 |

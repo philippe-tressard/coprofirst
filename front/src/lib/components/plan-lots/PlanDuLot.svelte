@@ -8,9 +8,8 @@
 -->
 <script lang="ts">
 	import type { NiveauATracer } from '#lib/api/index.ts';
-	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
-	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import NiveauSitue from './NiveauSitue.svelte';
 
 	export let lotId: number | null;
 	export let niveaux: NiveauATracer[];
@@ -28,44 +27,13 @@
 	</p>
 {:else}
 	{#each siens as niveau (niveau.id)}
-		<section aria-label={$t('Où se trouve mon lot')}>
-			<h3>
-				{$t('Où se trouve mon lot')}
-				<span class="lieu">{niveau.batiment}{SEPARATEUR.point}{niveau.libelle}</span>
-			</h3>
-			<ChargementDiffere charger={() => import('./PlanNiveau.svelte')}>
-				{#snippet contenu(PlanNiveau)}
-					<PlanNiveau {niveau} {allumes} fiches={false} />
-				{/snippet}
-			</ChargementDiffere>
-		</section>
+		<NiveauSitue titre={$t('Où se trouve mon lot')} {niveau} {allumes} fiches={false} />
 	{/each}
 {/if}
 
 <style>
-	/*  Sous ce qu'on dit du lot, sur toute la largeur de sa carte (arbitrage du 23/12/2026). */
-	section,
 	.echec {
-		margin-top: 1.25rem;
-	}
-	section:first-child {
-		margin-top: 0;
-	}
-	h3 {
-		margin: 0 0 0.6rem;
-		font-size: var(--fs-base);
-		font-weight: 600;
-	}
-	/*  L'étage se lit avant le dessin (demande du 24/12/2026, #3999). */
-	.lieu {
-		display: block;
-		margin-top: 0.3rem;
-		font-size: var(--fs-titre);
-		font-weight: 700;
-		color: var(--color-primary);
-	}
-	.echec {
-		margin-bottom: 0;
+		margin: 1.25rem 0 0;
 		font-size: var(--fs-sm);
 		color: var(--color-text-muted);
 	}

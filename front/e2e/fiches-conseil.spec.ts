@@ -135,7 +135,7 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 	);
 	await page
 		.getByRole('region', { name: /Lots et liens/ })
-		.getByRole('link', { name: 'Logement (lot 214)' })
+		.getByRole('link', { name: 'Logement (lot 214)', exact: true })
 		.click();
 	await expect(page).toHaveURL(/\?lot=12$/);
 	await expect(page.getByRole('heading', { name: 'Logement (lot 214)' })).toBeVisible();

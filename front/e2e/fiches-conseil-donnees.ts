@@ -342,6 +342,7 @@ export async function simulerFiches(
 			recherches.push(new URL(adresse).search);
 			return RECHERCHE;
 		}
+		if (chemin === '/api/plan/niveaux') return [];
 		if (chemin === '/api/admin/fiches/personnes/7') return FICHE_PERSONNE;
 		if (chemin === '/api/admin/fiches/lots/12') return FICHE_LOT;
 		if (chemin === '/api/admin/fiches/sans-compte/bail-3') return FICHE_SANS_COMPTE;

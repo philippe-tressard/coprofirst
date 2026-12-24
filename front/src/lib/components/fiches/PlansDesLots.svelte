@@ -1,0 +1,92 @@
+<!--
+  **Où sont les lots d'une personne**, sous leur tableau (section « Lots et liens ») : un plan
+  par niveau dessiné où elle en a un, ses lots en or. Deux lots au même étage se montrent sur le
+  même dessin ; un duplex, sur ses deux étages.
+
+  Un lot que personne n'a dessiné est nommé, avec le lien vers la coupe, qui situe tous les lots
+  (spec `plan-des-lots.md`, règle 6). Un plan qui n'a pas pu se lire le dit.
+
+  Le plan entier est ouvert au conseil et à l'administration, comme les fiches : les voisins y
+  portent leur numéro. L'export PDF de la fiche ne porte pas ces plans (spec, §7).
+-->
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { plan as planApi, type LotDeLaPersonne, type NiveauPlan } from '#lib/api/index.ts';
+	import EtatListe from '#lib/components/EtatListe.svelte';
+	import NiveauSitue from '#lib/components/plan-lots/NiveauSitue.svelte';
+	import { messageErreur } from '#lib/erreurs.ts';
+	import { lienDuPlan } from '#lib/fiches.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
+
+	export let lots: LotDeLaPersonne[];
+
+	let niveaux: NiveauPlan[] = [];
+	let chargement = true;
+	let erreur = '';
+
+	$: dessines = new Set(niveaux.flatMap((n) => n.lots));
+	$: nonDessines = lots.filter((l) => !dessines.has(l.id));
+	const situesSur = (n: NiveauPlan, siens: LotDeLaPersonne[]) =>
+		siens.filter((l) => n.lots.includes(l.id));
+
+	onMount(async () => {
+		try {
+			const tous = await planApi.niveaux();
+			const siens = tous.filter((n) => lots.some((l) => n.lots.includes(l.id)));
+			niveaux = await Promise.all(siens.map((n) => planApi.niveau(n.id)));
+		} catch (e) {
+			erreur = messageErreur(e, $t('Chargement impossible'));
+		} finally {
+			chargement = false;
+		}
+	});
+</script>
+
+<div class="plans">
+	<EtatListe
+		{chargement}
+		{erreur}
+		vide={false}
+		titreErreur={$t('Impossible d’afficher le plan des lots')}
+	>
+		{#each niveaux as niveau (niveau.id)}
+			{@const situes = situesSur(niveau, lots)}
+			{@const ids = situes.map((l) => l.id)}
+			<NiveauSitue
+				titre={situes.map((l) => l.nom_du_lot).join(', ')}
+				rang="h4"
+				{niveau}
+				allumes={new Set(ids)}
+				viser={ids}
+				fiches
+			/>
+		{/each}
+		{#if nonDessines.length}
+			<p class="aide a-dessiner">
+				{$tn(
+					'Pas encore dessiné sur le plan :',
+					'Pas encore dessinés sur le plan :',
+					nonDessines.length,
+				)}
+				{#each nonDessines as lot (lot.id)}
+					<a href={lienDuPlan(lot.id)}>{$t('{lot} dans la coupe', { lot: lot.nom_du_lot })}</a>
+				{/each}
+			</p>
+		{/if}
+	</EtatListe>
+</div>
+
+<style>
+	.plans {
+		margin-top: 1.25rem;
+	}
+	.a-dessiner {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem 1rem;
+		margin: 1.25rem 0 0;
+	}
+	.a-dessiner:first-child {
+		margin-top: 0;
+	}
+</style>
