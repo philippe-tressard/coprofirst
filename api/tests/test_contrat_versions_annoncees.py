@@ -137,6 +137,14 @@ def test_une_annonce_mal_ecrite_est_refusee(controle):
     assert code == 1 and "annoncée deux fois" in sortie
 
 
+def test_une_date_illisible_est_un_ecart_et_n_en_cache_aucun(controle):
+    """« 24/12/2026 » est la forme de `VersionSortie` : l'erreur la plus probable."""
+    code, sortie = controle({**SANS, "v0.9.3": AUTRE}, annonces=(_annonce(le="24/12/2026"),))
+    assert code == 1
+    assert "date « 24/12/2026 » illisible" in sortie
+    assert "v0.9.3 : étiquette d'une version distribuée, sans entrée" in sortie
+
+
 def test_le_plancher_se_lit_au_commit_annonce(controle):
     """Déclarer un autre plancher que celui de l'app la jugerait contre ce qu'elle n'a pas
     compilé : l'annonce ne dispense pas de cette lecture."""

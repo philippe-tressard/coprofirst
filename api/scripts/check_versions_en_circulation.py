@@ -229,9 +229,10 @@ def main() -> int:
     except ILLISIBLE as e:
         inconnu = e
     for a in attendues:
+        echeance = f"le {date_courte(a.echeance)}" if a.echeance else "INCONNUE"
         print(
             f"ANNONCÉE — {a} : déclarée, pas encore étiquetée "
-            f"(commit {a.commit[:7]}, échéance le {date_courte(a.echeance)})"
+            f"(commit {a.commit[:7]}, échéance {echeance})"
         )
     if inconnu is not None:
         print(f"INCONNU — {inconnu}")

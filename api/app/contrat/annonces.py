@@ -54,8 +54,16 @@ class Annonce:
         return (self.app, self.etiquette)
 
     @property
-    def echeance(self) -> date:
-        return date.fromisoformat(self.le) + timedelta(days=DELAI_ANNONCE_JOURS)
+    def jour(self) -> date | None:
+        """`None` : illisible — un écart de `mal_ecrites`, jamais une exception ici."""
+        try:
+            return date.fromisoformat(self.le)
+        except ValueError:
+            return None
+
+    @property
+    def echeance(self) -> date | None:
+        return self.jour and self.jour + timedelta(days=DELAI_ANNONCE_JOURS)
 
     def __str__(self) -> str:
         return f"{self.app} {self.etiquette}"
@@ -79,7 +87,9 @@ def mal_ecrites(
             messages.append(f"{a} : annoncée sans entrée dans EN_CIRCULATION — rien ne la protège")
         if not _COMMIT.match(a.commit):
             messages.append(f"{a} : commit « {a.commit} » — l'écrire en entier (40 caractères)")
-        if date.fromisoformat(a.le) > aujourd_hui:
+        if a.jour is None:
+            messages.append(f"{a} : date « {a.le} » illisible — l'écrire « AAAA-MM-JJ »")
+        elif a.jour > aujourd_hui:
             messages.append(f"{a} : annoncée à une date à venir ({a.le})")
     return messages
 
@@ -102,8 +112,8 @@ def ecarts(
         if (pose := etiquettes.get(a.app, {}).get(a.etiquette)) and pose != a.commit
     ]
     return messages + [
-        f"{a} : annonce échue le {date_courte(a.echeance)}, sans étiquette — la version est-elle "
+        f"{a} : annonce échue le {date_courte(echeance)}, sans étiquette — la version est-elle "
         "abandonnée ? (app/contrat/annonces.py)"
         for a in en_attente(etiquettes, annonces)
-        if a.echeance < aujourd_hui
+        if (echeance := a.echeance) and echeance < aujourd_hui
     ]
