@@ -247,12 +247,10 @@ class _Tiff:
         return lues
 
     def nombres(self, genre: int, valeur: int, longueur: int) -> list[int]:
-        if genre not in (3, 4, 13):
-            raise ImageNonLue("TIFF")
         lettre = "H" if genre == 3 else "I"
         n = longueur // _TIFF_TAILLES[genre]
         self.positions += n
-        if self.positions > _TIFF_POSITIONS_MAX:
+        if genre not in (3, 4, 13) or self.positions > _TIFF_POSITIONS_MAX:
             raise ImageNonLue("TIFF")
         return list(struct.unpack_from(f"{self.ordre}{n}{lettre}", self.data, valeur))
 
