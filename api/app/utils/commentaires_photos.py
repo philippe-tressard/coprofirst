@@ -23,6 +23,7 @@ usage refusé. 🔒 `test_commentaires_photos.py`.
 from __future__ import annotations
 
 import collections
+import os
 import sys
 from typing import BinaryIO
 
@@ -71,11 +72,23 @@ def compter() -> dict[str, collections.Counter]:
     return dict(comptes)
 
 
+def dossiers_illisibles() -> int:
+    """Les dossiers que le parcours saute sans un mot, faute de pouvoir les ouvrir."""
+    refus: list[OSError] = []
+    for _ in os.walk(stockage().racine, onerror=refus.append):
+        pass
+    return len(refus)
+
+
 def _principal(arguments: list[str]) -> int:
     if arguments:
         print(f"usage : python -m {__spec__.name}", file=sys.stderr)
         return 2
-    comptes = compter()
+    try:
+        comptes, fermes = compter(), dossiers_illisibles()
+    except OSError as exc:  # son message porte le chemin : seul son type se dit
+        print(f"INCONNU : parcours interrompu ({type(exc).__name__}), à relancer.", file=sys.stderr)
+        return 1
     total = sum(comptes.values(), collections.Counter())
     if not total:
         print("INCONNU : aucun JPEG lu.", file=sys.stderr)
@@ -84,8 +97,10 @@ def _principal(arguments: list[str]) -> int:
         print(
             f"{nom} : {n['avec']} avec commentaire sur {n.total()}, {n['illisible']} illisible(s)"
         )
-    if total["illisible"]:
-        print("Compte PARTIEL : les illisibles sont INCONNUS.", file=sys.stderr)
+    if total["illisible"] or fermes:
+        print(
+            f"Compte PARTIEL : illisibles INCONNUS, {fermes} dossier(s) fermé(s).", file=sys.stderr
+        )
         return 1
     return 0
 

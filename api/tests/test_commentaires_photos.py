@@ -17,7 +17,7 @@ import sys
 import pytest
 from PIL import Image
 
-from app.utils import images_moteur
+from app.utils import commentaires_photos, images_moteur
 from app.utils.commentaires_photos import _principal, compter, porte_un_commentaire
 from app.utils.stockage import stockage
 from tests.aides_plan_niveaux import fixture_scene_du_plan  # noqa: F401 — la fixture `scene`
@@ -179,3 +179,26 @@ def test_la_commande_ne_fait_que_lire(volume, monkeypatch):
 )
 def test_l_en_tete_se_lit_segment_par_segment(segments, attendu):
     assert porte_un_commentaire(io.BytesIO(b"\xff\xd8" + segments)) is attendu
+
+
+def test_un_dossier_illisible_rend_le_compte_partiel(volume, capsys):
+    """`rglob` saute un dossier interdit sans un mot : le compte passerait pour complet."""
+    ferme = volume / "prive"
+    ferme.chmod(0)
+    try:
+        assert _principal([]) == 1
+    finally:
+        ferme.chmod(0o700)
+    sortie = capsys.readouterr()
+    assert "TOTAL : 1 avec commentaire sur 3" in sortie.out and "PARTIEL" in sortie.err
+
+
+def test_un_fichier_efface_pendant_le_comptage_ne_dit_pas_son_nom(volume, monkeypatch, capsys):
+    def parcours(_racine):
+        raise FileNotFoundError(2, "No such file or directory", f"/app/uploads/tickets/{NOM}.jpg")
+        yield
+
+    monkeypatch.setattr(commentaires_photos, "fichiers_du_volume", parcours)
+    assert _principal([]) == 1
+    sortie = capsys.readouterr()
+    assert "INCONNU" in sortie.err and NOM not in sortie.out + sortie.err
