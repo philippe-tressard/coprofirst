@@ -13,8 +13,11 @@ from sqlmodel import Session, select
 
 from app.models.copropriete import Lot, NatureLot, TypeLot
 from app.models.plan import PlanBatiment, PlanNiveau, PlanZone, PlanZoneLot
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.plan import aires, geo
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.plan.lecture import enregistrer
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.plan.sources import Situation
 from tests.aides_plan_niveaux import (  # noqa: F401 — la fixture `scene`
     creer_niveau,
@@ -129,9 +132,18 @@ def test_une_place_avec_une_porte_est_un_box(scene):
     servi = conseil.get(f"/plan/niveaux/{n}").json()
     assert [z["teinte"] for z in servi["zones"]] == ["box", "parking"]
     assert {e["teinte"]: e["libelle"] for e in servi["legende"]} == {
-        "box": "Box fermé",
-        "parking": "Place ouverte",
+        "box": "Box",
+        "parking": "Parking",
     }
+    #  Le nom suit le dessin, partout où le lot est nommé, sans rien saisir (#4019).
+    noms = [z["lots"][0]["nom_du_lot"] for z in servi["zones"]]
+    assert noms == ["Box (lot\u00a0951)", "Parking (lot\u00a0952)"]
+    with Session(base) as s:
+        assert [nom_du_lot(s.get(Lot, i)) for i in (box, ouverte)] == noms
+        assert nom_du_lot(s.get(Lot, box), "en") == "Lock-up garage (unit\u00a0951)"
+    enregistrer_niveau(admin, n, [zone_saisie("lot", -9, -4, -6, 1, box)])
+    with Session(base) as s:
+        assert nom_du_lot(s.get(Lot, box)) == "Parking (lot\u00a0951)"
     natures = admin.get(f"/plan/niveaux/{n}/atelier").json()["natures"]
     assert ("Escalier", "ESC") in {(x["libelle"], x["sur_le_dessin"]) for x in natures}
 

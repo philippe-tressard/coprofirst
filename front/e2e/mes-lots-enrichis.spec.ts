@@ -109,7 +109,7 @@ const PLACE = lot({
 	libelle_type: 'Parking',
 	libelle_type_complet: 'Parking',
 	libelle_nature: 'Parking',
-	nom_du_lot: 'Place 5 & 6 (lot\u00a0902)',
+	nom_du_lot: 'Parking 5 & 6 (lot\u00a0902)',
 	etage_libelle: 'SS 2',
 	quotes_parts: [
 		{
@@ -162,7 +162,9 @@ test('plusieurs lots : une colonne par lot nommé, le total et ce que finance ch
 	await ouvrir(page, PROPRIETAIRE, [lot({}), PLACE]);
 	const tableau = charges(page).getByRole('table');
 	await expect(tableau.getByRole('columnheader', { name: 'Logement (lot 901)' })).toBeVisible();
-	await expect(tableau.getByRole('columnheader', { name: 'Place 5 & 6 (lot 902)' })).toBeVisible();
+	await expect(
+		tableau.getByRole('columnheader', { name: 'Parking 5 & 6 (lot 902)' }),
+	).toBeVisible();
 	const generales = tableau.getByRole('row', { name: /Charges générales/ });
 	//  91 + 9 = 100 dix-millièmes, au total.
 	await expect(generales).toContainText('100/10 006');
@@ -277,10 +279,10 @@ test('la vue du bailleur porte le même tableau, et ses cartes renvoient à leur
 	await page.setViewportSize({ width: 1280, height: 900 }); // le tableau croisé : au bureau (#3976)
 	await ouvrir(page, BAILLEUR, [lot({}), PLACE]);
 	await expect(
-		charges(page).getByRole('columnheader', { name: 'Place 5 & 6 (lot 902)' }),
+		charges(page).getByRole('columnheader', { name: 'Parking 5 & 6 (lot 902)' }),
 	).toBeVisible();
 	const carte = page.locator('.lot-possede-card', { hasText: '902' });
-	await expect(carte).toContainText('Place 5 & 6 (lot 902)');
+	await expect(carte).toContainText('Parking 5 & 6 (lot 902)');
 	await expect(carte.getByRole('table')).toHaveCount(0);
 	await expect(carte.getByRole('link', { name: /Voir sa colonne/ })).toBeVisible();
 });
@@ -307,7 +309,7 @@ test('sur smartphone, dès deux lots : une clé par bloc, le détail par lot des
 	await expect(charges(page).getByRole('table')).toBeHidden();
 	const bloc = charges(page).locator('li', { hasText: "Escalier A'" });
 	await expect(bloc).toContainText('L’escalier qui dessert les deux niveaux de sous-sol');
-	await expect(bloc).toContainText('Place 5 & 6 (lot 902) : 6 · Cave (lot 903) : 1');
+	await expect(bloc).toContainText('Parking 5 & 6 (lot 902) : 6 · Cave (lot 903) : 1');
 });
 
 for (const [combien, lots] of [
@@ -344,7 +346,7 @@ test('sur smartphone, « Voir sa colonne » désigne la part du lot dans chaque 
 	const carte = page.locator('.lot-possede-card', { hasText: '902' });
 	await carte.getByRole('link', { name: /Voir sa colonne/ }).click();
 	const bloc = charges(page).locator('.vue-blocs li', { hasText: 'Charges générales' });
-	await expect(bloc.locator('.surligne')).toHaveText('Place 5 & 6 (lot 902) : 9');
+	await expect(bloc.locator('.surligne')).toHaveText('Parking 5 & 6 (lot 902) : 9');
 });
 
 test('aligné sur l’appel de fonds : le libellé du syndic, les clés non appelées repliées', async ({

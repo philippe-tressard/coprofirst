@@ -56,7 +56,7 @@ class CaseLot(BaseModel):
     libelle_nature: str
     #: Le nom que les résidents emploient ; `nom_du_lot` le porte à la place de la porte.
     nom_courant: Optional[str] = None
-    #: « Logement 321 (lot 312) », « Place 50 (lot 490) ».
+    #: « Logement 321 (lot 312) », « Parking 50 (lot 490) ».
     nom_du_lot: str
     #: Les photos de la place (#3856), au sous-sol seulement.
     photos: list[str] = []

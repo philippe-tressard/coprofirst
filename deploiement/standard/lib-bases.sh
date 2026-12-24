@@ -43,7 +43,10 @@ base_existants() {
 base_creer() {
     local psql="$1" util="$2" base="$3" mdp="$4"
     if [ "$5" = non ]; then
-        printf '%s\n' "CREATE ROLE $util WITH LOGIN PASSWORD :'mdp';" | "$psql" -v mdp="$mdp" >/dev/null \
+        #  Le droit de taire SES requêtes refusées au journal du serveur, qui en cite les
+        #  valeurs (`api/app/erreurs_sql._taire_au_serveur`) — 🔒 test_journal_postgresql.py.
+        printf '%s\n' "CREATE ROLE $util WITH LOGIN PASSWORD :'mdp';" \
+            "GRANT SET ON PARAMETER log_min_messages TO $util;" | "$psql" -v mdp="$mdp" >/dev/null \
             || { echo "rôle non créé"; return 1; }
     fi
     if [ "$6" = non ]; then

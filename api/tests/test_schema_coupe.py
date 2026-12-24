@@ -140,7 +140,7 @@ def test_le_schema_se_dit_dans_la_langue_du_lecteur(batiments):
             s.commit()
     niveau = schema.sous_sols[0]
     case = next(c for g in niveau.circulations for c in g.lots if c.numero == "921")
-    assert case.nom_du_lot == "Space 7 (unit\u00a0921)"
+    assert case.nom_du_lot == "Parking space 7 (unit\u00a0921)"
     assert niveau.libelle == etage_label(-1, suffixe=True, langue="en")
 
 

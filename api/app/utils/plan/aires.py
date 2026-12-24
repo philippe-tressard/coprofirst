@@ -115,6 +115,17 @@ def _boite(anneaux: Anneaux) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def cadre_de(formes: Anneaux, marge: float) -> tuple[float, float, float, float]:
+    """`[x, y, largeur, hauteur]` : le rectangle qui contient ces formes, et sa marge."""
+    x0, y0, x1, y1 = _boite(formes) if any(formes) else (0.0, 0.0, 10.0, 10.0)
+    return (
+        round(x0 - marge, 2),
+        round(y0 - marge, 2),
+        round(x1 - x0 + 2 * marge, 2),
+        round(y1 - y0 + 2 * marge, 2),
+    )
+
+
 def aire_commune(a: Anneaux, b: Anneaux) -> float:
     """L'aire que la réunion des anneaux `a` partage avec celle des anneaux `b`."""
     if not any(a) or not any(b):

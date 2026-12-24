@@ -57,6 +57,9 @@ GESTES_SENSIBLES = {
     ("utils/effacements.py", "rejouer_effacements"): "le rejeu, sur le nœud qui prend la "
     "main, des fichiers effacés sur l'autre (#3878) — à blanc ou armé : la seule trace de "
     "ce qui a été effacé du volume du pair, et quand",
+    ("utils/nettoyage_images.py", "nettoyer_le_volume"): "le retrait des métadonnées des "
+    "images stockées avant la v4.36.0 — à blanc ou appliqué : la seule trace de ce qui a été "
+    "réécrit, et quand",
     ("routers/delegations.py", "create_delegation"): "une délégation créée : un "
     "tiers va lire au nom d'un résident",
     ("routers/delegations.py", "accepter_delegation"): "une délégation acceptée — "

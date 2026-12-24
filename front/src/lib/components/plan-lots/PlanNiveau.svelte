@@ -18,6 +18,7 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { boiteDe } from '#lib/plan/formes.ts';
 	import { gestesPlan } from '#lib/plan/gestes.ts';
+	import { ecarter } from '#lib/plan/signes.ts';
 	import { tailleLibelle, tracer } from '#lib/plan/trace.ts';
 	import { enMetres, vueLisible, zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
 	import { quandVisible } from '#lib/rendu-progressif.ts';
@@ -53,6 +54,9 @@
 	$: if (mesure && !fiches) approcher(niveau, allumes);
 	$: zoome = zoomDe(vue, cadre) > 1.01;
 	$: tailleMax = enMetres('libelle', cadre, largeur, hauteur);
+	$: tailleDuSigne = enMetres('libelle', vue, largeur, hauteur);
+	//  La pastille a la taille du signe pour diamètre (`SigneTrace`), et un liseré.
+	$: signes = ecarter(niveau.signes, tailleDuSigne * 1.1);
 	$: tailleDuMien = enMetres('mon_lot', cadre, largeur, hauteur);
 
 	/** Un autre niveau s'ouvre en entier ; un lot demandé, d'assez près pour qu'on le lise. */
@@ -65,8 +69,10 @@
 		if (facteur > 1) vue = zoomer(n.cadre, facteur, choisie.centre, n.cadre);
 	}
 
-	/** « Mes lots » : le plan s'ouvre en entier, sauf si le numéro de mon lot n'y était pas lisible. */
+	/** « Mes lots » : le plan s'ouvre en entier, sauf si le numéro de mon lot n'y était pas lisible.
+	 *  La portion d'un bâtiment, elle, est déjà assez près : elle se montre toute (#4019). */
 	function approcher(n: NiveauATracer, ids: Set<number>) {
+		if (n.portions.length) return;
 		const mien = n.zones.find((z) => z.lots.some((l) => ids.has(l.id)));
 		if (!mien) return;
 		const max = enMetres('mon_lot', n.cadre, largeur, hauteur);
@@ -166,8 +172,8 @@
 				{#each allumees as z (z.id)}
 					<polygon class="en-valeur" points={tracer(z.points)} vector-effect="non-scaling-stroke" />
 				{/each}
-				{#each niveau.signes as s, i (i)}
-					<SigneTrace {...s} taille={enMetres('libelle', vue, largeur, hauteur)} />
+				{#each signes as s, i (i)}
+					<SigneTrace {...s} taille={tailleDuSigne} />
 				{/each}
 				<ReperesPlan
 					seuils={portesAllumees}

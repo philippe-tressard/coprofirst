@@ -95,6 +95,12 @@ def _taire(niveau: NiveauPlan, mes: set[int], langue: str) -> NiveauDeMesLots:
         lots=[i for i in niveau.lots if i in mes],
         legende=legende + legende_des_teintes(sorted(teintes - set(_LIBELLES)), langue),
         zones=zones,
+        #  La portion d'un voisin ne part pas, ni ses lots dans la mienne (#4019).
+        portions=[
+            p.model_copy(update={"lots": [i for i in p.lots if i in mes]})
+            for p in niveau.portions
+            if mes.intersection(p.lots)
+        ],
     )
 
 

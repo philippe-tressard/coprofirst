@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.64.0",
+  "version": "1.66.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4626,6 +4626,8 @@
         "Petites annonces ({n})": "Classified ads ({n})",
         "Pour": "For",
         "Propriétaire déclaré": "Declared owner",
+        "Pas encore dessiné sur le plan :": "Not drawn on the plan yet:",
+        "Pas encore dessinés sur le plan :": "Not drawn on the plan yet:",
         "Publié le": "Published on",
         "Période": "Period",
         "Retour à la recherche": "Back to the search",
@@ -4647,6 +4649,7 @@
         "confidentielle, réservée au conseil syndical": "confidential, reserved for the co-owners' council",
         "la fiche": "the record",
         "nom, lot et situation": "name, unit and location",
+        "{lot} dans la coupe": "{lot} in the section",
         "{n} personne": "{n} person",
         "{n} personnes": "{n} people",
         "{n} à vérifier": "{n} to check",
@@ -4657,7 +4660,7 @@
         "Où se trouve chaque lot : le plan à l’échelle de chaque étage dessiné par l’administration, et la coupe — les bâtiments étage par étage, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène.": "Where each unit is: the scale plan of each floor drawn by the administration, and the section — the blocks floor by floor, the parking spaces and cellars grouped by the lift or stairs that lead to them.",
         "lot {n}": "unit {n}",
         "{nom}, n° {porte}": "{nom}, no. {porte}",
-        "214, place 12…": "214, space 12…",
+        "214, parking 12…": "214, parking space 12…",
         "numéro de lot, de porte ou de place": "unit, door or space number",
         "{n} lot trouvé": "{n} unit found",
         "{n} lots trouvés": "{n} units found",

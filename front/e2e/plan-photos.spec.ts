@@ -78,7 +78,7 @@ test('les photos s’ouvrent depuis la case d’une place et depuis l’en-tête
 	await ouvrir(page);
 	const boite = page.getByRole('dialog', { name: 'Photo en plein écran' });
 
-	await page.getByRole('button', { name: 'Voir les photos de Place 9 (lot 450)' }).click();
+	await page.getByRole('button', { name: 'Voir les photos de Parking 9 (lot 450)' }).click();
 	await expect(boite.locator('img')).toHaveAttribute('src', '/uploads/fichiers/a.jpg');
 	await page.keyboard.press('Escape');
 	await expect(boite).toBeHidden();
@@ -87,12 +87,12 @@ test('les photos s’ouvrent depuis la case d’une place et depuis l’en-tête
 	await expect(boite.locator('img')).toHaveAttribute('src', '/uploads/fichiers/entree.jpg');
 	await page.keyboard.press('Escape');
 
-	await expect(page.getByRole('link', { name: 'Place 9 (lot 450)' })).toHaveAttribute(
+	await expect(page.getByRole('link', { name: 'Parking 9 (lot 450)' })).toHaveAttribute(
 		'href',
 		'/espace-cs/fiches?lot=41',
 	);
 	//  Une place sans photo n'offre rien à ouvrir.
-	await expect(page.getByRole('button', { name: /Place 10/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Parking 10/ })).toHaveCount(0);
 });
 
 test('déposer prévient des plaques, et n’envoie que la photo ajoutée à la place choisie', async ({
@@ -102,14 +102,14 @@ test('déposer prévient des plaques, et n’envoie que la photo ajoutée à la 
 	await saisir(page);
 	await expect(page.getByText(/sans plaque d’immatriculation ni personne/)).toBeVisible();
 
-	await page.getByLabel('Ce que montre la photo').selectOption({ label: 'Place 10 (lot 451)' });
+	await page.getByLabel('Ce que montre la photo').selectOption({ label: 'Parking 10 (lot 451)' });
 	await page
 		.locator('#photos-ss2-fichiers')
 		.setInputFiles({ name: 'place.png', mimeType: 'image/png', buffer: PHOTO });
 
 	//  La case gagne son bouton sans recharger le schéma.
 	await expect(
-		page.getByRole('button', { name: 'Voir les photos de Place 10 (lot 451)' }),
+		page.getByRole('button', { name: 'Voir les photos de Parking 10 (lot 451)' }),
 	).toBeVisible();
 	expect(gestes).toEqual([{ lot_id: 42, ajouter: ['/uploads/fichiers/neuve.jpg'] }]);
 });

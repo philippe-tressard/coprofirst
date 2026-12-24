@@ -25,7 +25,11 @@ from enum import Enum
 from typing import Optional
 
 from pydantic import NaiveDatetime
+from sqlalchemy import exists
+from sqlalchemy.orm import column_property
 from sqlmodel import CheckConstraint, Field, SQLModel, UniqueConstraint
+
+from app.models.copropriete import Lot
 
 
 class PlanRepere(SQLModel, table=True):
@@ -176,3 +180,20 @@ class PlanPhoto(SQLModel, table=True):
     )
     #: Les adresses des photos (tableau JSON, `utils/photos`).
     photos_urls: str = "[]"
+
+
+#: `lot.box` : ce lot est dessiné avec une porte (#4019). LU avec le lot, dans la même requête,
+#: jamais saisi ni recopié : redessiner la place suffit à la renommer. Il ne dit rien d'autre
+#: qu'une porte ; c'est `utils/libelles_lot` qui n'en fait un box que d'un parking.
+Lot.__mapper__.add_property(
+    "box",
+    column_property(
+        exists()
+        .where(PlanZoneLot.lot_id == Lot.id)
+        .where(PlanZone.id == PlanZoneLot.zone_id)
+        .where(PlanZone.nature == NatureZone.lot.value)
+        .where(PlanZone.portes != "[]")
+        .correlate(Lot.__table__)
+        .label("box")
+    ),
+)
