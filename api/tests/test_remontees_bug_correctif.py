@@ -138,6 +138,9 @@ def test_les_tests_ne_comptent_pas_dans_les_plafonds():
         "scripts/ci/balayages.sh",
         "docker-compose.yml",
         "Caddyfile",
+        "api/app/utils/remontees_bug/livraison.py",
+        "api/tests/aides_sources.py",
+        "front/eslint.config.js",
     ],
 )
 def test_un_chemin_sensible_rend_le_correctif_sensible(chemin):

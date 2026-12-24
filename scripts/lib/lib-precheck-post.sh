@@ -27,6 +27,8 @@
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-parite.sh"   # memes_hachages
 # shellcheck source=./lib-images-servies.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-images-servies.sh"   # le relevé du point 12
+# shellcheck source=./lib-mep-sans-noeud.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-mep-sans-noeud.sh"   # version_publiee
 
 verdict_deploye() {         # $1 = sha de origin/main, $2 = dernier sha « Déployé: » de l'actif
                             # $3 = marqueur d'images de l'actif, $4 = conteneur API sur l'image étiquetée (oui/non/"")
@@ -172,10 +174,8 @@ precheck_associations() {
   local hote numero version ref nom code type identique pk_servi pk_attendu
   for hote in "$SITE" "$HOTE_DEMO"; do
     [ "$hote" = "$SITE" ] && numero=P3c || numero=P3d
-    version=$(curl -s --max-time 15 "$hote/api/config" 2>/dev/null | python3 -c \
-      'import json,sys
-try: print(json.load(sys.stdin).get("version_logicielle") or "")
-except Exception: print("")' 2>/dev/null)
+    version=$(version_publiee "$hote")
+    case "$version" in INCONNU*) version="" ;; esac
     ref=$(ref_de_version "$version")
     for nom in "${FICHIERS_ASSOCIATION[@]}"; do
       IFS='|' read -r code type identique pk_servi pk_attendu <<< "$(sonder_association "$hote" "$ref" "$nom")"
@@ -219,12 +219,9 @@ precheck_points_post() {
   #  que les apps lisent pour juger « au moins vX.Y.Z ». Même verdict que P3 : une
   #  mesure impossible rend INCONNU, jamais OK.
   local publiee
-  publiee=$(curl -s --max-time 15 "$SITE/api/config" 2>/dev/null | python3 -c \
-    'import json,sys
-try: print(json.load(sys.stdin).get("version_logicielle") or "INCONNU: clé absente")
-except Exception as e: print(f"INCONNU: {type(e).__name__}")' 2>/dev/null)
-  rapporter P3b "$(verdict_version_servie "$version" "${publiee:-INCONNU: python3 absent}")" \
-            "Version publiée par l'API (GET /config)" "attendue=${version:-?} publiée=${publiee:-?}"
+  publiee=$(version_publiee "$SITE")
+  rapporter P3b "$(verdict_version_servie "$version" "$publiee")" \
+            "Version publiée par l'API (GET /config)" "attendue=${version:-?} publiée=$publiee"
   precheck_associations
 }
 

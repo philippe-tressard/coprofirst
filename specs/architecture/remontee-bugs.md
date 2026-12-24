@@ -105,7 +105,7 @@ secret de production. Le même passage de la tâche `remontees_bug` envoie, puis
 - **Correctif limité** = tous à la fois : au plus 3 fichiers applicatifs (tests exclus) et
   100 lignes hors tests ; ni migration, ni dépendance, ni route ajoutée ou retirée ; aucun
   élément visible retiré ; aucun texte juridique touché.
-- Réponse de l'auteur : un retour au courriel de notification, publié en commentaire ; seule
+- Réponse de l'éditeur : un retour au courriel de notification, publié en commentaire ; seule
   une réponse de son compte compte.
 - L'agent qui lit le signalement n'a aucun secret de production et ne fusionne pas ; un second
   agent relit le correctif sans voir le signalement.
@@ -162,7 +162,7 @@ correctif du robot avant sa MEP.
 Un ticket que le tri a jugé `bug réel` passe à un **correcteur** : un second appel de
 `claude -p`, qui lit le signalement et écrit le correctif et son test dans une copie de
 `dev` — Read, Grep, Glob, Edit et Write bornés à sa copie, rien qui exécute. Le palier
-s'arrête à une **PR vers `dev`** : le robot ne fusionne pas et ne lance aucune MEP (palier 3).
+s'arrête à une **PR vers `dev`** : la fusion et la MEP sont le palier 3.
 
 **Cinq jobs, chacun avec ses seuls secrets** (workflow du dépôt privé) : `choisir` (jeton de
 l'App, lecture du dépôt privé), `corriger` (la clé Anthropic seule), `eprouver` (aucun secret :
@@ -200,10 +200,52 @@ consomme pas le ticket : le job échoue, ce qui avertit l'éditeur.
 droits (`permission-*`). `dev` n'est pas protégée : seul le code du robot pousse, et jamais
 ailleurs que sur `robot/…` ; l'agent ne voit aucun jeton. La CI de la PR jouera le test du
 correcteur avec le jeton `issues: write` de l'alerte d'échec : risque accepté par Philippe le
-même jour, rien ne fusionnant sans lui.
+même jour, rien ne fusionnant sans lui tant que le palier 3 est éteint.
 
 **Activation** : variable `CORRECTIF_ACTIF` du dépôt privé — sans elle, le correcteur ne passe
 que sur un lancement manuel (`corriger`), à blanc : il juge, rien n'est poussé ni écrit.
+
+### La livraison — palier 3 (`remontees_bug/livraison.py`, `api/scripts/livrer_signalement.py`)
+
+Un workflow à part du dépôt privé (source : `infra/signalements/livrer-signalements.yml`)
+reprend chaque ticket `correctif proposé` : toutes les trois heures, et dès que l'éditeur
+répond. Il ne porte ni agent ni clé Anthropic. Un seul correctif part par passage.
+
+| Classe | Ce qui se passe |
+|---|---|
+| limité | dès les contrôles verts : fusion, MEP, puis compte rendu à l'éditeur et « corrigé dans la version X » à l'auteur du signalement |
+| important | annonce à l'éditeur (la PR, son commit, l'heure), puis 12 h de retenue ; « OK » la lève |
+| sensible | jamais : le palier 2 ne le pousse pas, et une PR qui le serait devenue s'arrête |
+
+**La voix de l'éditeur** (`mot_de_l_editeur`) : la première ligne d'un commentaire de son
+compte. « STOP » ou « NON » en tête arrête, à tout moment et quelle que soit la classe ;
+« OK », seul, ne vaut que pour l'annonce qui le précède ; tout autre mot **suspend** jusqu'à
+son « OK ». Une ligne citée n'est pas une réponse. Limite : une session Claude qui commente
+sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces tickets.
+
+**Les barrières, dans le code** :
+1. **La PR se rejuge au moment de partir** : son auteur, sa branche, son unique commit, le
+   commit annoncé, la classe recalculée sur le diff que GitHub rend, et tous les contrôles
+   que `main` exige (lus dans sa protection, jamais recopiés). La garde est rejouée juste
+   avant chacune des deux fusions, liées au commit jugé (`--match-head-commit`).
+2. **Un seul conducteur de MEP** : `scripts/poste/conduire-mep.sh --sans-noeud`
+   (`lib-mep-sans-noeud.sh`). Le robot n'atteint pas les nœuds : **le pré-check est INCONNU**,
+   et la PR le dit. Il ne part donc que **seul** — `dev` ne porte rien d'autre, aucune PR
+   `dev → main` d'un autre —, loin de la fenêtre de bascule ; sinon il reporte.
+3. **« Corrigé » se constate** : le contenu du correctif est dans `main` et le site publie la
+   version de `main` (`GET /config`). Un correctif emporté par un train humain se reconnaît
+   ainsi. Alors seulement : message à l'auteur, étiquette `déployé`, ticket fermé.
+4. **Un arrêt en route se dit** : commentaire à l'éditeur, un second essai, puis
+   `correctif laissé à l'éditeur`.
+
+**Ce qu'il ne fait pas** : ni pré-check, ni post-check des nœuds, ni retour en arrière. Une
+version publiée qui casse autre chose est vue par la surveillance des nœuds et reprise par
+l'éditeur. Un passage tué par GitHub entre la fusion vers `main` et la recréation de `dev`
+laisse `dev` à recréer.
+
+**Activation** : variable `LIVRAISON_ACTIVE` du dépôt privé, troisième accord de l'éditeur.
+Sans elle, un lancement manuel décide à blanc. Avant de la poser : prouver que l'annonce lui
+arrive par courriel et que sa réponse revient en commentaire de son compte.
 
 ## 6. Le reclassement d'un problème de copropriété (`remontees_bug/reclassement.py`, #3733)
 

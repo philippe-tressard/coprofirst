@@ -163,6 +163,11 @@ jugent le train. Le titre porte la marque `{version}`, et son préfixe doit anno
 le rang du train — c'est lui qui devient le commit de `main`. Trois collisions de
 numéro le 10/11 (3.79.0, deux fois 3.81.0) venaient de la version posée lot par lot.
 
+`--sans-noeud` conduit la même MEP sans SSH : c'est le chemin du robot des signalements
+(#3735, `specs/architecture/remontee-bugs.md` §5), jamais celui d'un poste. Pré-check
+INCONNU, donc un train **seul** ; la preuve est la version publiée par le site ; code 3 :
+reporté. Après un train du robot, `--post-mep` reste à jouer au poste.
+
 ⚠️ **Quatre pièges — les trois premiers rencontrés le 28/08, le quatrième le 25/09 ;
 les trois premiers sont tenus par `conduire-mep.sh`, qui ne touche à aucune copie
 de travail :**

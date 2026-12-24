@@ -18,7 +18,8 @@ juge chaque sortie :
    titre et corps de la PR sont des gabarits fixes ; le diff est refusé s'il porte un
    motif de secret, une adresse, un téléphone ou un mot du signalement que le code ne
    connaissait pas (`contenu_suspect`) — un nom de personne recopié dans un test.
-5. **Le robot ouvre une PR vers `dev` et s'arrête** : ni fusion ni MEP (palier 3).
+5. **Le correcteur ouvre une PR vers `dev` et s'arrête** : la fusion, la retenue et la MEP
+   sont le palier 3 (`livraison`).
 
 Le résumé du correcteur et les remarques du relecteur restent dans le ticket privé, en
 bloc averti sous une ligne fixe, comme l'analyse du tri.
@@ -77,11 +78,20 @@ _SENSIBLES = (
     "front/src/hooks",
     "front/Dockerfile",
     "front/svelte.config",
+    # Ce que la CI exécute pour juger (#3735, palier 3) : un robot qui livre ne touche ni
+    # aux contrôles, ni à la configuration qui les lance, ni au registre des paquets.
+    "front/scripts/",
+    "front/vite.config",
+    "front/playwright.config",
+    "front/eslint.config",
+    "front/.npmrc",
+    "api/tests/conftest.py",
+    "api/tests/aides_",
+    "api/ruff.toml",
+    "api/pytest.ini",
 )
 _MIGRATIONS = ("api/alembic/", "api/alembic_plateforme/")
-_DEPENDANCES = re.compile(
-    r"(^|/)(requirements[^/]*\.txt|package(-lock)?\.json|pyproject\.toml|\.npmrc)$"
-)
+_DEPENDANCES = re.compile(r"(^|/)(requirements[^/]*\.txt|package(-lock)?\.json|pyproject\.toml)$")
 _JURIDIQUE = re.compile(r"(contenus_legaux|textes_legaux|politique|mentions|cgu)", re.IGNORECASE)
 _ROUTE = re.compile(r"^\s*@\w*router\.(get|post|put|patch|delete)\(")
 
@@ -237,6 +247,8 @@ def classer(fichiers: list[Fichier]) -> tuple[str, list[str]]:
         raisons.append("des lignes d'écran retirées")
     if any(_JURIDIQUE.search(f.chemin) for f in code):
         raisons.append("un texte juridique")
+    if any(f.est_test and f.retirees for f in fichiers):
+        raisons.append("des lignes de test retirées")
     return (IMPORTANT if raisons else LIMITE), raisons
 
 
@@ -339,7 +351,7 @@ def titre_pr(numero: int) -> str:
 
 
 def message_commit(numero: int) -> str:
-    return f"{titre_pr(numero)}\n\nRelu par un second agent ; à juger par l'éditeur avant fusion."
+    return f"{titre_pr(numero)}\n\nRelu par un second agent."
 
 
 def corps_pr(numero: int, decision: Decision, epreuve: Epreuve) -> str:
@@ -353,7 +365,8 @@ def corps_pr(numero: int, decision: Decision, epreuve: Epreuve) -> str:
         f"- Épreuve : pytest rend {epreuve.avant} avant le correctif, {epreuve.apres} après.",
         "- Relu par un second agent, qui n'a pas vu le signalement : approuvé.",
         "",
-        "Le robot ne fusionne pas : ce correctif attend l'éditeur (fusion et MEP : palier 3).",
+        "Ce passage ne fusionne pas. La suite se décide sur le ticket : l'éditeur, ou le robot"
+        " s'il l'y a autorisé (palier 3).",
     ]
     return "\n".join(lignes)
 

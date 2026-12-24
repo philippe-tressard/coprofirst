@@ -39,6 +39,11 @@
 #  remplacé par la version calculée. `--a-blanc` : tout est mesuré et décidé, la
 #  version est même posée dans une copie jetable, mais rien n'est fusionné, poussé,
 #  créé, rouvert ni relancé, et aucun état n'est écrit.
+#
+#  `--sans-noeud` : d'une machine sans SSH vers les nœuds — le robot des signalements
+#  (#3735). Pré-check INCONNU, donc un train qui part SEUL, et la version publiée par le
+#  site pour preuve (`lib-mep-sans-noeud.sh`). `--garde <script>` : rejoué juste avant
+#  chaque fusion ; un code non nul la retient. Code de sortie 3 : reporté, rien d'anormal.
 # =============================================================================
 set -uo pipefail
 # shellcheck source=../lib/lib-poste-gnu.sh
@@ -48,12 +53,15 @@ poste_gnu_poser "$@"   # macOS : les outils GNU en tête du PATH, comme Git Bash
 RACINE_DEPOT="$(cd "$(dirname "$0")/../.." && pwd)"
 if [ "${1:-}" = "--selftest" ]; then
   bash "$RACINE_DEPOT/scripts/lib/lib-mep-attente.sh" --selftest || exit 1
+  bash "$RACINE_DEPOT/scripts/lib/lib-mep-sans-noeud.sh" --selftest || exit 1
   exec bash "$RACINE_DEPOT/scripts/lib/lib-mep-conduite.sh" --selftest
 fi
 cd "$RACINE_DEPOT" || exit 1
 # shellcheck source=../lib/lib-mep-conduite.sh
 . "$RACINE_DEPOT/scripts/lib/lib-mep-conduite.sh"   # décisions ; charge lib-verdicts-mep (rang, parité)
 . "$RACINE_DEPOT/scripts/lib/lib-depot.sh"          # répertoire commun, comptes des checks
+. "$RACINE_DEPOT/scripts/lib/lib-mep-sans-noeud.sh" # le train seul, la version publiée (#3735)
+. "$RACINE_DEPOT/scripts/lib/lib-mep-dev.sh"        # les gestes sur `dev` et les PR qui la visent
 
 . "$RACINE_DEPOT/scripts/lib/lib-role.sh"           # les nœuds : une table, jamais recopiée
 RPI1="${RPI1:-$(noeud_ssh rpi1)}"
@@ -68,13 +76,15 @@ ESSAIS_DEV=${ESSAIS_DEV:-24}; PAUSE_DEV_S=${PAUSE_DEV_S:-5}   # suppression asyn
 #  Réorientation asynchrone des PR de la `dev` supprimée : ne pas conclure avant 2 min (#3568).
 DELAI_REORIENTATION_S=${DELAI_REORIENTATION_S:-120}; PAUSE_PASSES_S=${PAUSE_PASSES_S:-15}; PASSES_MAX=${PASSES_MAX:-16}
 
-LOT=""; TITRE=""; CORPS=""; A_BLANC=""
+LOT=""; TITRE=""; CORPS=""; A_BLANC=""; SANS_NOEUD=""; GARDE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --lot)     LOT=${2:-}; shift 2 ;;
     --titre)   TITRE=${2:-}; shift 2 ;;
     --corps)   CORPS=${2:-}; shift 2 ;;
     --a-blanc) A_BLANC=1; shift ;;
+    --sans-noeud) SANS_NOEUD=1; shift ;;
+    --garde)   GARDE=${2:-}; [ -f "$GARDE" ] || { echo "garde introuvable : ${GARDE:-?}"; exit 2; }; shift 2 ;;
     *) echo "argument inconnu : $1 (voir l'en-tête)"; exit 2 ;;
   esac
 done
@@ -83,6 +93,7 @@ done
 
 dire() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 stop() { dire "STOP — $*"; exit 1; }
+reporter() { dire "REPORTÉ — $*"; exit 3; }
 g()    { timeout -k 5 60 gh "$@" </dev/null; }
 # shellcheck source=../lib/lib-ssh-poste.sh
 . "$RACINE_DEPOT/scripts/lib/lib-ssh-poste.sh" || { echo "ERREUR : lib-ssh-poste.sh illisible — sans sur(), aucun nœud ne serait lu (#3466)" >&2; exit 2; }   # sur() : le SSH du poste, une fois
@@ -174,6 +185,27 @@ attendre_fusionnable() {
   stop "PR #$n : délai de $DELAI_CHECKS_MIN min dépassé"
 }
 
+# exiger_seul [sha du lot dans dev] — sans pré-check, rien d'autre que le lot ne part.
+exiger_seul() {
+  [ -n "$SANS_NOEUD" ] || return 0
+  local v pr_main commits
+  #  Une lecture manquée n'est jamais « dev ne porte rien » : elle reporte.
+  timeout -k 5 60 git fetch -q origin --prune || reporter "dépôt distant muet"
+  commits=$(git log --format='%H %s' origin/main..origin/dev) || reporter "dev ou main illisible"
+  pr_main=$(g pr list --base main --head dev --state open --json author --jq '.[0].author.login // ""') || pr_main="?"
+  v=$(verdict_train_seul "$commits" "${1:-}" "$pr_main" "$AUTEUR_LOT")
+  [ "$v" = OK ] || reporter "${v#REPORTER }"
+}
+
+# garder n° — le dernier mot avant une fusion : la garde de l'appelant (`--garde`), puis la
+#  tête attendue. `TETE` n'est posée que sans nœud : au poste, `gh` ne lie rien.
+garder() {
+  [ -n "$GARDE" ] && [ -z "$A_BLANC" ] && { bash "$GARDE" || reporter "la garde retient la fusion de #$1"; }
+  [ -n "$TETE" ] || return 0
+  [ "$(g pr view "$1" --json headRefOid --jq .headRefOid)" = "$TETE" ] \
+    || reporter "PR #$1 : sa tête n'est plus ${TETE:0:8}, le commit jugé"
+}
+
 # fusionner n° — le fait d'abord (`geste_fusion` : déjà fusionnée, rien à faire ; fermée,
 #  STOP), puis squash, puis le FAIT : l'état MERGED relu, pas le code de retour
 fusionner() {
@@ -182,7 +214,9 @@ fusionner() {
     DEJA) dire "PR #$n déjà fusionnée : rien à fusionner"; return 0 ;;
     STOP) stop "PR #$n fermée sans fusion : la rouvrir ou la retirer du train" ;;
   esac
-  agir "fusion de la PR #$n (squash)" g pr merge "$n" --squash || stop "fusion de #$n refusée"
+  garder "$n"
+  agir "fusion de la PR #$n (squash)" g pr merge "$n" --squash ${TETE:+--match-head-commit "$TETE"} \
+    || stop "fusion de #$n refusée"
   [ -n "$A_BLANC" ] && return 0
   for i in 1 2 3 4 5 6 7 8 9 10; do
     [ "$(etat_pr "$n" | cut -d' ' -f1)" = MERGED ] && { dire "PR #$n MERGED"; return 0; }
@@ -197,6 +231,7 @@ fusionner() {
 #  à blanc, le refus se dit sans arrêter.
 exiger_precheck() {
   local sha=$1 trace couvert arbres="" v
+  [ -n "$SANS_NOEUD" ] && { dire "pré-check : INCONNU, aucun nœud n'est joignable d'ici — le train part seul"; return 0; }
   trace=$(cat "$(dossier_git)/precheck-mep.ok" 2>/dev/null)
   couvert=${trace%% *}
   if [ -n "$couvert" ] && [ -n "$sha" ] && git cat-file -e "$couvert^{commit}" 2>/dev/null \
@@ -207,74 +242,6 @@ exiger_precheck() {
   [ "$v" = OK ] && { dire "pré-check : il couvre ${sha:0:8}"; return 0; }
   [ -n "$A_BLANC" ] && { dire "À BLANC — le conducteur s'arrêterait : ${v#REFUS: }"; return 0; }
   stop "${v#REFUS: } — passer \`bash scripts/poste/precheck-mep.sh\` sur ce qui part, dans cette copie"
-}
-
-# lire_dev — le sha de `dev` sur GitHub, `absent` si la lecture réussit sans la trouver,
-#  vide si le dépôt distant ne répond pas (jamais lu comme « absente »).
-lire_dev() {
-  local l
-  l=$(timeout 30 git ls-remote --heads origin dev 2>/dev/null) || { echo ""; return; }
-  [ -z "$l" ] && echo absent || echo "${l%%[[:space:]]*}"
-}
-
-# recreer_dev — `dev` supprimée : recréée sur origin/main par l'API (le hook `pre-push`
-#  refuse un push sans trace de pré-check, et il n'y a rien à vérifier), puis RELUE.
-recreer_dev() {
-  local m; m=$(git rev-parse origin/main)
-  agir "dev absente : recréée sur origin/main (${m:0:8})" \
-    g api -X POST "repos/{owner}/{repo}/git/refs" -f ref=refs/heads/dev -f sha="$m" --jq .ref >/dev/null \
-    || stop "recréation de dev refusée par GitHub"
-  [ -n "$A_BLANC" ] && return 0
-  [ "$(lire_dev)" = "$m" ] || stop "dev relue après sa recréation : « $(lire_dev) », attendu ${m:0:8}"
-  synchroniser
-}
-
-# assurer_dev — avant le train et avant chaque reciblage : `dev` doit exister.
-assurer_dev() {
-  case "$(lire_dev)" in
-    "")     stop "dépôt distant muet : dev illisible" ;;
-    absent) recreer_dev ;;
-  esac
-}
-
-# fermeture_pr n° → « closedAt derniers » : l'heure de la dernière fermeture, et les deux
-#  derniers événements de la PR parmi fermeture, suppression de sa base et réouverture
-#  (`fermee_par_suppression` dit ce qu'on y lit). Vide si GitHub ne répond pas.
-fermeture_pr() {
-  g api graphql -F owner='{owner}' -F name='{repo}' -F n="$1" -f query='
-    query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){
-      closedAt timelineItems(last:2,itemTypes:[CLOSED_EVENT,BASE_REF_DELETED_EVENT,REOPENED_EVENT]){nodes{__typename}}}}}' \
-    --jq '.data.repository.pullRequest|(.closedAt // "-")+" "+([.timelineItems.nodes[].__typename]|join("+"))' 2>/dev/null
-}
-
-# geste_pour n° etat base → le geste de `geste_pr_suivie`. Une PR FERMÉE se juge sur
-#  quand et par quoi elle l'a été, face à l'heure de fusion du train (#2688) : fermée à
-#  la main, ou une mesure illisible, elle rend LAISSER et personne n'y touche.
-geste_pour() {
-  local n=$1 st=${2:-} base=${3:-} ferme="" derniers=""
-  [ "$st" = CLOSED ] && read -r ferme derniers <<<"$(fermeture_pr "$n")"
-  geste_pr_suivie "$st" "$base" "$ferme" "${FUSION_LE:-}" "$derniers"
-}
-
-# ramener_pr n° — une PR suivie revient sur `dev`, et le FAIT se relit (#2676) : un
-#  reciblage refusé arrête le conducteur en nommant la PR, il ne continue jamais.
-ramener_pr() {
-  local n=$1 st base
-  read -r st base <<<"$(etat_pr "$n")"
-  [ "$(verdict_recible "${st:-}" "${base:-}")" = OK ] && return 0
-  case "$(geste_pour "$n" "${st:-}" "${base:-}")" in
-    ROUVRIR)  agir "PR #$n fermée par la suppression de dev : rouverte" g pr reopen "$n" >/dev/null \
-                || stop "PR #$n : réouverture refusée — la rouvrir et la recibler sur dev à la main" ;;
-    RECIBLER) ;;
-    LAISSER)  return 0 ;;   # fermée autrement que par la suppression de dev : on n'y touche pas
-    *)        stop "PR #$n : état illisible (« ${st:-?} ${base:-?} »)" ;;
-  esac
-  assurer_dev
-  agir "PR #$n reciblée sur dev (elle visait ${base:-?})" g pr edit "$n" --base dev >/dev/null \
-    || stop "PR #$n : reciblage sur dev refusé par GitHub — elle vise ${base:-?}"
-  [ -n "$A_BLANC" ] && return 0
-  read -r st base <<<"$(etat_pr "$n")"
-  [ "$(verdict_recible "${st:-}" "${base:-}")" = OK ] || stop "PR #$n : relue « ${st:-?} vers ${base:-?} » après reciblage"
 }
 
 # poser_version cible — commit `chore(version)` sur origin/dev, dans une copie JETABLE
@@ -319,6 +286,15 @@ if [ "$ETAT_MEMO" = CLOSED ]; then
   reprendre_relance "$PR_MAIN" CLOSED; ETAT_MEMO=$(etat_pr "$PR_MAIN" | cut -d' ' -f1)
 fi
 ETAPE=$(etape_reprise "$ETAT_MEMO")
+TETE=""; AUTEUR_LOT=""
+if [ -n "$SANS_NOEUD" ]; then
+  [ "$LOT" != "-" ] && [ -n "${SITE:-}" ] || stop "--sans-noeud exige un lot nommé et SITE (l'adresse du site)"
+  [ "$(depart_permis "$(TZ=Europe/Paris date +%H:%M)")" = oui ] || reporter "trop près de la fenêtre de bascule"
+  IFS=$'\t' read -r AUTEUR_LOT TETE SHA_LOT <<<"$(g pr view "$LOT" --json author,headRefOid,mergeCommit \
+    --jq '[.author.login, .headRefOid, (.mergeCommit.oid // "")] | @tsv')"
+  [ -n "$AUTEUR_LOT" ] && [ -n "$TETE" ] || stop "PR #$LOT illisible"
+  exiger_seul "${SHA_LOT:-}"
+fi
 [ -n "$PR_MAIN" ] && dire "état mémorisé : PR dev → main #$PR_MAIN ${ETAT_MEMO:-?} → reprise : $ETAPE"
 
 if [ "$ETAPE" = TRAIN ]; then
@@ -340,6 +316,11 @@ if [ "$ETAPE" = TRAIN ]; then
   else
     #  `--lot -` : le train est déjà dans `dev` — c'est lui qui part.
     exiger_precheck "$(git rev-parse origin/dev 2>/dev/null)"
+  fi
+  if [ -n "$SANS_NOEUD" ] && [ -z "$A_BLANC" ]; then
+    SHA_LOT=$(g pr view "$LOT" --json mergeCommit --jq '.mergeCommit.oid // ""'); TETE=""
+    [ -n "$SHA_LOT" ] || stop "commit de fusion de #$LOT illisible"
+    exiger_seul "$SHA_LOT"
   fi
   # ── 2. La version du train ──
   V_MAIN=$(lire_version origin/main); V_DEV=$(lire_version origin/dev)
@@ -377,7 +358,7 @@ if [ "$ETAPE" = TRAIN ]; then
     if [ -n "$A_BLANC" ]; then attendre_fusionnable "$PR_MAIN" une || true
     else attendre_fusionnable "$PR_MAIN"; fi
   fi
-  [ "$(dans_fenetre "$(date +%H:%M)")" = non ] \
+  [ "$(dans_fenetre "$(TZ=Europe/Paris date +%H:%M)")" = non ] \
     || stop "fenêtre de bascule ($FENETRE_BASCULE_DEBUT-$FENETRE_BASCULE_FIN) : relancer après $FENETRE_BASCULE_FIN, la reprise lit l'état"
   #  Le commit de `dev` qui part : c'est lui que la suppression asynchrone laisse lisible.
   [ -n "$PR_MAIN" ] && DEV_AVANT=$(g pr view "$PR_MAIN" --json headRefOid --jq .headRefOid) && etat_ecrire dev_avant "$DEV_AVANT"
@@ -387,6 +368,7 @@ if [ "$ETAPE" = TRAIN ]; then
   SUIVIES=$(g pr list --base dev --state open --limit 100 --json number --jq '[.[].number]|map(tostring)|join(" ")')
   etat_ecrire suivies "$SUIVIES"
   dire "PR suivies (visent dev) : ${SUIVIES:-aucune}"
+  if [ -n "$SANS_NOEUD" ] && [ -z "$A_BLANC" ]; then exiger_seul "$SHA_LOT"; TETE=$(git rev-parse origin/dev); fi
   [ -n "$PR_MAIN" ] && fusionner "$PR_MAIN"
 fi
 
@@ -440,6 +422,17 @@ else
     for n in $A_RAMENER; do ramener_pr "$n"; done
     sleep "$PAUSE_PASSES_S"
   done
+fi
+if [ -n "$SANS_NOEUD" ]; then
+  V=$(lire_version origin/main); dire "attente de la version $V publiée par $SITE"
+  for ((i = 0; i < DELAI_DEPLOYE_MIN * 60 / PAUSE_S; i++)); do
+    P=$(version_publiee "$SITE"); [ "$P" = "$V" ] && break
+    [ -n "$A_BLANC" ] && break
+    sleep "$PAUSE_S"
+  done
+  [ -n "$A_BLANC" ] && { dire "✓ À BLANC, sans nœud — version publiée : $P"; exit 0; }
+  [ "$P" = "$V" ] || stop "le site publie « $P », pas $V, après $DELAI_DEPLOYE_MIN min — à diagnostiquer depuis un poste"
+  dire "✓ MEP conduite sans nœud — version $V publiée ; le post-check des nœuds reste au poste"; exit 0
 fi
 A=$(sur "$RPI1" 'cat /opt/5hostachy/.active')
 case "$A" in rpi1) ACTIF=$RPI1 ;; rpi2) ACTIF=$RPI2 ;; *) stop "nœud actif illisible (« ${A:-?} »)" ;; esac

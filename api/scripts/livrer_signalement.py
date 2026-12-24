@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Le LIVREUR des correctifs du robot — palier 3 (spec `remontee-bugs.md` §5, #3735), lancé
+par le workflow du dépôt PRIVÉ (source : `infra/signalements/livrer-signalements.yml`).
+
+    python scripts/livrer_signalement.py decider   [--numero N] [--travail DIR] [--ecrire]
+    python scripts/livrer_signalement.py autoriser --numero N --tete SHA
+    python scripts/livrer_signalement.py interrompre --numero N --passage URL [--ecrire]
+
+- `decider` mesure chaque correctif proposé et joue sa décision (`livraison.decider`) :
+  annoncer, attendre, arrêter, constater. Le premier qui peut partir est rendu au workflow
+  (`numero`, `pr`, `tete`), avec le titre et le corps du train dans `DIR` ;
+- `autoriser` est la garde de `conduire-mep.sh`, rejouée juste avant chaque fusion : un
+  « STOP » arrivé entre-temps, ou une PR qui a changé, la retient ;
+- `interrompre` dit à l'éditeur qu'une mise en production s'est arrêtée en route.
+
+Aucun agent n'est appelé ici, et rien de ce qu'il a écrit n'est exécuté. Le journal ne
+porte que des numéros, des gestes et des phrases du robot.
+
+Environnement : `GH_TOKEN` et `DEPOT` (dépôt privé), `GH_TOKEN_LOGICIEL` (dépôt public),
+`SITE` (le site dont la version publiée fait foi), `EDITEUR` (le compte à prévenir).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
+
+import httpx
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import corriger_signalement as correcteur  # noqa: E402
+import trier_signalement as robot  # noqa: E402
+from app.utils import horloge  # noqa: E402
+from app.utils.remontees_bug import correctif as cf  # noqa: E402
+from app.utils.remontees_bug import livraison as lv  # noqa: E402
+
+PAR_PAGE = 100
+
+
+def _instant(texte: str) -> datetime:
+    return horloge.utc_naif(datetime.fromisoformat(texte.replace("Z", "+00:00")))
+
+
+class DepotLu(robot.Depot):
+    """Le dépôt privé, avec l'heure et l'association de chaque commentaire."""
+
+    def echanges(self, numero: int) -> list[lv.Commentaire]:
+        """TOUS les commentaires : un « STOP » au-delà de la première page compte aussi."""
+        lus, page = [], 1
+        while True:
+            recus = self._get(f"/issues/{numero}/comments", per_page=PAR_PAGE, page=page)
+            lus += recus
+            if len(recus) < PAR_PAGE:
+                break
+            page += 1
+        return [
+            lv.Commentaire(
+                auteur=str((c.get("user") or {}).get("login") or ""),
+                corps=c["body"] or "",
+                association=str(c.get("author_association") or ""),
+                cree_le=_instant(c["created_at"]),
+            )
+            for c in lus
+        ]
+
+
+class LogicielLu(correcteur.Logiciel):
+    """Le dépôt public, en LECTURE : fusionner est le métier du conducteur de MEP."""
+
+    def _lire(self, chemin: str, accept: str = "", **params) -> httpx.Response:
+        entetes = {"Accept": accept} if accept else {}
+        r = self.c.get(f"{self.base}{chemin}", params=params, headers=entetes)
+        if r.status_code != 404:
+            r.raise_for_status()
+        return r
+
+    def pr_du_signalement(self, numero: int) -> Optional[lv.Pr]:
+        """La PR la plus récente de la branche du robot. L'auteur se JUGE ensuite
+        (`livraison.defauts_de_la_pr`) : il ne filtre pas ici, ce serait taire un écart."""
+        proprietaire = correcteur.LOGICIEL.split("/")[0]
+        liste = self._lire(
+            "/pulls", head=f"{proprietaire}:{cf.branche(numero)}", state="all", per_page=1
+        ).json()
+        if not liste:
+            return None
+        n = int(liste[0]["number"])
+        p = self._lire(f"/pulls/{n}").json()
+        diff = self._lire(f"/pulls/{n}", accept="application/vnd.github.diff").text
+        commits = self._lire(f"/pulls/{n}/commits", per_page=PAR_PAGE).json()
+        return lv.Pr(
+            numero=n,
+            etat="fusionnée" if p["merged"] else "ouverte" if p["state"] == "open" else "fermée",
+            auteur=str(p["user"]["login"]),
+            branche=p["head"]["ref"],
+            du_depot=((p["head"].get("repo") or {}).get("full_name") == correcteur.LOGICIEL),
+            base=p["base"]["ref"],
+            tete=p["head"]["sha"],
+            commits=[str((c.get("author") or {}).get("login") or "") for c in commits],
+            adresse=p["html_url"],
+            fichiers=cf.fichiers_du_patch(diff),
+            nb_fichiers=int(p["changed_files"]),
+            fusion=str(p.get("mergeable_state") or "unknown"),
+        )
+
+    def controles(self, tete: str) -> list[lv.Controle]:
+        lus = self._lire(f"/commits/{tete}/check-runs", per_page=PAR_PAGE).json()
+        runs = lus["check_runs"]
+        #  Une liste tronquée ne vaut pas « tout est vert » : un contrôle illisible attend.
+        manquants = [lv.Controle(nom="(non lus)")] if lus["total_count"] > len(runs) else []
+        return manquants + [
+            lv.Controle(nom=r["name"], conclusion=str(r["conclusion"] or "")) for r in runs
+        ]
+
+    def exiges(self) -> list[str]:
+        protection = self._lire("/branches/main").json().get("protection") or {}
+        return list((protection.get("required_status_checks") or {}).get("contexts") or [])
+
+    def texte(self, chemin: str, ref: str = "main") -> Optional[str]:
+        r = self._lire(f"/contents/{chemin}", accept="application/vnd.github.raw", ref=ref)
+        return None if r.status_code == 404 else r.text
+
+    def dev_en_avance(self) -> bool:
+        r = self._lire("/compare/main...dev")
+        return r.status_code != 404 and int(r.json()["ahead_by"]) > 0
+
+
+def version_servie(site: str) -> str:
+    """La version que le site publie, ou une chaîne vide s'il ne répond pas."""
+    try:
+        r = httpx.get(f"{site}/api/config", timeout=15)
+        r.raise_for_status()
+        return str(r.json().get("version_logicielle") or "")
+    except (httpx.HTTPError, ValueError):
+        return ""
+
+
+def mesurer(numero: int, depot: DepotLu, logiciel: LogicielLu, site: str) -> lv.Situation:
+    pr = logiciel.pr_du_signalement(numero)
+    situation = lv.Situation(numero=numero, commentaires=depot.echanges(numero), pr=pr)
+    if pr is None:
+        return situation
+    textes = {f.chemin: logiciel.texte(f.chemin) or "" for f in pr.fichiers}
+    situation.dans_main = lv.contenu_present(pr.fichiers, textes)
+    if situation.dans_main:
+        situation.version_main = json.loads(logiciel.texte("front/package.json") or "{}").get(
+            "version", ""
+        )
+        situation.version_servie = version_servie(site)
+    elif pr.etat == "ouverte":
+        situation.controles, situation.exiges = logiciel.controles(pr.tete), logiciel.exiges()
+    else:
+        situation.dev_en_avance = logiciel.dev_en_avance()
+    return situation
+
+
+def _acces() -> tuple[DepotLu, LogicielLu, str]:
+    e = os.environ
+    return DepotLu(e["DEPOT"], e["GH_TOKEN"]), LogicielLu(e["GH_TOKEN_LOGICIEL"]), e["SITE"]
+
+
+def decider(numero_demande: Optional[int], travail: Optional[Path], ecrire: bool) -> None:
+    depot, logiciel, site = _acces()
+    ouverts = depot.ouverts()
+    choisi = False
+    for numero in [numero_demande] if numero_demande else sorted(ouverts):
+        ticket = ouverts.get(numero)
+        if ticket is None or not lv.a_livrer(robot.etiquettes(ticket)):
+            continue
+        maintenant = horloge.maintenant()
+        situation = mesurer(numero, depot, logiciel, site)
+        decision = lv.decider(situation, maintenant)
+        print(f"#{numero} : {decision.geste}{f' — {decision.raison}' if decision.raison else ''}")
+        plan = lv.planifier(situation, decision, os.environ["EDITEUR"], maintenant)
+        if plan and ecrire:
+            depot.jouer(numero, plan)
+        #  Un seul correctif par passage : le train part seul.
+        if decision.geste == lv.LIVRER and not choisi and travail:
+            choisi = True
+            correcteur.ecrire(travail, "titre.txt", lv.titre_du_train(numero))
+            correcteur.ecrire(travail, "corps.md", lv.corps_du_train(numero, situation.pr.numero))
+            correcteur.sortie_github("numero", str(numero))
+            correcteur.sortie_github("pr", str(situation.pr.numero))
+            correcteur.sortie_github("tete", situation.pr.tete)
+    if not ecrire:
+        print("À blanc : rien n’est écrit.")
+
+
+def autoriser(numero: int, tete: str) -> int:
+    """0 si ce correctif peut encore partir : tout se relit, « STOP » compris."""
+    depot, logiciel, site = _acces()
+    situation = mesurer(numero, depot, logiciel, site)
+    decision = lv.decider(situation, horloge.maintenant())
+    if decision.geste == lv.LIVRER and situation.pr.tete == tete:
+        print(f"#{numero} : autorisé")
+        return 0
+    print(f"#{numero} : retenu — {decision.geste} {decision.raison}")
+    return 1
+
+
+def interrompre(numero: int, passage: str, ecrire: bool) -> None:
+    corps = lv.interruption(os.environ["EDITEUR"], passage)
+    print(f"#{numero} : mise en production interrompue")
+    if ecrire:
+        plan = robot.tri.Plan(commentaires=[corps], poser=(cf.PROPOSE,), retirer=())
+        robot.Depot(os.environ["DEPOT"], os.environ["GH_TOKEN"]).jouer(numero, plan)
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("geste", choices=("decider", "autoriser", "interrompre"))
+    p.add_argument("--numero", type=int)
+    p.add_argument("--tete", default="")
+    p.add_argument("--passage", default="")
+    p.add_argument("--travail", type=Path)
+    p.add_argument("--ecrire", action="store_true")
+    a = p.parse_args()
+    if a.geste == "autoriser":
+        return autoriser(a.numero, a.tete)
+    if a.geste == "interrompre":
+        interrompre(a.numero, a.passage, a.ecrire)
+    else:
+        decider(a.numero, a.travail, a.ecrire)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
