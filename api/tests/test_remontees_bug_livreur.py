@@ -341,16 +341,14 @@ def test_le_conducteur_rejoue_la_garde_et_lie_la_fusion_au_commit_juge():
 
 def test_sans_l_option_le_conducteur_ne_change_pas():
     """Au poste, les gestes ajoutés pour le robot ne lisent rien, ne lient rien, ne retiennent
-    rien : les fonctions du script sont jouées avec des commandes qui échoueraient."""
+    rien (la nuit, qui vaut pour les deux, a ses tests) : les fonctions du script sont jouées avec des commandes qui échoueraient."""
     source = CONDUCTEUR.read_text(encoding="utf-8")
-    fonctions = fonctions_du_conducteur(
-        "exiger_seul", "exiger_hors_bascule", "garder", "exiger_precheck"
-    )
+    fonctions = fonctions_du_conducteur("exiger_seul", "garder", "exiger_precheck")
     essai = (
-        'SANS_NOEUD=""; GARDE=""; TETE_JUGEE=""; SHA_LOT=""; A_BLANC=""; LOT=7; AUTEUR_LOT=""\n'
+        'SANS_NOEUD=""; GARDE=""; TETE_JUGEE=""; SHA_LOT=""; A_BLANC=""; LOT=7; AUTEUR_LOT=""; PR_MAIN=""\n'
         'for c in g git timeout reporter bash date; do eval "$c() { echo APPEL $c; exit 9; }"; done\n'
         f"{fonctions}\n"
-        'exiger_seul ""; exiger_hors_bascule; garder 7; echo "options: ${TETE_JUGEE:+--match-head-commit}"'
+        'exiger_seul ""; garder 7; echo "options: ${TETE_JUGEE:+--match-head-commit}"'
     )
     joue = subprocess.run(["bash", "-uc", essai], capture_output=True, text=True, check=False)
     assert (joue.returncode, joue.stdout) == (0, "options: \n"), joue.stderr

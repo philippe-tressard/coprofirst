@@ -20,34 +20,17 @@
 #  (`remontees_bug/etat_site.py`) ; `ETAT_DU_SITE` nomme le script qui rend cette annonce, et
 #  `valeur_publiee` l'y lit au lieu de `GET /config`.
 #
-#  Fonctions pures, sauf `exiger_seul` et `exiger_hors_bascule` (des gestes du conducteur) et `version_publiee` (une lecture du
+#  Fonctions pures, sauf `exiger_seul` (une lecture de GitHub) et `version_publiee` (une lecture du
 #  site ou de son annonce), que le post-check emprunte aussi (`lib-precheck-post.sh`).
 #
 #  Lancer : bash scripts/lib/lib-mep-sans-noeud.sh --selftest
 # =============================================================================
 
-if ! declare -F dans_fenetre >/dev/null 2>&1; then
-  # shellcheck source=lib-mep-conduite.sh
-  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-mep-conduite.sh"
-fi
-
-#: Rien du robot ne se fusionne ni ne se déploie pendant la bascule et les sauvegardes (#4092).
-#: De la fusion à la mise en ligne : 27 min d'images au plus haut relevé (25/12/2026), 5 de
-#: relève d'auto-deploy. Après cette heure, elle tomberait dans la fenêtre.
-DERNIERE_FUSION="00:45"
-#: Avant elle, la CI de la PR vers `main` (15 min au plus haut du même relevé), et la marge.
+#: Le robot ne part plus après cette heure : la CI de la PR vers `main` (15 min au plus haut
+#: relevé, 25/12/2026) doit finir avant `DERNIERE_FUSION` (`lib-mep-nuit.sh`, #4092).
 DERNIER_DEPART="00:00"
 #: Le sujet du commit de version : le conducteur l'écrit, `verdict_train_seul` le reconnaît.
 SUJET_BUMP="chore(version): bump v"
-
-# depart_permis HH:MM [dernière heure] → oui | non | inconnu
-depart_permis() {
-  case "$(dans_fenetre "${1:-}" "${2:-$DERNIER_DEPART}" "$FENETRE_BASCULE_FIN")" in
-    non) echo oui ;;
-    oui) echo non ;;
-    *)   echo inconnu ;;
-  esac
-}
 
 # verdict_train_seul commits sha_du_lot auteur_pr_main auteur_du_lot pr_pretes
 #    → OK | REPORTER <raison>
@@ -81,14 +64,6 @@ filtre_pr_devant() {
     | select((\$p.mergeStateStatus | IN(\"CLEAN\", \"UNKNOWN\"))
         or (\$p.mergeStateStatus != \"DIRTY\" and \$cours > 0 and \$rouges == 0))
     | \$p.number] | map(tostring) | join(\" \")"
-}
-
-# exiger_hors_bascule [dernière heure] — sans nœud, l'heure se relit avant de partir ET avant chaque
-#  fusion : la CI peut finir en pleine fenêtre. Un report, pas un arrêt : le passage du matin reprend.
-exiger_hors_bascule() {
-  [ -n "$SANS_NOEUD" ] || return 0
-  [ "$(depart_permis "$(TZ=Europe/Paris date +%H:%M)" "${1:-$DERNIERE_FUSION}")" = oui ] \
-    || reporter "trop près de la fenêtre de bascule"
 }
 
 # exiger_seul [sha du lot dans dev] — le geste du conducteur, qui fournit `g`, `reporter`, `SANS_NOEUD`,
@@ -137,14 +112,6 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   ROBOT=app/robot; AUTRE_PR="REPORTER une PR dev → main est déjà ouverte"
   AUTRE_LOT="REPORTER dev porte autre chose que ce lot"
   BUMP="bbb ${SUJET_BUMP}4.33.1"
-  t "14:00 : on part"                          oui     depart_permis 14:00
-  t "23:59 : on part encore"                   oui     depart_permis 23:59
-  t "🔒 minuit : le train finirait trop tard"   non     depart_permis 00:00
-  t "00:44 : un train parti fusionne encore"   oui     depart_permis 00:44 "$DERNIERE_FUSION"
-  t "🔒 00:45 : déployée pendant la bascule"    non     depart_permis 00:45 "$DERNIERE_FUSION"
-  t "🔒 02:00 : la CI a fini dans la fenêtre"   non     depart_permis 02:00 "$DERNIERE_FUSION"
-  t "04:30 : la fenêtre est passée"            oui     depart_permis 04:30
-  t "heure illisible : pas un oui"             inconnu depart_permis ""
   t "dev = main, aucune PR"                    OK      verdict_train_seul "" "" "" "$ROBOT"
   t "le lot fusionné, seul"                    OK      verdict_train_seul "aaa fix: x (#1)" aaa "" "$ROBOT"
   t "reprise : lot, version, sa propre PR"     OK      verdict_train_seul "$BUMP"$'\n'"aaa fix: x (#1)" aaa "$ROBOT" "$ROBOT"
