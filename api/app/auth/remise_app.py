@@ -18,6 +18,8 @@ est `specs/architecture/connexion-app-par-navigateur.md`.
   porteurs l'a volé, et on ne sait pas lequel. D'où une ligne gardée dix minutes.
 - **L'échange a UN refus** (`EXPIREE`) ; le journal, lui, distingue. Un compte fermé garde
   la phrase de la connexion (`exiger_compte_ouvert`), qu'on ne dit qu'à son titulaire.
+- **Une connexion réussie ne s'écrit pas au journal**, comme partout ailleurs : la politique
+  de confidentialité n'y annonce que les connexions refusées.
 
 Les codes en attente partent avec les sessions du compte
 (`jetons_rafraichissement.revoquer_sessions`).
@@ -90,7 +92,6 @@ def remettre(session: Session, reponse: dict) -> str:
         )
     )
     session.commit()
-    journaliser_securite("code_app_remis", acteur_id=user.id, cible_id=user.id)
     return code
 
 
@@ -149,5 +150,4 @@ def echanger(session: Session, code: str, verificateur: str, response: Response)
         raise
     #  `ouvrir_session` committe : la consommation du code part avec les jetons.
     ouvrir_session(session, user, response, maintenant, session_id)
-    journaliser_securite("connexion_app", acteur_id=cible, cible_id=cible)
     return user

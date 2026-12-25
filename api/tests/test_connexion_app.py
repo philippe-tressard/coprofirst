@@ -185,6 +185,19 @@ def test_ni_la_base_ni_le_journal_ne_gardent_un_secret_en_clair(moteur, caplog):
         autre = obtenir_le_code(appareil, fausse)
         assert echanger(client(), autre, DemandeDeLApp().verificateur).status_code == 401
     ecrit = _toute_la_base(moteur) + "\n" + caplog.text
-    assert "code_app_remis" in caplog.text, "le témoin : le journal est bien lu"
+    assert "code_app_rejoue" in caplog.text, "le témoin : le journal est bien lu"
     for secret in (code, autre, bonne.verificateur, fausse.verificateur, long):
         assert secret not in ecrit
+
+
+def test_une_connexion_reussie_ne_s_ecrit_pas_au_journal_de_securite(moteur, caplog):
+    """La politique de confidentialité n'y annonce que « les connexions refusées »."""
+    _, appareil = compte_a_passkey(moteur)
+    demande = DemandeDeLApp()
+    caplog.clear()  # l'ajout de la passkey, lui, s'y écrit
+    with caplog.at_level(logging.DEBUG, logger="securite"):
+        code = obtenir_le_code(appareil, demande)
+        assert echanger(client(), code, demande.verificateur).status_code == 200
+        assert not [r for r in caplog.records if r.name == "securite"]
+        echanger(client(), code, demande.verificateur)
+    assert [r for r in caplog.records if r.name == "securite"], "le témoin : le rejeu s'y écrit"

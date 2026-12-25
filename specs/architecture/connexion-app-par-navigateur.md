@@ -244,8 +244,9 @@ accepter gardent leurs portes actuelles.
 
 ### 6.5 Le journal
 
-Par `journaliser_securite`, avec l'identifiant du compte seul : code remis, connexion par le
-navigateur, échange refusé (avec son motif), code rejoué.
+Par `journaliser_securite`, avec l'identifiant du compte seul : échange refusé (avec son motif),
+code rejoué. Ni le code remis ni la connexion réussie (25/12/2026) : la politique de
+confidentialité annonce « les connexions refusées », et aucune autre connexion réussie ne s'y écrit.
 
 ## 7. La page et les apps
 

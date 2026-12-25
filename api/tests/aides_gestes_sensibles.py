@@ -110,10 +110,6 @@ GESTES_SENSIBLES = {
     "de sessions fermées avec lui",
     ("auth/identites_externes.py", "_refuser"): "un retour de Google ou d'Apple refusé (#3775) : "
     "tentative inconnue, échue ou d'un autre onglet, jeton d'identité qui ne prouve rien",
-    ("auth/remise_app.py", "remettre"): "un code remis au navigateur contre une passkey, pour "
-    "l'app (#3905) : il vaut une session pendant soixante secondes",
-    ("auth/remise_app.py", "echanger"): "la session de l'app ouverte avec ce code (#3905) — "
-    "une connexion faite sur un autre logiciel que celui qui a prouvé l'identité",
     ("auth/remise_app.py", "_refuser"): "un code d'app inconnu, échu, sans son secret ou d'un "
     "compte changé depuis (#3905) — la réponse ne dit pas lequel, la ligne si",
     ("auth/remise_app.py", "_refuser_un_code_deja_servi"): "un code d'app présenté deux fois "
