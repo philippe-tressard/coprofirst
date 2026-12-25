@@ -182,6 +182,11 @@ attendre_fusionnable() {
   case "$v" in
     FUSIONNER)          return 0 ;;
     FUSIONNEE)          dire "PR #$n fusionnée pendant l'attente, par un autre geste : la conduite poursuit (#3615)"; return 0 ;;
+  esac
+  #  Sans nœud : un lot entré dans `dev` relance la CI de cette PR. Le délai, ou un rouge, en
+  #  vient peut-être : un train rejoint se REPORTE, ce n'est pas une panne du robot (#4092).
+  exiger_seul "$SHA_LOT"
+  case "$v" in
     "STOP fermée"*)     stop "PR #$n ${v#STOP } — la rouvrir (\`gh pr reopen $n\`) ou la retirer du train, puis relancer le conducteur" ;;
     "STOP relance"*)    stop "PR #$n : ${v#STOP } — \`gh pr reopen $n\`, puis relancer le conducteur" ;;
     "STOP aucun run"*)  stop "PR #$n : ${v#STOP } — voir la page d'état de GitHub et l'onglet Actions (workflows actifs ?), puis \`gh pr close $n && gh pr reopen $n\` et relancer le conducteur" ;;
@@ -189,21 +194,6 @@ attendre_fusionnable() {
   esac
   [ -n "$une" ] && return 1
   stop "PR #$n : délai de $DELAI_CHECKS_MIN min dépassé"
-}
-
-# exiger_seul [sha du lot dans dev] — sans nœud, rien d'autre que le lot ne part. Avant la
-#  fusion du lot (pas de sha), une PR prête à partir vers `dev` passe d'abord.
-exiger_seul() {
-  [ -n "$SANS_NOEUD" ] || return 0
-  local v pr_main commits pretes=""
-  #  Une lecture manquée n'est jamais « dev ne porte rien » : elle reporte.
-  timeout -k 5 60 git fetch -q origin --prune || reporter "dépôt distant muet"
-  commits=$(git log --format='%H %s' origin/main..origin/dev) || reporter "dev ou main illisible"
-  pr_main=$(g pr list --base main --head dev --state open --json author --jq '.[0].author.login // ""') || pr_main="?"
-  [ -n "${1:-}" ] || pretes=$(g pr list --base dev --state open --limit 100 --json number,isDraft,mergeStateStatus,author \
-    --jq "[.[]|select(.number!=$LOT and (.isDraft|not) and (.author.is_bot|not) and (.mergeStateStatus|IN(\"CLEAN\",\"UNKNOWN\")))|.number]|map(tostring)|join(\" \")") || pretes="?"
-  v=$(verdict_train_seul "$commits" "${1:-}" "$pr_main" "$AUTEUR_LOT" "$pretes")
-  [ "$v" = OK ] || reporter "${v#REPORTER }"
 }
 
 # garder n° — le dernier mot avant une fusion : la garde de l'appelant (`--garde`), puis la

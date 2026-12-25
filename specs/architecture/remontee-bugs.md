@@ -236,8 +236,11 @@ sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces ticke
    (`lib-mep-sans-noeud.sh`). Le robot n'atteint pas les nœuds : son pré-check
    (`precheck-sans-noeud.sh`) mesure ce qui se voit d'ailleurs et **nomme un par un** les
    points qu'il ne mesure pas ; tout autre INCONNU l'arrête. Il ne part que **seul** — `dev`
-   ne porte rien d'autre, aucune PR `dev → main` d'un autre, aucune PR prête à partir vers
-   `dev` —, relu juste avant chaque fusion, loin de la bascule ; sinon il reporte.
+   ne porte rien d'autre, aucune PR `dev → main` d'un autre, aucune PR d'une personne vers
+   `dev` prête ou dont la CI tourne sans rouge —, relu juste avant chaque fusion, loin de la
+   bascule ; sinon il reporte. Le verrou du conducteur au poste est local : c'est la CI de son
+   lot qui le trahit (#4092). Un train rejoint pendant l'attente se reporte aussi ; il ne passe
+   pas pour un arrêt en route.
 3. **« Corrigé » se constate** : le contenu du correctif est dans `main` et le site annonce la
    version de `main`. Un correctif emporté par un train humain se reconnaît
    ainsi. Alors seulement : message à l'auteur, étiquette `déployé`, ticket fermé.

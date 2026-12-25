@@ -19,10 +19,12 @@ from app.utils.remontees_bug import livraison as lv
 from app.utils.remontees_bug import tri
 from tests.aides_livraison import (
     AUTRE_TETE,
+    CONDUCTEUR,
     ROBOT,
     T0,
     TETE,
     commentaire,
+    fonctions_du_conducteur,
     geste,
     pr_du_robot,
     situation,
@@ -32,7 +34,6 @@ from tests.aides_remontees_bug import appels_print, importer_script
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = RACINE / "infra" / "signalements" / "livrer-signalements.yml"
 SCRIPT = RACINE / "api" / "scripts" / "livrer_signalement.py"
-CONDUCTEUR = RACINE / "scripts" / "poste" / "conduire-mep.sh"
 
 
 # ── Le script : ce qu'il mesure, et la garde ────────────────────────────────
@@ -342,10 +343,7 @@ def test_sans_l_option_le_conducteur_ne_change_pas():
     """Au poste, les gestes ajoutés pour le robot ne lisent rien, ne lient rien, ne retiennent
     rien : les fonctions du script sont jouées avec des commandes qui échoueraient."""
     source = CONDUCTEUR.read_text(encoding="utf-8")
-    fonctions = "".join(
-        source[(i := source.index(f"\n{nom}() {{")) : source.index("\n}\n", i) + 3]
-        for nom in ("exiger_seul", "garder", "exiger_precheck")
-    )
+    fonctions = fonctions_du_conducteur("exiger_seul", "garder", "exiger_precheck")
     essai = (
         'SANS_NOEUD=""; GARDE=""; TETE_JUGEE=""; SHA_LOT=""; A_BLANC=""; LOT=7; AUTEUR_LOT=""\n'
         'for c in g git timeout reporter bash; do eval "$c() { echo APPEL $c; exit 9; }"; done\n'

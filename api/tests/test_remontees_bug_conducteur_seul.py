@@ -1,0 +1,131 @@
+"""Le robot de livraison ne part que SEUL (#4092) : `conduire-mep.sh --sans-noeud`, joué avec de
+faux `gh` et `git`.
+
+`verdict_train_seul` a son autotest ; ce qui est tenu ici, c'est ce que le conducteur LIT pour le
+nourrir. Un conducteur au poste qui attendait la CI de son lot n'était pas lu : son verrou est
+local, et sa PR, `UNSTABLE`, échappait au filtre."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+
+import pytest
+
+from tests.aides_livraison import SANS_NOEUD, fonctions_du_conducteur
+
+LIB = SANS_NOEUD.parent
+LOT = 7
+AUTEUR = "app/robot"
+#: Les checks que `ci.yml` rend sur toute PR : une CI verte les porte tous.
+VERTS = [
+    {"name": nom, "status": "COMPLETED", "conclusion": "SUCCESS"}
+    for nom in (
+        "Lint Python (Ruff)",
+        "Tests Python (pytest)",
+        "Scripts d'infra (syntaxe + self-tests)",
+        "Build SvelteKit",
+        "Tests de navigateur (Playwright)",
+    )
+]
+EN_COURS = [*VERTS, {"name": "autre", "status": "IN_PROGRESS", "conclusion": ""}]
+ROUGE = [*EN_COURS, {"name": "rouge", "status": "COMPLETED", "conclusion": "FAILURE"}]
+
+#: `gh` rend les PR décrites, par le vrai `jq` : c'est le filtre du conducteur qui est jugé.
+FAUX = r"""
+. "$LIB/lib-depot.sh"; . "$LIB/lib-mep-sans-noeud.sh"
+SANS_NOEUD=1; LOT=7; AUTEUR_LOT=app/robot; DELAI_CHECKS_MIN=1; PAUSE_S=60; SEUIL_SANS_RUN_MIN=5
+dire() { echo "$*"; }; stop() { echo "STOP $*"; exit 1; }; reporter() { echo "REPORTÉ $*"; exit 3; }
+timeout() { shift 3; "$@"; }; consigne() { echo non; }; attendre_checks() { echo "$VERDICT"; }
+git() { [ "$1" = fetch ] || printf '%s\n' "$COMMITS"; }
+g() {
+  local source=$VERS_DEV
+  case " $* " in *" --base main "*) source=$VERS_MAIN ;; esac
+  [ "$source" != illisible ] || return 1
+  jq -r "${@: -1}" <<<"$source"
+}
+"""
+
+
+def _pr(numero: int = 12, etat: str = "UNSTABLE", checks=EN_COURS, **champs) -> dict:
+    return {
+        "number": numero,
+        "isDraft": False,
+        "isCrossRepository": False,
+        "mergeStateStatus": etat,
+        "author": {"login": "editeur", "is_bot": False},
+        "statusCheckRollup": checks,
+        **champs,
+    }
+
+
+def _jouer(geste: str, vers_dev=(), vers_main=(), commits: str = "", verdict: str = ""):
+    env = {
+        "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
+        "LIB": str(LIB),
+        "COMMITS": commits,
+        "VERDICT": verdict,
+        "VERS_DEV": vers_dev if isinstance(vers_dev, str) else json.dumps(list(vers_dev)),
+        "VERS_MAIN": vers_main if isinstance(vers_main, str) else json.dumps(list(vers_main)),
+    }
+    script = f"{FAUX}{fonctions_du_conducteur('attendre_fusionnable')}\n{geste}"
+    joue = subprocess.run(
+        ["bash", "-uc", script], capture_output=True, text=True, check=False, env=env
+    )
+    assert not joue.stderr, joue.stderr
+    return joue.returncode, joue.stdout
+
+
+@pytest.mark.parametrize(
+    "pr",
+    [
+        pytest.param(_pr(), id="un conducteur au poste attend la CI de son lot"),
+        pytest.param(_pr(etat="BLOCKED"), id="CI en cours, fusion bloquée d'ici là"),
+        pytest.param(_pr(etat="CLEAN", checks=VERTS), id="prête"),
+        pytest.param(_pr(etat="UNKNOWN", checks=VERTS), id="GitHub calcule encore"),
+    ],
+)
+def test_une_pr_d_une_personne_prete_ou_en_cours_de_ci_passe_avant_le_robot(pr):
+    code, sortie = _jouer('exiger_seul ""', vers_dev=[pr])
+    assert (code, sortie) == (3, "REPORTÉ PR prête, ou en cours de CI, vers dev : 12\n")
+
+
+@pytest.mark.parametrize(
+    "pr",
+    [
+        pytest.param(_pr(numero=LOT), id="le lot lui-même"),
+        pytest.param(_pr(author={"login": "app/dependabot", "is_bot": True}), id="un robot"),
+        pytest.param(_pr(isDraft=True), id="un brouillon"),
+        pytest.param(_pr(isCrossRepository=True), id="une copie du dépôt, hors de la file"),
+        pytest.param(_pr(checks=ROUGE), id="un rouge : elle ne part pas"),
+        pytest.param(_pr(etat="DIRTY"), id="un conflit : elle ne part pas"),
+    ],
+)
+def test_une_pr_qui_ne_part_pas_ne_retient_pas_le_robot(pr):
+    assert _jouer('exiger_seul ""; echo SEUL', vers_dev=[pr]) == (0, "SEUL\n")
+
+
+@pytest.mark.parametrize(
+    "lu",
+    [
+        {"vers_main": [{"author": {"login": "editeur"}}]},
+        {"vers_main": "illisible"},
+        {"vers_dev": "illisible"},
+        {"commits": "ccc feat: y (#2)"},
+    ],
+    ids=["PR vers main d'un autre", "PR vers main illisible", "PR illisibles", "dev occupée"],
+)
+def test_un_autre_train_ou_une_lecture_manquee_reporte(lu):
+    assert _jouer('exiger_seul ""', **lu)[0] == 3
+
+
+@pytest.mark.parametrize("verdict", ["DELAI", "STOP 1 check(s) rouge(s)"])
+def test_un_train_rejoint_pendant_l_attente_se_reporte_sans_passer_pour_une_panne(verdict):
+    """Un code 1 suspend toute livraison jusqu'à l'éditeur ; un code 3 repasse au tour suivant."""
+    sa_pr = [{"author": {"login": AUTEUR}}]
+    attente = "SHA_LOT=aaa; attendre_fusionnable 9"
+    rejoint = "ccc feat: y (#2)\naaa fix: x (#1)"
+    code, sortie = _jouer(attente, vers_main=sa_pr, commits=rejoint, verdict=verdict)
+    assert (code, sortie) == (3, "REPORTÉ dev porte autre chose que ce lot\n")
+    code, sortie = _jouer(attente, vers_main=sa_pr, commits="aaa fix: x (#1)", verdict=verdict)
+    assert code == 1 and sortie.startswith("STOP "), "seul, l'arrêt reste un arrêt"
