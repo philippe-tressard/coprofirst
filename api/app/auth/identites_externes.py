@@ -56,6 +56,7 @@ DUREE_TENTATIVE = timedelta(minutes=15)
 DUREE_INSCRIPTION = timedelta(minutes=45)
 
 REFUSEE = "La connexion n’a pas abouti. Recommencez depuis la page de connexion."
+LIAISON_REFUSEE = "Le lien n’a pas abouti. Recommencez depuis votre profil."
 INSCRIPTION_ECHUE = (
     "Le délai pour créer votre compte est passé. Recommencez depuis la page de connexion."
 )
@@ -141,9 +142,13 @@ def demarrer(
 
 
 def _refuser(detail: str, cible_id: int | None = None) -> HTTPException:
-    """Le refus d'un retour : journalisé, et la même réponse quel qu'en soit le motif."""
+    """Le refus d'un retour : journalisé, et la même réponse quel qu'en soit le motif.
+
+    D'une liaison (`cible_id`), 400 : la session est ouverte. Un 401 la ferait renouveler,
+    et le client rejouerait un retour déjà servi.
+    """
     journaliser_securite("connexion_refusee", cible_id=cible_id, detail=detail)
-    return HTTPException(401, REFUSEE)
+    return HTTPException(401, REFUSEE) if cible_id is None else HTTPException(400, LIAISON_REFUSEE)
 
 
 def terminer(
@@ -154,7 +159,7 @@ def terminer(
     usage: str,
     utilisateur_id: int | None = None,
 ) -> tuple[oidc.Fournisseur, oidc.Identite]:
-    """Au retour : sert la tentative, puis fait prouver l'identité — 401 sinon.
+    """Au retour : sert la tentative, puis fait prouver l'identité — sinon 401, ou 400 d'une liaison.
 
     🔴 La tentative est validée comme servie AVANT l'appel au fournisseur : elle ne resservira
     pas, et la connexion à la base est rendue pendant qu'on l'attend (#3899).

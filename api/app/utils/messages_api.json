@@ -1157,6 +1157,10 @@
       "fr": "La connexion n’a pas abouti. Recommencez depuis la page de connexion.",
       "en": "Sign-in did not complete. Start again from the sign-in page."
     },
+    "connexion_externe_liaison_refusee": {
+      "fr": "Le lien n’a pas abouti. Recommencez depuis votre profil.",
+      "en": "Linking did not complete. Start again from your profile."
+    },
     "connexion_externe_indisponible": {
       "fr": "Ce moyen de connexion n’est pas disponible sur ce site.",
       "en": "This sign-in method is not available on this site."
