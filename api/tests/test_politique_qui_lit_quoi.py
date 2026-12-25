@@ -161,6 +161,7 @@ FAMILLES_AU_CONTRAT = {
     "réception des courriels": "envoi et réception des courriels",
     "notifications sur téléphone (applications ios et android)": "notifications sur téléphone",
     "remontée des bugs à l'éditeur": "remontée des bugs",
+    "connexion par google ou apple": "connexion par google ou apple",
 }
 
 

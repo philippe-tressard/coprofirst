@@ -55,6 +55,10 @@ CONTEXTES = {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "passkey_nom": "téléphone",
     },
+    "identite_externe_ajoutee_avis": {
+        "destinataire": {"prenom": "Prénom", "nom": "Nom"},
+        "fournisseur": "Google",
+    },
     "suppression_compte_demandee": {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "delai_jours": 30,

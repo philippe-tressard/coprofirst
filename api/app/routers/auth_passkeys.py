@@ -26,6 +26,7 @@ from sqlmodel import Session
 from app.auth import passkey_admin, passkeys
 from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user
+from app.auth.identites_externes import exiger_un_autre_moyen
 from app.auth.jwt import verify_password
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.passkeys_avis import envoyer_le_lien_de_secours, prevenir_de_l_ajout
@@ -150,6 +151,8 @@ def retirer_une_passkey(
     )
     #  L'administrateur inscrit après le lot 1b garde au moins une passkey (#3775).
     passkey_admin.exiger_une_passkey_restante(session, user)
+    #  Et un compte sans mot de passe, un moyen d'entrer (#3775, lot 2).
+    exiger_un_autre_moyen(session, user, passkey)
     passkeys.retirer(session, user, passkey, refresh_token)
     session.commit()
     return Response(status_code=204)

@@ -22,7 +22,9 @@ _RACINE = pathlib.Path(__file__).resolve().parents[2]
 _FRONT = _RACINE / "front" / "src"
 _MODULE = _FRONT / "lib" / "redirection.ts"
 _GARDE = _FRONT / "routes" / "(app)" / "+layout.svelte"
+_ENTREE = _FRONT / "lib" / "entree.ts"
 _CONNEXION = _FRONT / "routes" / "auth" / "connexion" / "+page.svelte"
+_RETOUR_IDENTITE = _FRONT / "routes" / "auth" / "retour-identite" / "+page.svelte"
 
 pytestmark = pytest.mark.skipif(not _FRONT.is_dir(), reason="front/ absent de ce checkout")
 
@@ -58,14 +60,17 @@ def test_la_garde_d_authentification_emporte_la_page_demandee():
 
 def test_l_ecran_de_connexion_revient_sur_la_destination():
     """Après connexion, retour sur la cible — pas systématiquement le tableau de bord."""
-    connexion = _lire(_CONNEXION)
-    assert "destinationApresConnexion()" in connexion, (
-        "front/src/routes/auth/connexion/+page.svelte doit utiliser "
-        "`destinationApresConnexion()` après une connexion réussie."
+    assert "goto(destinationApresConnexion())" in _lire(_ENTREE), (
+        "front/src/lib/entree.ts doit mener à `destinationApresConnexion()`."
     )
-    assert "goto('/tableau-de-bord')" not in connexion, (
-        "destination en dur après connexion : le `?next=` du lien partagé est ignoré."
-    )
+    #  Chaque écran qui ouvre une session y passe : mot de passe et passkey, puis le retour
+    #  de Google ou d'Apple (#3775).
+    for ecran in (_CONNEXION, _RETOUR_IDENTITE):
+        source = _lire(ecran)
+        assert "from '#lib/entree.ts'" in source, f"{ecran} n'entre plus par `#lib/entree`"
+        assert "goto('/tableau-de-bord')" not in source, (
+            "destination en dur après connexion : le `?next=` du lien partagé est ignoré."
+        )
 
 
 def test_aucune_redirection_en_dur_vers_l_ecran_de_connexion():
@@ -120,7 +125,7 @@ def test_la_destination_ne_peut_pas_pointer_hors_du_site():
         "sans quoi la page de connexion redirige vers n'importe quel site."
     )
     assert "'/auth/'" in module, "une cible /auth/… boucle : elle doit être refusée"
-    for appelant in (_GARDE, _CONNEXION):
+    for appelant in (_GARDE, _ENTREE):
         assert "#lib/redirection" in _lire(appelant), (
             f"{appelant.name} n'utilise plus le module de redirection commun"
         )

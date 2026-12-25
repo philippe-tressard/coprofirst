@@ -1,21 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { auth as authApi, aiguillage, ApiError } from '#lib/api/index.ts';
 	import { REFUS } from '#lib/api/refus.ts';
 	import { passkeys as passkeysApi } from '#lib/api/passkeys.ts';
-	import type { User } from '#lib/api/types.ts';
 	import {
 		PasskeyAnnulee,
 		messageAppareil,
 		passkeysDisponibles,
 		presenterPasskey,
 	} from '#lib/passkeys.ts';
+	import { entrer } from '#lib/entree.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
-	import { setUser } from '#lib/stores/auth.ts';
-	import { destinationApresConnexion } from '#lib/redirection.ts';
-	import { menerAuChangement } from '#lib/mot-de-passe-temporaire.ts';
-	import { menerALaPasskey } from '#lib/passkey-obligatoire.ts';
 	import {
 		loadSiteConfig,
 		configStore,
@@ -27,6 +22,8 @@
 	import ChampMotDePasse from '#lib/components/ChampMotDePasse.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import AiguillageCopropriete from '#lib/components/AiguillageCopropriete.svelte';
+	import EntreeParFournisseur from '#lib/components/EntreeParFournisseur.svelte';
+	import RenvoiVerification from '#lib/components/RenvoiVerification.svelte';
 	import EncartAppIos from '#lib/components/EncartAppIos.svelte';
 	import { NOM_PLATEFORME } from '#lib/plateforme.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -68,23 +65,11 @@
 	let error = '';
 	let loading = false;
 	let emailNotVerified = false;
-	let resendDone = false;
-	let resendLoading = false;
 	//  Le mot de passe seul d'un administrateur qui entre par sa passkey (#3775) : l'écran
 	//  dit d'utiliser la passkey, et offre le lien de secours si l'appareil est perdu.
 	let passkeyExigee = false;
 	let secoursEnCours = false;
 	let secoursEnvoye = false;
-
-	/**  Ce qui suit une session ouverte — par mot de passe ou par passkey, le même chemin. */
-	function entrer(user: User) {
-		setUser(user);
-		//  Un mot de passe temporaire (#3019) se change avant d'entrer.
-		if (user.mot_de_passe_a_changer) menerAuChangement();
-		//  L'administrateur inscrit après le lot 1b enregistre d'abord sa passkey (#3775).
-		else if (user.passkey_a_enregistrer) menerALaPasskey();
-		else goto(destinationApresConnexion());
-	}
 
 	let passkeyEnCours = false;
 
@@ -111,7 +96,6 @@
 		emailNotVerified = false;
 		passkeyExigee = false;
 		secoursEnvoye = false;
-		resendDone = false;
 		loading = true;
 		email = email.trim().toLowerCase();
 		try {
@@ -139,18 +123,6 @@
 			secoursEnCours = false;
 		}
 	}
-
-	async function resendVerification() {
-		resendLoading = true;
-		try {
-			await authApi.renvoyerVerification(email);
-			resendDone = true;
-		} catch {
-			resendDone = true;
-		} finally {
-			resendLoading = false;
-		}
-	}
 </script>
 
 <svelte:head><title>{$t('Connexion')} — {_siteNom}</title></svelte:head>
@@ -176,24 +148,7 @@
 				<div class="alert alert-error">
 					{error}
 					{#if emailNotVerified}
-						<div class="renvoi">
-							{#if resendDone}
-								<span class="text-muted-md">
-									{$t(
-										'Un nouveau lien a été envoyé si un compte non vérifié existe pour cette adresse.',
-									)}
-								</span>
-							{:else}
-								<button
-									type="button"
-									class="btn btn-sm btn-outline btn-renvoi"
-									disabled={resendLoading}
-									on:click={resendVerification}
-								>
-									{resendLoading ? $t('Envoi…') : $t('Renvoyer le lien de vérification')}
-								</button>
-							{/if}
-						</div>
+						<RenvoiVerification {email} />
 					{/if}
 					{#if passkeyExigee}
 						<div class="renvoi">
@@ -254,6 +209,11 @@
 				</div>
 			{/if}
 
+			<EntreeParFournisseur
+				desactive={loading || passkeyEnCours}
+				onErreur={(message) => (error = message)}
+			/>
+
 			{#if !$modeDemoStore}
 				<div class="auth-links">
 					<a href="/auth/mot-de-passe-oublie">{$t('Mot de passe oublié ?')}</a>
@@ -279,13 +239,9 @@
 	    (#2357). Ils étaient écrits ici, à l'inscription et dans les deux écrans de
 	    mot de passe — le squelette avait été consolidé, pas ce qui l'habille. */
 
-	.btn-wrapper .btn {
+	.btn-wrapper:not(.autre-entree) .btn {
 		padding-left: 2.5rem;
 		padding-right: 2.5rem;
-	}
-
-	.autre-entree {
-		margin-top: 0.75rem;
 	}
 
 	.auth-links {

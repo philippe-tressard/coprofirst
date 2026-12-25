@@ -55,6 +55,7 @@ mindmap
       Identité du nœud et rôle
       Mode démo
       Registre des installations et baux
+      Connexion par Google et Apple
       Opérateur et hébergeur
       Adresse servie et copropriétés
       Secrets et sessions
@@ -290,6 +291,16 @@ Les champs de `Settings` (`api/app/config.py`). Un `.env` qui porte une variable
 | `INSTALLATION_DIR` | str | `/app/data/installation` |
 | `INSTALLATION_ESSAI` | bool | `False` |
 | `REGISTRE_CONSTAT` | bool | `False` |
+
+### Connexion par Google et Apple
+
+| Variable | Type | Défaut |
+|---|---|---|
+| `GOOGLE_CLIENT_ID` | str | vide |
+| `GOOGLE_CLIENT_SECRET` | str | secret |
+| `APPLE_CLIENT_ID` | str | vide |
+| `APPLE_ID_CLE` | str | vide |
+| `APPLE_CLE` | str | secret |
 
 ### Opérateur et hébergeur (alertes, textes légaux)
 

@@ -73,6 +73,8 @@ def test_sa_session_se_lit_et_se_renouvelle(moteur):
     lu = http.get("/auth/me")
     assert lu.status_code == 200, lu.text
     assert lu.json()["id"] == identifiant
+    #  L'écran offre alors d'en choisir un, au lieu de le redemander.
+    assert lu.json()["sans_mot_de_passe"] is True
     assert http.post("/auth/refresh").status_code == 200
     assert http.get("/auth/me").status_code == 200
 
