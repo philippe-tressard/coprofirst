@@ -8,6 +8,8 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
+from app.utils.badges_fil import EtiquetteFil
+
 
 class NotificationRead(BaseModel):
     id: int
@@ -18,6 +20,9 @@ class NotificationRead(BaseModel):
     lue: bool
     urgente: bool
     cree_le: datetime
+    #: Les pastilles du dossier dont elle parle (#4053) — vide pour tout autre contenu, et
+    #: pour un dossier que la personne ne lit plus.
+    etiquettes: list[EtiquetteFil] = []
 
     class Config:
         from_attributes = True

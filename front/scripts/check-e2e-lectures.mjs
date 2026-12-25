@@ -66,6 +66,7 @@ const MESURES_DECLAREES = {
 	'avertissement-urgence.spec.ts': [1, 'après `waitFor` du bandeau, replié et immobile'],
 	'etoile-requis.spec.ts': [1, 'le témoin est posé et mesuré dans le même `evaluate`'],
 	'gouttiere-nature.spec.ts': [3, 'après `ouvrir` ou `goto` : listes statiques, sans dépliage'],
+	'main-gouttiere.spec.ts': [1, 'fonction passée à `expect.poll` (`defauts`)'],
 	'onglet-actif-lisere.spec.ts': [1, 'après `toHaveText` sur l’onglet actif, sans animation'],
 	'pied-de-page.spec.ts': [2, 'fonctions passées à `expect.poll` (`ecarts`)'],
 };

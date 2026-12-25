@@ -36,8 +36,7 @@ from datetime import datetime
 
 from sqlmodel import Session, select
 
-from app.auth.empreinte_jeton import empreinte
-from app.auth.jetons_appareil import echeance, nouveau_brut
+from app.auth.jetons_appareil import poser_jeton
 from app.auth.jwt import empreinte_du_compte
 from app.models.core import Utilisateur
 from app.models.jetons import JetonMontre
@@ -55,15 +54,8 @@ def emettre(
 
     Au-delà de `MONTRES_PAR_COMPTE`, retire les plus anciennes. Ne valide pas la transaction.
     """
-    brut = nouveau_brut()
-    jeton = JetonMontre(
-        utilisateur_id=user.id,
-        empreinte=empreinte(brut),
-        plateforme=plateforme,
-        empreinte_compte=empreinte_du_compte(user.hashed_password, user.generation_sessions),
-        cree_le=maintenant,
-        expire_le=echeance("montre", maintenant),
-    )
+    jeton = JetonMontre(utilisateur_id=user.id, plateforme=plateforme)
+    brut = poser_jeton(jeton, "montre", user, maintenant)
     session.add(jeton)
     session.flush()
     anciennes = session.exec(

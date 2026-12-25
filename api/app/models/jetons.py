@@ -85,3 +85,24 @@ class JetonMontre(SQLModel, table=True):
     expire_le: NaiveDatetime
     #: La dernière lecture de la cloche par la montre — `None` tant qu'elle n'a rien lu.
     vu_le: Optional[NaiveDatetime] = None
+
+
+class JetonAvertissement(SQLModel, table=True):
+    """Le jeton d'un téléphone enregistré — lecture de la dernière alerte seule (#4053).
+
+    Il appartient à l'APPAREIL (`models/appareils.py`), un par appareil, et part avec lui
+    en base. Le compte se lit par l'appareil : l'écrire ici en ferait un second lien, à
+    tenir d'accord avec le premier. Les règles vivent dans `auth/jetons_avertissement.py`.
+    Stocké par son EMPREINTE (#1389) : le brut ne vit que sur le téléphone.
+    """
+
+    __tablename__ = "jeton_avertissement"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    appareil_id: int = Field(foreign_key="appareil.id", unique=True, ondelete="CASCADE")
+    empreinte: str = Field(unique=True)
+    #: L'empreinte du compte à l'émission, comme pour une montre.
+    empreinte_compte: str
+    cree_le: NaiveDatetime
+    expire_le: NaiveDatetime
+    #: La dernière lecture d'une alerte par le téléphone.
+    vu_le: Optional[NaiveDatetime] = None

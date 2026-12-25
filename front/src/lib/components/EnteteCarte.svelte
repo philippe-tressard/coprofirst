@@ -348,10 +348,11 @@
 	.ec-tags :global(> *) {
 		flex-shrink: 0;
 	}
-	/*  … sauf le 🔹, le seul dont la longueur vient des données : plus large que la
-	    ligne entière, il coupe SON texte au lieu de sortir de la carte. Sa prise
-	    stable est `badge-perimetre` ; la règle bat `.pa > *` de `PiedCarte`. */
-	.ec-tags :global(.badge-perimetre) {
+	/*  … sauf le 🔹 et le nom des prestataires, dont la longueur vient des données :
+	    plus larges que la ligne entière, ils coupent LEUR texte au lieu de sortir de
+	    la carte. Leurs prises stables sont `badge-perimetre` et `badge-prestataires` ;
+	    la règle bat `.pa > *` de `PiedCarte`. */
+	.ec-tags :global(:is(.badge-perimetre, .badge-prestataires)) {
 		flex-shrink: 1;
 		min-width: 0;
 	}

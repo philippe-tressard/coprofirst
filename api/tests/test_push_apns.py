@@ -91,6 +91,7 @@ def test_l_envoi_est_signe_et_ne_porte_que_le_paragraphe_5(cle):
         "aps": {
             "alert": alerte_apns(),
             "sound": "default",
+            "mutable-content": 1,
             "interruption-level": "time-sensitive",
         },
         "a": envoi.abonnement,
