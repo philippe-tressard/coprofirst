@@ -140,8 +140,11 @@ bash scripts/ci/relancer-annules.sh <n>           # un check requis ANNULÉ bloq
 
 Il fusionne le lot (checks de `ci.yml` présents et verts **et** état `CLEAN` — jamais pendant `UNKNOWN`,
 le défaut du 10/11), **pose la version** du train sur `dev`, ouvre ou retitre
-l'unique PR `dev → main`, la fusionne **hors de la fenêtre de bascule**
-(`FENETRE_BASCULE_*`, confrontée par son autotest à la crontab), recrée `dev`, y
+l'unique PR `dev → main`, la fusionne **hors de la nuit** (`scripts/lib/lib-mep-nuit.sh`,
+confrontée par son autotest à la crontab) — aucune fusion dans `main` de 00:45 à 04:30,
+l'heure relue juste avant : elle se déploierait pendant la bascule (#4092) ;
+`--urgence "<raison>"`, pour un correctif de sécurité ou une panne, lève la marge jusqu'à
+01:30, jamais la fenêtre, et s'écrit au journal —, recrée `dev`, y
 ramène les PR qui la visaient — reciblées, ou **rouvertes** si GitHub les a fermées
 (un brouillon l'est, #2619 ; une PR fermée **à la main** reste fermée, nommée au
 journal : `geste_pr_suivie`, #2688) —, attend `Déployé:` sur l'actif, joue `--post-mep`,

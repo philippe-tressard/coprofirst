@@ -43,14 +43,6 @@ if ! declare -F plage_du_train >/dev/null 2>&1; then
   . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-plage-train.sh"
 fi
 
-#: La fenêtre de nuit où l'on ne fusionne pas dans `main` : la bascule de 02:00
-#: (`infra/points-entree/cron-root.crontab`), puis le nouveau standby qui pose ses
-#: mises à jour et redémarre (`noyau-standby.sh`), et la maintenance du dimanche à
-#: 03:00. Un déploiement pendant qu'un nœud change de rôle part sur l'ancien actif.
-#: L'autotest vérifie que la bascule de la crontab tombe bien DANS cette fenêtre.
-FENETRE_BASCULE_DEBUT="01:30"
-FENETRE_BASCULE_FIN="04:30"
-
 # version_suivante X.Y.Z major|minor|patch → la version qui suit, vide si illisible
 version_suivante() {
   local v="${1:-}" rang="${2:-}" ma mi pa
@@ -129,34 +121,6 @@ verdict_titre_train() {
     *inconnu*|:*|*:) echo INCONNU ;;
     *) [ "$1" = "$2" ] && echo OK || echo FAIL ;;
   esac
-}
-
-# minutes_hhmm HH:MM → minutes depuis minuit, vide si illisible
-minutes_hhmm() {
-  [[ "${1:-}" =~ ^([0-9]{1,2}):([0-9]{2})$ ]] || { echo ""; return; }
-  echo $((10#${BASH_REMATCH[1]} * 60 + 10#${BASH_REMATCH[2]}))
-}
-
-# dans_fenetre HH:MM [debut fin] → oui | non | inconnu (bornes : début inclus, fin exclue)
-dans_fenetre() {
-  local m d f
-  m=$(minutes_hhmm "${1:-}"); d=$(minutes_hhmm "${2:-$FENETRE_BASCULE_DEBUT}")
-  f=$(minutes_hhmm "${3:-$FENETRE_BASCULE_FIN}")
-  [ -n "$m" ] && [ -n "$d" ] && [ -n "$f" ] || { echo inconnu; return; }
-  if [ "$d" -le "$f" ]; then
-    { [ "$m" -ge "$d" ] && [ "$m" -lt "$f" ]; } && echo oui || echo non
-  else   # fenêtre qui passe minuit
-    { [ "$m" -ge "$d" ] || [ "$m" -lt "$f" ]; } && echo oui || echo non
-  fi
-}
-
-# heure_cron_bascule fichier_crontab → HH:MM de `bascule.sh`, vide si absente ou non quotidienne
-heure_cron_bascule() {
-  local ligne mn hr
-  ligne=$(grep -E '^[0-9]+ [0-9]+ \* \* \* [^ ]*/bascule\.sh' "${1:-/dev/null}" 2>/dev/null | head -1)
-  [ -n "$ligne" ] || { echo ""; return; }
-  read -r mn hr _ <<<"$ligne"
-  printf '%02d:%02d\n' "$hr" "$mn"
 }
 
 # instant_num 2026-11-11T13:19:01Z → 20261111131901, vide si ce n'est pas cette forme
@@ -348,17 +312,6 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "titre du rang du train"                   OK      verdict_titre_train minor minor
   t "titre fix sur un train feat"              FAIL    verdict_titre_train patch minor
   t "rang du titre inconnu"                    INCONNU verdict_titre_train inconnu minor
-  t "02:00 dans la fenêtre"                    oui     dans_fenetre 02:00
-  t "01:30 inclus"                             oui     dans_fenetre 01:30
-  t "04:30 exclu"                              non     dans_fenetre 04:30
-  t "21:15 hors fenêtre"                       non     dans_fenetre 21:15
-  t "fenêtre qui passe minuit"                 oui     dans_fenetre 00:10 23:00 01:00
-  t "heure illisible"                          inconnu dans_fenetre ""
-  CRONTAB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/infra/points-entree/cron-root.crontab"
-  H_BASCULE=$(heure_cron_bascule "$CRONTAB")
-  t "la bascule de la crontab est lue"         02:00   echo "$H_BASCULE"
-  t "🔒 la bascule tombe DANS la fenêtre"       oui     dans_fenetre "$H_BASCULE"
-  t "crontab absente : rien de lu"             ""      heure_cron_bascule /nonexistent
   t "PR suivie toujours sur dev"               RIEN     geste_pr_suivie OPEN dev
   t "PR reciblée sur main par la suppression"  RECIBLER geste_pr_suivie OPEN main
   t "PR fusionnée entre-temps"                 RIEN     geste_pr_suivie MERGED dev
@@ -449,7 +402,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "tête du lot illisible"                   REFUS   premier_mot "$(verdict_trace_precheck "$H 1000" "" 1600 "")"
   t "la raison nomme les deux commits"        "REFUS: pré-check passé sur bbbbbbb…, or c'est aaaaaaa… qui part" verdict_trace_precheck "$AUTRE 1000" "$H" 1600 non
   if [ "$echecs" -eq 0 ]; then
-    echo "✓ conducteur de MEP : fenêtre de bascule, version du train, reprise, PR fermée à la main jamais rouverte."
+    echo "✓ conducteur de MEP : version du train, reprise, PR fermée à la main jamais rouverte."
     exit 0
   fi
   echo "✗ $echecs décision(s) du conducteur en défaut."

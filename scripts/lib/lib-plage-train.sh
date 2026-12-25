@@ -13,7 +13,8 @@
 #  ce dont il descend l'est avec lui. Ni son âge, ni son numéro n'y suffisent : un bump à
 #  l'arbre inconnu de `main` reste compté.
 #
-#  Sourcée par `lib-mep-conduite.sh` (conducteur, points 0d et 0g).
+#  Sourcée par `lib-mep-conduite.sh` (conducteur, points 0d et 0g) et `lib-mep-sans-noeud.sh`
+#  (le robot part-il seul ?).
 #  Test : bash scripts/lib/lib-plage-train.sh --selftest
 # =============================================================================
 
@@ -86,8 +87,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   v "🔒 … aucun compte, donc INCONNU" INCONNU "$(verdict_bumps "$(compter_bumps "")" 1.1.0 1.1.0 1.1.0)"
   v "🔒 … et aucun rang : jamais tout l'historique" inconnu "$(rang_attendu "$(declarations_train "")")"
   #  Câblage : une plage nue relue ailleurs referait le défaut.
-  v "🔒 plus de plage nue : 0d, 0g, conducteur" "" \
-    "$(grep -nE 'origin/main\.\.(HEAD|origin/dev)' "$ICI/lib-precheck-lot.sh" "$ICI/../poste/conduire-mep.sh" | grep -vE ':[0-9]+: *#')"
+  v "🔒 plus de plage nue : 0d, 0g, conducteur, robot" "" \
+    "$(grep -nE 'origin/main\.\.(HEAD|origin/dev)' "$ICI/lib-precheck-lot.sh" "$ICI/lib-mep-sans-noeud.sh" "$ICI/../poste/conduire-mep.sh" | grep -vE ':[0-9]+: *#')"
   [ "$st" -eq 0 ] && echo "lib-plage-train : tous les cas passent."
   exit "$st"
 fi
