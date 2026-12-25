@@ -51,6 +51,17 @@ async function retenirPdf(page: Page, chemin: string, status = 200) {
 const GUIDE = '/api/manuel/pdf';
 const CONSIGNES = '/api/admin/fiche-arrivant';
 
+/** L'accueil ouvert, le lien des consignes cliqué, son PDF retenu. */
+async function demanderConsignes(page: Page, status = 200) {
+	await simulerApi(page);
+	const { liberer } = await retenirPdf(page, CONSIGNES, status);
+	await page.goto('/tableau-de-bord');
+	await attendreHydratation(page);
+	const lien = page.getByRole('link', { name: /Consignes de la copropriété/ });
+	await lien.click();
+	return { lien, liberer };
+}
+
 test('le guide de la FAQ : le sablier clignote, un seul envoi, puis le PDF s’ouvre', async ({
 	page,
 }) => {
@@ -78,13 +89,7 @@ test('le guide de la FAQ : le sablier clignote, un seul envoi, puis le PDF s’o
 
 test('les consignes de l’accueil : onglet refusé, une boîte ouvre le PDF', async ({ page }) => {
 	const ouverts = await observerOnglets(page, 1);
-	await simulerApi(page);
-	const { liberer } = await retenirPdf(page, CONSIGNES);
-	await page.goto('/tableau-de-bord');
-	await attendreHydratation(page);
-
-	const lien = page.getByRole('link', { name: /Consignes de la copropriété/ });
-	await lien.click();
+	const { lien, liberer } = await demanderConsignes(page);
 	await expect(lien.locator('.icone-attente')).toBeVisible();
 	liberer();
 
@@ -98,13 +103,7 @@ test('les consignes de l’accueil : onglet refusé, une boîte ouvre le PDF', a
 
 test('un PDF impossible se dit, et le bouton se rend', async ({ page }) => {
 	const ouverts = await observerOnglets(page);
-	await simulerApi(page);
-	const { liberer } = await retenirPdf(page, CONSIGNES, 500);
-	await page.goto('/tableau-de-bord');
-	await attendreHydratation(page);
-
-	const lien = page.getByRole('link', { name: /Consignes de la copropriété/ });
-	await lien.click();
+	const { lien, liberer } = await demanderConsignes(page, 500);
 	liberer();
 	await expect(page.getByText(/Une erreur est survenue/)).toBeVisible();
 	await expect(lien).toHaveAttribute('aria-busy', 'false');
@@ -141,12 +140,7 @@ test('site posé sur l’écran d’accueil : le fichier est remis au système, 
 
 test('mouvement réduit : le sablier reste, immobile', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await simulerApi(page);
-	await retenirPdf(page, CONSIGNES);
-	await page.goto('/tableau-de-bord');
-	await attendreHydratation(page);
-	const lien = page.getByRole('link', { name: /Consignes de la copropriété/ });
-	await lien.click();
+	const { lien } = await demanderConsignes(page);
 	await expect(lien.locator('.icone-attente')).toHaveCSS('animation-name', 'none');
 });
 

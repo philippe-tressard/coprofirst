@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.73.0",
+  "version": "1.74.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -481,6 +481,10 @@
         "Valider": "Confirm",
         "Valider|approbation": "Approve",
         "Fichier": "File",
+        "Export PDF impossible": "Could not export the PDF",
+        "Votre PDF est prêt": "Your PDF is ready",
+        "Sa préparation a pris un peu de temps : il ne reste qu’à l’ouvrir.": "It took a little while to prepare: all that is left is to open it.",
+        "Ouvrir le PDF": "Open the PDF",
         "L'actualité « {titre} »": "The news item “{titre}”",
         "Le dossier {numero}": "Case {numero}",
         "Commentaire ajouté": "Comment added",
@@ -540,7 +544,6 @@
         "{mode} aujourd’hui. En saisie essentielle, les autres sections se rangent dans « Plus de détails », avec leur valeur par défaut. Ce choix vaut pour votre compte, sur tous vos appareils.": "{mode} today. In essential entry, the other sections are tucked into “More details”, with their default value. This choice applies to your account, on all your devices.",
         "Comptes rendus indisponibles": "Minutes unavailable",
         "Modification impossible": "Change not possible",
-        "PDF indisponible": "PDF unavailable",
         "Comptes rendus": "Minutes",
         "Dernier point CS / Syndic le {date}": "Last co-owners' council / managing agent meeting on {date}",
         "Point CS / Syndic du {date}": "Co-owners' council / managing agent meeting of {date}",
@@ -2917,7 +2920,6 @@
         "Retirer cet invité": "Remove this guest",
         "Ajouter un invité": "Add a guest",
         "Aucun membre dans l’annuaire.": "No members in the directory.",
-        "Export PDF impossible": "Could not export the PDF",
         "Historique des comptes rendus": "Minutes history",
         "Impossible d’afficher l’historique": "Could not display the history",
         "Aucun compte rendu validé": "No approved minutes",
