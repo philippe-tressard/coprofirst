@@ -13,6 +13,9 @@ téléphone sonner :
 | jeton périmé chez Apple | la porte d'envoi, sur la réponse du relais |
 | abandon (`vu_le` > 60 jours) | la purge de maintenance (`utils/maintenance.purger`) |
 
+Le jeton de lecture de l'appareil (`auth/jetons_avertissement`, #4053) part avec lui, en
+base ; seul le changement de main, qui garde la ligne, le retire ici.
+
 Aucune de ces fonctions ne valide la transaction : l'appelant en décide.
 """
 
@@ -23,6 +26,7 @@ from datetime import timedelta
 from sqlmodel import Session, delete, or_, select
 
 from app.models.appareils import Appareil
+from app.models.jetons import JetonAvertissement
 from app.utils import horloge
 
 #: Un appareil que l'application n'a pas ré-enregistré depuis ce délai se purge.
@@ -39,7 +43,8 @@ def enregistrer(
     plateforme: str = "apns",
 ) -> Appareil:
     """Enregistre ou rafraîchit l'appareil. Un jeton ou un abonnement connu sous un
-    autre compte CHANGE DE MAIN : le téléphone a changé de session."""
+    autre compte CHANGE DE MAIN : le téléphone a changé de session, et son jeton de
+    lecture (#4053), émis pour le compte d'avant, est retiré."""
     connus = session.exec(
         select(Appareil).where(or_(Appareil.jeton == jeton, Appareil.abonnement == abonnement))
     ).all()
@@ -52,6 +57,10 @@ def enregistrer(
     session.flush()
     if appareil is None:
         appareil = Appareil(utilisateur_id=utilisateur_id, jeton=jeton, abonnement=abonnement)
+    elif appareil.utilisateur_id != utilisateur_id:
+        session.exec(
+            delete(JetonAvertissement).where(JetonAvertissement.appareil_id == appareil.id)
+        )
     appareil.utilisateur_id = utilisateur_id
     appareil.jeton = jeton
     appareil.abonnement = abonnement

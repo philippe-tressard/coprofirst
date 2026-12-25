@@ -17,13 +17,14 @@ from sqlmodel import select
 
 from app.models.core import Ticket
 from app.utils.archivage import est_archivable, seuil_archivage_jours
+from app.utils.badges_fil import badges_marqueurs
 from app.utils.copie_auteur import proprietaire
 from app.utils.liens import lien_ticket
 from app.utils.nature_affaire import ACTUALITE
 from app.utils.photos import parse_photos
 from app.utils.visibility import ticket_visible
 
-from .commun import ContexteFlux, badges_marqueurs, pastilles_affaire, perimetres_de, strip_html
+from .commun import ContexteFlux, pastilles_affaire, perimetres_de, strip_html
 from .schemas import FluxItem
 
 

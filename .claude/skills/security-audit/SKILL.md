@@ -383,7 +383,7 @@ refuse la copie.
   `ia_courriel_corpus.CORPUS`. 🔒 `test_ia_courriel.py`. Le **canari** (`utils/canari_ia`, 05:40)
   passe un cas du corpus par la porte de la relève (`reponse_courriel.lire_et_juger`) ; le
   contrôle de 06:00 dit modèle qui obéit, porte percée, ou INCONNU. 🔒 `test_canari_ia.py`.
-- **Les jetons d'APPAREIL** (#2771, #3182) : UN mécanisme, deux portées — « montre » (le compte, `GET /notifications`
+- **Les jetons d'APPAREIL** (#2771, #3182) : UN mécanisme, trois portées — « avertissement » (le téléphone enregistré, `GET /appareils/avertissement` seul, #4053 : la ligne part avec son appareil, en base), « montre » (le compte, `GET /notifications`
   seul, émis par le téléphone connecté, `POST /montres`) et « tv » (le compte, ses LECTURES par `deps.lecteur_du_compte`,
   moins sa retenue — ni vote ni texte d'une personne, ni les notes d'un contrat ; la liste fait foi dans `Portee.retenues` par `deps.projeter_pour_l_appareil`, #3390 #3417
   —, appairée par RFC 8628 et confirmée depuis le profil, `POST /televisions`) ; montre et TV écrivent leur mesure
@@ -396,7 +396,7 @@ refuse la copie.
   archivées, routes au contrat tant que la 1.2 circule, 401 par `deps.ecran_de_hall_coupe`. Ouvrir une route à un appareil
   = une ligne de la table. 🔒 `test_jetons_appareil.py` (toutes les routes × chaque portée, câblage, porte relue),
   `test_televisions.py` (reçu = téléphone moins la retenue, `CHAMPS_D_UNE_PERSONNE`), `test_retenues_appareil.py`,
-  `test_television_sondage.py`, `test_jetons_montre.py`, `test_ecrans.py`.
+  `test_television_sondage.py`, `test_jetons_montre.py`, `test_jeton_avertissement.py`, `test_ecrans.py`.
 - **La signature d'une INSTALLATION** (registre, #2953) : ni session ni jeton d'appareil — les
   envois qu'une installation signe (inscription, bail, rapport, notification ou signalement relayés) passent
   par `registre/gardes` : `lire_contrat` (taille, contrat, version) puis `exiger_signature`, dans

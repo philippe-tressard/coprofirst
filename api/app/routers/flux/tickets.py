@@ -37,6 +37,7 @@ from app.utils.messages_api import formuler
 from app.utils.etat_affaire import libelle_etat
 from app.utils.affaire_absorbee import pas_absorbee
 from app.utils.archivage import est_archivable, seuil_archivage_jours
+from app.utils.badges_fil import badges_ticket
 from app.utils.photos import parse_photos
 from app.utils.recuperer import precharger
 from app.utils.synthese_affaire.lecture import lisible, syntheses_courantes
@@ -47,7 +48,6 @@ from app.utils.copie_auteur import proprietaire
 from .commun import (
     ContexteFlux,
     auteur_nom,
-    badges_ticket,
     pastilles_affaire,
     perimetres_de,
     pieces_de_evolution,

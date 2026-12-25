@@ -65,7 +65,7 @@ def test_la_montre_lit_la_cloche_et_rien_d_autre(moteur, plateforme):
 
 def test_seules_les_routes_d_une_portee_de_compte_prennent_la_dependance():
     """La portée tient à ce que SEULES les routes ouvertes à un appareil de compte — la
-    montre, la TV (#3182) — acceptent le jeton : toute autre le refuse. Le jeton d'une
+    montre, la TV (#3182), la bannière d'un téléphone (#4053) — acceptent le jeton : toute autre le refuse. Le jeton d'une
     montre n'y lit que la cloche, et n'écrit que ses pages vues (`utilisateur_ou_anonyme`,
     #3195) : la table le borne (`test_jetons_appareil.py`)."""
     from app.auth.deps import lecteur_du_compte, utilisateur_ou_anonyme
@@ -84,7 +84,7 @@ def test_seules_les_routes_d_une_portee_de_compte_prennent_la_dependance():
     operations = list(operations_montees(app))
     assert len(operations) > 300, f"{len(operations)} routes lues — cas zéro"
     preneuses = {(m, c) for m, c, r in operations if m != "HEAD" and prend(r.dependant)}
-    attendues = PORTEES["montre"].routes | PORTEES["tv"].routes
+    attendues = {route for p in PORTEES.values() for route in p.routes}
     assert ("GET", "/notifications") in PORTEES["montre"].routes
     assert preneuses == attendues, (preneuses - attendues, attendues - preneuses)
 

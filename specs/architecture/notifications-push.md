@@ -127,7 +127,7 @@ pas.
 ```json
 { "aps": { "alert": { "title": "CoproFirst", "body": "Vous avez une nouvelle notification.",
                       "loc-key": "Vous avez une nouvelle notification." },
-           "sound": "default" },
+           "sound": "default", "mutable-content": 1 },
   "a": "<abonnement>" }
 ```
 
@@ -158,6 +158,10 @@ Concentration (§10, décision 2). Tous les autres partent au niveau normal.
   normale le pouvait déjà ; un avis ordinaire n'a pas à réveiller le téléphone. La bascule
   a précédé l'allumage du relais Android : aucune version publiée ne recevait de push, donc
   aucune version minimale n'a été relevée.
+- **Le détail se lit sur le téléphone, il ne part pas** (#4053) : `mutable-content` laisse
+  l'extension de l'app iOS remplacer ce texte par ce qu'elle lit auprès de l'installation
+  (§6.6) ; l'app Android fait de même à la réception de son message de données. Le texte
+  générique reste le repli d'une lecture qui échoue. Une app sans extension ignore la clé.
 - **Aucune pastille** (`badge`) : aucun nombre ne part chez Apple ; l'application
   calcule ses non-lues à l'ouverture (§10, décision 3).
 
@@ -194,6 +198,8 @@ ne les nomme pas.
 |---|---|---|
 | `POST /appareils` | `get_current_user` | enregistre (ou rafraîchit) `{plateforme, jeton, environnement, abonnement}` (`plateforme` absente = `apns`, l'app iOS déjà publiée ; `environnement` sans objet pour `fcm`) pour la personne connectée ; un jeton déjà connu sous un autre compte **change de main** — le téléphone a changé de session |
 | `DELETE /appareils/{abonnement}` | `get_current_user` | retire l'appareil de la personne — appelé par l'application à la **déconnexion** ; l'abonnement d'un autre compte rend 404 |
+| `POST /appareils/{abonnement}/jeton-lecture` | `get_current_user` | émet le **jeton de lecture** de CE téléphone (§6.6) : `{jeton, expire_le}`, rendu une fois ; il remplace le précédent |
+| `GET /appareils/avertissement` | `lecteur_du_compte` | la dernière alerte ⚡ du compte, pour la bannière (§6.6) ; 404 s'il n'y en a pas de récente |
 
 Préfixe au pluriel, tag `appareils`, nommage français (#1056). Client TypeScript : aucun
 — la PWA n'enregistre pas d'appareil ; le client Swift se génère du contrat publié
@@ -251,6 +257,34 @@ Une entrée de `utils/services.SERVICES` — la liste fait foi là, pas ici :
 - sur une **réplique**, `autorise_par_la_reference` exige le service dans le bail ;
   le registre peut l'accorder sans changer le format du bail (`services_autorises`
   est une liste de codes, `SERVICES_AUTORISABLES` s'en déduit).
+
+### 6.6 La bannière détaillée (25/12/2026, #4053)
+
+Philippe veut, sur la bannière d'une alerte ⚡, son titre, ses pastilles et ses premières
+lignes. Rien de cela ne passe par Apple ni Google : le signal réveille l'app, qui lit le
+détail auprès de l'installation.
+
+- **Par un jeton à lui** : l'app est fermée, et sa session est gardée derrière la
+  biométrie. Le téléphone connecté demande d'avance un jeton de lecture, le range pour ce
+  seul usage, et le redemande en ré-enregistrant son appareil. C'est la portée
+  `avertissement` des jetons d'appareil (`auth/jetons_appareil.PORTEES`) : une route, en
+  lecture ; ni la cloche, ni le profil, ni écriture.
+- **Il tombe avec l'appareil** : la ligne `jeton_avertissement` part avec celle de
+  l'appareil, en base, par tous les chemins du §6.3 ; un téléphone qui change de compte le
+  perd ; un mot de passe changé le fait taire. Seule son empreinte se garde.
+- **Ce que la route rend** : `notification_id`, `titre`, `etiquettes`, `extrait`, `urgente`,
+  `lien` — la dernière alerte de moins de 24 heures (`utils/pastilles_cloche.RECENTE`). Les
+  droits se jugent à la lecture : une actualité que la personne ne lit plus rend 404.
+- **Le même texte partout** : l'extrait EST le corps de la notification de cloche, le début
+  de l'actualité ou de la Suite qui la rend urgente (`alerte_actualite.corps_de_l_alerte`).
+  Le code n'y ajoute ni nom, ni coordonnée, ni lot.
+- **Les pastilles** sont celles du Fil, plus le lieu et la catégorie
+  (`badges_fil.etiquettes_dossier`) ; `GET /notifications` les sert aussi.
+
+Les consignes d'Apple et de Google relues ce jour-là, et ce qu'elles interdisent aux apps
+(pas de second son, aucun canal recréé, un texte neutre quand les aperçus sont masqués),
+sont dans le ticket. **Les apps n'affichent cette bannière qu'une fois la politique de
+confidentialité mise à jour**, sur l'accord de Philippe.
 
 ## 7. Conformité
 
@@ -351,6 +385,9 @@ qu'elle laissait ouverts, tranchés :
    administrateur (`est_moderateur`).
 3. **Le syndic, pour la suite** : un compte syndic (statut `syndic`) ne publie pas
    d'actualité (#1091) ; ses droits ne changent pas. Il comptera le jour où il le pourra.
+
+La cloche et la bannière disent le début de l'actualité depuis #4053 (§6.6) ; ce qui sonne,
+et chez qui, n'a pas changé.
 
 La règle vit dans `utils/alerte_actualite` (qui sonne) et `utils/push/porte.TYPE_POUSSE`
 (ce qui part) ; 🔒 `test_alerte_actualite.py`, dont un contrôle exige que chaque chemin du

@@ -95,10 +95,12 @@ def test_la_charge_ne_porte_que_l_abonnement_sans_bloc_notification():
 @pytest.mark.parametrize("niveau", ["normal", "urgent"])
 def test_la_charge_ios_est_inchangee_par_la_bascule_android(niveau):
     """La bascule de #3506 ne touche que Google : la charge APNs reste celle du §5, figée
-    ici clé pour clé (le relais iOS sert des apps publiées)."""
+    ici clé pour clé (le relais iOS sert des apps publiées ; `mutable-content`, #4053,
+    est ignoré d'une app sans extension)."""
     aps = {
         "alert": {"title": TITRE, "body": CORPS, "loc-key": CORPS},
         "sound": "default",
+        "mutable-content": 1,
     }
     if niveau == "urgent":
         aps["interruption-level"] = "time-sensitive"

@@ -55,6 +55,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.auth.deps import est_auteur, est_moderateur, est_rattache_au_lot
+from app.models.appareils import Appareil
 from app.models.core import (
     LocationBail,
     Lot,
@@ -266,6 +267,16 @@ def appareil_du_compte(session: Session, modele: Any, appareil_id: int, user: Ut
     `modele` porte `id` et `utilisateur_id`."""
     return session.exec(
         select(modele).where(modele.id == appareil_id, modele.utilisateur_id == user.id)
+    ).first()
+
+
+def telephone_du_compte(session: Session, abonnement: str, user: Utilisateur) -> Appareil | None:
+    """Le téléphone enregistré sous cet `abonnement` s'il est à ce compte, sinon `None` —
+    comme `appareil_du_compte`, par l'identifiant que l'application a tiré (#2493)."""
+    return session.exec(
+        select(Appareil).where(
+            Appareil.abonnement == abonnement, Appareil.utilisateur_id == user.id
+        )
     ).first()
 
 
