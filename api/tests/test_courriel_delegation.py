@@ -21,6 +21,7 @@ from app.routers.config import save_config
 from app.utils import courriel_delegation as cd
 from app.utils.courriel_authenticite import repond_de, verifier_expediteur
 from tests.aides_dkim import cle  # noqa: F401 — fixture importée par son nom (#2950)
+from tests.aides_durees import exiger_lineaire
 
 _SELECTEUR = b"selector1"
 _CABINET = "cabinet-gestion.test"
@@ -140,8 +141,8 @@ def test_put_config_ecrit_la_forme_normale_et_journalise_le_geste(session, monke
 
 def test_une_ligne_de_blancs_se_lit_en_temps_lineaire():
     """`\\s*` des deux côtés du séparateur relisait une suite de blancs en n² (#2882)."""
-    import time
 
-    debut = time.perf_counter()
-    assert cd.refus_des_delegations("a" + " " * 50_000 + "b")
-    assert time.perf_counter() - debut < 1
+    def refuser(blancs: int) -> None:
+        assert cd.refus_des_delegations("a" + " " * blancs + "b")
+
+    exiger_lineaire(refuser, 4_000)

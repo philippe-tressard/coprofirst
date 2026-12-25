@@ -48,6 +48,7 @@ from app.routers.admin import utilisateurs as admin_utilisateurs
 from app.routers.auth_schemas import LoginRequest
 from app.utils import horloge
 from tests.aides_base import compte
+from tests.aides_durees import exiger_lineaire
 from tests.aides_envois import courriels  # noqa: F401 — la fixture
 from tests.aides_sources import modules_app
 from tests.conftest import requete_de_test
@@ -378,11 +379,10 @@ def test_la_forme_d_une_adresse(adresse, admise):
 
 def test_la_forme_d_une_adresse_se_lit_en_temps_lineaire():
     """Le point flottant du domaine coûtait n² sur une saisie sans point (#2882)."""
-    import time
-
     from app.utils.verification_adresse import forme_adresse_valide
 
-    debut = time.perf_counter()
-    assert not forme_adresse_valide("a@" + "!" * 50_000 + "@")
-    assert not forme_adresse_valide("a@" + "!." * 50_000 + " ")
-    assert time.perf_counter() - debut < 1
+    def refuser(adresse: str) -> None:
+        assert not forme_adresse_valide(adresse)
+
+    exiger_lineaire(lambda n: refuser("a@" + "!" * n + "@"), 4_000)
+    exiger_lineaire(lambda n: refuser("a@" + "!." * n + " "), 4_000)

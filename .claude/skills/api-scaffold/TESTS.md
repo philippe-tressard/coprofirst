@@ -114,6 +114,12 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   joue son geste par `au_fil_de_la_boucle(geste)`. `test_rien_sur_la_boucle.py` (le
   garde-fou voit le défaut remis, vingt requêtes d'un coup sur le vrai pool),
   `test_reserve_bornee.py`, `test_cache_relu.py`.
+- **Une durée ne se compare pas à quelques secondes** (#4091) : le ramasse-miettes d'une suite
+  entière arrête le processus près d'une seconde, davantage sur un runner. `tests/aides_durees`
+  porte les deux mesures qui n'accusent pas la machine : `boucle_ecoutee()` (l'arrêt NET de la
+  boucle, un fil témoin battant à côté) et `exiger_lineaire(geste, n)` (la croissance du coût,
+  en temps de calcul). Attendre un fait — un `Event`, une ligne de journal — vaut mieux encore.
+  🔒 `test_durees_absolues.py` refuse un maximum de moins de cinq secondes, ou illisible.
 - **Clones** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
   deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
   dossier, lu dans son langage : `api/app`, `api/tests` depuis #3462 — une mise en place
