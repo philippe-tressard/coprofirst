@@ -316,7 +316,7 @@ if [ "$V16T" = OK ] && [ "$R_MODE" = rapide ]; then
       #  TRAIN : l'égalité des arbres est déjà établie, chez GitHub (`pr_du_train`).
       if [ "$VOIE16" = TRAIN ] || { [ -n "$H_ARBRE" ] && [ "$(git rev-parse "${OID16}^{tree}" 2>/dev/null)" = "$H_ARBRE" ]; }; then
         ETAT_PR16=$(etat_checks_pr "${NB16:-}" "${COURS16:-}" "${ROUGES16:-}")
-        D16PR="CI de la $(dire_pr_du_lot "$PR_LOT") : ${NB16:-?} check(s), ${COURS16:-?} en cours, ${ROUGES16:-?} en échec"
+        D16PR="CI de la $(dire_pr_du_lot "$PR_LOT") : ${NB16:-?} check(s), ${COURS16:-?} en cours ou attendu(s), ${ROUGES16:-?} en échec"
       else
         D16PR="la PR #$N16 porte un autre arbre que HEAD : pousser d'abord"
       fi

@@ -138,7 +138,7 @@ bash scripts/poste/conduire-mep.sh … --a-blanc    # tout est mesuré et décid
 bash scripts/ci/relancer-annules.sh <n>           # un check requis ANNULÉ bloque sans un mot (#2225)
 ```
 
-Il fusionne le lot (checks verts **et** état `CLEAN` — jamais pendant `UNKNOWN`,
+Il fusionne le lot (checks de `ci.yml` présents et verts **et** état `CLEAN` — jamais pendant `UNKNOWN`,
 le défaut du 10/11), **pose la version** du train sur `dev`, ouvre ou retitre
 l'unique PR `dev → main`, la fusionne **hors de la fenêtre de bascule**
 (`FENETRE_BASCULE_*`, confrontée par son autotest à la crontab), recrée `dev`, y
