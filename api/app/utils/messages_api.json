@@ -2257,6 +2257,18 @@
     "locataire_plus_nouvel_arrivant": {
       "fr": "Ce locataire est entré depuis deux mois ou plus : il n'est plus un nouvel arrivant.",
       "en": "This tenant moved in two months ago or more: they are no longer a new arrival."
+    },
+    "lot_a_rendre_dernier": {
+      "fr": "C'est votre seul lot : pour votre départ, voyez avec votre propriétaire ou le conseil syndical",
+      "en": "This is your only unit: if you are leaving, speak to your landlord or the co-owners' council"
+    },
+    "lot_a_rendre_seul_logement": {
+      "fr": "C'est votre seul logement : pour votre départ, voyez avec votre propriétaire ou le conseil syndical",
+      "en": "This is your only home: if you are leaving, speak to your landlord or the co-owners' council"
+    },
+    "lot_a_rendre_reattribue": {
+      "fr": "Ce lot vous a été réattribué après que vous l'avez rendu : voyez avec votre propriétaire",
+      "en": "This unit was assigned to you again after you returned it: speak to your landlord"
     }
   },
   "textes": {
@@ -2929,6 +2941,18 @@
     "votre_dossier_a_ete_transmis_a_l_editeur_de_coprofirst_qui_v": {
       "fr": "Votre dossier a été transmis à l'éditeur de CoproFirst, qui va l'examiner. Il pourra vous poser une question ici ; votre réponse, écrite dans ce dossier, lui sera transmise, sans votre nom.",
       "en": "Your case has been passed on to the publisher of CoproFirst, who will look into it. They may ask you a question here; your reply, written in this case, will be passed on to them, without your name."
+    },
+    "un_locataire_a_rendu_un_lot": {
+      "fr": "Un locataire a rendu un lot",
+      "en": "A tenant has returned a unit"
+    },
+    "qui_vous_a_rendu_le_lot_numero_badges_compris": {
+      "fr": "{qui} vous a rendu le lot {numero}, badges compris. Le motif est dans l'historique.",
+      "en": "{qui} has returned unit {numero} to you, access fobs included. The reason is in the history."
+    },
+    "qui_a_rendu_le_lot_numero_sans_compte": {
+      "fr": "{qui} a rendu le lot {numero}, badges compris ; son propriétaire n'a pas de compte. Le motif est dans l'historique.",
+      "en": "{qui} has returned unit {numero}, access fobs included; its owner has no account. The reason is in the history."
     }
   },
   "courriels": {
@@ -4378,6 +4402,30 @@
     "bail_champ_avant_vers_apres": {
       "fr": "{champ} : {avant} → {apres}",
       "en": "{champ}: {avant} → {apres}"
+    },
+    "bail_lot_rendu_par_le_locataire": {
+      "fr": "Lot rendu par le locataire",
+      "en": "Unit returned by the tenant"
+    },
+    "bail_autre_geste": {
+      "fr": "Autre geste",
+      "en": "Other action"
+    },
+    "bail_lot_retire_au_locataire": {
+      "fr": "Lot retiré au locataire",
+      "en": "Unit withdrawn from the tenant"
+    },
+    "bail_commentaire": {
+      "fr": "Commentaire",
+      "en": "Comment"
+    },
+    "bail_motif_jamais_remis": {
+      "fr": "Motif : lot jamais remis au locataire",
+      "en": "Reason: unit never handed to the tenant"
+    },
+    "bail_motif_rendu": {
+      "fr": "Motif : lot rendu au bailleur",
+      "en": "Reason: unit returned to the landlord"
     }
   }
 }

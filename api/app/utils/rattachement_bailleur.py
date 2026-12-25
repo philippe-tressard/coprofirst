@@ -62,7 +62,9 @@ def deja_rattache(user: Utilisateur, session: Session) -> bool:
     return bool(liens) or bail is not None
 
 
-def prevenir_gestionnaire(session: Session, titre: str, corps: str) -> None:
+def prevenir_gestionnaire(
+    session: Session, titre: str, corps: str, lien: str = "/admin?onglet=a_traiter"
+) -> None:
     """Signale un rattachement au gestionnaire du site, qui le défait s'il est faux.
 
     Écrit UNE fois : le rattachement par le bailleur (ci-dessous) et celui que le
@@ -77,7 +79,7 @@ def prevenir_gestionnaire(session: Session, titre: str, corps: str) -> None:
             type="system",
             titre=titre,
             corps=corps,
-            lien="/admin?onglet=a_traiter",
+            lien=lien,
         )
 
 
@@ -127,7 +129,10 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
             if (lot := session.get(Lot, ul.lot_id)) is not None
             and valeur(lot.type) == TypeLot.appartement.value
         ]
-        if len(set(logements)) != 1:
+        from app.utils.retour_lot import lots_ecartes
+
+        #  Rendu par lui, ou retiré par son bailleur : rien ne le redonne d'office (#4055).
+        if len(set(logements)) != 1 or logements[0] in lots_ecartes(session, user.id):
             return 0
         #  Le lien ET les badges du logement : la seule porte (#2267).
         from app.utils.rattachement_locataire import lier_locataire

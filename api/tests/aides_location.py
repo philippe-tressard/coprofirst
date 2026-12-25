@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+from fastapi import HTTPException
 from sqlmodel import select
 
 from app.models.acces import RemiseAcces
@@ -77,3 +79,10 @@ def gestes_traces(session, badge) -> list[tuple]:
         .order_by(RemiseAcces.id)
     ).all()
     return [(r.geste, r.bail_id, r.acteur_id) for r in lignes]
+
+
+def refus_leve(appel) -> tuple[int, str]:
+    """Le code et le motif du refus que lève cet appel."""
+    with pytest.raises(HTTPException) as refus:
+        appel()
+    return refus.value.status_code, refus.value.detail

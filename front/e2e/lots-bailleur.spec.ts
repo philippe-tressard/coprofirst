@@ -93,8 +93,14 @@ test('lots possédés, locataire et lots vacants', async ({ page }) => {
 	await expect(page.getByText('🔓 Lots vacants (1)')).toBeVisible();
 });
 
-//  « Vacant » et « Aucun bail actif » se disent parce qu'on a LU les baux (#4067) : tant
-//  qu'ils ne sont pas là, ou s'ils n'ont pas pu être lus, l'écran ne l'affirme pas.
+//  « Vacant » et « Aucun bail actif » se disent parce qu'on a LU les baux, et les locataires
+//  sans bail (#4067) : tant qu'ils ne sont pas là, ou s'ils n'ont pas pu être lus, l'écran
+//  ne l'affirme pas. `pendant` : ce qu'il montre en attendant.
+const VACANCE = (p: Page) => [
+	p.locator('.lot-vacant'),
+	p.getByText('Vacant', { exact: true }),
+	p.getByText(/Lots vacants/),
+];
 const VUES = [
 	{
 		qui: 'bailleur',
@@ -102,12 +108,17 @@ const VUES = [
 		lecture: '/api/bailleur/mes-baux',
 		servi: [BAIL],
 		lu: (p: Page) => p.locator('.lot-possede-card.lot-occupe'),
-		affirme: (p: Page) => [
-			p.locator('.lot-vacant'),
-			p.getByText('Vacant', { exact: true }),
-			p.getByText(/Lots vacants/),
-			p.getByRole('button', { name: '+ Créer un bail' }),
-		],
+		pendant: '.etat-chargement',
+		affirme: (p: Page) => [...VACANCE(p), p.getByRole('button', { name: '+ Créer un bail' })],
+	},
+	{
+		qui: 'bailleur, locataires sans bail',
+		moi: BAILLEUR,
+		lecture: '/api/bailleur/locataires-sans-bail',
+		servi: [],
+		lu: (p: Page) => p.locator('.lot-possede-card.lot-vacant'),
+		pendant: '.lot-possede-card.lot-occupe',
+		affirme: VACANCE,
 	},
 	{
 		qui: 'locataire',
@@ -115,12 +126,13 @@ const VUES = [
 		lecture: '/api/bailleur/mes-locations',
 		servi: [LOCATION],
 		lu: (p: Page) => p.getByText('🏠 Lot loué'),
+		pendant: '.etat-chargement',
 		affirme: (p: Page) => [p.getByText('Aucun bail actif')],
 	},
 ];
 
 for (const vue of VUES) {
-	test(`${vue.qui} : tant que les baux ne sont pas arrivés, rien n'en est dit`, async ({
+	test(`${vue.qui} : tant que la réponse n’est pas arrivée, rien n’en est dit`, async ({
 		page,
 	}) => {
 		const relacher = await ouvrir(page, vue.moi, () =>
@@ -130,22 +142,22 @@ for (const vue of VUES) {
 				() => vue.servi,
 			),
 		);
-		await expect(page.locator('.etat-chargement')).toBeVisible();
+		await expect(page.locator(vue.pendant)).toBeVisible();
 		for (const affirmation of vue.affirme(page)) await expect(affirmation).toHaveCount(0);
 
 		relacher?.();
 		await expect(vue.lu(page)).toHaveCount(1);
 	});
 
-	test(`${vue.qui} : des baux illisibles se disent, et rien d'autre n'en est dit`, async ({
+	test(`${vue.qui} : une lecture en échec se dit, et rien d’autre n’en est dit`, async ({
 		page,
 	}) => {
 		await ouvrir(page, vue.moi, () =>
 			page.route(`**${vue.lecture}`, (r) =>
-				r.fulfill({ status: 403, json: { detail: 'Baux témoins illisibles' } }),
+				r.fulfill({ status: 403, json: { detail: 'Lecture témoin refusée' } }),
 			),
 		);
-		await expect(page.locator('.chargement-partiel')).toContainText('Baux témoins illisibles');
+		await expect(page.locator('.chargement-partiel')).toContainText('Lecture témoin refusée');
 		for (const affirmation of vue.affirme(page)) await expect(affirmation).toHaveCount(0);
 		await expect(page.locator('.lot-possede-card')).toHaveCount(vue.moi === BAILLEUR ? 2 : 0);
 	});
