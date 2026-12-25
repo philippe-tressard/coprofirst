@@ -252,6 +252,31 @@ test('au Profil, lier redemande le mot de passe, puis revient au Profil', async 
 	]);
 });
 
+test('une liaison refusée se dit au Profil, sans renouveler la session ni rejouer', async ({
+	page,
+}) => {
+	const appels: string[] = [];
+	await simuler(page);
+	page.on('request', (r) => {
+		if (r.method() === 'POST') appels.push(new URL(r.url()).pathname);
+	});
+	await page.route('**/api/auth/identites/liaison', (route) =>
+		route.fulfill({ status: 400, json: { detail: 'Le lien n’a pas abouti.' } }),
+	);
+	await page.goto('/profil');
+	await attendreHydratation(page);
+	await carte(page).getByRole('button', { name: 'Lier un compte' }).click();
+	await carte(page).locator('#identite-mot-de-passe').fill('Mot-De-Passe-2026');
+	await carte(page)
+		.getByLabel(/Compte à lier/)
+		.selectOption('google');
+	await carte(page).getByRole('button', { name: 'Enregistrer' }).click();
+	await expect(page.getByText('Le lien n’a pas abouti.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Retour au profil' })).toBeVisible();
+	expect(appels.filter((c) => c === '/api/auth/identites/liaison')).toHaveLength(1);
+	expect(appels).not.toContain('/api/auth/refresh');
+});
+
 test('un lien se retire après confirmation', async ({ page }) => {
 	let liens = [LIEN];
 	const ecritures = await simuler(page, { liens: () => liens });

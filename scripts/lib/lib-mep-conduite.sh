@@ -73,8 +73,11 @@ decision_version() {
   else echo "REPOSER $cible"; fi
 }
 
-# mode_version_branche branche → TRAIN (dev, main : la PR qui part en production) | LOT
+# mode_version_branche branche [sha sha_de_dev] → TRAIN (dev, main : la PR qui part en production) | LOT
+#  Un train se conduit aussi d'une copie dont la branche porte un autre nom (#3996, #4064) :
+#  c'est la tête de `dev` qui le dit.
 mode_version_branche() {
+  [ -n "${2:-}" ] && [ "$2" = "${3:-}" ] && { echo TRAIN; return; }
   case "${1:-}" in
     dev|main) echo TRAIN ;;
     "")       echo INCONNU ;;
@@ -321,6 +324,9 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "branche main : le train"                  TRAIN   mode_version_branche main
   t "branche d'un lot"                         LOT     mode_version_branche claude/x
   t "branche illisible"                        INCONNU mode_version_branche ""
+  t "autre nom, tête de dev : le train"        TRAIN   mode_version_branche claude/x aaa aaa
+  t "autre nom, autre tête : un lot"           LOT     mode_version_branche claude/x aaa bbb
+  t "dev absente du dépôt : un lot"            LOT     mode_version_branche claude/x aaa ""
   t "lot sans bump"                            OK      verdict_version_du_lot 3.84.1 3.84.1
   t "lot qui porte un bump (collision du 10/11)" FAIL  verdict_version_du_lot 3.84.1 3.85.0
   t "version de la base illisible"             INCONNU verdict_version_du_lot "" 3.84.1

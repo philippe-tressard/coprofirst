@@ -35,7 +35,8 @@ PAGE_DE_CONNEXION = "/auth/connexion"
 
 def _renvoyer(etat: str, code: str) -> RedirectResponse:
     try:
-        copro = contexte.par_identifiant(etat.partition(".")[0])
+        #  Au DERNIER point : le secret n'en contient pas, un identifiant le pourrait.
+        copro = contexte.par_identifiant(etat.rpartition(".")[0])
     except contexte.HorsCopropriete:
         cible = get_settings().origin.rstrip("/") + PAGE_DE_CONNEXION
     else:

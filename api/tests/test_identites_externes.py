@@ -273,7 +273,9 @@ def test_la_liaison_d_un_autre_ne_se_termine_pas_chez_moi(moteur, faux):
     )
     retour = faux.identifier(depart.json())
     r = connecter(deux, MOT_DE_PASSE).post("/auth/identites/liaison", json=retour)
-    assert r.status_code == 401 and _compter(moteur, IdentiteExterne) == 0
+    #  400, jamais 401 : la session est ouverte, un 401 ferait rejouer un retour déjà servi.
+    assert (r.status_code, r.json()["detail"]) == (400, regles.LIAISON_REFUSEE)
+    assert _compter(moteur, IdentiteExterne) == 0
 
 
 def test_une_identite_un_compte_un_compte_une_identite_par_service(moteur, faux):

@@ -19,6 +19,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[2]
 DOCKERFILE = RACINE / "api" / "Dockerfile"
 WORKFLOWS = RACINE / ".github" / "workflows"
+ACTIONS = RACINE / ".github" / "actions"
 RUFF = RACINE / "api" / "ruff.toml"
 
 _FROM = re.compile(r"^FROM\s+python:(\d+\.\d+)", re.M)
@@ -40,7 +41,7 @@ def ecarts(image: str, lues: dict[str, list[str]]) -> dict[str, list[str]]:
 def _lues() -> dict[str, list[str]]:
     lues = {
         p.relative_to(RACINE).as_posix(): _SETUP.findall(p.read_text(encoding="utf-8"))
-        for p in sorted(WORKFLOWS.glob("*.yml"))
+        for p in [*sorted(WORKFLOWS.glob("*.yml")), *sorted(ACTIONS.glob("*/action.yml"))]
     }
     lues = {f: vs for f, vs in lues.items() if vs}
     cible = _CIBLE.search(RUFF.read_text(encoding="utf-8"))

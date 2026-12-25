@@ -144,8 +144,10 @@ RETOUR = oidc.CHEMIN_DU_RETOUR.removeprefix("/api")
 
 
 def _revenir(methode: str, **champs):
+    """Comme le navigateur : le POST d'Apple vient de son site, sans cookie."""
     http = TestClient(app, base_url="https://testserver", follow_redirects=False)
     envoi = {"params": champs} if methode == "get" else {"data": champs}
+    envoi["headers"] = {"Origin": "https://appleid.apple.com"} if methode == "post" else {}
     return getattr(http, methode)(RETOUR, **envoi)
 
 
@@ -158,6 +160,14 @@ def test_le_retour_renvoie_a_la_copropriete_de_l_etat(methode):
     assert r.headers["location"].startswith(f"{copro.adresse.rstrip('/')}/auth/retour-identite#")
     #  Le code est dans le fragment, jamais dans l'adresse demandée au serveur.
     assert lu.query == "" and parse_qs(lu.fragment)["code"] == ["c/d"]
+
+
+def test_un_identifiant_a_point_garde_sa_copropriete(monkeypatch):
+    """Coupé au premier point, le retour chercherait « bel » et perdrait la personne."""
+    lus = []
+    monkeypatch.setattr(contexte, "par_identifiant", lambda i: lus.append(i) or contexte.courante())
+    _revenir("get", state="bel.air.abc", code="c")
+    assert lus == ["bel.air"]
 
 
 @pytest.mark.parametrize(
