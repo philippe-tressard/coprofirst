@@ -3,8 +3,8 @@
 Un AJOUT seul (#1757) : une table neuve et une colonne facultative, que la version
 précédente du code ne lit pas.
 
-Revision ID: 0420
-Revises: 0417
+Revision ID: 0422
+Revises: 0421
 """
 
 import sqlalchemy as sa
@@ -12,8 +12,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import colonnes_presentes, tables_presentes
 
-revision = "0420"
-down_revision = "0417"
+revision = "0422"
+down_revision = "0421"
 branch_labels = None
 depends_on = None
 
