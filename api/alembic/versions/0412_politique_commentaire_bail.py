@@ -26,7 +26,7 @@ TABLE, COLONNE = "config_site", "valeur"  # identifiants : constantes du fichier
 CLE = {"cle": "politique_confidentialite"}
 
 
-def _remplacer(avant: str, apres: str) -> None:
+def _reecrire(avant: str, apres: str) -> None:
     conn = op.get_bind()
     #  Rien en base : le gabarit est servi, et il porte déjà la rédaction.
     if texte := lire_texte(conn, TABLE, CLE, COLONNE):
@@ -35,8 +35,8 @@ def _remplacer(avant: str, apres: str) -> None:
 
 
 def upgrade() -> None:
-    _remplacer(CONSERVATION_HISTORIQUE_BAUX, CONSERVATION_HISTORIQUE_LOCATIONS)
+    _reecrire(CONSERVATION_HISTORIQUE_BAUX, CONSERVATION_HISTORIQUE_LOCATIONS)
 
 
 def downgrade() -> None:
-    _remplacer(CONSERVATION_HISTORIQUE_LOCATIONS, CONSERVATION_HISTORIQUE_BAUX)
+    _reecrire(CONSERVATION_HISTORIQUE_LOCATIONS, CONSERVATION_HISTORIQUE_BAUX)

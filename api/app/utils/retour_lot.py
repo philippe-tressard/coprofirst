@@ -186,7 +186,7 @@ def avertir_du_retour(session: Session, lot: Lot, locataire: Utilisateur) -> Non
     from app.utils.rattachement_bailleur import prevenir_gestionnaire
 
     qui = nom_affiche(locataire.prenom, locataire.nom)
-    titre = "Lot rendu par le locataire"
+    titre = "Un locataire a rendu un lot"
     inscrits = coproprietaires_inscrits(session, lot.id)
     for proprietaire_id in sorted(inscrits):
         sonner_systeme(

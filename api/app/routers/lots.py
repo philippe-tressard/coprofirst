@@ -23,7 +23,7 @@ from app.utils.rattachement_locataire import (
     rattacher_lots_declares,
 )
 from app.utils.valeurs import valeur
-from app.utils.visibility.tantiemes import lit_les_tantiemes
+from app.utils.visibility import lit_les_tantiemes
 from app.utils.designation_lot import nature_du_lot
 from app.utils.lecture import lire_objet
 from app.utils.lecture_lots import Designation, designations

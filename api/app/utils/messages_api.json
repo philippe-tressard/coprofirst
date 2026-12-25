@@ -2938,9 +2938,9 @@
       "fr": "Votre dossier a été transmis à l'éditeur de CoproFirst, qui va l'examiner. Il pourra vous poser une question ici ; votre réponse, écrite dans ce dossier, lui sera transmise, sans votre nom.",
       "en": "Your case has been passed on to the publisher of CoproFirst, who will look into it. They may ask you a question here; your reply, written in this case, will be passed on to them, without your name."
     },
-    "lot_rendu_par_le_locataire": {
-      "fr": "Lot rendu par le locataire",
-      "en": "Unit returned by the tenant"
+    "un_locataire_a_rendu_un_lot": {
+      "fr": "Un locataire a rendu un lot",
+      "en": "A tenant has returned a unit"
     },
     "qui_vous_a_rendu_le_lot_numero_badges_compris": {
       "fr": "{qui} vous a rendu le lot {numero}, badges compris. Le motif est dans l'historique.",

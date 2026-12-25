@@ -15,7 +15,6 @@ from __future__ import annotations
 from datetime import date, datetime
 
 import pytest
-from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlmodel import select
 
@@ -30,7 +29,14 @@ from app.utils.purge_historique_bail import purger_historique_bail
 from app.utils.rattachement_locataire import lier_locataire
 from app.utils.retour_lot import lots_ecartes, lots_loues, refus_de_rendre
 from tests.aides_base import compte
-from tests.aides_location import conseil, en_main, lot_neuf, rattacher_au_lot, vigik_du_lot
+from tests.aides_location import (
+    conseil,
+    en_main,
+    lot_neuf,
+    rattacher_au_lot,
+    refus_leve,
+    vigik_du_lot,
+)
 from tests.conftest import requete_de_test
 
 REQ = requete_de_test("/bailleur/mes-lots-loues")
@@ -56,12 +62,6 @@ def _situation(session, *, bail_parking: bool, proprietaires: int = 1):
 def _rendre(session, loc, lot, motif="jamais_remis", commentaire=None):
     data = retour.RetourLot(motif=motif, commentaire=commentaire)
     retour.rendre_un_lot(REQ, lot.id, data, loc, session)
-
-
-def _refus(appel) -> tuple[int, str]:
-    with pytest.raises(HTTPException) as refus:
-        appel()
-    return refus.value.status_code, refus.value.detail
 
 
 def _cloches(session, compte_) -> list[tuple[str, str]]:
@@ -94,7 +94,7 @@ def test_un_lot_sous_bail_se_rend_avec_ses_badges_et_se_lit_des_deux_cotes(sessi
         assert ligne.precisions[0] == "Motif : lot jamais remis au locataire"
         assert ligne.auteur and ligne.le
     assert _cloches(session, proprio) == [
-        ("Lot rendu par le locataire", "/mon-lot/location/archives")
+        ("Un locataire a rendu un lot", "/mon-lot/location/archives")
     ]
 
 
@@ -144,7 +144,7 @@ def test_sans_proprietaire_inscrit_le_gestionnaire_est_averti(session, monkeypat
     loc, _aucun, _logement, parking = _situation_sans_proprietaire(session)
     _rendre(session, loc, parking)
     assert _cloches(session, gestionnaire) == [
-        ("Lot rendu par le locataire", "/espace-cs/baux/archives")
+        ("Un locataire a rendu un lot", "/espace-cs/baux/archives")
     ]
 
 
@@ -164,13 +164,13 @@ def test_le_dernier_lot_et_celui_d_un_autre_ne_se_rendent_pas(session):
     voisin = compte(session, prefixe="voisin")
     offerts = {o.lot_id: o.peut_rendre for o in retour.mes_lots_a_rendre(loc, session)}
     assert offerts == {logement.id: False, parking.id: True}
-    assert _refus(lambda: _rendre(session, loc, logement))[0] == 409, "seul logement"
+    assert refus_leve(lambda: _rendre(session, loc, logement))[0] == 409, "seul logement"
     for etranger in (voisin, proprio, conseil(session)):
-        assert _refus(lambda e=etranger: _rendre(session, e, parking))[0] == 403
+        assert refus_leve(lambda e=etranger: _rendre(session, e, parking))[0] == 403
     _rendre(session, loc, parking)
-    statut, motif = _refus(lambda: _rendre(session, loc, logement))
+    statut, motif = refus_leve(lambda: _rendre(session, loc, logement))
     assert statut == 409 and "seul logement" in motif
-    assert _refus(lambda: _rendre(session, loc, parking))[0] == 403, "déjà rendu"
+    assert refus_leve(lambda: _rendre(session, loc, parking))[0] == 403, "déjà rendu"
     (reste,) = retour.mes_lots_a_rendre(loc, session)
     assert (reste.lot_id, reste.peut_rendre) == (logement.id, False) and reste.refus == motif
 
@@ -184,7 +184,7 @@ def test_le_bailleur_est_prioritaire_un_lot_reattribue_ne_se_rend_plus(session):
         proprio,
         session,
     )
-    statut, motif = _refus(lambda: _rendre(session, loc, parking))
+    statut, motif = refus_leve(lambda: _rendre(session, loc, parking))
     assert statut == 409 and "réattribué" in motif
     #  Il peut encore le dire, et le bailleur le lit.
     dire = retour.CommentaireBail(commentaire="Je n'ai toujours pas la clé")
@@ -220,7 +220,7 @@ def test_le_bailleur_retire_un_locataire_sans_bail(session):
         appel = lambda u=user, lo=lot, q=qui: retour.retirer_un_locataire(  # noqa: E731
             REQ, lo.id, q.id, data, u, session
         )
-        assert _refus(appel)[0] == attendu
+        assert refus_leve(appel)[0] == attendu
     retour.retirer_un_locataire(REQ, parking.id, loc.id, data, proprio, session)
     assert set(lots_loues(session, loc.id)) == {logement.id}
     (servi,) = retour.mes_lots_rendus(loc, session)
@@ -272,11 +272,11 @@ def test_seules_les_parties_commentent(session):
     dire = retour.CommentaireBail(commentaire="Vu")
     etranger, cs = compte(session, prefixe="autre"), conseil(session)
     assert (
-        _refus(lambda: retour.commenter_en_locataire(REQ, bail.id, dire, etranger, session))[0]
+        refus_leve(lambda: retour.commenter_en_locataire(REQ, bail.id, dire, etranger, session))[0]
         == 403
     )
     assert (
-        _refus(lambda: retour.commenter_en_bailleur(REQ, bail.id, dire, etranger, session))[0]
+        refus_leve(lambda: retour.commenter_en_bailleur(REQ, bail.id, dire, etranger, session))[0]
         == 403
     )
     retour.commenter_en_locataire(REQ, bail.id, dire, loc, session)
