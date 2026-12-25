@@ -27,11 +27,11 @@ from app.utils.journal_securite import journaliser_securite
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.deps import get_current_user
 from app.auth.empreinte_jeton import empreinte
-from app.auth.jwt import verify_password
+from app.auth.preuve_identite import exiger_preuve
 from app.database import get_session
 from app.models.core import PasswordResetToken, Utilisateur
 from app.utils.limiter import LIMITE_COURRIEL_DECLENCHE, LIMITE_SECRET_EPROUVE, limiter
-from app.utils.mots_de_passe import MOT_DE_PASSE_INCORRECT, poser_mot_de_passe
+from app.utils.mots_de_passe import poser_mot_de_passe
 from app.utils.mots_de_passe import verifier_robustesse as _check_password_strength
 from app.utils.liens import adresse_du_site, nom_site
 
@@ -55,13 +55,11 @@ def change_password(
     """Change son mot de passe, et ferme les autres sessions du compte.
 
     🔴 Cette route n'avait **ni** limitation de débit — alors qu'elle éprouve un
-    mot de passe en `verify_password` — **ni** révocation de session : la porte
+    mot de passe — **ni** révocation de session : la porte
     jumelle (`reset_password`) révoquait, celle-ci non (#1027). La session de
     l'appelant survit ; toutes les autres tombent.
     """
-    if not verify_password(body.mot_de_passe_actuel, user.hashed_password or ""):
-        journaliser_securite("connexion_refusee", cible_id=user.id, detail="mot de passe actuel")
-        raise HTTPException(400, MOT_DE_PASSE_INCORRECT)
+    exiger_preuve(user, body.mot_de_passe_actuel)
     poser_mot_de_passe(session, user, body.nouveau_mot_de_passe, jeton_courant=refresh_token)
     #  Acteur ET cible : on agit sur soi-même, et la ligne le dit sans cas
     #  particulier chez l'appelant.

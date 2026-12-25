@@ -1145,9 +1145,9 @@
       "fr": "Mot de passe actuel incorrect.",
       "en": "Current password is incorrect."
     },
-    "mot_de_passe_incorrect": {
-      "fr": "Mot de passe incorrect.",
-      "en": "Incorrect password."
+    "compte_sans_mot_de_passe": {
+      "fr": "Votre compte n’a pas de mot de passe : posez-en un par « Mot de passe oublié », sur la page de connexion, puis recommencez.",
+      "en": "Your account has no password: set one with “Forgot your password?” on the sign-in page, then try again."
     },
     "moyen_de_reunion_inconnu": {
       "fr": "Moyen de réunion inconnu",

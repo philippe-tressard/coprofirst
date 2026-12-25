@@ -36,7 +36,7 @@ from fastapi import BackgroundTasks, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.auth.jwt import verify_password
+from app.auth.preuve_identite import exiger_preuve
 from app.models.core import Utilisateur
 from app.models.validations import DemandeSuppressionCompte, StatutDemandeSuppression
 from app.utils import demo, horloge
@@ -77,7 +77,6 @@ CONSEQUENCES: tuple[str, ...] = (
 )
 
 DEJA_OUVERTE = "Une demande de suppression est déjà en cours."
-MOT_DE_PASSE_INCORRECT = "Mot de passe incorrect."
 PAS_OUVERTE = "Cette demande n'est plus en cours."
 
 
@@ -149,9 +148,7 @@ def deposer_demande(
     background_tasks: BackgroundTasks,
 ) -> DemandeSuppressionCompte:
     """Crée la demande de `user` ; 400 si le mot de passe est faux, 409 si une est déjà en cours."""
-    if not verify_password(mot_de_passe or "", user.hashed_password or ""):
-        journaliser_securite("connexion_refusee", cible_id=user.id, detail="demande de suppression")
-        raise HTTPException(400, MOT_DE_PASSE_INCORRECT)
+    exiger_preuve(user, mot_de_passe, detail="demande de suppression")
     if demande_ouverte(session, user.id):
         raise HTTPException(409, DEJA_OUVERTE)
 
