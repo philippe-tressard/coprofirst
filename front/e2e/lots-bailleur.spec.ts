@@ -9,7 +9,7 @@
  *  le lit tel quel, il ne le recompose plus.
  */
 import type { Page } from '@playwright/test';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, retenirApi, simulerApi, test } from './aides';
 import { BAIL, BAILLEUR } from './bail-donnees';
 import { attendreLisible, forcerTheme } from './contraste-ecran';
 
@@ -42,14 +42,43 @@ const LOTS = [
 	},
 ];
 
-async function ouvrir(page: Page) {
+const LOCATAIRE = {
+	...BAILLEUR,
+	id: 55,
+	statut: 'locataire',
+	role: 'résident',
+	roles: ['résident'],
+};
+
+/** Le bail tel que son locataire le reçoit. */
+const LOCATION = {
+	...BAIL,
+	lot_numero: '12',
+	lot_nom: 'Logement 321 (lot\u00a012)',
+	lot_batiment_nom: 'Bât. 2',
+	lot_batiment_situation: 'Bât. 2',
+	lot_type: 'appartement',
+	bailleur_cle: 'compte:7',
+	objets: [],
+	acces: [],
+};
+
+/** `baux` : ce que devient la lecture des baux — servie, sinon ce que la fonction pose. */
+async function ouvrir<T>(page: Page, moi: object = BAILLEUR, baux?: () => Promise<T>) {
 	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/auth/me') return BAILLEUR;
-		if (chemin === '/api/lots/mes-lots') return LOTS;
+		if (chemin === '/api/auth/me') return moi;
+		if (chemin === '/api/lots/mes-lots') return moi === LOCATAIRE ? [] : LOTS;
 		if (chemin === '/api/bailleur/mes-baux') return [BAIL];
+		if (chemin === '/api/bailleur/mes-locations') return [LOCATION];
+		if (chemin === '/api/lots/ma-location/propositions')
+			return { proprietaire: null, appartement: [], cave: [], parking: [] };
 	});
+	const pose = await baux?.();
+	const lots = page.waitForResponse('**/api/lots/mes-lots');
 	await page.goto('/mon-lot');
 	await attendreHydratation(page);
+	await lots;
+	return pose;
 }
 
 test('lots possédés, locataire et lots vacants', async ({ page }) => {
@@ -63,6 +92,64 @@ test('lots possédés, locataire et lots vacants', async ({ page }) => {
 	await expect(page.getByRole('button', { name: /Accès/ })).toBeVisible();
 	await expect(page.getByText('🔓 Lots vacants (1)')).toBeVisible();
 });
+
+//  « Vacant » et « Aucun bail actif » se disent parce qu'on a LU les baux (#4067) : tant
+//  qu'ils ne sont pas là, ou s'ils n'ont pas pu être lus, l'écran ne l'affirme pas.
+const VUES = [
+	{
+		qui: 'bailleur',
+		moi: BAILLEUR,
+		lecture: '/api/bailleur/mes-baux',
+		servi: [BAIL],
+		lu: (p: Page) => p.locator('.lot-possede-card.lot-occupe'),
+		affirme: (p: Page) => [
+			p.locator('.lot-vacant'),
+			p.getByText('Vacant', { exact: true }),
+			p.getByText(/Lots vacants/),
+			p.getByRole('button', { name: '+ Créer un bail' }),
+		],
+	},
+	{
+		qui: 'locataire',
+		moi: LOCATAIRE,
+		lecture: '/api/bailleur/mes-locations',
+		servi: [LOCATION],
+		lu: (p: Page) => p.getByText('🏠 Lot loué'),
+		affirme: (p: Page) => [p.getByText('Aucun bail actif')],
+	},
+];
+
+for (const vue of VUES) {
+	test(`${vue.qui} : tant que les baux ne sont pas arrivés, rien n'en est dit`, async ({
+		page,
+	}) => {
+		const relacher = await ouvrir(page, vue.moi, () =>
+			retenirApi(
+				page,
+				(c) => c === vue.lecture,
+				() => vue.servi,
+			),
+		);
+		await expect(page.locator('.etat-chargement')).toBeVisible();
+		for (const affirmation of vue.affirme(page)) await expect(affirmation).toHaveCount(0);
+
+		relacher?.();
+		await expect(vue.lu(page)).toHaveCount(1);
+	});
+
+	test(`${vue.qui} : des baux illisibles se disent, et rien d'autre n'en est dit`, async ({
+		page,
+	}) => {
+		await ouvrir(page, vue.moi, () =>
+			page.route(`**${vue.lecture}`, (r) =>
+				r.fulfill({ status: 403, json: { detail: 'Baux témoins illisibles' } }),
+			),
+		);
+		await expect(page.locator('.chargement-partiel')).toContainText('Baux témoins illisibles');
+		for (const affirmation of vue.affirme(page)) await expect(affirmation).toHaveCount(0);
+		await expect(page.locator('.lot-possede-card')).toHaveCount(vue.moi === BAILLEUR ? 2 : 0);
+	});
+}
 
 test('le type d’un lot : l’écran lit le libellé que l’API sert', async ({ page }) => {
 	await ouvrir(page);
@@ -79,33 +166,7 @@ test('le type d’un lot : l’écran lit le libellé que l’API sert', async (
 test('chargement direct : un locataire voit son bail (le rôle est attendu)', async ({ page }) => {
 	//  Avant #779, ce qui dépend du rôle se chargeait dans `onMount`, AVANT que le
 	//  layout ait chargé l'utilisateur : sur un chargement direct, rien ne venait.
-	const LOCATAIRE = {
-		...BAILLEUR,
-		id: 55,
-		statut: 'locataire',
-		role: 'résident',
-		roles: ['résident'],
-	};
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/auth/me') return LOCATAIRE;
-		if (chemin === '/api/lots/mes-lots') return [];
-		if (chemin === '/api/bailleur/mes-locations')
-			return [
-				{
-					...BAIL,
-					lot_numero: '12',
-					lot_nom: 'Logement 321 (lot\u00a012)',
-					lot_batiment_nom: 'Bât. 2',
-					lot_batiment_situation: 'Bât. 2',
-					lot_type: 'appartement',
-					bailleur_cle: 'compte:7',
-					objets: [],
-					acces: [],
-				},
-			];
-	});
-	await page.goto('/mon-lot');
-	await attendreHydratation(page);
+	await ouvrir(page, LOCATAIRE);
 	await expect(page.getByText('🏠 Lot loué')).toBeVisible();
 	await expect(page.getByText('Bât. 2 / Logement 321 (lot 12)')).toBeVisible();
 });

@@ -14,6 +14,7 @@
 	import { goto } from '$app/navigation';
 	import type { Bail, MonLot, NiveauATracer } from '#lib/api/index.ts';
 	import { nomLocataire, parPersonne } from '#lib/bail.ts';
+	import ChargementPartiel from '#lib/components/ChargementPartiel.svelte';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
@@ -29,6 +30,8 @@
 
 	export let lots: MonLot[] = [];
 	export let bauxActifs: Bail[] = [];
+	/** Non vide = les baux n'ont pas pu être lus : aucun lot ne se dit alors vacant (#4067). */
+	export let erreurBaux = '';
 	/** Les étages dessinés de ses lots (`plan.mesNiveaux`, #3990). */
 	export let niveaux: NiveauATracer[] = [];
 	export let erreurPlan = '';
@@ -51,9 +54,10 @@
 	$: lotChoisi = lots.find((l) => String(l.id) === choix)?.id ?? null;
 	//  Un lot que personne n'a dessiné n'a pas de plan : la carte se tait.
 	$: situe = lotChoisi !== null && niveaux.some((n) => n.lots.includes(lotChoisi));
-	$: lotsVacants = lots.filter((l) => !bauxActifs.find((b) => b.lot_id === l.id));
+	$: lotsVacants = erreurBaux ? [] : lots.filter((l) => !bauxActifs.find((b) => b.lot_id === l.id));
 </script>
 
+<ChargementPartiel erreur={erreurBaux} />
 {#if lots.length > 1}
 	<ChoixPastilles
 		options={pastillesDeLots(lots)}
@@ -78,12 +82,16 @@
 </div>
 <div class="lots-possedes-grid">
 	{#each lotsAvecBail as lot (lot.id)}
-		<div class="lot-possede-card card" class:lot-occupe={!!lot.bail} class:lot-vacant={!lot.bail}>
+		<div
+			class="lot-possede-card card"
+			class:lot-occupe={!!lot.bail}
+			class:lot-vacant={!lot.bail && !erreurBaux}
+		>
 			<div class="lpc-header">
 				<span class="lbc-lot-badge">{lotSitue(lot.batiment_situation, lot.nom_du_lot)}</span>
 				{#if lot.bail}
 					<span class="badge badge-green etat-lot">{$t('Occupé')}</span>
-				{:else}
+				{:else if !erreurBaux}
 					<span class="badge badge-gray etat-lot">{$t('Vacant')}</span>
 				{/if}
 			</div>
@@ -101,7 +109,7 @@
 			<DetailReglementLot {lot} />
 			{#if lot.bail}
 				<div class="lpc-occupant">👤 {nomLocataire(lot.bail, $t)}</div>
-			{:else}
+			{:else if !erreurBaux}
 				<button class="btn btn-sm btn-primary btn-bail" on:click={() => onCreerBail(lot.id)}>
 					{$t('+ Créer un bail')}
 				</button>

@@ -144,9 +144,13 @@
 			toast('error', erreurLots);
 		} finally {
 			loading = false;
-			marquerDonneesAffichees();
 		}
 	});
+
+	//  « Occupé / Vacant », « Aucun bail actif » et le choix de la vue se lisent sur le rôle ET
+	//  les baux : la vue les attend (#4067). Avant, un lot loué se disait « Vacant » d'abord.
+	$: enAttente = loading || bauxLoading;
+	$: if (!enAttente) marquerDonneesAffichees();
 
 	async function lirePlans() {
 		[niveaux, erreurPlan] = await essayer(planApi.mesNiveaux(), []);
@@ -181,7 +185,8 @@
 				locations = await bailApi.mesLocations();
 			} catch (e) {
 				//  « Pas de bail » est une liste vide, jamais une erreur (#1459).
-				toast('error', messageErreur(e, $t('Impossible de charger votre bail')));
+				bauxErreur = messageErreur(e, $t('Impossible de charger votre bail'));
+				toast('error', bauxErreur);
 			}
 		}
 		const lecture = lireBaux();
@@ -189,8 +194,7 @@
 			try {
 				baux = await lecture;
 			} catch (e) {
-				//  Dit DEUX fois : l'onglet Location l'affiche, et le toast le dit à l'onglet des
-				//  lots, qui montrerait sinon chaque lot « Vacant » sans un mot.
+				//  L'onglet Location et la vue des lots l'affichent ; le toast le dit aux autres onglets.
 				bauxErreur = messageErreur(e, $t('Erreur de chargement des baux'));
 				toast('error', bauxErreur);
 			}
@@ -267,7 +271,7 @@
 	<!--  L'échec AVANT le vide : « aucun lot » est une affirmation, et on ne
 	      l'a pas constatée (`EtatListe`). -->
 	<EtatListe
-		chargement={loading}
+		chargement={enAttente}
 		erreur={erreurLots}
 		titreErreur={$t('Impossible d’afficher vos lots')}
 	>
@@ -287,13 +291,21 @@
 			</div>
 		{:else if $isLocataire}
 			<!-- ── Vue locataire : lot loué via bail, et ses lots en propre ── -->
-			<LotsLocataire baux={locations} {lots} {niveaux} {erreurPlan} onRattache={relireLots} />
+			<LotsLocataire
+				baux={locations}
+				erreurBaux={bauxErreur}
+				{lots}
+				{niveaux}
+				{erreurPlan}
+				onRattache={relireLots}
+			/>
 		{:else if $isBailleur}
 			<!-- ── Vue bailleur : lots possédés + locataires ── -->
 			<LotsBailleur
 				{lots}
 				{niveaux}
 				{erreurPlan}
+				erreurBaux={bauxErreur}
 				bauxActifs={bauxActifs.filter((b) => lots.some((l) => l.id === b.lot_id))}
 				routeGestion={ROUTE_BAUX_ACTIFS}
 				onCreerBail={(lotId) => {
