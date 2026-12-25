@@ -70,6 +70,9 @@ OMIS: dict[tuple[str, str], str] = {
     ("passkey", "utilisateur_id"): (
         "un moyen de se connecter, sans contenu : il part avec le compte, comme son mot de passe"
     ),
+    ("identite_externe", "utilisateur_id"): (
+        "un moyen de se connecter, sans contenu : il part avec le compte, comme une passkey"
+    ),
     ("evenement", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
     ("evenement_evolution", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
     ("delegation", "cree_par_id"): (
