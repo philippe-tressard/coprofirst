@@ -47,6 +47,7 @@
   vaut `submit` et enverrait le formulaire au premier clic.
 -->
 <script lang="ts">
+	import BadgeEtatService from '#lib/components/BadgeEtatService.svelte';
 	import SignalATraiter from '#lib/components/SignalATraiter.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -60,8 +61,9 @@
 	     un compteur à zéro n'apprend rien et fait du bruit. */
 	export let compte: number | null = null;
 
-	/**  Le service que cet onglet règle est COUPÉ : l'onglet se grise, et reste
-	     ouvrable — on y règle un service avant de l'activer. */
+	/**  Le service que cet onglet règle est COUPÉ : l'onglet le dit par le badge de
+	     l'écran Services, et reste ouvrable — on y règle un service avant de l'activer.
+	     Un mot, pas un voile : à 0,5 son libellé tombait à 2,1:1 (#4042). */
 	export let eteint = false;
 </script>
 
@@ -70,11 +72,11 @@
 		{href}
 		class="tab-btn"
 		class:active={actif}
-		class:eteint
 		aria-current={actif ? 'page' : undefined}
 		title={eteint ? $t('Service coupé — il s’active dans Services') : undefined}
 	>
-		<slot />{#if eteint}<span class="sr-only"> {$t('(service coupé)')}</span>{/if}
+		<slot />
+		{#if eteint}<BadgeEtatService etat="coupe" />{/if}
 		<SignalATraiter n={compte} />
 	</a>
 {:else}
@@ -82,12 +84,12 @@
 		type="button"
 		class="tab-btn"
 		class:active={actif}
-		class:eteint
 		aria-current={actif ? 'true' : undefined}
 		title={eteint ? $t('Service coupé — il s’active dans Services') : undefined}
 		on:click
 	>
-		<slot />{#if eteint}<span class="sr-only"> {$t('(service coupé)')}</span>{/if}
+		<slot />
+		{#if eteint}<BadgeEtatService etat="coupe" />{/if}
 		<SignalATraiter n={compte} />
 	</button>
 {/if}
@@ -96,9 +98,4 @@
 	/*  `.tabs` et `.tab-btn` vivent dans la feuille commune ; le compte rouge est
 	    `SignalATraiter`, partagé avec la rangée des groupes de `BarreOnglets`
 	    depuis le 21/10/2026 (#2062). */
-	/*  Grisé, pas désactivé : l'onglet d'un service coupé s'ouvre toujours. Ouvert,
-	    il reprend sa pleine couleur — on lit ce qu'on règle. */
-	.eteint:not(.active) {
-		opacity: 0.5;
-	}
 </style>

@@ -374,7 +374,6 @@
 	}
 	.hors-menu {
 		color: var(--color-text-muted);
-		opacity: 0.4;
 		font-size: var(--fs-2xs);
 		line-height: 1.5;
 		cursor: help;

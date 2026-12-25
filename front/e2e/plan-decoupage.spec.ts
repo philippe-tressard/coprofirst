@@ -12,6 +12,7 @@
 import type { Page } from '@playwright/test';
 import type { DecoupagePropose, LotDuDecoupage, NiveauSaisi } from '../src/lib/api';
 import { expect, test } from './aides';
+import { attendreLisible, forcerTheme } from './contraste-ecran';
 import { enregistrer, envoye, ouvrirLEditeur, ouvrirLesLots, toile } from './plan-editeur-aides';
 import { rect } from './plan-formes';
 
@@ -163,6 +164,21 @@ test.describe('le découpage, au bureau', () => {
 		await expect(panneau(page)).toContainText('Aucune clé de charges ne couvre ces lots');
 		await expect(panneau(page)).toContainText('Aucun couloir n’est dessiné');
 	});
+
+	for (const theme of ['clair', 'sombre'] as const)
+		test(`@${theme} — pendant le calcul, la mesure d’avant se dit et se lit`, async ({ page }) => {
+			await demander(page);
+			await page.route('**/api/plan/niveaux/1/decoupage', () => {});
+			await panneau(page).getByRole('button', { name: 'Descendre Logement (lot 811)' }).click();
+			await expect(panneau(page)).toHaveAttribute('aria-busy', 'true');
+			await expect(garder(page)).toBeDisabled();
+			const mesure = page.locator('.perimee').last();
+			await expect(mesure).toHaveText(/m².*\+22\s%/);
+			await expect(mesure).toHaveCSS('font-style', 'italic');
+			await mesure.evaluate((e) => e.setAttribute('data-temoin', ''));
+			await forcerTheme(page, theme);
+			await attendreLisible(page, '[data-temoin]');
+		});
 
 	test('refermé avant la réponse, le panneau ne repose pas son aperçu', async ({ page }) => {
 		await demander(page);

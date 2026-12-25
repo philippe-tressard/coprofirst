@@ -398,11 +398,11 @@
 	}
 	.pastille-detail {
 		font-size: var(--fs-2xs);
-		opacity: 0.75;
 		font-weight: 400;
 	}
-	/*  Sur fond plein, le sous-texte reste lisible : c'est l'opacité qui le
-	    distingue, jamais une couleur fixe qui deviendrait illisible en actif. */
+	/*  La taille et la graisse le distinguent : au repos, un voile sur une encre déjà
+	    atténuée tombait à 3,6:1 (#4042). Sur fond plein, il suit l'encre du libellé,
+	    jamais une couleur fixe qui deviendrait illisible en actif. */
 	.active .pastille-detail {
 		opacity: 0.85;
 	}
