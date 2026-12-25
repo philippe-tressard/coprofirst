@@ -1,0 +1,18 @@
+Logo « G » de Google — Google LLC
+
+Copyright © Google LLC. Tous droits réservés.
+
+Ce texte couvre le tracé du logo « G » de Google présent dans le fichier
+front/src/lib/components/LogoFournisseur.svelte : celui du bouton « Se connecter avec
+Google » (https://accounts.google.com/gsi/client), repris SANS MODIFICATION, couleurs
+comprises.
+
+Ce tracé n'est PAS couvert par la GNU Affero General Public License du reste du dépôt, et
+le projet n'a aucun droit sur lui. « Google » et le logo « G » sont des marques de Google
+LLC. Leur usage est régi par les conditions de Google : « Sign in with Google Branding
+Guidelines », https://developers.google.com/identity/branding-guidelines — notamment :
+logo aux couleurs d'origine, ni déformé ni seul, sur un bouton qui mène à la connexion par
+Google.
+
+Il est présent ici pour une seule raison : désigner, sur les écrans de connexion,
+d'inscription et de profil, la connexion par Google. Il n'implique aucun partenariat.

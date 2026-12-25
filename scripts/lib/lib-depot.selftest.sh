@@ -78,6 +78,30 @@ check "trace rapide : mode et étapes confiées se relisent" $?
 e() { [ "$(etat_checks_pr "$1" "$2" "$3")" = "$4" ]; check "checks $1/$2/$3 → $4" $?; }
 e 8 0 0 VERT; e 8 2 0 EN_COURS; e 8 0 1 ROUGE; e 8 2 1 ROUGE
 e 0 0 0 ABSENT; e "" "" "" ABSENT; e 8 "" 0 ABSENT; e x 0 0 ABSENT
+#  Le relevé de GitHub, compté puis jugé (#4064). Le 25/12/2026 (#4079), l'exécution « CI »
+#  attendait derrière une autre : la PR montrait 3 checks CodeQL verts, « CLEAN », et rien
+#  ne disait que la suite n'avait pas commencé.
+c() {   # c <checks, un « nom|status|conclusion » par ligne> <état attendu> <libellé>
+  local n
+  n=$(jq -Rsc 'split("\n") | map(select(. != "") | split("|") | {name: .[0], status: .[1], conclusion: .[2]}) | {statusCheckRollup: .}' <<<"$1" \
+        | jq -r "[$COMPTES_CHECKS_JQ] | map(tostring) | join(\" \")")
+  # shellcheck disable=SC2086  # trois comptes, trois arguments
+  [ "$(etat_checks_pr $n)" = "$2" ]; check "$3 : $n → $2" $?
+}
+CODEQL="CodeQL avant dev (python)|COMPLETED|SUCCESS"
+REQUIS=$(jq -r '.[] | "\(.)|COMPLETED|SUCCESS"' <<<"${CHECKS_ATTENDUS:-[]}")
+[ "$(grep -c . <<<"$REQUIS")" -ge 5 ]; check "au moins cinq checks attendus" $?
+c "$CODEQL" EN_COURS "🔴 CodeQL vert, CI en file"
+c "$CODEQL
+$(sed 1d <<<"$REQUIS")" EN_COURS "un check requis pas encore créé"
+c "$CODEQL
+$REQUIS" VERT "tous présents et verts"
+c "$CODEQL
+$(sed '1s/SUCCESS/SKIPPED/' <<<"$REQUIS")" VERT "un requis sauté (arbre déjà jugé)"
+c "$CODEQL
+$(sed '1s/SUCCESS/CANCELLED/' <<<"$REQUIS")" ROUGE "un requis annulé"
+c "Autre|COMPLETED|FAILURE" ROUGE "un rouge se dit sans attendre la CI"
+c "" ABSENT "aucun check"
 s() { [ "$(verdict_suite_complete "$1" "$2" "$3")" = "$4" ]; check "trace $1, $2, CI ${3:-—} → $4" $?; }
 s OK complet ABSENT OK
 s OK rapide VERT OK

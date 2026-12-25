@@ -7,11 +7,18 @@ de lui. `UserRead`, lui, reste dans `schemas.py` : plusieurs routeurs le rendent
 
 from typing import Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.auth.adresse_compte import normaliser_adresse
 from app.models.core import StatutUtilisateur
 from app.schemas_communs import nom_en_majuscules
+
+
+class IdentitePresentee(BaseModel):
+    """L'identité Google ou Apple prouvée juste avant (`auth/identites_externes`, #3775)."""
+
+    jeton: str = Field(max_length=100)
+    navigateur: str = Field(max_length=100)
 
 
 class UserCreate(BaseModel):
@@ -21,7 +28,9 @@ class UserCreate(BaseModel):
     telephone: Optional[str] = None
     societe: Optional[str] = None
     fonction: Optional[str] = None
-    password: str
+    #  Absent quand `identite_externe` en tient lieu (#3775) ; exigé sinon par la route.
+    password: Optional[str] = None
+    identite_externe: Optional[IdentitePresentee] = None
     statut: StatutUtilisateur = StatutUtilisateur.copropriétaire_résident
     consentement_rgpd: bool
     batiment_id: Optional[int] = None

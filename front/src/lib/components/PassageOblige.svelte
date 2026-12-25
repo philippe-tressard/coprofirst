@@ -12,11 +12,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import EnteteAuthentification from '#lib/components/EnteteAuthentification.svelte';
+	import CadreAuthentification from '#lib/components/CadreAuthentification.svelte';
 	import { auth as authApi } from '#lib/api/index.ts';
 	import type { User } from '#lib/api/types.ts';
 	import { setUser } from '#lib/stores/auth.ts';
-	import { loadSiteConfig, getSiteNom } from '#lib/stores/pageConfig.ts';
+	import { loadSiteConfig } from '#lib/stores/pageConfig.ts';
 	import { CHEMIN_CONNEXION, destinationApresConnexion, urlDeConnexion } from '#lib/redirection.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -24,7 +24,6 @@
 	/**  Ce compte doit-il encore passer par ici ? Lu sur le compte servi. */
 	export let doitPasser: (moi: User) => boolean;
 
-	const _siteNom = getSiteNom();
 	let pret = false;
 	let deconnexionEnCours = false;
 
@@ -56,24 +55,18 @@
 	}
 </script>
 
-<svelte:head><title>{titre} — {_siteNom}</title></svelte:head>
-
-<div class="auth-page">
-	<div class="auth-card card">
-		<EnteteAuthentification sousTitre={titre} />
-
-		{#if pret}
-			<slot {entrer} />
-			<div class="btn-wrapper">
-				<button
-					type="button"
-					class="btn btn-outline"
-					disabled={deconnexionEnCours}
-					on:click={seDeconnecter}
-				>
-					{$t('Se déconnecter')}
-				</button>
-			</div>
-		{/if}
-	</div>
-</div>
+<CadreAuthentification {titre}>
+	{#if pret}
+		<slot {entrer} />
+		<div class="btn-wrapper">
+			<button
+				type="button"
+				class="btn btn-outline"
+				disabled={deconnexionEnCours}
+				on:click={seDeconnecter}
+			>
+				{$t('Se déconnecter')}
+			</button>
+		</div>
+	{/if}
+</CadreAuthentification>

@@ -20,13 +20,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import AidePasskeys from '#lib/components/AidePasskeys.svelte';
-	import ChampMotDePasse from '#lib/components/ChampMotDePasse.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import ListeRetirable from '#lib/components/ListeRetirable.svelte';
+	import MotDePasseActuel from '#lib/components/MotDePasseActuel.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { passkeys as passkeysApi, type Passkey } from '#lib/api/passkeys.ts';
 	import { essayer } from '#lib/chargement.ts';
-	import { confirmerPuis } from '#lib/confirmation.ts';
 	import { fmtDateShort, fmtDatetime } from '#lib/date.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { creerPasskey, messageAppareil, passkeysDisponibles } from '#lib/passkeys.ts';
@@ -83,23 +82,14 @@
 		}
 	}
 
-	const retirer = (passkey: Passkey) =>
-		confirmerPuis(
-			{
-				titre: $t('Retirer cette passkey'),
-				message: $t(
-					'« {nom} » ne vous connectera plus. Vos autres appareils seront déconnectés, et vos TV et montres devront être appairées de nouveau. Votre mot de passe reste valable.',
-					{ nom: passkey.nom },
-				),
-				libelleConfirmer: $t('Retirer'),
-				danger: true,
-			},
-			$t('Passkey retirée'),
-			async () => {
-				await passkeysApi.retirer(passkey.id);
-				liste = liste.filter((x) => x.id !== passkey.id);
-			},
-		);
+	const retrait = (passkey: Passkey) => ({
+		titre: $t('Retirer cette passkey'),
+		message: $t(
+			'« {nom} » ne vous connectera plus. Vos autres appareils seront déconnectés, et vos TV et montres devront être appairées de nouveau. Votre mot de passe reste valable.',
+			{ nom: passkey.nom },
+		),
+		succes: $t('Passkey retirée'),
+	});
 </script>
 
 <ListeRetirable
@@ -122,7 +112,7 @@
 	{complet}
 	onAjouter={ajouter}
 	onFermer={fermer}
-	{liste}
+	bind:liste
 	{chargement}
 	{erreur}
 	messageVide={$t('Aucune passkey pour le moment.')}
@@ -132,7 +122,8 @@
 			: $t('Pas encore utilisée')}
 	ajout={(passkey) => $t('ajoutée le {date}', { date: fmtDateShort(passkey.cree_le) })}
 	libelleRetirer={(passkey) => $t('Retirer la passkey {nom}', { nom: passkey.nom })}
-	onRetirer={retirer}
+	{retrait}
+	onRetirer={passkeysApi.retirer}
 >
 	<svelte:fragment slot="mode-d-emploi">
 		<AidePasskeys exigee={exigee || !!$currentUser?.passkey_exigee} />
@@ -153,12 +144,7 @@
 			'Votre mot de passe est redemandé, puis votre appareil vous propose de créer la passkey. Un courriel vous confirme l’ajout.',
 		)}
 	</p>
-	<ChampMotDePasse
-		id="passkey-mot-de-passe"
-		libelle={$t('Mot de passe actuel')}
-		bind:valeur={saisie.motDePasse}
-		autocomplete="current-password"
-	/>
+	<MotDePasseActuel id="passkey-mot-de-passe" bind:valeur={saisie.motDePasse} />
 	<div class="field">
 		<label for="passkey-nom">
 			{$t('Nom de la passkey')}<EtoileRequis vide={!saisie.nom.trim()} />

@@ -76,6 +76,7 @@ def construire_user_read(
     lecture.passkey_a_enregistrer = lecture.passkey_exigee and passkey_admin.passkey_a_enregistrer(
         session, user
     )
+    lecture.sans_mot_de_passe = user.hashed_password is None
     #  Le logement, nommé par le serveur pour le site ET l'app iOS (#2500).
     lecture.libelle_logement = (
         libelle_logement(
