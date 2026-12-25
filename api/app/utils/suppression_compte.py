@@ -104,6 +104,7 @@ CONTENUS_PERSONNELS: dict[tuple[str, str], str] = {
     ("jeton_montre", "utilisateur_id"): "une montre qui lit la cloche de la personne (#2771)",
     ("television", "utilisateur_id"): "une TV qui lit ce que voit la personne (#3182)",
     ("passkey", "utilisateur_id"): "une passkey de la personne (#3775)",
+    ("identite_externe", "utilisateur_id"): "le lien de la personne à Google ou Apple (#3775)",
     ("commande_acces", "user_id"): "une demande de badge de la personne",
     ("demande_modification_profil", "utilisateur_id"): "une demande sur son propre profil",
     ("demande_suppression_compte", "utilisateur_id"): (
@@ -157,6 +158,9 @@ COMPTES_SANS_CLE: dict[tuple[str, str], str] = {
     ("presence_mensuelle", "user_id"): EFFACEE_AVEC_LA_MESURE,
     ("defi_passkey", "utilisateur_id"): (
         "un défi de cinq minutes, qui part de lui-même (`auth/passkeys_defis`)"
+    ),
+    ("tentative_externe", "utilisateur_id"): (
+        "un aller-retour d'un quart d'heure, qui part de lui-même (`auth/identites_externes`)"
     ),
 }
 

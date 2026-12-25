@@ -15,13 +15,18 @@
   Depuis #3019, l'écran du mot de passe temporaire le reprend tel quel : `integre`
   le pose dans la carte de la page (ni carte ni titre à lui), `apresChangement` dit
   ce qui suit un changement réussi — un geste en prop, pas en `on:` (Svelte 4).
+
+  Un compte sans mot de passe (Google, Apple, #3775) n'a rien à modifier : `MotDePasseActuel`
+  lui envoie le lien pour en choisir un.
 -->
 <script lang="ts">
 	import ChampMotDePasse from './ChampMotDePasse.svelte';
+	import MotDePasseActuel from './MotDePasseActuel.svelte';
 	import { LONGUEUR_MIN_MOT_DE_PASSE } from '#lib/mots-de-passe.ts';
 	import { auth as authApi } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from './Toast.svelte';
+	import { currentUser } from '#lib/stores/auth.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Posé dans la carte d'une page : ni carte ni titre propres. */
@@ -79,59 +84,61 @@
 	}
 </script>
 
-<section class:card={!integre} class="carte-mot-de-passe">
-	{#if !integre}
-		<h2 class="section-title">{$t('Modifier le mot de passe')}</h2>
-		<p class="section-aide">
-			{$t('Il vous faut votre mot de passe actuel, puis le nouveau saisi deux fois.')}
-		</p>
-	{/if}
+{#if $currentUser?.sans_mot_de_passe}
+	<section class="card carte-mot-de-passe">
+		<h2 class="section-title">{$t('Choisir un mot de passe')}</h2>
+		<MotDePasseActuel id="pwd-actuel" />
+	</section>
+{:else}
+	<section class:card={!integre} class="carte-mot-de-passe">
+		{#if !integre}
+			<h2 class="section-title">{$t('Modifier le mot de passe')}</h2>
+			<p class="section-aide">
+				{$t('Il vous faut votre mot de passe actuel, puis le nouveau saisi deux fois.')}
+			</p>
+		{/if}
 
-	<form on:submit|preventDefault={changePassword}>
-		<ChampMotDePasse
-			id="pwd-actuel"
-			libelle={$t('Mot de passe actuel')}
-			bind:valeur={pwdActuel}
-			autocomplete="current-password"
-		/>
+		<form on:submit|preventDefault={changePassword}>
+			<MotDePasseActuel id="pwd-actuel" bind:valeur={pwdActuel} />
 
-		<!-- Les deux saisies du nouveau mot de passe forment un bloc : le liseré
+			<!-- Les deux saisies du nouveau mot de passe forment un bloc : le liseré
 		     dit qu'elles se répondent, plutôt que trois champs de même poids. -->
-		<div class="bloc-nouveau">
-			<ChampMotDePasse
-				id="pwd-nouv"
-				libelle={$t('Nouveau mot de passe')}
-				bind:valeur={pwdNouv}
-				autocomplete="new-password"
-				longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
-				robustesse
-			/>
-			<ChampMotDePasse
-				id="pwd-conf"
-				libelle={$t('Confirmation')}
-				bind:valeur={pwdConf}
-				autocomplete="new-password"
-				longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
-				erreur={confirmationDivergente ? $t('Cette saisie diffère du nouveau mot de passe.') : ''}
-			/>
-		</div>
+			<div class="bloc-nouveau">
+				<ChampMotDePasse
+					id="pwd-nouv"
+					libelle={$t('Nouveau mot de passe')}
+					bind:valeur={pwdNouv}
+					autocomplete="new-password"
+					longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
+					robustesse
+				/>
+				<ChampMotDePasse
+					id="pwd-conf"
+					libelle={$t('Confirmation')}
+					bind:valeur={pwdConf}
+					autocomplete="new-password"
+					longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
+					erreur={confirmationDivergente ? $t('Cette saisie diffère du nouveau mot de passe.') : ''}
+				/>
+			</div>
 
-		<div class="form-actions">
-			{#if aideAction && !savingPwd}
-				<p class="aide">{aideAction}</p>
-			{/if}
-			<button
-				type="submit"
-				class="btn btn-primary"
-				disabled={savingPwd || !formulaireValide}
-				aria-busy={savingPwd}
-			>
-				{#if savingPwd}<span class="spinner" aria-hidden="true"></span>{/if}
-				{savingPwd ? $t('Modification…') : $t('Modifier le mot de passe')}
-			</button>
-		</div>
-	</form>
-</section>
+			<div class="form-actions">
+				{#if aideAction && !savingPwd}
+					<p class="aide">{aideAction}</p>
+				{/if}
+				<button
+					type="submit"
+					class="btn btn-primary"
+					disabled={savingPwd || !formulaireValide}
+					aria-busy={savingPwd}
+				>
+					{#if savingPwd}<span class="spinner" aria-hidden="true"></span>{/if}
+					{savingPwd ? $t('Modification…') : $t('Modifier le mot de passe')}
+				</button>
+			</div>
+		</form>
+	</section>
+{/if}
 
 <style>
 	/*  `.section-title` : la charte porte tout (composants.css). Retiree le 28/08/2026 (#607). */

@@ -27,6 +27,7 @@ from app.auth.jwt import (
     hash_password,
     verify_and_rehash,
 )
+from app.auth import identites_externes
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.passkey_admin import exiger_passkey_a_la_connexion
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
@@ -119,10 +120,20 @@ def register(
             raise HTTPException(400, "Le nom et prénom du copropriétaire aidé sont obligatoires.")
     if not body.consentement_rgpd:
         raise HTTPException(400, "Le consentement RGPD est obligatoire.")
-    _check_password_strength(body.password)
+    #  Sans identité prouvée, le mot de passe est exigé : un compte sans mot de passe ne naît
+    #  qu'au bout d'un parcours vérifié (#3775).
+    if body.password or not body.identite_externe:
+        _check_password_strength(body.password or "")
 
     if compte_par_adresse(session, body.email):
         raise HTTPException(400, "Email déjà utilisé.")
+    prouvee = (
+        identites_externes.servir_l_inscription(
+            session, body.identite_externe.jeton, body.identite_externe.navigateur
+        )
+        if body.identite_externe
+        else None
+    )
 
     user = Utilisateur(
         nom=body.nom,
@@ -131,7 +142,7 @@ def register(
         telephone=body.telephone,
         societe=body.societe,
         fonction=body.fonction,
-        hashed_password=hash_password(body.password),
+        hashed_password=hash_password(body.password) if body.password else None,
         statut=body.statut,
         role=RoleUtilisateur.résident,
         actif=False,  # en attente de validation
@@ -150,6 +161,9 @@ def register(
     #  `statut`, que `profil_admet` lit (le syndic garde ses PV d'AG).
     poser_roles_du_statut(user, body.statut)
     session.add(user)
+    if prouvee:
+        session.flush()  # le lien se pose avec le compte, ou aucun des deux
+        identites_externes.lier(session, user, *prouvee)
     session.commit()
     session.refresh(user)
 

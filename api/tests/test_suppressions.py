@@ -81,6 +81,7 @@ SUPPRESSIONS: dict[str, tuple[str, str]] = {
     "/auth/demande-suppression": (TITULAIRE, "sa demande d'effacement, qu'il retire"),
     "/auth/me/telemetrie": (TITULAIRE, "ses mesures d'audience (droit d'effacement)"),
     "/auth/passkeys/{passkey_id}": (TITULAIRE, "sa passkey, qui ne connecte plus (#3775)"),
+    "/auth/identites/{identite_id}": (TITULAIRE, "son lien à Google ou Apple (#3775)"),
     "/avis/{avis_id}": (AUTEUR, "son avis, aux Archives seulement — l'auteur ou l'administrateur"),
     "/bailleur/baux/{bail_id}": (CONSEIL, "un bail et les objets remis avec lui"),
     "/bailleur/baux/{bail_id}/objets/{obj_id}": (AUTEUR, "un objet que le bailleur a déclaré"),

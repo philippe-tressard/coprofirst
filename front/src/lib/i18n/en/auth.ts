@@ -10,6 +10,21 @@ export const AUTH: Record<string, string> = {
 	'Connexion…': 'Signing in…',
 	'Se connecter': 'Sign in',
 	'Se connecter avec une passkey': 'Sign in with a passkey',
+	//  Google et Apple (#3775).
+	'Continuer avec {nom}': 'Continue with {nom}',
+	'La connexion a été interrompue. Vous pouvez recommencer.':
+		'Sign-in was interrupted. You can try again.',
+	'Votre compte {nom} n’est encore lié à aucun compte de ce site.':
+		'Your {nom} account is not linked to any account on this site yet.',
+	'Créer un compte avec {nom}': 'Create an account with {nom}',
+	'Vous avez déjà un compte ici ? Connectez-vous comme d’habitude, puis liez {nom} depuis votre profil.':
+		'Already have an account here? Sign in as usual, then link {nom} from your profile.',
+	'J’ai déjà un compte': 'I already have an account',
+	'Retour au profil': 'Back to profile',
+	'{nom} est lié à votre compte.': '{nom} is linked to your account.',
+	'Vous vous connecterez avec {nom} : aucun mot de passe à choisir.':
+		'You will sign in with {nom}: no password to choose.',
+	'Choisir plutôt un mot de passe': 'Choose a password instead',
 	'Un lien vient de partir à votre adresse : il retire les passkeys de votre compte. Il est valable 30 minutes.':
 		'A link has just been sent to your address: it removes the passkeys from your account. It is valid for 30 minutes.',
 	'J’ai perdu l’appareil de ma passkey': 'I lost the device with my passkey',
@@ -150,12 +165,9 @@ export const AUTH: Record<string, string> = {
 		'Your address has been confirmed. Your account is now awaiting approval by the co-owners’ council.',
 	"Vous recevrez un e-mail dès qu'il sera activé.":
 		'You will receive an email as soon as it is activated.',
+	Renvoyer: 'Resend',
 	'Vous pouvez demander un nouveau lien de vérification :':
 		'You can request a new verification link:',
-	'Si un compte non vérifié existe pour cette adresse, un nouveau lien vous a été envoyé.':
-		'If an unverified account exists for this address, a new link has been sent to you.',
-	'Votre e-mail': 'Your email',
-	Renvoyer: 'Resend',
 	'Un e-mail de vérification vous a été envoyé à {email}.':
 		'A verification email has been sent to {email}.',
 	'Déjà un compte ? {connexion}': 'Already have an account? {connexion}',

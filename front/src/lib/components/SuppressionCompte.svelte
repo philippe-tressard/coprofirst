@@ -18,7 +18,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
-	import ChampMotDePasse from '#lib/components/ChampMotDePasse.svelte';
+	import MotDePasseActuel from '#lib/components/MotDePasseActuel.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -108,11 +108,10 @@
 					<li>{phrase}</li>
 				{/each}
 			</ul>
-			<ChampMotDePasse
+			<MotDePasseActuel
 				id="suppression-mdp"
 				libelle={$t('Votre mot de passe, pour confirmer')}
 				bind:valeur={motDePasse}
-				autocomplete="current-password"
 			/>
 			<div class="field">
 				<label for="suppression-motif">{$t('Motif (facultatif)')}</label>
