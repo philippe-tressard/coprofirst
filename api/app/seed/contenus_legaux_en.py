@@ -17,6 +17,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 
 from app.config import Settings
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
+from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
     EXPORTS_GARDES,
@@ -315,25 +316,8 @@ _TIERS = (
     "to the site arrive in a mailbox hosted by a messaging service, which the application "
     "checks regularly; that service keeps the messages received according to its own "
     f"rules. {_A_RENSEIGNER}: which one.</li>"
-    "<li><strong>Phone notifications (iOS and Android applications)</strong> — a service "
-    "off by default, which the administration can enable. If you use the application and "
-    "allow its notifications, your phone is registered with this site by the "
-    "<strong>token</strong> assigned to it by its system's notification service — the Apple "
-    "Push Notification service (APNs) for an iPhone, Google's Firebase Cloud Messaging (FCM) "
-    "for an Android phone — and by an identifier drawn at random by the application. "
-    "<strong>Only the alert for a news item marked urgent</strong> (leak, lift stuck) goes "
-    "to your phone; any other notice stays in the application. To alert you, this site sends "
-    f"this token and this identifier to the <strong>{NOM_PLATEFORME} notification "
-    "relay</strong>, which forwards them to that service with a fixed text — “You have a new "
-    "notification” —, the “urgent” level and <strong>nothing else</strong>: neither your "
-    "name, nor the residence, nor the content of the notice, which the application then "
-    "reads on this site. To show the title and first lines of the alert in the notification, "
-    "the application reads them itself from this site, without going through Apple, Google or "
-    f"{NOM_PLATEFORME}, using an access specific to your phone that only opens the latest "
-    "alert. Depending on your phone's preview settings, these lines may appear on the lock "
-    "screen. A watch paired with the phone repeats the notice, without receiving "
-    "anything more. You can turn these notifications off in the phone's settings.</li>"
-    "<li><strong>Bug reports to the publisher</strong> — a service off by default, which the "
+    + NOTIFICATIONS_PUSH_EN
+    + "<li><strong>Bug reports to the publisher</strong> — a service off by default, which the "
     "administrator can enable. When a case in the “Bug” category is created, its title and "
     "description, the name of the residence, the software version, the <strong>role</strong> "
     "of its author (resident, co-owners' council…), its date, its link and the number of its "
