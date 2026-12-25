@@ -16,7 +16,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
 from app.config import Settings
-from app.seed.contenus_legaux_appareils import APPAREILS_RELIES_EN, SECONDE_EMPREINTE_EN
+from app.seed import contenus_legaux_appareils as appareils
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
@@ -122,7 +122,7 @@ _COLLECTE = (
     "date; and, if you add a <strong>passkey</strong> to your account, its public key, the "
     "name you give it and the date it was last used. Your fingerprint, your face or your "
     "device's code <strong>never leave the device</strong>: the site never receives them.</li>"
-    + APPAREILS_RELIES_EN
+    + appareils.APPAREILS_RELIES_EN
     + "<li><strong>Photos and attachments:</strong> images and documents you upload to a "
     "ticket, a news item, a classified ad or a contract. Shooting metadata (EXIF, including "
     "geolocation) is <strong>removed</strong> on upload.</li>"
@@ -332,7 +332,7 @@ _TIERS = (
     "reads on this site. To show the title and first lines of the alert in the notification, "
     "the application reads them itself from this site, without going through Apple, Google or "
     f"{NOM_PLATEFORME}, using an access specific to your phone that only opens the latest "
-    f"alert. The site keeps a fingerprint of this access, {SECONDE_EMPREINTE_EN}, and the dates "
+    f"alert. The site keeps a fingerprint of this access, {appareils.SECONDE_EMPREINTE_EN}, and the dates "
     "of its creation and end. Depending on your phone's preview settings, these lines may "
     "appear on the lock screen. A watch paired with the phone repeats the notice, without receiving "
     "anything more. You can turn these notifications off in the phone's settings.</li>"
@@ -413,8 +413,8 @@ _CONSERVATION = (
     "<li>Application notifications: a <strong>read</strong> notification is kept "
     f"<strong>{_jours(CONSERVATION_NOTIFICATIONS_JOURS)}</strong> after its creation, then "
     "<strong>deleted automatically</strong>; an unread notification remains until you read "
-    "or delete it. A phone's registration for notifications is removed at logout, when you "
-    f"change your password, when the account is deleted, and after <strong>{_jours(ABANDON_JOURS)}</strong> without the "
+    "or delete it. A phone's registration for notifications is removed at logout, "
+    f"{appareils.SESSIONS_FERMEES_EN}, when your account is disabled or deleted, and after <strong>{_jours(ABANDON_JOURS)}</strong> without the "
     "application renewing it. The access that lets the phone read the latest alert is erased "
     f"with this registration; it stops working no later than {_jours(ABANDON_JOURS)} after it "
     "was created, and is then erased.</li>"

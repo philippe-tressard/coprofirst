@@ -24,7 +24,7 @@ comme la licence et l'identité avant eux.
 
 from __future__ import annotations
 
-from app.seed.contenus_legaux_appareils import SECONDE_EMPREINTE
+from app.seed.contenus_legaux_appareils import SECONDE_EMPREINTE, SESSIONS_FERMEES
 from app.utils.purge_notifications import CONSERVATION_JOURS
 from app.utils.push.appareils import ABANDON_JOURS
 
@@ -119,7 +119,11 @@ ACCES_ALERTE_PRECISE = (
         f"{_FIN_LECTURE} Le site garde une empreinte de cet accès, {SECONDE_EMPREINTE}, et les "
         "dates de sa création et de sa fin.",
     ),
-    (_RETRAIT, _RETRAIT.replace("à la suppr", "quand vous changez de mot de passe, à la suppr")),
+    (
+        _RETRAIT,
+        f"est retiré à la déconnexion, {SESSIONS_FERMEES}, quand votre compte est désactivé ou "
+        "supprimé, et après ",
+    ),
     (
         CONSERVATION_ACCES_ALERTE,
         " L'accès qui permet au téléphone de lire la dernière alerte est effacé avec cet "

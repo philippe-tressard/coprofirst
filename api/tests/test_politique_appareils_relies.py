@@ -16,6 +16,7 @@ import sqlalchemy as sa
 from sqlmodel import Session, select
 
 from app.auth.jetons_appareil import PORTEES
+from app.auth.jetons_rafraichissement import fermer_apres_rejeu
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.ecrans import Television
 from app.models.jetons import JetonAvertissement, JetonMontre
@@ -47,15 +48,15 @@ LU = _lu(APPAREILS_RELIES)
 SOUMIS = (
     "Montre et télévision reliées à votre compte : si vous en reliez une, ce site lui donne un "
     "accès qui lui est propre, pour lire et non pour écrire à votre place. La montre lit vos "
-    "notifications ; la télévision lit vos notifications, le Fil et la Communauté, que toute "
-    "personne devant l'écran peut voir. Pour une montre, le site garde son type, une empreinte "
+    "notifications ; la télévision lit vos notifications, le Fil et la Communauté, avec "
+    "leurs photos et documents, que toute personne devant l'écran peut voir. Pour une montre, le site garde son type, une empreinte "
     "de cet accès, une autre qui change avec votre mot de passe sans permettre de le retrouver, "
     "et les dates de sa création et de sa fin. Pour une télévision, il garde le nom que vous lui "
     "donnez, une empreinte de cet accès, et les dates de sa création, de sa fin et de sa "
     "dernière lecture, que montre votre profil. L'accès d'une montre cesse au bout de 30 jours "
     "si votre téléphone ne le renouvelle pas, celui d'une télévision après 30 jours sans "
-    "lecture ; il est ensuite effacé. Il est aussi effacé quand vous changez de mot de passe et "
-    "quand votre compte est supprimé. L'application retire l'accès de la montre quand vous vous "
+    "lecture ; il est ensuite effacé. Il est aussi effacé quand vos sessions sont fermées par "
+    "sécurité (mot de passe changé, passkey retirée, session suspecte) et quand votre compte est supprimé. L'application retire l'accès de la montre quand vous vous "
     "déconnectez du téléphone ; la télévision, elle, reste reliée : vous la retirez depuis votre "
     "profil.",
     "au moyen d'un accès propre à votre téléphone qui n'ouvre que la dernière alerte. Le site "
@@ -63,7 +64,8 @@ SOUMIS = (
     "permettre de le retrouver, et les dates de sa création et de sa fin. Selon les réglages "
     "d'aperçu de votre téléphone, ces lignes peuvent apparaître sur l'écran verrouillé.",
     "L'enregistrement d'un téléphone pour les notifications est retiré à la déconnexion, quand "
-    "vous changez de mot de passe, à la suppression du compte, et après 60 jours sans que "
+    "vos sessions sont fermées par sécurité (mot de passe changé, passkey retirée, session "
+    "suspecte), quand votre compte est désactivé ou supprimé, et après 60 jours sans que "
     "l'application l'ait renouvelé. L'accès qui permet au téléphone de lire la dernière alerte "
     "est effacé avec cet enregistrement ; il cesse de servir au plus tard 60 jours après sa "
     "création, puis est effacé.",
@@ -84,8 +86,8 @@ LECTURES_DITES = {
 TUES = {
     "/langue": "le choix d'interface, rien d'autre du compte",
     "/telemetry/collect": "la mesure d'audience, que sa propre puce décrit",
-    "/auth/verifier-acces": "les fichiers de ce qui est déjà lu",
-    "/uploads/{cle:path}": "les fichiers de ce qui est déjà lu",
+    "/auth/verifier-acces": "les photos et documents, que la puce dit",
+    "/uploads/{cle:path}": "les photos et documents, que la puce dit",
 }
 
 
@@ -127,9 +129,16 @@ def test_ce_qui_se_garde_est_ce_que_dit_la_puce():
     }
 
 
-def test_un_mot_de_passe_pose_efface_les_trois_acces():
-    """« Effacé quand vous changez de mot de passe » : la ligne part, elle ne se tait pas
-    seulement. La déconnexion, elle, laisse la TV (`test_televisions.py`)."""
+FERMETURES = {
+    "mot de passe": lambda s, u: poser_mot_de_passe(s, u, "Nouveau-secret-2026!"),
+    "session suspecte": lambda s, u: fermer_apres_rejeu(s, u.id),
+}
+
+
+@pytest.mark.parametrize("fermeture", FERMETURES)
+def test_des_sessions_fermees_par_securite_effacent_les_trois_acces(fermeture):
+    """La ligne part, elle ne se tait pas seulement. Une passkey retirée passe par la même
+    porte, `revoquer_sessions` (`test_passkeys.py`). La déconnexion, elle, laisse la TV (`test_televisions.py`)."""
     with base_http(cles_etrangeres=True) as moteur:
         telephone, ident = client_http(moteur, RoleUtilisateur.résident)
         relier_un_telephone(telephone)
@@ -138,7 +147,7 @@ def test_un_mot_de_passe_pose_efface_les_trois_acces():
         with Session(moteur) as s:
             tables = (JetonMontre, Television, JetonAvertissement)
             assert [len(s.exec(select(t)).all()) for t in tables] == [1, 1, 1]
-            poser_mot_de_passe(s, s.get(Utilisateur, ident), "Nouveau-secret-2026!")
+            FERMETURES[fermeture](s, s.get(Utilisateur, ident))
             s.commit()
             assert [len(s.exec(select(t)).all()) for t in tables] == [0, 0, 0]
 
