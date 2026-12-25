@@ -15,6 +15,10 @@ from types import ModuleType
 
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
+from sqlmodel import Session
+
+from app.models.reglages import ConfigSite
+from tests.aides_base import moteur_de_test
 
 VERSIONS = pathlib.Path(__file__).resolve().parents[1] / "alembic" / "versions"
 
@@ -71,6 +75,25 @@ def jouer_pas(moteur, pas) -> None:
     with moteur.begin() as conn:
         with Operations.context(MigrationContext.configure(conn)):
             pas()
+
+
+def forme_de_l_editeur(texte: str) -> str:
+    """Un texte légal tel que l'éditeur d'Admin › Pages légales le rend."""
+    return texte.replace("<li>", "<li><p>").replace("</li>", "</p></li>").replace("\xa0", "&nbsp;")
+
+
+def base_au_texte(cle: str, texte: str):
+    """Une base neuve dont ce texte de `config_site` est servi."""
+    moteur = moteur_de_test()
+    with Session(moteur) as s:
+        s.add(ConfigSite(cle=cle, valeur=texte))
+        s.commit()
+    return moteur
+
+
+def texte_en_base(moteur, cle: str) -> str:
+    with Session(moteur) as s:
+        return s.get(ConfigSite, cle).valeur
 
 
 def migrations_livrees(rang: int = 1) -> tuple[str, frozenset[tuple[str, str]]]:

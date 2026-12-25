@@ -41,6 +41,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { routeOnglet, routeSousOnglet } from '#lib/routes-onglets.ts';
 	import { bauxParEtat } from '#lib/bail.ts';
+	import LotsRendus from '#lib/components/LotsRendus.svelte';
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
 	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
@@ -144,19 +145,24 @@
 			toast('error', erreurLots);
 		} finally {
 			loading = false;
-			marquerDonneesAffichees();
 		}
 	});
+
+	//  « Occupé / Vacant », « Aucun bail actif » et le choix de la vue se lisent sur le rôle ET
+	//  les baux : la vue les attend (#4067). Avant, un lot loué se disait « Vacant » d'abord.
+	$: enAttente = loading || bauxLoading;
+	$: if (!enAttente) marquerDonneesAffichees();
 
 	async function lirePlans() {
 		[niveaux, erreurPlan] = await essayer(planApi.mesNiveaux(), []);
 	}
 
-	/**  Le locataire vient de dire ce qu'il loue : ses lots ont changé. */
+	/**  Le locataire vient de dire ce qu'il loue, ou de rendre un lot : ses lots ont changé. */
 	async function relireLots() {
 		lirePlans();
 		try {
-			lots = await lotsApi.mesList();
+			[lots, locations] = await Promise.all([lotsApi.mesList(), bailApi.mesLocations()]);
+			bauxErreur = '';
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Impossible de relire vos lots')));
 		}
@@ -181,7 +187,8 @@
 				locations = await bailApi.mesLocations();
 			} catch (e) {
 				//  « Pas de bail » est une liste vide, jamais une erreur (#1459).
-				toast('error', messageErreur(e, $t('Impossible de charger votre bail')));
+				bauxErreur = messageErreur(e, $t('Impossible de charger votre bail'));
+				toast('error', bauxErreur);
 			}
 		}
 		const lecture = lireBaux();
@@ -189,8 +196,7 @@
 			try {
 				baux = await lecture;
 			} catch (e) {
-				//  Dit DEUX fois : l'onglet Location l'affiche, et le toast le dit à l'onglet des
-				//  lots, qui montrerait sinon chaque lot « Vacant » sans un mot.
+				//  L'onglet Location et la vue des lots l'affichent ; le toast le dit aux autres onglets.
 				bauxErreur = messageErreur(e, $t('Erreur de chargement des baux'));
 				toast('error', bauxErreur);
 			}
@@ -267,7 +273,7 @@
 	<!--  L'échec AVANT le vide : « aucun lot » est une affirmation, et on ne
 	      l'a pas constatée (`EtatListe`). -->
 	<EtatListe
-		chargement={loading}
+		chargement={enAttente}
 		erreur={erreurLots}
 		titreErreur={$t('Impossible d’afficher vos lots')}
 	>
@@ -287,13 +293,21 @@
 			</div>
 		{:else if $isLocataire}
 			<!-- ── Vue locataire : lot loué via bail, et ses lots en propre ── -->
-			<LotsLocataire baux={locations} {lots} {niveaux} {erreurPlan} onRattache={relireLots} />
+			<LotsLocataire
+				baux={locations}
+				erreurBaux={bauxErreur}
+				{lots}
+				{niveaux}
+				{erreurPlan}
+				onRattache={relireLots}
+			/>
 		{:else if $isBailleur}
 			<!-- ── Vue bailleur : lots possédés + locataires ── -->
 			<LotsBailleur
 				{lots}
 				{niveaux}
 				{erreurPlan}
+				erreurBaux={bauxErreur}
 				bauxActifs={bauxActifs.filter((b) => lots.some((l) => l.id === b.lot_id))}
 				routeGestion={ROUTE_BAUX_ACTIFS}
 				onCreerBail={(lotId) => {
@@ -341,6 +355,9 @@
 					<PlanDuLot lotId={selectedLot.id} {niveaux} erreur={erreurPlan} />
 				</div>
 			{/if}
+			<!--  Un copropriétaire résident n'a pas la gestion locative : l'avis « lot rendu »
+			      le ramène ici (#4055). -->
+			{#if $isCoproprietaire}<LotsRendus charger={bailApi.lotsRendus} />{/if}
 		{/if}
 	</EtatListe>
 {/if}

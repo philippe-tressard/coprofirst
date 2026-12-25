@@ -1219,22 +1219,11 @@
 
       <h3>Sur téléphone comme sur ordinateur</h3>
       <p>
-        Le même site fonctionne sur ordinateur, sur tablette et sur téléphone — Android comme iPhone. Il n’y a rien à installer&nbsp;: l’affichage s’adapte tout seul à votre écran, et le texte suit la taille de caractères de votre navigateur. Quand une nouvelle version est publiée, elle s’applique d’elle-même&nbsp;; si un bandeau <strong>Recharger</strong> apparaît, un clic suffit. Si une page reste blanche ou ne réagit plus, un message vous dit quoi faire.
+        Le même site fonctionne sur ordinateur, sur tablette et sur téléphone — Android comme iPhone. Il n’y a rien à installer&nbsp;: l’affichage s’adapte tout seul à votre écran, et le texte suit la taille de caractères de votre navigateur. Quand une nouvelle version est publiée, elle s’applique d’elle-même&nbsp;; si un bandeau <strong>Recharger</strong> apparaît, un clic suffit.
       </p>
       <p>
         Sur téléphone, vous pouvez <strong>l'ajouter à votre écran d'accueil</strong> : il
-        s'ouvre alors comme une application, en plein écran, sans passer par le navigateur,
-        et porte le <strong>nom de la résidence</strong> sous son icône.
-      </p>
-      <p>
-        Sur iPhone, iPad et Apple Watch, une <strong>application</strong> existe aussi sur
-        l'App Store&nbsp;; la version Android est à venir. Les liens sont plus bas.
-      </p>
-
-      <p>
-        Le menu lui-même suit la même logique&nbsp;: sur un grand écran il est toujours là,
-        à gauche&nbsp;; sur téléphone, où la place manque, il est replié et s'ouvre d'une
-        pression.
+        s'ouvre comme une application, en plein écran, et porte le <strong>nom de la résidence</strong> sous son icône.
       </p>
       <p>
         <strong>Un seul bloc déplié à la fois</strong>, partout&nbsp;: en déplier un replie celui qui était ouvert.
@@ -1343,8 +1332,8 @@
           <span class="ecran-acces ecran-acces-tous">Tous</span>
           <ul class="ecran-profils">
             <li><span class="profil">Copropriétaire</span> tout ce qui précède.</li>
-            <li data-onglet="location" data-reserve="bailleur"><span class="profil">Copropriétaire bailleur</span> l’onglet <strong>Gestion locative</strong>&nbsp;: baux, locataires, ce qui leur est remis et l’historique.</li>
-            <li><span class="profil">Locataire</span> ses baux, leur historique, ses badges. Si son propriétaire n’a pas de compte, l’écran lui demande ce qu’il loue.</li>
+            <li data-onglet="location" data-reserve="bailleur"><span class="profil">Copropriétaire bailleur</span> l’onglet <strong>Gestion locative</strong>&nbsp;: baux, locataires, remises, historique commenté.</li>
+            <li><span class="profil">Locataire</span> ses baux, badges, historique. <strong>Rendre ce lot</strong>&nbsp;: un parking jamais remis revient au propriétaire. Propriétaire sans compte&nbsp;: l’écran demande ce qu’il loue.</li>
           </ul>
         </div>
         <div class="ecran-card" data-page="/annuaire" data-acces="tous">
@@ -1402,10 +1391,19 @@
           <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
           <h3>Mon profil</h3>
           <p>Vos informations, votre mot de passe, la langue, le thème et ce que vous recevez. On l’ouvre par <strong>votre prénom</strong>, en bas du menu.</p>
-          <p>Vous y ajoutez une passkey — exigée d’un administrateur créé depuis décembre&nbsp;2026 —, appairez votre Apple&nbsp;TV, et retrouvez les personnes masquées et vos droits&nbsp;: consulter vos données, refuser la mesure d’audience, supprimer le compte.</p>
+          <p>Vous y ajoutez une <a href="#passkey">passkey</a>, appairez votre Apple&nbsp;TV, et retrouvez les personnes masquées et vos droits&nbsp;: consulter vos données, refuser la mesure d’audience, supprimer le compte.</p>
           <span class="ecran-acces ecran-acces-tous">Tous</span>
         </div>
       </div>
+
+      <h3 id="passkey">Se connecter avec une passkey</h3>
+      <p>L’empreinte, le visage ou le code de l’appareil, au lieu du mot de passe, qui reste valable.</p>
+      <ul class="steps">
+        <li class="step"><span class="step-num" style="background:var(--c-ticket)">1</span><div class="step-content"><strong>Ajoutez-la</strong><p>Dans <strong>Mon profil</strong>, <em>Ajouter une passkey</em>&nbsp;: votre mot de passe, puis un nom.</p></div></li>
+        <li class="step"><span class="step-num" style="background:var(--c-ticket)">2</span><div class="step-content"><strong>Rangez-la</strong><p>L’appareil propose un gestionnaire de mots de passe&nbsp;: prenez le vôtre.</p></div></li>
+        <li class="step"><span class="step-num" style="background:var(--c-ticket)">3</span><div class="step-content"><strong>Connectez-vous</strong><p>Choisissez <em>Se connecter avec une passkey</em>.</p></div></li>
+      </ul>
+      <p>Appareil perdu&nbsp;: retirez sa passkey dans votre profil. L’administrateur créé depuis décembre&nbsp;2026, qui doit en avoir une, demande un lien de secours à la connexion.</p>
 
       <h3>Les filtres en pastilles</h3>
       <p>En tête d’une liste, une rangée de pastilles la filtre. La pastille retenue, en bleu, dit combien d’éléments la liste affiche&nbsp;; ce qui est rangé aux <em>Archives</em> a son propre nombre.</p>
