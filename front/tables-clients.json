@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.68.0",
+  "version": "1.69.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1523,7 +1523,6 @@
         "Desservi par": "Served by",
         "Situé dans {lieux}": "Located in {lieux}",
         "Desservi par {lieux}": "Served by {lieux}",
-        "Voir sa colonne dans le tableau des charges ↑": "See its column in the service charges table ↑",
         "Signaler la réponse de l'assistant au conseil syndical": "Report an issue with the assistant's answer to the co-owners' council",
         "Signaler la réponse de l'assistant": "Report an issue with the assistant's answer",
         "Publier dans la FAQ": "Publish to the FAQ",
@@ -1898,7 +1897,6 @@
         "Erreur lors de l'affectation automatique": "Error during automatic assignment",
         "Baux": "Leases",
         "📋 Baux": "📋 Leases",
-        "Tous les baux de la résidence": "All the leases of the residence",
         "Tous les baux de la résidence, actifs et terminés : enregistrer un nouvel arrivant, corriger un locataire, ses accès, la fin d’un bail.": "All the leases of the residence, current and ended: record a new arrival, correct a tenant, their access, the end of a lease.",
         "Baux actifs ({n})": "Active leases ({n})",
         "Aucun bail terminé.": "No ended lease.",
@@ -4065,6 +4063,8 @@
         "TC chez le locataire": "Remote held by the tenant",
         "tous": "everyone",
         "tous (hérité)": "everyone (inherited)",
+        "Tous les baux de la résidence, actifs et terminés, se lisent dans {baux}.": "All the leases of the residence, current and ended, can be read in {baux}.",
+        "Espace CS › Baux": "Co-owners' council area › Leases",
         "Tous les baux en cours ont leur locataire rattaché": "All current leases have their tenant linked",
         "Tous les contrôles sont passés.": "All checks have passed.",
         "Toute la base dans un format qui ne doit rien au moteur, avec le nombre de lignes et une empreinte par table. La vérification la réimporte dans une base jetable et compare : rien n’est envoyé, rien n’est modifié.": "The whole database in an engine-independent format, with the number of rows and a fingerprint per table. Verification re-imports it into a throwaway database and compares: nothing is sent, nothing is changed.",
@@ -4352,6 +4352,10 @@
         "📊 Indicateurs et fréquentation": "📊 Indicators and traffic",
         "📱 Accès : web ou application, par appareil": "📱 Access: web or app, by device",
         "🔺 Heure de pointe": "🔺 Peak hour",
+        "⬇️ Exporter au format d'import": "⬇️ Export in the import format",
+        "Ce que l'application sait aujourd'hui, dans les colonnes que l'import relit.": "What the application knows today, in the columns the import reads back.",
+        "Les badges perdus n'y sont pas : le format n'a pas de colonne pour le dire.": "Lost access fobs are left out: the format has no column to say so.",
+        "Une télécommande n'y dit pas sa place, seulement son copropriétaire.": "A remote control does not state its parking space there, only its co-owner.",
         "{titre} à relire": "{titre} to be reviewed",
         "Relecture déclarée le {date}, sur le texte enregistré.": "Legal review declared on {date}, on the saved text.",
         "Aucune relecture déclarée, ou texte modifié depuis la dernière.": "No legal review declared, or text changed since the last one.",

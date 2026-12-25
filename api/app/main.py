@@ -464,37 +464,15 @@ def health():
     (La docstring nommait `check-stack.sh`, supprimé le 20/09/2026 : elle
     désignait le seul appelant qui ne décidait de rien.)
     """
-    from sqlmodel import text as _text
+    from app.utils import etat_base
 
-    if contexte.est_commune():
-        #  Installation commune : une question sur la PLATEFORME, sans copropriété
-        #  servie (#2053). 503 seulement si AUCUNE base n'est servable — la mise à jour
-        #  nocturne revient alors en arrière ; une seule en panne se dit « degrade »,
-        #  et son hôte reçoit 503. Ni nom ni nombre : la route répond à tout hôte.
-        from app.installation_commune.bases_pretes import bilan
-        from app.installation_commune.declaration import DeclarationInvalide
-
-        try:
-            pretes, total = bilan()
-        except DeclarationInvalide:
-            pretes, total = 0, 1
-        if pretes:
-            return {
-                "status": "ok" if pretes == total else "degrade",
-                "version": contrat.VERSION_CONTRAT,
-            }
-        _logger.error("Health check : aucune base de copropriete servable")
+    #  Installation commune : une question sur la PLATEFORME, sans copropriété servie
+    #  (#2053). 503 seulement si AUCUNE base n'est servable — la mise à jour nocturne revient
+    #  alors en arrière ; une seule en panne se dit « degrade », et son hôte reçoit 503.
+    etat = etat_base.etat()
+    if etat == etat_base.INDISPONIBLE:
         return JSONResponse(
             status_code=503,
-            content={"status": "db_unavailable", "detail": "Base de données indisponible"},
+            content={"status": etat, "detail": "Base de données indisponible"},
         )
-    try:
-        with contexte.nouvelle_session() as _s:
-            _s.exec(_text("SELECT 1"))  # type: ignore[arg-type]
-        return {"status": "ok", "version": contrat.VERSION_CONTRAT}
-    except Exception as exc:  # noqa: BLE001 — toute panne de la base répond 503, jamais 500
-        _logger.error("Health check DB failed : %s", exc)
-        return JSONResponse(
-            status_code=503,
-            content={"status": "db_unavailable", "detail": "Base de données indisponible"},
-        )
+    return {"status": etat, "version": contrat.VERSION_CONTRAT}

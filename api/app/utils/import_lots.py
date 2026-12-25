@@ -44,7 +44,7 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
     purger_staging,
 )
 
-from app.models.core import LotImport, StatutLotImport
+from app.models.core import Lot, LotImport, StatutLotImport, TypeLot
 
 
 # -- Types de lots spéciaux ---------------------------------------------------
@@ -134,6 +134,15 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
             if bid is not None:
                 owner_bat[no] = bid
 
+    caves_connues = {
+        (batiment_id, normaliser(numero))
+        for batiment_id, numero in session.exec(
+            select(Lot.batiment_id, Lot.numero)
+            .join(LotImport, LotImport.lot_id == Lot.id)
+            .where(Lot.type == TypeLot.cave)
+        ).all()
+    }
+
     # ── Passe 2 : import ────────────────────────────────────────────────────
     for i, row in enumerate(data_rows, start=2):
         if not row or len(row) < 3:
@@ -169,6 +178,12 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
                 continue
 
         numero = normaliser(num_raw)
+
+        #  Une cave que l'état descriptif a située ailleurs que chez son propriétaire : la
+        #  règle ci-dessus la croirait neuve, et le rapprochement créerait un second lot.
+        if _est_cave(type_raw) and (_resolve_batiment_id(bat_raw), numero) in caves_connues:
+            stats["doublons"] += 1
+            continue
 
         # ── Dédoublonnage en staging ────────────────────────────────────────
         doublon_q = select(LotImport).where(LotImport.numero == numero)

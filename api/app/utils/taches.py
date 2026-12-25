@@ -109,6 +109,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "(`utils/remontees_bug`) — les dossiers « Bug » n'ouvrent plus de ticket dans le dépôt "
     "des signalements : personne ne les trie ni ne les corrige d'office ; le gestionnaire du "
     "site les reçoit toujours",
+    "annonce_etat_site": "l'annonce, toutes les cinq minutes quand un correctif du robot "
+    "attend, de la version que la référence sert (`utils/remontees_bug/annonce_etat`, #3735) — "
+    "le robot de livraison ne sait plus ce que le site sert : il refuse de partir",
     "effacements_rejoues": "le rejeu des fichiers effacés sur l'autre nœud, une minute "
     "après le démarrage (#3878, `utils/effacements`) — un fichier effacé sur l'actif revient "
     "avec le pair à la bascule : l'effacement promis par la politique de confidentialité "
@@ -139,6 +142,8 @@ TACHES_DE_LA_PLATEFORME: dict[str, str] = {
     "aucune copropriété (§4.11) (#1878)",
     "annonce_version_installation": "la version et le rapport de l'INSTALLATION au "
     "registre, qui n'appartiennent à aucune copropriété (§4.11) (#2750, #2837)",
+    "annonce_etat_site": "la version que l'INSTALLATION sert et l'état de sa base, écrits au "
+    "dépôt privé de l'éditeur : ils n'appartiennent à aucune copropriété (#3735)",
     "conservation_registre": "la base `plateforme` (registre des installations), qui "
     "n'appartient à aucune copropriété (§4.11, règle 7)",
     "canaux_registre": "les versions publiées du registre des installations, relues sur "
@@ -198,8 +203,9 @@ def enregistrer_taches_de_la_plateforme(scheduler) -> None:
     from app.inscription import client
     from app.registre import canaux, conservation, sauvegarde
     from app.utils import sante_plateforme
+    from app.utils.remontees_bug import annonce_etat
 
-    for module in (sante_plateforme, sauvegarde, conservation, canaux, client):
+    for module in (sante_plateforme, sauvegarde, conservation, canaux, client, annonce_etat):
         module.enregistrer(scheduler)
 
 

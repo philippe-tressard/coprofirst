@@ -42,6 +42,8 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { routeOnglet } from '#lib/routes-onglets.ts';
+	import { estModerateur } from '#lib/stores/auth.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
 	let lignes: BailSansLocataire[] = [];
@@ -77,6 +79,18 @@
 			gras={{ adresse: $t('adresse e-mail') }}
 		/>{SEPARATEUR.tiret}{$t('et il échoue sans rien dire. Ce relevé est là pour le voir.')}
 	</p>
+	<!--  Le chemin de l'administrateur vers les baux (#4032) : sans rôle de conseil, il
+	      n'a pas l'Espace CS à son menu, et Mes lots & accès n'y mène plus. -->
+	{#if $estModerateur}
+		<p class="bsl-aide">
+			<PhraseBalisee
+				phrase={$t('Tous les baux de la résidence, actifs et terminés, se lisent dans {baux}.')}
+				liens={{
+					baux: { href: routeOnglet('espace-cs', 'baux'), texte: $t('Espace CS › Baux') },
+				}}
+			/>
+		</p>
+	{/if}
 
 	<EtatListe
 		{chargement}

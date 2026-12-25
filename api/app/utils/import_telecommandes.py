@@ -33,8 +33,9 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
     purger_staging,
 )
 
-from app.models.core import StatutImport, TelecommandeImport
+from app.models.core import StatutImport, Telecommande, TelecommandeImport
 from app.utils.conservation_donnees import meme_proprietaire
+from app.utils.resolution_acces import codes_places
 
 
 # ── Noms à ignorer automatiquement (accès non-résidents) ──────────────────
@@ -63,6 +64,7 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
     if remplacer:
         purger_staging(session, TelecommandeImport, _PURGES_PAR_REMPLACER)
 
+    places = codes_places(session, Telecommande)
     for i, row in enumerate(data_rows, start=2):
         nom_prop_raw = str(row[0]).strip() if row[0] else None
         nom_loc_raw = str(row[1]).strip() if row[1] else None
@@ -95,7 +97,7 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
                     TelecommandeImport.reference == reference_raw,
                 )
             ).first()
-            if doublon:
+            if doublon or reference_raw in places:
                 stats["doublons"] += 1
                 continue
 

@@ -5,7 +5,7 @@
  *    1. la fiche d'un lot montre l'étage où il est dessiné, le lot en valeur, et rien ne s'y
  *       touche : aucune fiche n'est proposée à un résident ;
  *    2. un lot que personne n'a dessiné n'affiche rien ; un plan illisible le dit ;
- *    3. le bailleur choisit parmi ses lots dessinés, le locataire voit l'étage de son bail ;
+ *    3. le bailleur choisit parmi tous ses lots (#4034), le locataire voit l'étage de son bail ;
  *    4. au téléphone, l'écran ne défile pas de côté.
  *
  *  Le masquage des voisins se juge sur l'API (`test_plan_mes_niveaux.py`). Formes inventées.
@@ -173,14 +173,18 @@ test('un plan qui n’a pas pu se lire le dit, et la fiche du lot reste', async 
 	await expect(page.getByRole('heading', { name: 'Bât. 1 / Logement 11 (lot 811)' })).toBeVisible();
 });
 
-test('le bailleur choisit parmi ses lots dessinés @mise-en-page', async ({ page }) => {
+test('le bailleur choisit parmi tous ses lots ; un lot non dessiné n’a pas de plan @mise-en-page', async ({
+	page,
+}) => {
 	await ouvrir(page, { ...RESIDENT, statut: 'copropriétaire_bailleur' });
 	const choix = page.getByRole('group', { name: 'Lot affiché' });
-	await expect(choix.getByRole('button')).toHaveCount(2);
+	await expect(choix.getByRole('button')).toHaveCount(3);
 	const allume = plan(page).locator('.zone.allume');
 	await expect(allume).toHaveAttribute('points', /^0,0 /);
 	await choix.getByRole('button', { name: 'Bât. 1 / Logement 12 (lot 812)' }).click();
 	await expect(allume).toHaveAttribute('points', /^8,0 /);
+	await choix.getByRole('button', { name: 'Bât. 1 / Cave (lot 840)' }).click();
+	await expect(page.locator('.plan-des-lots')).toHaveCount(0);
 	await attendreSansDefilementHorizontal(page);
 });
 

@@ -105,4 +105,11 @@ export const ADMIN_7: Record<string, string> = {
 	'📊 Indicateurs et fréquentation': '📊 Indicators and traffic',
 	'📱 Accès : web ou application, par appareil': '📱 Access: web or app, by device',
 	'🔺 Heure de pointe': '🔺 Peak hour',
+	"⬇️ Exporter au format d'import": '⬇️ Export in the import format',
+	"Ce que l'application sait aujourd'hui, dans les colonnes que l'import relit.":
+		'What the application knows today, in the columns the import reads back.',
+	"Les badges perdus n'y sont pas : le format n'a pas de colonne pour le dire.":
+		'Lost access fobs are left out: the format has no column to say so.',
+	"Une télécommande n'y dit pas sa place, seulement son copropriétaire.":
+		'A remote control does not state its parking space there, only its co-owner.',
 };

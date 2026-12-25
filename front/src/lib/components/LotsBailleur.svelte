@@ -6,6 +6,9 @@
   lignes de balisage et 90 de styles, qui ne partage avec la page que les
   listes qu'elle charge (lots, baux actifs) et trois gestes qu'elle porte
   (créer un bail, ouvrir les accès, corriger un locataire).
+
+  Le lot choisi dans les pastilles, sur TOUS ses lots, désigne la colonne du tableau des
+  charges et le plan (#4034). D'où leur voisinage, avant les cartes.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
@@ -41,18 +44,33 @@
 	}));
 	//  Un locataire par carte, ses baux regroupés (`parPersonne`, la clé servie).
 	$: locatairesMap = parPersonne(bauxActifs);
-	//  Le plan sous la grille : une carte de lot est trop étroite pour qu'on l'y lise.
-	$: situes = lots.filter((l) => niveaux.some((n) => n.lots.includes(l.id)));
-	$: optionsSitues = pastillesDeLots(situes);
-	let situeChoisi = '';
-	$: if (situes.length && !situes.some((l) => String(l.id) === situeChoisi))
-		situeChoisi = String(situes[0].id);
-	$: situe = situes.find((l) => String(l.id) === situeChoisi) ?? null;
+	//  Le plan hors de la grille : une carte de lot est trop étroite pour qu'on l'y lise.
+	/** En valeur de pastille (`ChoixPastilles` parle en chaînes). */
+	let choix = '';
+	$: if (lots.length && !lots.some((l) => String(l.id) === choix)) choix = String(lots[0].id);
+	$: lotChoisi = lots.find((l) => String(l.id) === choix)?.id ?? null;
+	//  Un lot que personne n'a dessiné n'a pas de plan : la carte se tait.
+	$: situe = lotChoisi !== null && niveaux.some((n) => n.lots.includes(lotChoisi));
 	$: lotsVacants = lots.filter((l) => !bauxActifs.find((b) => b.lot_id === l.id));
 </script>
 
+{#if lots.length > 1}
+	<ChoixPastilles
+		options={pastillesDeLots(lots)}
+		bind:valeur={choix}
+		tous={false}
+		libelle={$t('Lot affiché')}
+	/>
+{/if}
+
 <!-- Mes charges, lot par lot et au total (#2251, maquette A) -->
-<TableauCharges />
+<TableauCharges {lotChoisi} />
+
+{#if situe || erreurPlan}
+	<div class="card plan-des-lots">
+		<PlanDuLot lotId={lotChoisi} {niveaux} erreur={erreurPlan} />
+	</div>
+{/if}
 
 <!-- Section 1 : Tous les lots possédés -->
 <div class="lots-section-label">
@@ -75,8 +93,7 @@
 						{$t('{superficie} m²', { superficie: fmtNombre(lot.superficie) })}
 					</span>{/if}
 			</div>
-			<!--  Où est le lot et ce qui le dessert, puis le chemin vers sa colonne du tableau des
-			      charges et ses alertes (#2215, #2251) : écrits une fois, dans
+			<!--  Où est le lot et ce qui le dessert, puis ses alertes (#2215), écrites une fois dans
 			      `DetailReglementLot`. -->
 			{#if lot.perimetres?.length || (lot.nom_courant && lot.numero_usage)}
 				<p class="text-muted-sm designation-lot">{designationDuLot(lot, $t)}</p>
@@ -92,20 +109,6 @@
 		</div>
 	{/each}
 </div>
-
-{#if situes.length || erreurPlan}
-	<div class="card plan-des-lots">
-		{#if situes.length > 1}
-			<ChoixPastilles
-				options={optionsSitues}
-				bind:valeur={situeChoisi}
-				tous={false}
-				libelle={$t('Lot affiché')}
-			/>
-		{/if}
-		<PlanDuLot lotId={situe?.id ?? null} {niveaux} erreur={erreurPlan} />
-	</div>
-{/if}
 
 <!-- Section 2 : Locataires (lots regroupés par locataire) -->
 {#if locatairesMap.length > 0}

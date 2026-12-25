@@ -166,10 +166,11 @@ def relever(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> Releve:
     from app.models.charges import CleDeCharges, QuotePartLot
     from app.models.copropriete import Batiment, Copropriete, Lot
     from app.models.core import TypeLien, UserLot, Utilisateur
-    from app.models.etat_descriptif import ImportEtatDescriptif, LigneEtatDescriptif
+    from app.models.etat_descriptif import LigneEtatDescriptif
     from app.models.roles import RoleUtilisateur
     from app.utils.batiments import libelle_batiment
     from app.utils.etat_descriptif import numero_de_lot
+    from app.utils.etat_descriptif_application import dernier_applique
 
     lots = session.exec(select(Lot)).all()
     proprietaires = {TypeLien.propriétaire, TypeLien.bailleur}
@@ -192,11 +193,7 @@ def relever(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> Releve:
             )
         ).all()
     )
-    applique = session.exec(
-        select(ImportEtatDescriptif)
-        .where(ImportEtatDescriptif.applique_le.is_not(None))  # type: ignore[union-attr]
-        .order_by(ImportEtatDescriptif.applique_le.desc())  # type: ignore[union-attr]
-    ).first()
+    applique = dernier_applique(session)
     copro = session.exec(select(Copropriete)).first()
     return Releve(
         lots=[

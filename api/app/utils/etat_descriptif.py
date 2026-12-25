@@ -167,6 +167,8 @@ def _cellule(valeur) -> Optional[str]:
 
 #: Le nom de la feuille facultative qui définit les clés (#2251).
 FEUILLE_CLES = "Clés"
+#: Ses deux en-têtes, tels que le gabarit et l'export les écrivent.
+EN_TETES_CLES = ("clé", "ce qu'elle finance")
 
 
 def lire_descriptions(rows: Optional[list]) -> dict[str, str]:
