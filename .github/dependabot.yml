@@ -270,7 +270,7 @@ updates:
   # secrets du workflow : elle mérite le même suivi que le code.
   - package-ecosystem: github-actions
     #  Une action locale qui appelle un tiers se nomme ici (test_ci_actions_epinglees.py).
-    directories: ["/", "/.github/actions/buildx-miroir"]
+    directories: ["/", "/.github/actions/buildx-miroir", "/.github/actions/preparer-pytest", "/.github/actions/verdict-pytest"]
     target-branch: dev
     schedule:
       interval: monthly

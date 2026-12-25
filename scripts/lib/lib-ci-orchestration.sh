@@ -41,8 +41,9 @@ CI_JOBS_ETAPES_INDEPENDANTES="test-scripts"
 #: Jobs qui partagent le couloir d'un autre, `job:hôte`. Les tests de navigateur
 #: servent le front par Vite, qui RÉÉCRIT `front/.svelte-kit` et
 #: `node_modules/.vite` — ce que `npm run check` et `npm run build` écrivent
-#: aussi : côte à côte, l'un lirait les fichiers de l'autre à moitié écrits.
-CI_COULOIRS_PARTAGES="e2e-frontend:build-frontend"
+#: aussi : côte à côte, l'un lirait les fichiers de l'autre à moitié écrits. La suite
+#: pytest attend, elle, les dépendances que `test-backend` installe (#4063).
+CI_COULOIRS_PARTAGES="e2e-frontend:build-frontend pytest-tranches:test-backend"
 
 #  Le couloir d'une étape. (PURE) $1 = job, $2 = idx → nom du couloir
 ci_couloir() {
@@ -192,6 +193,7 @@ ci_orchestration_cas() {
   t "couloir — un job s'enchaîne"           "$(ci_couloir lint-backend 3)" "lint-backend"
   t "couloir — étapes indépendantes"        "$(ci_couloir test-scripts 7)" "test-scripts#7"
   t "couloir — partagé (Vite réécrit .svelte-kit)" "$(ci_couloir e2e-frontend 9)" "build-frontend"
+  t "couloir — partagé (pytest attend ses dépendances)" "$(ci_couloir pytest-tranches 9)" "test-backend"
 
   plan=$(printf '1\tlint\tA\t2\n2\tlint\tB\t\n3\ttest\tPytest\t1500\n4\ttest\tApres\t1\n5\ttest-scripts\tScan\t200\n6\ttest-scripts\tBits\t1\n' \
     | ci_plan 60 "")
