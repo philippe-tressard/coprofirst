@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { auth as authApi } from '#lib/api/index.ts';
+	import { auth as authApi, ApiError } from '#lib/api/index.ts';
+	import { REFUS } from '#lib/api/refus.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { essayer } from '#lib/chargement.ts';
 	import ChargementPartiel from '#lib/components/ChargementPartiel.svelte';
@@ -10,8 +11,10 @@
 	import LibelleGroupe from '#lib/components/LibelleGroupe.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import EnteteAuthentification from '#lib/components/EnteteAuthentification.svelte';
+	import EntreeParFournisseur from '#lib/components/EntreeParFournisseur.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 
+	import { lireInscription, oublierInscription, type InscriptionProuvee } from '#lib/identites.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { LIBELLES_STATUT, STATUTS_INSCRIPTION } from '#lib/roles.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -38,6 +41,8 @@
 	let etage: number | null = null;
 	let batiments: { id: number; numero: string }[] = [];
 	let consentement_rgpd = false;
+	/**  Google ou Apple vient de prouver qui l'on est (#3775) : aucun mot de passe à choisir. */
+	let prouvee: InscriptionProuvee | null = null;
 	let error = '';
 	let success = false;
 	let loading = false;
@@ -55,8 +60,16 @@
 	//  🔴 Un échec taisait le champ Bâtiment, et le compte naissait sans (#1459).
 	let erreurBatiments = '';
 	onMount(async () => {
+		prouvee = lireInscription();
+		if (prouvee) email = prouvee.email;
 		[batiments, erreurBatiments] = await essayer(authApi.batiments(), []);
 	});
+
+	/**  Revenir au mot de passe : par choix, ou parce que la preuve est échue. */
+	function renoncerAuFournisseur() {
+		oublierInscription();
+		prouvee = null;
+	}
 
 	async function submit() {
 		if (!consentement_rgpd) {
@@ -74,7 +87,8 @@
 				telephone,
 				societe: societe || null,
 				fonction: fonction || null,
-				password,
+				password: prouvee ? null : password,
+				identite_externe: prouvee ? { jeton: prouvee.jeton, navigateur: prouvee.navigateur } : null,
 				statut,
 				batiment_id: showBatiment ? batiment_id : null,
 				//  `null` et non `undefined` quand le champ est vide : le serveur
@@ -87,7 +101,9 @@
 				prenom_aide: isAidantOrMandataire ? prenom_aide : null,
 			});
 			success = true;
+			oublierInscription();
 		} catch (e) {
+			if (e instanceof ApiError && e.code === REFUS.inscriptionEchue) renoncerAuFournisseur();
 			error = messageErreur(e, $t('Erreur lors de la création du compte'));
 		} finally {
 			loading = false;
@@ -293,14 +309,27 @@
 					</div>
 				{/if}
 
-				<ChampMotDePasse
-					id="password"
-					libelle={$t('Mot de passe')}
-					bind:valeur={password}
-					autocomplete="new-password"
-					longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
-					robustesse
-				/>
+				{#if prouvee}
+					<div class="sans-mot-de-passe">
+						<p>
+							{$t('Vous vous connecterez avec {nom} : aucun mot de passe à choisir.', {
+								nom: prouvee.nom,
+							})}
+						</p>
+						<button type="button" class="btn btn-sm btn-outline" on:click={renoncerAuFournisseur}>
+							{$t('Choisir plutôt un mot de passe')}
+						</button>
+					</div>
+				{:else}
+					<ChampMotDePasse
+						id="password"
+						libelle={$t('Mot de passe')}
+						bind:valeur={password}
+						autocomplete="new-password"
+						longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
+						robustesse
+					/>
+				{/if}
 
 				<div class="rgpd-box">
 					<!--  L’information RGPD est un texte JURIDIQUE : il reste en français, qui fait foi,
@@ -356,6 +385,10 @@
 				</div>
 			</form>
 
+			{#if !prouvee}
+				<EntreeParFournisseur desactive={loading} onErreur={(message) => (error = message)} />
+			{/if}
+
 			<div class="auth-links">
 				<PhraseBalisee
 					phrase={$t('Déjà un compte ? {connexion}')}
@@ -407,6 +440,13 @@
 	    pas se centrer sur le bloc. Le reste vient de la charte. */
 	.checkbox-field {
 		align-items: flex-start;
+	}
+
+	.sans-mot-de-passe {
+		margin-bottom: 1rem;
+	}
+	.sans-mot-de-passe p {
+		margin-bottom: 0.5rem;
 	}
 
 	.auth-links {

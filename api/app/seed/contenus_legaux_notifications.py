@@ -16,7 +16,7 @@ ici.
   `auth/jetons_avertissement`). Texte accepté mot pour mot par Philippe le 25/12/2026.
   Le gabarit sert les deux puces complétées (`…_SERVIES`, `…_SERVIE`) ; les puces
   d'avant restent telles que les migrations 0329 à 0370 les cherchent, la 0412 les complète,
-  puis la 0417 (`ACCES_ALERTE_PRECISE`, #4073).
+  puis la 0419 (`ACCES_ALERTE_PRECISE`, #4073).
 
 Rangés hors de `contenus_legaux.py`, qui approche des 500 lignes (`standards/02` §6),
 comme la licence et l'identité avant eux.
@@ -24,7 +24,12 @@ comme la licence et l'identité avant eux.
 
 from __future__ import annotations
 
-from app.seed.contenus_legaux_appareils import SECONDE_EMPREINTE, SESSIONS_FERMEES
+from app.seed.contenus_legaux_appareils import (
+    SECONDE_EMPREINTE,
+    SECONDE_EMPREINTE_EN,
+    SESSIONS_FERMEES,
+)
+from app.utils.plateforme import NOM_PLATEFORME
 from app.utils.purge_notifications import CONSERVATION_JOURS
 from app.utils.push.appareils import ABANDON_JOURS
 
@@ -109,7 +114,7 @@ CONSERVATION_ACCES_ALERTE = (
     f"enregistrement, et au plus tard {ABANDON_JOURS}\xa0jours après sa création."
 )
 
-#: #4073 : ce que le site garde de cet accès, et ce qui l'efface. La migration 0417 passe du
+#: #4073 : ce que le site garde de cet accès, et ce qui l'efface. La migration 0419 passe du
 #: texte de la 0412, ci-dessus, à celui-ci : (passage d'avant, passage servi).
 _FIN_LECTURE = "propre à votre téléphone qui n'ouvre que la dernière alerte."
 _RETRAIT = "est retiré à la déconnexion, à la suppression du compte, et après "
@@ -149,6 +154,29 @@ CONSERVATION_NOTIFICATIONS_SERVIE = _precise(
 )
 
 
+#: La puce des services tiers en anglais, lue par `contenus_legaux_en` (servie seulement relue).
+NOTIFICATIONS_PUSH_EN = (
+    "<li><strong>Phone notifications (iOS and Android applications)</strong> — a service "
+    "off by default, which the administration can enable. If you use the application and "
+    "allow its notifications, your phone is registered with this site by the "
+    "<strong>token</strong> assigned to it by its system's notification service — the Apple "
+    "Push Notification service (APNs) for an iPhone, Google's Firebase Cloud Messaging (FCM) "
+    "for an Android phone — and by an identifier drawn at random by the application. "
+    "<strong>Only the alert for a news item marked urgent</strong> (leak, lift stuck) goes "
+    "to your phone; any other notice stays in the application. To alert you, this site sends "
+    f"this token and this identifier to the <strong>{NOM_PLATEFORME} notification "
+    "relay</strong>, which forwards them to that service with a fixed text — “You have a new "
+    "notification” —, the “urgent” level and <strong>nothing else</strong>: neither your "
+    "name, nor the residence, nor the content of the notice, which the application then "
+    "reads on this site. To show the title and first lines of the alert in the notification, "
+    "the application reads them itself from this site, without going through Apple, Google or "
+    f"{NOM_PLATEFORME}, using an access specific to your phone that only opens the latest "
+    f"alert. The site keeps a fingerprint of this access, {SECONDE_EMPREINTE_EN}, and the dates "
+    "of its creation and end. Depending on your phone's preview settings, these lines may "
+    "appear on the lock screen. A watch paired with the phone repeats the notice, without receiving "
+    "anything more. You can turn these notifications off in the phone's settings.</li>"
+)
+
 __all__ = [
     "ACCES_ALERTE_PRECISE",
     "ANCRE_CONSERVATION_ACCES",
@@ -160,5 +188,6 @@ __all__ = [
     "LECTURE_ALERTE",
     "NOTIFICATIONS_PUSH",
     "NOTIFICATIONS_PUSH_ANCIEN",
+    "NOTIFICATIONS_PUSH_EN",
     "NOTIFICATIONS_PUSH_SERVIES",
 ]

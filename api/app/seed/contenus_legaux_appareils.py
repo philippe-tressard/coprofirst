@@ -5,7 +5,7 @@ politique ne disait pas. Les durées se lisent dans cette table ; ce que chacun 
 confronte par `tests/test_politique_appareils_relies.py`.
 
 Une seule rédaction, lue par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la
-migration 0417 (texte servi). La version anglaise, lue par `contenus_legaux_en`, n'est
+migration 0419 (texte servi). La version anglaise, lue par `contenus_legaux_en`, n'est
 servie que relue par un juriste (#3303).
 """
 

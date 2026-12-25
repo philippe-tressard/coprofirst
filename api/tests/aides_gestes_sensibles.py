@@ -104,8 +104,15 @@ GESTES_SENSIBLES = {
     "sessions fermées avec elle — la fin de la fenêtre qu'ouvrait `passkey_ajoutee`",
     ("auth/passkeys.py", "_refuser"): "une connexion par passkey refusée (#3775) : passkey "
     "inconnue, défi échu ou rejoué, signature fausse — le pendant du mot de passe faux",
-    ("routers/auth_passkeys.py", "demander_un_defi_d_enregistrement"): "le mot de passe "
-    "redemandé avant d'ajouter une passkey, et faux — quelqu'un tient la session sans le secret",
+    ("auth/identites_externes.py", "lier"): "Google ou Apple lié au compte (#3775) : un moyen "
+    "DURABLE d'entrer, comme une passkey",
+    ("auth/identites_externes.py", "retirer"): "ce lien retiré par son titulaire, et le nombre "
+    "de sessions fermées avec lui",
+    ("auth/identites_externes.py", "_refuser"): "un retour de Google ou d'Apple refusé (#3775) : "
+    "tentative inconnue, échue ou d'un autre onglet, jeton d'identité qui ne prouve rien",
+    ("auth/preuve_identite.py", "exiger_preuve"): "le mot de passe redemandé à qui est déjà "
+    "connecté (mot de passe ou adresse à changer, passkey à ajouter, suppression demandée), et "
+    "faux ou absent — quelqu'un tient la session sans le secret (#3775)",
     ("auth/passkey_admin.py", "exiger_passkey_a_la_connexion"): "le mot de passe seul présenté "
     "par un administrateur qui doit entrer par sa passkey (#3775, lot 1b) : refusé",
     ("auth/passkey_admin.py", "servir_secours"): "le lien de secours servi : toutes les "

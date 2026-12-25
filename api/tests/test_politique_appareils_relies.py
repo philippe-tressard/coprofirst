@@ -1,8 +1,8 @@
 """La politique dit l'accès d'une montre et d'une télévision, tel que le code le donne (#4073).
 
 Ses durées, ce que chaque appareil lit et ce qui s'en garde se confrontent au code. La
-migration 0417 pose la puce dans le texte SERVI, sous ses deux formes — le gabarit, et celle de
-l'éditeur d'Admin › Pages légales, que la production sert ; cette partie, et celle de la 0416,
+migration 0419 pose la puce dans le texte SERVI, sous ses deux formes — le gabarit, et celle de
+l'éditeur d'Admin › Pages légales, que la production sert ; cette partie, et celle de la 0418,
 se retirent après la MEP.
 """
 
@@ -157,7 +157,7 @@ def test_des_sessions_fermees_par_securite_effacent_les_trois_acces(fermeture):
 
 @pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
 def test_les_passages_se_posent_une_fois_et_se_defont(forme):
-    m = charger_migration("0417")
+    m = charger_migration("0419")
     apres = forme(DEFAULT_LEGAL[CLE])
     avant = apres.replace(forme(APPAREILS_RELIES), "")
     for ancien, servi in ACCES_ALERTE_PRECISE:
@@ -173,7 +173,7 @@ def test_les_passages_se_posent_une_fois_et_se_defont(forme):
 
 def test_un_texte_reecrit_ne_change_pas():
     moteur = base_au_texte(CLE, "<p>Texte de la copropriété.</p>")
-    jouer_pas(moteur, charger_migration("0417").upgrade)
+    jouer_pas(moteur, charger_migration("0419").upgrade)
     assert texte_en_base(moteur, CLE) == "<p>Texte de la copropriété.</p>"
 
 
@@ -188,7 +188,7 @@ def test_les_dernieres_lectures_gardees_s_effacent_sauf_celle_de_la_tv():
         for t in tables:
             t.create(c)
             c.execute(t.insert(), [{"id": 1, "vu_le": lu_le}, {"id": 2, "vu_le": None}])
-    jouer_pas(moteur, charger_migration("0416").upgrade)
+    jouer_pas(moteur, charger_migration("0418").upgrade)
     with moteur.connect() as c:
         lus = {
             t.name: list(c.execute(sa.select(t.c.vu_le).order_by(t.c.id)).scalars()) for t in tables

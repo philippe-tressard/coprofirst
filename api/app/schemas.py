@@ -65,6 +65,9 @@ class UserRead(NomServi):
     #  (`lecture_utilisateur.construire_user_read`) ; ailleurs, faux.
     passkey_exigee: bool = False
     passkey_a_enregistrer: bool = False
+    #  Créé par Google ou Apple (#3775) : l'écran offre d'en choisir un au lieu de le
+    #  redemander. Servi au TITULAIRE, comme les deux précédents ; ailleurs, faux.
+    sans_mot_de_passe: bool = False
     onboarding_complete: bool
     onboarding_etape: int
     photo_url: Optional[str] = None

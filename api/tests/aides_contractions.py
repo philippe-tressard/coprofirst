@@ -87,14 +87,14 @@ CONTRACTIONS: dict[str, tuple[str, str]] = {
         "modèle (#3271)",
     ),
     "jeton_montre.vu_le": (
-        "4.42.0",
+        "4.43.0",
         "la dernière lecture d'une montre, qu'aucun écran ne montrait : plus écrite, vidée "
-        "par la 0416, le champ quitte le modèle (#4073)",
+        "par la 0418, le champ quitte le modèle (#4073)",
     ),
     "jeton_avertissement.vu_le": (
-        "4.42.0",
+        "4.43.0",
         "la dernière lecture d'une alerte par un téléphone, que rien ne lisait : plus "
-        "écrite, vidée par la 0416, le champ quitte le modèle (#4072)",
+        "écrite, vidée par la 0418, le champ quitte le modèle (#4072)",
     ),
 }
 

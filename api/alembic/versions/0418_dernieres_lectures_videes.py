@@ -7,16 +7,16 @@ s'efface. Celle d'une télévision reste : la personne la voit dans son profil.
 Les colonnes restent, nullables : l'image précédente les lit (#1757). Leur retrait est
 annoncé dans `CONTRACTIONS`. Le retour arrière ne rend pas les dates : elles sont effacées.
 
-Revision ID: 0416
-Revises: 0415
+Revision ID: 0418
+Revises: 0417
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0416"
-down_revision = "0415"
+revision = "0418"
+down_revision = "0417"
 branch_labels = None
 depends_on = None
 

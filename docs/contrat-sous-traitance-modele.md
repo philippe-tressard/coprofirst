@@ -147,6 +147,14 @@ Le responsable du traitement :
    > (États-Unis) (#3799, #3735) :
    > la même question vaut pour ce second transfert.
 
+   La **connexion par Google ou Apple**, elle, est proposée par l'opérateur, qui la règle
+   pour toute l'installation (annexe 3). Personne n'est tenu de s'en servir.
+
+   > **À vérifier** : Google et Apple apprennent qu'une personne se connecte à ce site, et
+   > quand (#3775). La personne les choisit et ils la connaissent déjà : sont-ils des
+   > destinataires qui poursuivent leur propre finalité, ou des sous-traitants ultérieurs de
+   > l'opérateur ?
+
 ## Article 5 — Localisation des données et transferts
 
 Les données sont hébergées dans l'Union européenne, chez l'hébergeur de l'annexe 3.
@@ -230,6 +238,7 @@ Mesures propres à l'exploitation, **à compléter par l'opérateur** :
 | [service d'envoi de courriels, s'il est fourni par l'opérateur] | acheminement des notifications | [pays] |
 | [relais de notifications de CoproFirst, s'il est fourni par l'opérateur] | acheminement des notifications sur téléphone vers Apple (APNs) ou Google (FCM) | [pays] |
 | [éditeur de CoproFirst, si la remontée des bugs est activée] | analyse des dossiers « Bug », dans un dépôt privé hébergé par GitHub, Inc., et leur tri par un modèle de langage d'Anthropic PBC | États-Unis — [garanties du chapitre V] |
+| [Google et Apple, si la connexion par leurs comptes est activée par l'opérateur] | confirmation de l'identité de la personne qui choisit ce moyen de connexion | [pays, garanties du chapitre V] |
 
 ## Annexe 4 — Contacts
 

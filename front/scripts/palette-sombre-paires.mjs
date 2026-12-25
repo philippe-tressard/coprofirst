@@ -158,6 +158,11 @@ export const IDENTIQUES = {
 	'--color-drapeau-bleu-gb': 'couleur officielle du drapeau du Royaume-Uni',
 	'--color-drapeau-rouge-gb': 'couleur officielle du drapeau du Royaume-Uni',
 	'--color-drapeau-blanc': 'le blanc des deux drapeaux',
+	//  Le logo de Google, que ses règles d'usage interdisent de recolorer (#3775).
+	'--color-google-rouge': 'couleur officielle du logo de Google',
+	'--color-google-bleu': 'couleur officielle du logo de Google',
+	'--color-google-jaune': 'couleur officielle du logo de Google',
+	'--color-google-vert': 'couleur officielle du logo de Google',
 	//  Les jetons d'usage de #2946 (24/11/2026) : des valeurs sorties telles quelles de
 	//  leur composant, qui ne suivaient pas le thème — elles ne le suivent toujours pas.
 	'--color-voile-menu':

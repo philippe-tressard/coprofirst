@@ -26,9 +26,11 @@ from sqlmodel import Session
 from app.auth import passkey_admin, passkeys
 from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user
+from app.auth.identites_externes import exiger_un_autre_moyen
 from app.auth.jwt import verify_password
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.passkeys_avis import envoyer_le_lien_de_secours, prevenir_de_l_ajout
+from app.auth.preuve_identite import exiger_preuve
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.database import get_session
 from app.models.core import Utilisateur
@@ -43,7 +45,7 @@ from app.utils.limiter import (
     LIMITE_SECRET_EPROUVE,
     limiter,
 )
-from app.utils.mots_de_passe import IDENTIFIANTS_INCORRECTS, MOT_DE_PASSE_INCORRECT
+from app.utils.mots_de_passe import IDENTIFIANTS_INCORRECTS
 from app.utils.recuperer import present_ou_404
 
 router = APIRouter(prefix="/auth/passkeys", tags=["auth"])
@@ -105,9 +107,7 @@ def demander_un_defi_d_enregistrement(
 ) -> dict[str, Any]:
     """Le défi d'un enregistrement, contre le mot de passe du compte : une session
     laissée ouverte ne suffit pas à poser un moyen d'entrer durable."""
-    if not verify_password(body.mot_de_passe, user.hashed_password or ""):
-        journaliser_securite("connexion_refusee", cible_id=user.id, detail="mot de passe actuel")
-        raise HTTPException(400, MOT_DE_PASSE_INCORRECT)
+    exiger_preuve(user, body.mot_de_passe)
     options = passkeys.options_d_enregistrement(session, user)
     session.commit()
     return options
@@ -151,6 +151,8 @@ def retirer_une_passkey(
     )
     #  L'administrateur inscrit après le lot 1b garde au moins une passkey (#3775).
     passkey_admin.exiger_une_passkey_restante(session, user)
+    #  Et un compte sans mot de passe, un moyen d'entrer (#3775, lot 2).
+    exiger_un_autre_moyen(session, user, passkey)
     passkeys.retirer(session, user, passkey, refresh_token)
     session.commit()
     return Response(status_code=204)

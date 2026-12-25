@@ -69,7 +69,12 @@ def empreinte_secret(secret: str) -> str:
     ).hexdigest()
 
 
-def empreinte_du_compte(hashed_password: str, generation: int = 0) -> str:
+#: Ce qui tient lieu de condensé à un compte sans mot de passe — aucun condensé bcrypt ne
+#: s'écrit ainsi (ils commencent par « $ »).
+SANS_MOT_DE_PASSE = "sans-mot-de-passe"
+
+
+def empreinte_du_compte(hashed_password: str | None, generation: int = 0) -> str:
     """L'empreinte que porte le jeton d'accès, et que `_get_current_user` compare.
 
     Elle change quand le mot de passe change (#1063) ET quand un jeton de
@@ -79,10 +84,17 @@ def empreinte_du_compte(hashed_password: str, generation: int = 0) -> str:
 
     ⚠️ La génération 0 rend l'empreinte d'avant #2481, le condensé seul : sans
     cela, la mise en production aurait refusé tous les jetons d'accès en cours.
+
+    Un compte SANS mot de passe (`None`, #3775) a la sienne, `SANS_MOT_DE_PASSE` : en
+    poser un la change, comme en changer. Ici, et non chez les appelants : ils sont six,
+    et celui qui l'oublierait refuserait la session qu'un autre vient d'ouvrir. Elle
+    est la même pour tous ces comptes, sans conséquence : le jeton est signé et nomme
+    le sien (`sub`).
     """
+    condense = hashed_password or SANS_MOT_DE_PASSE
     if not generation:
-        return empreinte_secret(hashed_password)
-    return empreinte_secret(f"{hashed_password}#{generation}")
+        return empreinte_secret(condense)
+    return empreinte_secret(f"{condense}#{generation}")
 
 
 def create_access_token(
@@ -99,7 +111,7 @@ def create_access_token(
 
 
 def creer_jeton_acces(
-    user_id: int, hashed_password: str, generation: int = 0, session_id: str | None = None
+    user_id: int, hashed_password: str | None, generation: int = 0, session_id: str | None = None
 ) -> str:
     """LA porte d'émission d'un jeton d'accès (#1063, 22/09/2026).
 

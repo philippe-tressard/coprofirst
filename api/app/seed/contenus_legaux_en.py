@@ -18,6 +18,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
+from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
     EXPORTS_GARDES,
@@ -300,7 +301,7 @@ _ASSISTANT = (
 )
 
 _TIERS = (
-    "<p><strong>Third-party services that receive data.</strong> Six functions pass "
+    "<p><strong>Third-party services that receive data.</strong> Seven functions pass "
     "information through a third-party service when they are enabled — which the "
     "administrator decides case by case:</p><ul>"
     "<li><strong>Broadcast on an instant messaging service</strong> — when a publication is "
@@ -317,26 +318,8 @@ _TIERS = (
     "to the site arrive in a mailbox hosted by a messaging service, which the application "
     "checks regularly; that service keeps the messages received according to its own "
     f"rules. {_A_RENSEIGNER}: which one.</li>"
-    "<li><strong>Phone notifications (iOS and Android applications)</strong> — a service "
-    "off by default, which the administration can enable. If you use the application and "
-    "allow its notifications, your phone is registered with this site by the "
-    "<strong>token</strong> assigned to it by its system's notification service — the Apple "
-    "Push Notification service (APNs) for an iPhone, Google's Firebase Cloud Messaging (FCM) "
-    "for an Android phone — and by an identifier drawn at random by the application. "
-    "<strong>Only the alert for a news item marked urgent</strong> (leak, lift stuck) goes "
-    "to your phone; any other notice stays in the application. To alert you, this site sends "
-    f"this token and this identifier to the <strong>{NOM_PLATEFORME} notification "
-    "relay</strong>, which forwards them to that service with a fixed text — “You have a new "
-    "notification” —, the “urgent” level and <strong>nothing else</strong>: neither your "
-    "name, nor the residence, nor the content of the notice, which the application then "
-    "reads on this site. To show the title and first lines of the alert in the notification, "
-    "the application reads them itself from this site, without going through Apple, Google or "
-    f"{NOM_PLATEFORME}, using an access specific to your phone that only opens the latest "
-    f"alert. The site keeps a fingerprint of this access, {appareils.SECONDE_EMPREINTE_EN}, and the dates "
-    "of its creation and end. Depending on your phone's preview settings, these lines may "
-    "appear on the lock screen. A watch paired with the phone repeats the notice, without receiving "
-    "anything more. You can turn these notifications off in the phone's settings.</li>"
-    "<li><strong>Bug reports to the publisher</strong> — a service off by default, which the "
+    + NOTIFICATIONS_PUSH_EN
+    + "<li><strong>Bug reports to the publisher</strong> — a service off by default, which the "
     "administrator can enable. When a case in the “Bug” category is created, its title and "
     "description, the name of the residence, the software version, the <strong>role</strong> "
     "of its author (resident, co-owners' council…), its date, its link and the number of its "
@@ -354,7 +337,17 @@ _TIERS = (
     "<strong>the replies you write there</strong> are sent to them in the same way, without "
     "your name. The issue is <strong>deleted from the repository "
     f"{_duree(CONSERVATION_SIGNALEMENTS_JOURS)} after its creation</strong>, or "
-    "earlier at your request to the site's administration.</li></ul>"
+    "earlier at your request to the site's administration.</li>"
+    "<li><strong>Sign in with Google or Apple</strong> — offered if the operator of the server "
+    "has enabled it, never mandatory. If you choose it, your browser opens the page of "
+    "<strong>Google</strong> or <strong>Apple</strong>, which learns that you are signing in to "
+    "this site and when, and processes this information under its own rules. This site receives "
+    "an <strong>identifier</strong>, which it keeps with your account along with the date of the "
+    "link and the date it was last used; and your <strong>e-mail address</strong>, used only to "
+    "pre-fill the registration form. Your Google or Apple password is never sent to it, and it "
+    "asks for neither your photo nor your contacts. During this round trip, your browser keeps "
+    "a technical code, deleted afterwards. You can remove this link from your profile; it is "
+    "deleted with your account.</li></ul>"
 )
 
 _CONSERVATION = (

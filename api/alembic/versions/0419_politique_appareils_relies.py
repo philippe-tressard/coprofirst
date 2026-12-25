@@ -5,8 +5,8 @@ la dernière alerte (0412) disent ce que le site en garde et ce qui l'efface. So
 exacte — un texte que l'administrateur a réécrit ne change pas. Données seules : l'image précédente lit la même
 clé (#1757).
 
-Revision ID: 0417
-Revises: 0416
+Revision ID: 0419
+Revises: 0418
 """
 
 from alembic import op
@@ -16,8 +16,8 @@ from app.seed.contenus_legaux_notifications import ACCES_ALERTE_PRECISE
 from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
 from app.utils.textes_livres import lire_texte, remplacer_passage, selon_forme_servie
 
-revision = "0417"
-down_revision = "0416"
+revision = "0419"
+down_revision = "0418"
 branch_labels = None
 depends_on = None
 

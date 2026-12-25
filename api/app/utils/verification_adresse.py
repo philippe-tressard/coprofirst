@@ -50,14 +50,13 @@ from sqlmodel import Session, select
 
 from app.auth.adresse_compte import compte_par_adresse, normaliser_adresse
 from app.auth.empreinte_jeton import empreinte
-from app.auth.jwt import verify_password
+from app.auth.preuve_identite import exiger_preuve
 from app.models.core import EmailVerificationToken, Utilisateur
 from app.utils import horloge
 from app.utils.config_site import config_site
 from app.utils.journal_securite import journaliser_securite
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.limiter import compter_tentative_secret
-from app.utils.mots_de_passe import MOT_DE_PASSE_INCORRECT
 
 #: La validité d'un lien de vérification d'adresse — **écrite une seule fois**.
 #:
@@ -187,9 +186,7 @@ def demander_changement_adresse(
     #  La TENTATIVE se compte, pas l'enregistrement : un formulaire réenregistré sans
     #  changement d'adresse n'éprouve rien (rendu plus haut), et n'est pas limité.
     compter_tentative_secret(request)
-    if not verify_password(mot_de_passe or "", acteur.hashed_password or ""):
-        journaliser_securite("connexion_refusee", cible_id=acteur.id, detail="mot de passe actuel")
-        raise HTTPException(400, MOT_DE_PASSE_INCORRECT)
+    exiger_preuve(acteur, mot_de_passe)
     if compte_par_adresse(session, nouvelle):
         raise HTTPException(400, ADRESSE_PRISE)
 
