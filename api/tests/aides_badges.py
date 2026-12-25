@@ -137,3 +137,12 @@ def _bail(session, lot, bailleur, locataire):
     session.commit()
     session.refresh(bail)
     return bail
+
+
+def lot_seme(session, numero, type_lot, batiment_id=None, **champs):
+    """Un lot de plus, avec ce que le test en dit (étage, porte, type d'appartement)."""
+    lot = Lot(numero=numero, type=type_lot, batiment_id=batiment_id, **champs)
+    session.add(lot)
+    session.commit()
+    session.refresh(lot)
+    return lot

@@ -5,8 +5,8 @@
  *  Ce qu'on lit : une ligne par clé, une colonne par lot (nommé), le total et le
  *  pourcentage ; sous chaque clé, ce qu'elle finance et combien de lots y contribuent ;
  *  l'écart d'une clé dit UNE fois sous le tableau, plus sur chaque carte ; la mention que
- *  seul le syndic fait foi ; des cartes de lot qui ne répètent plus les chiffres et
- *  renvoient à leur colonne. Aligné sur l'appel de fonds (#2252) : le libellé du syndic
+ *  seul le syndic fait foi ; des cartes de lot qui ne répètent plus les chiffres ; la
+ *  colonne du lot choisi surlignée sans clic (#4034). Aligné sur l'appel de fonds (#2252) : le libellé du syndic
  *  sous la clé, les clés non appelées repliées avec leur part, « Contacter le syndic ».
  *  Lots FICTIFS ; l'API simulée rend la forme réelle de `LotRead`.
  */
@@ -264,18 +264,21 @@ test('un seul lot : pas de colonne Total, sa colonne porte la part entière', as
 	await expect(tableau.getByRole('row', { name: /Charges générales/ })).toContainText('0,91 %');
 });
 
-test('la carte d’un lot ne répète plus les chiffres et renvoie à sa colonne', async ({ page }) => {
+test('la carte d’un lot ne répète pas les chiffres ; un seul lot : rien à désigner', async ({
+	page,
+}) => {
 	await ouvrir(page, PROPRIETAIRE, [lot({})]);
 	const carte = page.locator('.carte-lot');
 	await expect(carte.getByRole('table')).toHaveCount(0);
 	await expect(carte.getByText('À savoir')).toHaveCount(0); // une information, pas une alerte
-	await carte.getByRole('link', { name: /Voir sa colonne dans le tableau des charges/ }).click();
-	await expect(charges(page).getByRole('columnheader', { name: 'Logement (lot 901)' })).toHaveClass(
-		/surligne/,
-	);
+	await expect(page.getByRole('link', { name: /Voir sa colonne/ })).toHaveCount(0);
+	await expect(
+		charges(page).getByRole('columnheader', { name: 'Logement (lot 901)' }),
+	).toBeVisible();
+	await expect(charges(page).locator('.surligne')).toHaveCount(0);
 });
 
-test('la vue du bailleur porte le même tableau, et ses cartes renvoient à leur colonne', async ({
+test('la vue du bailleur porte le même tableau, et ses cartes n’en répètent rien', async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1280, height: 900 }); // le tableau croisé : au bureau (#3976)
@@ -286,7 +289,7 @@ test('la vue du bailleur porte le même tableau, et ses cartes renvoient à leur
 	const carte = page.locator('.lot-possede-card', { hasText: '902' });
 	await expect(carte).toContainText('Parking 5 & 6 (lot 902)');
 	await expect(carte.getByRole('table')).toHaveCount(0);
-	await expect(carte.getByRole('link', { name: /Voir sa colonne/ })).toBeVisible();
+	await expect(carte.getByRole('link', { name: /Voir sa colonne/ })).toHaveCount(0);
 });
 
 const CAVE = lot({
@@ -340,15 +343,97 @@ for (const [combien, lots] of [
 		await attendreSansDefilementHorizontal(page, 'Mes lots');
 	});
 
-test('sur smartphone, « Voir sa colonne » désigne la part du lot dans chaque bloc', async ({
+//  Deux parkings et deux caves, dont une paire sans place ni porte connue : seul le numéro
+//  de lot les départage. Le bailleur et le propriétaire occupant voient la même chose.
+const memeNature = (id: number, modele: MonLot, nom: string) =>
+	lot({ ...modele, id, numero: `90${id}`, nom_du_lot: `${nom} (lot\u00a090${id})` });
+const PLUSIEURS_DE_MEME_NATURE = [
+	lot({}),
+	memeNature(4, PLACE, 'Parking 50'),
+	memeNature(5, PLACE, 'Parking 51'),
+	memeNature(6, CAVE, 'Cave'),
+	memeNature(7, CAVE, 'Cave'),
+];
+
+for (const [qui, compte] of [
+	['le propriétaire', PROPRIETAIRE],
+	['le bailleur', BAILLEUR],
+] as [string, object][]) {
+	test(`${qui} : la colonne du lot choisi est surlignée sans clic, et elle seule, même entre deux lots de même nature (#4034)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 900 }); // le tableau croisé : au bureau (#3976)
+		await ouvrir(page, compte, PLUSIEURS_DE_MEME_NATURE);
+		const tableau = charges(page).getByRole('table');
+		const entete = tableau.locator('th.surligne');
+		await expect(entete).toHaveText('Logement (lot 901)');
+		const choix = page.getByRole('group', { name: 'Lot affiché' });
+		await expect(choix.getByRole('button')).toHaveCount(5);
+		for (const nom of [
+			'Parking 50 (lot 904)',
+			'Parking 51 (lot 905)',
+			'Cave (lot 906)',
+			'Cave (lot 907)',
+		]) {
+			await choix.getByRole('button', { name: nom }).click();
+			await expect(entete).toHaveText(nom);
+			await expect(entete).toHaveAttribute('aria-current', 'true');
+			//  Jamais la couleur seule : un trait et du gras la désignent aussi.
+			await expect(tableau.locator('td.surligne').first()).toHaveCSS('font-weight', '700');
+			await expect(tableau.locator('td.surligne').first()).toHaveCSS('border-left-width', '2px');
+			//  Une case par ligne de clé, sous cet en-tête : aucune ligne n'en manque, ni n'en a deux.
+			await expect(tableau.locator('tbody tr:not(:has(td.surligne))')).toHaveCount(0);
+			await expect(tableau.locator('td.surligne ~ td.surligne')).toHaveCount(0);
+			await expect(entete).toBeInViewport({ ratio: 1 });
+		}
+	});
+
+	test(`${qui}, sur smartphone : la part du lot choisi est surlignée dans chaque bloc (#4034)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await ouvrir(page, compte, PLUSIEURS_DE_MEME_NATURE);
+		const surlignee = charges(page)
+			.locator('.vue-blocs li', { hasText: 'Charges générales' })
+			.locator('.surligne');
+		await expect(surlignee).toHaveText('Logement (lot 901) : 91');
+		await page
+			.getByRole('group', { name: 'Lot affiché' })
+			.getByRole('button', { name: 'Cave (lot 907)' })
+			.click();
+		await expect(surlignee).toHaveText('Cave (lot 907) : 1');
+		await expect(surlignee).toHaveAttribute('aria-current', 'true');
+		await expect(surlignee).toHaveCSS('font-weight', '700');
+		await expect(surlignee).toHaveCSS('border-bottom-width', '2px');
+	});
+}
+
+test('beaucoup de lots, fenêtre étroite : le tableau défile dans sa carte et amène la colonne choisie (#4034) @mise-en-page', async ({
 	page,
 }) => {
-	await page.setViewportSize({ width: 390, height: 844 });
-	await ouvrir(page, BAILLEUR, [lot({}), PLACE]);
-	const carte = page.locator('.lot-possede-card', { hasText: '902' });
-	await carte.getByRole('link', { name: /Voir sa colonne/ }).click();
-	const bloc = charges(page).locator('.vue-blocs li', { hasText: 'Charges générales' });
-	await expect(bloc.locator('.surligne')).toHaveText('Parking 5 & 6 (lot 902) : 9');
+	await page.setViewportSize({ width: 800, height: 900 });
+	await ouvrir(page, PROPRIETAIRE, [
+		...PLUSIEURS_DE_MEME_NATURE,
+		...[10, 11, 12].map((id) => memeNature(id, PLACE, `Parking ${id}`)),
+	]);
+	const cadre = charges(page).locator('.vue-tableau');
+	const choix = page.getByRole('group', { name: 'Lot affiché' });
+	//  Le cas zéro : sans un tableau plus large que sa carte, rien ne serait éprouvé.
+	await expect.poll(() => cadre.evaluate((c) => c.scrollWidth - c.clientWidth)).toBeGreaterThan(0);
+	for (const nom of ['Parking 12 (lot 9012)', 'Logement (lot 901)']) {
+		await choix.getByRole('button', { name: nom }).click();
+		await expect(cadre.locator('th.surligne')).toHaveText(nom);
+		await expect
+			.poll(() =>
+				cadre.evaluate((c) => {
+					const colonne = c.querySelector('th.surligne')!.getBoundingClientRect();
+					const vu = c.getBoundingClientRect();
+					return colonne.left >= vu.left - 1 && colonne.right <= vu.right + 1;
+				}),
+			)
+			.toBe(true);
+	}
+	await attendreSansDefilementHorizontal(page, 'Mes lots');
 });
 
 test('aligné sur l’appel de fonds : le libellé du syndic, les clés non appelées repliées', async ({
@@ -386,6 +471,8 @@ test('@sombre — Mes lots : le tableau des charges de plusieurs lots se lit au 
 }) => {
 	await ouvrir(page, PROPRIETAIRE, [lot({}), PLACE]);
 	await expect(charges(page)).toBeVisible();
+	//  La colonne surlignée porte aussi un « — » atténué : la place, à l'escalier des étages.
+	await page.getByRole('button', { name: /902/ }).click();
 	await forcerTheme(page, 'sombre');
 	await attendreLisible(page, '#contenu');
 });

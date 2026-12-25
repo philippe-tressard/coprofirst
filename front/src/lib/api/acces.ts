@@ -374,6 +374,8 @@ export const acces = {
 	//  colonne, et Excel lisait un code comme `719869E08` en nombre (`7,19869E+08`).
 	//  Le classeur garde le code en texte, et range les lignes par bâtiment puis par nom.
 	urlExportParc: (type: string) => `${BASE}/acces/admin/${type}/export.xlsx`,
+	/** Les badges d'un type, au format de leur IMPORT (#4030) — l'autre est une liste à lire. */
+	urlExportImport: (type: string) => `${BASE}/acces/admin/imports-export/${type}`,
 	// CS/Admin — import vigik
 	uploadImportVigik: (file: File, remplacer = false) =>
 		uploadExcel('/acces/admin/imports-vigik/upload', file, remplacer),

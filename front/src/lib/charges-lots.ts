@@ -5,9 +5,8 @@
  * et s'additionnait ICI jusqu'au 04/11/2026 (`tableauDesCharges`, `nomDuLot`). L'app iOS ne
  * recopie aucune règle du site : elle renvoyait au site. Le serveur le sert prêt à afficher
  * (`GET /lots/mes-charges`, `api/app/utils/tableau_charges.py`, #2507) ; il ne reste ici
- * que la lecture d'une case, le surlignage et les phrases de l'écran.
+ * que la lecture d'une case et les phrases de l'écran.
  */
-import { writable } from 'svelte/store';
 import type { LigneDeCle, MonLot } from '#lib/api/index.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
 
@@ -24,10 +23,6 @@ export const AVIS_CHARGES =
 export function partDuLot(ligne: Pick<LigneDeCle, 'parts'>, lotId: number): number | undefined {
 	return ligne.parts.find((p) => p.lot_id === lotId)?.numerateur;
 }
-
-/**  Le lot dont la carte a demandé à voir sa colonne (« Voir sa colonne dans le tableau
- *   des charges ») : le tableau la surligne un instant. */
-export const lotSurligne = writable<number | null>(null);
 
 /** « Situé dans Bât. 1 · Desservi par Bât. 3 › Ascenseur » — une ligne.
  *  La porte ou la place est dans le nom du lot, juste au-dessus (#3975) — sauf quand un

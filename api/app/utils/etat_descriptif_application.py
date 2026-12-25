@@ -64,6 +64,15 @@ def en_attente(session: Session) -> ImportEtatDescriptif | None:
     ).first()
 
 
+def dernier_applique(session: Session) -> ImportEtatDescriptif | None:
+    """Le dernier fichier APPLIQUÉ au patrimoine, `None` si aucun ne l'a été."""
+    return session.exec(
+        select(ImportEtatDescriptif)
+        .where(ImportEtatDescriptif.applique_le.is_not(None))  # type: ignore[union-attr]
+        .order_by(ImportEtatDescriptif.applique_le.desc())  # type: ignore[union-attr]
+    ).first()
+
+
 def _ouvrir(session: Session, en_tete: dict) -> ImportEtatDescriptif:
     """Remplace ce qui attend par un import neuf (le dernier appliqué reste en trace)."""
     for ancien in session.exec(

@@ -77,26 +77,42 @@ def _occupants(imp) -> list[dict]:
     return valeur if isinstance(valeur, list) else []
 
 
-def _lot_de_import(session: Session, imp):
+def index_des_lots(session: Session) -> dict:
+    """`{(bâtiment, numéro): lot}` — où une ligne d'import cherche le lot qu'elle nomme.
+
+    ⚠️ La ligne d'une PLACE n'a pas de bâtiment, mais l'état descriptif en donne un au lot :
+    la place s'y retrouve donc aussi par son seul numéro. Sans cela, réimporter un export
+    créait une seconde place (#4030). Deux places du même numéro : aucune n'est devinée,
+    un lien posé sur le mauvais lot donnerait accès à celui d'un autre.
+    """
+    from app.models.core import Lot, TypeLot
+
+    lots = session.exec(select(Lot)).all()
+    index = {(lot.batiment_id, lot.numero): lot for lot in lots}
+    places: dict[str, list] = {}
+    for lot in lots:
+        if lot.type == TypeLot.parking:
+            places.setdefault(lot.numero, []).append(lot)
+    for numero, memes in places.items():
+        if len(memes) == 1:
+            index.setdefault((None, numero), memes[0])
+    return index
+
+
+def lot_de_import(session: Session, imp, index: dict | None = None):
     """Le `Lot` de cette ligne d'import — trouvé, ou créé s'il n'existe pas.
 
-    ⚠️ Un parking n'a pas de bâtiment : la recherche se fait alors parmi les lots
-    dont `batiment_id` est nul, et non par une égalité SQL avec `None`, qui ne
-    correspondrait à rien.
+    `index` : celui d'`index_des_lots`, lu une fois par qui traite plusieurs lignes ; un
+    lot créé s'y ajoute.
     """
     from app.models.core import Lot
 
     lot = session.get(Lot, imp.lot_id) if imp.lot_id else None
-    if not lot:
-        if imp.batiment_id:
-            lot = session.exec(
-                select(Lot).where(Lot.batiment_id == imp.batiment_id, Lot.numero == imp.numero)
-            ).first()
-        else:
-            lot = session.exec(
-                select(Lot).where(Lot.batiment_id.is_(None), Lot.numero == imp.numero)  # type: ignore
-            ).first()
-    if not lot:
+    if lot:
+        return lot
+    index = index_des_lots(session) if index is None else index
+    emplacement = (imp.batiment_id, imp.numero)
+    if emplacement not in index:
         type_lot, type_appartement = type_de_lot(imp.type_raw)
         lot = Lot(
             batiment_id=imp.batiment_id,  # None pour un parking
@@ -107,7 +123,8 @@ def _lot_de_import(session: Session, imp):
         )
         session.add(lot)
         session.flush()
-    return lot
+        index[emplacement] = lot
+    return index[emplacement]
 
 
 def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> None:
@@ -165,6 +182,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     ).all()
 
     stats: dict = {"resolus": 0, "sans_occupant": 0, "hors_perimetre": 0, "erreurs": []}
+    index = index_des_lots(session)
     for imp in imports:
         occupants = _occupants(imp)
         if not occupants:
@@ -178,7 +196,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
             stats["hors_perimetre"] += 1
             continue
         try:
-            lot = _lot_de_import(session, imp)
+            lot = lot_de_import(session, imp, index)
             _poser_liens(session, imp, lot, occupants)
         except Exception as exc:  # noqa: BLE001
             #  Une ligne fautive est rapportée, les autres passent : un import
@@ -226,12 +244,11 @@ def rapprocher_imports(session: Session) -> int:
 
     ⚠️ Elle ne committe pas, pour la même raison que `resoudre_imports`.
     """
-    from app.models.core import Lot, LotImport, StatutLotImport, Utilisateur
+    from app.models.core import LotImport, StatutLotImport, Utilisateur
     from app.utils.rapprochement_noms import _matches_user, _split_name_candidates, _user_keys
 
-    lots = session.exec(select(Lot)).all()
     comptes = session.exec(select(Utilisateur)).all()
-    par_emplacement = {(lot.batiment_id, lot.numero): lot for lot in lots}
+    par_emplacement = index_des_lots(session)
     cles_par_compte = {c.id: _user_keys(c.nom, c.prenom) for c in comptes}
 
     attente = session.exec(
@@ -273,6 +290,8 @@ def rapprocher_imports(session: Session) -> int:
 
 __all__ = [
     "TYPES_COPROPRIETAIRES",
+    "index_des_lots",
+    "lot_de_import",
     "rapprocher_imports",
     "resoudre_imports",
     "resoudre_pour_utilisateur",

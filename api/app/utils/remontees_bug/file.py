@@ -136,8 +136,8 @@ def composer(session: Session, ticket: Ticket, ligne: RemonteeBug) -> Signalemen
     from app.utils.annonce_hall import texte_brut
     from app.utils.config_site import config_site
     from app.utils.langue import LANGUE_PAR_DEFAUT
-    from app.utils.recuperer import ou_rien
     from app.utils.liens import adresse_du_site, lien_ticket, nom_site
+    from app.utils.recuperer import ou_rien
     from app.utils.roles_libelles import libelle_role
 
     reglages = get_settings()
