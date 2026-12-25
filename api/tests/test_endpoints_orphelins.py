@@ -54,6 +54,8 @@ SANS_CONSOMMATEUR_FRONT = {
     "aussi les baux sans bailleur que ces applications ne savent pas décoder (#3778)",
     "/bailleur/mon-bail": "lue par les applications iOS et Android (le bail du locataire) ; le "
     "site lit `/bailleur/mes-locations`, qui les sert tous, terminés compris (#3974)",
+    "/auth/app/session": "appelée par les applications iOS et Android, clients générés du contrat "
+    "publié : elles échangent le code que la page du site leur a remis (#3905)",
     "/appareils": "appelée par l'application iOS seule, dont le client se génère du contrat "
     "publié (#2456) — la PWA n'enregistre pas d'appareil (spec notifications-push §6.2, #2493)",
     "/appareils/{abonnement}": "idem : le retrait de l'appareil à la déconnexion de l'application iOS",

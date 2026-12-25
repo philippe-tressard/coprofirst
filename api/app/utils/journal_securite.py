@@ -164,6 +164,12 @@ _NIVEAUX: dict[str, int] = {
     #  Google ou Apple lié au compte (#3775, lot 2) : même nature, même niveau.
     "identite_externe_ajoutee": logging.WARNING,
     "identite_externe_retiree": logging.INFO,
+    #  La connexion de l'app par le navigateur (#3905) : le code remis contre une passkey,
+    #  puis la session ouverte avec lui. Un code présenté deux fois : l'un des deux porteurs
+    #  l'a volé, la session qu'il avait ouverte est fermée.
+    "code_app_remis": logging.INFO,
+    "connexion_app": logging.INFO,
+    "code_app_rejoue": logging.WARNING,
     #  Le lien de secours d'un administrateur qui doit présenter sa passkey (#3775, lot 1b) :
     #  demandé, puis servi — il retire TOUTES les passkeys du compte, c'est la porte que
     #  prendrait qui tient le mot de passe et la boîte aux lettres.

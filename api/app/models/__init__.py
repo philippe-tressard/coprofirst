@@ -78,5 +78,6 @@ from app.models.remontees import RemonteeMessage as RemonteeMessage
 from app.models.masquages import MasquageAuteur as MasquageAuteur
 from app.models.identites import IdentiteExterne as IdentiteExterne
 from app.models.identites import TentativeExterne as TentativeExterne
+from app.models.connexion_app import CodeConnexionApp as CodeConnexionApp
 from app.models.passkeys import DefiPasskey as DefiPasskey
 from app.models.passkeys import Passkey as Passkey

@@ -54,6 +54,7 @@ EMPREINTES_NON_JETONS = {
     ("AcceptationConditions", "empreinte"): "le texte des conditions accepté (registre) — "
     "la preuve de ce qui a été lu",
     ("ArchiveAffaires", "empreinte"): "le SHA-256 du zip d'archive — l'intégrité d'un fichier",
+    ("CodeConnexionApp", "empreinte_compte"): "comme celle d'une montre (#3905)",
     ("FichierEfface", "empreinte"): "le SHA-256 de la clé d'un fichier effacé (#3878) — le "
     "pair le rejoue sur son volume ; rien ne s'y présente pour ouvrir un accès",
     ("FichierRecu", "empreinte"): "le contenu d'une pièce jointe — elle ne se verse pas deux "

@@ -62,6 +62,10 @@ OUVERTS_EN_SUSPENSION: dict[tuple[str, str], str] = {
     ("POST", "/auth/passkeys/connexion"): "on se connecte pour lire, par sa passkey",
     ("POST", "/auth/identites/connexion/depart"): "on se connecte pour lire : où s'identifier",
     ("POST", "/auth/identites/connexion"): "on se connecte pour lire, par Google ou Apple",
+    #  La même passkey, présentée dans le navigateur pour l'app (#3905).
+    ("POST", "/auth/app/defi"): "on se connecte pour lire, depuis l'app : le défi à signer",
+    ("POST", "/auth/app/code"): "on se connecte pour lire, depuis l'app : le code remis",
+    ("POST", "/auth/app/session"): "on se connecte pour lire, depuis l'app",
     ("POST", "/plateforme/identites/retour"): "le retour d'Apple : un renvoi, rien ne s'écrit",
     ("POST", "/auth/refresh"): "la session se renouvelle",
     ("POST", "/auth/logout"): "on se déconnecte",

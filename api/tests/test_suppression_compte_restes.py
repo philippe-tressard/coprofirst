@@ -67,6 +67,7 @@ PAS_UN_COMPTE: dict[tuple[str, str], str] = {
     ("point_conseil_commentaire", "present_id"): "un présent — pas un compte",
     ("point_conseil_present", "membre_cs_id"): "une fiche de l'annuaire du conseil",
     ("point_conseil_present", "membre_syndic_id"): "une fiche de l'annuaire du syndic",
+    ("code_connexion_app", "session_id"): "la session que le code ouvrira (#3905)",
     ("refresh_token", "session_id"): "une session de connexion",
     ("remontee_message", "commentaire_id"): "un commentaire",
     ("remontee_message", "evolution_id"): "une suite d'affaire",
