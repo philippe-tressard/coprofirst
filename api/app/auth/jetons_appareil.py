@@ -1,8 +1,8 @@
 """Le jeton d'un APPAREIL appairé : une portée, et rien d'autre (#2770, #2771, #3182, #3183).
 
-## Un seul mécanisme, deux portées
+## Un seul mécanisme, trois portées
 
-Une montre et la TV d'un compte lisent l'API sans session : chacune
+Une montre, la TV d'un compte et la bannière d'un téléphone (#4053) lisent l'API sans session : chacune
 porte un jeton propre, présenté en `Authorization: Bearer`. Plusieurs mécanismes
 auraient fini avec des règles d'accès divergentes (`standards/03` §1, capacité
 dupliquée) : il n'y en a qu'UN, et ce qui distingue les appareils tient dans une ligne
@@ -11,6 +11,7 @@ de `PORTEES`.
 | Portée | Sujet | Routes ouvertes | Émis par | Échéance |
 |---|---|---|---|---|
 | `montre` | un compte (et son installation) | `GET /notifications` ; la mesure d'audience (#3195) ; la langue (#3296) | le téléphone connecté (`POST /montres`) | fixe, renouvelée par le téléphone |
+| `avertissement` | le compte d'un téléphone enregistré | `GET /appareils/avertissement`, la dernière alerte ⚡ (#4053) | le téléphone connecté, pour SON appareil (`POST /appareils/{abonnement}/jeton-lecture`) | fixe ; en demander un autre le remplace |
 | `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) ; la mesure d'audience (#3195) ; la langue (#3296) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante : chaque lecture la repousse |
 
 La portée « écran » (l'écran de hall, sans personne, #2770) est COUPÉE depuis #3183 : la
@@ -60,7 +61,8 @@ refus. Aucun routeur ne décide ; une route ne lit un jeton d'appareil que par
   repoussée pour une portée glissante).
 - **Rotation** (`renouveler`) : un brut neuf, l'ancien cesse aussitôt de servir.
 - **Révocation** : supprimer la ligne. Le jeton d'une montre tombe aussi quand le compte
-  change d'empreinte (`_sujet_montre`) ; celui d'une TV, quand la personne la retire, quand les sessions du compte se ferment
+  change d'empreinte (`_sujet_montre`) ; celui d'un téléphone, de même, et avec son
+  appareil, en base (`auth/jetons_avertissement`) ; celui d'une TV, quand la personne la retire, quand les sessions du compte se ferment
   sur un mot de passe posé ou un vol détecté (`revoquer_sessions`), ou avec le compte —
   jamais à la déconnexion d'un téléphone (`auth/jetons_tv`).
 - **Purge** des échus (`purger_echus`), au démarrage et par la maintenance — sauf pour
@@ -83,9 +85,11 @@ from sqlmodel import Session, delete, select
 
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jwt import empreinte_du_compte
+from app.models.appareils import Appareil
 from app.models.core import Utilisateur
 from app.models.ecrans import Television
-from app.models.jetons import JetonMontre
+from app.models.jetons import JetonAvertissement, JetonMontre
+from app.utils.push.appareils import ABANDON_JOURS
 
 
 @dataclass(frozen=True)
@@ -123,17 +127,32 @@ class Retenue:
     absents: frozenset[str] = frozenset()
 
 
-def _sujet_montre(session: Session, jeton: JetonMontre) -> Optional[Utilisateur]:
-    """Le compte d'une montre — `None` s'il est inactif ou a changé d'empreinte depuis
-    l'émission (mot de passe posé, jeton de rafraîchissement rejoué, #1063)."""
-    user = session.get(Utilisateur, jeton.utilisateur_id)
+def _compte_inchange(
+    session: Session, utilisateur_id: int, empreinte_compte: str
+) -> Optional[Utilisateur]:
+    """Le compte — `None` s'il est inactif ou a changé d'empreinte depuis l'émission du
+    jeton (mot de passe posé, jeton de rafraîchissement rejoué, #1063)."""
+    user = session.get(Utilisateur, utilisateur_id)
     if user is None or not user.actif:
         return None
-    if jeton.empreinte_compte != empreinte_du_compte(
-        user.hashed_password, user.generation_sessions
-    ):
+    if empreinte_compte != empreinte_du_compte(user.hashed_password, user.generation_sessions):
         return None
     return user
+
+
+def _sujet_montre(session: Session, jeton: JetonMontre) -> Optional[Utilisateur]:
+    """Le compte d'une montre, tant que son empreinte est celle de l'émission."""
+    return _compte_inchange(session, jeton.utilisateur_id, jeton.empreinte_compte)
+
+
+def _sujet_avertissement(session: Session, jeton: JetonAvertissement) -> Optional[Utilisateur]:
+    """Le compte du téléphone, lu par son APPAREIL ; comme une montre, et `None` aussi tant
+    que son mot de passe est temporaire (#3019)."""
+    appareil = session.get(Appareil, jeton.appareil_id)
+    if appareil is None:
+        return None
+    user = _compte_inchange(session, appareil.utilisateur_id, jeton.empreinte_compte)
+    return None if user is None or user.mot_de_passe_a_changer else user
 
 
 def _sujet_tv(session: Session, tv: Television) -> Optional[Utilisateur]:
@@ -162,6 +181,18 @@ PORTEES: dict[str, Portee] = {
         glissante=False,
         modele=JetonMontre,
         sujet=_sujet_montre,
+        purge=True,
+    ),
+    #  La dernière alerte ⚡ du compte, pour la bannière du téléphone (#4053, décision du
+    #  25/12/2026) : l'extension la lit application fermée, sans la session. Ni la cloche
+    #  entière, ni `/auth/me`, ni écriture. La durée est celle de l'appareil lui-même
+    #  (`push/appareils.ABANDON_JOURS`) : l'app en demande un neuf en se ré-enregistrant.
+    "avertissement": Portee(
+        routes=frozenset({("GET", "/appareils/avertissement")}),
+        duree=timedelta(days=ABANDON_JOURS),
+        glissante=False,
+        modele=JetonAvertissement,
+        sujet=_sujet_avertissement,
         purge=True,
     ),
     #  Ce que le compte voit, en LECTURE (#3182, décision du 28/11/2026) : la cloche, le Fil
@@ -280,6 +311,19 @@ def echeance(portee: str, maintenant: datetime) -> datetime:
 def nouveau_brut() -> str:
     """Un jeton brut : 256 bits, rendu une fois, jamais stocké tel quel."""
     return secrets.token_urlsafe(32)
+
+
+def poser_jeton(jeton: Any, portee: str, user: Utilisateur, maintenant: datetime) -> str:
+    """Pose sur `jeton` un secret neuf de cette `portee`, lié à l'empreinte du compte : il
+    tombe quand elle change. Rend le brut, UNE fois ; n'ajoute ni ne valide rien.
+
+    La montre et le téléphone qui lit une alerte (#4053) émettent par ici."""
+    brut = nouveau_brut()
+    jeton.empreinte = empreinte(brut)
+    jeton.empreinte_compte = empreinte_du_compte(user.hashed_password, user.generation_sessions)
+    jeton.cree_le = maintenant
+    jeton.expire_le = echeance(portee, maintenant)
+    return brut
 
 
 @dataclass(frozen=True)

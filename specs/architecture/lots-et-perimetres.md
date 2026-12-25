@@ -210,7 +210,7 @@ sur l'épopée :
   place ou une cave ; le conseil valide ou retranche (§7).
 - **Les tantièmes** se lisent par le propriétaire, le bailleur et le mandataire, et par
   le conseil et l'administration ; pas par le locataire
-  (`auth/appartenance.lit_les_tantiemes`).
+  (`utils/visibility/tantiemes.lit_les_tantiemes`).
 - **Pas de colonne `niveau`** : `Lot.etage` porte déjà les sous-sols — deux colonnes
   pour un fait divergeraient.
 - **La table de passage de l'état descriptif est à part** (`ligne_etat_descriptif`),

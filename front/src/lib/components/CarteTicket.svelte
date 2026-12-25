@@ -52,6 +52,7 @@
 	import EnteteCarte from './EnteteCarte.svelte';
 	import PastillesAffaire from './PastillesAffaire.svelte';
 	import ActionsTicket from './ActionsTicket.svelte';
+	import MainGouttiere from './MainGouttiere.svelte';
 	import SuitesGouttiere from './SuitesGouttiere.svelte';
 
 	import { attributsNature, gouttiereAffaire, type GestesTicket } from '#lib/tickets.ts';
@@ -142,6 +143,7 @@
 	      21/12/2026, #3853) — le même composant qu'au Fil. -->
 	<svelte:fragment slot="gouttiere">
 		<SuitesGouttiere nombre={ticket.nombre_suites} />
+		<MainGouttiere affaire={ticket} />
 	</svelte:fragment>
 	<!--  Le geste de dépliage vit dans `EnteteCarte` : le TITRE plie, avec un
 	      survol qui le dit (18/08/2026). Le conteneur ne porte plus

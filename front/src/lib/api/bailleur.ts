@@ -199,6 +199,8 @@ export interface Location extends BailLocataire {
 /**  Un geste fait sur un bail, en clair — `GesteBailOut` (#3974). */
 export interface GesteBail {
 	texte: string;
+	/**  Ce que l'auteur a écrit pour les deux parties — du texte brut (#4055). */
+	commentaire?: string | null;
 	/**  « Date d'entrée : 01/12/2026 → 15/12/2026 », une par champ touché. */
 	precisions: string[];
 	/**  `null` : personne ne l'a fait à la main (la fin du bail, un compte supprimé). */
@@ -211,6 +213,38 @@ export interface BailSupprime {
 	bail_id: number;
 	lot_nom: string;
 	supprime_le: string;
+	historique: GesteBail[];
+}
+
+/**  Un lot que ce compte loue, et s'il peut le rendre — `LotARendre` (#4055). */
+export interface LotARendre {
+	lot_id: number;
+	/**  Vide : il le loue sans bail. */
+	bail_id: number | null;
+	peut_rendre: boolean;
+	/**  Pourquoi il ne le peut pas, dans la langue de qui lit. */
+	refus: string | null;
+}
+
+/**  La valeur de `MotifRetour`. */
+export type MotifRetour = 'jamais_remis' | 'rendu';
+
+/**  Un compte rattaché à un lot comme locataire, sans bail — `LocataireSansBail` (#4055). */
+export interface LocataireSansBail {
+	lot_id: number;
+	lot_nom: string;
+	locataire_id: number;
+	locataire_nom_affiche: string;
+}
+
+/**  Ce qui s'est fait sur un lot loué sans bail — `LotSansBailOut` (#4055). */
+export interface LotSansBail {
+	cle: string;
+	lot_id: number;
+	lot_nom: string;
+	/**  Vide quand c'est le locataire qui lit. */
+	locataire: string | null;
+	le: string;
 	historique: GesteBail[];
 }
 
@@ -301,4 +335,20 @@ export const bailleur = {
 	bauxSupprimes: () => api.get<BailSupprime[]>('/bailleur/baux-supprimes'),
 	bauxSupprimesDuConseil: () => api.get<BailSupprime[]>('/bailleur/baux-supprimes-du-conseil'),
 	mesLocationsSupprimees: () => api.get<BailSupprime[]>('/bailleur/mes-locations-supprimees'),
+	//  Rendre un lot, le retirer, commenter un bail (#4055).
+	mesLotsARendre: () => api.get<LotARendre[]>('/bailleur/mes-lots-a-rendre'),
+	rendreLot: (lot_id: number, data: { motif: MotifRetour; commentaire: string | null }) =>
+		api.post<void>(`/bailleur/mes-lots-loues/${lot_id}/rendre`, data),
+	locatairesSansBail: () => api.get<LocataireSansBail[]>('/bailleur/locataires-sans-bail'),
+	retirerLocataire: (lot_id: number, locataire_id: number, commentaire: string | null) =>
+		api.post<void>(`/bailleur/lots/${lot_id}/locataires/${locataire_id}/retirer`, { commentaire }),
+	commenterBail: (bail_id: number, commentaire: string) =>
+		api.post<void>(`/bailleur/baux/${bail_id}/commentaires`, { commentaire }),
+	commenterArrivant: (bail_id: number, commentaire: string) =>
+		api.post<void>(`/bailleur/arrivants/${bail_id}/commentaires`, { commentaire }),
+	commenterLocation: (bail_id: number, commentaire: string) =>
+		api.post<void>(`/bailleur/mes-locations/${bail_id}/commentaires`, { commentaire }),
+	lotsRendus: () => api.get<LotSansBail[]>('/bailleur/lots-rendus'),
+	lotsRendusDuConseil: () => api.get<LotSansBail[]>('/bailleur/lots-rendus-du-conseil'),
+	mesLotsRendus: () => api.get<LotSansBail[]>('/bailleur/mes-lots-rendus'),
 };

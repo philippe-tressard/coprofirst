@@ -42,6 +42,8 @@ class GesteBailOut(BaseModel):
     """Une ligne de l'historique : ce qui a été fait, par qui, et quand."""
 
     texte: str
+    #: Ce que l'auteur a écrit pour les deux parties, en texte brut (#4055).
+    commentaire: Optional[str] = None
     #: « Date d'entrée : 01/12/2026 → 15/12/2026 », une par champ touché.
     precisions: List[str] = []
     #: L'auteur en clair, « Ancien résident » si son compte est effacé ; vide quand
@@ -67,7 +69,7 @@ def _sans_auteur(ligne: Ligne) -> bool:
     )
 
 
-def _servir(session: Session, lues: Iterable[Ligne], langue: str) -> List[GesteBailOut]:
+def servir_lignes(session: Session, lues: Iterable[Ligne], langue: str) -> List[GesteBailOut]:
     lues = list(lues)
     acteurs = {
         u.id: u
@@ -76,6 +78,7 @@ def _servir(session: Session, lues: Iterable[Ligne], langue: str) -> List[GesteB
     return [
         GesteBailOut(
             texte=titre(x, langue),
+            commentaire=x.commentaire,
             precisions=precisions(x, langue),
             auteur=(
                 None
@@ -90,7 +93,7 @@ def _servir(session: Session, lues: Iterable[Ligne], langue: str) -> List[GesteB
 
 def _historique(session: Session, bail: LocationBail, langue: str) -> List[GesteBailOut]:
     faits, badges = gestes(session, [bail.id]), remises(session, [bail.id])
-    return _servir(session, lignes(faits[bail.id], badges[bail.id]), langue)
+    return servir_lignes(session, lignes(faits[bail.id], badges[bail.id]), langue)
 
 
 def _supprimes(
@@ -116,7 +119,7 @@ def _supprimes(
                 bail_id=g.bail_id,
                 lot_nom=nom_du_lot(lot, langue) if lot else "—",
                 supprime_le=g.le,
-                historique=_servir(session, lues, langue),
+                historique=servir_lignes(session, lues, langue),
             )
         )
     return servis
@@ -158,7 +161,7 @@ def historique_du_locataire(
     lues = part_du_locataire(
         gestes(session, [bail.id])[bail.id], remises(session, [bail.id])[bail.id], user.id
     )
-    return _servir(session, lues, langue_de_la_requete(request))
+    return servir_lignes(session, lues, langue_de_la_requete(request))
 
 
 @router.get("/baux-supprimes", response_model=List[BailSupprimeOut])

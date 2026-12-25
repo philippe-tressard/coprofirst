@@ -17,6 +17,7 @@
 	{#each lignes as l, i (i)}
 		<li class="ligne-geste">
 			<div>{l.texte}</div>
+			{#if l.commentaire}<p class="commentaire">{l.commentaire}</p>{/if}
 			{#each l.precisions as precision (precision)}
 				<div class="text-muted-sm">{precision}</div>
 			{/each}
@@ -34,5 +35,12 @@
 		padding: 0.4rem 0.6rem;
 		font-size: var(--fs-md);
 		overflow-wrap: anywhere;
+	}
+	/*  Les mots de quelqu'un, pas ceux du site : un filet les met à part. */
+	.commentaire {
+		margin: 0.3rem 0;
+		padding-left: 0.6rem;
+		border-left: 3px solid var(--color-border);
+		white-space: pre-line;
 	}
 </style>

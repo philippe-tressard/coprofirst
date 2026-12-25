@@ -7,6 +7,7 @@ d'habitation (loi du 6 juillet 1989, art. 7-1). Il vaut pour les gestes du bail
 ## La règle
 
 - Un bail **en cours** garde tout, quel que soit son âge.
+- Un lot loué **sans bail** (rendu, ou retiré par le bailleur, #4055) : trois ans après le geste.
 - Un bail **terminé** ou **supprimé** : trois ans comptés du plus tardif de sa date de
   sortie et de son dernier geste. Un bail terminé aujourd'hui avec une sortie d'il y a
   quatre ans garde ainsi la trace de qui l'a terminé ; une clé rendue six mois après le
@@ -70,6 +71,20 @@ def baux_echus(session: Session, aujourd_hui: date) -> set[int]:
     return echus
 
 
+def purger_sans_bail(session: Session, aujourd_hui: date) -> int:
+    """Les gestes sur un lot loué sans bail, trois ans après chacun. Ne committe pas."""
+    echus = [
+        id_
+        for id_, le in session.exec(
+            select(GesteBail.id, GesteBail.le).where(col(GesteBail.bail_id).is_(None))
+        ).all()
+        if echu(horloge.a_paris(le).date(), aujourd_hui)
+    ]
+    if echus:
+        session.exec(delete(GesteBail).where(col(GesteBail.id).in_(echus)))
+    return len(echus)
+
+
 def purger_historique_bail(
     session: Optional[Session] = None, aujourd_hui: Optional[date] = None
 ) -> int:
@@ -84,6 +99,7 @@ def purger_historique_bail(
         for modele in (GesteBail, RemiseAcces) if ids else ():
             resultat = session.exec(delete(modele).where(col(modele.bail_id).in_(ids)))
             retirees += resultat.rowcount or 0
+        retirees += purger_sans_bail(session, aujourd_hui or horloge.aujourd_hui())
         session.commit()
         logger.info(
             "Historique des baux effacé (fin de plus de %d ans) : %d ligne(s)",

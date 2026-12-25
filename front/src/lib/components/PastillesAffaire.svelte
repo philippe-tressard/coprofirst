@@ -9,13 +9,15 @@
   badge ou en texte, auteur avec ou sans ✍️, lecteurs et ✨ absents du fil…).
 
   L'ORDRE, qui ne se discute plus :
-    catégorie (emoji, libellé au survol) · état · 🔹 périmètre · qui la lit ·
-    ⚡ urgence · marqueurs · #numéro · ✍️ auteur · ✨ IA
+    catégorie (emoji, libellé au survol) · prestataires · 🔹 périmètre · qui la
+    lit · ⚡ urgence · marqueurs · #numéro · ✍️ auteur · ✨ IA
 
-  Deux différences, et deux seulement, DÉCLARÉES :
-    • une ACTUALITÉ n'a pas d'état — elle n'a pas de suivi (#1091) ;
-    • dans le FIL (`dansLeFil`), pas de 📌 : le fil a son bandeau « Épinglé »
-      (arbitré le 27/09/2026).
+  L'ÉTAT n'y est plus depuis le 25/12/2026 (maquette B) : il se lit
+  au pied de la gouttière (`MainGouttiere`). À sa place, dans sa teinte, le nom du
+  ou des prestataires quand le dossier est chez eux — servi, vide sinon.
+
+  Une différence, et une seule, DÉCLARÉE : dans le FIL (`dansLeFil`), pas de 📌 —
+  le fil a son bandeau « Épinglé » (arbitré le 27/09/2026).
 
   🔴 PAS DE BADGE 📍 DU DEMANDEUR — arbitré à l'écran le 30/08/2026 (#653) :
   *« se restreindre uniquement au périmètre »*. Il disait où habite la personne,
@@ -39,7 +41,6 @@
 	import PiedCarte from '#lib/components/PiedCarte.svelte';
 	import { BADGE_PRIORITE, PRIORITE_BREVE, estActualite, optionsEnBadge } from '#lib/tickets.ts';
 	import type { Ticket } from '#lib/api/index.ts';
-	import { etatAffiche, libelleEtatAffiche } from '#lib/suivi-actualite.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** L'affaire — une carte la passe entière, le fil ses seuls champs de ligne. */
@@ -50,8 +51,6 @@
 	export let dansLeFil = false;
 
 	$: marqueurs = optionsEnBadge(affaire).filter((o) => !(dansLeFil && o.cle === 'epingle'));
-	//  L'état d'une affaire ; celui d'une actualité seulement si elle est suivie.
-	$: etat = etatAffiche(affaire);
 </script>
 
 <!--  Le squelette — catégorie, numéro, créneau de fin — est `PiedCarte` (24/10/2026),
@@ -61,12 +60,10 @@
 	libelle={affaire.categorie_libelle}
 	numero={affaire.numero}
 >
-	{#if etat}
-		<BadgeEtatAffaire
-			statut={etat}
-			libelle={libelleEtatAffiche(affaire)}
-			fusionnee={affaire.fusionnee}
-		/>
+	{#if affaire.prestataires_en_main && !affaire.fusionnee}
+		<span class="badge-prestataires" title={affaire.statut_libelle}>
+			<BadgeEtatAffaire statut={affaire.statut} libelle={affaire.prestataires_en_main} />
+		</span>
 	{/if}
 	<BadgePerimetre libelle={affaire.perimetre_libelle} />
 	<PastilleLecture lecture={affaire.lecture} masculin={!estActualite(affaire)} />
@@ -90,3 +87,12 @@
 		<MarqueIA assiste={affaire.assiste_ia} />
 	</svelte:fragment>
 </PiedCarte>
+
+<style>
+	/*  Une liste de noms peut dépasser la ligne : elle se replie dans son badge
+	    (`EnteteCarte` la laisse rétrécir), elle ne sort pas de la carte. */
+	.badge-prestataires {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+</style>
