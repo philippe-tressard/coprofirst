@@ -223,7 +223,7 @@ accepter gardent leurs portes actuelles.
 | Mode | Conduite |
 |---|---|
 | Démo | les trois routes sont **fermées** (`demo.GESTES_FERMES`) : aucun compte publié n'a de passkey |
-| Suspension | elles restent ouvertes : on se connecte pour lire, comme `/auth/login`. `OUVERTS_EN_SUSPENSION` n'a pas les deux routes de la passkey du site (constaté le 25/12/2026) : un administrateur tenu à la passkey n'y entre plus. Le lot C les ouvre ensemble |
+| Suspension | elles restent ouvertes : on se connecte pour lire, comme `/auth/login`. Les deux routes de la passkey du site y sont depuis #4046 ; `test_suspension_connexion.py` refuse une route qui ouvre une session et n'y serait pas |
 | Installation commune | code, défi et émetteur sont ceux de la copropriété servie (`contexte`) : un code de l'une est inconnu de l'autre |
 | Bascule | les tables sont répliquées ; un parcours coupé par une bascule se recommence |
 
@@ -284,23 +284,19 @@ qui déclare ce domaine.
 
 Le contrat gagne une version **mineure**. Seule `POST /auth/app/session` entre au client des apps.
 
-## 9. Ce qui revient à Philippe
+## 9. Les iPhone restés en iOS 17.0 à 17.3
 
-**Les iPhone restés en iOS 17.0 à 17.3**, qui peuvent tous passer à 17.4.
-
-- **Recommandé** : garder l'app ouverte à iOS 17.0 et n'y retirer que ce geste, avec la phrase
-  « Mettez à jour iOS pour vous connecter avec une passkey. »
-- Autre choix : porter le minimum de l'app à 17.4 ; ces appareils ne reçoivent plus ses mises à
-  jour avant celle d'iOS.
-
-Tout le reste est tranché ici.
+**Décidé le 25/12/2026** par la coordination, sur délégation de Philippe : l'app les accepte
+toujours, **sans ce geste**, avec la phrase « Mettez à jour iOS pour vous connecter avec une
+passkey. » Rien ne cesse de marcher, et tous ces iPhone peuvent passer à 17.4. Écarté : porter le
+minimum de l'app à 17.4, qui les priverait de ses mises à jour.
 
 ## 10. Les lots
 
 L'ordre compte : B peut rouvrir la spec, il passe avant tout code du produit. Chaque lot écrit
 d'abord les tests ci-dessous, et les voit **échouer**.
 
-**A — Site de l'éditeur** (`coprofirst-site`). Les deux fichiers d'association, la page
+**A — Site de l'éditeur** (`coprofirst-site#315`). Les deux fichiers d'association, la page
 `/app/retour`. Tests, joués à chaque PR et chaque jour sur le site **servi** : fichiers en
 `application/json`, sans redirection, déclarant notre app et **elle seule** ; sur
 Android, les clés de Google Play et **jamais la clé de débogage**, que les fichiers des
@@ -337,8 +333,7 @@ l'adresse ; une session ouverte ne change rien ; le retour porte `code`, `state`
 `test_limites_debit_auth`, `GESTES_SENSIBLES`, `GESTES_FERMES`, la table de la suspension,
 `test_jetons_empreinte`, le catalogue des messages, le contrat, le manuel.
 
-**D — iOS** (suite de `coprofirst-ios#725`) et **E — Android** (suite de
-`coprofirst-android#638`), chacun sous son propre ticket de mise en œuvre. Tests communs, sur un
+**D — iOS** (`coprofirst-ios#804`) et **E — Android** (`coprofirst-android#698`). Tests communs, sur un
 faux navigateur :
 
 - `state` différent, `iss` différent (d'une barre finale, même), retour sans demande en cours →
