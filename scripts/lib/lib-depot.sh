@@ -35,11 +35,18 @@ dossier_git_commun() {
     git -C "${1:-.}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null
 }
 
+# Les checks que `ci.yml` rend sur TOUTE PR, au nom près. GitHub n'inscrit un check qu'au
+#  départ de son job : tant que l'exécution attend, la PR ne montre que les autres. Le
+#  25/12/2026 (#4079, #4064), trois checks CodeQL verts et « CLEAN » — `dev` n'est pas
+#  protégée — se lisaient comme une CI verte. Un check attendu et absent compte donc comme
+#  en cours. 🔒 `test_ci_arbre_deja_vert.py` confronte la liste à `ci.yml`.
+CHECKS_ATTENDUS='["Lint Python (Ruff)", "Tests Python (pytest)", "Scripts d'"'"'infra (syntaxe + self-tests)", "Build SvelteKit", "Tests de navigateur (Playwright)"]'
+
 # Les trois comptes des checks d'une PR, en filtre jq sur `statusCheckRollup` :
-# tous, en cours (non terminés), rouges (terminés autrement que SUCCESS, SKIPPED ou
-# NEUTRAL). Lus par le point 16 du pré-check ET par le conducteur de MEP : écrits
-# une fois, ils ne peuvent pas compter deux choses différentes.
-COMPTES_CHECKS_JQ='(.statusCheckRollup | length), ([.statusCheckRollup[] | select(.status != "COMPLETED")] | length), ([.statusCheckRollup[] | select(.status == "COMPLETED" and .conclusion != "SUCCESS" and .conclusion != "SKIPPED" and .conclusion != "NEUTRAL")] | length)'
+# tous, en cours (non terminés, ou attendus et absents), rouges (terminés autrement que
+# SUCCESS, SKIPPED ou NEUTRAL). Lus par le point 16 du pré-check ET par le conducteur de
+# MEP : écrits une fois, ils ne peuvent pas compter deux choses différentes.
+COMPTES_CHECKS_JQ="(.statusCheckRollup | length), (([.statusCheckRollup[] | select(.status != \"COMPLETED\")] | length) + (($CHECKS_ATTENDUS - [.statusCheckRollup[].name]) | length)), ([.statusCheckRollup[] | select(.status == \"COMPLETED\" and .conclusion != \"SUCCESS\" and .conclusion != \"SKIPPED\" and .conclusion != \"NEUTRAL\")] | length)"
 
 # ── La trace du rejeu de la CI (`rejeu-ci.ok`) : UN format, écrit et lu ici ────
 #  `rejouer-ci.sh` l'écrit, le point 16 du pré-check la lit : deux copies du format
