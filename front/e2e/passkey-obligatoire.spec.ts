@@ -46,6 +46,15 @@ test('un administrateur sans passkey l’enregistre avant d’entrer, puis va o�
 	await expect(page.locator('.auth-header p')).toHaveText('Enregistrer votre passkey');
 	await expect(page.locator('nav')).toHaveCount(0);
 
+	//  L'aide est repliée. Elle renvoie au lien de secours : pour ce compte, le mot de passe
+	//  seul n'ouvre rien.
+	const aide = page.locator('details');
+	const secours = aide.getByText(/choisissez « J’ai perdu l’appareil de ma passkey »/);
+	await expect(secours).toBeHidden();
+	await aide.locator('summary').click();
+	await expect(secours).toBeVisible();
+	await expect(aide.getByText(/Connectez-vous avec votre mot de passe/)).toHaveCount(0);
+
 	//  La boîte d'ajout est ouverte d'emblée.
 	await page.getByLabel(/Nom de la passkey/).fill('Mon téléphone');
 	await page.locator('#passkey-mot-de-passe').fill('Mot-De-Passe-2026');

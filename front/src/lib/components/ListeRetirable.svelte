@@ -7,7 +7,8 @@
   Les deux sections la rendaient chacune de son côté, au balisage près. Ce composant ne
   porte que le RENDU : charger, ajouter, confirmer puis retirer restent à la section, qui
   sait ce que le retrait emporte et le dit dans sa confirmation. Les champs de l'ajout
-  arrivent par le slot ; ce qui se dit quand l'ajout n'est pas offert, par `sans-ajout`.
+  arrivent par le slot ; ce qui se dit quand l'ajout n'est pas offert, par `sans-ajout` ;
+  une aide repliée sous l'introduction, par `mode-d-emploi` (#4059).
 
   Les gestes arrivent en PROPS (`onAjouter`, `onFermer`, `onRetirer`), jamais en `on:` :
   Svelte 5 ne relaie pas un événement de composant à travers celui-ci.
@@ -51,6 +52,7 @@
 <section class="card section-liste">
 	<h2 class="section-title">{titre}</h2>
 	<p class="aide">{intro}</p>
+	<slot name="mode-d-emploi" />
 	{#if ajoutOffert}
 		<div class="actions-onglet">
 			<BoutonNouveau {ouvert} libelle={libelleAjout} on:basculer={() => (ouvert = true)} />
