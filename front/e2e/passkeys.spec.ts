@@ -71,6 +71,28 @@ test('une passkey s’ajoute avec le mot de passe, et la réponse de l’apparei
 	]);
 });
 
+test('l’aide est repliée, s’ouvre au clavier, et le nom se dit une étiquette', async ({ page }) => {
+	await poserAppareil(page, 'present');
+	await simulerPasskeys(page);
+	await page.goto('/profil');
+	await attendreHydratation(page);
+	const aide = carte(page).locator('details');
+	const perte = aide.getByText(/Connectez-vous avec votre mot de passe, puis retirez ici/);
+	await expect(perte).toBeHidden();
+
+	await aide.locator('summary').focus();
+	await page.keyboard.press('Enter');
+	await expect(perte).toBeVisible();
+	await expect(aide.getByText(/choisissez « Se connecter avec une passkey »/)).toBeVisible();
+	//  Le secours de l'administrateur ne concerne pas ce compte.
+	await expect(aide.getByText(/J’ai perdu l’appareil de ma passkey/)).toHaveCount(0);
+
+	await carte(page).getByRole('button', { name: 'Ajouter une passkey' }).click();
+	await expect(carte(page).getByLabel(/Nom de la passkey/)).toHaveAccessibleDescription(
+		/Une étiquette pour la reconnaître/,
+	);
+});
+
 test('un geste annulé sur l’appareil n’enregistre rien, et l’écran le dit', async ({ page }) => {
 	await poserAppareil(page, 'annule');
 	const ecritures = await simulerPasskeys(page);

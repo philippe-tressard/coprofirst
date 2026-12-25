@@ -53,6 +53,6 @@ export const PLAFONDS = {
 		'/espace-cs': 42,
 		'/admin': 23,
 		'/delegations': 58,
-		profil: 62,
+		profil: 54,
 	},
 };

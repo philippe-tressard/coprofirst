@@ -255,7 +255,24 @@ export const PROFIL: Record<string, string> = {
 	'Votre mot de passe est redemandé, puis votre appareil vous propose de créer la passkey. Un courriel vous confirme l’ajout.':
 		'Your password is asked again, then your device offers to create the passkey. An email confirms the addition.',
 	'Nom de la passkey': 'Passkey name',
-	'Mon téléphone': 'My phone',
+	'Gestionnaire de mon téléphone': 'My phone’s password manager',
+	'Une étiquette pour la reconnaître dans la liste : elle ne choisit pas où la passkey est rangée.':
+		'A label to recognise it in the list: it does not choose where the passkey is stored.',
+	'Comment ça marche ?': 'How does it work?',
+	'Où est-elle rangée ?': 'Where is it stored?',
+	'Dans le gestionnaire de mots de passe de votre appareil : celui d’Apple, de Google, de Windows, ou un autre que vous avez installé. À l’ajout, une fenêtre de l’appareil vous propose lequel : prenez celui que vous utilisez déjà.':
+		'In your device’s password manager: Apple’s, Google’s, Windows’s, or another one you have installed. When you add it, a window on the device offers you which one: pick the one you already use.',
+	'Marche-t-elle sur mes autres appareils ?': 'Does it work on my other devices?',
+	'Oui, si ce gestionnaire se synchronise avec eux. Sinon, un ordinateur peut afficher à la connexion un QR code à scanner avec votre téléphone ; vous pouvez ensuite y ajouter une autre passkey.':
+		'Yes, if that manager syncs with them. Otherwise, a computer can show a QR code at sign-in for you to scan with your phone; you can then add another passkey there.',
+	'Comment me connecter ensuite ?': 'How do I sign in afterwards?',
+	'Sur la page de connexion, choisissez « {bouton} » : vous n’avez ni adresse ni mot de passe à saisir.':
+		'On the sign-in page, choose “{bouton}”: there is no address or password to type.',
+	'Et si je perds un appareil ?': 'What if I lose a device?',
+	'Connectez-vous avec une autre passkey et retirez ici celle de l’appareil perdu. Si vous n’en avez pas d’autre, saisissez votre adresse et votre mot de passe sur la page de connexion, puis choisissez « {bouton} » : le lien reçu par courriel retire toutes vos passkeys, et vous en créez une nouvelle.':
+		'Sign in with another passkey and remove the lost device’s passkey here. If you have no other, enter your address and password on the sign-in page, then choose “{bouton}”: the link you receive by email removes all your passkeys, and you create a new one.',
+	'Connectez-vous avec votre mot de passe, puis retirez ici la passkey de cet appareil : elle ne vous connectera plus, d’aucun appareil.':
+		'Sign in with your password, then remove that device’s passkey here: it will no longer sign you in, from any device.',
 	'N’ajoutez une passkey que sur un appareil qui est le vôtre : qui le déverrouille entre dans votre compte.':
 		'Only add a passkey on a device that is yours: whoever unlocks it gets into your account.',
 	'« {nom} » est enregistrée : elle vous connecte dès maintenant.':

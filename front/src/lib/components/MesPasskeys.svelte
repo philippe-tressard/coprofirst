@@ -19,6 +19,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import AidePasskeys from '#lib/components/AidePasskeys.svelte';
 	import ChampMotDePasse from '#lib/components/ChampMotDePasse.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import ListeRetirable from '#lib/components/ListeRetirable.svelte';
@@ -133,6 +134,10 @@
 	libelleRetirer={(passkey) => $t('Retirer la passkey {nom}', { nom: passkey.nom })}
 	onRetirer={retirer}
 >
+	<svelte:fragment slot="mode-d-emploi">
+		<AidePasskeys exigee={exigee || !!$currentUser?.passkey_exigee} />
+	</svelte:fragment>
+
 	<svelte:fragment slot="sans-ajout">
 		{#if !chargement}
 			<p class="aide">
@@ -163,8 +168,14 @@
 			type="text"
 			bind:value={saisie.nom}
 			maxlength="60"
-			placeholder={$t('Mon téléphone')}
+			placeholder={$t('Gestionnaire de mon téléphone')}
+			aria-describedby="passkey-nom-aide"
 		/>
+		<span class="aide" id="passkey-nom-aide">
+			{$t(
+				'Une étiquette pour la reconnaître dans la liste : elle ne choisit pas où la passkey est rangée.',
+			)}
+		</span>
 	</div>
 	<p class="aide">
 		{$t(
