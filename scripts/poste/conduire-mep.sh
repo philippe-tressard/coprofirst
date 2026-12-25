@@ -195,10 +195,11 @@ attendre_fusionnable() {
 #  fusion du lot (pas de sha), une PR prête à partir vers `dev` passe d'abord.
 exiger_seul() {
   [ -n "$SANS_NOEUD" ] || return 0
-  local v pr_main commits pretes=""
+  local v pr_main commits plage pretes=""
   #  Une lecture manquée n'est jamais « dev ne porte rien » : elle reporte.
   timeout -k 5 60 git fetch -q origin --prune || reporter "dépôt distant muet"
-  commits=$(git log --format='%H %s' origin/main..origin/dev) || reporter "dev ou main illisible"
+  # shellcheck disable=SC2086  # plusieurs révisions, voulu
+  plage=$(plage_du_train origin/main origin/dev) && commits=$(git log --format='%H %s' $plage) || reporter "dev ou main illisible"
   pr_main=$(g pr list --base main --head dev --state open --json author --jq '.[0].author.login // ""') || pr_main="?"
   [ -n "${1:-}" ] || pretes=$(g pr list --base dev --state open --limit 100 --json number,isDraft,mergeStateStatus,author \
     --jq "[.[]|select(.number!=$LOT and (.isDraft|not) and (.author.is_bot|not) and (.mergeStateStatus|IN(\"CLEAN\",\"UNKNOWN\")))|.number]|map(tostring)|join(\" \")") || pretes="?"
@@ -342,7 +343,8 @@ if [ "$ETAPE" = TRAIN ]; then
   # ── 2. La version du train ──
   V_MAIN=$(lire_version origin/main); V_DEV=$(lire_version origin/dev)
   #  À blanc, le lot n'est pas fusionné : le titre et le corps de sa PR deviendront ceux du squash.
-  SUJETS=$(declarations_train origin/main..origin/dev "${A_BLANC:+$TITRE_LOT}" "${A_BLANC:+$CORPS_LOT}")
+  PLAGE=$(plage_du_train origin/main origin/dev) || stop "dev ou main illisible : rang du train non mesurable"
+  SUJETS=$(declarations_train "$PLAGE" "${A_BLANC:+$TITRE_LOT}" "${A_BLANC:+$CORPS_LOT}")
   RANG=$(rang_attendu "$SUJETS")
   read -r GESTE CIBLE <<<"$(decision_version "$V_MAIN" "$V_DEV" "$RANG")"
   dire "train : main=${V_MAIN:-?} dev=${V_DEV:-?} rang=$RANG → ${GESTE:-?} ${CIBLE:-}"
