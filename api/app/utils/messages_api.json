@@ -1145,6 +1145,38 @@
       "fr": "Votre compte n’a pas de mot de passe : posez-en un par « Mot de passe oublié », sur la page de connexion, puis recommencez.",
       "en": "Your account has no password: set one with “Forgot your password?” on the sign-in page, then try again."
     },
+    "connexion_externe_injoignable": {
+      "fr": "Ce service de connexion ne répond pas. Réessayez, ou utilisez votre mot de passe.",
+      "en": "This sign-in service is not responding. Try again, or use your password."
+    },
+    "connexion_externe_refusee": {
+      "fr": "La connexion n’a pas abouti. Recommencez depuis la page de connexion.",
+      "en": "Sign-in did not complete. Start again from the sign-in page."
+    },
+    "connexion_externe_indisponible": {
+      "fr": "Ce moyen de connexion n’est pas disponible sur ce site.",
+      "en": "This sign-in method is not available on this site."
+    },
+    "connexion_externe_inscription_echue": {
+      "fr": "Le délai pour créer votre compte est passé. Recommencez depuis la page de connexion.",
+      "en": "The time to create your account has run out. Start again from the sign-in page."
+    },
+    "connexion_externe_deja_liee_ailleurs": {
+      "fr": "Ce compte Google ou Apple est déjà lié à un autre compte de ce site.",
+      "en": "This Google or Apple account is already linked to another account on this site."
+    },
+    "connexion_externe_deja_un_lien": {
+      "fr": "Votre compte est déjà lié à ce service : retirez d’abord le lien existant.",
+      "en": "Your account is already linked to this service: remove the existing link first."
+    },
+    "connexion_dernier_moyen": {
+      "fr": "C’est votre seul moyen de vous connecter : posez d’abord un mot de passe par « Mot de passe oublié », sur la page de connexion.",
+      "en": "This is your only way to sign in: first set a password with “Forgot your password?” on the sign-in page."
+    },
+    "lien_introuvable": {
+      "fr": "Lien introuvable.",
+      "en": "Link not found."
+    },
     "moyen_de_reunion_inconnu": {
       "fr": "Moyen de réunion inconnu",
       "en": "Unknown meeting method"

@@ -298,7 +298,7 @@ _ASSISTANT = (
 )
 
 _TIERS = (
-    "<p><strong>Third-party services that receive data.</strong> Six functions pass "
+    "<p><strong>Third-party services that receive data.</strong> Seven functions pass "
     "information through a third-party service when they are enabled — which the "
     "administrator decides case by case:</p><ul>"
     "<li><strong>Broadcast on an instant messaging service</strong> — when a publication is "
@@ -347,7 +347,17 @@ _TIERS = (
     "<strong>the replies you write there</strong> are sent to them in the same way, without "
     "your name. The issue is <strong>deleted from the repository "
     f"{_duree(CONSERVATION_SIGNALEMENTS_JOURS)} after its creation</strong>, or "
-    "earlier at your request to the site's administration.</li></ul>"
+    "earlier at your request to the site's administration.</li>"
+    "<li><strong>Sign in with Google or Apple</strong> — offered if the operator of the server "
+    "has enabled it, never mandatory. If you choose it, your browser opens the page of "
+    "<strong>Google</strong> or <strong>Apple</strong>, which learns that you are signing in to "
+    "this site and when, and processes this information under its own rules. This site receives "
+    "an <strong>identifier</strong>, which it keeps with your account along with the date of the "
+    "link and the date it was last used; and your <strong>e-mail address</strong>, used only to "
+    "pre-fill the registration form. Your Google or Apple password is never sent to it, and it "
+    "asks for neither your photo nor your contacts. During this round trip, your browser keeps "
+    "a technical code, deleted afterwards. You can remove this link from your profile; it is "
+    "deleted with your account.</li></ul>"
 )
 
 _CONSERVATION = (

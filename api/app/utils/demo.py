@@ -91,6 +91,10 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("POST", "/auth/passkeys/defi"),
             ("POST", "/auth/passkeys"),
             ("DELETE", "/auth/passkeys/{passkey_id}"),
+            #  Google ou Apple : de même, et aucun fournisseur n'est servi en démo.
+            ("POST", "/auth/identites/liaison/depart"),
+            ("POST", "/auth/identites/liaison"),
+            ("DELETE", "/auth/identites/{identite_id}"),
             #  Le lien de secours retirerait les passkeys d'un compte publié — et aucun
             #  n'en a : la demande comme le service n'ont rien à faire en démo.
             ("POST", "/auth/passkeys/secours"),
@@ -203,6 +207,8 @@ OUVERTS_EXPRES: dict[tuple[str, str], str] = {
     ("POST", "/auth/passkeys/connexion/defi"): "la page de connexion reste servie : aucun "
     "compte publié n'a de passkey, la tentative est refusée comme partout (#3775)",
     ("POST", "/auth/passkeys/connexion"): "idem — rien à présenter, rien n'entre",
+    ("POST", "/auth/identites/connexion/depart"): "aucun fournisseur n'est servi en démo : 404",
+    ("POST", "/auth/identites/connexion"): "idem — aucune tentative à terminer",
     ("POST", "/auth/me/demande-modification"): "une demande au conseil, montrée par la démo",
     ("POST", "/auth/demande-suppression"): "la revue de l'App Store voit le geste aboutir ; "
     "le traitement n'efface jamais en démo (#2699)",

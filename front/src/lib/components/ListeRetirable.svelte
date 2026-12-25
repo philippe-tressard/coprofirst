@@ -4,10 +4,11 @@
   geste d'ajout et sa boîte de création en place, puis chaque ligne avec son nom, son
   dernier usage, sa date d'ajout et son bouton « Retirer ».
 
-  Les deux sections la rendaient chacune de son côté, au balisage près. Ce composant ne
-  porte que le RENDU : charger, ajouter, confirmer puis retirer restent à la section, qui
-  sait ce que le retrait emporte et le dit dans sa confirmation. Les champs de l'ajout
-  arrivent par le slot ; ce qui se dit quand l'ajout n'est pas offert, par `sans-ajout`.
+  Les sections la rendaient chacune de son côté, au balisage près. Charger et ajouter
+  restent à la section. Le retrait est le même geste partout — confirmer en rouge, retirer,
+  ôter la ligne — et vit ici ; la section dit ce qu'il emporte (`retrait`) et l'appel qui le
+  fait (`onRetirer`). Les champs de l'ajout arrivent par le slot ; ce qui se dit quand
+  l'ajout n'est pas offert, par `sans-ajout`.
 
   Les gestes arrivent en PROPS (`onAjouter`, `onFermer`, `onRetirer`), jamais en `on:` :
   Svelte 5 ne relaie pas un événement de composant à travers celui-ci.
@@ -17,6 +18,7 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
+	import { confirmerPuis } from '#lib/confirmation.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -45,7 +47,21 @@
 	export let ajout: (element: T) => string;
 	/** Le nom accessible du bouton : il nomme la ligne, « Retirer » seul ne dit pas laquelle. */
 	export let libelleRetirer: (element: T) => string;
-	export let onRetirer: (element: T) => void;
+	/** Ce que la confirmation annonce, et le toast d'un retrait réussi. */
+	export let retrait: (element: T) => { titre: string; message: string; succes: string };
+	export let onRetirer: (id: number) => Promise<unknown>;
+
+	function retirer(element: T) {
+		const { titre: question, message, succes } = retrait(element);
+		return confirmerPuis(
+			{ titre: question, message, libelleConfirmer: $t('Retirer'), danger: true },
+			succes,
+			async () => {
+				await onRetirer(element.id);
+				liste = liste.filter((x) => x.id !== element.id);
+			},
+		);
+	}
 </script>
 
 <section class="card section-liste">
@@ -78,7 +94,7 @@
 						type="button"
 						class="btn btn-sm btn-danger"
 						aria-label={libelleRetirer(element)}
-						on:click={() => onRetirer(element)}
+						on:click={() => retirer(element)}
 					>
 						{$t('Retirer')}
 					</button>

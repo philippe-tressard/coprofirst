@@ -38,6 +38,8 @@ ROUTEURS = RACINE / "api" / "app" / "routers"
 #: ici est une décision consciente : si la raison ne tient pas en une ligne,
 #: c'est probablement que la route doit être supprimée.
 SANS_CONSOMMATEUR_FRONT = {
+    "/plateforme/identites/retour": "l'adresse où Google et Apple rendent la personne, déclarée "
+    "chez eux : c'est leur page qui l'ouvre, jamais le front (#3775)",
     "/acces/admin/{type_cle}/export.csv": "dépréciée : le site exporte en classeur Excel depuis "
     "#3903, mais la route est au contrat des apps en circulation (`contrat/circulation/`), qui ne "
     "perd rien tant qu'elles circulent",

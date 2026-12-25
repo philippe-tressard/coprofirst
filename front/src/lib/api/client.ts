@@ -70,7 +70,8 @@ export class ApiError extends Error {
  *   - `/auth/refresh` : c'est lui qui renouvelle — s'y rappeler serait une récursion ;
  *   - `/auth/login`   : 401 = identifiants refusés, à afficher tel quel ;
  *   - `/auth/logout`  : on quitte la session, la renouveler n'aurait aucun sens ;
- *   - `/auth/passkeys/connexion` : 401 = passkey non reconnue, comme `/auth/login` (#3775).
+ *   - `/auth/passkeys/connexion` : 401 = passkey non reconnue, comme `/auth/login` (#3775) ;
+ *   - `/auth/identites/connexion` : 401 = retour de Google ou d'Apple refusé, de même.
  *
  * Tout autre 401 signifie « cette session n'est plus valide » : on tente de la
  * renouveler, et on n'envoie vers la mire que si le renouvellement échoue.
@@ -83,6 +84,7 @@ export const CHEMINS_SANS_RENOUVELLEMENT = [
 	'/auth/login',
 	'/auth/logout',
 	'/auth/passkeys/connexion',
+	'/auth/identites/connexion',
 ];
 
 /** Chemin sans sa chaîne de requête — `/auth/verifier-email?token=…` porte la sienne. */

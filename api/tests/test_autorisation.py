@@ -111,6 +111,16 @@ _PUBLICS_ASSUMES = {
     #  l'appareil, vérifiée dans la route (`auth/passkeys.compte_de_la_passkey`).
     ("routers/auth_passkeys.py", "demander_un_defi_de_connexion"),
     ("routers/auth_passkeys.py", "entrer_par_passkey"),
+    #  Entrer par Google ou Apple (#3775) : la même pré-authentification. Le départ ne nomme
+    #  personne ; la preuve est le jeton d'identité signé par le fournisseur, relié à l'onglet
+    #  qui a commencé (`auth/identites_externes.terminer`). La liste dit les boutons à montrer.
+    ("routers/auth_identites.py", "lister_les_fournisseurs"),
+    ("routers/auth_identites.py", "partir_pour_entrer"),
+    ("routers/auth_identites.py", "entrer_par_un_fournisseur"),
+    #  L'adresse de retour de l'installation : un renvoi vers le site que l'état nomme, lu dans
+    #  le registre ; aucune base, aucun cookie.
+    ("routers/identites_retour.py", "retour"),
+    ("routers/identites_retour.py", "retour_par_formulaire"),
     #  Le lien de secours de l'administrateur qui doit présenter sa passkey (#3775, lot 1b) :
     #  personne n'est connecté — l'appareil est perdu. La demande éprouve le mot de passe,
     #  comme `login` ; le service éprouve le jeton signé du lien (`auth/passkey_admin`).

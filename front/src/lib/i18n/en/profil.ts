@@ -275,4 +275,21 @@ export const PROFIL: Record<string, string> = {
 	'Pas encore utilisée': 'Not used yet',
 	'ajoutée le {date}': 'added on {date}',
 	'Retirer la passkey {nom}': 'Remove the passkey {nom}',
+	//  Profil › Google et Apple (#3775).
+	'Google et Apple': 'Google and Apple',
+	'Liez votre compte Google ou Apple pour vous connecter sans saisir de mot de passe. C’est facultatif : votre mot de passe, si vous en avez un, reste valable.':
+		'Link your Google or Apple account to sign in without typing a password. It is optional: your password, if you have one, still works.',
+	'Lier un compte': 'Link an account',
+	'Lier mon compte {nom}': 'Link my {nom} account',
+	'Aucun compte lié pour le moment.': 'No linked account yet.',
+	'Pas encore utilisé': 'Not used yet',
+	'lié le {date}': 'linked on {date}',
+	'Retirer le lien avec {nom}': 'Remove the link with {nom}',
+	'Lien retiré': 'Link removed',
+	'{nom} ne vous connectera plus à ce site. Vos autres appareils seront déconnectés, et vos TV et montres devront être appairées de nouveau.':
+		'{nom} will no longer sign you in to this site. Your other devices will be signed out, and your TVs and watches will have to be paired again.',
+	'Votre mot de passe est redemandé, puis la page du service s’ouvre pour confirmer. Un courriel vous prévient une fois le lien posé.':
+		'Your password is asked again, then the service’s page opens to confirm. An email lets you know once the link is in place.',
+	'Compte à lier': 'Account to link',
+	'-- Choisissez --': '-- Choose --',
 };
