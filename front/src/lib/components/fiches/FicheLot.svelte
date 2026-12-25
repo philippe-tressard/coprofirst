@@ -55,13 +55,13 @@
 	</svelte:fragment>
 
 	<SectionFiche {sections} code="bien">
-		<!--  Les tantièmes s'écrivent ICI, en clair : le renvoi de `DetailReglementLot` mène
-		      au tableau des charges de « Mes lots », qui n'est pas sur cet écran. -->
+		<!--  Les tantièmes s'écrivent ICI, en clair : le tableau des charges de « Mes lots »
+		      n'est pas sur cet écran. -->
 		<CaracteristiquesLot
 			typeComplet={lot.libelle_type_complet}
 			etageLibelle={lot.etage_libelle_complet}
 			superficie={lot.superficie}
-			designation={{ ...lot, quotes_parts: null }}
+			designation={lot}
 		>
 			<svelte:fragment slot="avant">
 				{#if lot.batiment_situation}

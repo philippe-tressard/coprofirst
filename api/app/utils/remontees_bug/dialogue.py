@@ -39,8 +39,8 @@ from typing import Callable, Optional
 from sqlmodel import Session, col, select
 
 from app.models.core import MessageTicket, Ticket, TicketEvolution, Utilisateur
-from app.models.tickets import StatutTicket
 from app.models.remontees import RemonteeBug, RemonteeMessage
+from app.models.tickets import StatutTicket
 from app.utils.remontees_bug import captures, contrat, github, sortants, transport
 from app.utils.valeurs import valeur
 
@@ -391,10 +391,9 @@ def relayer(
     Lève `github.RemonteeImpossible` si GitHub, ou le relais d'une réplique, ne répond pas :
     l'appelant le journalise. Les gestes passent par `transport` (#3734).
     """
-    from app.utils.remontees_bug.contrat import CONSERVATION_JOURS
-
     from app.utils.nature_affaire import est_bug
     from app.utils.remontees_bug import reclassement
+    from app.utils.remontees_bug.contrat import CONSERVATION_JOURS
 
     echue = maintenant - timedelta(days=CONSERVATION_JOURS)
     suivies = {}

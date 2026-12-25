@@ -104,8 +104,11 @@ test('la place desservie par un autre bâtiment dit sa circulation, sa part et p
 	).toBeVisible();
 });
 
-test('la carte du bailleur renvoie à sa colonne du tableau des charges', async ({ page }) => {
+test('la carte du bailleur ne porte ni sa part ni un lien vers le tableau (#4034)', async ({
+	page,
+}) => {
 	await ouvrir(page, BAILLEUR);
+	await expect(page.locator('.lot-possede-card')).toHaveCount(2);
 	await expect(page.getByText(PHRASE)).toHaveCount(0);
-	await expect(page.getByRole('link', { name: /Voir sa colonne/ }).first()).toBeVisible();
+	await expect(page.getByRole('link', { name: /Voir sa colonne/ })).toHaveCount(0);
 });

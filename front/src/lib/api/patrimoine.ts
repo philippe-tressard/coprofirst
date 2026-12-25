@@ -347,6 +347,8 @@ export const lots = {
 	//  Où se trouve chaque lot, rangé par le serveur (#3855) — conseil et administration.
 	schemaCoupe: () => api.get<SchemaCoupe>('/lots/schema-coupe'),
 	// Admin — import staging
+	/** Les lots d'aujourd'hui, au format de leur import (#4030). */
+	urlExportImport: (): string => `${BASE}/lots/admin/imports/export.xlsx`,
 	uploadImport: (file: File, remplacer = false) =>
 		uploadExcel<ResultatImportLots>('/lots/admin/imports/upload', file, remplacer),
 	listImports: (statut?: string, tri?: string) =>

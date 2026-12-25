@@ -18,7 +18,8 @@ juge chaque sortie :
    titre et corps de la PR sont des gabarits fixes ; le diff est refusé s'il porte un
    motif de secret, une adresse, un téléphone ou un mot du signalement que le code ne
    connaissait pas (`contenu_suspect`) — un nom de personne recopié dans un test.
-5. **Le robot ouvre une PR vers `dev` et s'arrête** : ni fusion ni MEP (palier 3).
+5. **Le correcteur ouvre une PR vers `dev` et s'arrête** : la fusion, la retenue et la MEP
+   sont le palier 3 (`livraison`).
 
 Le résumé du correcteur et les remarques du relecteur restent dans le ticket privé, en
 bloc averti sous une ligne fixe, comme l'analyse du tri.
@@ -77,11 +78,58 @@ _SENSIBLES = (
     "front/src/hooks",
     "front/Dockerfile",
     "front/svelte.config",
+    # Ce que la CI exécute pour juger (#3735, palier 3) : un robot qui livre ne touche ni
+    # aux contrôles, ni à la configuration qui les lance, ni au registre des paquets.
+    "front/scripts/",
+    "front/vite.config",
+    "front/playwright.config",
+    "front/eslint.config",
+    "front/.npmrc",
+    "api/tests/conftest.py",
+    "api/tests/aides_",
+    "api/ruff.toml",
+    "api/pytest.ini",
+    # Ce que les scripts du robot CHARGENT (avec un jeton d'écriture pour le livreur) : la
+    # liste est confrontée à leurs imports réels (`test_remontees_bug_livreur.py`).
+    "api/requirements",
+    "api/app/__init__.py",
+    "api/app/boucle.py",
+    "api/app/connexions_tenues.py",
+    "api/app/erreurs_validation.py",
+    "api/app/requetes_en_cours.py",
+    "api/app/route_servie.py",
+    "api/app/models/",
+    "api/app/utils/__init__.py",
+    "api/app/utils/annonce_hall",
+    "api/app/utils/assiste_ia.py",
+    "api/app/utils/batiments.py",
+    "api/app/utils/cache_relu.py",
+    "api/app/utils/corrections",
+    "api/app/utils/dates_fr.py",
+    # La santé sur laquelle le failover décide, et que l'annonce de l'état du site atteste.
+    "api/app/utils/etat_base.py",
+    "api/app/utils/demo.py",
+    "api/app/utils/gestes_http.py",
+    "api/app/utils/glossaire.py",
+    "api/app/utils/horloge.py",
+    "api/app/utils/html_sur.py",
+    "api/app/utils/langue.py",
+    "api/app/utils/palettes.py",
+    "api/app/utils/pdf_theme.py",
+    "api/app/utils/perimetres/",
+    "api/app/utils/saisi_pour.py",
+    "api/app/utils/signatures_fichiers.py",
+    "api/app/utils/slug.py",
+    "api/app/utils/stockage.py",
+    "api/app/utils/valeurs.py",
 )
+#: Ce qu'une app installée lit : un changement s'y juge avec les versions en circulation.
+_CONTRAT = ("api/app/contrat/", "front/tables-clients.json")
+#: Les raisons « important » qui se citent ailleurs (`livraison.A_LA_MAIN`).
+MIGRATION, DEPENDANCE, JURIDIQUE = "une migration", "une dépendance", "un texte juridique"
+CONTRAT = "le contrat de l'API"
 _MIGRATIONS = ("api/alembic/", "api/alembic_plateforme/")
-_DEPENDANCES = re.compile(
-    r"(^|/)(requirements[^/]*\.txt|package(-lock)?\.json|pyproject\.toml|\.npmrc)$"
-)
+_DEPENDANCES = re.compile(r"(^|/)(requirements[^/]*\.txt|package(-lock)?\.json|pyproject\.toml)$")
 _JURIDIQUE = re.compile(r"(contenus_legaux|textes_legaux|politique|mentions|cgu)", re.IGNORECASE)
 _ROUTE = re.compile(r"^\s*@\w*router\.(get|post|put|patch|delete)\(")
 
@@ -228,15 +276,19 @@ def classer(fichiers: list[Fichier]) -> tuple[str, list[str]]:
     if sum(len(f.ajoutees) + len(f.retirees) for f in code) > LIGNES_MAX:
         raisons.append(f"plus de {LIGNES_MAX} lignes hors tests")
     if any(f.chemin.startswith(_MIGRATIONS) for f in fichiers):
-        raisons.append("une migration")
+        raisons.append(MIGRATION)
+    if any(f.chemin.startswith(_CONTRAT) for f in fichiers):
+        raisons.append(CONTRAT)
     if any(_DEPENDANCES.search(f.chemin) for f in fichiers):
-        raisons.append("une dépendance")
+        raisons.append(DEPENDANCE)
     if any(_ROUTE.match(ligne) for f in code for ligne in f.ajoutees + f.retirees):
         raisons.append("une route ajoutée ou retirée")
     if any(f.chemin.endswith(".svelte") and f.retirees for f in code):
         raisons.append("des lignes d'écran retirées")
     if any(_JURIDIQUE.search(f.chemin) for f in code):
-        raisons.append("un texte juridique")
+        raisons.append(JURIDIQUE)
+    if any(f.est_test and f.retirees for f in fichiers):
+        raisons.append("des lignes de test retirées")
     return (IMPORTANT if raisons else LIMITE), raisons
 
 
@@ -339,7 +391,7 @@ def titre_pr(numero: int) -> str:
 
 
 def message_commit(numero: int) -> str:
-    return f"{titre_pr(numero)}\n\nRelu par un second agent ; à juger par l'éditeur avant fusion."
+    return f"{titre_pr(numero)}\n\nRelu par un second agent."
 
 
 def corps_pr(numero: int, decision: Decision, epreuve: Epreuve) -> str:
@@ -353,7 +405,8 @@ def corps_pr(numero: int, decision: Decision, epreuve: Epreuve) -> str:
         f"- Épreuve : pytest rend {epreuve.avant} avant le correctif, {epreuve.apres} après.",
         "- Relu par un second agent, qui n'a pas vu le signalement : approuvé.",
         "",
-        "Le robot ne fusionne pas : ce correctif attend l'éditeur (fusion et MEP : palier 3).",
+        "Ce passage ne fusionne pas. La suite se décide sur le ticket : l'éditeur, ou le robot"
+        " s'il l'y a autorisé (palier 3).",
     ]
     return "\n".join(lignes)
 

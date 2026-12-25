@@ -449,7 +449,7 @@ Chacun porte, en tête de fichier, le pourquoi et la règle arbitrée :
 | lier des affaires entre elles | `utils/affaires_liees` — un lien ne révèle rien qu'on ne puisse lire |
 | fusionner des affaires à la clôture | `utils/fusion_affaires` (le geste) ; ce que le carnet et les moyennes en lisent : `utils/affaire_absorbee` (`pas_absorbee`, `ouverture_effective`) |
 | relever une **réponse par courriel** | `utils/courriel_entrant` (le jeton) ; du MIME au texte : `utils/courriel_decodage` |
-| lire un **classeur Excel d'import** | `utils/import_xlsx` — écrit une fois pour les trois imports |
+| lire un **classeur Excel d'import** | `utils/import_xlsx` — écrit une fois pour les trois imports ; en **produire** un : `utils/export_xlsx` (`Feuille`, `classeur`, `reponse_classeur`) — un texte n'y est jamais une formule ; au format d'un import : `utils/export_imports`, `utils/etat_descriptif_export`, et une colonne d'import qui change y change aussi (🔒 `test_export_imports.py`) |
 | comparer deux **noms de personnes** | `utils/rapprochement_noms` |
 | dire qui a **lancé une tâche planifiée** | `utils/declenchement` — un vocabulaire, un geste |
 | le **libellé d'un étage** | `utils/etages` (et non `dates_fr`, qui ne parle que de dates) |

@@ -1,0 +1,221 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Livraison des correctifs du robot, palier 3 — SOURCE du workflow du dépôt PRIVÉ
+# `coprofirst-signalements` (#3735, spec `remontee-bugs.md` §5).
+#
+# Il ne tourne PAS ici : copié tel quel dans le dépôt privé, sous
+# `.github/workflows/livrer-signalements.yml`, comme le tri et la purge. Il vit dans ce
+# dépôt public pour que ses barrières soient tenues par des tests
+# (`test_remontees_bug_livraison.py`).
+#
+# Ce qu'il fait : `api/scripts/livrer_signalement.py` décide pour chaque correctif proposé
+# (annoncer, retenir 12 h, arrêter sur « STOP »), puis `scripts/poste/conduire-mep.sh
+# --sans-noeud` met en production celui qui peut partir — seul conducteur, avec la garde
+# du script rejouée avant chaque fusion —, et le script constate la version servie.
+#
+# Quand : toutes les trois heures, et dès que l'éditeur répond à un ticket « correctif
+# proposé ». Rien ne prévient ce dépôt que la CI du dépôt public a fini : il faut repasser.
+# Un passage sans correctif en attente s'arrête à sa première étape (une minute d'Actions,
+# soit 240 par mois au plus) ; une livraison dure environ une heure.
+#
+# Aucun agent ici, donc aucune clé Anthropic. Le job fait tourner le `main` du logiciel : ce
+# qu'il en charge est classé sensible (`correctif._SENSIBLES`), donc jamais livré par lui.
+#
+# ÉTEINT tant que la variable `LIVRAISON_ACTIVE` ne vaut pas `true` : c'est le troisième
+# accord de l'éditeur, distinct du tri (`TRI_ACTIF`) et du correcteur (`CORRECTIF_ACTIF`).
+# La retirer l'éteint, sans rien déployer.
+# Un lancement manuel est à blanc sauf demande contraire, et n'écrit jamais sans elle.
+
+name: Livraison des correctifs
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      numero:
+        description: "Numéro du ticket (vide : tous ceux qui attendent)"
+        type: string
+        default: ""
+      a_blanc:
+        description: "Décider sans rien écrire"
+        type: boolean
+        default: true
+      branche:
+        description: "Branche du logiciel à faire tourner, à blanc seulement"
+        type: string
+        default: main
+
+permissions: {}
+
+# Une seule livraison à la fois, tous tickets confondus : le train part seul.
+concurrency:
+  group: livraison-signalements
+  cancel-in-progress: false
+
+jobs:
+  livrer:
+    # Éteint, un évènement ne démarre aucune machine. Seul l'éditeur, en personne, réveille
+    # le robot par un commentaire : jamais une App ni l'auteur relayé.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.LIVRAISON_ACTIVE == 'true' &&
+       (github.event_name == 'schedule' ||
+        (github.event.sender.login == github.repository_owner
+         && contains(github.event.issue.labels.*.name, 'correctif proposé'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    # Le jeton d'Actions, qui vit autant que le job, ne sert qu'à lire le ticket où le site
+    # annonce la version qu'il sert.
+    permissions:
+      issues: read
+    env:
+      DEPOT: ${{ github.repository }}
+      EDITEUR: ${{ github.repository_owner }}
+      SITE: https://5hostachy.fr
+      ECRIRE: ${{ vars.LIVRAISON_ACTIVE == 'true' && inputs.a_blanc != true }}
+    steps:
+      - name: Jeton de l'App robot (dépôt privé)
+        id: jeton
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.TRI_APP_ID }}
+          private-key: ${{ secrets.TRI_APP_CLE }}
+          permission-issues: write
+
+      - name: Un correctif attend-il ?
+        id: attente
+        env:
+          GH_TOKEN: ${{ steps.jeton.outputs.token }}
+        run: |
+          set -euo pipefail
+          n=$(gh issue list --repo "$DEPOT" --state open --label "correctif proposé" --json number --jq length)
+          echo "${n} ticket(s) « correctif proposé » ouvert(s)."
+          echo "nombre=$n" >> "$GITHUB_OUTPUT"
+
+      # Créé seulement quand le robot écrit : à blanc, le jeton d'Actions suffit à lire un
+      # dépôt public.
+      - name: Jeton de l'App robot (logiciel, contenus et PR)
+        id: jeton-logiciel
+        if: steps.attente.outputs.nombre != '0' && vars.LIVRAISON_ACTIVE == 'true' && inputs.a_blanc != true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.TRI_APP_ID }}
+          private-key: ${{ secrets.TRI_APP_CLE }}
+          owner: philippe-tressard
+          repositories: coprofirst
+          permission-contents: write
+          permission-pull-requests: write
+
+      # Une branche ne se choisit qu'à blanc : ce qui écrit fait tourner `main`. L'historique
+      # entier, sans les contenus : le conducteur compare `main` et `dev`.
+      - name: Cloner le logiciel
+        if: steps.attente.outputs.nombre != '0'
+        env:
+          BRANCHE: ${{ env.ECRIRE != 'true' && inputs.branche || 'main' }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --filter=blob:none --branch "$BRANCHE" https://github.com/philippe-tressard/coprofirst.git logiciel
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        if: steps.attente.outputs.nombre != '0'
+        with:
+          python-version: "3.12"
+
+      - name: Installer le robot
+        if: steps.attente.outputs.nombre != '0'
+        run: pip install --quiet -r logiciel/api/requirements.txt
+
+      - name: Décider
+        id: decision
+        if: steps.attente.outputs.nombre != '0'
+        working-directory: logiciel/api
+        env:
+          GH_TOKEN: ${{ steps.jeton.outputs.token }}
+          GH_TOKEN_LOGICIEL: ${{ steps.jeton-logiciel.outputs.token || github.token }}
+          NUMERO: ${{ inputs.numero }}
+        run: |
+          set -euo pipefail
+          args=(--travail "$RUNNER_TEMP/travail")
+          [ -n "$NUMERO" ] && args+=(--numero "$NUMERO")
+          [ "$ECRIRE" = "true" ] && args+=(--ecrire)
+          python scripts/livrer_signalement.py decider "${args[@]}"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        if: steps.decision.outputs.numero != ''
+        with:
+          node-version: "26"
+
+      # Le jeton de l'App vit une heure : les checks de la PR vers `main` s'attendent au plus
+      # 35 minutes. L'attente du déploiement, qui la dépasse, ne lit que l'annonce du site, avec
+      # le jeton d'Actions.
+      - name: Mettre en production
+        id: conduite
+        if: steps.decision.outputs.numero != ''
+        working-directory: logiciel
+        env:
+          GH_TOKEN: ${{ steps.jeton-logiciel.outputs.token || github.token }}
+          GH_TOKEN_LOGICIEL: ${{ steps.jeton-logiciel.outputs.token || github.token }}
+          JETON_TICKETS: ${{ steps.jeton.outputs.token }}
+          JETON_ETAT: ${{ github.token }}
+          NUMERO: ${{ steps.decision.outputs.numero }}
+          PR: ${{ steps.decision.outputs.pr }}
+          TETE: ${{ steps.decision.outputs.tete }}
+          DELAI_CHECKS_MIN: "35"
+          DELAI_DEPLOYE_MIN: "60"
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git config user.name "coprofirst-tri-signalements[bot]"
+          git config user.email "coprofirst-tri-signalements[bot]@users.noreply.github.com"
+          # Le ticket et le commit jugés se FIGENT dans la garde : une variable du même nom,
+          # posée par le conducteur, les remplacerait en route.
+          garde="$RUNNER_TEMP/garde.sh"
+          {
+            echo 'cd "$GITHUB_WORKSPACE/logiciel/api" || exit 1'
+            printf 'GH_TOKEN="$JETON_TICKETS" python scripts/livrer_signalement.py autoriser --numero %q --tete %q\n' "$NUMERO" "$TETE"
+          } > "$garde"
+          etat="$RUNNER_TEMP/etat.sh"
+          {
+            echo 'cd "$GITHUB_WORKSPACE/logiciel/api" || exit 1'
+            echo 'GH_TOKEN="$JETON_ETAT" python scripts/livrer_signalement.py etat'
+          } > "$etat"
+          args=(--lot "$PR" --titre "$(cat "$RUNNER_TEMP/travail/titre.txt")" --corps "$RUNNER_TEMP/travail/corps.md"
+                --sans-noeud --etat "$etat" --garde "$garde")
+          [ "$ECRIRE" = "true" ] || args+=(--a-blanc)
+          code=0
+          bash scripts/poste/conduire-mep.sh "${args[@]}" || code=$?
+          [ "$code" = 3 ] && { echo "Reporté au passage suivant."; echo "issue=reporte" >> "$GITHUB_OUTPUT"; exit 0; }
+          exit "$code"
+
+      # La conduite a pu durer plus d'une heure : le premier jeton est périmé.
+      - name: Jeton de l'App robot (dépôt privé), pour le compte rendu
+        id: jeton-compte-rendu
+        if: "!cancelled() && steps.decision.outputs.numero != ''"
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.TRI_APP_ID }}
+          private-key: ${{ secrets.TRI_APP_CLE }}
+          permission-issues: write
+
+      # Constater se relit de zéro : le correctif est dans `main`, le site sert la version.
+      - name: Rendre compte
+        if: "!cancelled() && steps.decision.outputs.numero != ''"
+        working-directory: logiciel/api
+        env:
+          GH_TOKEN: ${{ steps.jeton-compte-rendu.outputs.token }}
+          GH_TOKEN_LOGICIEL: ${{ github.token }}
+          NUMERO: ${{ steps.decision.outputs.numero }}
+          CONDUITE: ${{ steps.conduite.outcome }}
+          PASSAGE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          args=(--numero "$NUMERO")
+          [ "$ECRIRE" = "true" ] && args+=(--ecrire)
+          if [ "$CONDUITE" = "failure" ]; then
+            python scripts/livrer_signalement.py interrompre "${args[@]}" --passage "$PASSAGE"
+          else
+            python scripts/livrer_signalement.py decider "${args[@]}"
+          fi

@@ -102,7 +102,7 @@ class Plan(BaseModel):
     poser: tuple[str, ...]
     retirer: tuple[str, ...] = (A_TRIER,)
     #: La raison de fermeture du ticket (`state_reason` de GitHub), ou `None` : il reste ouvert.
-    clore: Optional[Literal["not_planned"]] = None
+    clore: Optional[Literal["not_planned", "completed"]] = None
 
 
 class Ecrit(BaseModel):

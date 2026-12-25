@@ -29,7 +29,7 @@ from __future__ import annotations
 from app.utils import horloge
 
 from fastapi import HTTPException
-from sqlmodel import Session, select
+from sqlmodel import Session, or_, select
 
 from app.models.core import StatutAcces, StatutImport
 from app.utils.acces_possession import chez_le_locataire, possesseur
@@ -47,6 +47,23 @@ def exiger_code_libre(session: Session, type_acces, code: str, sauf_id: int | No
     autre = session.exec(select(modele).where(modele.code == code)).first()
     if autre is not None and autre.id != sauf_id:
         raise HTTPException(400, f"{type_acces.libelle} {code} déjà enregistré")
+
+
+def codes_places(session: Session, modele) -> set[str]:
+    """Les codes que le parc a déjà placés : sur un lot, ou chez un prestataire (#4030).
+
+    Le parc fait foi (`lot_des_imports`) : une ligne de classeur n'a plus rien à lui
+    apprendre. Réimporter un export l'aurait remise « en attente » dès que le nom du
+    copropriétaire a changé, et « Rattacher » aurait repris le badge à son locataire. Un
+    badge en réserve n'est pas placé : le classeur peut encore lui donner un lot.
+    """
+    return set(
+        session.exec(
+            select(modele.code).where(
+                or_(modele.lot_id.is_not(None), modele.prestataire_id.is_not(None))
+            )
+        ).all()
+    )
 
 
 def en_stock(imp) -> bool:
@@ -218,6 +235,7 @@ def reprendre_resolues_sans_lot(type_acces, session: Session) -> int:
 
 
 __all__ = [
+    "codes_places",
     "en_stock",
     "exiger_code_libre",
     "peut_se_rattacher",
