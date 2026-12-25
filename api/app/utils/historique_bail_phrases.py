@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from app.models.bailleur import NatureGeste, TypeObjet
+from app.models.bailleur import MotifRetour, NatureGeste, TypeObjet
 from app.utils.dates_fr import date_courte
 from app.utils.historique_bail import Ligne
 from app.utils.messages_api import formuler
@@ -26,6 +26,9 @@ GESTES: dict[str, str] = {
     NatureGeste.objet_rendu.value: "{objet} : rendu",
     NatureGeste.objet_perdu.value: "{objet} : déclaré perdu",
     NatureGeste.objet_supprime.value: "{objet} : retiré de l'inventaire",
+    NatureGeste.rendu_par_locataire.value: "Lot rendu par le locataire",
+    NatureGeste.retire.value: "Lot retiré au locataire",
+    NatureGeste.commente.value: "Commentaire",
     "badge_remis": "{type_acces} {objet} : remis au locataire",
     "badge_rendu": "{type_acces} {objet} : rendu",
 }
@@ -44,6 +47,11 @@ CHAMPS: dict[str, str] = {
     "remis_le": "Remis le",
     "rendu_le": "Rendu le",
     "compte_bailleur": "Avec le compte du bailleur, supprimé",
+}
+
+MOTIFS: dict[str, str] = {
+    MotifRetour.jamais_remis.value: "Motif : lot jamais remis au locataire",
+    MotifRetour.rendu.value: "Motif : lot rendu au bailleur",
 }
 
 TYPES_OBJET: dict[str, str] = {
@@ -77,7 +85,7 @@ def titre(ligne: Ligne, langue: str) -> str:
 
 def precisions(ligne: Ligne, langue: str) -> list[str]:
     """« Date d'entrée : 01/12/2026 → 15/12/2026 » ; le champ seul quand sa valeur se tait."""
-    dites = []
+    dites = [formuler(MOTIFS[ligne.motif], langue, "baux")] if ligne.motif else []
     for c in ligne.changements:
         nom = formuler(CHAMPS[c["champ"]], langue, "baux")
         if "apres" not in c:

@@ -111,10 +111,20 @@ class NatureGeste(str, Enum):
     objet_rendu = "objet_rendu"
     objet_perdu = "objet_perdu"
     objet_supprime = "objet_supprime"
+    rendu_par_locataire = "rendu_par_locataire"  # il rend le lot à son bailleur (#4055)
+    retire = "retire"  # le bailleur retire le lot à un locataire rattaché sans bail
+    commente = "commente"
+
+
+class MotifRetour(str, Enum):
+    """Pourquoi le locataire rend un lot (#4055)."""
+
+    jamais_remis = "jamais_remis"
+    rendu = "rendu"
 
 
 class GesteBail(SQLModel, table=True):
-    """Un geste fait sur un bail ou sur son inventaire — QUI, QUOI, QUAND (#3974).
+    """Un geste fait sur un bail, son inventaire ou un lot loué sans bail — QUI, QUOI, QUAND (#3974).
 
     L'historique lu en cas de litige. Il survit au bail : `bail_id` et `lot_id` sont des
     repères, sans clé. `bailleur_id` et `locataire_id` disent à qui le bail était AU
@@ -123,6 +133,8 @@ class GesteBail(SQLModel, table=True):
 
     ⚠️ Aucun nom, courriel, téléphone ni texte de note : `changements` nomme le champ
     touché, et n'en garde la valeur que pour une date, un libellé d'objet, sa quantité.
+    Seule exception, décidée par Philippe le 25/12/2026 (#4055) : `commentaire`, que son
+    auteur écrit POUR être lu des deux parties. Il ne se modifie ni ne se retire.
     Ne s'écrit que par `utils/historique_bail.tracer` ; s'efface par
     `utils/purge_historique_bail`.
     """
@@ -130,13 +142,17 @@ class GesteBail(SQLModel, table=True):
     __tablename__ = "geste_bail"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    bail_id: int = Field(index=True)
+    #: Vide : le lot était loué sans bail (`utils/retour_lot`, #4055).
+    bail_id: Optional[int] = Field(default=None, index=True)
     lot_id: int = Field(index=True)
     geste: str = Field(max_length=20)
     #: Le libellé de l'objet remis, tel qu'il était au geste ; vide pour le bail lui-même.
     objet: Optional[str] = None
     #: JSON : `[{"champ", "avant", "apres"}]`.
     changements: Optional[str] = None
+    #: La valeur de `MotifRetour`, quand le locataire rend le lot.
+    motif: Optional[str] = Field(default=None, max_length=20)
+    commentaire: Optional[str] = Field(default=None, max_length=500)
     acteur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
     bailleur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
     locataire_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)

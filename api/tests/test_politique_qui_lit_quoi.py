@@ -135,7 +135,7 @@ def test_les_puces_neuves_sont_dans_leur_section():
     s6 = politique.index("<h2>6.")
     assert s2 < politique.index(destinataires.PERSONNES_SANS_COMPTE_POINTS) < s3
     assert s5 < politique.index(destinataires.CONSERVATION_BAUX_FIN) < s6
-    assert s5 < politique.index(destinataires.CONSERVATION_HISTORIQUE_BAUX) < s6
+    assert s5 < politique.index(destinataires.CONSERVATION_HISTORIQUE_LOCATIONS) < s6
 
 
 def test_la_puce_push_ne_dit_plus_que_tout_avis_part():

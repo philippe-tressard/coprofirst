@@ -145,8 +145,8 @@ CONSERVATION_BAUX_FIN = (
 )
 
 
-#: L'historique des gestes faits sur un bail (#3974, arbitré le 23/12/2026) : ce qu'il garde,
-#: qui le lit, et la durée que `utils/purge_historique_bail` applique.
+#: L'historique des gestes faits sur un bail (#3974, arbitré le 23/12/2026), tel que la 0407
+#: l'a posé : c'est elle que la 0412 remplace par `CONSERVATION_HISTORIQUE_LOCATIONS`.
 CONSERVATION_HISTORIQUE_BAUX = (
     "<li>Historique des baux\xa0: chaque geste fait sur un bail (création, correction, fin, "
     "suppression, objets et badges remis ou rendus) est conservé avec son auteur et sa date, "
@@ -155,6 +155,21 @@ CONSERVATION_HISTORIQUE_BAUX = (
     "peuvent le lire. Il est effacé trois ans après la fin du bail ou sa suppression, ou après "
     "le dernier geste enregistré s'il est plus tardif\xa0; supprimer le bail ou le compte du "
     "bailleur ne l'efface pas avant. Le nom d'un auteur en disparaît avec son compte.</li>"
+)
+
+#: Le même, avec le lot rendu par son locataire et le commentaire (#4055, arbitré le
+#: 25/12/2026) : qui le lit, et la durée que `utils/purge_historique_bail` applique.
+CONSERVATION_HISTORIQUE_LOCATIONS = (
+    "<li>Historique des baux et des lots loués\xa0: chaque geste (création, correction, fin, "
+    "suppression, lot rendu par le locataire ou retiré par le bailleur, objets et badges remis "
+    "ou rendus) est conservé avec son auteur et sa date, comme preuve en cas de litige. Le nom, "
+    "l'adresse électronique, le téléphone et les notes saisis n'y sont pas recopiés. Le "
+    "locataire, le bailleur et le conseil syndical peuvent y ajouter un commentaire, daté, qui "
+    "ne se modifie pas. Le bailleur, le conseil syndical et le locataire concerné peuvent lire "
+    "l'ensemble. Il est effacé trois ans après la fin du bail ou sa suppression, ou après le "
+    "dernier geste enregistré s'il est plus tardif\xa0; pour un lot loué sans bail, trois ans "
+    "après le geste. Supprimer le bail ou un compte ne l'efface pas avant, commentaires "
+    "compris\xa0; le nom d'un auteur en disparaît avec son compte.</li>"
 )
 
 
@@ -167,6 +182,7 @@ __all__ = [
     "CONSERVATION_BAUX_ARRIVANT",
     "CONSERVATION_BAUX_FIN",
     "CONSERVATION_HISTORIQUE_BAUX",
+    "CONSERVATION_HISTORIQUE_LOCATIONS",
     "PERSONNES_SANS_COMPTE",
     "PERSONNES_SANS_COMPTE_ARRIVANT",
     "PERSONNES_SANS_COMPTE_POINTS",
