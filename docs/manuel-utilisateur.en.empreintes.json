@@ -28,8 +28,8 @@
 		"en": "8315dddf8be4bd71"
 	},
 	"#ecrans": {
-		"fr": "8446e70c6d1c9a4b",
-		"en": "eb4e17bf59d97efa"
+		"fr": "c1c82addfc9414e7",
+		"en": "fefdc1d46ade627f"
 	},
 	"page:/tableau-de-bord": {
 		"fr": "f8d437ada36c6f76",
@@ -76,8 +76,12 @@
 		"en": "2c0a45e955c4c47f"
 	},
 	"page:profil": {
-		"fr": "0effbf9e6b1bfcbd",
-		"en": "ae2844c24e6e4b1d"
+		"fr": "15598d3c25ca2d4a",
+		"en": "1703f0b67eeec5e4"
+	},
+	"#passkey": {
+		"fr": "5ebb5c01d5a51ee2",
+		"en": "02db40f23433cdba"
 	},
 	"#affaire": {
 		"fr": "f161d0ab264f9f29",

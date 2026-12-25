@@ -97,8 +97,8 @@
       "en": "Passkey not found"
     },
     "passkey_non_reconnue": {
-      "fr": "Passkey non reconnue.",
-      "en": "Passkey not recognised."
+      "fr": "Passkey non reconnue : elle n’est pas enregistrée sur ce site, ou la demande a expiré. Réessayez, ou connectez-vous avec votre mot de passe.",
+      "en": "Passkey not recognised: it is not registered on this site, or the request has expired. Try again, or sign in with your password."
     },
     "passkey_exigee_a_la_connexion": {
       "fr": "Ce compte d’administrateur se connecte avec sa passkey : utilisez « Se connecter avec une passkey ».",
