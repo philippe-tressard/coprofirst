@@ -207,7 +207,7 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
         rangees.append(
             Rangee(
                 rang=i,
-                batiment_id=bat_id,
+                batiment_retenu=bat_id,
                 batiment_ecrit=_resolve_batiment_id(bat_raw),
                 numero=numero,
                 type_raw=type_raw,
@@ -231,7 +231,7 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
             )
             continue
 
-        batiment_id = ancienne.emplacement[0] if ancienne else r.batiment_id
+        batiment_id = ancienne.emplacement[0] if ancienne else r.batiment_retenu
         if ancienne is None and (
             r.emplacement in reprises or _ligne_connue(session, batiment_id, r.numero)
         ):

@@ -38,7 +38,7 @@ class Rangee(NamedTuple):
 
     rang: int
     #: Le bâtiment que la règle de l'import lui donne, et celui qu'écrit la colonne A.
-    batiment_id: Optional[int]
+    batiment_retenu: Optional[int]
     batiment_ecrit: Optional[int]
     numero: str
     type_raw: str
@@ -49,7 +49,7 @@ class Rangee(NamedTuple):
 
     @property
     def emplacement(self) -> tuple[Optional[int], str]:
-        return (self.batiment_id, self.numero)
+        return (self.batiment_retenu, self.numero)
 
 
 class LigneEffacee(NamedTuple):
