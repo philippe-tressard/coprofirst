@@ -68,9 +68,6 @@ const NON_QUANTITES = {
  *  désigne un texte : `fichier → { champ: raison }`. Chaque paire doit servir.
  */
 const HOMONYMES = {
-	'src/lib/components/Gouttiere.svelte': {
-		mois: '`date.mois` est le morceau TEXTE de `partiesDate` (« avr. »)',
-	},
 	'src/lib/components/RaccourcisRapides.svelte': {
 		mois: '`jour.mois` est le morceau TEXTE de `partiesDate` (« nov. »)',
 	},
