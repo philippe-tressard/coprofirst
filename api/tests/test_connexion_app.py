@@ -23,6 +23,7 @@ from sqlalchemy import inspect, text
 from sqlmodel import Session, select
 
 from app.auth import remise_app
+from app.auth.jwt import hash_password
 from app.auth.origines_apps import ORIGINES_ANDROID
 from app.models.core import Utilisateur
 from app.models.passkeys import DefiPasskey
@@ -59,6 +60,20 @@ def test_le_parcours_entier_ouvre_la_session_de_l_app(moteur):
     assert r.json()["id"] == identifiant
     assert telephone.get("/auth/me").json()["id"] == identifiant
     assert telephone.post("/auth/refresh").status_code == 200, "elle se renouvelle"
+
+
+def test_un_compte_sans_mot_de_passe_se_connecte_dans_l_app(moteur):
+    """Celui que Google ou Apple a créé (#3775) : la passkey est sa seule entrée dans l'app."""
+    identifiant, appareil = compte_a_passkey(moteur)
+    modifier(moteur, identifiant, hashed_password=None)
+    demande, app_mobile = DemandeDeLApp(), client()
+    code = obtenir_le_code(appareil, demande)
+    assert echanger(app_mobile, code, demande.verificateur).status_code == 200
+    assert app_mobile.get("/auth/me").json()["id"] == identifiant
+    #  Un mot de passe posé entre le code et l'échange change le compte : le code ne vaut plus.
+    code = obtenir_le_code(appareil, demande)
+    modifier(moteur, identifiant, hashed_password=hash_password("Un-Premier-Essai-1"))
+    assert echanger(client(), code, demande.verificateur).status_code == 401
 
 
 def test_le_navigateur_n_a_jamais_de_session(moteur):
