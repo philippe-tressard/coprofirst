@@ -19,4 +19,6 @@
 #  (`noeud_ssh rpi1`), jamais recopiées.
 # =============================================================================
 
-sur() { timeout 25 ssh -o BatchMode=yes -o ConnectTimeout=8 "$1" "$2" 2>/dev/null; }
+#  🔴 `-n` (#4064) : sans lui, ssh lit l'entrée standard de l'appelant, et avale la suite
+#  d'un script passé par heredoc. 🔒 scripts-ci-ssh-noeuds.sh (règle 7).
+sur() { timeout 25 ssh -n -o BatchMode=yes -o ConnectTimeout=8 "$1" "$2" 2>/dev/null; }

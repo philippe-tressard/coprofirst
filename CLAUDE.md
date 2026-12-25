@@ -181,7 +181,8 @@ commit …`. Avant de réécrire un fichier partagé : `git worktree list` (`sta
 - **Ordre d'un lot** : rejeu → pousser la branche → PR vers `dev` → CI verte → pré-check
   (`bash scripts/poste/precheck-mep.sh`) → MEP par `bash scripts/poste/conduire-mep.sh`, de
   la fusion à `--post-mep`. Il refuse un lot dont la tête n'est pas couverte par un pré-check
-  de moins de 2 h passé dans la copie d'où l'on conduit (#2908). Après lui, une copie restée
+  de moins de 2 h passé dans la copie d'où l'on conduit (#2908). Un **train** (`--lot -`) a son
+  ordre : `mep-precheck`, « Le déroulé d'un TRAIN ». Après lui, une copie restée
   sur `dev` se réaligne (`checkout -B dev origin/main`).
 - **La fusion n'est pas la MEP** : `auto-deploy.sh` tire les images de la CI puis redémarre ;
   attendre `Déployé: <sha>` dans `/var/log/hostachy-deploy.log` **sur l'actif**, puis

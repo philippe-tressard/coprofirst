@@ -113,8 +113,10 @@ rapporter 0b "$V0B" "Modularité (ce que la CI vérifiera)" "${D0B:-aucun fichie
 #      les autres bloquent toujours. `echecs_bloquants` tranche, et est testée.
 #  La PR du lot, cherchée UNE fois pour 0c et 16 : par le nom de la branche, puis par
 #  le commit de tête (`lib-pr-du-lot.sh`, #3996).
-PR_LOT=$(pr_du_lot "$BRANCHE" "$(git rev-parse HEAD)")
-BRANCHE_CI=$(branche_ci_du_lot "$PR_LOT" "$BRANCHE" "$(mode_version_branche "$BRANCHE")")
+#  Un train (la tête de `dev`) sans PR ouverte : celle qui l'a fait, au même arbre (#4064).
+MODE0D=$(mode_version_branche "$BRANCHE" "$(git rev-parse HEAD)" "$(git rev-parse -q --verify origin/dev 2>/dev/null)")
+PR_LOT=$(pr_du_lot "$BRANCHE" "$(git rev-parse HEAD)" "$MODE0D")
+BRANCHE_CI=$(branche_ci_du_lot "$PR_LOT")
 if command -v gh >/dev/null 2>&1; then
   #  Les runs sont rendus du PLUS RÉCENT au plus ancien — cet ordre porte la
   #  moitié de la décision, ne pas le trier.
@@ -122,7 +124,7 @@ if command -v gh >/dev/null 2>&1; then
   [ -n "$BRANCHE_CI" ] && RUNS=$(gh run list --branch "$BRANCHE_CI" --limit 5 --json conclusion,headSha \
            --jq '.[] | "\(.conclusion):\(.headSha)"' 2>/dev/null)
   if [ -z "$BRANCHE_CI" ]; then
-    V0C=INCONNU; DETAIL0C="$(dire_pr_du_lot "$PR_LOT" "$BRANCHE") — état de la CI non mesurable"
+    V0C=INCONNU; DETAIL0C="$(dire_pr_du_lot "$PR_LOT" "$BRANCHE" "$MODE0D") — état de la CI non mesurable"
   elif [ -z "${RUNS:-}" ]; then
     #  `gh` présent mais muet (hors ligne, jeton expiré), ou branche sans
     #  historique : une liste vide se lit comme « aucun échec ». On ne déduit
@@ -177,8 +179,7 @@ lire_version() {  # $1 = révision git
 V_MAIN=$(lire_version origin/main); V_HEAD=$(lire_version HEAD)
 #  Depuis #2631, la version se pose par `conduire-mep.sh`, au moment de la MEP : un LOT
 #  n'en porte pas (0d le refuse), seul le TRAIN — `dev`, la PR `dev → main` — se juge
-#  sur son bump. La branche dit lequel des deux part.
-MODE0D=$(mode_version_branche "$BRANCHE")
+#  sur son bump. `MODE0D`, posé en 0c, dit lequel des deux part.
 V0D=$(verdict_bumps "${NB_BUMPS:-}" "${V_MAIN:-}" "${V_HEAD:-}")
 V_BASE_DEV=""
 git rev-parse -q --verify origin/dev >/dev/null 2>&1 \
@@ -242,6 +243,7 @@ case "$V0F" in
   OK)      D0F="$(sed -n 2p "$BRIEF" | cut -c1-60)…" ;;
   FAIL)    if [ -n "$BRIEF_SHA" ] && [ "$(memes_hachages "$BRIEF_SHA" "$(git rev-parse HEAD)")" != oui ]; then
              D0F="brief écrit pour $BRIEF_SHA, or c'est $HEAD_COURT qui part"
+             [ "$MODE0D" = TRAIN ] && D0F="$D0F — un train a le sien : réécrire $BRIEF pour la tête de dev"
            else D0F="descriptif trop court ($BRIEF_CORPS ligne(s)) — un titre n'est pas un descriptif"; fi ;;
   *)       D0F="aucun $BRIEF — rédiger titre et descriptif AVANT de pousser" ;;
 esac
@@ -295,12 +297,11 @@ rapporter 15 "$V15" "Aucun endpoint orphelin" "$ORPH"
 trace_rejeu_lire "$GIT_DEPOT/rejeu-ci.ok"
 H_SHA=$(git rev-parse HEAD 2>/dev/null); H_ARBRE=$(git rev-parse 'HEAD^{tree}' 2>/dev/null)
 V16T=$(verdict_rejeu_ci "${R_SHA:-}" "$H_SHA" "${R_FAIL:-}" "${R_INC:-}" "${R_TREE:-}" "$H_ARBRE")
-ETAT_PR16=ABSENT; D16PR=$(dire_pr_du_lot "$PR_LOT" "$BRANCHE")
-[ "$PR_LOT" = ABSENTE ] && D16PR="$D16PR : pousser et ouvrir la PR"
+ETAT_PR16=ABSENT; D16PR=$(dire_pr_du_lot "$PR_LOT" "$BRANCHE" "$MODE0D")
 D16PR="$D16PR ; \`rejouer-ci.sh --complet\` joue tout ici"
 if [ "$V16T" = OK ] && [ "$R_MODE" = rapide ]; then
   read -r VOIE16 N16 _ <<< "$PR_LOT"
-  if [ "$VOIE16" = NOM ] || [ "$VOIE16" = SHA ]; then
+  case "$VOIE16" in NOM|SHA|TRAIN)
     #  Mêmes comptes que le conducteur de la MEP (`COMPTES_CHECKS_JQ`, lib-depot.sh).
     PR16=$(gh pr view "$N16" --json headRefOid,statusCheckRollup \
              --jq "[.headRefOid, $COMPTES_CHECKS_JQ] | map(tostring) | join(\" \")" 2>/dev/null)
@@ -308,14 +309,15 @@ if [ "$V16T" = OK ] && [ "$R_MODE" = rapide ]; then
     if [ -z "${OID16:-}" ]; then
       D16PR="checks de la PR #$N16 illisibles : GitHub n'a pas répondu"
     else
-      if [ -n "$H_ARBRE" ] && [ "$(git rev-parse "${OID16}^{tree}" 2>/dev/null)" = "$H_ARBRE" ]; then
+      #  TRAIN : l'égalité des arbres est déjà établie, chez GitHub (`pr_du_train`).
+      if [ "$VOIE16" = TRAIN ] || { [ -n "$H_ARBRE" ] && [ "$(git rev-parse "${OID16}^{tree}" 2>/dev/null)" = "$H_ARBRE" ]; }; then
         ETAT_PR16=$(etat_checks_pr "${NB16:-}" "${COURS16:-}" "${ROUGES16:-}")
         D16PR="CI de la $(dire_pr_du_lot "$PR_LOT") : ${NB16:-?} check(s), ${COURS16:-?} en cours, ${ROUGES16:-?} en échec"
       else
         D16PR="la PR #$N16 porte un autre arbre que HEAD : pousser d'abord"
       fi
-    fi
-  fi
+    fi ;;
+  esac
 fi
 V16=$(verdict_suite_complete "$V16T" "$R_MODE" "$ETAT_PR16")
 case "$V16T" in

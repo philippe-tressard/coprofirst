@@ -44,6 +44,7 @@ Usage : python scripts/ci/descriptif_depot.py [--selftest]
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import pathlib
@@ -58,6 +59,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 from licences_spdx import licence_du_projet  # noqa: E402
+from reessai import avec_reessais  # noqa: E402
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 DESCRIPTIF = ".github/descriptif-depot.txt"
@@ -168,10 +170,14 @@ def lire_github(depot: str) -> tuple[str | None, str | None, str | None]:
     jeton = _jeton()
     if jeton:
         requete.add_header("Authorization", f"Bearer {jeton}")
-    try:
+
+    def lire() -> dict:
         with urllib.request.urlopen(requete, timeout=20) as reponse:
-            donnees = json.load(reponse)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as erreur:
+            return json.load(reponse)
+
+    try:
+        donnees = avec_reessais(lire)
+    except (OSError, http.client.HTTPException, json.JSONDecodeError) as erreur:
         raise Inconnu(f"GitHub n'a pas répondu pour {depot} : {erreur}") from erreur
     licence = (donnees.get("license") or {}).get("spdx_id")
     return donnees.get("description"), licence, donnees.get("html_url")
