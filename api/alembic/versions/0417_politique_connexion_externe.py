@@ -5,8 +5,8 @@ fonctions » (`FONCTIONS_TIERS`), l'ancien mot écrit ici. L'intitulé ne change
 est servie : un texte que l'administration a réécrit autrement reste tel quel. Données
 seules : l'image précédente lit la même clé (#1757).
 
-Revision ID: 0412
-Revises: 0411
+Revision ID: 0417
+Revises: 0416
 """
 
 from alembic import op
@@ -15,8 +15,8 @@ from app.seed.contenus_legaux import FONCTIONS_TIERS
 from app.seed.contenus_legaux_connexion_externe import CONNEXION_EXTERNE, FIN_DES_TIERS
 from app.utils.textes_livres import lire_texte, remplacer_passage, selon_forme_servie
 
-revision = "0412"
-down_revision = "0411"
+revision = "0417"
+down_revision = "0416"
 branch_labels = None
 depends_on = None
 

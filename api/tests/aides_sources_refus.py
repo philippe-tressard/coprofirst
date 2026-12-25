@@ -44,6 +44,7 @@ class Source:
 #: `DYNAMIQUES` (module qui lève, expression) → les règles qui la produisent. Une entrée
 #: ici sort de `DYNAMIQUES` — c'est ce qui en baisse le plafond.
 SOURCES_DES_MOTIFS: dict[str, tuple[Source, ...]] = {
+    "auth/appartenance.py:refus": (Source("app.utils.retour_lot.refus_de_rendre"),),
     "auth/cle_maintenance.py:trop_faible": (Source("defaut_du_secret"),),
     "utils/acces_passation.py:motif": (Source("motif_non_transferable"),),
     "routers/config.py:refus": (

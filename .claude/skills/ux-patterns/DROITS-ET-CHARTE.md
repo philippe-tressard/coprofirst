@@ -287,9 +287,12 @@ Le CLAIR se relève de même (#2296) : la zone des listes et du kanban, le Repor
 télémétrie ont leur passe `@clair`, sans écart déclaré. Un texte ne s'atténue jamais par
 `opacity` (il y perd l'AA) : une colonne vide, une carte archivée, un lot vacant (#4036), une
 notification lue, un compte inactif, une ligne d'import réglée (#4040) se disent autrement — par
-le fond (`--color-neutre-fond`, sans ombre) et par un mot. 🔒 `npm run lint:opacite-texte` : une
-opacité partielle se déclare (contrôle `disabled`, trait, pictogramme), ou reste en dette (#4042) ;
-`e2e/texte-attenue.spec.ts` mesure chaque état, dans les deux thèmes.
+le fond (`--color-neutre-fond`, sans ombre) et par un mot — l'onglet d'un service coupé porte le
+badge « Coupé » (#4042). Un texte secondaire prend `--color-text-muted`, une taille ou une graisse,
+sans voile de plus. 🔒 `npm run lint:opacite-texte` refuse `opacity`, `filter: opacity()` et une
+encre translucide, dans une feuille comme dans le balisage ; seuls se déclarent un contrôle
+`disabled`, un trait, un pictogramme, ou un texte mesuré au-dessus du seuil.
+`e2e/texte-attenue.spec.ts` et `texte-secondaire.spec.ts` mesurent chaque état, dans les deux thèmes.
 
 🔒 **Un aperçu de support imprimé ou envoyé reste CLAIR** (#2174, S4d) : l'affiche
 du hall, le courriel de la Diffusion, le corps d'un modèle de courriel se

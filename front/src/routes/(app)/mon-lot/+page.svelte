@@ -41,6 +41,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { routeOnglet, routeSousOnglet } from '#lib/routes-onglets.ts';
 	import { bauxParEtat } from '#lib/bail.ts';
+	import LotsRendus from '#lib/components/LotsRendus.svelte';
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
 	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
@@ -152,11 +153,11 @@
 		[niveaux, erreurPlan] = await essayer(planApi.mesNiveaux(), []);
 	}
 
-	/**  Le locataire vient de dire ce qu'il loue : ses lots ont changé. */
+	/**  Le locataire vient de dire ce qu'il loue, ou de rendre un lot : ses lots ont changé. */
 	async function relireLots() {
 		lirePlans();
 		try {
-			lots = await lotsApi.mesList();
+			[lots, locations] = await Promise.all([lotsApi.mesList(), bailApi.mesLocations()]);
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Impossible de relire vos lots')));
 		}
@@ -341,6 +342,9 @@
 					<PlanDuLot lotId={selectedLot.id} {niveaux} erreur={erreurPlan} />
 				</div>
 			{/if}
+			<!--  Un copropriétaire résident n'a pas la gestion locative : l'avis « lot rendu »
+			      le ramène ici (#4055). -->
+			{#if $isCoproprietaire}<LotsRendus charger={bailApi.lotsRendus} />{/if}
 		{/if}
 	</EtatListe>
 {/if}

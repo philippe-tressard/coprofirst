@@ -87,7 +87,12 @@ test('une actualité suivie montre son état, et sa Suite ne propose que trois �
 	page,
 }) => {
 	//  L'état du suivi en clair est SERVI (`suivi_actualite_libelle`, #2633).
-	const suivie = { ...ACTUALITE, suivi_actualite: 'ouvert', suivi_actualite_libelle: 'Ouvert' };
+	const suivie = {
+		...ACTUALITE,
+		suivi_actualite: 'ouvert',
+		suivi_actualite_libelle: 'Ouvert',
+		a_la_main: 'Ouvert',
+	};
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/tickets') return [suivie];
 		if (chemin === '/api/tickets/51') return suivie;

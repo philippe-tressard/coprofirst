@@ -1,5 +1,6 @@
 /**
- *  Les opacités partielles ADMISES de `check-opacite-texte.mjs`, et la DETTE.
+ *  Les atténuations ADMISES de `check-opacite-texte.mjs`. Du texte ou un geste actif
+ *  sous le seuil n'y entre jamais : il se corrige (la dette de #4042 est soldée).
  *
  *  Clé : `chemin::sélecteur`, jamais un fichier entier — une exception sur
  *  `composants.css` couvrirait toutes ses règles à venir.
@@ -53,23 +54,3 @@ export const EXEMPTS = {
 	[`${C}/PerimetrePicker.svelte::.perimetre-resume`]:
 		'toujours sur une pastille retenue : 8,8 au clair, 7,6 au sombre',
 };
-
-/**
- *  Du texte (ou un geste actif) que l'opacité fait passer sous le seuil, connu et
- *  pas encore corrigé. Jamais une exemption : chaque entrée se retire avec son
- *  correctif, et le plafond baisse d'autant.
- */
-export const DETTE = {
-	[`${C}/ApercuDiffusion.svelte::.apercu-canal-inactif`]: '#4042',
-	[`${C}/FilMessagesTicket.svelte::.message-bubble.interne`]: '#4042',
-	[`${C}/Onglet.svelte::.eteint:not(.active)`]: '#4042',
-	[`${C}/OngletDescriptifPages.svelte::.hors-menu`]: '#4042',
-	[`${C}/Pastille.svelte::.pastille-detail`]: '#4042',
-	[`${C}/PerimetrePicker.svelte::.perimetre-facultatif`]: '#4042',
-	[`${C}/plan-lots/PanneauDecoupage.svelte::.perimee`]: '#4042',
-	[`${C}/reporting/VueRenouvellementsContrats.svelte::.marqueur-fin`]: '#4042',
-	'src/routes/(app)/faq/+page.svelte::.btn-edit-cat': '#4042',
-};
-
-/** Ne fait que baisser. */
-export const PLAFOND_DETTE = 9;

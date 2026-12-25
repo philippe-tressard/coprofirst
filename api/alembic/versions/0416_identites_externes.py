@@ -3,8 +3,8 @@
 Un AJOUT seul (#1757) : deux tables neuves, que la version précédente du code ne lit pas.
 Aucun compte existant n'est touché : un lien ne naît que d'un geste de la personne.
 
-Revision ID: 0411
-Revises: 0410
+Revision ID: 0416
+Revises: 0415
 """
 
 import sqlalchemy as sa
@@ -12,8 +12,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import tables_presentes
 
-revision = "0411"
-down_revision = "0410"
+revision = "0416"
+down_revision = "0415"
 branch_labels = None
 depends_on = None
 

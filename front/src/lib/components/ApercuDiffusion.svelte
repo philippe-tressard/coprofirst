@@ -233,7 +233,6 @@
 	/*  Un canal qui ne partira pas se lit d'un coup d'œil, sans lire le badge. */
 	.apercu-canal-inactif {
 		border-left: 4px solid var(--color-danger);
-		opacity: 0.9;
 	}
 	.apercu-canal-titre {
 		display: flex;

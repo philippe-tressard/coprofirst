@@ -47,7 +47,7 @@ from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
 from app.seed.contenus_legaux_signalements import CAPTURES_BUG, SIGNALEMENTS_EDITEUR
 from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_FIN,
-    CONSERVATION_HISTORIQUE_BAUX,
+    CONSERVATION_HISTORIQUE_LOCATIONS,
     PERSONNES_SANS_COMPTE_POINTS,
 )
 from app.seed.contenus_legaux_personnes_exterieures import (
@@ -65,8 +65,8 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
 from app.seed.contenus_legaux_notifications import (
-    CONSERVATION_NOTIFICATIONS,
-    NOTIFICATIONS_PUSH,
+    CONSERVATION_NOTIFICATIONS_SERVIE,
+    NOTIFICATIONS_PUSH_SERVIES,
 )
 from app.seed.contenus_legaux_identite import (
     DESTINATAIRES,
@@ -422,7 +422,7 @@ DEFAULT_LEGAL = {
         + "</li>"
         + ACHEMINEMENT_COURRIELS
         + RECEPTION_COURRIELS
-        + NOTIFICATIONS_PUSH
+        + NOTIFICATIONS_PUSH_SERVIES
         + SIGNALEMENTS_EDITEUR
         + CONNEXION_EXTERNE
         + FIN_DES_TIERS
@@ -439,9 +439,9 @@ DEFAULT_LEGAL = {
         + CONSERVATION_COURRIELS
         + "</li>"
         + CONSERVATION_RELEVES
-        + CONSERVATION_NOTIFICATIONS
+        + CONSERVATION_NOTIFICATIONS_SERVIE
         + CONSERVATION_BAUX_FIN
-        + CONSERVATION_HISTORIQUE_BAUX
+        + CONSERVATION_HISTORIQUE_LOCATIONS
         + CONSERVATION_PERSONNES_EXTERIEURES
         + CONSERVATION_DONNEES
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "

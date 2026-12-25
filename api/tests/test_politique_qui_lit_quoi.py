@@ -84,6 +84,11 @@ ACCES = [
         "sans que l'application l'ait renouvelé",
     ),
     (
+        "un téléphone lit lui-même l'alerte, par un accès à lui (#4053)",
+        ("auth/jetons_appareil.py", '("GET", "/appareils/avertissement")'),
+        "un accès propre à votre téléphone qui n'ouvre que la dernière alerte",
+    ),
+    (
         "le conseil et l'administrateur ouvrent la fiche d'une personne ou d'un lot (#3780)",
         ("routers/admin/fiches.py", "require_cs_or_admin"),
         "le conseil syndical et l'administrateur accèdent aux données nécessaires à la gestion",
@@ -135,7 +140,7 @@ def test_les_puces_neuves_sont_dans_leur_section():
     s6 = politique.index("<h2>6.")
     assert s2 < politique.index(destinataires.PERSONNES_SANS_COMPTE_POINTS) < s3
     assert s5 < politique.index(destinataires.CONSERVATION_BAUX_FIN) < s6
-    assert s5 < politique.index(destinataires.CONSERVATION_HISTORIQUE_BAUX) < s6
+    assert s5 < politique.index(destinataires.CONSERVATION_HISTORIQUE_LOCATIONS) < s6
 
 
 def test_la_puce_push_ne_dit_plus_que_tout_avis_part():

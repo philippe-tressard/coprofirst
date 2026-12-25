@@ -6,7 +6,7 @@ rejoignent les services tiers de la rubrique 4. La puce dit ce que le site deman
 et ce qu'il ne garde pas.
 
 Une seule rédaction, lue par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la
-migration 0412, qui la pose à la fin de la liste — devant `FIN_DES_TIERS`, un passage que
+migration 0417, qui la pose à la fin de la liste — devant `FIN_DES_TIERS`, un passage que
 l'éditeur d'Admin › Pages légales ne réécrit pas. La version anglaise vit dans
 `contenus_legaux_en`, qui n'est servie que relue par un juriste (#3303).
 """

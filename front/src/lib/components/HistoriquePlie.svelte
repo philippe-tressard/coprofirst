@@ -16,6 +16,9 @@
 	/**  Les lignes lues, rendues par l'appelant. */
 	export let liste: Snippet<[T[]]>;
 
+	/**  Change quand un geste vient d'être fait SOUS les yeux : l'historique s'ouvre et le montre. */
+	export let revision = 0;
+
 	let ouvert = false;
 	let lignes: T[] | null = null;
 	let chargement = false;
@@ -31,6 +34,11 @@
 		} finally {
 			chargement = false;
 		}
+	}
+
+	$: if (revision > 0) {
+		ouvert = true;
+		void lire();
 	}
 
 	/**  Relu à CHAQUE dépliage : un geste fait entre-temps doit s'y lire. */

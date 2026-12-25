@@ -6,24 +6,10 @@
  *  serveur rend désormais `ecartes` — tri par la fonction même de l'envoi — et
  *  l'écran les montre sous « Ne recevront rien », avec le motif.
  */
-import type { ApercuDiffusion } from '#lib/api/index.ts';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { apercuCourriel, soumettreUnePanne } from './apercu-diffusion-aides';
 
-const APERCU: ApercuDiffusion = {
-	canaux: [
-		{
-			canal: 'email',
-			actif: true,
-			destinataires: ['durand@exemple.test'],
-			ecartes: [{ qui: 'Paul MARTIN', motif: 'pas d’adresse renseignée' }],
-			sujet: 'Affaire — Fuite',
-			corps_html: '<p>Fuite</p>',
-			ampute: false,
-			avec_photo: false,
-		},
-	],
-	attribues_a_la_creation: [],
-};
+const APERCU = apercuCourriel({ destinataires: ['durand@exemple.test'] });
 
 test('L’aperçu de la Diffusion nomme le membre écarté et son motif', async ({ page }) => {
 	await simulerApi(page, (chemin) => {
@@ -31,20 +17,7 @@ test('L’aperçu de la Diffusion nomme le membre écarté et son motif', async 
 	});
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
-	await page
-		.getByText(/Ascenseur, chauffage, éclairage/)
-		.first()
-		.click();
-	await page.getByLabel(/Titre/).first().fill('Fuite au sous-sol');
-	await page
-		.getByLabel(/Description/)
-		.first()
-		.fill('Une fuite sous la colonne.');
-	await page
-		.getByRole('button', { name: /^Créer|^Enregistrer|^Signaler/ })
-		.first()
-		.click();
+	await soumettreUnePanne(page);
 
 	const ecartes = page.locator('.apercu-ecartes');
 	await expect(ecartes).toContainText('Ne recevront rien');

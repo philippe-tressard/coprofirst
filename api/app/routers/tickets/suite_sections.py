@@ -110,8 +110,9 @@ def appliquer_sections_suite(
     #  L'invariant d'accès : une Suite qui referme l'actualité archive ses affiches.
     if est_actualite(ticket):
         appliquer_acces(ticket, session)
-    #  ⚡ devenue urgente dans cette Suite, droits posés : l'alerte (#2789).
-    sonner_l_alerte(session, ticket, user, options)
+    #  ⚡ devenue urgente dans cette Suite, droits posés : l'alerte (#2789). Le texte SAISI,
+    #  pas celui de l'entrée : `_tracer` vient d'y écrire ce qui a changé.
+    sonner_l_alerte(session, ticket, user, options, suite=body.contenu)
 
 
 def appliquer_statut(

@@ -88,6 +88,14 @@ def client_http(moteur, role: RoleUtilisateur | None, **champs) -> tuple[TestCli
     return http, ident
 
 
+def client_au_jeton(moteur, brut: str):
+    """Un client SANS cookie, qui ne présente que ce jeton d'appareil : la montre, ou
+    l'extension du téléphone qui lit une alerte (#4053)."""
+    http, _ = client_http(moteur, None)
+    http.headers["Authorization"] = f"Bearer {brut}"
+    return http
+
+
 def schema_servi(chemin: str, methode: str, code: str = "200") -> str:
     """La référence (`$ref`) du schéma qu'une route déclare au contrat — l'objet, ou
     l'élément d'une liste. Écrite une fois pour les tests des « gestes servis »

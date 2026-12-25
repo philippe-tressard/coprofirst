@@ -76,7 +76,10 @@ def lots_proposes(user: Utilisateur, session: Session) -> dict[str, list[Lot]]:
     vide: dict[str, list[Lot]] = {n: [] for n in NATURES}
     if valeur(user.statut) != StatutUtilisateur.locataire.value or deja_rattache(user, session):
         return vide
-    ids = lots_du_nom(session)(user.nom_proprietaire)
+    from app.utils.retour_lot import lots_ecartes
+
+    #  Rendu par lui, ou retiré par son bailleur : le lot ne se propose plus (#4055).
+    ids = set(lots_du_nom(session)(user.nom_proprietaire)) - lots_ecartes(session, user.id)
     if not ids:
         return vide
     lots = session.exec(select(Lot).where(Lot.id.in_(ids))).all()  # type: ignore[union-attr]

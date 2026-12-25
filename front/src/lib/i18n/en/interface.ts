@@ -52,7 +52,6 @@ export const INTERFACE: Record<string, string> = {
 	'{note}/5 ({n} avis)': '{note}/5 ({n} reviews)',
 	'{note}/5 ({n} avis)|singulier': '{note}/5 ({n} review)',
 	'Service coupé — il s’active dans Services': 'Service switched off — switch it on in Services',
-	'(service coupé)': '(service switched off)',
 	'{mode} — les autres sections sont dans « Plus de détails ».':
 		'{mode} — the other sections are under “More details”.',
 	'À changer dans votre profil': 'Change it in your profile',
