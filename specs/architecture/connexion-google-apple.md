@@ -56,7 +56,12 @@ de passe et la passkey restent.
 ## 5. Ce qui reste
 
 - **La mise en service** : les identifiants chez Google et chez Apple, posés par l'éditeur.
-  Tant qu'ils manquent, le parcours n'est éprouvé que contre un fournisseur simulé.
+  Tant qu'ils manquent, le parcours n'est éprouvé que contre un fournisseur simulé. Sur la
+  référence, `scripts/exploitation/poser-secret-push.sh` les pose dans les deux `.env` : le
+  client de Google s'il déclare l'adresse de retour, la clé d'Apple avec
+  `--connexion <Services ID>` — sans quoi elle remplacerait celle des notifications iPhone.
+- **L'adresse masquée d'Apple** (« Masquer mon adresse ») : Apple ne relaie que les
+  expéditeurs déclarés chez lui (*Sign in with Apple for Email Communication*).
 - **Le site installé sur l'écran d'accueil d'un iPhone** : à essayer sur un appareil, le
   secret de l'onglet devant survivre à l'aller-retour.
 - **Les apps iOS et Android**, par leurs propres tickets.
