@@ -11,16 +11,16 @@ Remplacement exact, sur le modèle de la 0301 : une installation qui ne l'a jama
 qui l'a retouchée, ne change pas. Le texte modifié redevient « à relire ». Donnée seule :
 l'image précédente lit la même clé (#1757).
 
-Revision ID: 0413
-Revises: 0412
+Revision ID: 0415
+Revises: 0414
 """
 
 from alembic import op
 
 from app.utils.textes_livres import remplacer_passage
 
-revision = "0413"
-down_revision = "0412"
+revision = "0415"
+down_revision = "0414"
 branch_labels = None
 depends_on = None
 

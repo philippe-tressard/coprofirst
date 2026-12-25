@@ -1,4 +1,4 @@
-"""La migration 0413 dit, dans les mentions servies, que le relais déchiffre (#3870).
+"""La migration 0415 dit, dans les mentions servies, que le relais déchiffre (#3870).
 
 Elle ne change que la phrase, ne réécrit rien rejouée, se défait, et laisse tel quel un texte
 retouché. Se retire après la MEP, avec les tests des migrations livrées.
@@ -13,7 +13,7 @@ from app.models.reglages import ConfigSite
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
-M = charger_migration("0413")
+M = charger_migration("0415")
 CLES = ("mentions_legales", "politique_confidentialite")
 PAGE = "<p><em>intermédiaire technique</em> : relais des connexions. {}</p><h2>Contact</h2>"
 
