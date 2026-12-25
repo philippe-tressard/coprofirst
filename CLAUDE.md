@@ -112,7 +112,8 @@ Les portes du code : `api-scaffold` §0.3, que le hook charge avant d'écrire so
 
 ## Tests et CI — l'essentiel
 
-- La CI (`.github/workflows/ci.yml`) joue à chaque PR pytest sur PostgreSQL, les lints,
+- La CI (`.github/workflows/ci.yml`) joue à chaque PR pytest sur PostgreSQL (en tranches,
+  additionnées par `scripts/ci/compte_tranches.py`, #4063), les lints,
   Playwright (bureau et mobile, Chromium et WebKit) et les self-tests des scripts d'infra.
   Les checks requis se lisent dans la protection de `main`. Un test SAUTÉ y fait échouer la
   suite (#2952) ; celui qui ne vaut qu'au poste se marque `@pytest.mark.poste`

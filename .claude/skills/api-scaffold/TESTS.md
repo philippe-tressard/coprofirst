@@ -76,7 +76,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   sort (#2223) : `pytest -n` (`--dist load`, `scripts/ci/mesure-postgresql.sh` ; workers
   `PYTEST_WORKERS` sinon `workers_suite`) et pytest-randomly, dont la graine se rejoue
   (`PYTEST_GRAINE=<n>`). En `load`, les tests d'un même fichier se répartissent entre
-  workers : rejouer un ordre demande la même graine ET le même nombre de workers. Chaque
+  workers : rejouer un ordre demande la même graine ET le même nombre de workers — et, pour
+  un rouge de la CI, la même tranche (`PYTEST_TRANCHE=2/5`, écrite au résumé du job). La CI
+  coupe la suite en tranches, par fichier (`tests/aides_tranche`, #4063) ; le job au nom requis
+  les juge et refuse un test absent ou joué deux fois (🔒 `test_tranches_pytest.py`). Chaque
   worker pose son schéma (`tests/aides_processus`), chaque fichier le trouve neuf
   (`aides_purge.remettre_a_neuf`), tables posées : aucun `create_all(engine)` dans un test ni une
   fixture (#3442). Les schémas jetables portent heure et créateur ; la suite

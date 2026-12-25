@@ -83,12 +83,14 @@ MARGE_BASE_S = 120
 
 #: Le nom, dans l'exécution, de chaque job requis — confronté à `ci.yml` par
 #: `test_ci_arbre_deja_vert.py`. `tranches` : le préfixe des variantes d'une matrice,
-#: qui doivent TOUTES avoir réussi ; `etape` : l'étape qui doit avoir tourné.
-#: L'étape s'appelait « Run pytest » avant #2979 (24/11/2026) : une exécution de
-#: cette époque ne compte plus, et l'arbre qu'elle jugeait est rejoué — le sens sûr.
+#: qui doivent TOUTES avoir réussi ; `etape_tranche` : l'étape que chacune doit avoir jouée.
 JOBS_REQUIS: dict[str, dict[str, str]] = {
     "lint-backend": {"nom": "Lint Python (Ruff)"},
-    "test-backend": {"nom": "Tests Python (pytest)", "etape": "Lancer pytest"},
+    "test-backend": {
+        "nom": "Tests Python (pytest)",
+        "tranches": "Suite pytest — tranche ",
+        "etape_tranche": "Lancer pytest",
+    },
     "test-scripts": {"nom": "Scripts d'infra (syntaxe + self-tests)"},
     "build-frontend": {"nom": "Build SvelteKit"},
     "e2e-frontend": {
@@ -195,7 +197,7 @@ def juger(
         )
     if arbre_execution != arbre:
         return f"arbre différent ({(arbre_execution or 'illisible')[:12]})"
-    motif = _reussi(jobs, regle["nom"], regle.get("etape"))
+    motif = _reussi(jobs, regle["nom"], None)
     if motif:
         return motif
     if "tranches" in regle:

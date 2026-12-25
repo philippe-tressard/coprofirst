@@ -28,6 +28,10 @@
 #  Ordre : ALÉATOIRE (pytest-randomly), graine affichée et écrite au résumé ;
 #  `PYTEST_GRAINE=<n>` rejoue le même ordre.
 #
+#  Tranche (#4063) : `PYTEST_TRANCHE=2/5` ne joue que celle-là et relève ce qu'elle a
+#  joué dans `RAPPORT_TRANCHE` (`tests/aides_tranche`) ; absente — le poste —, la suite
+#  entière. Les relevés s'additionnent dans `compte_tranches.py`.
+#
 #  Test : bash scripts/ci/mesure-postgresql.sh --selftest
 # =============================================================================
 set -uo pipefail
@@ -228,8 +232,14 @@ echo "Journal pytest : $journal"
 #  `random` réamorcé à chaque test rendrait le même numéro d'affaire à tous.
 selection=$(selection_suite "${BALAYAGES_DEJA_JOUES:-}")
 [ -n "$selection" ] && echo "Sélection : -m \"$selection\" — le pas « Balayages du dépôt » les a joués (#3461)"
+tranche="${PYTEST_TRANCHE:-}"
+if [ -n "$tranche" ]; then
+    export RAPPORT_TRANCHE="${RAPPORT_TRANCHE:-$dossier/tranche}"
+    echo "Tranche $tranche de la suite — relevé : $RAPPORT_TRANCHE"
+fi
 #  `--durations=25` : les tests les plus lents, publiés au résumé du job (#3461).
-python -m pytest tests ${selection:+-m "$selection"} -n "$WORKERS" --dist load \
+# shellcheck disable=SC2086 # `-p` et le greffon : deux mots, voulu
+python -m pytest tests ${tranche:+-p tests.aides_tranche} ${selection:+-m "$selection"} -n "$WORKERS" --dist load \
     --randomly-seed="$GRAINE" --randomly-dont-reset-seed --durations=25 \
     -q -p no:cacheprovider --tb=short -rfEs -o faulthandler_timeout="$DELAI_PILE_S" > "$journal" 2>&1
 code=$?
@@ -244,7 +254,7 @@ resume="${GITHUB_STEP_SUMMARY:-/dev/null}"
 {
     echo "## La suite pytest sur PostgreSQL (#1747)"
     echo
-    echo "**Workers** : $WORKERS — **graine** de l'ordre : \`$GRAINE\` (\`PYTEST_GRAINE=$GRAINE\` le rejoue) — code pytest $code → issue $issue"
+    echo "${tranche:+**Tranche** : $tranche — }**Workers** : $WORKERS — **graine** de l'ordre : \`$GRAINE\` (\`PYTEST_GRAINE=$GRAINE\` le rejoue) — code pytest $code → issue $issue"
     echo
     echo "- $bilan${selection:+ — sélection \`-m \"$selection\"\` (#3461)}"
     echo

@@ -34,7 +34,11 @@ from tests.conftest import racine_depot
 
 RACINE = racine_depot()
 WORKFLOW = RACINE / ".github" / "workflows" / "ci.yml"
-WORKFLOWS = sorted((RACINE / ".github" / "workflows").glob("*.yml"))
+#: Les actions composites locales comprises : une installation y vit aussi (#4063).
+WORKFLOWS = [
+    *sorted((RACINE / ".github" / "workflows").glob("*.yml")),
+    *sorted((RACINE / ".github" / "actions").glob("*/action.yml")),
+]
 OUTILS = RACINE / "scripts" / "ci" / "outils" / "requirements.txt"
 DEPENDABOT = RACINE / ".github" / "dependabot.yml"
 FRONT = RACINE / "front" / "package.json"

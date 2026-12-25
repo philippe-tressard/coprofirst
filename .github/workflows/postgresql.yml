@@ -14,7 +14,8 @@ name: PostgreSQL
 #
 #  La suite tourne en parallèle (`pytest -n`, #2223), dans un ordre tiré au sort
 #  dont la graine est au résumé : un schéma par test, et les cœurs de l'exécuteur
-#  (le nombre de workers : `workers_suite` dans le script).
+#  (le nombre de workers : `workers_suite` dans le script). Et en TRANCHES (#4063) :
+#  un exécuteur par tranche, puis le job au nom requis, qui les juge et compte les tests.
 on:
   push:
     branches: [main]
@@ -33,13 +34,17 @@ permissions:
   contents: read
 
 jobs:
-  mesure:
-    name: Suite pytest sur PostgreSQL
+  tranches:
+    name: Suite entière — tranche ${{ matrix.tranche }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       issues: write  # l'alerte d'échec ouvre un ticket (#2988)
-    timeout-minutes: 60
+    timeout-minutes: 25  # comme `pytest-tranches` de `ci.yml`
+    strategy:
+      fail-fast: false
+      matrix:
+        tranche: [1, 2, 3, 4, 5]
     services:
       postgres:
         #  L'étiquette de la PRODUCTION (docker-compose.yml), pas `17` flottant :
@@ -51,34 +56,29 @@ jobs:
           POSTGRES_USER: essai
           POSTGRES_PASSWORD: essai
           POSTGRES_DB: essai
-          #  Comme en production (docker-compose.yml) : l'intégrité s'y mesure.
-          POSTGRES_INITDB_ARGS: --data-checksums
+          #  `--data-checksums`, comme en production (docker-compose.yml) : l'intégrité
+          #  s'y mesure. Sans durabilité, elle : ce serveur meurt avec le job, et poser
+          #  puis retirer un schéma par test faisait la moitié de la suite (#4063).
+          POSTGRES_INITDB_ARGS: --data-checksums -c fsync=off -c synchronous_commit=off -c full_page_writes=off
         ports:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U essai" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
+      PYTEST_TRANCHE: ${{ matrix.tranche }}/${{ strategy.job-total }}
+      RAPPORT_TRANCHE: /tmp/tranche-pytest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          #  Historique COMPLET, comme le job pytest de `ci.yml` : `test_documentation`
+          #  Historique COMPLET, comme la suite de `ci.yml` : `test_documentation`
           #  vérifie que chaque SHA de `.git-blame-ignore-revs` est dans l'historique
           #  (#2964). 🔒 test_ci_historique_complet.py.
           fetch-depth: 0
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-
-      #  Le même rendu PDF que le job pytest de la CI : sans elles, les tests de
-      #  rendu échouent ici et nulle part ailleurs (`scripts/ci/bibliotheques-pdf.sh`).
-      - name: Bibliothèques système pour le rendu PDF
-        #  Son propre plafond (#3193) : deux tentatives d'apt de 5 min (`apt-ci.sh`).
-        timeout-minutes: 12
-        run: bash scripts/ci/bibliotheques-pdf.sh
-
-      - name: Installer les dépendances
-        working-directory: api
-        run: pip install -r requirements-dev.txt
+      - name: Python, rendu PDF et dépendances de l'API
+        timeout-minutes: 12  # deux tentatives d'apt de 5 min (`apt-ci.sh`, #3193)
+        uses: ./.github/actions/preparer-pytest
 
       #  Comme les jobs de `ci.yml` qui mesurent les clones (#3581).
       - name: jscpd épinglé (mesure des clones)
@@ -86,9 +86,45 @@ jobs:
 
       - name: Rejouer la suite sur PostgreSQL
         working-directory: api
-        env:
-          TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
         run: bash ../scripts/ci/mesure-postgresql.sh
+
+      - name: Relevé des tests joués (compté par le verdict)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tranche-pytest-${{ matrix.tranche }}
+          path: /tmp/tranche-pytest
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true  # une tranche relancée remplace son relevé
+
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
+      - name: Alerte d'échec
+        if: failure()
+        uses: ./.github/actions/alerte-echec
+
+  mesure:
+    name: Suite pytest sur PostgreSQL
+    needs: tranches
+    if: always()  # sauté, GitHub le compterait comme un succès
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write  # l'alerte d'échec ouvre un ticket (#2988)
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: |
+            scripts/ci/compte_tranches.py
+            scripts/ci/signaler_echec_ci.py
+            .github/actions/verdict-pytest
+            .github/actions/alerte-echec
+          sparse-checkout-cone-mode: false
+
+      - name: Tranches vertes, suite entière jouée
+        uses: ./.github/actions/verdict-pytest
+        with:
+          tranches: ${{ needs.tranches.result }}
 
       #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
