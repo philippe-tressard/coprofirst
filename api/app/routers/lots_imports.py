@@ -125,7 +125,12 @@ def upload_import_lots(
     # Auto-résolution copropriétaires
     stats_resolve = resoudre_imports(session)
     session.commit()
-    return {**stats_import, **{"auto_" + k: v for k, v in stats_resolve.items()}}
+    #  L'écran lit `erreurs` : une ligne que la résolution refuse s'y dit aussi (#4086).
+    return {
+        **stats_import,
+        **{"auto_" + k: v for k, v in stats_resolve.items()},
+        "erreurs": stats_import["erreurs"] + stats_resolve["erreurs"],
+    }
 
 
 def _imp_row(imp: LotImport, session: Session, langue: str) -> dict:

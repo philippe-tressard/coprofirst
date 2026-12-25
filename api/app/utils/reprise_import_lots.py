@@ -134,9 +134,10 @@ def reprendre(session: Session, effacees: list[LigneEffacee], rangees: list[Rang
         ecrit = (r.batiment_ecrit, r.numero)
         if r.est_cave and prendre(r, lambda li: li.est_cave and li.lot == ecrit):
             continue
-        if r.emplacement in connus:
-            continue
-        prendre(r, lambda li: li.emplacement == r.emplacement)
+        #  Une cave se cherche AVANT le lot que son emplacement désigne : ce bâtiment est
+        #  déduit du logement, et la cave qui s'y trouve peut être celle d'un voisin.
+        if r.est_cave or r.emplacement not in connus:
+            prendre(r, lambda li: li.emplacement == r.emplacement)
 
     for r in rangees:
         if not r.est_cave or r.rang in sortie.reprises or r.emplacement in connus:

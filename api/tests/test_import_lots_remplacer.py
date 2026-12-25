@@ -11,18 +11,20 @@ fictif.
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from app.models.copropriete import Lot, TypeLot
-from app.models.core import LotImport, StatutLotImport, UserLot
+from app.models.core import LotImport, RoleUtilisateur, StatutLotImport, UserLot
 from app.routers.lots_imports import resoudre_import
 from app.utils import export_imports as X
 from app.utils import import_lots
 from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from tests.aides_badges import _compte, _lier, lot_seme
+from tests.aides_http import base_http, client_http
 from tests.aides_xlsx import classeur
 from tests.conftest import poser_quatre_batiments
 
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 EN_TETE = list(X.EN_TETES_LOTS)
 #: Les deux statuts que « Remplacer » efface alors qu'un lot est connu.
 LIES = (StatutLotImport.lot_lie, StatutLotImport.utilisateur_lie)
@@ -250,3 +252,85 @@ def test_resoudre_une_place_ambigue_a_la_main_demande_le_lot(session, residence)
     session.add(ligne)
     session.commit()
     assert resoudre_import(ligne.id, session, None)["lot_id"] == residence[4].id
+
+
+@pytest.mark.parametrize("remplacer", [False, True], ids=["ajouter", "remplacer"])
+def test_la_cave_liee_a_la_main_ne_passe_pas_a_celle_du_voisin(session, residence, remplacer):
+    """Le fichier du syndic ne dit pas le bâtiment de la cave : son emplacement tombe sur
+    celle d'un voisin. La ligne garde le lot qu'on lui a choisi, et n'ouvre pas l'autre."""
+    b1, _b2, _logement, cave, _place = residence
+    voisine = lot_seme(session, "40", TypeLot.cave, b1)
+    _poser_les_lignes(session, residence)
+    jean = _compte(session, "DUPONT")
+    jean.prenom = "Jean"
+    session.add(jean)
+    session.commit()
+    contenu = classeur(
+        [
+            EN_TETE,
+            [b1, "12", "AP", "1ER", None, "C1", "DUPONT Jean"],
+            ["", "40", "CA", "1SS", None, "C1", "DUPONT Jean"],
+        ]
+    )
+
+    _importer(session, contenu, remplacer)
+
+    ouverts = {li.lot_id for li in session.exec(select(UserLot).where(UserLot.user_id == jean.id))}
+    assert voisine.id not in ouverts
+    ligne = session.exec(select(LotImport).where(LotImport.numero == "40")).one()
+    assert ligne.lot_id == cave.id
+
+
+@pytest.mark.parametrize("remplacer", [False, True], ids=["ajouter", "remplacer"])
+def test_une_cave_sans_ligne_d_import_ne_se_double_pas(session, residence, remplacer):
+    """L'export écrit aussi les lots que l'état descriptif ou l'administration a créés."""
+    b1, _b2, logement, cave, _place = residence
+    _au_fichier(session, logement, "DUPONT Jean", "C1", "AP", b1)
+    jean = _compte(session, "DUPONT")
+    jean.prenom = "Jean"
+    session.add(jean)
+    for lot in (logement, cave):
+        _lier(session, jean, lot)
+    lots, liens = _lots(session), _liens(session)
+
+    assert _importer(session, X.xlsx_des_lots(session), remplacer)["erreurs"] == []
+
+    assert (_lots(session), _liens(session)) == (lots, liens)
+
+
+def test_par_la_route_rien_ne_change_et_l_ambigu_se_dit():
+    """Le téléversement tel que l'écran l'appelle, et la réponse qu'il affiche."""
+    with base_http() as moteur:
+        with Session(moteur) as s:
+            b1, b2, *_ = poser_quatre_batiments(s)
+            logement = lot_seme(s, "12", TypeLot.appartement, b1, etage=1)
+            cave = lot_seme(s, "40", TypeLot.cave, b2)
+            place = lot_seme(s, "90", TypeLot.parking, b2)
+            _poser_les_lignes(s, (b1, b2, logement, cave, place))
+            jean = _compte(s, "DUPONT")
+            jean.prenom = "Jean"
+            s.add(jean)
+            for lot in (logement, cave, place):
+                _lier(s, jean, lot)
+            s.commit()
+            avant = (_lots(s), _liens(s))
+        admin, _ = client_http(moteur, RoleUtilisateur.admin)
+
+        def televerser(contenu):
+            return admin.post(
+                "/lots/admin/imports/upload",
+                params={"remplacer": True},
+                files={"file": ("lots.xlsx", contenu, XLSX)},
+            )
+
+        reponse = televerser(admin.get("/lots/admin/imports/export.xlsx").content)
+        assert (reponse.status_code, reponse.json()["erreurs"]) == (201, [])
+        with Session(moteur) as s:
+            assert (_lots(s), _liens(s)) == avant
+            for batiment in (b1, b2):
+                lot_seme(s, "91", TypeLot.parking, batiment)
+            lots = _lots(s)
+        reponse = televerser(classeur([EN_TETE, ["P", "91", "PS", "", "", "C1", "DUPONT Jean"]]))
+        assert len(reponse.json()["erreurs"]) == 1 and "91" in reponse.json()["erreurs"][0]
+        with Session(moteur) as s:
+            assert _lots(s) == lots
