@@ -152,7 +152,7 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   entier de l'app (`app/contrat/annonces.py`) — sinon l'étiquette fait rougir toutes les PR.
   🔒 `test_contrat_versions_en_circulation.py`, `test_contrat_versions_annoncees.py`, `test_contrat_greffes.py`, `test_contrat_limites.py`, `test_versions_minimales.py` ; CI : `scripts/check_versions_en_circulation.py`.
 - **Tables du site que l'app iOS lit** (#2634) : `front/tables-clients.json`, GÉNÉRÉE par
-  `node front/scripts/tables-clients.mjs --ecrire` depuis `tables-clients.registre.mjs`
+  `node front/scripts/tables-clients.mjs --ecrire` depuis `tables-clients.registre.mjs` (la charte et le plan : `tables-clients.registre-charte.mjs`)
   (constantes LITTÉRALES de `#lib`, lues dans l'arbre syntaxique), jointe à la release. Une
   table que l'app lit vit dans `#lib` en constante NOMMÉE (`parAttribut(ATTRIBUTS_ROLE)`), et
   le code qui la sert la LIT (`aRole($u, ...ROLES_DU_DROIT.cs)`) ; jetons de la charte et
