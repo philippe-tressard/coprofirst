@@ -214,8 +214,11 @@
 	.notif-unread {
 		border-left: 3px solid var(--color-primary);
 	}
+	/*  Lue, elle se retire par son FOND, jamais par l'opacité (#4040) ; le point et
+	    « Marquer lu » ne restent que sur la non lue. */
 	.notif-read {
-		opacity: 0.7;
+		background: var(--color-neutre-fond);
+		box-shadow: none;
 	}
 	.notif-body {
 		display: flex;

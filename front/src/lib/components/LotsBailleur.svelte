@@ -193,10 +193,6 @@
 	.designation-lot {
 		margin: 0.5rem 0 0;
 	}
-	.lot-vacant {
-		opacity: 0.8;
-		border-style: dashed;
-	}
 	.lbc-actions {
 		display: flex;
 		gap: 0.4rem;
@@ -223,9 +219,14 @@
 	.lot-possede-card.lot-occupe {
 		border-left: 3px solid var(--color-success);
 	}
+	/*  Un lot vacant se retire par son FOND et ses tirets, jamais par l'opacité (#4036) :
+	    à 0,8, « Vacant » tombait à 3,4:1 au clair et 4,0 au sombre. Même parti que la
+	    carte archivée (`.carte-liste.attenue`). */
 	.lot-possede-card.lot-vacant {
-		border-left: 3px dashed var(--color-border);
-		opacity: 0.8;
+		border-style: dashed;
+		border-left-width: 3px;
+		background: var(--color-neutre-fond);
+		box-shadow: none;
 	}
 	.lpc-header {
 		display: flex;

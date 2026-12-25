@@ -23,6 +23,7 @@ par un appel entrant (règle 5) —, l'installation passe en lecture seule.
    (`REGISTRE_CONSTAT`) lève aussi la garde (`regime.regime_applique`).
 
 🔒 `tests/test_registre_suspension.py` balaie toutes les routes d'écriture montées.
+🔒 `tests/test_suspension_connexion.py` : toute route qui ouvre une session y reste ouverte.
 
 ⚠️ Ce que la garde ne voit pas : un `GET` qui écrirait. Il n'en existe pas qui
 modifie une donnée de la copropriété ; une lecture qui laisse une trace (dernière
@@ -56,6 +57,9 @@ MESSAGE = (
 OUVERTS_EN_SUSPENSION: dict[tuple[str, str], str] = {
     #  Entrer et lire : la lecture seule suppose une session.
     ("POST", "/auth/login"): "on se connecte pour lire",
+    #  La passkey est la SEULE entrée d'un administrateur qui y est tenu (#3775, #4046).
+    ("POST", "/auth/passkeys/connexion/defi"): "on se connecte pour lire : le défi à signer",
+    ("POST", "/auth/passkeys/connexion"): "on se connecte pour lire, par sa passkey",
     ("POST", "/auth/refresh"): "la session se renouvelle",
     ("POST", "/auth/logout"): "on se déconnecte",
     #  La sécurité du compte n'est pas un service (§4.8) : elle ne se suspend pas.

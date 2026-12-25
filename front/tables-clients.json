@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.69.0",
+  "version": "1.70.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -7877,6 +7877,31 @@
         "fleche": " → "
       }
     },
+    "signesPlan": {
+      "source": "front/src/lib/plan/signes.ts#SIGNES_PLAN",
+      "valeur": {
+        "extincteur": {
+          "icone": "fire-extinguisher",
+          "fond": "var(--color-danger-plein)"
+        },
+        "bac_sable": {
+          "icone": "box",
+          "fond": "var(--color-danger-plein)"
+        },
+        "plan_incendie": {
+          "icone": "file-text",
+          "fond": "var(--color-danger-plein)"
+        },
+        "bacs_tri": {
+          "icone": "recycle",
+          "fond": "var(--color-success-plein)"
+        },
+        "sortie_parking": {
+          "icone": "arrow-up",
+          "fond": "var(--color-success-plein)"
+        }
+      }
+    },
     "statutsAcces": {
       "source": "front/src/lib/types-acces.ts#STATUTS_ACCES",
       "valeur": [
@@ -8176,6 +8201,83 @@
         "vendu": "badge-blue",
         "donne": "badge-blue",
         "annule": "badge-gray"
+      }
+    },
+    "teintesPlan": {
+      "source": "front/src/lib/plan/teintes.ts#TEINTES_PLAN",
+      "valeur": {
+        "logement": {
+          "fond": "var(--color-primary-light)",
+          "trait": "var(--color-primary)"
+        },
+        "appartement": {
+          "fond": "var(--color-primary-light)",
+          "trait": "var(--color-primary)"
+        },
+        "commerce": {
+          "fond": "var(--fil-ambre-fond)",
+          "trait": "var(--fil-ambre)"
+        },
+        "cave": {
+          "fond": "var(--fil-violet-fond)",
+          "trait": "var(--fil-violet)"
+        },
+        "parking": {
+          "fond": "var(--fil-cyan-fond)",
+          "trait": "var(--fil-cyan)"
+        },
+        "box": {
+          "fond": "var(--color-surface)",
+          "trait": "var(--color-text)",
+          "voile": {
+            "teinte": "var(--fil-cyan)",
+            "part": 0.35
+          }
+        },
+        "divers": {
+          "fond": "var(--fil-rose-fond)",
+          "trait": "var(--fil-rose)"
+        },
+        "balcon": {
+          "fond": "var(--fil-olive-fond)",
+          "trait": "var(--fil-olive)"
+        },
+        "terrasse": {
+          "fond": "var(--fil-vert-fond)",
+          "trait": "var(--fil-vert)"
+        },
+        "escalier": {
+          "fond": "var(--color-neutre-bordure)",
+          "trait": "var(--color-text-muted)"
+        },
+        "ascenseur": {
+          "fond": "var(--color-border)",
+          "trait": "var(--color-text-muted)"
+        },
+        "cage": {
+          "fond": "var(--color-neutre-bordure)",
+          "trait": "var(--color-text-muted)"
+        },
+        "local_technique": {
+          "fond": "var(--color-jaune-fond)",
+          "trait": "var(--color-jaune-texte)"
+        },
+        "mon_lot": {
+          "fond": "var(--color-accent-plein)",
+          "trait": "var(--color-text)"
+        },
+        "autre_lot": {
+          "fond": "var(--color-surface)",
+          "trait": "var(--color-border)"
+        },
+        "commune": {
+          "fond": "var(--color-neutre-fond)",
+          "trait": "var(--color-text-muted)"
+        },
+        "lot": {
+          "fond": "var(--color-surface)",
+          "trait": "var(--color-warning-texte)"
+        }
       }
     },
     "themeParDefaut": {

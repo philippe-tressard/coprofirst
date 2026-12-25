@@ -79,11 +79,12 @@ qu'a un seul doit vivre dans son `<style>`, avec son balisage.
 .imp-table-dense th {
 	padding: 0.35rem 0.55rem;
 }
-.imp-row-resolu td {
-	opacity: 0.55;
-}
-.imp-row-ignore td {
-	opacity: 0.4;
+/*  Une ligne RÉGLÉE (rattachée ou ignorée) se retire par son fond, jamais par
+    l'opacité (#4040) : à 0,4 un nom tombait à 2,6:1. Son badge de statut dit
+    lequel des deux. Posé sur la ligne : le survol la recouvre encore. */
+.imp-row-resolu,
+.imp-row-ignore {
+	background: var(--color-neutre-fond);
 }
 
 .imp-edit-row td {

@@ -12,7 +12,8 @@ export interface Pictogramme {
 const INCENDIE = 'var(--color-danger-plein)';
 const VERT = 'var(--color-success-plein)';
 
-const PICTOGRAMMES: Record<NatureSigne, Pictogramme> = {
+/** Publiée aux apps : `tables-clients.json`, `signesPlan` (#4048). */
+export const SIGNES_PLAN: Record<NatureSigne, Pictogramme> = {
 	extincteur: { icone: 'fire-extinguisher', fond: INCENDIE },
 	bac_sable: { icone: 'box', fond: INCENDIE },
 	plan_incendie: { icone: 'file-text', fond: INCENDIE },
@@ -20,7 +21,7 @@ const PICTOGRAMMES: Record<NatureSigne, Pictogramme> = {
 	sortie_parking: { icone: 'arrow-up', fond: VERT },
 };
 
-export const pictogrammeDe = (nature: NatureSigne): Pictogramme => PICTOGRAMMES[nature];
+export const pictogrammeDe = (nature: NatureSigne): Pictogramme => SIGNES_PLAN[nature];
 
 /** Les signes, écartés pour qu'aucune pastille de diamètre `diametre` (en mètres, au zoom présent)
  *  n'en couvre une autre : un bac à sable à un mètre de son extincteur disparaissait dessous sur

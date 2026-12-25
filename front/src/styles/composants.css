@@ -619,12 +619,10 @@ cascade. Le deplacer changerait le rendu sans changer une regle.
 	cursor: pointer;
 	font-size: var(--fs-sm);
 	color: var(--color-text-muted);
-	opacity: 0.7;
 	padding: 0 0 0 0.5rem;
 }
 @media (hover: hover) and (pointer: fine) {
 	.signaler-inline:hover {
-		opacity: 1;
 		color: var(--color-danger);
 	}
 }

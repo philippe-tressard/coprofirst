@@ -12,7 +12,7 @@
  *
  * ## Ce qu'il fait
  *
- * Il lit les tables DÉCLARÉES (`tables-clients.registre.mjs`) dans l'arbre syntaxique
+ * Il lit les tables DÉCLARÉES (`tables-clients.registre*.mjs`) dans l'arbre syntaxique
  * de leur fichier et des modules de `src/lib` qu'elles importent — il n'exécute rien
  * et n'ouvre aucun autre fichier (`tables-clients.lecture.mjs`) —, et :
  *
@@ -39,6 +39,7 @@ import {
 } from './tables-clients.lecture.mjs';
 import { SOURCE_CSS, valeurCss } from './tables-clients.css.mjs';
 import { DERIVATIONS, selftestDerivees } from './tables-clients.derivees.mjs';
+import { CHARTE } from './tables-clients.registre-charte.mjs';
 import { RETRAITS, TABLES } from './tables-clients.registre.mjs';
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
@@ -442,6 +443,10 @@ function selftest() {
 				() => src,
 			),
 		),
+	);
+	cas(
+		'aucun nom déclaré dans les deux registres',
+		Object.keys(CHARTE).length > 0 && Object.entries(CHARTE).every(([n, t]) => TABLES[n] === t),
 	);
 	selftestDerivees(cas, leve);
 	console.log(echecs ? `== ${echecs} ÉCHEC(S) ==` : '== TOUS OK ==');

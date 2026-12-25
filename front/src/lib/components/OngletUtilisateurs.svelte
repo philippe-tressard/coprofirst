@@ -412,11 +412,14 @@
 {/if}
 
 <style>
-	.row-cs td {
+	.row-cs:not(.row-inactive) td {
 		background: var(--color-info-fond);
 	}
-	.row-inactive td {
-		opacity: 0.6;
+	/*  Le compte inactif se retire par le FOND de sa ligne, jamais par l'opacité
+	    (#4040) — posé sur la ligne, que le survol recouvre encore. « Compte
+	    inactif » le dit en toutes lettres. */
+	.row-inactive {
+		background: var(--color-neutre-fond);
 	}
 	/*  La charte porte fond, bordure, rayon, curseur et couleur ;
     seuls la taille et le remplissage sont propres a cet ecran (#607, 28/08/2026). */

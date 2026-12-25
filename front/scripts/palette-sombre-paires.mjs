@@ -74,6 +74,8 @@ export const PAIRES = [
 	['Lien sur une carte', 'var(--color-primary)', 'var(--color-surface)', T],
 	['Lien sur la page', 'var(--color-primary)', 'var(--color-bg)', T],
 	['Lien sur encart neutre', 'var(--color-primary)', 'var(--color-neutre-fond)', T],
+	['Compte lié d’une ligne réglée', 'var(--color-success)', 'var(--color-neutre-fond)', T],
+	['« Non lié » d’une ligne réglée', 'var(--color-warning-texte)', 'var(--color-neutre-fond)', T],
 	['Entrée de navigation active', 'var(--color-primary)', 'var(--color-primary-light)', T],
 	['Toast info (texte appuyé)', 'var(--color-primary-dark)', 'var(--color-primary-light)', T],
 	['Bouton primaire', 'var(--color-sur-plein)', 'var(--color-primary-plein)', T],

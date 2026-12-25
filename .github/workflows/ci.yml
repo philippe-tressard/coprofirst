@@ -2347,12 +2347,12 @@ jobs:
         run: npm run lint:couleurs-ts
 
       # Le thème sombre redéfinit les jetons dans `palette-sombre.css` : un jeton
-      # oublié y garde sa valeur claire, une valeur sombre peut ne pas tenir l'AA.
-      # Couverture de chaque jeton du thème, et table déclarée de paires texte/fond
-      # mesurées dans les deux thèmes (#2174, S3).
-      - name: La palette sombre couvre la charte et tient l'AA
+      # oublié y garde sa valeur claire, une valeur sombre peut ne pas tenir l'AA (#2174,
+      # S3). `opacity` retire du contraste sans que la palette le voie : un état se retire
+      # par son fond ; une opacité partielle se déclare, ou reste sous un plafond (#4040).
+      - name: La palette sombre tient l'AA, et aucun état ne s'efface par l'opacité
         working-directory: front
-        run: npm run lint:palette-sombre
+        run: npm run lint:palette-sombre && npm run lint:opacite-texte
 
       # Un aperçu d'affiche ou de courriel montre ce qui sortira de l'application :
       # au thème sombre il reste clair. Tout <iframe>, et chaque support déclaré,
