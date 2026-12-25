@@ -91,6 +91,16 @@ def test_le_jeton_n_est_rendu_qu_a_l_emission_et_se_stocke_par_son_empreinte(mot
         assert ligne.empreinte != emise["jeton"] and len(ligne.empreinte) == 64
 
 
+def test_la_lecture_d_une_montre_ne_se_garde_pas(moteur):
+    """Aucun écran ne la montrait (#4073) : le champ reste au contrat, toujours nul."""
+    telephone, _, emise = _relier(moteur)
+    assert client_au_jeton(moteur, emise["jeton"]).get("/notifications").status_code == 200
+    (lue,) = telephone.get("/montres").json()
+    assert emise["vu_le"] is None and lue["vu_le"] is None
+    neuf = telephone.post(f"/montres/{emise['id']}/renouveler").json()
+    assert neuf["vu_le"] is None
+
+
 def test_retirer_une_montre_la_fait_taire_aussitot(moteur):
     telephone, _, emise = _relier(moteur)
     assert telephone.delete(f"/montres/{emise['id']}").status_code == 204

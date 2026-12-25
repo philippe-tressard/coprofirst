@@ -86,6 +86,16 @@ CONTRACTIONS: dict[str, tuple[str, str]] = {
         "ne servait qu'à l'écran de hall, plus écrit depuis #3183 ; le champ quitte le "
         "modèle (#3271)",
     ),
+    "jeton_montre.vu_le": (
+        "4.44.0",
+        "la dernière lecture d'une montre, qu'aucun écran ne montrait : plus écrite, vidée "
+        "par la 0418, le champ quitte le modèle (#4073)",
+    ),
+    "jeton_avertissement.vu_le": (
+        "4.44.0",
+        "la dernière lecture d'une alerte par un téléphone, que rien ne lisait : plus "
+        "écrite, vidée par la 0418, le champ quitte le modèle (#4072)",
+    ),
 }
 
 #: La preuve, lue SUR LA PRODUCTION, qu'un retrait ne perd rien (#2937) :

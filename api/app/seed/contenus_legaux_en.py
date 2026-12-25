@@ -16,6 +16,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
 from app.config import Settings
+from app.seed import contenus_legaux_appareils as appareils
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
 from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_EN
 from app.seed.contenus_legaux_sauvegardes import (
@@ -122,7 +123,8 @@ _COLLECTE = (
     "date; and, if you add a <strong>passkey</strong> to your account, its public key, the "
     "name you give it and the date it was last used. Your fingerprint, your face or your "
     "device's code <strong>never leave the device</strong>: the site never receives them.</li>"
-    "<li><strong>Photos and attachments:</strong> images and documents you upload to a "
+    + appareils.APPAREILS_RELIES_EN
+    + "<li><strong>Photos and attachments:</strong> images and documents you upload to a "
     "ticket, a news item, a classified ad or a contract. Shooting metadata (EXIF, including "
     "geolocation) is <strong>removed</strong> on upload.</li>"
     "<li><strong>Photos of the basements:</strong> the co-owners' council may upload photos of "
@@ -404,11 +406,11 @@ _CONSERVATION = (
     "<li>Application notifications: a <strong>read</strong> notification is kept "
     f"<strong>{_jours(CONSERVATION_NOTIFICATIONS_JOURS)}</strong> after its creation, then "
     "<strong>deleted automatically</strong>; an unread notification remains until you read "
-    "or delete it. A phone's registration for notifications is removed at logout, when the "
-    f"account is deleted, and after <strong>{_jours(ABANDON_JOURS)}</strong> without the "
-    "application renewing it. The access that lets the phone read the latest alert disappears "
-    f"with this registration, and no later than {_jours(ABANDON_JOURS)} after it was "
-    "created.</li>"
+    "or delete it. A phone's registration for notifications is removed at logout, "
+    f"{appareils.SESSIONS_FERMEES_EN}, when your account is disabled or deleted, and after <strong>{_jours(ABANDON_JOURS)}</strong> without the "
+    "application renewing it. The access that lets the phone read the latest alert is erased "
+    f"with this registration; it stops working no later than {_jours(ABANDON_JOURS)} after it "
+    "was created, and is then erased.</li>"
     "<li>Leases recorded by a landlord, with the tenant's identity entered in them: kept as "
     "long as the landlord's account exists, and deleted with it.</li>"
     "<li>Lease history: each action on a lease (creation, correction, end, deletion, items "

@@ -83,8 +83,6 @@ class JetonMontre(SQLModel, table=True):
     empreinte_compte: str
     cree_le: NaiveDatetime
     expire_le: NaiveDatetime
-    #: La dernière lecture de la cloche par la montre — `None` tant qu'elle n'a rien lu.
-    vu_le: Optional[NaiveDatetime] = None
 
 
 class JetonAvertissement(SQLModel, table=True):
@@ -104,5 +102,3 @@ class JetonAvertissement(SQLModel, table=True):
     empreinte_compte: str
     cree_le: NaiveDatetime
     expire_le: NaiveDatetime
-    #: La dernière lecture d'une alerte par le téléphone.
-    vu_le: Optional[NaiveDatetime] = None
