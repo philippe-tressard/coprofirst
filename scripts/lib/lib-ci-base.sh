@@ -28,7 +28,9 @@ CI_BASE_TESTS_REPARER="net start postgresql-17 (invite en administrateur) — ba
 ci_lance_pytest() {
   #  …ou par son lanceur, `mesure-postgresql.sh` (#2223) : la commande de ci.yml
   #  depuis le 24/10, que ce motif ne voyait plus (#2270).
-  local _corps; _corps=$(grep -v '^[[:space:]]*#' || true)
+  #  Son `--selftest` ne lance rien : retiré avant de juger (#4029).
+  local _corps; _corps=$(grep -v '^[[:space:]]*#' \
+    | sed -E 's#/mesure-postgresql\.sh[[:space:]]+--selftest([[:space:];&|)]|$)#/\1#g' || true)
   grep -Eq '(^|[;&|(]|then|do)[[:space:]]*((python[0-9.]*[[:space:]]+-m[[:space:]]+)?pytest([[:space:]]|$)|bash[[:space:]]+[^[:space:]]*/mesure-postgresql\.sh)' <<<"$_corps" \
     && echo oui || echo non
 }
@@ -214,6 +216,14 @@ ci_base_cas() {
   t "pytest — par python -m"                "$(printf 'python -m pytest tests/test_x.py -q\n' | ci_lance_pytest)" "oui"
   t "pytest — après un cd"                  "$(printf 'cd api && pytest -q\n' | ci_lance_pytest)" "oui"
   t "pytest — par son lanceur (#2223)"      "$(printf 'bash ../scripts/ci/mesure-postgresql.sh\n' | ci_lance_pytest)" "oui"
+  #  🔴 L'autotest du lanceur ne lance pas la suite (#4029) : pris pour elle, il
+  #  confiait à la CI tous les self-tests des scripts, et le rejeu restait vert.
+  t "pytest — l'autotest de son lanceur n'en est pas" \
+    "$(printf 'bash scripts/ci/mesure-postgresql.sh      --selftest\n' | ci_lance_pytest)" "non"
+  t "pytest — une étape qui ne fait que des self-tests se joue au poste" \
+    "$(printf 'python scripts/ci/x.py --selftest\nbash scripts/ci/mesure-postgresql.sh --selftest\nbash scripts/lib/y.sh --selftest\n' | ci_lance_pytest)" "non"
+  t "pytest — l'autotest PUIS la suite : elle est lancée" \
+    "$(printf 'bash scripts/ci/mesure-postgresql.sh --selftest && bash scripts/ci/mesure-postgresql.sh\n' | ci_lance_pytest)" "oui"
   t "pytest — l'installation n'en est pas"  "$(printf 'pip install pytest\n' | ci_lance_pytest)" "non"
   t "pytest — un commentaire n'en est pas"  "$(printf '# pytest tests/\nruff check .\n' | ci_lance_pytest)" "non"
   t "pytest — un mot voisin n'en est pas"   "$(printf 'bash scripts/ci/pytest-resume.sh\n' | ci_lance_pytest)" "non"

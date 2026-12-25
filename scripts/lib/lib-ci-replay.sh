@@ -406,11 +406,15 @@ c::t3	WeasyPrint absent
     #  De même pour pytest : sans lui, le pré-vol ne sonde ni la base des tests
     #  ni ses orphelins — muet depuis que pytest passe par mesure-postgresql.sh
     #  (#2223), trouvé le 28/10 (#2270).
-    local corps_vite=0 corps_pytest=0 bloc=""
+    #  Et l'étape des self-tests — celle qui joue CET autotest — ne part jamais à la
+    #  CI (#4029). Introuvable, elle échoue aussi : elle n'est pas « jouée ici ».
+    local corps_vite=0 corps_pytest=0 bloc="" selftests="introuvable"
     while IFS= read -r l; do
       case "$l" in
         '@@RUN') bloc="" ;;
-        '@@END') [ "$(printf '%s
+        '@@END') grep -Eq '^bash scripts/poste/rejouer-ci\.sh[[:space:]]+--selftest' <<<"$bloc" \
+                   && selftests="pytest $(ci_lance_pytest <<<"$bloc"), navigateur $(ci_sert_par_vite <<<"$bloc")"
+                 [ "$(printf '%s
 ' "$bloc" | ci_sert_par_vite)" = oui ] && corps_vite=$((corps_vite+1))
                  [ "$(printf '%s\n' "$bloc" | ci_lance_pytest)" = oui ] && corps_pytest=$((corps_pytest+1)) ;;
         '@@'*) ;;
@@ -420,6 +424,7 @@ c::t3	WeasyPrint absent
     done < <(ci_extraire < .github/workflows/ci.yml)
     t "le ci.yml réel a une étape servie par Vite" "$([ "$corps_vite" -ge 1 ] && echo oui || echo "aucune")" "oui"
     t "le ci.yml réel a une étape qui lance pytest" "$([ "$corps_pytest" -ge 1 ] && echo oui || echo "aucune")" "oui"
+    t "le ci.yml réel : l'étape des self-tests se joue au poste" "$selftests" "pytest non, navigateur non"
   else
     echo "?     parité sur le ci.yml réel — fichier absent, non mesuré"
   fi
