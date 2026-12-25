@@ -92,7 +92,7 @@ pleine ne reçoit plus d'entrée, une révision s'y écrit à sa place.
 
 ### n° 13 · en vigueur — La dernière ligne d'une carte est UNE
 27/09/2026 · #1329, #1373 · l'utilisateur, à l'écran · §3 « La dernière ligne »
-- **Décidé** : catégorie · état · 🔹 · qui la lit · ⚡ Urgente · marqueurs · #numéro · ✍️ auteur · ✨ ; le fil la rend à l'identique, sans 📌.
+- **Décidé** : catégorie · prestataires (l'état jusqu'au 25/12/2026 : il est au pied de la gouttière, n° 114) · 🔹 · qui la lit · ⚡ Urgente · marqueurs · #numéro · ✍️ auteur · ✨ ; le fil la rend à l'identique, sans 📌.
 - **Pourquoi** : la carte d'actualité et le fil différaient de l'affaire sur neuf points.
 - **Tenu par** : `PastillesAffaire`, `npm run lint:pastilles`, `e2e/ligne-pastilles.spec.ts`, `test_flux_pastilles.py`.
 
@@ -132,7 +132,7 @@ pleine ne reçoit plus d'entrée, une révision s'y écrit à sa place.
 
 ### n° 19 · en vigueur — La page Affaires est le standard des listes du site
 10/10/2026 · #1819 · l'utilisateur, sur maquette puis demande · §3 « La carte d'AFFAIRE »
-- **Décidé** : gouttière à gauche (la date, jour en grand, puis ce qui classe), densité aérée, actions au trait (`IconeAction`), dernière ligne en capsules dont seuls l'état, « qui la lit » et l'urgence sont teintés. Briques `CarteListe`, `Gouttiere`, `ReglagesListe`. Un tableau reste un tableau (actions au trait et capsules, pas de gouttière).
+- **Décidé** : gouttière à gauche (la date — en taille de texte depuis le n° 114 —, puis ce qui classe), densité aérée, actions au trait (`IconeAction`), dernière ligne en capsules dont seuls l'état, « qui la lit » et l'urgence sont teintés. Briques `CarteListe`, `Gouttiere`, `ReglagesListe`. Un tableau reste un tableau (actions au trait et capsules, pas de gouttière).
 - **Pourquoi** : « plus premium et aérée, sans perdre aucune information » ; puis, le soir même : « elle doit devenir un standard pour les autres pages similaires ».
 - **Écarté** : quatre autres maquettes (B « Gouttière » retenue parmi cinq) ; la règle R5 « une page à la fois » a cédé à la demande explicite.
 - **Tenu par** : `npm run lint:carte-liste`, `lint:actions-au-trait`, `e2e/gouttiere-nature`.
