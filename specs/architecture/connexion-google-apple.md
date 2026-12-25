@@ -40,7 +40,8 @@ de passe et la passkey restent.
   par un autre n'ouvre rien.
 - **Le relais ne juge rien** : il lit la copropriété dans `state` et y renvoie. Le code voyage
   dans le fragment, que ni les journaux ni l'en-tête `Referer` ne portent.
-- **Un compte sans mot de passe** en pose un par « Mot de passe oublié ». Le dernier moyen
+- **Un compte sans mot de passe** (`UserRead.sans_mot_de_passe`) en choisit un par un lien, demandé
+  au Profil ou par « Mot de passe oublié ». Il lui en faut un pour les gestes qui le redemandent. Le dernier moyen
   d'entrer ne se retire pas.
 
 ## 4. Où vivent les règles

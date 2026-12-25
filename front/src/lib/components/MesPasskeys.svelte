@@ -19,9 +19,9 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import ChampMotDePasse from '#lib/components/ChampMotDePasse.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import ListeRetirable from '#lib/components/ListeRetirable.svelte';
+	import MotDePasseActuel from '#lib/components/MotDePasseActuel.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { passkeys as passkeysApi, type Passkey } from '#lib/api/passkeys.ts';
 	import { essayer } from '#lib/chargement.ts';
@@ -139,12 +139,7 @@
 			'Votre mot de passe est redemandé, puis votre appareil vous propose de créer la passkey. Un courriel vous confirme l’ajout.',
 		)}
 	</p>
-	<ChampMotDePasse
-		id="passkey-mot-de-passe"
-		libelle={$t('Mot de passe actuel')}
-		bind:valeur={saisie.motDePasse}
-		autocomplete="current-password"
-	/>
+	<MotDePasseActuel id="passkey-mot-de-passe" bind:valeur={saisie.motDePasse} />
 	<div class="field">
 		<label for="passkey-nom">
 			{$t('Nom de la passkey')}<EtoileRequis vide={!saisie.nom.trim()} />

@@ -292,4 +292,11 @@ export const PROFIL: Record<string, string> = {
 		'Your password is asked again, then the service’s page opens to confirm. An email lets you know once the link is in place.',
 	'Compte à lier': 'Account to link',
 	'-- Choisissez --': '-- Choose --',
+	//  Un compte sans mot de passe (#3775).
+	'Choisir un mot de passe': 'Choose a password',
+	'Votre compte n’a pas de mot de passe : vous en choisissez un par un lien reçu par courriel. Google ou Apple continuera de vous connecter.':
+		'Your account has no password: choose one through a link sent by email. Google or Apple will keep signing you in.',
+	'Recevoir le lien': 'Receive the link',
+	'Un lien vient de partir à {adresse}. Il vous fait choisir votre mot de passe ; vous vous reconnecterez ensuite.':
+		'A link has just been sent to {adresse}. It lets you choose your password; you will then sign in again.',
 };

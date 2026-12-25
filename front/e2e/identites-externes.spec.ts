@@ -186,6 +186,29 @@ test('un retour qui n’est pas parti de cet onglet n’envoie rien', async ({ p
 	expect(ecritures).toEqual([]);
 });
 
+test('sans mot de passe, le Profil envoie le lien pour en choisir un, et ne le redemande nulle part', async ({
+	page,
+}) => {
+	await simuler(page);
+	await page.route('**/api/auth/me', (route) =>
+		route.fulfill({ json: { ...MEMBRE_CS, sans_mot_de_passe: true } }),
+	);
+	const demandes: unknown[] = [];
+	await page.route('**/api/auth/mot-de-passe-oublie', (route) => {
+		demandes.push(route.request().postDataJSON());
+		return route.fulfill({ status: 204, body: '' });
+	});
+	await page.goto('/profil');
+	await attendreHydratation(page);
+	await expect(page.getByRole('heading', { name: 'Choisir un mot de passe' })).toBeVisible();
+	await page.getByRole('button', { name: 'Ajouter une passkey' }).click();
+	await page.getByRole('button', { name: 'Lier un compte' }).click();
+	await expect(page.getByLabel(/mot de passe/i)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Recevoir le lien' }).first().click();
+	await expect(page.getByText(/Un lien vient de partir/)).toBeVisible();
+	expect(demandes).toEqual([{ email: MEMBRE_CS.email }]);
+});
+
 test('au Profil, lier redemande le mot de passe, puis revient au Profil', async ({ page }) => {
 	let liens: IdentiteLiee[] = [];
 	const ecritures = await simuler(page, { liens: () => liens });

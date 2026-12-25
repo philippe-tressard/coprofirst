@@ -11,9 +11,9 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import ChampMotDePasse from '#lib/components/ChampMotDePasse.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import ListeRetirable from '#lib/components/ListeRetirable.svelte';
+	import MotDePasseActuel from '#lib/components/MotDePasseActuel.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { identites, type FournisseurIdentite, type IdentiteLiee } from '#lib/api/identites.ts';
 	import { essayer } from '#lib/chargement.ts';
@@ -114,11 +114,6 @@
 				</select>
 			</div>
 		{/if}
-		<ChampMotDePasse
-			id="identite-mot-de-passe"
-			libelle={$t('Mot de passe actuel')}
-			bind:valeur={saisie.motDePasse}
-			autocomplete="current-password"
-		/>
+		<MotDePasseActuel id="identite-mot-de-passe" bind:valeur={saisie.motDePasse} />
 	</ListeRetirable>
 {/if}

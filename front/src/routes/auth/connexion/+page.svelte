@@ -239,7 +239,7 @@
 	    (#2357). Ils étaient écrits ici, à l'inscription et dans les deux écrans de
 	    mot de passe — le squelette avait été consolidé, pas ce qui l'habille. */
 
-	.btn-wrapper .btn {
+	.btn-wrapper:not(.autre-entree) .btn {
 		padding-left: 2.5rem;
 		padding-right: 2.5rem;
 	}

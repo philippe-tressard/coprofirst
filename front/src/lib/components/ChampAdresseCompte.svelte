@@ -17,8 +17,8 @@
   réenregistrer un profil ne le demande pas.
 -->
 <script lang="ts">
-	import ChampMotDePasse from './ChampMotDePasse.svelte';
 	import EtoileRequis from './EtoileRequis.svelte';
+	import MotDePasseActuel from './MotDePasseActuel.svelte';
 	import { adresseChangee } from '#lib/comptes.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -29,8 +29,7 @@
 	/** L'adresse du compte aujourd'hui — celle qui reste tant que rien n'est confirmé. */
 	export let adresseActuelle = '';
 	export let motDePasse = '';
-	/** Le mot de passe de QUI AGIT : le sien sur le profil, celui de l'administrateur ailleurs.
-	 *  Sans lui, « Mot de passe actuel », traduit au rendu. */
+	/** Le mot de passe de QUI AGIT : le sien sur le profil, celui de l'administrateur ailleurs. */
 	export let libelleMotDePasse: string | undefined = undefined;
 	/** L'administrateur change l'adresse d'un autre : c'est le titulaire qui confirmera. */
 	export let parUnTiers = false;
@@ -43,12 +42,7 @@
 	<input {id} type="email" bind:value={adresse} required autocomplete="email" />
 </div>
 {#if changee}
-	<ChampMotDePasse
-		id="{id}-mdp"
-		libelle={libelleMotDePasse ?? $t('Mot de passe actuel')}
-		bind:valeur={motDePasse}
-		autocomplete="current-password"
-	/>
+	<MotDePasseActuel id="{id}-mdp" libelle={libelleMotDePasse} bind:valeur={motDePasse} />
 	<p class="aide">
 		{#if parUnTiers}
 			{$t(
