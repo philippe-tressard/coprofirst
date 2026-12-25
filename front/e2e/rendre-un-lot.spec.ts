@@ -1,5 +1,5 @@
 /*
- *  **Un lot non remis se rend, et le bailleur le retire** (#4055, arbitrage n° 114).
+ *  **Un lot non remis se rend, et le bailleur le retire** (#4055, arbitrage n° 115).
  *
  *  Le locataire rend un lot loué avec ou sans bail, un motif à l'appui ; ce qu'il peut
  *  rendre est dit par l'API. Le bailleur voit un locataire rattaché sans bail, et le retire.
