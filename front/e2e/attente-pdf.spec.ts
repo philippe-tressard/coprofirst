@@ -166,7 +166,7 @@ test('le guide du menu mobile prévient aussi', async ({ page, isMobile }) => {
 });
 
 for (const [langue, manuel, lienPdf, ouvrir] of [
-	['fr', '/manuel-utilisateur.html', 'Télécharger en PDF', 'Ouvrir le PDF'],
+	['fr', '/manuel-utilisateur.html', 'Ouvrir en PDF', 'Ouvrir le PDF'],
 	['en', '/manuel-utilisateur.en.html', /PDF/, 'Open the PDF'],
 ] as const) {
 	test(`le manuel en ligne (${langue}) : son PDF se prépare à vue, puis s’ouvre`, async ({
