@@ -153,7 +153,7 @@ def jeton_de_secours(session: Session, user: Utilisateur) -> str:
         TYPE_SECOURS,
         {
             "sub": str(user.id),
-            "pwd": empreinte_du_compte(user.hashed_password or "", user.generation_sessions),
+            "pwd": empreinte_du_compte(user.hashed_password, user.generation_sessions),
             "pk": _empreinte_des_passkeys(session, user),
         },
         DUREE_SECOURS,
@@ -170,8 +170,7 @@ def servir_secours(session: Session, jeton: str) -> Utilisateur:
         user = session.get(Utilisateur, int(charge["sub"]))
     if (
         user is None
-        or charge.get("pwd")
-        != empreinte_du_compte(user.hashed_password or "", user.generation_sessions)
+        or charge.get("pwd") != empreinte_du_compte(user.hashed_password, user.generation_sessions)
         or charge.get("pk") != _empreinte_des_passkeys(session, user)
         or not a_une_passkey(session, user)
     ):
