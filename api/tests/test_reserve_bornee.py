@@ -87,7 +87,7 @@ def test_tout_est_pris_la_connexion_se_refuse_sur_le_champ():
         debut = time.monotonic()
         with pytest.raises(ConnexionRefusee, match="fil de la boucle"):
             au_fil_de_la_boucle(lambda: _lire(moteur))
-        assert time.monotonic() - debut < 2.0
+        assert time.monotonic() - debut < JAMAIS_ATTEINT / 2
 
 
 def test_le_refus_rend_la_place_qu_il_n_a_pas_prise():

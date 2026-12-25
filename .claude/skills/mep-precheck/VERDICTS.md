@@ -117,6 +117,8 @@
   quand le lot repart : la version intermédiaire n'atteindra jamais la
   production et l'historique annoncera un déploiement qui n'a pas eu lieu
   (PR #297, 11/08/2026 — v2.49.1 jamais servie).
+  Un bump **déjà livré** que ramène un commit de fusion ne compte pas : son arbre est
+  celui d'un commit de `main` (`lib-plage-train.sh`, train n° 34, #4064).
 
 - **16** → il ne mesure rien lui-même : il **lit la trace** que `scripts/poste/rejouer-ci.sh`
   écrit dans `.git/rejeu-ci.ok`, et qui porte le commit couvert. Une trace d'un

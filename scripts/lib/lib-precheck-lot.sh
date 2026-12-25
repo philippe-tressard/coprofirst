@@ -166,10 +166,12 @@ rapporter 0c "$V0C" "CI de la branche ${BRANCHE_CI:-$BRANCHE}" "$DETAIL0C"
 #      continué, j'ai rebumpé. L'historique annonçait donc une version qui
 #      n'a jamais existé en production.
 #
-#      Le lot = ce que la PR déposera sur `main`, donc `origin/main..HEAD`.
+#      Le lot = ce que la PR déposera sur `main`, moins ce qui y est déjà livré sous un
+#      autre SHA (`plage_du_train`, #4064). Illisible : aucun compte, donc INCONNU.
 #      `--grep` sur le préfixe conventionnel, ancré : un commit qui MENTIONNE un
 #      bump dans son corps ne doit pas être compté.
-NB_BUMPS=$(git log origin/main..HEAD --grep='^chore(version)' --oneline 2>/dev/null | wc -l | tr -d ' ')
+PLAGE=$(plage_du_train origin/main HEAD) || PLAGE=""
+NB_BUMPS=$(compter_bumps "$PLAGE")
 #  Le FAIT, en plus de la forme : la version qui sera SERVIE change-t-elle ?
 #  Compter les commits ne le dit pas — un bump replié dans un commit fonctionnel
 #  change bien la version et faisait pourtant conclure « identique » (#308).
@@ -193,10 +195,10 @@ if [ "$MODE0D" = LOT ]; then case "$V0D" in
   *)    D0D="version illisible" ;;
 esac; else case "$V0D" in
   OK)    D0D="${V_MAIN:-?} → ${V_HEAD:-?}$(
-           [ "$NB_BUMPS" = "1" ] && echo " — $(git log origin/main..HEAD --grep='^chore(version)' --format='%s' 2>/dev/null | head -1)" \
+           [ "$NB_BUMPS" = "1" ] && echo " — $(git log $PLAGE --grep='^chore(version)' --format='%s' 2>/dev/null | head -1)" \
                                  || echo " (bump replié dans un commit fonctionnel, pas de commit dédié)")" ;;
   A_POSER) D0D="${V_HEAD:-?}, celle de main — la version se pose par conduire-mep.sh à la MEP" ;;
-  FAIL)  if [ "$NB_BUMPS" -ge 2 ]; then D0D="$NB_BUMPS bumps — n'en garder qu'un : reset --soft puis push --force-with-lease"
+  FAIL)  if [ "${NB_BUMPS:-0}" -ge 2 ]; then D0D="$NB_BUMPS bumps — n'en garder qu'un : reset --soft puis push --force-with-lease"
          else D0D="bump à moitié posé — main ${V_MAIN:-?}, package.json ${V_HEAD:-?}, package-lock.json ${V_LOCK:-?}, $NB_BUMPS commit chore(version)"; fi ;;
   *)     D0D="comptage impossible" ;;
 esac; fi
@@ -209,7 +211,7 @@ rapporter 0d "$V0D" "Un seul bump de version dans le lot" "$D0D"
 #      Le point 0d compte les bumps ; il ne regardait pas leur RANG, et six des
 #      dix-huit derniers lots en portaient un faux, tous surévalués. Le « pourquoi »
 #      complet vit avec les deux fonctions, dans `lib-verdicts-mep.sh`.
-SUJETS=$(declarations_train origin/main..HEAD)   # sujets et pied, jamais un corps cité (#2896)
+SUJETS=$(declarations_train "$PLAGE")   # sujets et pied, jamais un corps cité (#2896)
 V0G=$(verdict_rang_version "$(rang_attendu "$SUJETS")" "${V_MAIN:-}" "${V_HEAD:-}")
 #  Sans bump à juger, le rang ANNONCÉ entre dans le calcul du conducteur.
 [ -n "$BUMP_ATTENDU" ] && V0G=ANNONCE

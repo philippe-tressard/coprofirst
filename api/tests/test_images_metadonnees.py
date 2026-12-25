@@ -26,6 +26,7 @@ from app.utils.fichiers import FAMILLES, enregistrer_televersement
 from app.utils.images import sans_metadonnees
 from app.utils.images_metadonnees import ImageNonLue, nettoyer
 from app.utils.stockage import stockage
+from tests.aides_durees import CROISSANCE_ADMISE, croissance
 
 register_heif_opener()
 
@@ -316,12 +317,15 @@ def test_un_heic_aux_tailles_nulles_ne_boucle_pas():
     """Des morceaux qui se lisent sans avancer : 65 535 tours par élément, sans fin utile."""
     infe = _boite(b"infe", b"\x02\x00\x00\x00" + struct.pack(">HH", 1, 0) + b"Exif\x00")
     iinf = _boite(b"iinf", b"\x00" * 4 + struct.pack(">H", 1) + infe)
-    elements = struct.pack(">HHHH", 9, 0, 0, 0xFFFF) * 200
-    iloc = _boite(b"iloc", b"\x01\x00\x00\x00\x00\x00" + struct.pack(">H", 200) + elements)
-    debut = time.monotonic()
-    with pytest.raises(ImageNonLue):
-        nettoyer(_boite(b"ftyp", b"heic") + _boite(b"meta", b"\x00" * 4 + iinf + iloc))
-    assert time.monotonic() - debut < 0.5
+
+    def refuser(tours: int) -> None:
+        elements = struct.pack(">HHHH", 9, 0, 0, tours) * 50
+        iloc = _boite(b"iloc", b"\x01\x00\x00\x00\x00\x00" + struct.pack(">H", 50) + elements)
+        with pytest.raises(ImageNonLue):
+            nettoyer(_boite(b"ftyp", b"heic") + _boite(b"meta", b"\x00" * 4 + iinf + iloc))
+
+    #  Seize fois plus de tours annoncés, le même refus au même prix : ils ne se jouent pas.
+    assert croissance(refuser, 0x0FFF, 0xFFFF) < CROISSANCE_ADMISE
 
 
 def test_un_tiff_ne_deplie_pas_des_millions_de_positions():
