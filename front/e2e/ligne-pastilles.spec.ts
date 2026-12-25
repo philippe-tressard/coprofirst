@@ -2,7 +2,7 @@
  *  **Une affaire a la même dernière ligne sur sa carte et dans le fil.**
  *
  *  Arbitré à l'écran le 27/09/2026 : la ligne de la carte d'affaire fait la
- *  norme — catégorie, état, 🔹 périmètre, qui la lit, ⚡ urgence, marqueurs,
+ *  norme — catégorie, prestataires, 🔹 périmètre, qui la lit, ⚡ urgence, marqueurs,
  *  #numéro, ✍️ auteur, ✨ IA — et le fil la rend à l'identique, sans 📌 (il a son
  *  bandeau « Épinglé »). Elles différaient sur neuf points.
  *
@@ -22,6 +22,9 @@ const LIGNE = {
 	statut: 'en_cours',
 	//  L'état en clair est SERVI avec la ligne (`statut_libelle`, #2633).
 	statut_libelle: 'Chez le syndic',
+	//  … et le mot court du pied de gouttière (`utils/qui_a_la_main`).
+	a_la_main: 'Syndic',
+	prestataires_en_main: '',
 	priorite: 'haute',
 	//  ⚡ servie par l'API avec la ligne (`urgente`, #2508) : l'écran ne la recalcule pas.
 	urgente: true,
@@ -304,14 +307,14 @@ for (const [route, carte] of [
 /*
  *  **La teinte d'un badge tiré d'une table est posée par `Badge`** (#1571,
  *  15/10/2026) : trente `class="badge {…}"` y sont passés, en `class:`. Le
- *  contrôle `lint:badge` lit le source ; ce test lit le RENDU — l'état « Chez le
- *  syndic » doit porter `badge-orange`, et le même fond qu'un témoin des
+ *  contrôle `lint:badge` lit le source ; ce test lit le RENDU — l'état, au
+ *  pied de la gouttière depuis le 25/12/2026, doit porter `badge-orange`, et le même fond qu'un témoin des
  *  feuilles communes. Sans teinte posée, il retomberait sur la base `.badge`.
  */
 test('le badge d’état porte la teinte de sa table', async ({ page }) => {
 	await simuler(page);
 	await page.goto('/tickets');
-	const etat = page.locator('.carte-liste .ec-tags .badge', { hasText: 'Chez le syndic' }).first();
+	const etat = page.locator('.carte-liste .main-gouttiere .badge', { hasText: 'Syndic' }).first();
 	await expect(etat).toHaveClass(/\bbadge-orange\b/);
 	const fonds = await etat.evaluate((el) => {
 		const temoin = document.createElement('span');

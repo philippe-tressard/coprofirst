@@ -19,6 +19,7 @@ from typing import Optional
 from sqlmodel import Session
 
 from app.models.core import Utilisateur
+from app.models.tickets import StatutTicket
 from app.schemas import TicketRead
 
 #  Les périmètres vivent dans `app/utils/perimetres.py` : la table et l'analyse
@@ -36,6 +37,7 @@ from app.utils.lecture_pastille.objets import lecture_du_ticket
 from app.utils.perimetres.libelles import perimetre_badge
 from app.utils.nature_affaire import discret_au_fil, natures
 from app.utils.nombre_suites import nombre_de_suites
+from app.utils.qui_a_la_main import noms_en_main_par_id
 from app.utils.photos import parse_photos
 from app.utils.registre_fil import Registre, registre_de
 
@@ -116,6 +118,7 @@ CHAMPS_PASTILLES = (
     "categorie_libelle",  # servi par `TicketRead` (#2511) : le pied de carte le lit
     "statut",
     "statut_libelle",  # servi par `TicketRead` (#2633) : le badge d'état le lit
+    "a_la_main",  # servi par `TicketRead` : le pied de la gouttière le lit
     "close",  # servi par `TicketRead` (#2511) : le fil ne recalcule pas « close »
     "suivi_actualite",  # l'état d'une actualité suivie (10/10/2026)
     "suivi_actualite_libelle",  # …en clair (#2633)
@@ -166,13 +169,15 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     return rendu
 
 
-def servir_nombre_de_suites(session: Session, items, lecteur: Utilisateur) -> None:
-    """Le nombre de suites de chaque dossier du fil, posé dans sa ligne (`meta.affaire`).
+def completer_les_affaires(session: Session, items, lecteur: Utilisateur) -> None:
+    """Le nombre de suites de chaque dossier du fil, et le nom de qui l'a en main (le
+    prestataire), posés dans sa ligne (`meta.affaire`).
 
-    Au POINT D'ASSEMBLAGE, en une requête pour tout le fil (#1838) : chaque
+    Au POINT D'ASSEMBLAGE, en requêtes groupées pour tout le fil (#1838) : chaque
     collecteur qui rend un dossier (`pastilles_affaire`) en hérite, et le
     huitième aussi. La carte le lit dans sa gouttière (#3853) ; la règle du
-    compte est `utils/nombre_suites`, la même que la liste des dossiers.
+    compte est `utils/nombre_suites`, la même que la liste des dossiers ; celle des
+    noms, `utils/qui_a_la_main`.
     """
     lignes = [
         (i.meta["ticket_id"], i.meta["affaire"])
@@ -180,8 +185,11 @@ def servir_nombre_de_suites(session: Session, items, lecteur: Utilisateur) -> No
         if isinstance(i.meta.get("affaire"), dict) and i.meta.get("ticket_id") is not None
     ]
     suites = nombre_de_suites(session, {t for t, _ in lignes}, lecteur)
+    chez_eux = {t for t, a in lignes if a.get("statut") == StatutTicket.chez_prestataire.value}
+    noms = noms_en_main_par_id(session, chez_eux)
     for ticket_id, affaire in lignes:
         affaire["nombre_suites"] = suites[ticket_id]
+        affaire["prestataires_en_main"] = noms.get(ticket_id, "")
 
 
 def badges_ticket(ticket) -> list[str]:

@@ -23,6 +23,7 @@
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import CarteListe from '#lib/components/CarteListe.svelte';
+	import MainGouttiere from '#lib/components/MainGouttiere.svelte';
 	import SuitesGouttiere from '#lib/components/SuitesGouttiere.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import BadgeNouveau from '#lib/components/BadgeNouveau.svelte';
@@ -96,7 +97,10 @@
 >
 	<!--  🔄 Le nombre de suites, servi, sous le classement de la gouttière (maquette B,
 	      21/12/2026, #3853) — le même composant qu'au Fil. -->
-	<svelte:fragment slot="gouttiere"><SuitesGouttiere nombre={pub.nombre_suites} /></svelte:fragment>
+	<svelte:fragment slot="gouttiere">
+		<SuitesGouttiere nombre={pub.nombre_suites} />
+		<MainGouttiere affaire={pub} />
+	</svelte:fragment>
 	<!--  L'épinglé se dit UNE fois, par la pastille « Épinglé » de la dernière ligne
 	      (`PastillesAffaire`), comme sur la carte d'un dossier : le badge flottant
 	      que seule l'actualité portait est retiré (18/12/2026, arbitrage n° 93). -->
