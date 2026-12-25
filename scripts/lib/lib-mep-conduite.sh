@@ -37,6 +37,12 @@ if ! declare -F verdict_trace_precheck >/dev/null 2>&1; then
   . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-depot.sh"
 fi
 
+#  `plage_du_train`, `compter_bumps` (#4064) : les commits que `main` n'a pas déjà reçus.
+if ! declare -F plage_du_train >/dev/null 2>&1; then
+  # shellcheck source=lib-plage-train.sh
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-plage-train.sh"
+fi
+
 # version_suivante X.Y.Z major|minor|patch → la version qui suit, vide si illisible
 version_suivante() {
   local v="${1:-}" rang="${2:-}" ma mi pa
@@ -254,12 +260,15 @@ declarations() {
   done
 }
 
-# declarations_train <plage> [titre corps] — les déclarations des commits d'une plage,
+# declarations_train <plage> [titre corps] — les déclarations des commits d'une plage
+#  (celle de `plage_du_train` ; vide = illisible, et rien n'est déclaré),
 #  sans le bump du train ; à blanc, le lot non fusionné s'y ajoute par le titre et le
 #  corps de sa PR, qui deviendront ceux de son squash (`squash_merge_commit_title` =
 #  PR_TITLE, `…_message` = PR_BODY) : à blanc et réel lisent le même texte (#2896).
 declarations_train() {
-  { git log "$1" --format='%x1e%s%x1f%b' 2>/dev/null
+  [ -n "${1:-}" ] || return 0
+  # shellcheck disable=SC2086  # plusieurs révisions, voulu
+  { git log $1 --format='%x1e%s%x1f%b' 2>/dev/null
     [ -n "${2:-}" ] && printf '\x1e%s\x1f%s' "$2" "${3:-}"
   } | declarations | { grep -v '^chore(version)' || true; }
 }

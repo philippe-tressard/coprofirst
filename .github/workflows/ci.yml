@@ -718,10 +718,10 @@ jobs:
           # Le mode --post-mep (#1282) : P1 (déployé) et P3 (version servie),
           # dont les cas zéro — un journal illisible ne rend jamais OK.
           bash scripts/lib/lib-precheck-post.sh     --selftest
-          # Le conducteur de MEP (#2631) : fusion sur CLEAN seulement (jamais UNKNOWN),
-          # version du train, reprise ; et la nuit, confrontée à la crontab (#4092).
+          # Le conducteur de MEP (#2631) : version du train, reprise ; la nuit face à la crontab (#4092).
           bash scripts/lib/lib-mep-conduite.sh      --selftest
-          # L'attente des checks (#3290) : une PR sans run, rouverte une fois, puis stop.
+          bash scripts/lib/lib-plage-train.sh       --selftest
+          # L'attente des checks (#3290) : fusion sur CLEAN seulement ; une PR sans run, rouverte une fois.
           bash scripts/lib/lib-mep-attente.sh       --selftest
           bash scripts/lib/lib-mep-sans-noeud.sh    --selftest
           bash scripts/lib/lib-mep-robot-site.sh    --selftest

@@ -43,7 +43,15 @@ timeout() { shift 3; "$@"; }; consigne() { echo non; }; sleep() { :; }; date() {
 attendre_checks() { echo "$FIN_CI" > "$HORLOGE"; echo "$VERDICT"; }
 agir() { shift; "$@"; }; etat_ecrire() { :; }; etat_pr() { cat "$HORLOGE.pr"; }
 git() {
-  case "$1" in fetch) ;; rev-parse) echo tete ;; *) printf '%s\n' "$COMMITS" ;; esac
+  [ "$COMMITS" != illisible ] || [ "$1" != log ] || return 1
+  case " $* " in
+    *" fetch "*) ;;
+    *" rev-parse "*) echo tete ;;
+    *" --grep="*) printf '%s' "$BUMPS" ;;
+    *" --format=%T "*) echo arbre-de-main ;;
+    *" ^livre "*) ;;
+    *) printf '%s\n' "$COMMITS" ;;
+  esac
 }
 g() {
   case "$2" in
@@ -81,6 +89,7 @@ def _jouer(
     vers_dev=(),
     vers_main=(),
     commits: str = "",
+    bumps: str = "",
     verdict: str = "",
     depart: str = "14:00",
     fin_ci: str = "14:15",
@@ -97,6 +106,7 @@ def _jouer(
         "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
         "LIB": str(LIB),
         "COMMITS": commits,
+        "BUMPS": bumps,
         "VERDICT": verdict,
         "VERS_DEV": vers_dev if isinstance(vers_dev, str) else json.dumps(list(vers_dev)),
         "VERS_MAIN": vers_main if isinstance(vers_main, str) else json.dumps(list(vers_main)),
@@ -145,11 +155,31 @@ def test_une_pr_qui_ne_part_pas_ne_retient_pas_le_robot(jouer, pr):
         {"vers_main": "illisible"},
         {"vers_dev": "illisible"},
         {"commits": "ccc feat: y (#2)"},
+        {"commits": "illisible"},
     ],
-    ids=["PR vers main d'un autre", "PR vers main illisible", "PR illisibles", "dev occupée"],
+    ids=[
+        "PR vers main d'un autre",
+        "PR vers main illisible",
+        "PR illisibles",
+        "dev occupée",
+        "dev illisible",
+    ],
 )
 def test_un_autre_train_ou_une_lecture_manquee_reporte(jouer, lu):
     assert jouer('exiger_seul ""', **lu)[0] == 3
+
+
+@pytest.mark.parametrize(
+    ("arbre", "attendu"), [("arbre-de-main", (0, "SEUL\n")), ("autre", (3, None))]
+)
+def test_un_lot_deja_livre_ramene_par_une_fusion_n_occupe_pas_dev(jouer, arbre, attendu):
+    """La plage est celle du train (#4064) : ce que `main` a déjà reçu n'est le travail de
+    personne. Nue, le robot reporterait à chaque passage. Le bump à l'arbre inconnu de `main`,
+    lui, reste compté."""
+    code, sortie = jouer(
+        'exiger_seul ""; echo SEUL', commits="ccc feat: livré (#2)", bumps=f"livre {arbre}"
+    )
+    assert code == attendu[0] and sortie == (attendu[1] or sortie)
 
 
 @pytest.mark.parametrize("verdict", ["DELAI", "STOP 1 check(s) rouge(s)"])

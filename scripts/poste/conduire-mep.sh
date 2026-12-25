@@ -343,7 +343,8 @@ if [ "$ETAPE" = TRAIN ]; then
   # ── 2. La version du train ──
   V_MAIN=$(lire_version origin/main); V_DEV=$(lire_version origin/dev)
   #  À blanc, le lot n'est pas fusionné : le titre et le corps de sa PR deviendront ceux du squash.
-  SUJETS=$(declarations_train origin/main..origin/dev "${A_BLANC:+$TITRE_LOT}" "${A_BLANC:+$CORPS_LOT}")
+  PLAGE=$(plage_du_train origin/main origin/dev) || stop "dev ou main illisible : rang du train non mesurable"
+  SUJETS=$(declarations_train "$PLAGE" "${A_BLANC:+$TITRE_LOT}" "${A_BLANC:+$CORPS_LOT}")
   RANG=$(rang_attendu "$SUJETS")
   read -r GESTE CIBLE <<<"$(decision_version "$V_MAIN" "$V_DEV" "$RANG")"
   dire "train : main=${V_MAIN:-?} dev=${V_DEV:-?} rang=$RANG → ${GESTE:-?} ${CIBLE:-}"

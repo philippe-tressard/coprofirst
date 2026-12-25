@@ -26,6 +26,12 @@
 #  Lancer : bash scripts/lib/lib-mep-sans-noeud.sh --selftest
 # =============================================================================
 
+#  `plage_du_train` (#4064) : les commits que `main` n'a pas déjà reçus.
+if ! declare -F plage_du_train >/dev/null 2>&1; then
+  # shellcheck source=lib-plage-train.sh
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-plage-train.sh"
+fi
+
 #: Le robot ne part plus après cette heure : la CI de la PR vers `main` (15 min au plus haut
 #: relevé, 25/12/2026) doit finir avant `DERNIERE_FUSION` (`lib-mep-nuit.sh`, #4092).
 DERNIER_DEPART="00:00"
@@ -34,7 +40,7 @@ SUJET_BUMP="chore(version): bump v"
 
 # verdict_train_seul commits sha_du_lot auteur_pr_main auteur_du_lot pr_pretes
 #    → OK | REPORTER <raison>
-#  `commits` : `git log --format='%H %s' origin/main..origin/dev`. `sha_du_lot` : le commit
+#  `commits` : `git log --format='%H %s'` sur `plage_du_train`. `sha_du_lot` : le commit
 #  de sa fusion dans `dev`, vide tant qu'elle n'a pas eu lieu. `auteur_pr_main` : l'auteur de
 #  la PR `dev → main` ouverte, vide s'il n'y en a pas ; `?` (illisible) n'est l'auteur de
 #  personne, et fait reporter. `pr_pretes` : les PR que rend `filtre_pr_devant` — un rang
@@ -71,10 +77,11 @@ filtre_pr_devant() {
 #  fusion du lot (pas de sha), une PR prête, ou dont la CI tourne, passe d'abord (#4092).
 exiger_seul() {
   [ -n "$SANS_NOEUD" ] || return 0
-  local v pr_main commits pretes=""
+  local v pr_main commits plage pretes=""
   #  Une lecture manquée n'est jamais « dev ne porte rien » : elle reporte.
   timeout -k 5 60 git fetch -q origin --prune || reporter "dépôt distant muet"
-  commits=$(git log --format='%H %s' origin/main..origin/dev) || reporter "dev ou main illisible"
+  # shellcheck disable=SC2086  # plusieurs révisions, voulu
+  plage=$(plage_du_train origin/main origin/dev) && commits=$(git log --format='%H %s' $plage) || reporter "dev ou main illisible"
   pr_main=$(g pr list --base main --head dev --state open --json author --jq '.[0].author.login // ""') || pr_main="?"
   [ -n "${1:-}" ] || pretes=$(g pr list --base dev --state open --limit 100 \
     --json number,isDraft,isCrossRepository,mergeStateStatus,author,statusCheckRollup --jq "$(filtre_pr_devant "$LOT")") || pretes="?"
