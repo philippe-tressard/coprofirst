@@ -50,7 +50,7 @@ code ne vaut rien sans le `code_verifier`, que l'app n'envoie qu'à l'installati
 | R4 | Paramètres | dans le **fragment** (`#`), à l'aller comme au retour | un fragment ne part ni au serveur, ni dans son journal, ni dans un `Referer` |
 | R5 | PKCE | **S256 seul, obligatoire** ; pas de champ « méthode » ; un challenge fait 43 caractères base64url | sans choix, pas de rétrogradation vers `plain` |
 | R6 | Liaison | le challenge s'enregistre **avec le défi WebAuthn**, et se relit de cette ligne | la signature de la passkey couvre la demande précise de l'app ; le challenge ne se substitue plus ensuite |
-| R7 | Code | 256 bits, **60 secondes**, un seul usage, stocké par son **empreinte** | l'échange suit le retour, sans geste ; `auth/empreinte_jeton` est la porte des jetons |
+| R7 | Code | 256 bits, **60 secondes**, un seul usage, stocké par son **empreinte** | l'échange suit le retour, séparé de la passkey par un toucher au plus ; `auth/empreinte_jeton` est la porte des jetons |
 | R8 | Deux installations | l'app exige `iss` = l'installation qu'elle a ouverte, et n'échange qu'avec elle | parade au mélange d'installations (§5, M6 ; [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207)) |
 | R9 | Voie native | elle **reste** sur les domaines inscrits ; ce parcours sert les autres | aucune régression, et un geste de moins là où elle marche |
 
@@ -77,11 +77,19 @@ connu à la construction ; il est donc celui de l'éditeur des apps, pas celui d
 
 Ce que `coprofirst.fr` devient, et ne devient pas :
 
-- il sert deux fichiers d'association et une page. Il ne reçoit **ni code, ni adresse
-  d'installation, ni identité** (R4) ;
-- un incident chez lui n'ouvre à lui seul aucune session : qui y lirait un code n'a pas le
-  `code_verifier`. Mais **qui y changerait les fichiers d'association** pourrait y déclarer une
-  app hostile, et rouvrir M3 : ces deux fichiers se contrôlent en continu, sur le site servi ;
+- c'est lui, et non un sous-domaine neuf : il est déjà servi, et l'éditeur ne l'abandonnera pas
+  avant ses apps ;
+- il sert deux fichiers d'association et une page. Si la page se charge, il ne reçoit **ni code**
+  (R4), **ni adresse d'installation** — à condition que la page de l'installation pose
+  `no-referrer` : la politique du `Caddyfile` enverrait son origine. Il voit l'adresse IP du
+  visiteur, comme tout site ;
+- **il devient une partie de confiance**, avec son déploiement et Cloudflare devant lui. Lire
+  passivement un code n'ouvre rien sans le `code_verifier` ; mais qui **modifierait** ce qu'il
+  sert entrerait, de deux façons : en déclarant une app hostile dans les fichiers d'association
+  (M3), ou en ajoutant à la page de repli un script qui lise le code d'une demande que
+  l'attaquant a lancée lui-même et fait ouvrir par la victime sur un ordinateur (M5). D'où une
+  politique de contenu propre à cette page (`default-src 'none'`), et les trois fichiers
+  comparés **chaque jour**, sur le site servi, à ceux du dépôt ;
 - iOS lit l'association quand l'app s'installe ; Android aussi, et le navigateur peut la relire
   pendant le parcours. **Une panne de `coprofirst.fr` peut donc empêcher cette connexion**, jamais
   la connexion par mot de passe ni une session ouverte ;
@@ -125,11 +133,11 @@ Le lot B y répond sur appareils avant tout code du produit.
 
 | Question | Si la réponse est non |
 |---|---|
-| iOS rend-il le **fragment** de l'adresse de retour ? Android aussi, par les deux voies ? | paramètres en requête (`?`) sur la seule plateforme en défaut, et la page de l'éditeur ne journalise pas ce chemin. PKCE tient, R4 recule : à redire ici |
+| iOS rend-il le **fragment** de l'adresse de retour ? Android aussi, par les deux voies ? | **la spec se rouvre** : en requête (`?`), l'hébergeur et Cloudflare verraient passer les codes, y compris ceux d'une demande lancée par un attaquant (M5) |
 | Quel service d'association iOS exige-t-il, `webcredentials` ou `applinks` ? (des développeurs rapportent le premier) | déclarer celui qui marche |
 | La passkey se présente-t-elle dans une session **éphémère** iOS ? | session ordinaire : la page n'utilise de toute façon aucun cookie (R1) |
 | Auth Tab, et les navigateurs autres que Chrome, présentent-ils la passkey ? | le geste ne s'offre pas sur ces navigateurs |
-| Le retour automatique ouvre-t-il l'app depuis un Custom Tab, sans toucher ? | la page montre un bouton « Revenir dans l'app » (prévu dans tous les cas) |
+| Le bouton « Revenir dans l'app » ouvre-t-il l'app depuis un Custom Tab, dans chaque navigateur ? | le geste ne s'offre que par Auth Tab |
 
 Si le retour `https` lui-même échoue sur une plateforme, la spec **se rouvre** : on ne se replie
 pas en silence sur un schéma propre.
@@ -142,11 +150,11 @@ pas en silence sur un schéma propre.
 | M2 | **Rejeu du code** | consommé à la première présentation, même avec un mauvais vérificateur ; une seconde ferme la session ouverte et s'écrit au journal (§6.2) | qui rejoue un code capté ferme une session toute neuve : une gêne, pas un accès |
 | M3 | **App qui se fait passer pour la nôtre** | elle peut mener le parcours, pas recevoir le retour (R3) ; rien sans geste ni passkey (R1) ; la page nomme la résidence et l'app | Android 11 et avant, §4.3 |
 | M4 | **Fixation** : faire entrer la victime dans le compte de l'attaquant | l'app refuse un retour sans demande en cours ou au `state` différent ; et le code de l'attaquant est lié à un autre challenge | — |
-| M5 | **Lien ouvert sur un autre appareil** : l'attaquant envoie l'adresse de sa propre demande | le code revient sur l'appareil de la **victime**, où aucune demande n'attend. L'attaquant n'a rien à relever : aucune route ne dit si un code est né | la victime a présenté sa passkey pour rien |
+| M5 | **Lien ouvert sur un autre appareil** : l'attaquant envoie l'adresse de sa propre demande | le code revient sur l'appareil de la **victime**, où aucune demande n'attend, ou sur la page de repli, qui n'a pas de script. L'attaquant n'a rien à relever : aucune route ne dit si un code est né | un `coprofirst.fr` modifié livrerait ce code : §4.1 |
 | M6 | **Mélange d'installations** : une installation hostile renvoie le navigateur vers la vraie page d'une autre, avec le challenge de l'app | `iss` diffère de l'installation ouverte : l'app refuse et n'envoie ni code ni vérificateur (R8) | — |
 | M7 | **Page affichée dans le cadre d'une app** (WebView) | aucun mot de passe à y saisir (R2) ; la passkey y exige une association que l'app hostile n'a pas ; `frame-ancestors 'none'` contre un cadre web | — |
-| M8 | **Fuite** par un journal, un `Referer`, l'historique | fragment (R4), effacé de l'adresse dès sa lecture ; ni code, ni challenge, ni `state` au journal ; code mort en 60 s | — |
-| M9 | **Compte fermé ou mot de passe changé** entre code et échange | `exiger_compte_ouvert` rejoué, et l'empreinte du compte comparée à celle du code | — |
+| M8 | **Fuite** par un journal, un `Referer`, l'historique | fragment (R4), effacé de l'adresse dès sa lecture ; ni code, ni challenge, ni `state` au journal ; code mort en 60 s | si l'app ne prend pas le lien, l'adresse de retour reste dans l'historique, avec un code mort |
+| M9 | **Compte fermé, mot de passe changé ou passkey retirée** entre code et échange | `exiger_compte_ouvert` rejoué, empreinte du compte comparée à celle du code, codes emportés par `revoquer_sessions` (§6.2) | — |
 | M10 | **Robot qui ouvre l'adresse** (`standards/03` §5 bis) | l'ouverture n'appelle aucune des trois routes ; le défi se tire au bouton (`POST`), et seul l'échange consomme le code | — |
 | M11 | **Déni de service** sur les tables | un code n'existe qu'après une passkey valide ; les défis gardent leur limite et leur purge | — |
 | M12 | **Règle de connexion oubliée** par ce second chemin | les règles s'appellent, ne se recopient pas (§6.3) | — |
@@ -192,13 +200,16 @@ des défis reçoit une colonne nullable pour le challenge.
   ([RFC 9700](https://www.rfc-editor.org/rfc/rfc9700), code présenté deux fois), que
   `session_id`, tiré d'avance, désigne. Chaque tirage emporte les lignes de plus de dix minutes.
 - L'empreinte du vérificateur se compare au challenge par `hmac.compare_digest`.
-- Une ligne tombe avec son compte (`utils/suppression_compte`).
+- Une ligne tombe avec son compte (`utils/suppression_compte`), et **avec ses sessions** :
+  `revoquer_sessions` supprime aussi les codes en attente. Retirer une passkey ferme les sessions
+  sans changer l'empreinte du compte : sans cela, un code tiré juste avant le retrait ouvrirait
+  une session juste après.
 
 ### 6.3 Ce qui s'appelle, et ne se recopie pas
 
 | Règle | Porte |
 |---|---|
-| vérifier la passkey | `auth/passkeys.compte_de_la_passkey`, à qui l'on passe l'usage du défi et les origines admises (écrits en dur aujourd'hui) |
+| vérifier la passkey | `auth/passkeys.compte_de_la_passkey`, à qui l'on passe l'usage du défi et les origines admises (écrits en dur aujourd'hui), et qui rend aussi le challenge lu sur la ligne du défi (`passkeys_defis.servir` ne rend que le défi) |
 | compte inactif, adresse non vérifiée | `session_ouverte.exiger_compte_ouvert`, à l'émission **et** à l'échange |
 | poser les cookies | `session_ouverte.ouvrir_session(session_id=…)` |
 | fermer la session d'un rejeu | `auth/jetons_rafraichissement`, par l'identifiant de session : `fermer_session` part aujourd'hui du cookie, les deux partagent la même révocation |
@@ -212,7 +223,7 @@ accepter gardent leurs portes actuelles.
 | Mode | Conduite |
 |---|---|
 | Démo | les trois routes sont **fermées** (`demo.GESTES_FERMES`) : aucun compte publié n'a de passkey |
-| Suspension | elles restent ouvertes : on se connecte pour lire, comme `/auth/login` |
+| Suspension | elles restent ouvertes : on se connecte pour lire, comme `/auth/login`. `OUVERTS_EN_SUSPENSION` n'a pas les deux routes de la passkey du site (constaté le 25/12/2026) : un administrateur tenu à la passkey n'y entre plus. Le lot C les ouvre ensemble |
 | Installation commune | code, défi et émetteur sont ceux de la copropriété servie (`contexte`) : un code de l'une est inconnu de l'autre |
 | Bascule | les tables sont répliquées ; un parcours coupé par une bascule se recommence |
 
@@ -227,23 +238,30 @@ navigateur, échange refusé (avec son motif), code rejoué.
 apps, qui citent `/auth/connexion` exactement (vérifié le 25/12/2026) : elle reste donc dans le
 navigateur. Elle :
 
-1. lit le fragment, l'efface de l'adresse, et refuse un challenge ou un `state` mal formé ;
+1. pose `no-referrer` (§4.1), lit le fragment, l'efface de l'adresse, et refuse un challenge ou un `state` mal formé ;
 2. affiche « Connexion à l'app CoproFirst », le nom de la résidence, et « Ne continuez que si
    vous venez de le demander dans l'app » ; elle ignore toute session du navigateur ;
 3. au bouton « Continuer avec ma passkey » : tire le défi, présente la passkey, demande le code,
-   mène à `retour`, et laisse « Revenir dans l'app » à l'écran ;
-4. dit chaque refus en clair, sans mener au retour. Français et anglais.
+   puis revient à l'app. Par Auth Tab et sur iOS, elle y mène d'elle-même : le navigateur
+   intercepte. Dans un Custom Tab (l'app le dit dans le fragment, `voie=lien`), elle **attend le
+   toucher** sur « Revenir dans l'app » : un lien suivi sans geste se chargerait dans le
+   navigateur, sur une page sans bouton. Passé 60 s, elle dit que la demande a expiré ;
+4. dit chaque refus en clair, sans mener au retour. Le client du front répond à un 401 en
+   renouvelant la session du navigateur : `/auth/app/code` rejoint donc
+   `CHEMINS_SANS_RENOUVELLEMENT`. Français et anglais.
 
 **L'app** :
 
 1. éprouve l'installation comme avant un mot de passe (sa garde de l'hôte), puis lit
    `version_contrat` ;
 2. tire `code_verifier` et `state` (32 octets aléatoires chacun), gardés **en mémoire**, avec
-   l'origine de l'installation ; **une seule demande à la fois**, oubliée à la fermeture, au
+   l'origine de l'installation — sur Android, dans l'état d'instance que le système conserve : il
+   peut arrêter l'app pendant que le navigateur est devant ; **une seule demande à la fois**, oubliée à la fermeture, au
    retour ou après cinq minutes ;
 3. au retour : `state` égal, `iss` égal **à la lettre** à l'origine ouverte, sinon rien ne part ;
-4. échange **une fois**, sans nouvel essai automatique : si la réponse se perd, la personne
-   recommence ;
+4. échange **une fois**, sans nouvel essai, **celui de la bibliothèque compris** (OkHttp renvoie
+   seul certaines requêtes) : un second envoi se lirait comme un rejeu et fermerait la session
+   neuve. Si la réponse se perd, la personne recommence ;
 5. poursuit comme après `POST /auth/login` (session gardée, biométrie, portes).
 
 ## 8. Compatibilité
@@ -255,7 +273,14 @@ navigateur. Elle :
 | neuve | à jour, domaine inscrit | voie native, inchangée (R9) |
 | neuve | à jour, autre domaine | ce parcours |
 | neuve | démo | non offert |
+| neuve | ouverte par un **second nom** d'hôte | la passkey et `iss` valent pour l'adresse déclarée de la copropriété, pas pour ses autres noms. L'app compare l'hôte appelé à cette adresse **avant** d'ouvrir la page, et propose de passer à celle-ci ; d'où l'app la lit se règle au lot C, au contrat |
 | neuve | adresse IP, secours | un 409 dit sa phrase sur la page ; l'app n'attend rien |
+
+**Les liens actuels ne doivent pas en souffrir.** Avant Android 12, le système ne confie les liens à
+une app que si **tous** les hôtes qu'elle déclare se vérifient : `coprofirst.fr` déclaré sans son
+fichier couperait ceux de `5hostachy.fr` et de `demo.coprofirst.fr`. iOS lit aussi l'association à
+l'installation de l'app. Les fichiers du lot A sont donc **servis et constatés avant toute build**
+qui déclare ce domaine.
 
 Le contrat gagne une version **mineure**. Seule `POST /auth/app/session` entre au client des apps.
 
@@ -276,11 +301,16 @@ L'ordre compte : B peut rouvrir la spec, il passe avant tout code du produit. Ch
 d'abord les tests ci-dessous, et les voit **échouer**.
 
 **A — Site de l'éditeur** (`coprofirst-site`). Les deux fichiers d'association, la page
-`/app/retour`. Tests, dont les deux premiers aussi sur le site **servi**, chaque jour : fichiers en
-`application/json`, sans redirection, déclarant notre app et **elle seule** ; mêmes clés de
-signature que les fichiers des installations ; page sans `<script>` ni ressource tierce.
+`/app/retour`. Tests, joués à chaque PR et chaque jour sur le site **servi** : fichiers en
+`application/json`, sans redirection, déclarant notre app et **elle seule** ; sur
+Android, les clés de Google Play et **jamais la clé de débogage**, que les fichiers des
+installations portent pour ouvrir les liens dans les essais — une app signée d'elle recevrait
+les codes ; page servie à l'identique du dépôt, `default-src 'none'`, sans `<script>`.
 
-**B — Épreuve sur appareils** (builds internes, jamais publiés). Répond au tableau du §4.4 sur
+**B — Épreuve sur appareils** (TestFlight interne et piste interne de Google Play, le lot A
+servi : une build du poste n'a pas la bonne clé). Une page d'essai
+d'un poste de développement, jamais livrée, mène au retour avec un faux code ; la passkey
+s'éprouve sur la page de connexion d'une installation réelle. Répond au tableau du §4.4 sur
 iOS 17.4 et la dernière version, Android 11 et 14 ou plus, Chrome et un autre navigateur.
 Résultats datés dans ce document.
 
@@ -291,7 +321,8 @@ Résultats datés dans ce document.
 - code présenté deux fois → 401, session de la première fermée, ligne au journal ;
 - deux échanges simultanés → un seul 200, et aucune session ne survit ;
 - code à 61 s → 401 ; code d'une autre copropriété → 401 ;
-- mot de passe changé, compte désactivé entre code et échange → refus ;
+- mot de passe changé, compte désactivé, passkey retirée ou lien de secours servi entre code et
+  échange → refus ;
 - une session valide sans passkey présentée n'obtient **aucun** code ;
 - défi `connexion` présenté ici, défi `connexion_app` présenté là-bas → refus ;
 - réponse portant une origine Android native → refus ;
@@ -300,8 +331,9 @@ Résultats datés dans ce document.
 - `POST /auth/app/code` ne pose aucun cookie.
 
 Tests de navigateur : ouvrir la page n'appelle aucune des trois routes ; le fragment quitte
-l'adresse ; une session ouverte ne change rien ; le retour porte `code`, `state` et `iss` ; un
-refus ne mène nulle part. À déclarer dans les garde-fous existants : `_PUBLICS_ASSUMES`,
+l'adresse ; une session ouverte ne change rien ; le retour porte `code`, `state` et `iss`, sans
+`Referer` ; un refus 401, avec ou sans session ouverte, n'appelle pas
+`/auth/refresh` et ne mène nulle part ; dans un Custom Tab, rien ne part avant le toucher. À déclarer dans les garde-fous existants : `_PUBLICS_ASSUMES`,
 `test_limites_debit_auth`, `GESTES_SENSIBLES`, `GESTES_FERMES`, la table de la suspension,
 `test_jetons_empreinte`, le catalogue des messages, le contrat, le manuel.
 
@@ -312,9 +344,12 @@ faux navigateur :
 - `state` différent, `iss` différent (d'une barre finale, même), retour sans demande en cours →
   **aucune requête n'est émise** ;
 - contrat trop ancien → geste absent ;
-- échange en échec réseau → pas de second envoi, la demande est oubliée ;
+- connexion coupée après l'envoi → un seul envoi reçu par le serveur, la demande est oubliée ;
 - fermeture par la personne → rien ne se dit ;
-- le vérificateur n'est ni journalisé, ni écrit sur l'appareil ;
+- le vérificateur n'est ni journalisé, ni écrit dans un fichier ou un réglage de l'app ;
+- Android : app arrêtée par le système pendant le parcours → la connexion aboutit au retour ;
+- Android : le retour a son **propre** filtre d'intention (dans un même filtre, hôtes et chemins se
+  croisent), et les liens d'aujourd'hui s'ouvrent toujours, Android 11 compris ;
 - Android : ni Auth Tab ni lien vérifié → geste absent ; `androidx.browser` passe le contrôle des
   licences de l'app.
 
