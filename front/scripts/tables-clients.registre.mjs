@@ -458,6 +458,16 @@ export const TABLES = {
 		quoi: "la couleur de chaque tranche d'une répartition du Reporting, selon la teinte servie",
 		lecteur: 'scripts/generateurs/delegations_cs.py',
 	},
+	teintesPlan: {
+		source: 'src/lib/plan/teintes.ts#TEINTES_PLAN',
+		quoi: "le plan des lots : le jeton du fond et celui du trait de chaque `teinte` servie par /plan/niveaux* ; `voile`, facultatif, se peint par-dessus le fond à l'opacité `part` ; une teinte inconnue se peint comme `commune` (#4048)",
+		lecteur: 'scripts/generateurs/plan.py',
+	},
+	signesPlan: {
+		source: 'src/lib/plan/signes.ts#SIGNES_PLAN',
+		quoi: 'le plan des lots : le pictogramme (nom Lucide) et le jeton de la pastille de chaque `nature` de signe servie par /plan/niveaux* ; le pictogramme et le cerne sont en --color-sur-plein (#4048)',
+		lecteur: 'scripts/generateurs/plan.py',
+	},
 	attributsTrace: {
 		source: 'src/lib/icones.ts#ATTRIBUTS_TRACE',
 		quoi: 'les attributs du <svg> autour de chaque pictogramme (le trait du site)',
