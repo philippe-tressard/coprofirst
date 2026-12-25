@@ -30,10 +30,13 @@ appelle `sonner_l_alerte` (les trois chemins de ⚡ : création, correction, Sui
 
 from __future__ import annotations
 
+from textwrap import shorten
+
 from sqlmodel import Session
 
 from app.auth.deps import est_moderateur
 from app.models.core import Ticket, Utilisateur
+from app.utils.annonce_hall import texte_brut
 from app.utils.categories_ticket import ticket_urgent
 from app.utils.cloche import sonner
 from app.utils.destinataires import batiments_du_perimetre
@@ -45,6 +48,21 @@ from app.utils.comptes import comptes_ouverts
 
 #: L'option d'`appliquer_options` dont le passage déclenche l'alerte.
 OPTION_URGENTE = "urgente"
+
+#: Le corps d'une alerte qui n'a rien d'autre à dire : une actualité sans texte.
+CORPS_DE_REPLI = "Actualité urgente de la résidence."
+#: Ce qu'une bannière montre : deux ou trois lignes, coupées entre deux mots.
+EXTRAIT_MAX = 200
+
+
+def corps_de_l_alerte(*textes: str | None) -> str:
+    """PURE. Le début du premier de ces textes riches qui dise quelque chose, en texte simple
+    (#4053). Ce que le conseil a écrit, et rien que le code y ajoute : ni nom, ni lot."""
+    for texte in textes:
+        extrait = shorten(texte_brut(texte or ""), EXTRAIT_MAX, placeholder="…")
+        if extrait and extrait != "…":
+            return extrait
+    return CORPS_DE_REPLI
 
 
 def alerte_due(ticket: Ticket, auteur: Utilisateur, changees: list[str]) -> bool:
@@ -59,9 +77,18 @@ def alerte_due(ticket: Ticket, auteur: Utilisateur, changees: list[str]) -> bool
 
 
 def sonner_l_alerte(
-    session: Session, ticket: Ticket, auteur: Utilisateur, changees: list[str]
+    session: Session,
+    ticket: Ticket,
+    auteur: Utilisateur,
+    changees: list[str],
+    *,
+    suite: str | None = None,
 ) -> int:
     """Fait sonner la cloche des lecteurs de l'actualité devenue urgente — rend combien.
+
+    Le corps est le début de l'actualité, ou de la `suite` qui la rend urgente (#4053) : la
+    cloche et la bannière d'un téléphone disent le même texte. Il ne part jamais chez Apple
+    ni Google (`push/envoi`) : le téléphone le lit ici, par son jeton.
 
     Ne valide pas la transaction : l'appelant le fait, et c'est après son commit que
     la porte du push avertit les téléphones (`utils/push/porte`).
@@ -69,6 +96,7 @@ def sonner_l_alerte(
     if not alerte_due(ticket, auteur, changees):
         return 0
     batiments = batiments_du_perimetre(parse_json_perimetres(ticket.perimetre_cible))
+    corps = corps_de_l_alerte(suite, ticket.description)
     lecteurs = comptes_ouverts(session, sauf=auteur.id)
     sonnees = 0
     for lecteur in lecteurs:
@@ -80,7 +108,7 @@ def sonner_l_alerte(
             #  vérifie que c'est bien le type que la porte pousse (`porte.TYPE_POUSSE`).
             type="urgence",
             titre=f"⚡ {ticket.titre}",
-            corps="Actualité urgente de la résidence.",
+            corps=corps,
             lien=lien_ticket(ticket.id),
             urgente=True,
         ):
@@ -88,4 +116,11 @@ def sonner_l_alerte(
     return sonnees
 
 
-__all__ = ["OPTION_URGENTE", "alerte_due", "sonner_l_alerte"]
+__all__ = [
+    "CORPS_DE_REPLI",
+    "EXTRAIT_MAX",
+    "OPTION_URGENTE",
+    "alerte_due",
+    "corps_de_l_alerte",
+    "sonner_l_alerte",
+]

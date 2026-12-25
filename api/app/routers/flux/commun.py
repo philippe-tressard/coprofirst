@@ -28,8 +28,6 @@ from app.schemas import TicketRead
 #  alias qui délègue au helper partagé masque son origine (socle 02 §6).
 from app.utils.perimetres import parse_json_perimetres, parse_perimetres
 from app.utils.noms import nom_auteur
-from app.utils.badges_fil import LIBELLES_BADGE_FIL
-from app.utils.categories_ticket import libelle_categorie, ticket_urgent
 from app.utils.fichiers import est_image
 from app.utils.echeance_affaire import echeance
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -192,30 +190,6 @@ def completer_les_affaires(session: Session, items, lecteur: Utilisateur) -> Non
         affaire["prestataires_en_main"] = noms.get(ticket_id, "")
 
 
-def badges_ticket(ticket) -> list[str]:
-    """Les badges d'un ticket dans le fil : son numéro, sa catégorie, son urgence.
-
-    🔴 Cette liste était écrite TROIS fois dans `flux/tickets.py` — ouverts,
-    résolus, épinglés — sous la forme `[f"#{tk.numero}", tk.categorie]`. Trois
-    copies d'une même règle, qui n'ont pas divergé par chance.
-
-    ⚠️ Le badge « urgent » ne pouvait PAS y être ajouté à la main sans la
-    factoriser d'abord : il aurait fallu le poser aux trois endroits, et le
-    quatrième appel — celui qu'on écrit dans six mois — l'aurait oublié. Le front
-    lit ce badge (`estUrgent`, `flux.ts`) pour teinter la carte ; il lisait
-    jusqu'ici la catégorie « urgence », qui n'existe plus (migration 0177).
-    """
-    #  Le LIBELLÉ, jamais la valeur de l'énumération : le fil affichait
-    #  `acces_accueil` (#1310). `badges_fil.teinte_badge` compare en minuscules, « Panne » y
-    #  garde sa teinte. 🔒 `test_flux_badges_categorie.py`.
-    #  En FRANÇAIS à dessein (#3392) : `badges_fil.servir` traduit les badges au point
-    #  d'assemblage, après avoir lu leur teinte sur le texte français (« panne » → orange).
-    badges = [f"#{ticket.numero}", libelle_categorie(ticket.categorie, LANGUE_PAR_DEFAUT)]
-    if ticket_urgent(ticket):
-        badges.append(LIBELLES_BADGE_FIL["urgent"])
-    return badges
-
-
 def pieces_de_evolution(evol, porteur) -> dict:
     """Les pièces à montrer sur une carte de MISE À JOUR : celles de l'entrée,
     sinon celles de l'objet porteur.
@@ -255,30 +229,6 @@ def repartir_pieces(*colonnes) -> dict:
         "photos_urls": [u for u in urls if est_image(u)],
         "fichiers_urls": [u for u in urls if not est_image(u)],
     }
-
-
-def badges_marqueurs(obj) -> list[str]:
-    """Marqueurs « Épinglé » / « Urgent », identiques quelle que soit la rubrique.
-
-    Ils étaient construits à la main pour les publications ; les événements ont
-    désormais le même épinglage, et rien ne justifie deux écritures du même badge.
-    `getattr` avec défaut : toutes les rubriques ne portent pas les deux notions.
-    """
-    marqueurs = []
-    if getattr(obj, "epingle", False):
-        marqueurs.append(LIBELLES_BADGE_FIL["epingle"])
-    #  Une affaire « Actualité » (#1091) dit l'urgence par sa priorité.
-    if getattr(obj, "urgente", False) or getattr(obj, "priorite", None) == "haute":
-        marqueurs.append(LIBELLES_BADGE_FIL["urgente"])
-    #  Confidentiel (#347) : celui qui voit la carte fait partie du périmètre —
-    #  le badge lui dit que les autres bâtiments, eux, ne la voient pas. Sans
-    #  lui, rien ne distingue à l'écran une actualité restreinte d'une autre, et
-    #  le périmètre seul ne le dit pas (il ne décrit que le sujet depuis #339).
-    #  L'Accès « réservé au périmètre » s'appelle `reserve_perimetre` sur une
-    #  affaire (#1091) — `confidentiel` y désigne autre chose (#710).
-    if getattr(obj, "reserve_perimetre", False):
-        marqueurs.append(LIBELLES_BADGE_FIL["confidentiel"])
-    return marqueurs
 
 
 def registre_de_la_carte(type_carte: str, meta: dict) -> Registre:

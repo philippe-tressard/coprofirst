@@ -30,6 +30,7 @@ réelle, un onglet réellement déclaré, et un onglet qui rend bien cette ancre
 from __future__ import annotations
 
 import logging
+import re
 
 #: L'adresse publique du site, telle qu'on peut la CONCATÉNER.
 #:
@@ -300,6 +301,23 @@ def lien_ticket(ticket_id: int, message_id: int | None = None) -> str:
     """
     base = f"/tickets/{ticket_id}"
     return f"{base}#msg-{message_id}" if message_id else base
+
+
+_LIEN_TICKET = re.compile(r"/tickets/([0-9]{1,9})(?:#.*)?")
+
+
+def ticket_du_lien(lien: str | None) -> int | None:
+    """L'inverse de `lien_ticket` : le dossier auquel mène ce lien, ou `None` (#4053).
+
+    Une notification ne garde que son lien ; c'est par lui qu'on retrouve le dossier.
+
+    >>> ticket_du_lien(lien_ticket(23, 45))
+    23
+    >>> ticket_du_lien("/sondages/23") is None
+    True
+    """
+    trouve = _LIEN_TICKET.fullmatch(lien or "")
+    return int(trouve.group(1)) if trouve else None
 
 
 #: Ce qu'un résident peut TRANSMETTRE par courriel depuis son 🔗 (#1357) — le

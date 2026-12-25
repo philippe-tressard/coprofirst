@@ -28,6 +28,10 @@ bannière elle-même, à partir d'un message de données.
 
 ## La charge APNs
 
+`mutable-content` (#4053) laisse l'extension de l'app remplacer ce texte sur le téléphone,
+par ce qu'elle lit auprès de l'installation (`GET /appareils/avertissement`) : rien de plus
+ne part chez Apple. Une app sans extension l'ignore.
+
 `charge_apns` est la seule écriture de ce qui part chez Apple — le transport APNs du
 relais la compose par elle (`utils/push/apns`, #2494), jamais l'installation (N4). Un texte générique fixe,
 l'abonnement, le niveau *time-sensitive* pour un avis urgent, et **aucune
@@ -120,7 +124,7 @@ def alerte_apns() -> dict:
 
 def charge_apns(envoi: Envoi) -> dict:
     """PURE. Le corps envoyé à APNs : texte fixe, abonnement, niveau — aucune pastille."""
-    aps: dict = {"alert": alerte_apns(), "sound": "default"}
+    aps: dict = {"alert": alerte_apns(), "sound": "default", "mutable-content": 1}
     if envoi.niveau == "urgent":
         #  Traverse le mode Concentration : réservé aux avis urgents (décision du 03/11/2026).
         aps["interruption-level"] = "time-sensitive"

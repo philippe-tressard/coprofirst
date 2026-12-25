@@ -60,6 +60,7 @@ EMPREINTES_NON_JETONS = {
     "fois dans une affaire",
     ("Installation", "empreinte_cle"): "la clé PUBLIQUE d'une installation (registre) — "
     "publique par nature",
+    ("JetonAvertissement", "empreinte_compte"): "comme celle d'une montre (#4053)",
     ("JetonMontre", "empreinte_compte"): "l'état du COMPTE à l'émission (mot de passe haché, "
     "génération des sessions) — recalculé et comparé, jamais présenté",
     ("MessageVerse", "empreinte"): "un message versé (auteur, texte normalisé) — un doublon "
@@ -182,6 +183,7 @@ def test_la_table_des_jetons_se_derive_du_schema():
         "RefreshToken": "token",
         "PasswordResetToken": "token",
         "EmailVerificationToken": "token",
+        "JetonAvertissement": "empreinte",
         "JetonMontre": "empreinte",
         "AppairageEcran": "empreinte_code_appareil",
         "Television": "empreinte",

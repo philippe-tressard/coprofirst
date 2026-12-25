@@ -20,7 +20,7 @@ import ast
 from types import SimpleNamespace
 
 from app.models.tickets import CategorieTicket
-from app.routers.flux.commun import badges_ticket
+from app.utils.badges_fil import badges_ticket
 from app.utils.categories_ticket import LIBELLES_CATEGORIE
 from tests.aides_sources import modules_app
 
