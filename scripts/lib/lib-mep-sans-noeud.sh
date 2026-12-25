@@ -47,7 +47,7 @@ depart_permis() {
 
 # verdict_train_seul commits sha_du_lot auteur_pr_main auteur_du_lot pr_pretes
 #    → OK | REPORTER <raison>
-#  `commits` : `git log --format='%H %s' origin/main..origin/dev`. `sha_du_lot` : le commit
+#  `commits` : `git log --format='%H %s'` sur `plage_du_train`. `sha_du_lot` : le commit
 #  de sa fusion dans `dev`, vide tant qu'elle n'a pas eu lieu. `auteur_pr_main` : l'auteur de
 #  la PR `dev → main` ouverte, vide s'il n'y en a pas ; `?` (illisible) n'est l'auteur de
 #  personne, et fait reporter. `pr_pretes` : les PR d'une personne vers `dev` prêtes à
