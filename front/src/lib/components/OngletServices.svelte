@@ -14,9 +14,9 @@
   L'activation d'un service se coche ici et nulle part ailleurs. Son onglet de
   réglages (IA, WhatsApp, SMTP) en portait une seconde case, qui écrivait la même
   clé : il ne fait plus que DIRE l'état (`EtatService`) et renvoyer ici, et la
-  rangée d'onglets grise celui d'un service coupé (`onglet_dedie`). Après une
+  rangée d'onglets marque « Coupé » celui d'un service coupé (`onglet_dedie`). Après une
   bascule, la page reçoit la nouvelle valeur (`apresBascule`) : l'onglet de
-  réglages rouvert la lit, et la rangée se regrise.
+  réglages rouvert la lit, et la rangée suit.
   🔒 `test_services_registre.py` refuse une clé d'activation écrite ailleurs.
 
   L'envoi des courriels est une **infrastructure** : son état se montre, il ne

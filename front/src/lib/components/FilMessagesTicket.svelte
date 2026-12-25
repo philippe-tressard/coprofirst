@@ -247,7 +247,6 @@
 	.message-bubble.interne {
 		background: var(--color-jaune-fond);
 		border-color: var(--color-warning-bordure);
-		opacity: 0.9;
 	}
 	.msg-header {
 		display: flex;
