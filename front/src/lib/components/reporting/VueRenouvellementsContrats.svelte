@@ -469,7 +469,6 @@
 	}
 	.marqueur-fin {
 		left: 98%;
-		opacity: 0.7;
 	}
 	.point-preavis {
 		background: var(--color-danger);

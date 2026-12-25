@@ -395,15 +395,8 @@
 		margin: 1.5rem 0 0.5rem;
 	}
 	.btn-edit-cat {
-		opacity: 0.4;
 		font-size: var(--fs-xs);
-		transition: opacity var(--duree-geste);
 		margin-top: 0.75rem;
-	}
-	@media (hover: hover) and (pointer: fine) {
-		.btn-edit-cat:hover {
-			opacity: 1;
-		}
 	}
 	.categorie-edit {
 		display: flex;

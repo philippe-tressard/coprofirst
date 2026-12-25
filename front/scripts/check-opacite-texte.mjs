@@ -12,22 +12,30 @@
  *  La forme : le FOND retire l'élément (`--color-neutre-fond`, sans ombre — le
  *  patron de `.carte-liste.attenue`), et un mot dit l'état.
  *
- *  Il refuse toute déclaration `opacity` strictement entre 0 et 1, ou calculée,
- *  dans une feuille ou un `<style>`, sauf :
+ *  Il refuse, dans une feuille, un `<style>` ou le balisage (`style="…"`, `style:…`,
+ *  l'attribut `opacity` d'un SVG), les trois façons de voiler un texte (#4042) :
+ *  - `opacity`, ou `filter: opacity(…)`, strictement entre 0 et 1, ou calculée ;
+ *  - une encre translucide : `color` à canal alpha, ou mêlée à `transparent` ;
+ *  sauf :
  *  - un sélecteur dont chaque branche porte `:disabled` ;
  *  - l'étape d'une animation (`@keyframes`) ;
- *  - une règle nommée dans `check-opacite-texte.regles.mjs`, en EXEMPTS (avec sa
- *    raison) ou en DETTE (avec son ticket, sous un plafond qui ne fait que baisser).
+ *  - une règle nommée, avec sa raison, dans `check-opacite-texte.regles.mjs`.
  *
- *  Ce qu'il ne voit pas : une encre à demi transparente (`color-mix` avec
- *  `transparent`), et une opacité posée par un attribut du balisage.
+ *  Ce qu'il ne voit pas : un jeton dont la VALEUR serait translucide, et une opacité
+ *  posée par un script (`element.style`). Une raison qui cite un contraste a été mesurée
+ *  à la main ; `e2e/texte-attenue.spec.ts` et `texte-secondaire.spec.ts` mesurent l'écran.
  *
  *  Lancer : node scripts/check-opacite-texte.mjs [--selftest]
  */
 import { readFileSync } from 'node:fs';
-import { blocsStyle, decouperDeclarations, reglesCss } from './lib-analyse-styles.mjs';
+import {
+	balisageSeul,
+	blocsStyle,
+	decouperDeclarations,
+	reglesCss,
+} from './lib-analyse-styles.mjs';
 import { fichiersSources, plancherAtteint, rejouerAttendus } from './lib-source-unique.mjs';
-import { DETTE, EXEMPTS, PLAFOND_DETTE } from './check-opacite-texte.regles.mjs';
+import { EXEMPTS } from './check-opacite-texte.regles.mjs';
 
 const ETAPE = /^(?:from|to|[\d.]+%)(?:\s*,\s*(?:from|to|[\d.]+%))*$/;
 
@@ -46,41 +54,72 @@ const partielle = (valeur) => {
 	return v > 0 && v < 1;
 };
 
-/** Les sélecteurs d'une source qui posent une opacité partielle. PURE. */
+/** Vrai si la couleur est translucide : mêlée à `transparent`, ou à canal alpha sous 1. */
+const encreVoilee = (valeur) => {
+	if (/\bcolor-mix\(.*\btransparent\b/.test(valeur)) return true;
+	const hexa = valeur.match(/#(?:[\da-f]{3}([\da-f])|[\da-f]{6}([\da-f]{2}))\b/);
+	if (hexa) return !/^f+$/.test(hexa[1] ?? hexa[2]);
+	const alpha =
+		valeur.match(/\/\s*([^\s/)]+)\s*\)/) ??
+		valeur.match(/\b(?:rgb|hsl)a?\((?:[^,()]+,){3}([^)]+)\)/);
+	return !!alpha && partielle(alpha[1].trim());
+};
+
+/** Vrai si la déclaration voile le texte de l'élément. */
+const voile = ({ propriete, valeur }) => {
+	if (propriete === 'opacity') return partielle(valeur);
+	if (propriete === 'color') return encreVoilee(valeur);
+	const filtre = propriete === 'filter' && valeur.match(/\bopacity\(\s*([^)]+?)\s*\)/);
+	return !!filtre && partielle(filtre[1]);
+};
+
+/** Les attributs du balisage qui voilent : `style`, `style:…` et l'`opacity` d'un SVG. */
+function attributsVoiles(source) {
+	const balisage = balisageSeul(source);
+	const styles = [...balisage.matchAll(/\sstyle=(?:"([^"]*)"|'([^']*)')/g)].filter((m) =>
+		decouperDeclarations(m[1] ?? m[2]).some(voile),
+	);
+	const directives = [
+		...balisage.matchAll(
+			/\s(?:style:(opacity|color|filter)|(opacity))(?:\|important)?=(?:"([^"]*)"|'([^']*)'|(\{[^}]*\}|[^\s>]+))/g,
+		),
+	].filter((m) => {
+		const [propriete, valeur] = [m[1] ?? m[2], (m[3] ?? m[4] ?? m[5]).replace(/^\{|\}$/g, '')];
+		return voile({ propriete, valeur: valeur.trim().toLowerCase() });
+	});
+	return [...styles, ...directives].map((m) => m[0].trim());
+}
+
+/** Les règles et les attributs d'une source qui voilent un texte. PURE. */
 export function attenuations(source, chemin) {
-	const css = chemin.endsWith('.svelte')
+	const composant = chemin.endsWith('.svelte');
+	const css = composant
 		? blocsStyle(source)
 				.map((b) => b.contenu)
 				.join('\n')
 		: source;
-	return reglesCss(css)
+	const regles = reglesCss(css)
 		.map(([tete, corps]) => [tete.replace(/\s+/g, ' ').trim(), corps])
 		.filter(([tete]) => !ETAPE.test(tete) && !desactive(tete))
-		.filter(([, corps]) =>
-			decouperDeclarations(corps).some((d) => d.propriete === 'opacity' && partielle(d.valeur)),
-		)
-		.map(([tete]) => `${chemin}::${tete}`);
+		.filter(([, corps]) => decouperDeclarations(corps).some(voile))
+		.map(([tete]) => tete);
+	return [...regles, ...(composant ? attributsVoiles(source) : [])].map((q) => `${chemin}::${q}`);
 }
 
-/** Les écarts d'un relevé face aux deux tables. PURE. */
-export function ecarts(releve, { exempts, dette, plafond }) {
+/** Les écarts d'un relevé face aux règles déclarées. PURE. */
+export function ecarts(releve, exempts) {
 	const vus = new Set(releve);
-	const connues = [...Object.keys(exempts), ...Object.keys(dette)];
 	return [
-		...[...vus].filter((r) => !connues.includes(r)).map((r) => `non déclarée : ${r}`),
-		...connues.filter((r) => !vus.has(r)).map((r) => `ne sert plus, à retirer : ${r}`),
-		...Object.keys(dette)
-			.filter((r) => r in exempts)
-			.map((r) => `à la fois exempte et en dette : ${r}`),
-		...(Object.keys(dette).length === plafond
-			? []
-			: [`dette : ${Object.keys(dette).length} entrée(s) pour un plafond de ${plafond}`]),
+		...[...vus].filter((r) => !(r in exempts)).map((r) => `non déclarée : ${r}`),
+		...Object.keys(exempts)
+			.filter((r) => !vus.has(r))
+			.map((r) => `ne sert plus, à retirer : ${r}`),
 	];
 }
 
 if (process.argv.includes('--selftest')) {
 	const f = (css) => attenuations(css, 'a.css').map((r) => r.split('::')[1]);
-	const tables = { exempts: { x: 'r' }, dette: { y: '#1' }, plafond: 1 };
+	const b = (html) => attenuations(html, 'A.svelte').map((r) => r.split('::').slice(1).join('::'));
 	process.exitCode = rejouerAttendus([
 		['une opacité partielle est relevée', f('.lue { opacity: 0.7; }'), ['.lue']],
 		['en pourcentage aussi', f('.lue { opacity: 70%; }'), ['.lue']],
@@ -110,31 +149,58 @@ if (process.argv.includes('--selftest')) {
 			attenuations('<p>opacity: .5</p>\n<style>\n.a { opacity: .5; }\n</style>', 'A.svelte'),
 			['A.svelte::.a'],
 		],
-		['tables d’accord', ecarts(['x', 'y'], tables), []],
-		['une règle neuve est refusée', ecarts(['x', 'y', 'z'], tables), ['non déclarée : z']],
-		['une entrée morte est refusée', ecarts(['y'], tables), ['ne sert plus, à retirer : x']],
+		['un filtre voile autant', f('.a { filter: blur(2px) opacity(.5); }'), ['.a']],
+		['un autre filtre ne voile pas', f('.a { filter: blur(2px); }'), []],
 		[
-			'une dette corrigée fait baisser le plafond',
-			ecarts(['x'], { ...tables, dette: {} }),
-			['dette : 0 entrée(s) pour un plafond de 1'],
+			'une encre mêlée à `transparent` aussi',
+			f('.a { color: color-mix(in srgb, var(--color-text) 60%, transparent); }'),
+			['.a'],
 		],
+		['une encre à canal alpha aussi', f('.a { color: rgba(0, 0, 0, .5); }'), ['.a']],
+		['à la barre oblique aussi', f('.a { color: rgb(0 0 0 / 50%); }'), ['.a']],
+		['en hexadécimal aussi', f('.a { color: #00000080; } .b { color: #0008; }'), ['.a', '.b']],
+		[
+			'une encre pleine ne compte pas',
+			f(
+				'.a { color: var(--color-text); } .b { color: rgba(0, 0, 0, 1); } .c { color: #000000ff; }',
+			),
+			[],
+		],
+		[
+			'un mélange de deux encres pleines non plus',
+			f('.a { color: color-mix(in srgb, var(--a) 60%, var(--b)); }'),
+			[],
+		],
+		['un fond translucide non plus', f('.a { background: rgba(0, 0, 0, .5); }'), []],
+		['un attribut style est lu', b('<p style="opacity:.5">x</p>'), ['style="opacity:.5"']],
+		['une directive aussi', b('<p style:opacity={v}>x</p>'), ['style:opacity={v}']],
+		['l’attribut d’un SVG aussi', b('<text opacity=".5">x</text>'), ['opacity=".5"']],
+		[
+			'ni un état franc, ni `fill-opacity`, ni une largeur',
+			b('<p style:opacity="1" style="width:{p}%"><path fill-opacity=".5" /></p>'),
+			[],
+		],
+		['déclarée, elle passe', ecarts(['x'], { x: 'r' }), []],
+		['une règle neuve est refusée', ecarts(['x', 'z'], { x: 'r' }), ['non déclarée : z']],
+		['une entrée morte est refusée', ecarts([], { x: 'r' }), ['ne sert plus, à retirer : x']],
 	]);
 } else {
 	const fichiers = fichiersSources('src', ['.css', '.svelte']);
 	const releve = fichiers.flatMap((f) => attenuations(readFileSync(f, 'utf8'), f));
-	const constats = ecarts(releve, { exempts: EXEMPTS, dette: DETTE, plafond: PLAFOND_DETTE });
+	const constats = ecarts(releve, EXEMPTS);
 	if (!plancherAtteint('lint:opacite-texte', fichiers.length, 200)) process.exitCode = 1;
 	else if (constats.length) {
-		console.error(`\n✗ ${constats.length} écart(s) sur les opacités partielles :`);
+		console.error(`\n✗ ${constats.length} écart(s) sur les atténuations :`);
 		for (const c of constats) console.error(`   ${c}`);
 		console.error(
 			'\n  Un élément qui porte du texte se retire par son FOND (`--color-neutre-fond`, sans\n' +
-				'  ombre) et son état se dit par un mot — `ux-patterns`, DROITS-ET-CHARTE.md. Un trait,\n' +
+				'  ombre) et son état se dit par un mot — `ux-patterns`, DROITS-ET-CHARTE.md. Un texte\n' +
+				'  secondaire prend `--color-text-muted`, sans voile de plus. Un trait,\n' +
 				'  un pictogramme ou un contrôle désactivé se déclare dans check-opacite-texte.regles.mjs.\n',
 		);
 		process.exitCode = 1;
 	} else
 		console.log(
-			`✓ Opacités partielles : ${Object.keys(EXEMPTS).length} déclarées, ${PLAFOND_DETTE} en dette (${fichiers.length} fichiers lus).`,
+			`✓ Atténuations : ${Object.keys(EXEMPTS).length} déclarées (${fichiers.length} fichiers lus).`,
 		);
 }
