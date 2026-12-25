@@ -164,7 +164,6 @@ def test_une_route_a_libelles_les_rend_dans_la_langue():
 #:   `cloche.rediger`) et le journal d'une correction sont des textes COMPOSÉS en français.
 #:   L'historique d'une affaire est traduit (#3322) ; ces lectures-là restent à #3392.
 TABLES_LUES_TOLEREES: dict[str, int] = {
-    "routers/flux/commun.py:LIBELLES_BADGE_FIL": 4,
     "routers/flux/communaute.py:LIBELLES_BADGE_ANNONCE": 1,
     "routers/flux/communaute.py:LIBELLES_BADGE_FIL": 2,
     "routers/flux/communaute.py:LIBELLES_BADGE_IDEE": 1,

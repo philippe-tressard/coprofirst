@@ -11,6 +11,11 @@ ici.
 - `CONSERVATION_NOTIFICATIONS` — combien de temps une notification et
   l'enregistrement d'un téléphone sont gardés. Les durées viennent des purges
   elles-mêmes : les recopier ferait mentir le texte au premier changement.
+- `LECTURE_ALERTE`, `CONSERVATION_ACCES_ALERTE` — ce que le téléphone lit lui-même sur le
+  site pour afficher l'alerte, et combien de temps vit l'accès qui le permet (#4053,
+  `auth/jetons_avertissement`). Texte accepté mot pour mot par Philippe le 25/12/2026.
+  Le gabarit sert les deux puces complétées (`…_SERVIES`, `…_SERVIE`) ; les puces
+  d'avant restent telles que les migrations 0329 à 0370 les cherchent, la 0412 les complète.
 
 Rangés hors de `contenus_legaux.py`, qui approche des 500 lignes (`standards/02` §6),
 comme la licence et l'identité avant eux.
@@ -84,10 +89,41 @@ CONSERVATION_NOTIFICATIONS = CONSERVATION_NOTIFICATIONS_ANCIEN.replace(
     "\xa0jours</strong> sans que l'application l'ait renouvelé.</li>",
 )
 
+#: Où chaque passage de #4053 se pose, au milieu de sa puce, et le passage.
+ANCRE_LECTURE_ALERTE = (
+    "ni votre nom, ni la résidence, ni le contenu de l'avis, que l'application lit ensuite "
+    "sur ce site."
+)
+LECTURE_ALERTE = (
+    " Pour afficher le titre et les premières lignes de l'alerte dans la notification, "
+    "l'application les lit elle-même sur ce site, sans passer par Apple, Google ni "
+    "CoproFirst, au moyen d'un accès propre à votre téléphone qui n'ouvre que la dernière "
+    "alerte. Selon les réglages d'aperçu de votre téléphone, ces lignes peuvent apparaître "
+    "sur l'écran verrouillé."
+)
+ANCRE_CONSERVATION_ACCES = "</strong> sans que l'application l'ait renouvelé."
+CONSERVATION_ACCES_ALERTE = (
+    " L'accès qui permet au téléphone de lire la dernière alerte disparaît avec cet "
+    f"enregistrement, et au plus tard {ABANDON_JOURS}\xa0jours après sa création."
+)
+
+NOTIFICATIONS_PUSH_SERVIES = NOTIFICATIONS_PUSH.replace(
+    ANCRE_LECTURE_ALERTE, ANCRE_LECTURE_ALERTE + LECTURE_ALERTE
+)
+CONSERVATION_NOTIFICATIONS_SERVIE = CONSERVATION_NOTIFICATIONS.replace(
+    ANCRE_CONSERVATION_ACCES, ANCRE_CONSERVATION_ACCES + CONSERVATION_ACCES_ALERTE
+)
+
 
 __all__ = [
+    "ANCRE_CONSERVATION_ACCES",
+    "ANCRE_LECTURE_ALERTE",
+    "CONSERVATION_ACCES_ALERTE",
     "CONSERVATION_NOTIFICATIONS",
     "CONSERVATION_NOTIFICATIONS_ANCIEN",
+    "CONSERVATION_NOTIFICATIONS_SERVIE",
+    "LECTURE_ALERTE",
     "NOTIFICATIONS_PUSH",
     "NOTIFICATIONS_PUSH_ANCIEN",
+    "NOTIFICATIONS_PUSH_SERVIES",
 ]

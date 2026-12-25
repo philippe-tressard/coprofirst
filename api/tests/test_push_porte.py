@@ -279,7 +279,9 @@ def test_la_charge_apns_n_a_que_les_cles_du_paragraphe_5():
     for urgent in (False, True):
         charge = charge_apns(envoi_pour(a, urgent=urgent))
         assert set(charge) == {"aps", "a"}
-        assert set(charge["aps"]) <= {"alert", "sound", "interruption-level"}
+        assert set(charge["aps"]) <= {"alert", "sound", "mutable-content", "interruption-level"}
+        #  L'extension de l'app lit le détail auprès de l'installation (#4053).
+        assert charge["aps"]["mutable-content"] == 1
         assert "badge" not in charge["aps"], "aucune pastille (décision du 03/11/2026)"
         assert set(charge["aps"]["alert"]) == {"title", "body", "loc-key"}
         assert set(charge["aps"]["alert"].values()) == {TITRE, CORPS}

@@ -143,7 +143,7 @@ def test_un_badge_du_code_se_traduit_toujours():
 
 
 #: Ce qu'un collecteur du fil peut passer à `badges=` sans se déclarer : un libellé d'une
-#: table du code (`LIBELLES_…`, `VERDICTS`), ou une fonction de `routers/flux/commun.py`
+#: table du code (`LIBELLES_…`, `VERDICTS`), ou une fonction de `utils/badges_fil.py`
 #: qui les compose.
 _TABLES_DU_CODE = re.compile(r"^(LIBELLES_\w+|VERDICTS)$")
 _COMPOSEURS = {"badges_ticket", "badges_marqueurs"}
