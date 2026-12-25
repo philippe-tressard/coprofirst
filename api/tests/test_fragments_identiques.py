@@ -76,8 +76,10 @@ from app.seed import EMAIL_TEMPLATES
 #: posé par le seed. Les autres corps sont inchangés.
 #: ⬇️ Mise à jour le 23/12/2026 (#3975) : `vigik_commande_recue` nomme le lot par sa porte
 #: et son numéro — migration **0405**. Seul ce corps diffère.
-EMPREINTE = "6c785229725e42082b9f3d1e2de2a6c11c0e5f68b56892764e626aae9190bcb1"
-NOMBRE_ATTENDU = 40  # + passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
+#: ⬇️ Mise à jour le 25/12/2026 (#3775, lot 2) : un modèle AJOUTÉ,
+#: `identite_externe_ajoutee_avis`, posé par le seed. Les autres corps sont inchangés.
+EMPREINTE = "558d660f172bb8fa5b4edf77f9b7aa1fcd02d8d30e0ffc21893f09c8310cc466"
+NOMBRE_ATTENDU = 41  # + identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
 #  point_conseil_valide (#2082), suppression_compte_demandee et

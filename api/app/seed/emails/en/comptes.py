@@ -43,6 +43,14 @@ MODELES: dict[str, tuple[str, str]] = {
         '<p style="margin:0 0 12px">If this was you, there is nothing to do: your password remains valid.</p>'
         '<p style="margin:0;font-size:13px;color:#5A6070">If you did not add it, sign in, remove this passkey from your profile, change your password and inform the co-owners’ council.</p>',
     ),
+    "identite_externe_ajoutee_avis": (
+        "{{ fournisseur }} is linked to your account — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">{{ fournisseur }} is linked to your account</h2>'
+        '<p style="margin:0 0 12px">Hello {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px">A <strong>{{ fournisseur }}</strong> account has just been linked to your account on <strong>{{ residence.nom }}</strong>. It lets you sign in without a password.</p>'
+        '<p style="margin:0 0 12px">If this was you, there is nothing to do.</p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">If you did not link it, sign in, remove it from your profile, change your password and inform the co-owners’ council.</p>',
+    ),
     "passkeys_lien_de_secours": (
         "Remove the passkeys from your account — {{ residence.nom }}",
         '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Remove the passkeys from your account</h2>'

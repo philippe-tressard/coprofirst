@@ -64,6 +64,19 @@ MODELES = [
         False,
     ),
     (
+        #  Google ou Apple LIÉ au compte (#3775) : même famille que l'avis de passkey, et
+        #  sans bouton pour la même raison.
+        "identite_externe_ajoutee_avis",
+        "Compte Google ou Apple lié",
+        "{{ fournisseur }} est lié à votre compte — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">{{ fournisseur }} est lié à votre compte</h2>'
+        '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px">Un compte <strong>{{ fournisseur }}</strong> vient d’être lié à votre compte sur <strong>{{ residence.nom }}</strong>. Il permet de s’y connecter sans mot de passe.</p>'
+        '<p style="margin:0 0 12px">Si c’est bien vous, vous n’avez rien à faire.</p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">Si vous n’êtes pas à l’origine de ce lien, connectez-vous, retirez-le depuis votre profil, changez votre mot de passe et prévenez le conseil syndical.</p>',
+        False,
+    ),
+    (
         #  Le lien de secours de l'administrateur qui a perdu l'appareil de sa passkey
         #  (#3775, lot 1b) : demandé sur la preuve du mot de passe, il retire ses passkeys.
         "passkeys_lien_de_secours",

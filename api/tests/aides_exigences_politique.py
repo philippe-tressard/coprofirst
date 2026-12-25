@@ -127,6 +127,12 @@ EXIGENCES = [
         ("passkey",),
     ),
     (
+        #  25/12/2026 (#3775) : Google ou Apple apprend la connexion, et le site garde le lien.
+        "la connexion par un compte Google ou Apple",
+        ("models/identites.py", "sujet: str"),
+        ("connexion par google ou apple",),
+    ),
+    (
         "l'acheminement des courriels par un tiers",
         ("utils/smtp.py", "def "),
         #  ⚠️ Pas « courriel » ni « e-mail » seuls : le texte les emploie déjà

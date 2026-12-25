@@ -30,6 +30,8 @@ export interface User {
 	 *  connexion ; à enregistrer avant tout autre geste (`#lib/passkey-obligatoire`). */
 	passkey_exigee?: boolean;
 	passkey_a_enregistrer?: boolean;
+	/** Compte créé par Google ou Apple, sans mot de passe (#3775) : servi à son titulaire. */
+	sans_mot_de_passe?: boolean;
 	opt_out_telemetrie?: boolean;
 	// Modération de la Communauté, que `UserRead` renvoie : déclarés pour que TypeScript
 	// vérifie le nom du champ — une faute de frappe rouvrait l'accès à un membre banni.

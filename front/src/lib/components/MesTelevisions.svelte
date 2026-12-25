@@ -21,7 +21,6 @@
 	import { televisions as televisionsApi, type Television } from '#lib/api/televisions.ts';
 	import { LONGUEUR_CODE, RELECTURE_APRES_APPAIRAGE_MS, lettresDuCode } from '#lib/appairage.ts';
 	import { essayer } from '#lib/chargement.ts';
-	import { confirmer } from '#lib/confirmation.ts';
 	import { fmtDateShort, fmtDatetime } from '#lib/date.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -72,25 +71,14 @@
 		}
 	}
 
-	async function retirer(tv: Television) {
-		const ok = await confirmer({
-			titre: $t('Retirer cette TV'),
-			message: $t(
-				"« {nom} » cessera aussitôt d'afficher vos alertes, le Fil et la Communauté. Pour la remettre en service, il faudra l'appairer de nouveau.",
-				{ nom: tv.nom },
-			),
-			libelleConfirmer: $t('Retirer'),
-			danger: true,
-		});
-		if (!ok) return;
-		try {
-			await televisionsApi.retirer(tv.id);
-			liste = liste.filter((x) => x.id !== tv.id);
-			toast('success', $t('TV retirée'));
-		} catch (e) {
-			toast('error', messageErreur(e));
-		}
-	}
+	const retrait = (tv: Television) => ({
+		titre: $t('Retirer cette TV'),
+		message: $t(
+			"« {nom} » cessera aussitôt d'afficher vos alertes, le Fil et la Communauté. Pour la remettre en service, il faudra l'appairer de nouveau.",
+			{ nom: tv.nom },
+		),
+		succes: $t('TV retirée'),
+	});
 </script>
 
 <ListeRetirable
@@ -104,7 +92,7 @@
 	{complet}
 	onAjouter={appairer}
 	onFermer={fermer}
-	{liste}
+	bind:liste
 	{chargement}
 	{erreur}
 	messageVide={$t('Aucune TV appairée pour le moment.')}
@@ -115,7 +103,8 @@
 			: $t('Aucune lecture pour le moment')}
 	ajout={(tv) => $t('appairée le {date}', { date: fmtDateShort(tv.cree_le) })}
 	libelleRetirer={(tv) => $t('Retirer la TV {nom}', { nom: tv.nom })}
-	onRetirer={retirer}
+	{retrait}
+	onRetirer={televisionsApi.retirer}
 >
 	<p class="aide">
 		{$t(
