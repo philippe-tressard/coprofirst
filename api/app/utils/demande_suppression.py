@@ -81,10 +81,10 @@ CONSEQUENCES: tuple[str, ...] = (
 #: il ne peut donc pas y révoquer l'autorisation. Apple demande alors de diriger la personne
 #: vers le retrait manuel (TN3194, lu le 25/12/2026) ; le chemin est celui de leur aide.
 RETRAIT_CHEZ_LE_FOURNISSEUR: dict[str, str] = {
-    "google": "Votre lien à Google est effacé ici, pas chez Google : pour y retirer ce site, "
-    "ouvrez les « Applications associées » de votre compte Google.",
-    "apple": "Votre lien à Apple est effacé ici, pas chez Apple : pour y retirer ce site, "
-    "ouvrez les réglages de votre compte Apple, « Se connecter avec Apple ».",
+    "google": "Votre lien à Google est effacé ici, pas chez Google. Pour y retirer ce site : "
+    "dans votre compte Google, page « Applications associées ».",
+    "apple": "Votre lien à Apple est effacé ici, pas chez Apple. Pour y retirer ce site : "
+    "sur iPhone, Réglages › votre nom › Se connecter avec Apple ; sinon, sur account.apple.com.",
 }
 
 DEJA_OUVERTE = "Une demande de suppression est déjà en cours."
