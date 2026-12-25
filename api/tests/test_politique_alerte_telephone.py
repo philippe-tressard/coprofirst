@@ -11,14 +11,17 @@ from __future__ import annotations
 import re
 
 import pytest
-from sqlmodel import Session
 
 from app.auth.jetons_appareil import PORTEES
-from app.models.reglages import ConfigSite
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_notifications import CONSERVATION_ACCES_ALERTE, LECTURE_ALERTE
-from tests.aides_base import moteur_de_test
-from tests.aides_migrations import charger_migration, jouer_pas
+from tests.aides_migrations import (
+    base_au_texte,
+    charger_migration,
+    forme_de_l_editeur,
+    jouer_pas,
+    texte_en_base,
+)
 
 CLE = "politique_confidentialite"
 
@@ -48,40 +51,23 @@ def test_la_duree_annoncee_est_celle_du_jeton():
     assert f"{PORTEES['avertissement'].duree.days}\xa0jours" in CONSERVATION_ACCES_ALERTE
 
 
-def _editeur(texte: str) -> str:
-    return texte.replace("<li>", "<li><p>").replace("</li>", "</p></li>").replace("\xa0", "&nbsp;")
-
-
-def _servie(texte: str):
-    moteur = moteur_de_test()
-    with Session(moteur) as s:
-        s.add(ConfigSite(cle=CLE, valeur=texte))
-        s.commit()
-    return moteur
-
-
-def _lire(moteur) -> str:
-    with Session(moteur) as s:
-        return s.get(ConfigSite, CLE).valeur
-
-
-@pytest.mark.parametrize("forme", [str, _editeur], ids=["gabarit", "editeur"])
+@pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
 def test_les_passages_se_posent_une_fois_et_se_defont(forme):
     m = charger_migration("0412")
     apres = avant = forme(DEFAULT_LEGAL[CLE])
     for passage in (LECTURE_ALERTE, CONSERVATION_ACCES_ALERTE):
         assert forme(passage) in avant
         avant = avant.replace(forme(passage), "")
-    moteur = _servie(avant)
+    moteur = base_au_texte(CLE, avant)
     jouer_pas(moteur, m.upgrade)
-    assert _lire(moteur) == apres
+    assert texte_en_base(moteur, CLE) == apres
     jouer_pas(moteur, m.upgrade)
-    assert _lire(moteur) == apres, "rejouée, elle écrit deux fois"
+    assert texte_en_base(moteur, CLE) == apres, "rejouée, elle écrit deux fois"
     jouer_pas(moteur, m.downgrade)
-    assert _lire(moteur) == avant
+    assert texte_en_base(moteur, CLE) == avant
 
 
 def test_un_texte_reecrit_ne_change_pas():
-    moteur = _servie("<p>Texte de la copropriété.</p>")
+    moteur = base_au_texte(CLE, "<p>Texte de la copropriété.</p>")
     jouer_pas(moteur, charger_migration("0412").upgrade)
-    assert _lire(moteur) == "<p>Texte de la copropriété.</p>"
+    assert texte_en_base(moteur, CLE) == "<p>Texte de la copropriété.</p>"
