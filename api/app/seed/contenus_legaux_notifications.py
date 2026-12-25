@@ -16,7 +16,7 @@ ici.
   `auth/jetons_avertissement`). Texte accepté mot pour mot par Philippe le 25/12/2026.
   Le gabarit sert les deux puces complétées (`…_SERVIES`, `…_SERVIE`) ; les puces
   d'avant restent telles que les migrations 0329 à 0370 les cherchent, la 0412 les complète,
-  puis la 0419 (`ACCES_ALERTE_PRECISE`, #4073).
+  puis la 0419 (`ACCES_ALERTE_PRECISE`, #4073) et la 0421 (`DETAIL_ALERTE`, #4072).
 
 Rangés hors de `contenus_legaux.py`, qui approche des 500 lignes (`standards/02` §6),
 comme la licence et l'identité avant eux.
@@ -138,19 +138,43 @@ ACCES_ALERTE_PRECISE = (
 )
 
 
-def _precise(texte: str) -> str:
-    for avant, servi in ACCES_ALERTE_PRECISE:
+Passages = tuple[tuple[str, str], ...]
+
+
+def _passer(texte: str, passages: Passages) -> str:
+    for avant, servi in passages:
         texte = texte.replace(avant, servi)
     return texte
 
 
-NOTIFICATIONS_PUSH_SERVIES = _precise(
-    NOTIFICATIONS_PUSH.replace(ANCRE_LECTURE_ALERTE, ANCRE_LECTURE_ALERTE + LECTURE_ALERTE)
+#: #4072 : ce que le téléphone lit d'une alerte (`AvertissementLu`), étiquettes comprises, et ce
+#: qu'une montre peut en reprendre. La migration 0421 passe du texte de la 0419 à celui-ci.
+#: Textes acceptés mot pour mot par Philippe le 25/12/2026.
+DETAIL_ALERTE: Passages = (
+    (
+        _passer(LECTURE_ALERTE, ACCES_ALERTE_PRECISE),
+        " Pour afficher le détail de l'alerte dans la notification —\xa0le titre, les étiquettes "
+        "(par exemple l'urgence, le lieu ou la catégorie) et le début du texte\xa0—, "
+        "l'application le lit elle-même sur ce site, sans passer par Apple, Google ni "
+        f"CoproFirst, au moyen d'un accès {ACCES_ALERTE_PRECISE[0][1]} Selon les réglages "
+        "d'aperçu de votre téléphone, ce détail peut apparaître sur l'écran verrouillé.",
+    ),
+    (
+        "Une montre reliée au téléphone en reprend l'avis, sans rien recevoir de plus.",
+        "Une montre reliée au téléphone peut reprendre l'alerte telle que le téléphone "
+        "l'affiche, avec son détail s'il y est.",
+    ),
 )
-CONSERVATION_NOTIFICATIONS_SERVIE = _precise(
+
+NOTIFICATIONS_PUSH_SERVIES = _passer(
+    NOTIFICATIONS_PUSH.replace(ANCRE_LECTURE_ALERTE, ANCRE_LECTURE_ALERTE + LECTURE_ALERTE),
+    ACCES_ALERTE_PRECISE + DETAIL_ALERTE,
+)
+CONSERVATION_NOTIFICATIONS_SERVIE = _passer(
     CONSERVATION_NOTIFICATIONS.replace(
         ANCRE_CONSERVATION_ACCES, ANCRE_CONSERVATION_ACCES + CONSERVATION_ACCES_ALERTE
-    )
+    ),
+    ACCES_ALERTE_PRECISE,
 )
 
 
@@ -168,13 +192,14 @@ NOTIFICATIONS_PUSH_EN = (
     "relay</strong>, which forwards them to that service with a fixed text — “You have a new "
     "notification” —, the “urgent” level and <strong>nothing else</strong>: neither your "
     "name, nor the residence, nor the content of the notice, which the application then "
-    "reads on this site. To show the title and first lines of the alert in the notification, "
-    "the application reads them itself from this site, without going through Apple, Google or "
+    "reads on this site. To show the detail of the alert in the notification — the title, the "
+    "labels (for example the urgency, the place or the category) and the beginning of the text "
+    "—, the application reads it itself from this site, without going through Apple, Google or "
     f"{NOM_PLATEFORME}, using an access specific to your phone that only opens the latest "
     f"alert. The site keeps a fingerprint of this access, {SECONDE_EMPREINTE_EN}, and the dates "
-    "of its creation and end. Depending on your phone's preview settings, these lines may "
-    "appear on the lock screen. A watch paired with the phone repeats the notice, without receiving "
-    "anything more. You can turn these notifications off in the phone's settings.</li>"
+    "of its creation and end. Depending on your phone's preview settings, this detail may "
+    "appear on the lock screen. A watch paired with the phone may repeat the alert as the phone "
+    "shows it, with its detail if it is there. You can turn these notifications off in the phone's settings.</li>"
 )
 
 __all__ = [
@@ -185,6 +210,7 @@ __all__ = [
     "CONSERVATION_NOTIFICATIONS",
     "CONSERVATION_NOTIFICATIONS_ANCIEN",
     "CONSERVATION_NOTIFICATIONS_SERVIE",
+    "DETAIL_ALERTE",
     "LECTURE_ALERTE",
     "NOTIFICATIONS_PUSH",
     "NOTIFICATIONS_PUSH_ANCIEN",
