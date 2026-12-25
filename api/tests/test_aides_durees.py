@@ -1,0 +1,104 @@
+"""Les deux mesures d'`aides_durees` disent vrai — sur une machine lente aussi (#4091).
+
+Un contrôle qui excuse tout ne garde rien : chaque cas a son inverse. La boucle qui attend
+pendant que le processus avance se voit ; le processus arrêté ne l'accuse pas ; une pause
+AILLEURS n'excuse pas un arrêt.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+import time
+
+import pytest
+
+from tests.aides_durees import (
+    CROISSANCE_ADMISE,
+    SILENCE_COMPTE,
+    Ecoute,
+    boucle_ecoutee,
+    croissance,
+    exiger_lineaire,
+)
+
+
+def _pas(debut: float, fin: float, pas: float = 0.01) -> list[float]:
+    """Un battement régulier de `debut` à `fin`."""
+    return [debut + i * pas for i in range(round((fin - debut) / pas) + 1)]
+
+
+@pytest.mark.parametrize(
+    "boucle, temoin, net",
+    [
+        pytest.param([0, 2.0], _pas(0, 2), 2.0, id="la boucle attend, le témoin bat"),
+        pytest.param([0, 1.3], [0, 1.3], SILENCE_COMPTE, id="tout le processus s'arrête"),
+        pytest.param(
+            [0, 2.0, *_pas(2, 5), 6.3],
+            [*_pas(0, 5), 6.3],
+            2.0,
+            id="une pause ailleurs n'excuse pas l'arrêt",
+        ),
+        pytest.param(
+            [0, 3.3],
+            [*_pas(0, 1), *_pas(2.3, 3.3)],
+            2.0 + SILENCE_COMPTE,
+            id="une pause pendant l'arrêt n'en retire que la sienne",
+        ),
+        pytest.param([0, 2.0], _pas(0, 2, 0.05), 2.0, id="un témoin en retard compte encore"),
+    ],
+)
+def test_l_arret_net_ne_compte_que_le_temps_du_processus(boucle, temoin, net):
+    assert Ecoute(boucle=boucle, temoin=temoin).pire_arret().utile == pytest.approx(net, abs=0.02)
+
+
+def test_un_temoin_muet_n_est_pas_un_vert():
+    with pytest.raises(AssertionError, match="rien n'a été mesuré"):
+        Ecoute(boucle=[0.0, 2.0]).pire_arret()
+
+
+def _attendre_ici(ecoute: Ecoute, battements: int) -> None:
+    """Retient le fil de la boucle jusqu'à ce que le témoin ait battu tant de fois."""
+    but = len(ecoute.temoin) + battements
+    while len(ecoute.temoin) < but:
+        time.sleep(0.01)
+
+
+def test_une_boucle_retenue_se_voit_et_dit_ou():
+    """Sans durée : quarante battements du témoin, dix millisecondes au moins chacun."""
+
+    async def servir():
+        async with boucle_ecoutee() as ecoute:
+            await asyncio.sleep(0.03)
+            _attendre_ici(ecoute, 40)
+        return ecoute.pire_arret()
+
+    arret = asyncio.run(servir())
+    assert arret.utile >= 0.39
+    assert "_attendre_ici" in str(arret)
+
+
+def test_le_processus_arrete_n_accuse_pas_la_boucle():
+    """🔴 Le faux rouge du 25/12/2026 : un appel qui tient le verrou de Python arrête la
+    boucle ET le témoin, comme un passage du ramasse-miettes."""
+
+    async def servir():
+        async with boucle_ecoutee() as ecoute:
+            await asyncio.sleep(0.03)
+            sum(range(60_000_000))
+            await asyncio.sleep(0.03)
+        return ecoute.pire_arret()
+
+    arret = asyncio.run(servir())
+    assert arret.utile < arret.brut / 2, arret
+
+
+def test_un_motif_quadratique_se_voit():
+    """🔴 Le motif d'avant #2882 : sans `>`, il relit la saisie depuis chaque `<`."""
+    motif = re.compile(r"<[^>]*>")
+    with pytest.raises(AssertionError, match="n'est pas linéaire"):
+        exiger_lineaire(lambda n: motif.sub(" ", "<" * n), 1_000)
+
+
+def test_un_cout_constant_ne_croit_pas():
+    assert croissance(lambda _n: sum(range(20_000)), 1, 1_000) < CROISSANCE_ADMISE
