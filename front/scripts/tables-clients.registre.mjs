@@ -36,7 +36,12 @@
  * Une annonce qui nomme une table encore publiée sous la même forme fait échouer le
  * contrôle : elle ne sert plus.
  */
+import { CHARTE } from './tables-clients.registre-charte.mjs';
+
 export const TABLES = {
+	//  ── Lot C : la charte visuelle, en tête : un nom redéclaré plus bas se voit (`--selftest`).
+	...CHARTE,
+
 	//  ── Lot A : les tables qui vivaient DANS un composant (lues par motif) ────
 	dureeToastMs: {
 		source: 'src/lib/toast.ts#DUREE_TOAST_MS',
@@ -366,30 +371,7 @@ export const TABLES = {
 		lecteur: 'scripts/generateurs/a_propos.py',
 	},
 
-	//  ── Lot C : la charte visuelle (jetons CSS, palettes, tracé) ──────────────
-	//  Une valeur garde son texte (`var(--…)`, `color-mix(…)`). La cascade résolue — au
-	//  sombre, la charte sombre sur la palette claire, puis la palette sombre par-dessus —
-	//  est publiée une fois, `palettesResolues` (#2754) : les apps n'ont plus à la refaire.
-	jetonsCharte: {
-		source: 'src/styles/socle.css@:root',
-		quoi: 'les jetons de la charte au clair (couleurs, tailles, rayons…), palette « seine »',
-		lecteur: 'scripts/generateurs/palettes.py',
-	},
-	jetonsCharteSombre: {
-		source: "src/styles/palette-sombre.css@:root[data-theme='dark']",
-		quoi: 'les jetons que le thème sombre redéfinit',
-		lecteur: 'scripts/generateurs/palettes.py',
-	},
-	palettesClaires: {
-		source: "src/styles/palettes.css@:root[data-palette='*']",
-		quoi: "les jetons que chaque palette d'une résidence redéfinit au clair, par code",
-		lecteur: 'scripts/generateurs/palettes.py',
-	},
-	palettesSombres: {
-		source: "src/styles/palettes.css@:root[data-palette='*'][data-theme='dark']",
-		quoi: 'les jetons que chaque palette redéfinit au sombre, par code',
-		lecteur: 'scripts/generateurs/palettes.py',
-	},
+	//  ── Ajoutées depuis, au fil des écrans ────────────────────────────────────
 	badgesDuVerdict: {
 		source: 'src/lib/reglement.ts#BADGES_DU_VERDICT',
 		quoi: "la pastille de la capsule d'un verdict selon son ton (verdict_ton), et celle d'un ton inconnu (#2773)",
@@ -442,36 +424,6 @@ export const TABLES = {
 		source: 'src/lib/separateurs.ts#SEPARATEUR',
 		quoi: 'les séparateurs en ligne (point, tiret, flèche) : espace sécable avant, insécable après (#2773)',
 		lecteur: 'scripts/generateurs/charte.py',
-	},
-	palettesResolues: {
-		derivee: true,
-		quoi: 'les jetons --color-*, --fil-*, --kanban-*, --serie-* et --palier-* de chaque palette (seine comprise), au clair et au sombre, déjà résolus en #rrggbb ou rgba(…) : la cascade et les var() du site, calculées une fois (#2754)',
-		lecteur: 'scripts/generateurs/palettes.py',
-	},
-	teinteNature: {
-		source: "src/styles/normes.css@[data-nature='*']",
-		quoi: "la teinte forte de la gouttière de chaque nature d'affaire",
-		lecteur: 'scripts/generateurs/affaires.py',
-	},
-	tranchesRepartition: {
-		source: "src/lib/components/reporting/BarresCroisees.svelte@[data-teinte='*']",
-		quoi: "la couleur de chaque tranche d'une répartition du Reporting, selon la teinte servie",
-		lecteur: 'scripts/generateurs/delegations_cs.py',
-	},
-	teintesPlan: {
-		source: 'src/lib/plan/teintes.ts#TEINTES_PLAN',
-		quoi: "le plan des lots : le jeton du fond et celui du trait de chaque `teinte` servie par /plan/niveaux* ; `voile`, facultatif, se peint par-dessus le fond à l'opacité `part` ; une teinte inconnue se peint comme `commune` (#4048)",
-		lecteur: 'scripts/generateurs/plan.py',
-	},
-	signesPlan: {
-		source: 'src/lib/plan/signes.ts#SIGNES_PLAN',
-		quoi: 'le plan des lots : le pictogramme (nom Lucide) et le jeton de la pastille de chaque `nature` de signe servie par /plan/niveaux* ; le pictogramme et le cerne sont en --color-sur-plein (#4048)',
-		lecteur: 'scripts/generateurs/plan.py',
-	},
-	attributsTrace: {
-		source: 'src/lib/icones.ts#ATTRIBUTS_TRACE',
-		quoi: 'les attributs du <svg> autour de chaque pictogramme (le trait du site)',
-		lecteur: 'scripts/generateurs/pictogrammes.py',
 	},
 	//  ── La seconde langue d'interface (#3299, chantier #3291) ──────────────────
 	catalogueAnglais: {
