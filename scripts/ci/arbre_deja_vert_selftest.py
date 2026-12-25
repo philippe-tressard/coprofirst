@@ -10,6 +10,7 @@ from __future__ import annotations
 from arbre_deja_vert import JOBS_REQUIS, WORKFLOW, base_de_la_pr, bases_du_moment, juger
 
 TESTS = JOBS_REQUIS["e2e-frontend"]["etape_tranche"]
+PYTEST = JOBS_REQUIS["test-backend"]["tranches"] + "1"
 
 
 def lancer() -> int:
@@ -25,7 +26,7 @@ def lancer() -> int:
     ok = {"conclusion": "success"}
     jobs = [
         {**ok, "name": "Lint Python (Ruff)"},
-        {**ok, "name": "Tests Python (pytest)", "steps": [{**ok, "name": "Lancer pytest"}]},
+        {**ok, "name": "Tests Python (pytest)"},
         {**ok, "name": "Tests de navigateur (Playwright)"},
         {**ok, "name": "Tests de navigateur — Chromium 1/4", "steps": [{**ok, "name": TESTS}]},
         {
@@ -33,6 +34,7 @@ def lancer() -> int:
             "name": "Tests de navigateur — WebKit, mise en page",
             "steps": [{**ok, "name": TESTS}],
         },
+        {**ok, "name": PYTEST, "steps": [{**ok, "name": "Lancer pytest"}]},
     ]
 
     def refus(job, execution=exe, liste=jobs, arbre_exe=a, base=None, arbre=a):
@@ -40,7 +42,7 @@ def lancer() -> int:
 
     sans_pytest = [
         {**x, "steps": [{"name": "Lancer pytest", "conclusion": "skipped"}]}
-        if x["name"] == "Tests Python (pytest)"
+        if x["name"] == PYTEST
         else x
         for x in jobs
     ]
@@ -80,7 +82,8 @@ def lancer() -> int:
         ),
         ("job absent de l'exécution", refus("build-frontend")),
         ("job en double", refus("lint-backend", liste=jobs + [jobs[0]])),
-        ("pytest non joué (exécution vers main)", refus("test-backend", liste=sans_pytest)),
+        ("pytest non joué par une tranche", refus("test-backend", liste=sans_pytest)),
+        ("aucune tranche (exécution vers main)", refus("test-backend", liste=jobs[:5])),
         ("une tranche sautée", refus("e2e-frontend", liste=tranche_sautee)),
         ("agrégat vert sans tranche", refus("e2e-frontend", liste=jobs[:3])),
         #  #3454 : une tranche dont les tests ont été SAUTÉS conclut `success` — la suite

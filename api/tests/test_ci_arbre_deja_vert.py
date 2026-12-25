@@ -30,8 +30,13 @@ RACINE = Path(__file__).resolve().parents[2]
 CI = RACINE / ".github" / "workflows" / "ci.yml"
 SCRIPT = RACINE / "scripts" / "ci" / "arbre_deja_vert.py"
 MARQUE = "arbre-vert-{job}-${{{{ needs.arbre.outputs.arbre }}}}"
-#  Les tranches de Playwright ne posent pas leur marque : l'agrégat la pose pour elles.
-MARQUE_POSEE_PAR = {"e2e-frontend": "e2e-verdict"}
+#  Des tranches ne posent pas leur marque : le verdict la pose pour elles (#2632, #4063).
+MARQUE_POSEE_PAR = {"e2e-frontend": "e2e-verdict", "test-backend": "pytest-verdict"}
+#: Un job qui saute sur la marque d'un AUTRE : la suite pytest se joue à côté des contrôles
+#: Python, et un même verdict juge les deux (#4063). Il joue pour les seules PR vers `dev`.
+MARQUE_D_UN_AUTRE = {"pytest-tranches": "test-backend"}
+#: Le job des tranches de chaque marque, quand ce n'est pas celui qui la porte.
+TRANCHES_DE = {"test-backend": "pytest-tranches"}
 
 
 def _jobs() -> dict:
@@ -39,14 +44,21 @@ def _jobs() -> dict:
 
 
 def _guettes(jobs: dict) -> list[str]:
-    return sorted(k for k, j in jobs.items() if j.get("needs") == "arbre")
+    guettes = {k for k, j in jobs.items() if j.get("needs") == "arbre"}
+    assert set(MARQUE_D_UN_AUTRE) <= guettes, "MARQUE_D_UN_AUTRE nomme un job disparu"
+    return sorted(guettes - set(MARQUE_D_UN_AUTRE))
 
 
 def test_chaque_job_requis_passe_par_arbre():
     jobs = _jobs()
-    #  Tous les jobs de ci.yml sont requis : aucun autre que `arbre` et l'agrégat
-    #  ne peut échapper à la règle.
-    assert set(jobs) - set(_guettes(jobs)) == {"arbre", "e2e-verdict"}
+    #  Tous les jobs de ci.yml sont requis, ou jugés par un requis : aucun autre que
+    #  `arbre` et les verdicts ne peut échapper à la règle.
+    hors_regle = {"arbre", *MARQUE_POSEE_PAR.values(), *MARQUE_D_UN_AUTRE}
+    assert set(jobs) - set(_guettes(jobs)) == hors_regle
+    for cle, marque in MARQUE_D_UN_AUTRE.items():
+        attendu = f"!cancelled() && needs.arbre.outputs['{marque}'] != 'oui' && "
+        assert jobs[cle]["if"].startswith("${{ " + attendu), cle
+        assert cle in jobs[MARQUE_POSEE_PAR[marque]]["needs"], f"{cle} : jugé par personne"
     for cle in _guettes(jobs):
         attendu = f"${{{{ !cancelled() && needs.arbre.outputs['{cle}'] != 'oui' }}}}"
         if cle in NUIT_MALGRE_L_ARBRE:
@@ -100,7 +112,9 @@ def test_la_marque_est_la_derniere_etape_et_porte_job_et_arbre():
             f"{cle} : sans arbre lu, aucune marque"
         )
     #  Les tranches : la marque ne se pose que si toutes ont réussi.
-    assert "needs.e2e-frontend.result == 'success'" in jobs["e2e-verdict"]["steps"][-1]["if"]
+    for cle, verdict in MARQUE_POSEE_PAR.items():
+        tranches = TRANCHES_DE.get(cle, cle)
+        assert f"needs.{tranches}.result == 'success'" in jobs[verdict]["steps"][-1]["if"]
 
 
 def test_l_agregat_ne_lit_un_saut_comme_vert_que_sur_la_marque():
@@ -135,11 +149,11 @@ def test_le_juge_connait_chaque_job_requis_sous_son_nom_reel():
     for cle, regle in regles.items():
         porteur = jobs[MARQUE_POSEE_PAR.get(cle, cle)]
         assert porteur["name"] == regle["nom"], f"{cle} : le juge attend « {regle['nom']} »"
-        if "etape" in regle:
-            noms = [e.get("name") for e in jobs[cle]["steps"]]
-            assert regle["etape"] in noms, f"{cle} : étape « {regle['etape']} » absente"
         if "tranches" in regle:
-            assert jobs[cle]["name"].startswith(regle["tranches"]), f"{cle} : préfixe des tranches"
+            tranches = jobs[TRANCHES_DE.get(cle, cle)]
+            assert tranches["name"].startswith(regle["tranches"]), f"{cle} : préfixe des tranches"
+            noms = [e.get("name") for e in tranches["steps"]]
+            assert regle["etape_tranche"] in noms, f"{cle} : étape des tests absente"
 
 
 def test_le_juge_ne_lit_que_ci_yml():

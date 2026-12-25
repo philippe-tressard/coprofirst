@@ -112,7 +112,8 @@ Les portes du code : `api-scaffold` §0.3, que le hook charge avant d'écrire so
 
 ## Tests et CI — l'essentiel
 
-- La CI (`.github/workflows/ci.yml`) joue à chaque PR pytest sur PostgreSQL, les lints,
+- La CI (`.github/workflows/ci.yml`) joue à chaque PR pytest sur PostgreSQL (en tranches,
+  additionnées par `scripts/ci/compte_tranches.py`, #4063), les lints,
   Playwright (bureau et mobile, Chromium et WebKit) et les self-tests des scripts d'infra.
   Les checks requis se lisent dans la protection de `main`. Un test SAUTÉ y fait échouer la
   suite (#2952) ; celui qui ne vaut qu'au poste se marque `@pytest.mark.poste`
@@ -181,7 +182,8 @@ commit …`. Avant de réécrire un fichier partagé : `git worktree list` (`sta
 - **Ordre d'un lot** : rejeu → pousser la branche → PR vers `dev` → CI verte → pré-check
   (`bash scripts/poste/precheck-mep.sh`) → MEP par `bash scripts/poste/conduire-mep.sh`, de
   la fusion à `--post-mep`. Il refuse un lot dont la tête n'est pas couverte par un pré-check
-  de moins de 2 h passé dans la copie d'où l'on conduit (#2908). Après lui, une copie restée
+  de moins de 2 h passé dans la copie d'où l'on conduit (#2908). Un **train** (`--lot -`) a son
+  ordre : `mep-precheck`, « Le déroulé d'un TRAIN ». Après lui, une copie restée
   sur `dev` se réaligne (`checkout -B dev origin/main`).
 - **La fusion n'est pas la MEP** : `auto-deploy.sh` tire les images de la CI puis redémarre ;
   attendre `Déployé: <sha>` dans `/var/log/hostachy-deploy.log` **sur l'actif**, puis

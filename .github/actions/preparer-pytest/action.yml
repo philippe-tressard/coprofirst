@@ -1,0 +1,23 @@
+# Ce qu'il faut pour jouer la suite pytest, écrit une fois pour ses tranches (#4063) :
+# Python à la version de l'image, les bibliothèques du rendu PDF, les dépendances de l'API.
+#
+#   - name: Python, rendu PDF et dépendances de l'API
+#     timeout-minutes: 12   # deux tentatives d'apt de 5 min (`apt-ci.sh`, #3193)
+#     uses: ./.github/actions/preparer-pytest
+#
+# Le job « contrôles Python » de `ci.yml` garde ses propres étapes : le rejeu du poste ne
+# lit que ce fichier, et y prend de quoi aligner son venv.
+# 🔒 `test_version_python_alignee.py`, `test_ci_installations_epinglees.py` lisent aussi ici.
+name: Préparer la suite pytest
+description: Python, les bibliothèques du rendu PDF et les dépendances de l'API.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: bash scripts/ci/bibliotheques-pdf.sh
+    - shell: bash
+      working-directory: api
+      run: pip install -r requirements-dev.txt
