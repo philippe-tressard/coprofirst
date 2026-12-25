@@ -37,6 +37,7 @@ from app.utils.frequence_contrat import frequence_libelle as _frequence_libelle
 from app.utils.lecture_pastille.modele import Lecture
 from app.utils.kanban_tickets import colonne_du_ticket
 from app.utils.nouveaute import est_nouveau
+from app.utils.qui_a_la_main import a_la_main as _a_la_main
 
 
 class AffaireServie(LibellesDansLaLangue, BaseModel):
@@ -49,6 +50,9 @@ class AffaireServie(LibellesDansLaLangue, BaseModel):
     #: 🔹 Le lieu lisible (« Bât. 2 › Toit »), VIDE pour le périmètre par défaut —
     #: que le badge tait (`est_perimetre_par_defaut`). Posé par la lecture.
     perimetre_libelle: str = ""
+    #: 🛠️ Le ou les prestataires qui ont la main (« Otis, Schindler »), VIDE tant que
+    #: le dossier n'est pas chez eux (`qui_a_la_main.noms_en_main`). Posé par la lecture.
+    prestataires_en_main: str = ""
     #: Qui la lit — la pastille de lecture (`utils/lecture_pastille`, #2633). Posé
     #: par la lecture : il dépend de l'arbre des périmètres.
     lecture: Optional[Lecture] = None
@@ -92,6 +96,12 @@ class AffaireServie(LibellesDansLaLangue, BaseModel):
     def statut_libelle(self) -> str:
         """« Chez le syndic » — la valeur brute si elle est inconnue, jamais vide."""
         return libelle_etat(getattr(self, "statut", None), self._langue)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def a_la_main(self) -> str:
+        """Qui a la main, en un mot (« Syndic »), ou l'état final (`utils/qui_a_la_main`)."""
+        return _a_la_main(self, self._langue)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
