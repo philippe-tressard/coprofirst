@@ -542,6 +542,10 @@
       "fr": "Déjà résolu",
       "en": "Already resolved"
     },
+    "import_lot_place_ambigue": {
+      "fr": "Plusieurs places portent ce numéro : choisissez le lot d'abord",
+      "en": "Several parking spaces have this number: choose the unit first"
+    },
     "delegation_deja_terminee": {
       "fr": "Délégation déjà terminée",
       "en": "Delegation already ended"

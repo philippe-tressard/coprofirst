@@ -99,6 +99,21 @@ def index_des_lots(session: Session) -> dict:
     return index
 
 
+class PlaceAmbigue(ValueError):
+    """Plusieurs places portent le numéro de la ligne : aucune n'est devinée."""
+
+
+def _place_existe(session: Session, imp) -> bool:
+    """Ce numéro est-il déjà celui de places que l'index refuse de départager ?
+
+    En créer une de plus ferait une troisième place, au nom de quelqu'un (#4086).
+    """
+    from app.models.core import Lot, TypeLot
+
+    places = select(Lot.id).where(Lot.type == TypeLot.parking, Lot.numero == imp.numero)
+    return session.exec(places).first() is not None
+
+
 def lot_de_import(session: Session, imp, index: dict | None = None):
     """Le `Lot` de cette ligne d'import — trouvé, ou créé s'il n'existe pas.
 
@@ -112,6 +127,8 @@ def lot_de_import(session: Session, imp, index: dict | None = None):
         return lot
     index = index_des_lots(session) if index is None else index
     emplacement = (imp.batiment_id, imp.numero)
+    if emplacement not in index and emplacement[0] is None and _place_existe(session, imp):
+        raise PlaceAmbigue("plusieurs places portent ce numéro — à rattacher à la main")
     if emplacement not in index:
         type_lot, type_appartement = type_de_lot(imp.type_raw)
         lot = Lot(
@@ -257,7 +274,8 @@ def rapprocher_imports(session: Session) -> int:
 
     rapproches = 0
     for imp in attente:
-        change = False
+        #  Une ligne qui a repris son lot (`reprise_import_lots`) est déjà rapprochée.
+        change = bool(imp.lot_id)
         if not imp.lot_id:
             lot = par_emplacement.get((imp.batiment_id, imp.numero))
             if lot:
@@ -289,6 +307,7 @@ def rapprocher_imports(session: Session) -> int:
 
 
 __all__ = [
+    "PlaceAmbigue",
     "TYPES_COPROPRIETAIRES",
     "index_des_lots",
     "lot_de_import",
