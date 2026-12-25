@@ -285,7 +285,8 @@ texte sur son fond réel, chaque surface claire ; un dégradé est compté non m
 La coque : `e2e/palette-sombre-coque.spec.ts`.
 Le CLAIR se relève de même (#2296) : la zone des listes et du kanban, le Reporting et la
 télémétrie ont leur passe `@clair`, sans écart déclaré. Un texte ne s'atténue jamais par
-`opacity` (il y perd l'AA) : une colonne vide, une carte archivée se disent autrement.
+`opacity` (il y perd l'AA) : une colonne vide, une carte archivée, un lot vacant (#4036) se
+disent autrement — par le fond.
 
 🔒 **Un aperçu de support imprimé ou envoyé reste CLAIR** (#2174, S4d) : l'affiche
 du hall, le courriel de la Diffusion, le corps d'un modèle de courriel se
