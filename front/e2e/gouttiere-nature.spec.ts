@@ -21,7 +21,8 @@
  *  serveur (`Ticket.natures`), jamais redérivée — le test la lui donne.
  */
 import type { Page } from '@playwright/test';
-import { expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { simulerAnglais } from './anglais';
 
 const BASE = {
 	statut: 'en_cours',
@@ -83,19 +84,18 @@ test('chaque carte porte sa date et sa nature dans la gouttière, une fois', asy
 				nature: c.getAttribute('data-nature'),
 				abrege: g.querySelector('abbr')?.textContent?.trim(),
 				date: g.querySelector('time')?.textContent?.replace(/\s+/g, ' ').trim(),
+				entiere: g.querySelector('time')?.getAttribute('title'),
 				dateEnBas: c.querySelectorAll('.ec-date').length,
 			};
 		}),
 	);
-	//  La date rendue est celle de `fmtDate` (`mis_a_jour_le`), recollée.
-	const attendue = await page.evaluate(async () => {
-		const { fmtDate } = await import('/src/lib/date.ts');
-		return fmtDate('2026-10-09T15:00:00');
-	});
+	//  L'année sur deux chiffres (`mis_a_jour_le`) ; la date entière au survol.
+	const attendue = '9 oct. 26';
 	expect(mesures.map((m) => m.nature).sort()).toEqual(['activite', 'actualite', 'calendrier']);
 	for (const m of mesures) {
 		expect(m.abrege, `${m.nature} : pas de nature dans la gouttière`).toMatch(/^[A-Z]+\.$/);
 		expect(m.date, `${m.nature} : la date de la gouttière`).toBe(attendue);
+		expect(m.entiere, `${m.nature} : la date entière, au survol`).toBe('9 oct. 2026');
 		expect(m.dateEnBas, `${m.nature} : la date est aussi sur la dernière ligne`).toBe(0);
 	}
 });
@@ -130,7 +130,7 @@ test('rien ne dépasse de la gouttière, ni des libellés alignés sur elle', as
 		let mesures = 0;
 		for (const g of document.querySelectorAll<HTMLElement>('.gouttiere')) {
 			const bord = g.getBoundingClientRect().right;
-			for (const el of g.querySelectorAll<HTMLElement>('.g-jour, .g-annee, abbr')) {
+			for (const el of g.querySelectorAll<HTMLElement>('.g-date, abbr')) {
 				mesures++;
 				if (el.getBoundingClientRect().right > bord - 2)
 					sortie.push(`gouttière : ${el.textContent}`);
@@ -150,10 +150,69 @@ test('rien ne dépasse de la gouttière, ni des libellés alignés sur elle', as
 		}
 		return { sortie, mesures };
 	});
-	//  Cas zéro : 3 cartes × (jour et mois, année, nature) et 3 libellés ont été mesurés.
-	expect(debords.mesures, 'rien n’a été mesuré').toBe(AFFAIRES.length * 3 + 3);
+	//  Cas zéro : 3 cartes × (date, nature) et 3 libellés ont été mesurés.
+	expect(debords.mesures, 'rien n’a été mesuré').toBe(AFFAIRES.length * 2 + 3);
 	expect(debords.sortie, 'ces textes sortent de leur colonne').toEqual([]);
 });
+
+/**
+ *  La date tient sur UNE ligne, quel que soit le mois (demandé le 25/12/2026) : jugée sur
+ *  le seul mois affiché, une taille un cran plus grande passait en octobre et débordait en
+ *  septembre. Les douze mois, au jour à deux chiffres, dans les deux langues.
+ */
+const DOUZE_MOIS = Array.from({ length: 12 }, (_, m) => ({
+	...AFFAIRES[0],
+	id: 100 + m,
+	numero: `TK-${100 + m}`,
+	mis_a_jour_le: `2026-${String(m + 1).padStart(2, '0')}-28T12:00:00`,
+}));
+for (const langue of ['français', 'anglais']) {
+	test(`les douze mois tiennent dans la colonne, sur une ligne : ${langue} @mise-en-page`, async ({
+		page,
+	}, info) => {
+		test.skip(!!info.project.use.isMobile, 'au téléphone, la gouttière est une ligne');
+		const reponses = (chemin: string) => (chemin === '/api/tickets' ? DOUZE_MOIS : undefined);
+		if (langue === 'anglais') await simulerAnglais(page, MEMBRE_CS, reponses);
+		else await simulerApi(page, reponses);
+		await page.goto('/tickets');
+		if (langue === 'anglais') {
+			//  Sans API au serveur de développement, la page part en français et ne prend
+			//  l'anglais qu'ensuite (`langue-interface.spec.ts`) : les cartes se relisent.
+			await attendreHydratation(page);
+			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+			await page.getByRole('link', { name: /Archives/ }).click();
+			await expect(page).toHaveURL(/archives/);
+			await page.getByRole('link', { name: /List$/ }).click();
+		}
+		const dates = page.locator('.gouttiere .g-date');
+		await expect(dates).toHaveCount(12);
+		await expect(
+			dates.filter({ hasText: langue === 'anglais' ? /^28 Sept? 26$/ : /^28 sept\. 26$/ }),
+		).toHaveCount(1);
+		await expect
+			.poll(
+				() =>
+					dates.evaluateAll((els) =>
+						els.flatMap((el) => {
+							const g = getComputedStyle(el.parentElement!);
+							const place =
+								el.parentElement!.clientWidth -
+								parseFloat(g.paddingLeft) -
+								parseFloat(g.paddingRight);
+							const r = document.createRange();
+							r.selectNodeContents(el);
+							const lignes = new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size;
+							const largeur = r.getBoundingClientRect().width;
+							return largeur <= place && lignes === 1
+								? []
+								: [`${el.textContent} : ${largeur} px pour ${place}, ${lignes} ligne(s)`];
+						}),
+					),
+				'ces dates ne tiennent pas dans la gouttière',
+			)
+			.toEqual([]);
+	});
+}
 
 /**
  *  🔴 La gouttière ne déborde pas d'une carte COURTE (#1819). Posée en absolu,

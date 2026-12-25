@@ -327,7 +327,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 
 ### n° 114 · en vigueur — Qui a la main sur un dossier se lit au pied de sa gouttière
 25/12/2026 · #4056 · l'utilisateur, sur maquette (B, parmi trois) · §3
-- **Décidé** : au pied de la gouttière d'un dossier, au Fil comme dans Dossiers, une bande dit en petit qui a la main — CS, AG, Syndic, Prestataire — ou l'état final (Résolu, Annulé, Fusionné), dans la teinte de l'état ; l'état en entier au survol. Au téléphone, une capsule au bout de la ligne, qui passe à la ligne si la place manque. Le badge d'état quitte la dernière ligne : à sa place, le ou les prestataires, en toutes lettres, quand le dossier EST chez eux ; désignés mais pas encore saisis, ils n'y sont pas. Une actualité sans suivi n'est chez personne. La date et l'heure passent en taille de texte dans TOUTES les gouttières (« 24 déc. » puis « 2026 ») ; le Fil garde l'heure, le jour étant l'intitulé du groupe. Le mot et les noms sont SERVIS (`a_la_main`, `prestataires_en_main`, `utils/qui_a_la_main`).
+- **Décidé** : au pied de la gouttière d'un dossier, au Fil comme dans Dossiers, une bande dit en petit qui a la main — CS, AG, Syndic, Prestataire — ou l'état final (Résolu, Annulé, Fusionné), dans la teinte de l'état ; l'état en entier au survol. Au téléphone, une capsule au bout de la ligne, qui passe à la ligne si la place manque. Le badge d'état quitte la dernière ligne : à sa place, le ou les prestataires, en toutes lettres, quand le dossier EST chez eux ; désignés mais pas encore saisis, ils n'y sont pas. Une actualité sans suivi n'est chez personne. La date et l'heure quittent la grande taille dans TOUTES les gouttières (leur forme : n° 116) ; le Fil garde l'heure, le jour étant l'intitulé du groupe. Le mot et les noms sont SERVIS (`a_la_main`, `prestataires_en_main`, `utils/qui_a_la_main`).
 - **Pourquoi** : « en dernier et en plus petit, pour ne pas trop augmenter la hauteur de la brique » ; « l'horaire n'a pas d'importance particulière ». L'état est déjà la main : le dire deux fois aurait pris la place du nom.
 - **Écarté** : A et C, les deux autres maquettes du lien ci-dessous ; le nom du prestataire dans la gouttière (il ne tient pas dans cinq rem) ; une taille de date propre à Dossiers (la gouttière est un seul composant).
 - **Limite connue** : « Demandeur » n'est pas montré, aucun état ne le dit.
@@ -340,3 +340,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : le rattachement d'office donne au locataire tous les lots de son propriétaire, parking gardé compris ; « un commentaire avec historique daté pour éviter toute contestation ».
 - **Écarté** : un retour soumis à l'accord du bailleur ; rendre son seul logement ou son dernier lot (le bail d'habitation fini, les accès perdus d'un clic) ; un commentaire modifiable ou effaçable (il ne prouverait rien) ; retirer d'office les autres locataires quand un bail est créé (un conjoint y perdrait ses accès).
 - **Tenu par** : `api/tests/test_retour_lot.py`, `front/e2e/rendre-un-lot.spec.ts`, `front/e2e/historique-bail.spec.ts`.
+
+### n° 116 · en vigueur — La date d'une gouttière tient sur une ligne, l'année sur deux chiffres
+25/12/2026 · #4088 · l'utilisateur (la forme) ; Claude (la taille : à confirmer) · amende le n° 114 · §3
+- **Décidé** : « 25 déc. 26 » dans toutes les gouttières, au bureau comme au téléphone ; la date entière (« 25 déc. 2026 ») au survol. La date et l'heure prennent le cran `--fs-sm`, celui que le téléphone avait déjà.
+- **Pourquoi** : « si tu écris l'année sur 2 chiffres au lieu de 4, tu peux peut-être tenir sur une ligne ». Au cran du texte, sept mois sur douze débordaient de la colonne (« 28 sept. 26 » : 76 px pour 71).
+- **Écarté** : élargir la colonne (`--largeur-gouttiere`), qui prendrait la place du titre sur toutes les cartes.
+- **Tenu par** : `front/e2e/gouttiere-nature.spec.ts` (les douze mois, dans les deux langues, sous Chromium et WebKit).
+- **Remplace** : « 24 déc. » puis « 2026 » sur deux lignes (n° 114).

@@ -7,8 +7,8 @@
   Demandé pour les affaires : une liste « plus premium et aérée, sans perdre
   aucune information ». La liste se parcourt par le temps : la date, rangée en
   bout de dernière ligne, obligeait l'œil à zigzaguer d'une carte à l'autre.
-  Elle monte en tête d'une colonne ; ce qui classe l'objet se lit dessous. Tout ce qui SITUE un objet est à gauche, tout ce qui se LIT est à
-  droite.
+  Elle monte en tête d'une colonne ; ce qui classe l'objet se lit dessous. Tout
+  ce qui SITUE un objet est à gauche, tout ce qui se LIT est à droite.
 
   🔴 Le soir même, la page Affaires est devenue le STANDARD du site (« applique-le
   à toutes les pages ») : ce composant s'appelait `GouttiereAffaire` et ne savait
@@ -30,16 +30,18 @@
   dates sur une carte en feraient deux faits. `CarteListe` pose la classe
   `a-gouttiere`, qui lui réserve la colonne (`normes.css`).
 
-  La date et l'heure sont en taille de TEXTE depuis le 25/12/2026 :
-  « l'horaire n'a pas d'importance particulière », et la date de même. Le jour en
-  grand prenait la hauteur que demande le pied « qui a la main » (`MainGouttiere`).
+  La date et l'heure ne sont plus en grand depuis le 25/12/2026 : « l'horaire n'a
+  pas d'importance particulière », et la date de même. Le jour en grand prenait la
+  hauteur que demande le pied « qui a la main » (`MainGouttiere`). Le même jour, la
+  date passe sur UNE ligne, l'année sur deux chiffres (« 25 déc. 26 ») ; la date
+  entière se lit au survol.
 
   Au téléphone (≤ 480 px) la colonne prendrait la place du titre : elle devient
-  une LIGNE d'en-tête — « 5 oct. 2026 · CAL. » —, posée au-dessus du titre.
+  une LIGNE d'en-tête — « 5 oct. 26 · CAL. » —, posée au-dessus du titre.
 -->
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { fmtTime, partiesDate } from '#lib/date.ts';
+	import { fmtDate, fmtDateCompacte, fmtTime } from '#lib/date.ts';
 	import type { ClasseGouttiere } from '#lib/gouttiere.ts';
 
 	/** L'instant qui situe l'objet (ISO), ou rien. */
@@ -50,18 +52,13 @@
 	 *   l'intitulé du groupe (le fil d'activité, groupé sous « Aujourd'hui »,
 	 *   « Hier »…), le répéter sur chaque carte ne dirait rien (10/10/2026). */
 	export let heure = false;
-
-	$: date = heure ? null : partiesDate(quand);
 </script>
 
 <div class="gouttiere">
-	{#if heure && quand}
-		<time class="g-date" datetime={quand}><span class="g-jour">{fmtTime(quand)}</span></time>
-	{:else if date && quand}
-		<time class="g-date" datetime={quand}>
-			<span class="g-jour">{date.jour} {date.mois}</span>
-			<span class="g-annee">{date.annee}</span>
-		</time>
+	{#if quand && heure}
+		<time class="g-date" datetime={quand}>{fmtTime(quand)}</time>
+	{:else if quand}
+		<time class="g-date" datetime={quand} title={fmtDate(quand)}>{fmtDateCompacte(quand)}</time>
 	{/if}
 	{#if classe}
 		<span class="g-nature" title={classe.libelle}>
@@ -95,17 +92,14 @@
 		border-radius: var(--radius) 0 0 var(--radius);
 		text-align: center;
 	}
+	/*  Une seule ligne, l'année sur deux chiffres. Le cran `--fs-sm` et non celui du
+	    texte : « 28 sept. 26 » y prend 69 px sur les 71 de la colonne, 76 au cran du
+	    texte. `e2e/gouttiere-nature` mesure les douze mois. */
 	.g-date {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		font-size: var(--fs-base);
+		font-size: var(--fs-sm);
 		line-height: 1.25;
 		color: var(--color-text-muted);
 		font-variant-numeric: lining-nums tabular-nums;
-	}
-	.g-jour,
-	.g-annee {
 		white-space: nowrap;
 	}
 	/*  Le classement prend la teinte de la carte. Petites capitales espacées,
@@ -142,10 +136,6 @@
 			border-radius: var(--radius) var(--radius) 0 0;
 		}
 		.g-date {
-			flex-direction: row;
-			align-items: baseline;
-			gap: 0.3em;
-			font-size: var(--fs-sm);
 			font-weight: 600;
 			color: var(--color-text);
 		}
