@@ -65,7 +65,9 @@ class TextesEnMemoire:
     """Les doublures des gestes de `textes_livres`, sur les textes servis, journalisées."""
 
     def __init__(self, textes: dict[str, str]):
-        self.textes = dict(textes)
+        self.textes = (
+            textes  # partagés : la migration suivante lit ce que celle-ci laisse
+        )
         self.journal: list[
             tuple[str, str, str, bool]
         ] = []  # (clé, avant, après, effet)
@@ -119,7 +121,8 @@ def passages_sans_prise(journal, textes_finaux: dict[str, str]) -> list[str]:
 def jouer(
     module: types.ModuleType, textes: dict[str, str]
 ) -> tuple[list[str], str | None]:
-    """Joue `upgrade()` du module sur les textes servis : (passages sans prise, erreur)."""
+    """Joue `upgrade()` du module sur `textes`, qu'il modifie comme la base le serait :
+    (passages sans prise, erreur)."""
     doublures = TextesEnMemoire(textes)
     for geste in GESTES:
         if hasattr(module, geste):
@@ -140,7 +143,7 @@ def migrations_du_lot(base: str) -> list[pathlib.Path]:
         cwd=RACINE,
         check=True,
     ).stdout
-    return [RACINE / nom for nom in sortie.split() if nom.endswith(".py")]
+    return [RACINE / nom for nom in sorted(sortie.split()) if nom.endswith(".py")]
 
 
 def nomme_un_texte_servi(chemin: pathlib.Path) -> bool:
@@ -309,6 +312,16 @@ def autotest() -> int:
     ps, _ = jouer(non_servie, servi_renseigne)
     attendu(
         ps == [], "clé non servie (prompt, réglage de page) → hors portée, rien à dire"
+    )
+    # 4 ter. Deux migrations du lot, la seconde sur le passage que pose la première : elles se
+    #        jouent à la suite, comme Alembic (#4072, la 0421 sur le texte de la 0419).
+    suite = {"politique_confidentialite": "Quatre fonctions"}
+    seconde = _migration(
+        lambda m: m.remplacer_passage(None, "config_site", cle, "valeur", "Cinq", "Six")
+    )
+    sans_prise = [jouer(m, suite)[0] for m in (remplace, seconde)]
+    attendu(
+        sans_prise == [[], []], "la seconde prend sur le texte laissé par la première"
     )
     # 5. Une migration qui fait autre chose : erreur nommée, jamais un OK silencieux.
     autre = _migration(lambda m: m.op.add_column("t", "c"))
