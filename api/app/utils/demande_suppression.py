@@ -36,6 +36,7 @@ from fastapi import BackgroundTasks, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from app.auth.identites_externes import liens_du_compte
 from app.auth.preuve_identite import exiger_preuve
 from app.models.core import Utilisateur
 from app.models.validations import DemandeSuppressionCompte, StatutDemandeSuppression
@@ -75,6 +76,16 @@ CONSEQUENCES: tuple[str, ...] = (
     "l'administration ne l'a pas traitée.",
     f"L'administration de la résidence la traite sous {DELAI_TRAITEMENT_JOURS} jours au plus.",
 )
+
+#: Ce qui reste CHEZ le fournisseur d'un compte lié (#3775) : le serveur ne garde aucun jeton,
+#: il ne peut donc pas y révoquer l'autorisation. Apple demande alors de diriger la personne
+#: vers le retrait manuel (TN3194, lu le 25/12/2026) ; le chemin est celui de leur aide.
+RETRAIT_CHEZ_LE_FOURNISSEUR: dict[str, str] = {
+    "google": "Votre lien à Google est effacé ici, pas chez Google : pour y retirer ce site, "
+    "ouvrez les « Applications associées » de votre compte Google.",
+    "apple": "Votre lien à Apple est effacé ici, pas chez Apple : pour y retirer ce site, "
+    "ouvrez les réglages de votre compte Apple, « Se connecter avec Apple ».",
+}
 
 DEJA_OUVERTE = "Une demande de suppression est déjà en cours."
 PAS_OUVERTE = "Cette demande n'est plus en cours."
@@ -135,8 +146,9 @@ def demande_ouverte(session: Session, user_id: int) -> Optional[DemandeSuppressi
 
 def etat(session: Session, user: Utilisateur) -> EtatDemandeSuppression:
     ouverte = demande_ouverte(session, user.id)
+    chez_eux = [RETRAIT_CHEZ_LE_FOURNISSEUR[x.fournisseur] for x in liens_du_compte(session, user)]
     return EtatDemandeSuppression(
-        demande=lire(ouverte) if ouverte else None, consequences=list(CONSEQUENCES)
+        demande=lire(ouverte) if ouverte else None, consequences=[*CONSEQUENCES, *chez_eux]
     )
 
 
