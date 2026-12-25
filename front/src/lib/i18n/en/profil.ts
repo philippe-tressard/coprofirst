@@ -268,6 +268,9 @@ export const PROFIL: Record<string, string> = {
 	'Comment me connecter ensuite ?': 'How do I sign in afterwards?',
 	'Sur la page de connexion, choisissez « {bouton} » : vous n’avez ni adresse ni mot de passe à saisir.':
 		'On the sign-in page, choose “{bouton}”: there is no address or password to type.',
+	'L’ajout s’est interrompu ?': 'Was adding it interrupted?',
+	'Si la passkey n’est pas dans la liste de cet écran, le site ne la connaît pas : elle ne vous connectera pas, même si votre appareil la propose. Recommencez l’ajout.':
+		'If the passkey is not in the list on this screen, the site does not know it: it will not sign you in, even if your device offers it. Start adding it again.',
 	'Et si je perds un appareil ?': 'What if I lose a device?',
 	'Connectez-vous avec une autre passkey et retirez ici celle de l’appareil perdu. Si vous n’en avez pas d’autre, saisissez votre adresse et votre mot de passe sur la page de connexion, puis choisissez « {bouton} » : le lien reçu par courriel retire toutes vos passkeys, et vous en créez une nouvelle.':
 		'Sign in with another passkey and remove the lost device’s passkey here. If you have no other, enter your address and password on the sign-in page, then choose “{bouton}”: the link you receive by email removes all your passkeys, and you create a new one.',

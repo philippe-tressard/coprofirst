@@ -2,7 +2,8 @@
   « Comment ça marche ? » — l'aide des passkeys pour qui n'en a jamais créé (#4059).
 
   Elle dit ce que la fenêtre de l'appareil ne dit pas : où la passkey se range, si elle
-  marche ailleurs, comment entrer ensuite, et quoi faire d'un appareil perdu. Repliée :
+  marche ailleurs, comment entrer ensuite, et quoi faire d'un ajout interrompu ou d'un
+  appareil perdu. Repliée :
   au Profil comme sur l'écran obligatoire, le geste d'ajout reste ce qu'on voit d'abord.
 
   L'administrateur dont la passkey est exigée n'entre pas avec son mot de passe seul
@@ -35,6 +36,12 @@
 			reponse: $t(
 				'Sur la page de connexion, choisissez « {bouton} » : vous n’avez ni adresse ni mot de passe à saisir.',
 				{ bouton: $t('Se connecter avec une passkey') },
+			),
+		},
+		{
+			question: $t('L’ajout s’est interrompu ?'),
+			reponse: $t(
+				'Si la passkey n’est pas dans la liste de cet écran, le site ne la connaît pas : elle ne vous connectera pas, même si votre appareil la propose. Recommencez l’ajout.',
 			),
 		},
 		{

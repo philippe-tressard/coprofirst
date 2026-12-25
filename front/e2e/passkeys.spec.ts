@@ -84,6 +84,7 @@ test('l’aide est repliée, s’ouvre au clavier, et le nom se dit une étiquet
 	await page.keyboard.press('Enter');
 	await expect(perte).toBeVisible();
 	await expect(aide.getByText(/choisissez « Se connecter avec une passkey »/)).toBeVisible();
+	await expect(aide.getByText(/pas dans la liste de cet écran/)).toBeVisible();
 	//  Le secours de l'administrateur ne concerne pas ce compte.
 	await expect(aide.getByText(/J’ai perdu l’appareil de ma passkey/)).toHaveCount(0);
 
@@ -187,6 +188,25 @@ test('une fenêtre de passkey fermée à la connexion ne s’affiche pas comme u
 	await expect(page.locator('.alert-error')).toHaveCount(0);
 	await expect(page).toHaveURL(/\/auth\/connexion/);
 	expect(ecritures.map((e) => e.chemin)).toEqual(['/api/auth/passkeys/connexion/defi']);
+});
+
+test('une passkey que le site ne connaît pas : la phrase du refus, jamais une session expirée', async ({
+	page,
+}) => {
+	await poserAppareil(page, 'present');
+	await simulerPasskeys(page);
+	const detail =
+		'Passkey non reconnue : elle n’est pas enregistrée sur ce site, ou la demande a expiré. Réessayez, ou connectez-vous avec votre mot de passe.';
+	await page.route('**/api/auth/passkeys/connexion', (route) =>
+		route.fulfill({ status: 401, json: { detail, code: 'passkey_non_reconnue' } }),
+	);
+	await page.goto('/auth/connexion');
+	await attendreHydratation(page);
+
+	await page.getByRole('button', { name: 'Se connecter avec une passkey' }).click();
+
+	await expect(page.locator('.alert-error')).toHaveText(detail);
+	await expect(page.locator('#password')).toBeVisible();
 });
 
 test('ouvert à une autre adresse que celle du site, le refus du navigateur se dit', async ({
