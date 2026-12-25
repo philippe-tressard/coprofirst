@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
+import threading
 
 import pytest
 from fastapi.testclient import TestClient
@@ -87,45 +87,60 @@ def test_le_gabarit_est_complet_prefixe_du_paquet_compris(monkeypatch, caplog, d
     assert "48213" not in "\n".join(lignes)
 
 
-def test_la_boucle_figee_se_dit_pendant_le_gel(monkeypatch, caplog):
-    """🔴 Le fait : la boucle bloquée, le vidage arrive AVANT la fin du blocage."""
+#: Ce que la boucle figée attend son vidage, au plus. Un vidage qui passerait par elle
+#: n'arriverait jamais : la durée ne coûte qu'au défaut.
+PATIENCE = 20.0
+
+
+class _VidageDit(logging.Handler):
+    """Le vidage, au moment où il s'écrit : `dit` se pose, et la boucle est relâchée."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.dit, self.texte = threading.Event(), ""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        #  Un vidage qui ne nomme pas le gel du test vient d'une pause de la machine (#4091).
+        if "attente_dans_le_fil_de_la_boucle" in record.getMessage():
+            self.texte = record.getMessage()
+            self.dit.set()
+
+
+def test_la_boucle_figee_se_dit_pendant_le_gel(monkeypatch):
+    """🔴 Le fait : la boucle bloquée, le vidage arrive AVANT la fin du blocage — c'est lui
+    qui y met fin. Aucune durée n'est comparée : une machine lente ne le fait pas tomber."""
     monkeypatch.setattr(R, "SEUIL_FIGEE", 0.4)
     monkeypatch.setattr(R, "PAS", 0.05)
-    caplog.set_level(logging.ERROR, logger="hostachy.requetes")
-    fin_du_gel: list[float] = []
+    vidage = _VidageDit()
 
     class Route:
         path = "/affaires/{affaire_id}"
 
-    async def scenario():
-        envoyes = []
-
-        async def send(message):
-            envoyes.append(message)
+    async def scenario() -> bool:
+        async def send(_message):
+            pass
 
         scope = {"type": "http", "method": "GET", "path": "/affaires/7", "route": Route()}
         with R.suivie(scope, send):
             await asyncio.sleep(0.2)  # le battement est posé, la garde tourne
-            attente_dans_le_fil_de_la_boucle()
-            fin_du_gel.append(time.time())
+            return attente_dans_le_fil_de_la_boucle(vidage.dit)
 
-    asyncio.run(scenario())
-    vidages = [r for r in caplog.records if "figée" in r.getMessage()]
-    assert vidages, "boucle figée 2,5 s sans un mot du fil de garde"
-    assert vidages[0].created < fin_du_gel[0], (
-        "le vidage est venu APRÈS le gel : il passait par la boucle"
+    journal = logging.getLogger("hostachy.requetes")
+    journal.addHandler(vidage)
+    try:
+        dit_pendant_le_gel = asyncio.run(scenario())
+    finally:
+        journal.removeHandler(vidage)
+    assert dit_pendant_le_gel, (
+        f"boucle figée {PATIENCE:.0f} s sans que le fil de garde dise où elle attend : "
+        "le vidage passe par la boucle, ou sa pile ne la montre pas"
     )
-    texte = vidages[0].getMessage()
-    assert "GET /affaires/{affaire_id}" in texte and "/affaires/7" not in texte
-    assert "attente_dans_le_fil_de_la_boucle" in texte, (
-        f"la pile ne dit pas où la boucle attend : {texte}"
-    )
+    assert "figée" in vidage.texte
+    assert "GET /affaires/{affaire_id}" in vidage.texte and "/affaires/7" not in vidage.texte
 
 
-def attente_dans_le_fil_de_la_boucle():
-    #  2,5 s : un fil de garde lancé par un test précédent dort encore jusqu'à 1 s
-    #  au pas d'avant (`PAS` se relit à chaque tour).
-    time.sleep(2.5)
+def attente_dans_le_fil_de_la_boucle(relachee: threading.Event) -> bool:
+    return relachee.wait(PATIENCE)
 
 
 @pytest.mark.parametrize("silence", [0.0, 0.3])

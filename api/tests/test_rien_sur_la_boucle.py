@@ -11,7 +11,8 @@ Ce fichier tient :
 - **le garde-fou de toute la suite** (`aides_boucle.rien_sur_la_boucle`) VOIT ce défaut,
   remis exprès — un contrôle qui ne sait pas refuser ne garde rien ;
 - **le scénario de l'incident** : vingt requêtes d'un coup, l'arbre oublié, sur le vrai
-  pool — la boucle ne s'arrête pas, les libellés sont justes ;
+  pool — la boucle ne s'arrête pas, les libellés sont justes ; et, l'incident remis, la
+  même mesure voit la boucle arrêtée ;
 - **les libellés de lieu** se calculent quand le schéma est LU (`LieuxServis`), et un
   lieu déclaré est bien servi ;
 - **l'arbre** se relit à l'entrée de la requête, et toute requête est marquée servie.
@@ -23,7 +24,6 @@ import asyncio
 import threading
 import contextvars
 import logging
-import time
 from types import SimpleNamespace
 
 import httpx
@@ -44,6 +44,8 @@ from app.utils.limiter import limiter
 from app.utils.perimetres.servi import LieuxServis, codes_de
 from tests import aides_boucle
 from tests.aides_base import compte
+from tests.aides_connexions import secondes_attendues
+from tests.aides_durees import boucle_ecoutee
 from tests.aides_http import base_http, client_http
 
 # ── Le garde-fou voit le défaut ──────────────────────────────────────────────
@@ -122,8 +124,12 @@ def test_le_garde_fou_ne_releve_pas_le_demarrage():
 
 # ── Le scénario de l'incident ────────────────────────────────────────────────
 
+EQUIPEMENTS = 3
 REQUETES = 20
 DELAI_DU_POOL = 2.0
+#: Ce que la boucle peut se taire pendant que le processus avance (`aides_durees`) — les
+#: pauses de la machine et du ramasse-miettes n'y comptent pas (#4091).
+ARRET_ADMIS = DELAI_DU_POOL / 2
 
 
 @pytest.fixture()
@@ -143,51 +149,77 @@ def equipements_de_la_base_servie(batiments):
             s.commit()
 
 
-def test_vingt_requetes_d_un_coup_l_arbre_oublie(
-    equipements_de_la_base_servie, caplog, monkeypatch
-):
-    jeton, code = equipements_de_la_base_servie
+def _vingt_requetes_d_un_coup(jeton: str, code: str, monkeypatch, juste_avant):
+    """Le scénario : trois équipements, `juste_avant()`, vingt lectures ensemble. Rend les
+    réponses et le pire arrêt de la boucle pendant qu'elles se servaient."""
     #  Le VRAI pool, exprès : c'est lui que l'incident a épuisé. Il tient ici jusqu'à
     #  quinze connexions, une seconde au plus — prises sur les trente que la CI réserve
-    #  hors de ses workers (`mesure-postgresql.sh`), ce test étant le seul à le faire.
+    #  hors de ses workers (`mesure-postgresql.sh`), un seul test à la fois : l'incident
+    #  remis, plus bas, s'en tient à cinq.
     #  Un défaut revenu attendrait le délai du pool à chaque libellé : deux secondes
     #  suffisent à le voir, sans faire durer le test une demi-heure.
     monkeypatch.setattr(database.engine.pool, "_timeout", DELAI_DU_POOL)
-    caplog.set_level(logging.ERROR)
-    arrets: list[float] = []
-
-    async def battre():
-        precedent = time.monotonic()
-        while True:
-            await asyncio.sleep(0.01)
-            arrets.append(time.monotonic() - precedent)
-            precedent = time.monotonic()
 
     async def jouer():
-        transport = httpx.ASGITransport(app=app)
+        #  Une requête à qui le pool refuse sa connexion rend 500, comme en production.
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
         async with httpx.AsyncClient(transport=transport, base_url="https://testserver") as http:
             http.cookies.set("access_token", jeton)
-            for i in range(3):
+            for i in range(EQUIPEMENTS):
                 r = await http.post(
                     "/equipements", json={"libelle": f"Équipement {i}", "perimetres": [code]}
                 )
                 assert r.status_code in (200, 201), r.text
-            perimetres.invalider_cache()  # le cache a vécu : 28 minutes sans visite
-            battement = asyncio.create_task(battre())
-            try:
-                return await asyncio.gather(*(http.get("/equipements") for _ in range(REQUETES)))
-            finally:
-                battement.cancel()
+            juste_avant()
+            async with boucle_ecoutee() as ecoute:
+                reponses = await asyncio.gather(
+                    *(http.get("/equipements") for _ in range(REQUETES))
+                )
+            return reponses, ecoute.pire_arret()
 
-    reponses = asyncio.run(jouer())
+    return asyncio.run(jouer())
+
+
+def test_vingt_requetes_d_un_coup_l_arbre_oublie(
+    equipements_de_la_base_servie, caplog, monkeypatch
+):
+    jeton, code = equipements_de_la_base_servie
+    caplog.set_level(logging.ERROR)
+    #  Le cache a vécu : 28 minutes sans visite.
+    reponses, arret = _vingt_requetes_d_un_coup(
+        jeton, code, monkeypatch, perimetres.invalider_cache
+    )
     assert [r.status_code for r in reponses] == [200] * REQUETES
     attendu = perimetres.perimetre_label([code])
     assert attendu
     for reponse in reponses:
         libelles = [e["perimetres_libelle"] for e in reponse.json() if e["perimetres"]]
-        assert libelles == [attendu] * 3
+        assert libelles == [attendu] * EQUIPEMENTS
     assert not [m for m in caplog.messages if "illisible" in m]
-    assert max(arrets, default=0.0) < DELAI_DU_POOL / 2, "la boucle s'est arrêtée"
+    assert arret.net < ARRET_ADMIS, f"la boucle s'est arrêtée — {arret}"
+
+
+def test_l_incident_remis_arrete_la_boucle(equipements_de_la_base_servie, monkeypatch):
+    """🔴 Le même scénario dans l'état du 22/12/2026 : l'arrêt se MESURE, il ne se déduit
+    pas des libellés. Le lieu se nomme à la sérialisation, l'arbre a vécu quand la première
+    réponse y arrive, et les deux portes de la base ignorent qu'elles sont dans ce fil."""
+    jeton, code = equipements_de_la_base_servie
+    va_vieillir = threading.Event()
+
+    def _lieu_de_l_incident(self, champ_servi: str) -> str:
+        if va_vieillir.is_set():
+            va_vieillir.clear()
+            perimetres.invalider_cache()
+        return _lieu_calcule_a_la_serialisation(self, champ_servi)
+
+    monkeypatch.setattr(LieuxServis, "_nommer_les_lieux", lambda self: None)  # rien à la lecture
+    monkeypatch.setattr(LieuxServis, "_lieu", _lieu_de_l_incident)
+    monkeypatch.setattr(boucle, "retient_le_service", lambda: False)
+    monkeypatch.setattr(database.engine.pool, "_max_overflow", 0)  # cinq connexions, prises
+    with aides_boucle.fautes_attendues(), secondes_attendues():
+        _, arret = _vingt_requetes_d_un_coup(jeton, code, monkeypatch, va_vieillir.set)
+    assert arret.net >= ARRET_ADMIS, f"l'incident est remis, et rien ne le voit — {arret}"
+    assert "cache_relu.py" in arret.pile, arret.pile
 
 
 # ── Les libellés de lieu se calculent à la lecture ───────────────────────────
