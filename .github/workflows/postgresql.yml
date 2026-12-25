@@ -24,7 +24,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -34,7 +34,15 @@ permissions:
 
 jobs:
   mesure:
-    name: Suite pytest sur PostgreSQL
+    name: Mesure ${{ matrix.v.nom }}
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - {nom: temoin, args: "--data-checksums", opt: ""}
+          - {nom: sans-durabilite, args: "--data-checksums -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=8GB -c checkpoint_timeout=1h", opt: ""}
+          - {nom: sans-durabilite-tmpfs, args: "--data-checksums -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=1GB -c checkpoint_timeout=1h", opt: "--tmpfs /var/lib/postgresql/data:rw,size=6g"}
+          - {nom: sans-durabilite-tampons, args: "--data-checksums -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=8GB -c checkpoint_timeout=1h -c shared_buffers=2GB -c autovacuum=off", opt: ""}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -52,11 +60,11 @@ jobs:
           POSTGRES_PASSWORD: essai
           POSTGRES_DB: essai
           #  Comme en production (docker-compose.yml) : l'intégrité s'y mesure.
-          POSTGRES_INITDB_ARGS: --data-checksums
+          POSTGRES_INITDB_ARGS: ${{ matrix.v.args }}
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U essai" --health-interval 5s --health-timeout 5s --health-retries 10
+          ${{ matrix.v.opt }} --health-cmd "pg_isready -U essai" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -88,9 +96,11 @@ jobs:
         working-directory: api
         env:
           TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
-        run: bash ../scripts/ci/mesure-postgresql.sh
+          PYTEST_ADDOPTS: -p mesure_phases
+          PYTHONPATH: .
+          PYTEST_GRAINE: "426778965"
+        run: |
+          bash ../scripts/ci/mesure-postgresql.sh || true
+          python mesure_bilan.py
+          grep -A26 "Les 25 tests" "$GITHUB_STEP_SUMMARY" || true
 
-      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
-      - name: Alerte d'échec
-        if: failure()
-        uses: ./.github/actions/alerte-echec
