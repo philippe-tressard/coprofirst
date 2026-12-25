@@ -226,11 +226,24 @@ precheck_points_post() {
   precheck_tests_livres
 }
 
+# python_du_rejeu dossier → le python du venv de rejeu le plus récent, `python` s'il n'y en a pas
+#  Le conducteur se lance d'un shell ordinaire, sans les dépendances de l'API : 0i y serait
+#  INCONNU à chaque post-check, et prendrait le seul INCONNU toléré.
+python_du_rejeu() {
+  local complet bin
+  # shellcheck disable=SC2012  # noms de dossiers à nous, sans blanc
+  complet=$(ls -1t "$1"/*/.complet 2>/dev/null | head -1)
+  for bin in "${complet%/.complet}/bin/python" "${complet%/.complet}/Scripts/python.exe"; do
+    [ -n "$complet" ] && [ -x "$bin" ] && { echo "$bin"; return; }
+  done
+  echo python
+}
+
 #  0i, après la mise en ligne (#4064) : les tests qui rejouent une migration de CE train sont à
 #  retirer avant le suivant, que le même point arrêtait au dernier moment (train n° 31).
 precheck_tests_livres() {
   local l v d
-  l=$(python scripts/poste/verifier_tests_migrations.py --en-ligne origin/main 2>/dev/null | tail -1)
+  l=$("$(python_du_rejeu "$(git rev-parse --git-common-dir 2>/dev/null)/rejeu-venv")" scripts/poste/verifier_tests_migrations.py --en-ligne origin/main 2>/dev/null | tail -1)
   case "$l" in
     OK\|*|ECART\|*|INCONNU\|*) v=${l%%|*}; d=${l#*|} ;;
     *) v=INCONNU; d="contrôle non exécuté — lancer avec le venv du rejeu" ;;
@@ -264,6 +277,14 @@ if [ "${1:-}" = "--selftest" ]; then
   #  les dates disaient « oui », le manifeste dit « non ».
   t "conteneur sur l'image étiquetée"              oui     conteneur_sur_image_etiquetee api oui sha256:aa sha256:aa 33f5833 33f5833
   t "conteneur recréé sur une autre image"         non     conteneur_sur_image_etiquetee api oui sha256:bb sha256:aa 33f5833 33f5833
+  #  0i après la MEP : le python du rejeu, sinon celui du shell — jamais un chemin inexistant.
+  banc=$(mktemp -d); mkdir -p "$banc/a/bin" "$banc/b/bin"
+  t "aucun venv de rejeu : le python du shell"     python  python_du_rejeu "$banc"
+  : > "$banc/a/bin/python"; chmod +x "$banc/a/bin/python"; : > "$banc/a/.complet"
+  t "le venv de rejeu complet"                     "$banc/a/bin/python" python_du_rejeu "$banc"
+  : > "$banc/b/bin/python"; chmod +x "$banc/b/bin/python"
+  t "un venv en construction n'est pas pris"       "$banc/a/bin/python" python_du_rejeu "$banc"
+  rm -rf "$banc"
   t "images sans le commit de l'API"               non     conteneur_sur_image_etiquetee api non sha256:aa sha256:aa 33f5833 b6a0f63
   t "manifeste du conteneur absent"                ""      conteneur_sur_image_etiquetee api oui - sha256:aa 33f5833 33f5833
   t "ligne « api » absente du relevé"              ""      conteneur_sur_image_etiquetee
