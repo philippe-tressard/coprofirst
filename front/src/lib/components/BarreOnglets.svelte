@@ -51,7 +51,7 @@
 	export let masques: readonly string[] = [];
 	/** Pastilles de compte, par identifiant d'onglet. */
 	export let comptes: Record<string, number> = {};
-	/**  Les onglets grisés : ceux d'un service coupé (Admin › Services). Ils
+	/**  Les onglets d'un service coupé (Admin › Services), marqués « Coupé » : ils
 	 *   restent visibles et ouvrables — c'est la page qui sait lesquels. */
 	export let eteints: readonly string[] = [];
 

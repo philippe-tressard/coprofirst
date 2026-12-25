@@ -112,7 +112,7 @@ PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 35,
     "front/scripts": 41,
-    "front/e2e": 58,
+    "front/e2e": 57,
     "front/src": 64,
 }
 
