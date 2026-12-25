@@ -257,6 +257,8 @@ détail de chaque motif est plus haut dans cette skill.
       supérieur) ; un état prend son jeton et ses dérivés `-fond`, `-bordure` ;
       `--color-warning` ne sert jamais au texte (`--color-warning-texte`) ; une valeur égale à
       un jeton est refusée aussi (§18)
+- [ ] État atténué (lu, inactif, archivé, vacant) : le fond et un mot, jamais `opacity` sur du
+      texte (`npm run lint:opacite-texte`, §18)
 - [ ] Thème sombre : un jeton neuf a sa valeur dans `styles/palette-sombre.css` ou se déclare
       identique, avec sa raison ; aucun écran n'écrit `prefers-color-scheme` ni `data-theme`
       (`npm run lint:palette-sombre`, paires texte/fond AA). Contour d'un champ :

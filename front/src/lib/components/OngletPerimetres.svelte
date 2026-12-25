@@ -463,8 +463,9 @@
 	.ref-item:last-child {
 		border-bottom: none;
 	}
+	/*  Désactivé : le fond le retire, son badge le dit (#4040). */
 	.ref-item.inactif {
-		opacity: 0.55;
+		background: var(--color-neutre-fond);
 	}
 	.ref-tete {
 		display: flex;

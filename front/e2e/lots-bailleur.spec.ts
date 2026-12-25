@@ -11,6 +11,7 @@
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { BAIL, BAILLEUR } from './bail-donnees';
+import { attendreLisible, forcerTheme } from './contraste-ecran';
 
 const LOTS = [
 	{
@@ -108,3 +109,23 @@ test('chargement direct : un locataire voit son bail (le rôle est attendu)', as
 	await expect(page.getByText('🏠 Lot loué')).toBeVisible();
 	await expect(page.getByText('Bât. 2 / Logement 321 (lot 12)')).toBeVisible();
 });
+
+//  Le lot vacant s'atténuait par l'opacité : son badge y perdait l'AA dans les DEUX
+//  thèmes (3,41 au clair, 3,99 au sombre, #4036). Il se retire par son fond et ses
+//  tirets — et se distingue donc toujours d'un lot loué.
+for (const theme of ['clair', 'sombre'] as const) {
+	test(`@${theme} — la vue bailleur se lit au thème ${theme}, et un lot vacant s'y distingue`, async ({
+		page,
+	}) => {
+		await ouvrir(page);
+		const vacant = page.locator('.lot-possede-card.lot-vacant');
+		await expect(vacant).toContainText('Vacant');
+		await forcerTheme(page, theme);
+		await attendreLisible(page, '#contenu');
+		await expect(vacant).toHaveCSS('border-top-style', 'dashed');
+		const loue = page.locator('.lot-possede-card.lot-occupe');
+		await expect(loue).toHaveCSS('border-top-style', 'solid');
+		const fondLoue = await loue.evaluate((e) => getComputedStyle(e).backgroundColor);
+		await expect(vacant).not.toHaveCSS('background-color', fondLoue);
+	});
+}
