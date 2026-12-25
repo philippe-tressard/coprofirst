@@ -153,7 +153,7 @@ def test_ce_que_garde_la_base_ne_permet_pas_de_revenir(moteur, http, faux):
     retour = faux.identifier(depart)
     with Session(moteur) as s:
         ligne = s.exec(select(TentativeExterne)).one()
-        garde = {ligne.etat, ligne.navigateur}
+        garde = {ligne.demande, ligne.navigateur}
     assert not garde & {retour["etat"], retour["navigateur"]}
 
 
