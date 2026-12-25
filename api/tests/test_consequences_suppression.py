@@ -74,7 +74,7 @@ OMIS: dict[tuple[str, str], str] = {
         "un moyen de se connecter, sans contenu : il part avec le compte, comme une passkey"
     ),
     ("code_connexion_app", "utilisateur_id"): (
-        "un code à usage unique, effacé après dix minutes : il part avec le compte"
+        "un code à usage unique, sans contenu, périmé en une minute : il part avec le compte"
     ),
     ("evenement", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
     ("evenement_evolution", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
