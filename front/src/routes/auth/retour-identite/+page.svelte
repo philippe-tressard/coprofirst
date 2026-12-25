@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import EnteteAuthentification from '#lib/components/EnteteAuthentification.svelte';
+	import CadreAuthentification from '#lib/components/CadreAuthentification.svelte';
 	import RenvoiVerification from '#lib/components/RenvoiVerification.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -24,10 +24,8 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { garderInscription, lireRetour } from '#lib/identites.ts';
 	import { CHEMIN_CONNEXION } from '#lib/redirection.ts';
-	import { getSiteNom } from '#lib/stores/pageConfig.ts';
 	import { t } from '#lib/i18n/index.ts';
 
-	const _siteNom = getSiteNom();
 	const NOMS: Record<string, string> = { google: 'Google', apple: 'Apple' };
 
 	let etat: 'en-cours' | 'inconnu' | 'refus' = 'en-cours';
@@ -74,49 +72,43 @@
 	}
 </script>
 
-<svelte:head><title>{$t('Connexion')} — {_siteNom}</title></svelte:head>
-
-<div class="auth-page">
-	<div class="auth-card card">
-		<EnteteAuthentification sousTitre={$t('Connexion')} />
-
-		{#if etat === 'en-cours'}
-			<EtatListe chargement messageChargement={$t('Connexion…')} />
-		{:else if etat === 'inconnu'}
-			<p class="auth-consigne">
-				{$t('Votre compte {nom} n’est encore lié à aucun compte de ce site.', { nom })}
-			</p>
-			<div class="btn-wrapper">
-				<a href="/auth/inscription" class="btn btn-primary">
-					{$t('Créer un compte avec {nom}', { nom })}
-				</a>
-			</div>
-			<p class="auth-consigne deja">
-				{$t(
-					'Vous avez déjà un compte ici ? Connectez-vous comme d’habitude, puis liez {nom} depuis votre profil.',
-					{ nom },
-				)}
-			</p>
-			<div class="btn-wrapper">
-				<a href={CHEMIN_CONNEXION} class="btn btn-outline">{$t('J’ai déjà un compte')}</a>
-			</div>
-		{:else}
-			<div class="alert alert-error">
-				{erreur}
-				{#if adresseNonVerifiee}
-					<RenvoiVerification />
-				{/if}
-			</div>
-			<div class="btn-wrapper">
-				{#if liaison}
-					<a href="/profil" class="btn btn-outline">{$t('Retour au profil')}</a>
-				{:else}
-					<a href={CHEMIN_CONNEXION} class="btn btn-outline">{$t('Retour à la connexion')}</a>
-				{/if}
-			</div>
-		{/if}
-	</div>
-</div>
+<CadreAuthentification titre={$t('Connexion')}>
+	{#if etat === 'en-cours'}
+		<EtatListe chargement messageChargement={$t('Connexion…')} />
+	{:else if etat === 'inconnu'}
+		<p class="auth-consigne">
+			{$t('Votre compte {nom} n’est encore lié à aucun compte de ce site.', { nom })}
+		</p>
+		<div class="btn-wrapper">
+			<a href="/auth/inscription" class="btn btn-primary">
+				{$t('Créer un compte avec {nom}', { nom })}
+			</a>
+		</div>
+		<p class="auth-consigne deja">
+			{$t(
+				'Vous avez déjà un compte ici ? Connectez-vous comme d’habitude, puis liez {nom} depuis votre profil.',
+				{ nom },
+			)}
+		</p>
+		<div class="btn-wrapper">
+			<a href={CHEMIN_CONNEXION} class="btn btn-outline">{$t('J’ai déjà un compte')}</a>
+		</div>
+	{:else}
+		<div class="alert alert-error">
+			{erreur}
+			{#if adresseNonVerifiee}
+				<RenvoiVerification />
+			{/if}
+		</div>
+		<div class="btn-wrapper">
+			{#if liaison}
+				<a href="/profil" class="btn btn-outline">{$t('Retour au profil')}</a>
+			{:else}
+				<a href={CHEMIN_CONNEXION} class="btn btn-outline">{$t('Retour à la connexion')}</a>
+			{/if}
+		</div>
+	{/if}
+</CadreAuthentification>
 
 <style>
 	/*  La seconde consigne se rattache au bouton qui la suit, pas à celui d'avant. */

@@ -194,7 +194,7 @@ def _inconnu(http, faux, fournisseur="google") -> dict:
     return r.json() | {"navigateur": depart["navigateur"]}
 
 
-def test_s_inscrire_sans_mot_de_passe_puis_entrer(moteur, http, faux, courriels):  # noqa: F811
+def test_s_inscrire_sans_mot_de_passe_puis_entrer(moteur, http, faux, courriels):
     entree = _inconnu(http, faux)
     assert entree["email"] == faux.email
     r = _s_inscrire(http, entree)
@@ -246,7 +246,7 @@ def test_une_tentative_ne_vaut_que_pour_son_usage(moteur, http, faux):
 # ── Lier, voir, retirer ──────────────────────────────────────────────────────
 
 
-def test_lier_previent_et_sert_a_entrer(moteur, http, faux, courriels):  # noqa: F811
+def test_lier_previent_et_sert_a_entrer(moteur, http, faux, courriels):
     user_id, email = _compte(moteur)
     session = connecter(email, MOT_DE_PASSE)
     r = lier(session, faux, MOT_DE_PASSE)
