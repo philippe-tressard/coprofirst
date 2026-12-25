@@ -68,7 +68,12 @@ EXECUTIONS_PAR_WORKFLOW = 40
 #: secondes. Sans la rupture, le rapport aurait lu 40 exécutions de l'ancien job.
 #: Une entrée se retire quand les EXECUTIONS_PAR_WORKFLOW dernières lui sont
 #: postérieures. (fichier, clé) → date ISO de la première exécution du job neuf.
-RUPTURES: dict[tuple[str, str], str] = {("ci.yml", "e2e-verdict"): "2026-11-11"}
+RUPTURES: dict[tuple[str, str], str] = {
+    ("ci.yml", "e2e-verdict"): "2026-11-11",
+    #  La suite pytest en tranches (#4063) : ces deux noms sont devenus des verdicts.
+    ("ci.yml", "pytest-verdict"): "2026-12-27",
+    ("postgresql.yml", "mesure"): "2026-12-27",
+}
 
 TITRE_ISSUE = "Plafonds des jobs de CI : marge franchie"
 ETIQUETTE_ISSUE = "bug"

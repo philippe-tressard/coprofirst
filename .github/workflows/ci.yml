@@ -337,32 +337,18 @@ jobs:
           #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error
 
-  # ── Backend: la suite pytest, sur PostgreSQL ─
+  # ── Backend: ce qui se juge sans base ─
+  #  À côté de la suite, et non avant elle (#4063) : son rouge arrive en 5 min, et la
+  #  suite ne l'attend pas. « Tests Python (pytest) » exige les deux.
   test-backend:
-    name: Tests Python (pytest)
+    name: Contrôles Python (contrat, licences, balayages)
     needs: arbre
     if: ${{ !cancelled() && needs.arbre.outputs['test-backend'] != 'oui' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write  # l'alerte d'échec ouvre un ticket (#2988)
-    timeout-minutes: 35  # #3816 (21/12/2026) : p95 25,2 min sur 38 exécutions, 32,8 min exigées (p95 × 1,30)
-    services:
-      postgres:
-        image: mirror.gcr.io/library/postgres:17.12 # la production, par le miroir (#3649)
-        env:
-          POSTGRES_USER: essai
-          POSTGRES_PASSWORD: essai
-          POSTGRES_DB: essai
-          POSTGRES_INITDB_ARGS: --data-checksums
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U essai" --health-interval 5s --health-timeout 5s --health-retries 10
-    #  Au niveau du JOB : `rejouer-ci.sh` ne lit que l'`env:` des étapes, et le
-    #  poste garde la base qu'il désigne lui-même.
-    env:
-      TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -421,21 +407,112 @@ jobs:
       - name: Balayages du dépôt, sans base
         run: bash scripts/ci/balayages.sh
 
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
+      - name: Alerte d'échec
+        if: failure()
+        uses: ./.github/actions/alerte-echec
+
+  # ── Backend: la suite pytest, sur PostgreSQL, en tranches (#4063) ─
+  #  Vers `main` (PR et push), la suite tourne dans « Suite pytest sur PostgreSQL »
+  #  (`postgresql.yml`), requis lui aussi : ici, les PR vers `dev` et le lancement à la
+  #  main. 🔒 test_suite_postgresql_une_fois.py tient les deux déclencheurs ensemble.
+  #  Comme les tranches de Playwright, plus bas : rien de `matrix` dans une commande, le
+  #  poste joue la suite entière.
+  pytest-tranches:
+    name: Suite pytest — tranche ${{ matrix.tranche }}
+    needs: arbre
+    if: ${{ !cancelled() && needs.arbre.outputs['test-backend'] != 'oui' && (github.base_ref == 'dev' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write  # l'alerte d'échec ouvre un ticket (#2988)
+    timeout-minutes: 25  # une tranche vise 8 min ; apt peut en prendre 12 sur un miroir lent
+    strategy:
+      fail-fast: false
+      matrix:
+        tranche: [1, 2, 3, 4, 5]
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:17.12 # la production, par le miroir (#3649)
+        env:
+          POSTGRES_USER: essai
+          POSTGRES_PASSWORD: essai
+          POSTGRES_DB: essai
+          #  Les réglages, et pourquoi sans durabilité : `postgresql.yml`.
+          POSTGRES_INITDB_ARGS: --data-checksums -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U essai" --health-interval 5s --health-timeout 5s --health-retries 10
+    #  Au niveau du JOB : `rejouer-ci.sh` ne lit que l'`env:` des étapes, et le
+    #  poste garde la base qu'il désigne lui-même.
+    env:
+      TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
+      PYTEST_TRANCHE: ${{ matrix.tranche }}/${{ strategy.job-total }}
+      RAPPORT_TRANCHE: /tmp/tranche-pytest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0  # la suite mesure l'historique (#2964)
+
+      - name: Python, rendu PDF et dépendances de l'API
+        timeout-minutes: 12  # deux tentatives d'apt de 5 min (`apt-ci.sh`, #3193)
+        uses: ./.github/actions/preparer-pytest
+
       - name: jscpd épinglé (cas zéro des clones dans la suite, #3581)
         uses: ./.github/actions/jscpd-epingle
-      #  Vers `main` (PR et push), la suite tourne dans « Suite pytest sur
-      #  PostgreSQL » (`postgresql.yml`), check requis lui aussi : la jouer ici
-      #  la jouerait deux fois. Ici : les PR vers `dev`, et le lancement à la main.
-      #  🔒 test_suite_postgresql_une_fois.py tient les deux déclencheurs ensemble.
+
       - name: Lancer pytest
-        if: github.base_ref == 'dev' || github.event_name == 'workflow_dispatch'
         working-directory: api
         run: bash ../scripts/ci/mesure-postgresql.sh
         env:
           SECRET_KEY: "ci-secret-key-placeholder-0123456789abcdef"
-          #  Les balayages viennent d'être joués par le pas précédent : la suite ne les
-          #  rejoue pas (#3461, 125 s du chemin critique d'une PR de lot).
+          #  Les balayages sont joués par le job « Contrôles Python », que le verdict
+          #  exige : la suite ne les rejoue pas (#3461).
           BALAYAGES_DEJA_JOUES: "oui"
+
+      - name: Relevé des tests joués (compté par le verdict)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tranche-pytest-${{ matrix.tranche }}
+          path: /tmp/tranche-pytest
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true  # une tranche relancée remplace son relevé
+
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
+      - name: Alerte d'échec
+        if: failure()
+        uses: ./.github/actions/alerte-echec
+
+  #  Le nom REQUIS par `main` : il juge les contrôles et les tranches, et compte les tests.
+  #  `always()` : sauté, GitHub le compterait comme un succès.
+  pytest-verdict:
+    name: Tests Python (pytest)
+    needs: [arbre, test-backend, pytest-tranches]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write  # l'alerte d'échec ouvre un ticket (#2988)
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: |
+            scripts/ci/compte_tranches.py
+            scripts/ci/signaler_echec_ci.py
+            .github/actions/verdict-pytest
+            .github/actions/alerte-echec
+          sparse-checkout-cone-mode: false
+
+      - name: Contrôles et tranches verts, suite entière jouée
+        uses: ./.github/actions/verdict-pytest
+        with:
+          controles: ${{ needs.test-backend.result }}
+          tranches: ${{ needs.pytest-tranches.result }}
+          due: ${{ github.base_ref == 'dev' || github.event_name == 'workflow_dispatch' }}
+          deja_vert: ${{ needs.arbre.outputs['test-backend'] }}
 
       #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
@@ -443,13 +520,13 @@ jobs:
         uses: ./.github/actions/alerte-echec
 
       - name: Marque « arbre jugé vert »
-        #  Seulement quand pytest a tourné : une marque d'un passage SANS la suite
-        #  (vers `main`, où `postgresql.yml` la joue) ne vaut pas pour une PR vers `dev`.
-        if: needs.arbre.outputs.arbre != '' && (github.base_ref == 'dev' || github.event_name == 'workflow_dispatch')
+        #  Seulement quand la suite a tourné : une marque d'un passage sans elle (vers
+        #  `main`, où `postgresql.yml` la joue) ne vaut pas pour une PR vers `dev`.
+        if: needs.arbre.outputs.arbre != '' && needs.pytest-tranches.result == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arbre-vert-test-backend-${{ needs.arbre.outputs.arbre }}
-          path: .github/workflows/ci.yml
+          path: scripts/ci/compte_tranches.py
           retention-days: 30
           if-no-files-found: error
 
@@ -488,88 +565,10 @@ jobs:
           exit $st
 
       - name: Le rangement des cartes du kanban ne s'écrit qu'à un endroit
-        # 🔴 Signalé à l'écran le 02/09/2026 : « je n'ai pas la même vue entre le
-        # fil et le calendrier pour le kanban ». Prestataire affichait 1 d'un côté
-        # et 5 de l'autre, Terminé 9 contre 5.
-        #
-        # Le calcul « dans quelle colonne va cette carte » était écrit DEUX fois,
-        # à l'identique, dans `calendrier/+page.svelte` et
-        # `tableau-de-bord/+page.svelte`. Le jour où `archivee` a changé de sens
-        # (#515), un seul des deux a été corrigé — et rien ne l'a dit.
-        #
-        # C'est le cadre #430 mot pour mot : *un objet a plusieurs rendus, et toute
-        # divergence entre eux se déclare*. Celle-ci ne se déclarait nulle part et
-        # n'était visible qu'en regardant les deux écrans côte à côte.
-        #
-        # La règle vit dans `#lib/kanban.colonneDeLEvenement`.
-        #
-        # 🔴 ÉTENDU le 19/09/2026 (#1030) à la TABLE DES COLONNES, et non dans un
-        # second contrôle : c'est la même porte, le même défaut et la même origine
-        # — un objet a plusieurs rendus, et toute divergence entre eux se déclare.
-        # En écrire un deuxième aurait laissé deux contrôles à tenir d'accord pour
-        # une seule règle.
-        #
-        # `DASH_KANBAN_COLS` recopiait les colonnes dans `KanbanTableauBord.svelte`
-        # — mêmes identifiants, mêmes couleurs, mais CINQ colonnes et des libellés
-        # plus courts. Et `lint:tables-statuts` était vert À CAUSE DE CELA : il
-        # cherche deux tables qui partagent le même ensemble de clés, et une copie
-        # INCOMPLÈTE lui échappe (cas limite de `standards/02` §1 bis).
-        #
-        # La table unique porte maintenant `labelCourt` et `masqueAccueil` : les
-        # deux écarts étaient légitimes, aucun n'était déclaré, et une divergence
-        # qui ne se déclare pas est indistinguable d'un oubli.
-        run: |
-          st=0
-          for f in $(git ls-files -- 'front/src/**/*.svelte' 'front/src/**/*.ts'); do
-            case "$f" in front/src/lib/kanban.ts) continue ;; esac
-            if LC_ALL=C grep -nE 'statut_kanban\s*===\s*col(\.id)?\b' "$f" >/dev/null; then
-              echo "::error file=$f::le rangement des cartes du kanban est recopié ici — employer \`colonneDeLEvenement()\` de #lib/kanban"
-              st=1
-            fi
-            # Une SECONDE table de colonnes : une entrée qui porte à la fois un
-            # `id` de colonne connue et sa teinte. C'est la forme que prenait la
-            # copie, et elle ne peut pas apparaître par hasard.
-            if LC_ALL=C grep -nE "id: *'(ag|cs|syndic|fournisseur|termine|annule)'.*color:" "$f" >/dev/null; then
-              echo "::error file=$f::la table des colonnes du kanban est recopiée ici — dériver \`KANBAN_COLS\` (ou \`KANBAN_COLS_ACCUEIL\`) de #lib/kanban, et déclarer tout écart par \`labelCourt\` / \`masqueAccueil\`"
-              st=1
-            fi
-          done
-          exit $st
+        run: python scripts/ci/motifs_interdits.py kanban
 
       - name: Aucune séquence regex avalée par un template literal
-        # 🔴 LA MÊME FAMILLE QUE CI-DESSUS, ET LE CONTRÔLE PRÉCÉDENT NE PEUT PAS
-        # LA VOIR (02/09/2026, quatrième occurrence).
-        #
-        #     new RegExp(`<${nom}\b([^>]*)>`)
-        #
-        # Dans un template literal, JavaScript interprète `\b` comme le caractère
-        # BACKSPACE. Le motif cherche donc `<Nom␈`, qui ne correspond à rien — et
-        # le contrôle qui l'emploie est vert parce qu'il ne mesure RIEN.
-        #
-        # ⚠️ Le fichier, lui, ne contient AUCUN octet suspect : deux caractères
-        # parfaitement lisibles, transformés à l'exécution. Ni l'étape ci-dessus
-        # (qui lit les octets), ni `no-control-regex` d'ESLint (qui ne voit que
-        # les littéraux `/…/`), ni une relecture ne pouvaient l'attraper.
-        #
-        # C'est ce qui a rendu `lint:titres` inopérant depuis son écriture : il
-        # est passé au vert sur le défaut même qu'il devait empêcher, signalé
-        # trois fois par l'utilisateur.
-        #
-        # Il faut écrire `\\b` — un antislash pour le template, un pour le regex.
-        run: |
-          st=0
-          for f in $(git ls-files -- '*.ts' '*.js' '*.mjs' '*.svelte'); do
-            # Une accolade-dollar puis, dans le MÊME backtick, une séquence
-            # d'échappement regex à un seul antislash. `bfnrtv0` et `\x` sont les
-            # échappements que JavaScript consomme dans une chaîne.
-            if LC_ALL=C grep -nE 'new RegExp\(`[^`]*[^\\]\\[bBsSwWdDnrtv0]' "$f" >/dev/null; then
-              LC_ALL=C grep -nE 'new RegExp\(`[^`]*[^\\]\\[bBsSwWdDnrtv0]' "$f" | while read -r l; do
-                echo "::error file=$f::séquence regex à UN antislash dans un template literal — le motif ne cherchera pas ce que vous croyez : $l"
-              done
-              st=1
-            fi
-          done
-          exit $st
+        run: python scripts/ci/motifs_interdits.py gabarit
 
       - name: Absence de BOM dans le code et la configuration
         # Le contrôle ci-dessus ne couvre que les scripts shell. Or le BOM est un

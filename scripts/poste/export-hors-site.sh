@@ -136,7 +136,7 @@ fi
 # shellcheck source=../lib/lib-role.sh
 source "$SCRIPT_DIR/scripts/lib/lib-role.sh"
 
-SSH_CMD="ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new"
+SSH_CMD="ssh -n -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new"
 STATUT="succes"
 MESSAGE=""
 DEBUT=$(date -u +%Y-%m-%dT%H:%M:%S)

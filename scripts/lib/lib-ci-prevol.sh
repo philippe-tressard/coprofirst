@@ -125,6 +125,16 @@ ci_chemin_comparable() {
   printf '%s\n' "${c,,}" | sed 's#/*$##'
 }
 
+# ── PURE : la ligne `VERDICT|détail` du point 0h → REFUS, NOTE ou rien ──────
+#  Un site muet n'arrête pas le rejeu : il se note, et le point 0h du pré-check le jugera.
+ci_textes_legaux_etat() {
+  case "${1:-}" in
+    OK\|*)   ;;
+    FAIL\|*) echo "REFUS migration de texte légal ${1#FAIL|} · réparer la migration, puis relancer" ;;
+    *)       echo "NOTE textes légaux non mesurés (INCONNU) : ${1#INCONNU|} — le point 0h du pré-check les jugera" ;;
+  esac
+}
+
 # ── Le pré-vol lui-même ─────────────────────────────────────────────────────
 #  Lit les dossiers d'étapes RETENUES (`$1/<idx>/` : job, genre, rep, corps,
 #  env, uses, with) et pose chaque question une fois. Les dépendances se
@@ -209,6 +219,17 @@ ci_prevol() {
     "$(ci_chemin_comparable "$(python -c 'import sys; print(sys.prefix)' 2>/dev/null | tr -d '\r')")")
   [ -n "$motif" ] && printf '%s\t%s\n' "tous" "${motif#REFUS }" >> "$refus"
   [ -n "${VIRTUAL_ENV:-}" ] && [ -z "$motif" ] && echo "venv en tête du PATH" >> "$faits"
+  #  Une migration de texte légal sans prise sur le texte servi (0h du pré-check, #4064) : la
+  #  0414 n'aurait été vue qu'à la mise en ligne. Rejeu entier seulement.
+  if [ -z "${FILTRE:-}" ]; then
+    motif=$(python "$RACINE/scripts/poste/verifier_migrations_texte.py" 2>/dev/null | tail -1)
+    ligne=$(ci_textes_legaux_etat "$motif")
+    case "$ligne" in
+      REFUS*) printf '%s\t%s\n' "0h" "${ligne#REFUS }" >> "$refus" ;;
+      NOTE*)  printf '%s\n' "${ligne#NOTE }" >> "$notes" ;;
+      *)      echo "textes légaux : prise sur le servi" >> "$faits" ;;
+    esac
+  fi
   #  macOS (#2419) : sans les outils GNU, chaque étape lirait `date -d` ou `sed` en BSD.
   #  La porte est posée par le script du poste ; absente, rien ne le prouve : refus.
   if declare -F poste_gnu_etat >/dev/null; then
@@ -313,6 +334,11 @@ ci_prevol_cas() {
     "REFUS webkit 2388 de Playwright absent du poste · réparer : (cd front && npx playwright install webkit)"
   t "playwright — révision illisible : refus, jamais OK" "$(ci_playwright_etat webkit "" oui | cut -c1-5)" "REFUS"
   t "playwright — les deux navigateurs sondés" "$CI_NAVIGATEURS_E2E" "chromium webkit"
+  t "textes légaux — tout prend"      "$(ci_textes_legaux_etat "OK|2 migration(s)")" ""
+  t "textes légaux — sans prise : refus" "$(ci_textes_legaux_etat "FAIL|sans prise : 0414")" \
+    "REFUS migration de texte légal sans prise : 0414 · réparer la migration, puis relancer"
+  t "textes légaux — site muet : noté, jamais OK" "$(ci_textes_legaux_etat "INCONNU|site muet" | cut -c1-4)" NOTE
+  t "textes légaux — contrôle non exécuté : noté" "$(ci_textes_legaux_etat "" | cut -c1-4)" NOTE
   t "venv — aucun annoncé"            "$(ci_venv_etat "" c:/python)" ""
   t "venv — celui qui répond"         "$(ci_venv_etat c:/v c:/v)" ""
   t "venv — le Python du poste répond à sa place" "$(ci_venv_etat c:/v c:/python314 | cut -c1-5)" "REFUS"
