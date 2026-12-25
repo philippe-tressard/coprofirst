@@ -1,27 +1,15 @@
 """La politique dit, mot pour mot, que le téléphone lit lui-même l'alerte (#4053).
 
-La migration 0412 pose les deux passages dans le texte SERVI, sous ses deux formes — le
-gabarit, et celle de l'éditeur d'Admin › Pages légales (`&nbsp;`), que la production sert — :
-une seconde passe n'écrit rien, le retour arrière rend le texte d'avant, un texte réécrit à la
-main ne change pas. Cette partie se retire après la MEP ; la phrase acceptée, elle, reste.
+Le texte accepté se sert tel quel, et sa durée est celle du jeton.
 """
 
 from __future__ import annotations
 
 import re
 
-import pytest
-
 from app.auth.jetons_appareil import PORTEES
 from app.seed.contenus_legaux import DEFAULT_LEGAL
-from app.seed.contenus_legaux_notifications import CONSERVATION_ACCES_ALERTE, LECTURE_ALERTE
-from tests.aides_migrations import (
-    base_au_texte,
-    charger_migration,
-    forme_de_l_editeur,
-    jouer_pas,
-    texte_en_base,
-)
+from app.seed.contenus_legaux_notifications import CONSERVATION_ACCES_ALERTE
 
 CLE = "politique_confidentialite"
 
@@ -49,25 +37,3 @@ def test_les_passages_sont_ceux_acceptes():
 
 def test_la_duree_annoncee_est_celle_du_jeton():
     assert f"{PORTEES['avertissement'].duree.days}\xa0jours" in CONSERVATION_ACCES_ALERTE
-
-
-@pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
-def test_les_passages_se_posent_une_fois_et_se_defont(forme):
-    m = charger_migration("0412")
-    apres = avant = forme(DEFAULT_LEGAL[CLE])
-    for passage in (LECTURE_ALERTE, CONSERVATION_ACCES_ALERTE):
-        assert forme(passage) in avant
-        avant = avant.replace(forme(passage), "")
-    moteur = base_au_texte(CLE, avant)
-    jouer_pas(moteur, m.upgrade)
-    assert texte_en_base(moteur, CLE) == apres
-    jouer_pas(moteur, m.upgrade)
-    assert texte_en_base(moteur, CLE) == apres, "rejouée, elle écrit deux fois"
-    jouer_pas(moteur, m.downgrade)
-    assert texte_en_base(moteur, CLE) == avant
-
-
-def test_un_texte_reecrit_ne_change_pas():
-    moteur = base_au_texte(CLE, "<p>Texte de la copropriété.</p>")
-    jouer_pas(moteur, charger_migration("0412").upgrade)
-    assert texte_en_base(moteur, CLE) == "<p>Texte de la copropriété.</p>"
