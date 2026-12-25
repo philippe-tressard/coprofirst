@@ -38,6 +38,19 @@ export const AUTH: Record<string, string> = {
 		'Your account’s passkeys have been removed and its sessions closed. Sign in with your password: you will be asked for a new passkey.',
 	'Ce bouton retire toutes les passkeys de votre compte d’administrateur et ferme ses sessions ouvertes. Vous enregistrerez ensuite une nouvelle passkey sur l’appareil que vous avez en main.':
 		'This button removes all the passkeys from your administrator account and closes its open sessions. You will then register a new passkey on the device you have in hand.',
+	//  Se connecter à l'app par le navigateur (#3905).
+	'Connexion à l’app CoproFirst': 'Sign in to the CoproFirst app',
+	'Ne continuez que si vous venez de le demander dans l’app.':
+		'Only continue if you have just asked for this in the app.',
+	'Continuer avec ma passkey': 'Continue with my passkey',
+	'C’est fait. Revenez dans l’app pour continuer.': 'Done. Go back to the app to continue.',
+	'Revenir dans l’app': 'Back to the app',
+	'Cette page s’ouvre depuis l’app. Recommencez la connexion dans l’app.':
+		'This page opens from the app. Start signing in again from the app.',
+	'Ce navigateur ne sait pas présenter une passkey. Revenez dans l’app.':
+		'This browser cannot use a passkey. Go back to the app.',
+	'La demande a expiré. Recommencez la connexion dans l’app.':
+		'The request has expired. Start signing in again from the app.',
 	'Retrait…': 'Removing…',
 	'Retirer mes passkeys': 'Remove my passkeys',
 	'Un nouveau lien a été envoyé si un compte non vérifié existe pour cette adresse.':

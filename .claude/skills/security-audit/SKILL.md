@@ -397,6 +397,11 @@ refuse la copie.
   = une ligne de la table. 🔒 `test_jetons_appareil.py` (toutes les routes × chaque portée, câblage, porte relue),
   `test_televisions.py` (reçu = téléphone moins la retenue, `CHAMPS_D_UNE_PERSONNE`), `test_retenues_appareil.py`,
   `test_television_sondage.py`, `test_jetons_montre.py`, `test_jeton_avertissement.py`, `test_ecrans.py`.
+- **L'app qui se connecte par le navigateur** (#3905) : `auth/remise_app`, trois routes sous `/auth/app`. Le navigateur
+  reçoit un CODE (60 s, un usage, stocké par son empreinte), jamais une session ; il ne s'échange qu'avec le secret dont le
+  défi portait le condensé (`auth/pkce`). Un refus consomme ; un code présenté deux fois ferme la session qu'il a ouverte ;
+  `revoquer_sessions` emporte ceux en attente. Vérifier une passkey : `passkeys.eprouver` seule. L'adresse de retour est une
+  constante du serveur. 🔒 `test_connexion_app.py`, `test_connexion_app_code.py`, `e2e/connexion-app.spec.ts`.
 - **La signature d'une INSTALLATION** (registre, #2953) : ni session ni jeton d'appareil — les
   envois qu'une installation signe (inscription, bail, rapport, notification ou signalement relayés) passent
   par `registre/gardes` : `lire_contrat` (taille, contrat, version) puis `exiger_signature`, dans

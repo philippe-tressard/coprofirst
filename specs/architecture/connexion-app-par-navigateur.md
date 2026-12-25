@@ -1,9 +1,9 @@
 # Connexion à l'app par le navigateur — la passkey sur toute installation (#3905)
 
-> 🧭 **Spécification de CIBLE, en conception** (25/12/2026) : aucun code n'est écrit. Comme
-> [`notifications-push.md`](notifications-push.md), elle se tient à jour à chaque arbitrage,
-> daté. **Où la vérité se lira** : l'avancement, dans les tickets ; les décisions et leurs
-> raisons, ici ; une fois le code livré, les règles dans les modules qu'il nomme.
+> 🧭 **Serveur et page codés, apps à venir** (25/12/2026) : aucune app n'offre encore le geste.
+> **Où la vérité se lit** : l'avancement, dans les tickets ; les règles, en tête de
+> `auth/remise_app.py` et de la page ; les décisions et leurs raisons, ici, à jour de chaque
+> arbitrage, daté.
 
 ## 1. Le besoin
 
@@ -128,8 +128,19 @@ exposerait au même vol **toutes** les versions d'Android.
 
 ### 4.4 Ce qui n'est pas établi
 
-La documentation lue le 25/12/2026 ne répond pas à ces questions : **INCONNU**, jamais supposé.
-Le lot B y répond sur appareils avant tout code du produit.
+La documentation lue le 25/12/2026 ne répondait pas à ces questions. Le même jour, des essais au
+simulateur (iOS 26.5 et 27.2) et à l'émulateur (Android 17, Chrome 145) ont répondu aux
+principales, sans rouvrir la spec (détail : `coprofirst-ios#804`, `coprofirst-android#698`).
+
+- **Établi** : le fragment revient entier, sur iOS et par les deux voies d'Android ; iOS se
+  contente de `webcredentials` ; la passkey sert en session éphémère ; dans un Custom Tab, l'app
+  ne s'ouvre qu'au **toucher** du bouton de la page.
+- **La page n'interroge pas** `isUserVerifyingPlatformAuthenticatorAvailable()` : sur iOS, elle
+  répondait non alors que la passkey marchait.
+- **Encore INCONNU, jamais supposé** : iOS 17.4 à 18, Android 11, une passkey présentée jusqu'au
+  bout dans Auth Tab, les navigateurs autres que Chrome. Arbitré le 25/12/2026 par la
+  coordination : ces réponses viennent avec l'app elle-même, sur appareil, **avant la livraison
+  du geste** et non avant le code. Là où l'une manque, l'app ne l'offre pas.
 
 | Question | Si la réponse est non |
 |---|---|
@@ -182,7 +193,10 @@ Toutes sont **neuves** ; aucune route existante ne change. Elles vivent dans
 - **Un seul refus** à l'échange, pour un code inconnu, échu, servi ou mal prouvé : 401
   « Cette connexion a expiré. Recommencez depuis l'app. » Le journal, lui, distingue.
 - Corps bornés par le schéma : `code_challenge` 43 caractères, `code_verifier` 43 à 128, dans les
-  alphabets de la RFC 7636.
+  alphabets de la RFC 7636. Un corps mal formé rend 422 et ne consomme rien : il ne vient pas de
+  l'app.
+- Un compte fermé garde le **403** de la connexion et sa phrase, à la remise comme à l'échange : la
+  passkey a déjà prouvé que c'est son titulaire.
 
 ### 6.2 Le code
 
@@ -209,10 +223,11 @@ des défis reçoit une colonne nullable pour le challenge.
 
 | Règle | Porte |
 |---|---|
-| vérifier la passkey | `auth/passkeys.compte_de_la_passkey`, à qui l'on passe l'usage du défi et les origines admises (écrits en dur aujourd'hui), et qui rend aussi le challenge lu sur la ligne du défi (`passkeys_defis.servir` ne rend que le défi) |
+| vérifier la passkey | `auth/passkeys.eprouver`, à qui l'on passe l'usage du défi et les origines admises, et qui rend aussi le challenge lu sur la ligne du défi ; `compte_de_la_passkey` l'appelle pour la connexion du site |
+| le condensé d'un vérificateur | `auth/pkce.condense`, celui de la connexion par Google et Apple |
 | compte inactif, adresse non vérifiée | `session_ouverte.exiger_compte_ouvert`, à l'émission **et** à l'échange |
 | poser les cookies | `session_ouverte.ouvrir_session(session_id=…)` |
-| fermer la session d'un rejeu | `auth/jetons_rafraichissement`, par l'identifiant de session : `fermer_session` part aujourd'hui du cookie, les deux partagent la même révocation |
+| fermer la session d'un rejeu | `auth/jetons_rafraichissement`, par l'identifiant de session : `fermer_session_designee`, que la déconnexion appelle aussi |
 | adresse sans passkeys (IP, secours) | `passkeys.domaine()`, 409 |
 
 L'app reçoit le même `UserRead` : mot de passe temporaire, passkey à enregistrer et textes à
@@ -293,8 +308,9 @@ minimum de l'app à 17.4, qui les priverait de ses mises à jour.
 
 ## 10. Les lots
 
-L'ordre compte : B peut rouvrir la spec, il passe avant tout code du produit. Chaque lot écrit
-d'abord les tests ci-dessous, et les voit **échouer**.
+B pouvait rouvrir la spec : il devait passer avant tout code du produit. Ses essais au simulateur
+et à l'émulateur ont répondu (§4.4) : C s'écrit, et le reste de B se joue avec D et E, avant leur
+livraison. Chaque lot écrit d'abord les tests ci-dessous, et les voit **échouer**.
 
 **A — Site de l'éditeur** (`coprofirst-site#315`). Les deux fichiers d'association, la page
 `/app/retour`. Tests, joués à chaque PR et chaque jour sur le site **servi** : fichiers en
@@ -331,7 +347,8 @@ l'adresse ; une session ouverte ne change rien ; le retour porte `code`, `state`
 `Referer` ; un refus 401, avec ou sans session ouverte, n'appelle pas
 `/auth/refresh` et ne mène nulle part ; dans un Custom Tab, rien ne part avant le toucher. À déclarer dans les garde-fous existants : `_PUBLICS_ASSUMES`,
 `test_limites_debit_auth`, `GESTES_SENSIBLES`, `GESTES_FERMES`, la table de la suspension,
-`test_jetons_empreinte`, le catalogue des messages, le contrat, le manuel.
+`test_jetons_empreinte`, le catalogue des messages, le contrat. Le manuel attend D et E : il ne
+décrit pas un geste qu'aucune app n'offre.
 
 **D — iOS** (`coprofirst-ios#804`) et **E — Android** (`coprofirst-android#698`). Tests communs, sur un
 faux navigateur :
