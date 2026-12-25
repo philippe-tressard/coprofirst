@@ -232,13 +232,14 @@ echo "Journal pytest : $journal"
 #  `random` réamorcé à chaque test rendrait le même numéro d'affaire à tous.
 selection=$(selection_suite "${BALAYAGES_DEJA_JOUES:-}")
 [ -n "$selection" ] && echo "Sélection : -m \"$selection\" — le pas « Balayages du dépôt » les a joués (#3461)"
-if [ -n "${PYTEST_TRANCHE:-}" ]; then
+tranche="${PYTEST_TRANCHE:-}"
+if [ -n "$tranche" ]; then
     export RAPPORT_TRANCHE="${RAPPORT_TRANCHE:-$dossier/tranche}"
-    echo "Tranche $PYTEST_TRANCHE de la suite — relevé : $RAPPORT_TRANCHE"
+    echo "Tranche $tranche de la suite — relevé : $RAPPORT_TRANCHE"
 fi
 #  `--durations=25` : les tests les plus lents, publiés au résumé du job (#3461).
 # shellcheck disable=SC2086 # `-p` et le greffon : deux mots, voulu
-python -m pytest tests ${PYTEST_TRANCHE:+-p tests.aides_tranche} ${selection:+-m "$selection"} -n "$WORKERS" --dist load \
+python -m pytest tests ${tranche:+-p tests.aides_tranche} ${selection:+-m "$selection"} -n "$WORKERS" --dist load \
     --randomly-seed="$GRAINE" --randomly-dont-reset-seed --durations=25 \
     -q -p no:cacheprovider --tb=short -rfEs -o faulthandler_timeout="$DELAI_PILE_S" > "$journal" 2>&1
 code=$?
@@ -253,7 +254,7 @@ resume="${GITHUB_STEP_SUMMARY:-/dev/null}"
 {
     echo "## La suite pytest sur PostgreSQL (#1747)"
     echo
-    echo "${PYTEST_TRANCHE:+**Tranche** : $PYTEST_TRANCHE — }**Workers** : $WORKERS — **graine** de l'ordre : \`$GRAINE\` (\`PYTEST_GRAINE=$GRAINE\` le rejoue) — code pytest $code → issue $issue"
+    echo "${tranche:+**Tranche** : $tranche — }**Workers** : $WORKERS — **graine** de l'ordre : \`$GRAINE\` (\`PYTEST_GRAINE=$GRAINE\` le rejoue) — code pytest $code → issue $issue"
     echo
     echo "- $bilan${selection:+ — sélection \`-m \"$selection\"\` (#3461)}"
     echo
