@@ -11,13 +11,29 @@ import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 
 const EXPORTS = [
-	{ source: 'Lots', url: '/api/lots/admin/imports/export.xlsx', badges: false },
-	{ source: 'Télécommandes', url: '/api/acces/admin/imports-export/telecommande', badges: true },
-	{ source: 'Vigik', url: '/api/acces/admin/imports-export/vigik', badges: true },
+	{
+		source: 'Lots',
+		url: '/api/lots/admin/imports/export.xlsx',
+		badges: false,
+		contenu: 'Aucun import',
+	},
+	{
+		source: 'Télécommandes',
+		url: '/api/acces/admin/imports-export/telecommande',
+		badges: true,
+		contenu: 'Aucun import',
+	},
+	{
+		source: 'Vigik',
+		url: '/api/acces/admin/imports-export/vigik',
+		badges: true,
+		contenu: 'Aucun import',
+	},
 	{
 		source: 'État descriptif',
 		url: '/api/lots/admin/etat-descriptif/export.xlsx',
 		badges: false,
+		contenu: "Lettres de l'acte",
 	},
 ];
 
@@ -32,8 +48,11 @@ test("le lien d'export suit la source, et dit ce que le format tait @mise-en-pag
 	await attendreHydratation(page);
 
 	const lien = page.getByRole('link', { name: "Exporter au format d'import" });
-	for (const { source, url, badges } of EXPORTS) {
+	for (const { source, url, badges, contenu } of EXPORTS) {
 		await page.getByRole('radio', { name: source, exact: true }).check({ force: true });
+		//  L'import de la source est RENDU avant qu'on juge : une réponse simulée de la
+		//  mauvaise forme le fait tomber, et le lien avec lui (#4043).
+		await expect(page.getByRole('heading', { name: contenu })).toBeVisible();
 		await expect(lien).toHaveAttribute('href', url);
 		await expect(lien).toHaveAttribute('download', '');
 		await expect(page.getByText("Les badges perdus n'y sont pas")).toHaveCount(badges ? 1 : 0);
