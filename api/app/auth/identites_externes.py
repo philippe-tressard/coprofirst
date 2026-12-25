@@ -83,7 +83,7 @@ def _tirer(session: Session, brut: str, navigateur: str, duree: timedelta, **cha
     session.exec(delete(TentativeExterne).where(TentativeExterne.expire_le < maintenant))
     session.add(
         TentativeExterne(
-            etat=empreinte(brut),
+            demande=empreinte(brut),
             navigateur=empreinte(navigateur),
             expire_le=maintenant + duree,
             **champs,
@@ -96,7 +96,9 @@ def _servir(session: Session, brut: str, navigateur: str, usage: str, utilisateu
     d'un autre usage, d'un autre compte ou d'un autre onglet."""
     ligne = session.exec(
         #  Verrouillée : de deux présentations simultanées, une seule la trouve.
-        select(TentativeExterne).where(TentativeExterne.etat == empreinte(brut)).with_for_update()
+        select(TentativeExterne)
+        .where(TentativeExterne.demande == empreinte(brut))
+        .with_for_update()
     ).first()
     if ligne is None:
         return None

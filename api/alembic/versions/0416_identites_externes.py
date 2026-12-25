@@ -43,7 +43,7 @@ def upgrade() -> None:
         op.create_table(
             TENTATIVE,
             sa.Column("id", sa.Integer, primary_key=True),
-            sa.Column("etat", sa.String, nullable=False),
+            sa.Column("demande", sa.String, nullable=False),
             sa.Column("usage", sa.String, nullable=False),
             sa.Column("fournisseur", sa.String, nullable=False),
             sa.Column("navigateur", sa.String, nullable=False),
@@ -54,7 +54,7 @@ def upgrade() -> None:
             sa.Column("utilisateur_id", sa.Integer, nullable=True),
             sa.Column("expire_le", sa.DateTime, nullable=False),
         )
-        op.create_index("ix_tentative_externe_etat", TENTATIVE, ["etat"], unique=True)
+        op.create_index("ix_tentative_externe_demande", TENTATIVE, ["demande"], unique=True)
 
 
 def downgrade() -> None:
