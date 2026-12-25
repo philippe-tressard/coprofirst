@@ -16,10 +16,11 @@ alerte ⚡ s'y lit application fermée.
 from fastapi import APIRouter, Depends, Request, Response
 from sqlmodel import Session
 
-from app.auth.appartenance import telephone_du_compte
+from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user, lecteur_du_compte
 from app.auth.jetons_avertissement import emettre
 from app.database import get_session
+from app.models.appareils import Appareil
 from app.models.core import Utilisateur
 from app.routers.appareils_schemas import AppareilEnregistre, AvertissementLu, JetonLectureEmis
 from app.utils import horloge
@@ -58,7 +59,8 @@ def retirer_appareil(
 ):
     """Retire l'appareil de la personne — l'abonnement d'un autre compte rend 404."""
     appareil = present_ou_404(
-        telephone_du_compte(session, abonnement, user), "Appareil introuvable"
+        appareil_du_compte(session, Appareil, abonnement, user, cle="abonnement"),
+        "Appareil introuvable",
     )
     session.delete(appareil)
     session.commit()
@@ -76,7 +78,8 @@ def emettre_jeton_lecture(
     """Émet le jeton par lequel CE téléphone lira la dernière alerte, application fermée.
     Il remplace le précédent, qui cesse aussitôt de servir."""
     appareil = present_ou_404(
-        telephone_du_compte(session, abonnement, user), "Appareil introuvable"
+        appareil_du_compte(session, Appareil, abonnement, user, cle="abonnement"),
+        "Appareil introuvable",
     )
     jeton, brut = emettre(session, user, appareil, horloge.maintenant())
     session.commit()

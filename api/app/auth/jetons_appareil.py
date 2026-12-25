@@ -313,6 +313,19 @@ def nouveau_brut() -> str:
     return secrets.token_urlsafe(32)
 
 
+def poser_jeton(jeton: Any, portee: str, user: Utilisateur, maintenant: datetime) -> str:
+    """Pose sur `jeton` un secret neuf de cette `portee`, lié à l'empreinte du compte : il
+    tombe quand elle change. Rend le brut, UNE fois ; n'ajoute ni ne valide rien.
+
+    La montre et le téléphone qui lit une alerte (#4053) émettent par ici."""
+    brut = nouveau_brut()
+    jeton.empreinte = empreinte(brut)
+    jeton.empreinte_compte = empreinte_du_compte(user.hashed_password, user.generation_sessions)
+    jeton.cree_le = maintenant
+    jeton.expire_le = echeance(portee, maintenant)
+    return brut
+
+
 @dataclass(frozen=True)
 class JetonLu:
     """Un jeton d'appareil reconnu : sa portée, sa ligne, son sujet."""

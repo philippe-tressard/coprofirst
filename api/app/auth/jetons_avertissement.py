@@ -35,9 +35,7 @@ from datetime import datetime
 
 from sqlmodel import Session, select
 
-from app.auth.empreinte_jeton import empreinte
-from app.auth.jetons_appareil import echeance, nouveau_brut
-from app.auth.jwt import empreinte_du_compte
+from app.auth.jetons_appareil import poser_jeton
 from app.models.appareils import Appareil
 from app.models.core import Utilisateur
 from app.models.jetons import JetonAvertissement
@@ -57,11 +55,7 @@ def emettre(
     jeton = session.exec(
         select(JetonAvertissement).where(JetonAvertissement.appareil_id == appareil.id)
     ).first() or JetonAvertissement(appareil_id=appareil.id)
-    brut = nouveau_brut()
-    jeton.empreinte = empreinte(brut)
-    jeton.empreinte_compte = empreinte_du_compte(user.hashed_password, user.generation_sessions)
-    jeton.cree_le = maintenant
-    jeton.expire_le = echeance(PORTEE, maintenant)
+    brut = poser_jeton(jeton, PORTEE, user, maintenant)
     jeton.vu_le = None
     session.add(jeton)
     session.flush()
