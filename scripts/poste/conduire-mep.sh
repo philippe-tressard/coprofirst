@@ -205,6 +205,7 @@ garder() {
     [ -n "$A_BLANC" ] || reporter "la garde retient la fusion de #$1"
     dire "À BLANC — la garde retiendrait la fusion de #$1"
   fi
+  exiger_hors_bascule   # en dernier : les relectures d'avant prennent du temps
   [ -n "$TETE_JUGEE" ] || return 0
   [ "$(g pr view "$1" --json headRefOid --jq .headRefOid)" = "$TETE_JUGEE" ] \
     || reporter "PR #$1 : sa tête n'est plus ${TETE_JUGEE:0:8}, le commit jugé"
@@ -296,7 +297,7 @@ ETAPE=$(etape_reprise "$ETAT_MEMO")
 TETE_JUGEE=""; AUTEUR_LOT=""; SHA_LOT=""
 if [ -n "$SANS_NOEUD" ]; then
   [ "$LOT" != "-" ] && [ -n "$SITE" ] && [ -n "${ETAT_DU_SITE:-}" ] || stop "--sans-noeud exige un lot nommé, SITE (l'adresse du site) et --etat"
-  [ "$(depart_permis "$(TZ=Europe/Paris date +%H:%M)")" = oui ] || reporter "trop près de la fenêtre de bascule"
+  exiger_hors_bascule "$DERNIER_DEPART"
   IFS=$'\t' read -r AUTEUR_LOT TETE_JUGEE SHA_LOT <<<"$(g pr view "$LOT" --json author,headRefOid,mergeCommit \
     --jq '[.author.login, .headRefOid, (.mergeCommit.oid // "")] | @tsv')"
   [ -n "$AUTEUR_LOT" ] && [ -n "$TETE_JUGEE" ] || stop "PR #$LOT illisible"
@@ -365,6 +366,7 @@ if [ "$ETAPE" = TRAIN ]; then
     if [ -n "$A_BLANC" ]; then attendre_fusionnable "$PR_MAIN" une || true
     else attendre_fusionnable "$PR_MAIN"; fi
   fi
+  exiger_hors_bascule   # avant l'arrêt qui suit : pour le robot, un report
   [ "$(dans_fenetre "$(TZ=Europe/Paris date +%H:%M)")" = non ] \
     || stop "fenêtre de bascule ($FENETRE_BASCULE_DEBUT-$FENETRE_BASCULE_FIN) : relancer après $FENETRE_BASCULE_FIN, la reprise lit l'état"
   #  Le commit de `dev` qui part : c'est lui que la suppression asynchrone laisse lisible.

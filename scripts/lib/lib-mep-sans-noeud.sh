@@ -11,7 +11,7 @@
 #       `dev → main` ouverte par quelqu'un d'autre, aucune PR d'une personne prête ou dont la CI
 #       tourne : un conducteur au poste qui attend sa CI n'a pas d'autre trace visible d'ici
 #       (#4092). Sans pré-check des nœuds, on n'emporte le travail de personne ;
-#    2. hors de la fenêtre de bascule, avec la marge d'un train entier ;
+#    2. hors de la fenêtre de bascule, avec la marge d'un déploiement, relue avant chaque fusion ;
 #    3. la preuve est la version ANNONCÉE par le site, puis `precheck-sans-noeud.sh
 #       --post-mep` : base, version, contrat, fichiers d'association des apps.
 #
@@ -20,7 +20,7 @@
 #  (`remontees_bug/etat_site.py`) ; `ETAT_DU_SITE` nomme le script qui rend cette annonce, et
 #  `valeur_publiee` l'y lit au lieu de `GET /config`.
 #
-#  Fonctions pures, sauf `exiger_seul` (une lecture de GitHub) et `version_publiee` (une lecture du
+#  Fonctions pures, sauf `exiger_seul` et `exiger_hors_bascule` (des gestes du conducteur) et `version_publiee` (une lecture du
 #  site ou de son annonce), que le post-check emprunte aussi (`lib-precheck-post.sh`).
 #
 #  Lancer : bash scripts/lib/lib-mep-sans-noeud.sh --selftest
@@ -31,15 +31,18 @@ if ! declare -F dans_fenetre >/dev/null 2>&1; then
   . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-mep-conduite.sh"
 fi
 
-#: Un train prend une heure (CI de la PR vers `main`, images, déploiement) : parti après
-#: cette heure, il arriverait dans la fenêtre de bascule.
-DERNIER_DEPART="00:30"
+#: Rien du robot ne se fusionne ni ne se déploie pendant la bascule et les sauvegardes (#4092).
+#: De la fusion à la mise en ligne : 27 min d'images au plus haut relevé (25/12/2026), 5 de
+#: relève d'auto-deploy. Après cette heure, elle tomberait dans la fenêtre.
+DERNIERE_FUSION="00:45"
+#: Avant elle, la CI de la PR vers `main` (15 min au plus haut du même relevé), et la marge.
+DERNIER_DEPART="00:00"
 #: Le sujet du commit de version : le conducteur l'écrit, `verdict_train_seul` le reconnaît.
 SUJET_BUMP="chore(version): bump v"
 
-# depart_permis HH:MM → oui | non | inconnu
+# depart_permis HH:MM [dernière heure] → oui | non | inconnu
 depart_permis() {
-  case "$(dans_fenetre "${1:-}" "$DERNIER_DEPART" "$FENETRE_BASCULE_FIN")" in
+  case "$(dans_fenetre "${1:-}" "${2:-$DERNIER_DEPART}" "$FENETRE_BASCULE_FIN")" in
     non) echo oui ;;
     oui) echo non ;;
     *)   echo inconnu ;;
@@ -78,6 +81,14 @@ filtre_pr_devant() {
     | select((\$p.mergeStateStatus | IN(\"CLEAN\", \"UNKNOWN\"))
         or (\$p.mergeStateStatus != \"DIRTY\" and \$cours > 0 and \$rouges == 0))
     | \$p.number] | map(tostring) | join(\" \")"
+}
+
+# exiger_hors_bascule [dernière heure] — sans nœud, l'heure se relit avant de partir ET avant chaque
+#  fusion : la CI peut finir en pleine fenêtre. Un report, pas un arrêt : le passage du matin reprend.
+exiger_hors_bascule() {
+  [ -n "$SANS_NOEUD" ] || return 0
+  [ "$(depart_permis "$(TZ=Europe/Paris date +%H:%M)" "${1:-$DERNIERE_FUSION}")" = oui ] \
+    || reporter "trop près de la fenêtre de bascule"
 }
 
 # exiger_seul [sha du lot dans dev] — le geste du conducteur, qui fournit `g`, `reporter`, `SANS_NOEUD`,
@@ -127,8 +138,11 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   AUTRE_LOT="REPORTER dev porte autre chose que ce lot"
   BUMP="bbb ${SUJET_BUMP}4.33.1"
   t "14:00 : on part"                          oui     depart_permis 14:00
-  t "00:29 : on part encore"                   oui     depart_permis 00:29
-  t "🔒 01:00 : le train arriverait à la bascule" non   depart_permis 01:00
+  t "23:59 : on part encore"                   oui     depart_permis 23:59
+  t "🔒 minuit : le train finirait trop tard"   non     depart_permis 00:00
+  t "00:44 : un train parti fusionne encore"   oui     depart_permis 00:44 "$DERNIERE_FUSION"
+  t "🔒 00:45 : déployée pendant la bascule"    non     depart_permis 00:45 "$DERNIERE_FUSION"
+  t "🔒 02:00 : la CI a fini dans la fenêtre"   non     depart_permis 02:00 "$DERNIERE_FUSION"
   t "04:30 : la fenêtre est passée"            oui     depart_permis 04:30
   t "heure illisible : pas un oui"             inconnu depart_permis ""
   t "dev = main, aucune PR"                    OK      verdict_train_seul "" "" "" "$ROBOT"

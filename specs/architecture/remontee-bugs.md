@@ -237,8 +237,10 @@ sous son compte parle avec sa voix — elle n'écrit pas « OK » dans ces ticke
    (`precheck-sans-noeud.sh`) mesure ce qui se voit d'ailleurs et **nomme un par un** les
    points qu'il ne mesure pas ; tout autre INCONNU l'arrête. Il ne part que **seul** — `dev`
    ne porte rien d'autre, aucune PR `dev → main` d'un autre, aucune PR d'une personne vers
-   `dev` prête ou dont la CI tourne sans rouge —, relu juste avant chaque fusion, loin de la
-   bascule ; sinon il reporte. Le verrou du conducteur au poste est local : c'est la CI de son
+   `dev` prête ou dont la CI tourne sans rouge —, relu juste avant chaque fusion ; sinon il reporte.
+   Loin de la bascule aussi : aucun départ de minuit à 4 h 30, aucune fusion de 0 h 45 à
+   4 h 30, même si la CI finit dans l'intervalle — le temps qu'une version déjà fusionnée se
+   déploie. Le verrou du conducteur au poste est local : c'est la CI de son
    lot qui le trahit (#4092). Un train rejoint pendant l'attente se reporte aussi ; il ne passe
    pas pour un arrêt en route.
 3. **« Corrigé » se constate** : le contenu du correctif est dans `main` et le site annonce la

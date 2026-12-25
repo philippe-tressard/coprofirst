@@ -7,14 +7,16 @@ local, et sa PR, `UNSTABLE`, échappait au filtre."""
 
 from __future__ import annotations
 
+import functools
 import json
 import subprocess
 
 import pytest
 
-from tests.aides_livraison import SANS_NOEUD, fonctions_du_conducteur
+from tests.aides_livraison import CONDUCTEUR, SANS_NOEUD, fonctions_du_conducteur
 
 LIB = SANS_NOEUD.parent
+FONCTIONS = ("attendre_fusionnable", "garder", "fusionner")
 LOT = 7
 AUTEUR = "app/robot"
 #: Les checks que `ci.yml` rend sur toute PR : une CI verte les porte tous.
@@ -35,10 +37,19 @@ ROUGE = [*EN_COURS, {"name": "rouge", "status": "COMPLETED", "conclusion": "FAIL
 FAUX = r"""
 . "$LIB/lib-depot.sh"; . "$LIB/lib-mep-sans-noeud.sh"
 SANS_NOEUD=1; LOT=7; AUTEUR_LOT=app/robot; DELAI_CHECKS_MIN=1; PAUSE_S=60; SEUIL_SANS_RUN_MIN=5
+A_BLANC=""; GARDE=""; TETE_JUGEE=""; PR_MAIN=9; SHA_LOT=aaa
 dire() { echo "$*"; }; stop() { echo "STOP $*"; exit 1; }; reporter() { echo "REPORTÉ $*"; exit 3; }
-timeout() { shift 3; "$@"; }; consigne() { echo non; }; attendre_checks() { echo "$VERDICT"; }
-git() { [ "$1" = fetch ] || printf '%s\n' "$COMMITS"; }
+timeout() { shift 3; "$@"; }; consigne() { echo non; }; sleep() { :; }; date() { cat "$HORLOGE"; }
+attendre_checks() { echo "$FIN_CI" > "$HORLOGE"; echo "$VERDICT"; }
+agir() { shift; "$@"; }; etat_ecrire() { :; }; etat_pr() { cat "$HORLOGE.pr"; }
+git() {
+  case "$1" in fetch) ;; rev-parse) echo tete ;; *) printf '%s\n' "$COMMITS" ;; esac
+}
 g() {
+  case "$2" in
+    merge) echo "FUSION $3"; echo "MERGED main" > "$HORLOGE.pr"; return ;;
+    view) echo tete; return ;;
+  esac
   local source=$VERS_DEV
   case " $* " in *" --base main "*) source=$VERS_MAIN ;; esac
   [ "$source" != illisible ] || return 1
@@ -59,8 +70,26 @@ def _pr(numero: int = 12, etat: str = "UNSTABLE", checks=EN_COURS, **champs) -> 
     }
 
 
-def _jouer(geste: str, vers_dev=(), vers_main=(), commits: str = "", verdict: str = ""):
+@pytest.fixture
+def jouer(tmp_path):
+    return functools.partial(_jouer, tmp_path / "horloge")
+
+
+def _jouer(
+    horloge,
+    geste: str,
+    vers_dev=(),
+    vers_main=(),
+    commits: str = "",
+    verdict: str = "",
+    depart: str = "14:00",
+    fin_ci: str = "14:15",
+):
+    horloge.write_text(depart)
+    horloge.with_name("horloge.pr").write_text("OPEN main")
     env = {
+        "HORLOGE": str(horloge),
+        "FIN_CI": fin_ci,
         "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
         "LIB": str(LIB),
         "COMMITS": commits,
@@ -68,7 +97,7 @@ def _jouer(geste: str, vers_dev=(), vers_main=(), commits: str = "", verdict: st
         "VERS_DEV": vers_dev if isinstance(vers_dev, str) else json.dumps(list(vers_dev)),
         "VERS_MAIN": vers_main if isinstance(vers_main, str) else json.dumps(list(vers_main)),
     }
-    script = f"{FAUX}{fonctions_du_conducteur('attendre_fusionnable')}\n{geste}"
+    script = f"{FAUX}{fonctions_du_conducteur(*FONCTIONS)}\n{geste}"
     joue = subprocess.run(
         ["bash", "-uc", script], capture_output=True, text=True, check=False, env=env
     )
@@ -85,8 +114,8 @@ def _jouer(geste: str, vers_dev=(), vers_main=(), commits: str = "", verdict: st
         pytest.param(_pr(etat="UNKNOWN", checks=VERTS), id="GitHub calcule encore"),
     ],
 )
-def test_une_pr_d_une_personne_prete_ou_en_cours_de_ci_passe_avant_le_robot(pr):
-    code, sortie = _jouer('exiger_seul ""', vers_dev=[pr])
+def test_une_pr_d_une_personne_prete_ou_en_cours_de_ci_passe_avant_le_robot(jouer, pr):
+    code, sortie = jouer('exiger_seul ""', vers_dev=[pr])
     assert (code, sortie) == (3, "REPORTÉ PR prête, ou en cours de CI, vers dev : 12\n")
 
 
@@ -101,8 +130,8 @@ def test_une_pr_d_une_personne_prete_ou_en_cours_de_ci_passe_avant_le_robot(pr):
         pytest.param(_pr(etat="DIRTY"), id="un conflit : elle ne part pas"),
     ],
 )
-def test_une_pr_qui_ne_part_pas_ne_retient_pas_le_robot(pr):
-    assert _jouer('exiger_seul ""; echo SEUL', vers_dev=[pr]) == (0, "SEUL\n")
+def test_une_pr_qui_ne_part_pas_ne_retient_pas_le_robot(jouer, pr):
+    assert jouer('exiger_seul ""; echo SEUL', vers_dev=[pr]) == (0, "SEUL\n")
 
 
 @pytest.mark.parametrize(
@@ -115,17 +144,56 @@ def test_une_pr_qui_ne_part_pas_ne_retient_pas_le_robot(pr):
     ],
     ids=["PR vers main d'un autre", "PR vers main illisible", "PR illisibles", "dev occupée"],
 )
-def test_un_autre_train_ou_une_lecture_manquee_reporte(lu):
-    assert _jouer('exiger_seul ""', **lu)[0] == 3
+def test_un_autre_train_ou_une_lecture_manquee_reporte(jouer, lu):
+    assert jouer('exiger_seul ""', **lu)[0] == 3
 
 
 @pytest.mark.parametrize("verdict", ["DELAI", "STOP 1 check(s) rouge(s)"])
-def test_un_train_rejoint_pendant_l_attente_se_reporte_sans_passer_pour_une_panne(verdict):
+def test_un_train_rejoint_pendant_l_attente_se_reporte_sans_passer_pour_une_panne(jouer, verdict):
     """Un code 1 suspend toute livraison jusqu'à l'éditeur ; un code 3 repasse au tour suivant."""
     sa_pr = [{"author": {"login": AUTEUR}}]
-    attente = "SHA_LOT=aaa; attendre_fusionnable 9"
+    attente = "attendre_fusionnable 9"
     rejoint = "ccc feat: y (#2)\naaa fix: x (#1)"
-    code, sortie = _jouer(attente, vers_main=sa_pr, commits=rejoint, verdict=verdict)
+    code, sortie = jouer(attente, vers_main=sa_pr, commits=rejoint, verdict=verdict)
     assert (code, sortie) == (3, "REPORTÉ dev porte autre chose que ce lot\n")
-    code, sortie = _jouer(attente, vers_main=sa_pr, commits="aaa fix: x (#1)", verdict=verdict)
+    code, sortie = jouer(attente, vers_main=sa_pr, commits="aaa fix: x (#1)", verdict=verdict)
     assert code == 1 and sortie.startswith("STOP "), "seul, l'arrêt reste un arrêt"
+
+
+# ── La nuit : ni fusion ni déploiement pendant la bascule et les sauvegardes ─
+
+
+def _fusion_du_train() -> str:
+    """L'étape 4 du conducteur, telle quelle : attente de la CI, fenêtre, relectures, fusion."""
+    source = CONDUCTEUR.read_text(encoding="utf-8")
+    debut = source.index("  # ── 4. Fusion du train")
+    return "if true; then\n" + source[debut : source.index("# ── 5. Après la fusion", debut)]
+
+
+def _train_du_robot(jouer, fin_ci: str):
+    sa_pr = [{"number": 9, "headRefName": "dev", "author": {"login": AUTEUR}}]
+    seul = {"vers_main": sa_pr, "commits": "aaa fix: x (#1)", "verdict": "FUSIONNER"}
+    return jouer(_fusion_du_train(), depart="23:59", fin_ci=fin_ci, **seul)
+
+
+@pytest.mark.parametrize("fin_ci", ["00:45", "01:29", "01:30", "02:00", "04:29"])
+def test_parti_avant_la_bascule_le_robot_ne_fusionne_pas_si_la_ci_finit_dedans(jouer, fin_ci):
+    """Dès 00:45 : la version fusionnée se déploierait dans la fenêtre. Un report (3), pas un
+    arrêt (1) qui suspendrait toute livraison."""
+    code, sortie = _train_du_robot(jouer, fin_ci)
+    assert code == 3 and "REPORTÉ trop près de la fenêtre de bascule" in sortie
+    assert "FUSION" not in sortie
+
+
+@pytest.mark.parametrize("fin_ci", ["00:44", "04:30"])
+def test_hors_de_la_fenetre_le_meme_train_fusionne(jouer, fin_ci):
+    """Le témoin : sans lui, le test d'au-dessus passerait aussi sur un banc qui ne fusionne
+    jamais."""
+    code, sortie = _train_du_robot(jouer, fin_ci)
+    assert code == 0 and "FUSION 9" in sortie
+
+
+def test_l_heure_se_relit_juste_avant_la_fusion(jouer):
+    """La garde de l'appelant et les relectures prennent du temps : l'heure se relit après."""
+    code, sortie = jouer("fusionner 9", commits="aaa fix: x (#1)", depart="01:35")
+    assert code == 3 and "FUSION" not in sortie
