@@ -4,8 +4,8 @@
 rattaché à un lot par le fichier du syndic n'a pas de bail. Colonnes nullables, contrainte
 levée : l'image précédente lit et écrit la table comme avant (#1757).
 
-Revision ID: 0411
-Revises: 0410
+Revision ID: 0413
+Revises: 0412
 """
 
 import sqlalchemy as sa
@@ -14,8 +14,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import colonnes_presentes
 
-revision = "0411"
-down_revision = "0410"
+revision = "0413"
+down_revision = "0412"
 branch_labels = None
 depends_on = None
 

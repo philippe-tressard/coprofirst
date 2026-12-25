@@ -20,7 +20,7 @@ from app.models.core import Notification, RoleUtilisateur, Utilisateur
 from app.models.jetons import JetonMontre
 from app.utils import horloge
 from app.utils.suppression_compte import supprimer_compte
-from tests.aides_http import client_http
+from tests.aides_http import client_au_jeton, client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
@@ -40,17 +40,10 @@ def _relier(moteur, plateforme: str = "watchos"):
     return telephone, ident, r.json()
 
 
-def _montre(moteur, brut: str):
-    """Un client SANS cookie, qui présente le jeton de la montre."""
-    http, _ = client_http(moteur, None)
-    http.headers["Authorization"] = f"Bearer {brut}"
-    return http
-
-
 @pytest.mark.parametrize("plateforme", ["watchos", "wearos"])
 def test_la_montre_lit_la_cloche_et_rien_d_autre(moteur, plateforme):
     _, _, emise = _relier(moteur, plateforme)
-    montre = _montre(moteur, emise["jeton"])
+    montre = client_au_jeton(moteur, emise["jeton"])
     lues = montre.get("/notifications")
     assert lues.status_code == 200 and [n["titre"] for n in lues.json()] == ["Fuite"]
     notif_id = lues.json()[0]["id"]
@@ -65,7 +58,7 @@ def test_la_montre_lit_la_cloche_et_rien_d_autre(moteur, plateforme):
 
 def test_seules_les_routes_d_une_portee_de_compte_prennent_la_dependance():
     """La portée tient à ce que SEULES les routes ouvertes à un appareil de compte — la
-    montre, la TV (#3182) — acceptent le jeton : toute autre le refuse. Le jeton d'une
+    montre, la TV (#3182), la bannière d'un téléphone (#4053) — acceptent le jeton : toute autre le refuse. Le jeton d'une
     montre n'y lit que la cloche, et n'écrit que ses pages vues (`utilisateur_ou_anonyme`,
     #3195) : la table le borne (`test_jetons_appareil.py`)."""
     from app.auth.deps import lecteur_du_compte, utilisateur_ou_anonyme
@@ -84,7 +77,7 @@ def test_seules_les_routes_d_une_portee_de_compte_prennent_la_dependance():
     operations = list(operations_montees(app))
     assert len(operations) > 300, f"{len(operations)} routes lues — cas zéro"
     preneuses = {(m, c) for m, c, r in operations if m != "HEAD" and prend(r.dependant)}
-    attendues = PORTEES["montre"].routes | PORTEES["tv"].routes
+    attendues = {route for p in PORTEES.values() for route in p.routes}
     assert ("GET", "/notifications") in PORTEES["montre"].routes
     assert preneuses == attendues, (preneuses - attendues, attendues - preneuses)
 
@@ -101,7 +94,7 @@ def test_le_jeton_n_est_rendu_qu_a_l_emission_et_se_stocke_par_son_empreinte(mot
 def test_retirer_une_montre_la_fait_taire_aussitot(moteur):
     telephone, _, emise = _relier(moteur)
     assert telephone.delete(f"/montres/{emise['id']}").status_code == 204
-    assert _montre(moteur, emise["jeton"]).get("/notifications").status_code == 401
+    assert client_au_jeton(moteur, emise["jeton"]).get("/notifications").status_code == 401
 
 
 def test_la_montre_d_un_autre_compte_rend_404(moteur):
@@ -109,7 +102,7 @@ def test_la_montre_d_un_autre_compte_rend_404(moteur):
     voisin, _ = client_http(moteur, PROPRIO)
     assert voisin.delete(f"/montres/{emise['id']}").status_code == 404
     assert voisin.post(f"/montres/{emise['id']}/renouveler").status_code == 404
-    assert _montre(moteur, emise["jeton"]).get("/notifications").status_code == 200
+    assert client_au_jeton(moteur, emise["jeton"]).get("/notifications").status_code == 200
 
 
 def test_le_jeton_expire_et_le_telephone_le_renouvelle(moteur):
@@ -119,11 +112,11 @@ def test_le_jeton_expire_et_le_telephone_le_renouvelle(moteur):
         ligne.expire_le = horloge.maintenant() - timedelta(seconds=1)
         s.add(ligne)
         s.commit()
-    assert _montre(moteur, emise["jeton"]).get("/notifications").status_code == 401
+    assert client_au_jeton(moteur, emise["jeton"]).get("/notifications").status_code == 401
     neuf = telephone.post(f"/montres/{emise['id']}/renouveler")
     assert neuf.status_code == 200 and neuf.json()["jeton"] != emise["jeton"]
-    assert _montre(moteur, neuf.json()["jeton"]).get("/notifications").status_code == 200
-    assert _montre(moteur, emise["jeton"]).get("/notifications").status_code == 401
+    assert client_au_jeton(moteur, neuf.json()["jeton"]).get("/notifications").status_code == 200
+    assert client_au_jeton(moteur, emise["jeton"]).get("/notifications").status_code == 401
     with Session(moteur) as s:
         restant = s.get(JetonMontre, emise["id"]).expire_le - horloge.maintenant()
         assert timedelta(days=DUREE_JOURS - 1) < restant <= timedelta(days=DUREE_JOURS)
@@ -138,14 +131,14 @@ def test_les_sessions_fermees_ou_le_mot_de_passe_change_font_tomber_la_montre(mo
         user.hashed_password = "autre"
         s.add(user)
         s.commit()
-    assert _montre(moteur, emise["jeton"]).get("/notifications").status_code == 401
+    assert client_au_jeton(moteur, emise["jeton"]).get("/notifications").status_code == 401
     #  Sessions fermées après un rejeu : la ligne même est retirée.
     _, ident2, emise2 = _relier(moteur)
     with Session(moteur) as s:
         fermer_apres_rejeu(s, ident2)
         s.commit()
         assert s.exec(select(JetonMontre).where(JetonMontre.utilisateur_id == ident2)).all() == []
-    assert _montre(moteur, emise2["jeton"]).get("/notifications").status_code == 401
+    assert client_au_jeton(moteur, emise2["jeton"]).get("/notifications").status_code == 401
 
 
 def test_un_compte_supprime_emporte_ses_montres(moteur):
@@ -154,7 +147,7 @@ def test_un_compte_supprime_emporte_ses_montres(moteur):
         supprimer_compte(s, ident)
         s.commit()
         assert s.exec(select(JetonMontre).where(JetonMontre.utilisateur_id == ident)).all() == []
-    assert _montre(moteur, emise["jeton"]).get("/notifications").status_code == 401
+    assert client_au_jeton(moteur, emise["jeton"]).get("/notifications").status_code == 401
 
 
 def test_un_jeton_inconnu_ou_mal_forme_est_refuse(moteur):

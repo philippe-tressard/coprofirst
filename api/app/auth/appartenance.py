@@ -274,15 +274,18 @@ def exiger_partie_de_la_delegation(delegation, user: Utilisateur) -> None:
         raise HTTPException(403, "Non autorisé")
 
 
-def appareil_du_compte(session: Session, modele: Any, appareil_id: int, user: Utilisateur):
-    """L'appareil `appareil_id` (une montre, une TV) s'il est à ce compte, sinon `None` —
+def appareil_du_compte(
+    session: Session, modele: Any, identifiant: int | str, user: Utilisateur, cle: str = "id"
+):
+    """L'appareil `identifiant` (une montre, une TV) s'il est à ce compte, sinon `None` —
     celui d'un autre compte ne se distingue pas d'un appareil absent (#3435).
 
     Écrite dans chaque routeur avant #3435 (`montres`, `televisions`) : la règle
     d'appartenance vit ici, le routeur écrit son 404 (`present_ou_404`) avec sa phrase.
-    `modele` porte `id` et `utilisateur_id`."""
+    `modele` porte `utilisateur_id` et `cle` — `abonnement` pour un téléphone, l'identifiant
+    que l'application a tiré (#2493)."""
     return session.exec(
-        select(modele).where(modele.id == appareil_id, modele.utilisateur_id == user.id)
+        select(modele).where(getattr(modele, cle) == identifiant, modele.utilisateur_id == user.id)
     ).first()
 
 

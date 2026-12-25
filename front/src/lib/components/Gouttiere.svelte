@@ -7,8 +7,7 @@
   Demandé pour les affaires : une liste « plus premium et aérée, sans perdre
   aucune information ». La liste se parcourt par le temps : la date, rangée en
   bout de dernière ligne, obligeait l'œil à zigzaguer d'une carte à l'autre.
-  Elle monte en tête d'une colonne, le jour en grand ; ce qui classe l'objet se
-  lit dessous. Tout ce qui SITUE un objet est à gauche, tout ce qui se LIT est à
+  Elle monte en tête d'une colonne ; ce qui classe l'objet se lit dessous. Tout ce qui SITUE un objet est à gauche, tout ce qui se LIT est à
   droite.
 
   🔴 Le soir même, la page Affaires est devenue le STANDARD du site (« applique-le
@@ -30,6 +29,10 @@
   🔴 Une carte qui a une gouttière NE PASSE PLUS sa date à `EnteteCarte` : deux
   dates sur une carte en feraient deux faits. `CarteListe` pose la classe
   `a-gouttiere`, qui lui réserve la colonne (`normes.css`).
+
+  La date et l'heure sont en taille de TEXTE depuis le 25/12/2026 :
+  « l'horaire n'a pas d'importance particulière », et la date de même. Le jour en
+  grand prenait la hauteur que demande le pied « qui a la main » (`MainGouttiere`).
 
   Au téléphone (≤ 480 px) la colonne prendrait la place du titre : elle devient
   une LIGNE d'en-tête — « 5 oct. 2026 · CAL. » —, posée au-dessus du titre.
@@ -56,8 +59,8 @@
 		<time class="g-date" datetime={quand}><span class="g-jour">{fmtTime(quand)}</span></time>
 	{:else if date && quand}
 		<time class="g-date" datetime={quand}>
-			<span class="g-jour">{date.jour}</span>
-			<span class="g-mois">{date.mois} <span class="g-annee">{date.annee}</span></span>
+			<span class="g-jour">{date.jour} {date.mois}</span>
+			<span class="g-annee">{date.annee}</span>
 		</time>
 	{/if}
 	{#if classe}
@@ -78,13 +81,15 @@
 	    sous elle (#1819). Son fond est un pierre ADOUCI — la charte, mêlée au
 	    blanc de la carte : le repère existe sans crier. */
 	.gouttiere {
+		--g-retrait-x: 0.25rem;
+		--g-retrait-y: 0.85rem;
 		grid-column: 1;
 		grid-row: 1 / -1;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.85rem 0.25rem;
+		padding: var(--g-retrait-y) var(--g-retrait-x);
 		background: color-mix(in srgb, var(--color-bg) 45%, var(--color-surface));
 		border-right: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
 		border-radius: var(--radius) 0 0 var(--radius);
@@ -94,22 +99,14 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-	}
-	.g-jour {
-		font-family: var(--police-titres);
-		font-size: var(--fs-chiffre);
-		line-height: 1;
-		color: var(--color-text);
-		font-variant-numeric: lining-nums tabular-nums;
-	}
-	.g-mois {
-		margin-top: 0.25rem;
-		font-size: var(--fs-xs);
+		font-size: var(--fs-base);
 		line-height: 1.25;
 		color: var(--color-text-muted);
+		font-variant-numeric: lining-nums tabular-nums;
 	}
+	.g-jour,
 	.g-annee {
-		display: block;
+		white-space: nowrap;
 	}
 	/*  Le classement prend la teinte de la carte. Petites capitales espacées,
 	    abrégées : écrit en entier, « CALENDRIER » élargissait la colonne
@@ -129,14 +126,16 @@
 	}
 
 	/*  Au pouce, une LIGNE au-dessus du titre : la date à gauche, le classement
-	    au bout. Le jour reprend la taille du texte — en vedette, il mangerait la
-	    hauteur que la colonne vient de rendre. */
+	    au bout. Ce qui n'y tient pas (une échéance, puis qui a la main) passe à la
+	    ligne plutôt que de sortir de la carte. */
 	@media (max-width: 480px) {
 		.gouttiere {
 			grid-row: auto;
 			flex-direction: row;
 			align-items: center;
+			flex-wrap: wrap;
 			justify-content: space-between;
+			row-gap: 0.3rem;
 			padding: 0.4rem 0.7rem;
 			border-right: 0;
 			border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
@@ -149,19 +148,6 @@
 			font-size: var(--fs-sm);
 			font-weight: 600;
 			color: var(--color-text);
-		}
-		.g-jour {
-			font-family: inherit;
-			font-size: inherit;
-			line-height: inherit;
-		}
-		.g-mois {
-			margin: 0;
-			font-size: inherit;
-			color: inherit;
-		}
-		.g-annee {
-			display: inline;
 		}
 		.g-nature {
 			flex-direction: row;

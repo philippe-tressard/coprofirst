@@ -64,8 +64,8 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
 from app.seed.contenus_legaux_notifications import (
-    CONSERVATION_NOTIFICATIONS,
-    NOTIFICATIONS_PUSH,
+    CONSERVATION_NOTIFICATIONS_SERVIE,
+    NOTIFICATIONS_PUSH_SERVIES,
 )
 from app.seed.contenus_legaux_identite import (
     DESTINATAIRES,
@@ -421,7 +421,7 @@ DEFAULT_LEGAL = {
         + "</li>"
         + ACHEMINEMENT_COURRIELS
         + RECEPTION_COURRIELS
-        + NOTIFICATIONS_PUSH
+        + NOTIFICATIONS_PUSH_SERVIES
         + SIGNALEMENTS_EDITEUR
         + "</ul><h2>5. Durée de conservation</h2><ul><li>"
         + CONSERVATION_COMPTES
@@ -436,7 +436,7 @@ DEFAULT_LEGAL = {
         + CONSERVATION_COURRIELS
         + "</li>"
         + CONSERVATION_RELEVES
-        + CONSERVATION_NOTIFICATIONS
+        + CONSERVATION_NOTIFICATIONS_SERVIE
         + CONSERVATION_BAUX_FIN
         + CONSERVATION_HISTORIQUE_LOCATIONS
         + CONSERVATION_PERSONNES_EXTERIEURES

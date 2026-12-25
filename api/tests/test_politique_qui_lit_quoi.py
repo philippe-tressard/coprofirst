@@ -84,6 +84,11 @@ ACCES = [
         "sans que l'application l'ait renouvelé",
     ),
     (
+        "un téléphone lit lui-même l'alerte, par un accès à lui (#4053)",
+        ("auth/jetons_appareil.py", '("GET", "/appareils/avertissement")'),
+        "un accès propre à votre téléphone qui n'ouvre que la dernière alerte",
+    ),
+    (
         "le conseil et l'administrateur ouvrent la fiche d'une personne ou d'un lot (#3780)",
         ("routers/admin/fiches.py", "require_cs_or_admin"),
         "le conseil syndical et l'administrateur accèdent aux données nécessaires à la gestion",

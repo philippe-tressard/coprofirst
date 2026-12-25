@@ -146,7 +146,7 @@ CONSERVATION_BAUX_FIN = (
 
 
 #: L'historique des gestes faits sur un bail (#3974, arbitré le 23/12/2026), tel que la 0407
-#: l'a posé : c'est elle que la 0412 remplace par `CONSERVATION_HISTORIQUE_LOCATIONS`.
+#: l'a posé : c'est elle que la 0414 remplace par `CONSERVATION_HISTORIQUE_LOCATIONS`.
 CONSERVATION_HISTORIQUE_BAUX = (
     "<li>Historique des baux\xa0: chaque geste fait sur un bail (création, correction, fin, "
     "suppression, objets et badges remis ou rendus) est conservé avec son auteur et sa date, "

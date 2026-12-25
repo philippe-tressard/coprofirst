@@ -5,8 +5,8 @@ conseil peuvent désormais y laisser un commentaire. Remplacement exact de la pu
 la 0407 — un texte que l'administrateur a réécrit ne change pas. Données seules : l'image
 précédente lit la même clé (#1757).
 
-Revision ID: 0412
-Revises: 0411
+Revision ID: 0414
+Revises: 0413
 """
 
 from alembic import op
@@ -17,8 +17,8 @@ from app.seed.contenus_legaux_destinataires import (
 )
 from app.utils.textes_livres import lire_texte, remplacer_passage, selon_forme_servie
 
-revision = "0412"
-down_revision = "0411"
+revision = "0414"
+down_revision = "0413"
 branch_labels = None
 depends_on = None
 

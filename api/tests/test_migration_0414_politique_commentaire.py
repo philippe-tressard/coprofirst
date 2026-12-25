@@ -1,4 +1,4 @@
-"""La migration 0412 dit, dans le texte servi, le commentaire laissé sur une location (#4055).
+"""La migration 0414 dit, dans le texte servi, le commentaire laissé sur une location (#4055).
 
 Jouée sur la politique d'AVANT, sous ses deux formes — le gabarit, et celle de l'éditeur
 d'Admin › Pages légales (`&nbsp;`) — : le texte d'après porte la rédaction neuve, une seconde
@@ -19,7 +19,7 @@ from app.seed.contenus_legaux_destinataires import (
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
-M = charger_migration("0412")
+M = charger_migration("0414")
 CLE = "politique_confidentialite"
 
 

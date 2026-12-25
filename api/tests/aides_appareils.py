@@ -10,6 +10,8 @@ parcours ni de modèle (#3271) — son jeton d'AVANT la coupure n'est plus connu
 
 from __future__ import annotations
 
+import secrets
+
 from fastapi.testclient import TestClient
 from app.auth.jetons_appareil import nouveau_brut
 from app.main import app
@@ -42,6 +44,23 @@ def jeton_de_tv(moteur, personne: TestClient | None = None, nom: str = "Salon") 
     assert r.status_code == 200, r.text
     assert r.json()["portee"] == "tv", r.json()
     return r.json()["jeton"]
+
+
+def relier_un_telephone(telephone: TestClient) -> tuple[str, str]:
+    """L'app connectée enregistre son téléphone (`POST /appareils`), puis demande son jeton
+    de lecture (#4053). Rend l'abonnement et le jeton brut."""
+    abonnement = secrets.token_urlsafe(24)
+    corps = {"jeton": secrets.token_hex(32), "abonnement": abonnement}
+    assert telephone.post("/appareils", json=corps).status_code == 204
+    r = telephone.post(f"/appareils/{abonnement}/jeton-lecture")
+    assert r.status_code == 201, r.text
+    return abonnement, r.json()["jeton"]
+
+
+def jeton_d_avertissement(moteur) -> str:
+    """Le téléphone d'un résident, pour la bannière d'une alerte ⚡."""
+    telephone, _ = client_http(moteur, RoleUtilisateur.résident)
+    return relier_un_telephone(telephone)[1]
 
 
 def jeton_d_ecran_d_avant() -> str:

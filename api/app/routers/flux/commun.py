@@ -19,6 +19,7 @@ from typing import Optional
 from sqlmodel import Session
 
 from app.models.core import Utilisateur
+from app.models.tickets import StatutTicket
 from app.schemas import TicketRead
 
 #  Les périmètres vivent dans `app/utils/perimetres.py` : la table et l'analyse
@@ -27,8 +28,6 @@ from app.schemas import TicketRead
 #  alias qui délègue au helper partagé masque son origine (socle 02 §6).
 from app.utils.perimetres import parse_json_perimetres, parse_perimetres
 from app.utils.noms import nom_auteur
-from app.utils.badges_fil import LIBELLES_BADGE_FIL
-from app.utils.categories_ticket import libelle_categorie, ticket_urgent
 from app.utils.fichiers import est_image
 from app.utils.echeance_affaire import echeance
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -36,6 +35,7 @@ from app.utils.lecture_pastille.objets import lecture_du_ticket
 from app.utils.perimetres.libelles import perimetre_badge
 from app.utils.nature_affaire import discret_au_fil, natures
 from app.utils.nombre_suites import nombre_de_suites
+from app.utils.qui_a_la_main import noms_en_main_par_id
 from app.utils.photos import parse_photos
 from app.utils.registre_fil import Registre, registre_de
 
@@ -116,6 +116,7 @@ CHAMPS_PASTILLES = (
     "categorie_libelle",  # servi par `TicketRead` (#2511) : le pied de carte le lit
     "statut",
     "statut_libelle",  # servi par `TicketRead` (#2633) : le badge d'état le lit
+    "a_la_main",  # servi par `TicketRead` : le pied de la gouttière le lit
     "close",  # servi par `TicketRead` (#2511) : le fil ne recalcule pas « close »
     "suivi_actualite",  # l'état d'une actualité suivie (10/10/2026)
     "suivi_actualite_libelle",  # …en clair (#2633)
@@ -166,13 +167,15 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     return rendu
 
 
-def servir_nombre_de_suites(session: Session, items, lecteur: Utilisateur) -> None:
-    """Le nombre de suites de chaque dossier du fil, posé dans sa ligne (`meta.affaire`).
+def completer_les_affaires(session: Session, items, lecteur: Utilisateur) -> None:
+    """Le nombre de suites de chaque dossier du fil, et le nom de qui l'a en main (le
+    prestataire), posés dans sa ligne (`meta.affaire`).
 
-    Au POINT D'ASSEMBLAGE, en une requête pour tout le fil (#1838) : chaque
+    Au POINT D'ASSEMBLAGE, en requêtes groupées pour tout le fil (#1838) : chaque
     collecteur qui rend un dossier (`pastilles_affaire`) en hérite, et le
     huitième aussi. La carte le lit dans sa gouttière (#3853) ; la règle du
-    compte est `utils/nombre_suites`, la même que la liste des dossiers.
+    compte est `utils/nombre_suites`, la même que la liste des dossiers ; celle des
+    noms, `utils/qui_a_la_main`.
     """
     lignes = [
         (i.meta["ticket_id"], i.meta["affaire"])
@@ -180,32 +183,11 @@ def servir_nombre_de_suites(session: Session, items, lecteur: Utilisateur) -> No
         if isinstance(i.meta.get("affaire"), dict) and i.meta.get("ticket_id") is not None
     ]
     suites = nombre_de_suites(session, {t for t, _ in lignes}, lecteur)
+    chez_eux = {t for t, a in lignes if a.get("statut") == StatutTicket.chez_prestataire.value}
+    noms = noms_en_main_par_id(session, chez_eux)
     for ticket_id, affaire in lignes:
         affaire["nombre_suites"] = suites[ticket_id]
-
-
-def badges_ticket(ticket) -> list[str]:
-    """Les badges d'un ticket dans le fil : son numéro, sa catégorie, son urgence.
-
-    🔴 Cette liste était écrite TROIS fois dans `flux/tickets.py` — ouverts,
-    résolus, épinglés — sous la forme `[f"#{tk.numero}", tk.categorie]`. Trois
-    copies d'une même règle, qui n'ont pas divergé par chance.
-
-    ⚠️ Le badge « urgent » ne pouvait PAS y être ajouté à la main sans la
-    factoriser d'abord : il aurait fallu le poser aux trois endroits, et le
-    quatrième appel — celui qu'on écrit dans six mois — l'aurait oublié. Le front
-    lit ce badge (`estUrgent`, `flux.ts`) pour teinter la carte ; il lisait
-    jusqu'ici la catégorie « urgence », qui n'existe plus (migration 0177).
-    """
-    #  Le LIBELLÉ, jamais la valeur de l'énumération : le fil affichait
-    #  `acces_accueil` (#1310). `badges_fil.teinte_badge` compare en minuscules, « Panne » y
-    #  garde sa teinte. 🔒 `test_flux_badges_categorie.py`.
-    #  En FRANÇAIS à dessein (#3392) : `badges_fil.servir` traduit les badges au point
-    #  d'assemblage, après avoir lu leur teinte sur le texte français (« panne » → orange).
-    badges = [f"#{ticket.numero}", libelle_categorie(ticket.categorie, LANGUE_PAR_DEFAUT)]
-    if ticket_urgent(ticket):
-        badges.append(LIBELLES_BADGE_FIL["urgent"])
-    return badges
+        affaire["prestataires_en_main"] = noms.get(ticket_id, "")
 
 
 def pieces_de_evolution(evol, porteur) -> dict:
@@ -247,30 +229,6 @@ def repartir_pieces(*colonnes) -> dict:
         "photos_urls": [u for u in urls if est_image(u)],
         "fichiers_urls": [u for u in urls if not est_image(u)],
     }
-
-
-def badges_marqueurs(obj) -> list[str]:
-    """Marqueurs « Épinglé » / « Urgent », identiques quelle que soit la rubrique.
-
-    Ils étaient construits à la main pour les publications ; les événements ont
-    désormais le même épinglage, et rien ne justifie deux écritures du même badge.
-    `getattr` avec défaut : toutes les rubriques ne portent pas les deux notions.
-    """
-    marqueurs = []
-    if getattr(obj, "epingle", False):
-        marqueurs.append(LIBELLES_BADGE_FIL["epingle"])
-    #  Une affaire « Actualité » (#1091) dit l'urgence par sa priorité.
-    if getattr(obj, "urgente", False) or getattr(obj, "priorite", None) == "haute":
-        marqueurs.append(LIBELLES_BADGE_FIL["urgente"])
-    #  Confidentiel (#347) : celui qui voit la carte fait partie du périmètre —
-    #  le badge lui dit que les autres bâtiments, eux, ne la voient pas. Sans
-    #  lui, rien ne distingue à l'écran une actualité restreinte d'une autre, et
-    #  le périmètre seul ne le dit pas (il ne décrit que le sujet depuis #339).
-    #  L'Accès « réservé au périmètre » s'appelle `reserve_perimetre` sur une
-    #  affaire (#1091) — `confidentiel` y désigne autre chose (#710).
-    if getattr(obj, "reserve_perimetre", False):
-        marqueurs.append(LIBELLES_BADGE_FIL["confidentiel"])
-    return marqueurs
 
 
 def registre_de_la_carte(type_carte: str, meta: dict) -> Registre:
