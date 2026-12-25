@@ -129,8 +129,8 @@ l'unique PR `dev → main`, la fusionne **hors de la fenêtre de bascule**
 (`FENETRE_BASCULE_*`, confrontée par son autotest à la crontab), recrée `dev`, y
 ramène les PR qui la visaient — reciblées, ou **rouvertes** si GitHub les a fermées
 (un brouillon l'est, #2619 ; une PR fermée **à la main** reste fermée, nommée au
-journal : `geste_pr_suivie`, #2688) —, attend `Déployé:` sur l'actif, joue `--post-mep` et
-relance la veille. ⚠️ GitHub supprime `dev` **après** la fusion, de façon
+journal : `geste_pr_suivie`, #2688) —, attend `Déployé:` sur l'actif, joue `--post-mep`,
+relance la veille et lance le robot du site de l'éditeur (ci-dessous). ⚠️ GitHub supprime `dev` **après** la fusion, de façon
 asynchrone : lue une seconde après, elle est encore là — le conducteur attend le
 fait (`attendre_dev_supprimee`, délai borné), relit chaque PR reciblée et s'arrête
 en la nommant si elle n'est pas sur `dev` (#2676, vécu à la v3.86.0).
@@ -147,11 +147,18 @@ des runs en échec ne vaut jamais « zéro run ».
 pendant l'attente garde `UNKNOWN` pour toujours — le conducteur la constate et poursuit,
 sans la refusionner (`fusionner` relit le fait d'abord) ; fermée sans fusion, il s'arrête
 en la nommant (`verdict_etat_pr`, `geste_fusion`, #3615).
+**La version sur coprofirst.fr** (#3753) : après un post-check vert, il attend que la
+release de la version livrée soit la dernière publiée — le robot écrit celle-là, et
+« Déployé » ne l'attend pas — puis lance le robot du site avec le `gh` du poste ; la CI
+n'a pas de jeton pour cet autre dépôt, exprès. Un échec se dit avec la commande à rejouer
+et n'arrête pas la MEP. « Lancé » n'est pas « servi » : ce qui reste est à P3e
+(`POSTCHECK.md`). Avec `--sans-noeud`, le robot se lance au poste. Règles :
+`scripts/lib/lib-mep-robot-site.sh`.
 **Tué, il se relance avec les mêmes arguments** : son état
 (`conduite-mep.etat`) et son verrou vivent dans le répertoire git commun, et chaque
 étape vérifie son fait avant d'agir. Ses décisions sont des fonctions pures de
-`scripts/lib/lib-mep-conduite.sh` et, pour l'attente des checks,
-`scripts/lib/lib-mep-attente.sh` (`--selftest`, job `test-scripts`).
+`scripts/lib/lib-mep-conduite.sh` et de ses modules voisins `lib-mep-*.sh`
+(`--selftest`, job `test-scripts`).
 
 🔴 **La version se pose À LA MEP, plus dans le lot** (#2631) : `conduire-mep.sh` la
 calcule de `main` et des préfixes des commits du train (`feat` → mineure, `!` →

@@ -14,7 +14,8 @@
 #       ramenées dessus — reciblées, ou ROUVERTES si GitHub les a fermées (#2619) ;
 #       une PR fermée à la main reste fermée, et le journal la nomme (#2688) ;
 #    5. « Déployé: <sha> » attendu sur le nœud ACTIF, puis `precheck-mep.sh
-#       --post-mep`, puis la veille de sécurité relancée sur `main`.
+#       --post-mep`, la veille de sécurité relancée sur `main`, puis le robot du site de
+#       l'éditeur, une fois la release publiée (`lib-mep-robot-site.sh`, #3753).
 #
 #  REPRISE. Chaque étape vérifie son fait avant d'agir, et l'état (PR `dev → main`,
 #  PR suivies) est écrit dans le répertoire git commun : un conducteur tué reprend
@@ -55,6 +56,7 @@ RACINE_DEPOT="$(cd "$(dirname "$0")/../.." && pwd)"
 if [ "${1:-}" = "--selftest" ]; then
   bash "$RACINE_DEPOT/scripts/lib/lib-mep-attente.sh" --selftest || exit 1
   bash "$RACINE_DEPOT/scripts/lib/lib-mep-sans-noeud.sh" --selftest || exit 1
+  bash "$RACINE_DEPOT/scripts/lib/lib-mep-robot-site.sh" --selftest || exit 1
   exec bash "$RACINE_DEPOT/scripts/lib/lib-mep-conduite.sh" --selftest
 fi
 cd "$RACINE_DEPOT" || exit 1
@@ -63,6 +65,7 @@ cd "$RACINE_DEPOT" || exit 1
 . "$RACINE_DEPOT/scripts/lib/lib-depot.sh"          # répertoire commun, comptes des checks
 . "$RACINE_DEPOT/scripts/lib/lib-mep-sans-noeud.sh" # le train seul, la version publiée (#3735)
 . "$RACINE_DEPOT/scripts/lib/lib-mep-dev.sh"        # les gestes sur `dev` et les PR qui la visent
+. "$RACINE_DEPOT/scripts/lib/lib-mep-robot-site.sh" # la version proposée au site de l'éditeur (#3753)
 
 . "$RACINE_DEPOT/scripts/lib/lib-role.sh"           # les nœuds : une table, jamais recopiée
 RPI1="${RPI1:-$(noeud_ssh rpi1)}"
@@ -453,7 +456,7 @@ if [ -n "$SANS_NOEUD" ]; then
     SITE="$SITE" bash "$RACINE_DEPOT/scripts/poste/precheck-sans-noeud.sh" --post-mep && i=99 || sleep "$PAUSE_S"
   done
   [ "$i" -ge 99 ] || stop "version $V annoncée, mais le post-check échoue — à diagnostiquer depuis un poste"
-  dire "✓ MEP conduite sans nœud — version $V annoncée ; le post-check des nœuds reste au poste"; exit 0
+  dire "✓ MEP conduite sans nœud — version $V annoncée ; le post-check des nœuds reste au poste, le robot du site aussi : $COMMANDE_ROBOT_SITE"; exit 0
 fi
 A=$(sur "$RPI1" 'cat /opt/5hostachy/.active')
 case "$A" in rpi1) ACTIF=$RPI1 ;; rpi2) ACTIF=$RPI2 ;; *) stop "nœud actif illisible (« ${A:-?} »)" ;; esac
@@ -467,6 +470,8 @@ done
 [ -n "$A_BLANC" ] || [ "$(memes_hachages "$M" "${D:-}")" = oui ] || stop "pas de « Déployé: ${M:0:8} » en $DELAI_DEPLOYE_MIN min"
 bash scripts/poste/precheck-mep.sh --post-mep; RC_POST=$?
 agir "veille de sécurité relancée sur main" g workflow run veille-securite.yml --ref main
+#  Avant d'effacer l'état : tué pendant l'attente de la release, le conducteur reprend ici.
+[ "$RC_POST" = 0 ] && proposer_version_site "$(lire_version origin/main)"
 [ -z "$A_BLANC" ] && rm -f "$ETAT"
 [ "$RC_POST" = 0 ] || stop "post-check en échec (code $RC_POST) — diagnostiquer, ou rollback (skill mep-precheck)"
 dire "✓ MEP conduite$([ -n "$A_BLANC" ] && echo ' à blanc') — origin/main ${M:0:8}, version $(lire_version origin/main)"
