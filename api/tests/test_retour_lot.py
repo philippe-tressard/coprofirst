@@ -313,3 +313,22 @@ def test_un_geste_sans_bail_s_efface_trois_ans_apres(session):
     session.commit()
     assert purger_historique_bail(session, date(2029, 11, 30)) == 0
     assert purger_historique_bail(session, date(2029, 12, 1)) == 1
+
+
+def test_un_geste_d_une_version_plus_recente_se_lit(session):
+    """Après un retour arrière par image : un libellé neutre, l'auteur et la date, jamais une 500."""
+    _loc, (proprio,), logement, _parking = _situation(session, bail_parking=True)
+    bail = session.exec(select(LocationBail).where(LocationBail.lot_id == logement.id)).one()
+    session.add(
+        GesteBail(
+            bail_id=bail.id,
+            lot_id=logement.id,
+            geste="geste_a_venir",
+            changements='[{"champ": "champ_a_venir", "avant": null, "apres": "x"}]',
+            acteur_id=proprio.id,
+        )
+    )
+    session.commit()
+    ligne = historique_du_bailleur(bail.id, proprio, session)[0]
+    assert (ligne.texte, ligne.precisions) == ("Autre geste", [])
+    assert ligne.auteur and ligne.le

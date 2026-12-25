@@ -14,6 +14,10 @@ from app.utils.historique_bail import Ligne
 from app.utils.messages_api import formuler
 from app.utils.types_acces import libelle_type_acces
 
+#: Un geste qu'une version plus récente a écrit : après un retour arrière par image, sa ligne
+#: garde son auteur et sa date (#4055).
+GESTE_INCONNU = "Autre geste"
+
 GESTES: dict[str, str] = {
     NatureGeste.cree.value: "Bail enregistré",
     NatureGeste.corrige.value: "Bail corrigé",
@@ -75,7 +79,7 @@ def _valeur(champ: str, brut: str | None, langue: str) -> str:
 def titre(ligne: Ligne, langue: str) -> str:
     """« Clé porte palière : déclaré perdu », « Bail corrigé »…"""
     return formuler(
-        GESTES[ligne.geste],
+        GESTES.get(ligne.geste, GESTE_INCONNU),
         langue,
         "baux",
         objet=ligne.objet or "—",
@@ -87,6 +91,8 @@ def precisions(ligne: Ligne, langue: str) -> list[str]:
     """« Date d'entrée : 01/12/2026 → 15/12/2026 » ; le champ seul quand sa valeur se tait."""
     dites = [formuler(MOTIFS[ligne.motif], langue, "baux")] if ligne.motif else []
     for c in ligne.changements:
+        if c["champ"] not in CHAMPS:
+            continue  # écrit par une version plus récente
         nom = formuler(CHAMPS[c["champ"]], langue, "baux")
         if "apres" not in c:
             dites.append(nom)

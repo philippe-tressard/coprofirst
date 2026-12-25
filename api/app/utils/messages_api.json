@@ -4407,6 +4407,10 @@
       "fr": "Lot rendu par le locataire",
       "en": "Unit returned by the tenant"
     },
+    "bail_autre_geste": {
+      "fr": "Autre geste",
+      "en": "Other action"
+    },
     "bail_lot_retire_au_locataire": {
       "fr": "Lot retiré au locataire",
       "en": "Unit withdrawn from the tenant"
