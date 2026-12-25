@@ -12,9 +12,18 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { Bail, MonLot, NiveauATracer } from '#lib/api/index.ts';
+	import { onMount } from 'svelte';
+	import {
+		bailleur,
+		type Bail,
+		type LocataireSansBail,
+		type MonLot,
+		type NiveauATracer,
+	} from '#lib/api/index.ts';
 	import { nomLocataire, parPersonne } from '#lib/bail.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
+	import GesteCommente from '#lib/components/GesteCommente.svelte';
+	import { toast } from '#lib/components/Toast.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
@@ -22,6 +31,7 @@
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import { designationDuLot } from '#lib/charges-lots.ts';
 	import { fmtDateShort } from '#lib/date.ts';
+	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { lotSitue, pastillesDeLots } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -38,9 +48,23 @@
 	export let onAcces: (bail: Bail) => void;
 	export let onModifierLocataire: (bail: Bail) => void;
 
+	let rattaches: LocataireSansBail[] = [];
+	/** Le locataire dont le retrait est ouvert — « lot:compte ». */
+	let retire = '';
+	async function lireRattaches() {
+		try {
+			rattaches = await bailleur.locatairesSansBail();
+		} catch (e) {
+			toast('error', messageErreur(e, $t('Impossible de lire les locataires de vos lots')));
+		}
+	}
+	onMount(lireRattaches);
+
 	$: lotsAvecBail = lots.map((l) => ({
 		...l,
 		bail: bauxActifs.find((b) => b.lot_id === l.id) ?? null,
+		//  Rattachés d'après le fichier du syndic, sans bail (#4055) : le lot n'est pas vacant.
+		sansBail: rattaches.filter((r) => r.lot_id === l.id),
 	}));
 	//  Un locataire par carte, ses baux regroupés (`parPersonne`, la clé servie).
 	$: locatairesMap = parPersonne(bauxActifs);
@@ -51,7 +75,7 @@
 	$: lotChoisi = lots.find((l) => String(l.id) === choix)?.id ?? null;
 	//  Un lot que personne n'a dessiné n'a pas de plan : la carte se tait.
 	$: situe = lotChoisi !== null && niveaux.some((n) => n.lots.includes(lotChoisi));
-	$: lotsVacants = lots.filter((l) => !bauxActifs.find((b) => b.lot_id === l.id));
+	$: lotsVacants = lotsAvecBail.filter((l) => !l.bail && l.sansBail.length === 0);
 </script>
 
 {#if lots.length > 1}
@@ -78,10 +102,11 @@
 </div>
 <div class="lots-possedes-grid">
 	{#each lotsAvecBail as lot (lot.id)}
-		<div class="lot-possede-card card" class:lot-occupe={!!lot.bail} class:lot-vacant={!lot.bail}>
+		{@const occupe = !!lot.bail || lot.sansBail.length > 0}
+		<div class="lot-possede-card card" class:lot-occupe={occupe} class:lot-vacant={!occupe}>
 			<div class="lpc-header">
 				<span class="lbc-lot-badge">{lotSitue(lot.batiment_situation, lot.nom_du_lot)}</span>
-				{#if lot.bail}
+				{#if occupe}
 					<span class="badge badge-green etat-lot">{$t('Occupé')}</span>
 				{:else}
 					<span class="badge badge-gray etat-lot">{$t('Vacant')}</span>
@@ -101,7 +126,37 @@
 			<DetailReglementLot {lot} />
 			{#if lot.bail}
 				<div class="lpc-occupant">👤 {nomLocataire(lot.bail, $t)}</div>
-			{:else}
+			{/if}
+			{#each lot.sansBail as r (r.locataire_id)}
+				{@const cle = `${r.lot_id}:${r.locataire_id}`}
+				<div class="lpc-occupant lpc-sans-bail">
+					<span>👤 {$t('{nom} (sans bail)', { nom: r.locataire_nom_affiche })}</span>
+					<button
+						class="btn btn-xs btn-outline"
+						aria-pressed={retire === cle}
+						on:click={() => (retire = retire === cle ? '' : cle)}
+					>
+						{retire === cle ? $t('Annuler') : $t('Retirer')}
+					</button>
+				</div>
+				{#if retire === cle}
+					<GesteCommente
+						danger
+						question={$t('Retirer ce lot à {nom} ? Ses badges vous reviennent tout de suite.')}
+						gras={{ nom: r.locataire_nom_affiche }}
+						libelle={$t('Retirer')}
+						succes={$t('Lot retiré')}
+						envoyer={(commentaire) =>
+							bailleur.retirerLocataire(r.lot_id, r.locataire_id, commentaire || null)}
+						onAnnuler={() => (retire = '')}
+						onFait={() => {
+							retire = '';
+							void lireRattaches();
+						}}
+					/>
+				{/if}
+			{/each}
+			{#if !lot.bail}
 				<button class="btn btn-sm btn-primary btn-bail" on:click={() => onCreerBail(lot.id)}>
 					{$t('+ Créer un bail')}
 				</button>
@@ -243,6 +298,14 @@
 	.lpc-occupant {
 		font-size: var(--fs-md);
 		color: var(--color-text-muted);
+	}
+
+	.lpc-sans-bail {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.4rem;
 	}
 
 	/* Locataire cards */

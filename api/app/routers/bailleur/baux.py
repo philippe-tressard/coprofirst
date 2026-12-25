@@ -26,6 +26,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils.historique_bail import (
+    Parole,
     changement,
     etat,
     tracer,
@@ -46,6 +47,7 @@ from app.utils.locataire_du_bail import (
     effacer_contact,
     rattacher_compte,
 )
+from app.utils.rattachement_locataire import delier_locataire
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.acces_bail import adopter_declares, objets_remis, rendre_au_bailleur
 from app.utils.acces_passation import laisser_a_son_autre_bail, rendre_a_la_fin
@@ -188,13 +190,17 @@ def terminer(
     date_sortie,
     acteur: Utilisateur,
     lots_remplaces: Collection[int] = (),
+    parole: Optional[Parole] = None,
 ) -> list[tuple[str, object]]:
     """Terminer un bail : ses badges reviennent au bailleur (`utils/acces_passation`), le courriel
     et le téléphone du locataire s'effacent, son nom reste (`effacer_contact`). Rend les badges
     revenus. Ne committe pas.
 
     Le badge d'un AUTRE lot, que ce locataire loue encore, lui reste (#3968) — sauf si ce lot
-    est de `lots_remplaces`, loués à un autre dans la même saisie : il suivra leur bail."""
+    est de `lots_remplaces`, loués à un autre dans la même saisie : il suivra leur bail.
+
+    `parole` : c'est le LOCATAIRE qui rend le lot, avec son motif (#4055). Parti, il n'est plus
+    « locataire du lot » : son lien s'éteint — au remplacement, `enregistrer_arrivant` en juge."""
     rendus = rendre_a_la_fin(session, bail, acteur.id)
     effacer_contact(bail)
     bail.statut = StatutBail.termine
@@ -204,10 +210,13 @@ def terminer(
     tracer(
         session,
         bail,
-        NatureGeste.termine,
+        NatureGeste.rendu_par_locataire if parole else NatureGeste.termine,
         acteur.id,
         [changement("date_sortie_reelle", None, bail.date_sortie_reelle)],
+        parole=parole or Parole(),
     )
+    if bail.locataire_id and bail.lot_id not in lots_remplaces:
+        delier_locataire(session, bail.locataire_id, bail.lot_id)
     ailleurs = [(cle, o) for cle, o in rendus if o.lot_id not in lots_remplaces]
     laisser_a_son_autre_bail(session, ailleurs, bail, acteur)
     return rendus
