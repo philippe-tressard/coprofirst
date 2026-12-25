@@ -354,7 +354,7 @@
 		<div class="perimetre-niveau2">
 			<p class="perimetre-precision">
 				{$t('Préciser dans {lieu}', { lieu: rangee.parent.libelle })}
-				<span class="perimetre-facultatif">{SEPARATEUR.tiret}{$t('facultatif')}</span>
+				{SEPARATEUR.tiret}{$t('facultatif')}
 			</p>
 			<div class="perimetre-pills">
 				{#each rangee.enfants as espace (espace.code)}
@@ -422,8 +422,5 @@
 		font-size: var(--fs-sm);
 		color: var(--color-text-muted);
 		margin: 0 0 0.35rem;
-	}
-	.perimetre-facultatif {
-		opacity: 0.75;
 	}
 </style>

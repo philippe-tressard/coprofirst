@@ -93,9 +93,9 @@ test('Admin › Services : état, manque, bascule et infrastructure sans case @m
 		'/admin?onglet=whatsapp',
 	);
 
-	//  L'onglet de réglages d'un service dédié se grise quand il est coupé — pas avant.
+	//  L'onglet de réglages d'un service dédié dit « Coupé » quand il l'est — pas avant.
 	const ongletWhatsApp = page.locator('a.tab-btn[href="/admin?onglet=whatsapp"]');
-	await expect(ongletWhatsApp).not.toHaveClass(/eteint/);
+	await expect(ongletWhatsApp).toHaveAccessibleName('WhatsApp');
 
 	//  Couper : la clé d'activation part à `PUT /config`, puis l'état se relit.
 	whatsapp = 'coupe';
@@ -103,8 +103,8 @@ test('Admin › Services : état, manque, bascule et infrastructure sans case @m
 	await expect.poll(() => ecrits).toEqual([{ whatsapp_enabled: '0' }]);
 	await expect(carte('WhatsApp').locator('.badge')).toHaveText('Coupé');
 	await expect(carte('WhatsApp').getByLabel('Activé')).not.toBeChecked();
-	await expect(ongletWhatsApp).toHaveClass(/eteint/);
-	//  Grisé, pas fermé : il s'ouvre, dit l'état, et ne porte AUCUNE case d'activation.
+	await expect(ongletWhatsApp).toHaveAccessibleName('WhatsApp Coupé');
+	//  Marqué, pas fermé : il s'ouvre, dit l'état, et ne porte AUCUNE case d'activation.
 	await ongletWhatsApp.click();
 	await expect(page.locator('.etat-service .badge')).toHaveText('Coupé');
 	await expect(page.getByLabel(/Activer l'envoi WhatsApp/)).toHaveCount(0);

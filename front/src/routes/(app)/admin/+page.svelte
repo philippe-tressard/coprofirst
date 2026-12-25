@@ -255,7 +255,7 @@
 			s.cle_actif === cle ? { ...s, etat: valeur === '1' ? 'actif' : 'coupe' } : s,
 		);
 	}
-	//  L'onglet de réglages d'un service coupé se GRISE, sans se masquer : on y
+	//  L'onglet de réglages d'un service coupé le DIT, sans se masquer : on y
 	//  règle la clé d'API ou le relais avant d'activer. Seuls les onglets qui ne
 	//  portent que leur service (`onglet_dedie`, déclaré par le registre).
 	let services: ServiceCopropriete[] = [];

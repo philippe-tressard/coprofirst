@@ -11,16 +11,13 @@
  *  relevés d'écran ordinaires étaient verts faute d'en servir un —, puis la marque
  *  qui le dit sans la couleur (un mot, un point absent), puis mesure ses textes.
  */
-import type { Page } from '@playwright/test';
 import type { LigneImportTelecommandeBrute, LigneImportAcces } from '../src/lib/api/acces';
 import type { DiagnosticType, LigneImportLot, StatsImportLots } from '../src/lib/api/patrimoine';
 import type { Perimetre } from '../src/lib/perimetres';
-import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
-import { attendreLisible, forcerTheme } from './contraste-ecran';
+import { expect } from './aides';
 import { nomServi } from './noms-servis';
 import { noeud } from './perimetres-temoins';
-
-const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
+import { type Cas, dit, mesurerDansLesDeuxThemes } from './texte-attenue-aides';
 
 const compte = (id: number, prenom: string, nom: string, extra: Record<string, unknown>) => ({
 	id,
@@ -159,21 +156,6 @@ const notif = (id: number, lue: boolean) => ({
 	cree_le: '2026-11-01T09:00:00',
 });
 
-type Cas = {
-	quoi: string;
-	adresse: string;
-	api: Record<string, unknown>;
-	/** L'élément atténué : un sélecteur CSS qui n'en désigne qu'un. */
-	portee: string;
-	/** La marque qui dit l'état sans la couleur. */
-	marque: (page: Page) => Promise<void>;
-	/** Le geste qui fait paraître l'élément, s'il en faut un. */
-	ouvrir?: (page: Page) => Promise<void>;
-};
-
-const dit = (portee: string, mot: string | RegExp) => (page: Page) =>
-	expect(page.locator(portee)).toContainText(mot);
-
 const CAS: Cas[] = [
 	{
 		quoi: 'une notification lue',
@@ -270,17 +252,4 @@ const CAS: Cas[] = [
 	},
 ];
 
-for (const cas of CAS)
-	for (const theme of ['clair', 'sombre'] as const)
-		test(`@${theme} — ${cas.quoi} se lit`, async ({ page }) => {
-			await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : cas.api[chemin]));
-			await page.goto(cas.adresse);
-			await attendreHydratation(page);
-			await cas.ouvrir?.(page);
-			//  Cas zéro : l'état atténué est bien rendu, une seule fois.
-			await expect(page.locator(cas.portee)).toHaveCount(1);
-			await expect(page.locator(cas.portee)).toBeVisible();
-			await cas.marque(page);
-			await forcerTheme(page, theme);
-			await attendreLisible(page, cas.portee);
-		});
+mesurerDansLesDeuxThemes(CAS);
