@@ -1,18 +1,13 @@
 """La politique dit l'accès d'une montre et d'une télévision, tel que le code le donne (#4073).
 
-Ses durées, ce que chaque appareil lit et ce qui s'en garde se confrontent au code. La
-migration 0419 pose la puce dans le texte SERVI, sous ses deux formes — le gabarit, et celle de
-l'éditeur d'Admin › Pages légales, que la production sert ; cette partie, et celle de la 0418,
-se retirent après la MEP.
+Ses durées, ce que chaque appareil lit et ce qui s'en garde se confrontent au code.
 """
 
 from __future__ import annotations
 
 import re
-from datetime import datetime
 
 import pytest
-import sqlalchemy as sa
 from sqlmodel import Session, select
 
 from app.auth.jetons_appareil import PORTEES
@@ -22,18 +17,9 @@ from app.models.ecrans import Television
 from app.models.jetons import JetonAvertissement, JetonMontre
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
-from app.seed.contenus_legaux_notifications import ACCES_ALERTE_PRECISE
 from app.utils.mots_de_passe import poser_mot_de_passe
 from tests.aides_appareils import jeton_de_tv, relier_un_telephone
-from tests.aides_base import moteur_de_test
 from tests.aides_http import base_http, client_http
-from tests.aides_migrations import (
-    base_au_texte,
-    charger_migration,
-    forme_de_l_editeur,
-    jouer_pas,
-    texte_en_base,
-)
 
 CLE = "politique_confidentialite"
 
@@ -44,7 +30,8 @@ def _lu(texte: str) -> str:
 
 LU = _lu(APPAREILS_RELIES)
 
-#: Les textes soumis à Philippe (ticket #4073) : les changer est sa décision.
+#: Les textes acceptés par Philippe (#4073, et #4072 pour la fin du second) : les changer est
+#: sa décision.
 SOUMIS = (
     "Montre et télévision reliées à votre compte : si vous en reliez une, ce site lui donne un "
     "accès qui lui est propre, pour lire et non pour écrire à votre place. La montre lit vos "
@@ -63,7 +50,7 @@ SOUMIS = (
     "au moyen d'un accès propre à votre téléphone qui n'ouvre que la dernière alerte. Le site "
     "garde une empreinte de cet accès, une autre qui change avec votre mot de passe sans "
     "permettre de le retrouver, et les dates de sa création et de sa fin. Selon les réglages "
-    "d'aperçu de votre téléphone, ces lignes peuvent apparaître sur l'écran verrouillé.",
+    "d'aperçu de votre téléphone, ce détail peut apparaître sur l'écran verrouillé.",
     "L'enregistrement d'un téléphone pour les notifications est retiré à la déconnexion, quand "
     "vos sessions sont fermées par sécurité (par exemple après un "
     "changement de mot de passe ou le retrait d'une passkey), quand votre compte est désactivé ou supprimé, et après 60 jours sans que "
@@ -151,51 +138,3 @@ def test_des_sessions_fermees_par_securite_effacent_les_trois_acces(fermeture):
             FERMETURES[fermeture](s, s.get(Utilisateur, ident))
             s.commit()
             assert [len(s.exec(select(t)).all()) for t in tables] == [0, 0, 0]
-
-
-# ── Les migrations — se retirent après la MEP ────────────────────────────────
-
-
-@pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
-def test_les_passages_se_posent_une_fois_et_se_defont(forme):
-    m = charger_migration("0419")
-    apres = forme(DEFAULT_LEGAL[CLE])
-    avant = apres.replace(forme(APPAREILS_RELIES), "")
-    for ancien, servi in ACCES_ALERTE_PRECISE:
-        assert avant.count(forme(servi)) == 1
-        avant = avant.replace(forme(servi), forme(ancien))
-    moteur = base_au_texte(CLE, avant)
-    for _ in range(2):  # rejouée, elle n'écrit rien de plus
-        jouer_pas(moteur, m.upgrade)
-        assert texte_en_base(moteur, CLE) == apres
-    jouer_pas(moteur, m.downgrade)
-    assert texte_en_base(moteur, CLE) == avant
-
-
-def test_un_texte_reecrit_ne_change_pas():
-    moteur = base_au_texte(CLE, "<p>Texte de la copropriété.</p>")
-    jouer_pas(moteur, charger_migration("0419").upgrade)
-    assert texte_en_base(moteur, CLE) == "<p>Texte de la copropriété.</p>"
-
-
-def test_les_dernieres_lectures_gardees_s_effacent_sauf_celle_de_la_tv():
-    tables = [
-        sa.Table(nom, sa.MetaData(), sa.Column("id", sa.Integer), sa.Column("vu_le", sa.DateTime))
-        for nom in ("jeton_montre", "jeton_avertissement", "television")
-    ]
-    moteur = moteur_de_test(schema=False)
-    lu_le = datetime(2026, 12, 25, 18, 0)
-    with moteur.begin() as c:
-        for t in tables:
-            t.create(c)
-            c.execute(t.insert(), [{"id": 1, "vu_le": lu_le}, {"id": 2, "vu_le": None}])
-    jouer_pas(moteur, charger_migration("0418").upgrade)
-    with moteur.connect() as c:
-        lus = {
-            t.name: list(c.execute(sa.select(t.c.vu_le).order_by(t.c.id)).scalars()) for t in tables
-        }
-    assert lus == {
-        "jeton_montre": [None, None],
-        "jeton_avertissement": [None, None],
-        "television": [lu_le, None],
-    }
