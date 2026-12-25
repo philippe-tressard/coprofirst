@@ -27,6 +27,10 @@ test("le lien d'export suit la source, et dit ce que le format tait @mise-en-pag
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
 		if (chemin.endsWith('/stats')) return { total: 0 };
+		//  `EtatDescriptif` : l'atelier parcourt ces listes. La liste vide d'office faisait
+		//  tomber toute la page quand elle arrivait avant la fin du test (#4043).
+		if (chemin === '/api/lots/admin/etat-descriptif')
+			return { cles: [], lignes: [], constats: [], lettres_citees: [], batiments: [] };
 	});
 	await page.goto('/admin?onglet=imports');
 	await attendreHydratation(page);
