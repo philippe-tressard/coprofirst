@@ -169,13 +169,11 @@ test('Fil : en dernier, sous l’échéance et les suites @mise-en-page', async 
 	await attendreSansDefilementHorizontal(page);
 });
 
-test('la date se lit en taille de texte, sur deux lignes au bureau', async ({ page }, info) => {
+test('la date se lit en petit, au-dessus du classement', async ({ page }, info) => {
 	await ouvrirDossiers(page);
 	const g = carteDe(page, 'Ampoule du hall').locator('.gouttiere');
 	const mobile = !!info.project.use.isMobile;
-	//  Au téléphone la ligne a son propre corps, un cran dessous : elle n'a jamais eu
-	//  de jour en grand.
-	await expect(g.locator('.g-jour')).toHaveCSS('font-size', mobile ? '11.2px' : '14.4px');
-	await expect(g.locator('.g-annee')).toHaveCSS('font-size', mobile ? '11.2px' : '14.4px');
-	await expect.poll(() => etagesEnOrdre(g, ['.g-jour', '.g-annee', '.g-nature'])).toBe(true);
+	//  Un seul cran (`--fs-sm`), la racine valant 14 px au téléphone et 16 au bureau.
+	await expect(g.locator('.g-date')).toHaveCSS('font-size', mobile ? '11.2px' : '12.8px');
+	await expect.poll(() => etagesEnOrdre(g, ['.g-date', '.g-nature'])).toBe(true);
 });

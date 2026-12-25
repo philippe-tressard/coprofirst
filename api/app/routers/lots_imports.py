@@ -50,7 +50,12 @@ from app.models.core import (
 )
 from app.utils.export_imports import xlsx_des_lots
 from app.utils.export_xlsx import nom_date, reponse_classeur
-from app.utils.resolution_lots import lot_de_import, rapprocher_imports, resoudre_imports
+from app.utils.resolution_lots import (
+    PlaceAmbigue,
+    lot_de_import,
+    rapprocher_imports,
+    resoudre_imports,
+)
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
@@ -120,7 +125,12 @@ def upload_import_lots(
     # Auto-résolution copropriétaires
     stats_resolve = resoudre_imports(session)
     session.commit()
-    return {**stats_import, **{"auto_" + k: v for k, v in stats_resolve.items()}}
+    #  L'écran lit `erreurs` : une ligne que la résolution refuse s'y dit aussi (#4086).
+    return {
+        **stats_import,
+        **{"auto_" + k: v for k, v in stats_resolve.items()},
+        "erreurs": stats_import["erreurs"] + stats_resolve["erreurs"],
+    }
 
 
 def _imp_row(imp: LotImport, session: Session, langue: str) -> dict:
@@ -302,7 +312,10 @@ def resoudre_import(
         raise HTTPException(400, "Déjà résolu")
 
     # 1. Trouver ou créer le Lot
-    lot = lot_de_import(session, imp)
+    try:
+        lot = lot_de_import(session, imp)
+    except PlaceAmbigue:
+        raise HTTPException(409, "Plusieurs places portent ce numéro : choisissez le lot d'abord")
     imp.lot_id = lot.id
 
     # 2. Créer les UserLot pour chaque utilisateur lié
