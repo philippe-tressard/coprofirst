@@ -12,6 +12,12 @@ import type { Page } from '@playwright/test';
 /** Le code affiché (« … · erreur 500 »), ou `null` si l'écran tient. */
 export async function pageTombee(page: Page): Promise<string | null> {
 	if (page.isClosed()) return null;
-	const codes = await page.locator('.code-erreur').allTextContents();
+	const lire = () => page.locator('.code-erreur').allTextContents();
+	//  Un test peut finir pendant un rechargement qu'il a provoqué (le choix de la langue) :
+	//  la page lue n'existe plus. On lit alors celle qui la remplace ; un second échec remonte.
+	const codes = await lire().catch(async () => {
+		await page.waitForLoadState();
+		return lire();
+	});
 	return codes.map((c) => c.trim()).find((c) => /\b5\d\d$/.test(c)) ?? null;
 }
