@@ -18,6 +18,9 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   place par ligne, temps d'un DDL témoin ; au-delà d'un seuil, `VACUUM FULL` du catalogue
   d'office, puis refus s'il reste gonflé ; illisible → INCONNU (`ci_catalogue_verdict`,
   `lib-ci-base.sh`).
+- **Une migration de texte légal sans prise sur le texte servi refuse le rejeu** (#4064) : le
+  pré-vol d'un rejeu entier joue le contrôle du point 0h (`ci_textes_legaux_etat`), pour ne pas
+  l'apprendre au pré-check, un rejeu et une CI plus tard. Site muet : noté, 0h jugera.
 - **Dépendances du poste ≠ celles du lot → INCONNU** (#1417) : la ligne `ENV … dépendances`
   donne l'écart et la commande (`scripts/poste/verifier-dependances-poste.py`). Un lot qui
   monte des dépendances Python se mesure dans un venv en tête de PATH (`--venv`, ou à la main :

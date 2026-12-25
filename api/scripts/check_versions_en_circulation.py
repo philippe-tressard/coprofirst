@@ -29,7 +29,7 @@ sources se lisent alors au commit annoncé, et la sortie dit « déclarée, pas 
 
 🔴 Un dépôt ou un commit illisible, une étiquette du serveur introuvable rendent
 **INCONNU** et sortent en **2** — jamais OK (`standards/04` §1). Les écarts déjà trouvés
-s'écrivent quand même.
+s'écrivent quand même. Une panne de GitHub se réessaie d'abord (`scripts/ci/reessai.py`, #4064).
 
 Usage (depuis `api/`, dans la CI : job « Tests Python ») :
     python scripts/check_versions_en_circulation.py
@@ -41,19 +41,22 @@ Usage (depuis `api/`, dans la CI : job « Tests Python ») :
 
 from __future__ import annotations
 
+import http.client
 import json
 import subprocess
 import sys
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+RACINE = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(RACINE / "api"), str(RACINE / "scripts" / "ci")]
 
 from app.contrat import annonces as an  # noqa: E402
 from app.contrat import circulation as circ  # noqa: E402
 from app.contrat import greffe as gr  # noqa: E402
 from app.utils import horloge  # noqa: E402
 from app.utils.dates_fr import date_courte  # noqa: E402
+from reessai import ESSAIS, avec_reessais, est_une_panne  # noqa: E402
 
 DEPOT_DES_APPS = "https://github.com/philippe-tressard/{app}.git"
 REFERENCE = "api/app/contrat/reference.json"
@@ -81,11 +84,21 @@ def _git(*args: str) -> str:
     return r.stdout
 
 
+def _git_distant(*args: str) -> str:
+    """Un git qui lit GitHub. Une étiquette absente est une réponse : elle ne se réessaie pas."""
+    try:
+        return avec_reessais(
+            lambda: _git(*args), panne=lambda e: "couldn't find remote ref" not in str(e)
+        )
+    except (Inconnu, subprocess.TimeoutExpired) as e:
+        raise Inconnu(f"GitHub, par {e}") from e
+
+
 def etiquettes(app: str) -> dict[str, str]:
     """{étiquette: commit}. Une étiquette annotée a deux lignes, la seconde (`^{}`) dit le
     commit : elle suit la première, et la remplace."""
     commits = {}
-    for ligne in _git("ls-remote", "--tags", DEPOT_DES_APPS.format(app=app)).splitlines():
+    for ligne in _git_distant("ls-remote", "--tags", DEPOT_DES_APPS.format(app=app)).splitlines():
         if "\trefs/tags/" in ligne:
             commit, nom = ligne.split("\trefs/tags/", 1)
             commits[nom.removesuffix("^{}")] = commit
@@ -98,7 +111,7 @@ def reference_au_plancher(plancher: str) -> dict:
     try:
         _git("cat-file", "-e", f"{plancher}^{{commit}}")
     except Inconnu:
-        _git(
+        _git_distant(
             "fetch",
             "--quiet",
             "--depth=1",
@@ -110,11 +123,15 @@ def reference_au_plancher(plancher: str) -> dict:
 
 
 def _lire(url: str) -> str:
-    try:
+    def lire() -> str:
         with urllib.request.urlopen(url, timeout=60) as r:  # noqa: S310 — adresse fixe, https
             return r.read().decode("utf-8")
-    except OSError as e:
-        raise Inconnu(f"{url} : {e}") from e
+
+    try:
+        return avec_reessais(lire)
+    except (OSError, http.client.HTTPException) as e:
+        muet = f"GitHub en panne après {ESSAIS} essais, " if est_une_panne(e) else ""
+        raise Inconnu(f"{muet}{url} : {e}") from e
 
 
 def _openapi(g) -> dict:

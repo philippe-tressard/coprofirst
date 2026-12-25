@@ -27,7 +27,10 @@
 #       autotest écrit `$(role_ip rpi1)` ; un document (`*.md`) n'est pas jugé
 #       (#1581 : les adresses du LAN y sont assumées) ;
 #    6. le cas zéro de ces deux règles : `lib-ssh-poste.sh` définit `sur()`, et
-#       `lib-role.sh` porte les deux adresses de sa table.
+#       `lib-role.sh` porte les deux adresses de sa table ;
+#    7. un `ssh` lancé par un script du poste sans `-n` ni `</dev/null` (#4064) : il lit
+#       l'entrée standard, et avale la suite d'un script passé par heredoc. Une commande
+#       écrite POUR une personne (entre accents graves, ou `ssh -t`) n'est pas lancée ici.
 #
 #  Une ligne de COMMENTAIRE d'un script n'est pas jugée : l'historique se raconte
 #  (ce fichier-ci le fait). Une ligne de Markdown l'est toujours — `#` y fait un
@@ -50,6 +53,8 @@ _LAN='192\.168\.1'
 MOTIF_ADRESSE="${_LAN}\.22[23]"
 #  Une définition de sur(), sous ses trois écritures : `sur()`, `sur ()`, `function sur`.
 DEF_SUR='^[[:space:]]*(function[[:space:]]+sur([[:space:]]|\(|\{|$)|sur[[:space:]]*\(\))'
+#  Un ssh LANCÉ : en tête de commande, ou affecté à une variable qui la porte.
+LANCE_SSH='(^|[;&|({"=]|timeout [0-9]+|exec|if|!)[[:space:]]*ssh[[:space:]]+[-"$]'
 #  Ce fichier-ci porte, dans son auto-test, les lignes qu'il refuse : seule
 #  exception, et elle est déclarée.
 CE_FICHIER=scripts/poste/scripts-ci-ssh-noeuds.sh
@@ -78,6 +83,10 @@ ecarts_ssh() {
        && [[ "$contenu" =~ $MOTIF_ADRESSE ]]; then
       echo "  $chemin:$num : adresse de nœud recopiée hors de $TABLE_NOEUDS — \`noeud_ssh\` ou \`role_ip\` (#3467)"
     fi
+    if [[ ( "$chemin" == scripts/poste/*.sh || "$chemin" == "$MODULE_POSTE" ) && "$contenu" =~ $LANCE_SSH ]] \
+       && [[ ! "$contenu" =~ ssh[[:space:]]+(-n|-t)[[:space:]] && ! "$contenu" =~ \<[[:space:]]*/dev/null ]]; then
+      echo "  $chemin:$num : ssh sans \`-n\` ni \`</dev/null\` — il avale l'entrée standard de l'appelant (#4064)"
+    fi
   done
   return 0
 }
@@ -88,6 +97,7 @@ if [ "${1:-}" = "--selftest" ]; then
         || { echo "FAIL  $1  attendu=[$3] obtenu=[$r]"; st=1; }; }
   E1=" : StrictHostKeyChecking=no — un hôte usurpé serait accepté à chaque connexion (épingler : $MODULE)"
   E2=" : clé inter-nœuds nommée hors de $MODULE — employer \`ssh_noeud_cmd\`"
+  E7=" : ssh sans \`-n\` ni \`</dev/null\` — il avale l'entrée standard de l'appelant (#4064)"
   #  La ligne exacte d'avant #1598 : DEUX écarts, la confiance et la copie.
   t "la ligne d'origine de bascule.sh" \
     'scripts/exploitation/bascule.sh:88:SSH_CMD="ssh -i /root/.ssh/id_ed25519_bascule -o BatchMode=yes -o StrictHostKeyChecking=no"' \
@@ -107,18 +117,27 @@ if [ "${1:-}" = "--selftest" ]; then
   E4=" : sur() redéfinie hors de $MODULE_POSTE — la sourcer (#3466)"
   E5=" : adresse de nœud recopiée hors de $TABLE_NOEUDS — \`noeud_ssh\` ou \`role_ip\` (#3467)"
   IP1="$(printf '%s.222' 192.168.1)"
-  t "une quatrième copie de sur()"     'scripts/poste/x.sh:9:sur() { timeout 25 ssh "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
-  t "sur () avec une espace"          'scripts/poste/x.sh:9:sur () { ssh "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
-  t "function sur"                     'scripts/poste/x.sh:9:function sur { ssh "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
+  t "une quatrième copie de sur()"     'scripts/poste/x.sh:9:sur() { timeout 25 ssh -n "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
+  t "sur () avec une espace"          'scripts/poste/x.sh:9:sur () { ssh -n "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
+  t "function sur"                     'scripts/poste/x.sh:9:function sur { ssh -n "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
   t "surveiller() n'est pas sur()"     'scripts/poste/x.sh:9:surveiller() { :; }' ""
   t "function surveiller non plus"     'scripts/poste/x.sh:9:function surveiller { :; }' ""
-  t "sur() dans son module"            "$MODULE_POSTE:5:sur() { timeout 25 ssh \"\$1\"; }" ""
+  t "sur() dans son module"            "$MODULE_POSTE:5:sur() { timeout 25 ssh -n \"\$1\"; }" ""
   t "un appel à sur n'est pas une définition" 'scripts/poste/x.sh:9:A=$(sur "$RPI1" true)' ""
   t "l'adresse recopiée dans un script" "scripts/poste/x.sh:3:RPI1=\"\${RPI1:-ptressard@$IP1}\"" "  scripts/poste/x.sh:3$E5"
   t "l'adresse dans la table"          "$TABLE_NOEUDS:34:ROLE_TABLE=\"PhT-RB5:rpi1:$IP1" ""
   t "l'adresse dans un document"       "scripts/LISEZMOI.md:3:ssh ptressard@$IP1" ""
   t "l'adresse hors de scripts/"       "infra/postgresql/pg_hba.conf:24:host all all $IP1/32 scram" ""
   t "une autre adresse du LAN"         'scripts/poste/x.sh:3:BOX=192.168.1.254' ""
+  t "ssh nu dans un script du poste"   'scripts/poste/x.sh:9:  ssh -o BatchMode=yes "$1" "$2"' "  scripts/poste/x.sh:9$E7"
+  t "ssh nu sous timeout"              'scripts/poste/x.sh:9:A=$(timeout 25 ssh "$RPI1" true)' "  scripts/poste/x.sh:9$E7"
+  t "ssh nu dans une variable"         'scripts/poste/x.sh:9:CMD="ssh -o BatchMode=yes"' "  scripts/poste/x.sh:9$E7"
+  t "la porte du poste sans -n"        "$MODULE_POSTE:26:sur() { timeout 25 ssh -o BatchMode=yes \"\$1\"; }" "  $MODULE_POSTE:26$E7"
+  t "ssh -n"                           'scripts/poste/x.sh:9:  ssh -n -o BatchMode=yes "$1"' ""
+  t "ssh </dev/null"                   'scripts/poste/x.sh:9:  ssh -o BatchMode=yes "$1" </dev/null' ""
+  t "un ssh interactif, tapé par une personne" 'scripts/poste/x.sh:9:  echo "ssh -t hote sudo x"' ""
+  t "un mot qui contient ssh"          'scripts/poste/x.sh:9:. lib-ssh-poste.sh' ""
+  t "entre les nœuds : hors de la règle" 'scripts/exploitation/x.sh:9:  ssh -o BatchMode=yes "$1" <<EOF' ""
   #  Vécu à la première exécution sur l'arbre committé : le contrôle se
   #  refusait lui-même, sur les lignes de son propre auto-test.
   t "le contrôle et son auto-test"     "$CE_FICHIER:9:ssh -i /root/.ssh/id_ed25519_bascule -o StrictHostKeyChecking=no" ""
@@ -128,7 +147,7 @@ fi
 REV=${1:-}
 #  `git grep <rév>` préfixe chaque ligne par « <rév>: » : on le retire pour que
 #  les chemins se lisent de la même façon dans les deux modes.
-lignes=$(git grep -nIE "StrictHostKeyChecking|id_ed25519_bascule|$DEF_SUR|$MOTIF_ADRESSE" ${REV:+"$REV"} \
+lignes=$(git grep -nIE "StrictHostKeyChecking|id_ed25519_bascule|$DEF_SUR|$MOTIF_ADRESSE|\bssh[[:space:]]" ${REV:+"$REV"} \
            -- '*.sh' '*.md' '.githooks/*' 'infra/*' 'scripts/*' | sed "s|^${REV:+$REV:}||")
 ecarts=$(printf '%s\n' "$lignes" | ecarts_ssh)
 lire() { if [ -n "$REV" ]; then git show "$REV:$1" 2>/dev/null; else cat "$1" 2>/dev/null; fi; }

@@ -41,7 +41,9 @@
   (`pr_du_lot`, `lib-pr-du-lot.sh`) : par le nom de la branche locale, puis par le SHA de
   `HEAD`. Par le SHA, seule compte une PR **ouverte** dont c'est la **tête** — dans une pile,
   GitHub rend aussi les PR du dessus. Aucune, plusieurs, ou GitHub muet : INCONNU, et le
-  détail dit lequel des trois.
+  détail dit lequel des trois. Pour la tête de `dev` sans PR ouverte (un train), c'est la PR
+  **fusionnée** dont elle est le commit de fusion, si sa tête a le même arbre
+  (`pr_du_train`, #4064) ; sinon INCONNU, avec le geste — `SKILL.md`, « Le déroulé d'un TRAIN ».
 
 - **6** → il compte les `ERROR`/`CRITICAL` de la dernière heure sur l'API de
   production. Depuis le 19/08/2026 (#502), un lot peut **déclarer la signature de

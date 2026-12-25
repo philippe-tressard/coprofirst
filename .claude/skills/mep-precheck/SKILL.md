@@ -101,6 +101,21 @@ lot ») ; cette skill dit ce que chaque point y lit (#2908). `conduire-mep.sh` r
 d'avancer sans cette trace pour la tête du lot (`origin/dev` pour `--lot -`) : un autre
 commit au MÊME ARBRE est couvert, un pré-check d'une autre copie ne l'est pas.
 
+**Le déroulé d'un TRAIN** (`--lot -` : des lots déjà fusionnés dans `dev`), dans l'ordre
+réel — celui d'un lot ne lui va pas, `dev` n'ayant pas de PR à elle (#4064) :
+
+1. toutes les PR du train sont dans `dev`, checks verts ; `git fetch origin`, et la copie d'où
+   l'on conduit porte la tête d'`origin/dev`. Son nom de branche est libre : c'est cette tête
+   qui fait dire « train » au pré-check (`mode_version_branche`) ;
+2. **réécrire `pr-brief.md`** (0f) pour cette tête : celui du dernier lot est périmé ;
+3. le rejeu de cet arbre (16) — déjà fait si la dernière PR avait le même ;
+4. le pré-check. 0c et 16 lisent la CI de la PR qui a fait la tête de `dev`, si elle a jugé
+   **le même arbre**. Sinon (`dev` avait bougé entre ses checks et sa fusion), ils rendent
+   INCONNU et disent le geste : ouvrir d'abord la PR `dev → main`
+   (`gh pr create --base main --head dev`), attendre ses checks, relancer. Le conducteur
+   reprend cette PR et la retitre ;
+5. `conduire-mep.sh --lot -`.
+
 🔴 **Depuis le 28/08/2026, c'est Claude qui crée et fusionne la PR, et qui conduit
 la MEP** — l'utilisateur n'intervient plus. Le pré-check ne s'allège pas pour
 autant : il est désormais **le seul** filtre entre un lot et la production, là où
@@ -230,11 +245,11 @@ n'écrit **jamais** la trace qui autorise un push.
 |---|---|---|
 | 0a | Clone à jour sur `origin/dev` | OK · FAIL |
 | 0b | Modularité — ce que la CI vérifiera | OK · FAIL |
-| 0c | **CI de la branche**, hors échecs que ce lot corrige | OK · FAIL · INCONNU |
+| 0c | **CI de la branche**, hors échecs que ce lot corrige ; pour un train, celle de la PR qui a fait `dev`, au même arbre | OK · FAIL · INCONNU |
 | 0d | **Version** : aucun bump sur la branche d'un lot ; un seul sur `dev` (le train) | OK · ÉCART · FAIL |
 | 0g | **Rang du bump conforme** à ce que le train apporte (lu dans les préfixes de commit) ; sur un lot, le rang annoncé | OK · ÉCART · FAIL |
 | 0f | **Titre et descriptif de PR préparés** (`.git/pr-brief.md`) | OK · FAIL · INCONNU |
-| 0h | **Migrations de texte légal : prise sur le texte servi** — chaque migration du lot qui nomme un texte légal, jouée en mémoire sur `/api/config/legal` ; un passage ni pris ni déjà servi = FAIL (#2571, le cas de la 0329) | OK · FAIL · INCONNU |
+| 0h | **Migrations de texte légal : prise sur le texte servi** — chaque migration du lot qui nomme un texte légal, jouée en mémoire sur `/api/config/legal` ; un passage ni pris ni déjà servi = FAIL (#2571, le cas de la 0329). Joué aussi au pré-vol du rejeu, qui refuse sur un FAIL (#4064) | OK · FAIL · INCONNU |
 | 0i | **Aucun test d'une migration déjà livrée** — la dernière étiquette deviendra l'avant-dernière à la publication, et `main` rougirait : retirer le fichier nommé dans le train (#3983) | OK · FAIL · INCONNU |
 | 15 | Aucun endpoint orphelin | OK · FAIL |
 | 16 | **Suite de la CI verte sur cet arbre** : phase rapide au poste (`scripts/poste/rejouer-ci.sh`), pytest et e2e sur la CI de la PR | OK · FAIL · INCONNU |
