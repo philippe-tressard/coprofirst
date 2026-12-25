@@ -16,7 +16,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
 from app.config import Settings
-from app.seed.contenus_legaux_appareils import APPAREILS_RELIES_EN
+from app.seed.contenus_legaux_appareils import APPAREILS_RELIES_EN, SECONDE_EMPREINTE_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
@@ -332,8 +332,9 @@ _TIERS = (
     "reads on this site. To show the title and first lines of the alert in the notification, "
     "the application reads them itself from this site, without going through Apple, Google or "
     f"{NOM_PLATEFORME}, using an access specific to your phone that only opens the latest "
-    "alert. Depending on your phone's preview settings, these lines may appear on the lock "
-    "screen. A watch paired with the phone repeats the notice, without receiving "
+    f"alert. The site keeps a fingerprint of this access, {SECONDE_EMPREINTE_EN}, and the dates "
+    "of its creation and end. Depending on your phone's preview settings, these lines may "
+    "appear on the lock screen. A watch paired with the phone repeats the notice, without receiving "
     "anything more. You can turn these notifications off in the phone's settings.</li>"
     "<li><strong>Bug reports to the publisher</strong> — a service off by default, which the "
     "administrator can enable. When a case in the “Bug” category is created, its title and "
@@ -412,11 +413,11 @@ _CONSERVATION = (
     "<li>Application notifications: a <strong>read</strong> notification is kept "
     f"<strong>{_jours(CONSERVATION_NOTIFICATIONS_JOURS)}</strong> after its creation, then "
     "<strong>deleted automatically</strong>; an unread notification remains until you read "
-    "or delete it. A phone's registration for notifications is removed at logout, when the "
-    f"account is deleted, and after <strong>{_jours(ABANDON_JOURS)}</strong> without the "
-    "application renewing it. The access that lets the phone read the latest alert disappears "
-    f"with this registration, and no later than {_jours(ABANDON_JOURS)} after it was "
-    "created.</li>"
+    "or delete it. A phone's registration for notifications is removed at logout, when you "
+    f"change your password, when the account is deleted, and after <strong>{_jours(ABANDON_JOURS)}</strong> without the "
+    "application renewing it. The access that lets the phone read the latest alert is erased "
+    f"with this registration; it stops working no later than {_jours(ABANDON_JOURS)} after it "
+    "was created, and is then erased.</li>"
     "<li>Leases recorded by a landlord, with the tenant's identity entered in them: kept as "
     "long as the landlord's account exists, and deleted with it.</li>"
     "<li>Lease history: each action on a lease (creation, correction, end, deletion, items "

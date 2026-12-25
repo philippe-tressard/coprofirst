@@ -15,7 +15,8 @@ ici.
   site pour afficher l'alerte, et combien de temps vit l'accès qui le permet (#4053,
   `auth/jetons_avertissement`). Texte accepté mot pour mot par Philippe le 25/12/2026.
   Le gabarit sert les deux puces complétées (`…_SERVIES`, `…_SERVIE`) ; les puces
-  d'avant restent telles que les migrations 0329 à 0370 les cherchent, la 0412 les complète.
+  d'avant restent telles que les migrations 0329 à 0370 les cherchent, la 0412 les complète,
+  puis la 0417 (`ACCES_ALERTE_PRECISE`, #4073).
 
 Rangés hors de `contenus_legaux.py`, qui approche des 500 lignes (`standards/02` §6),
 comme la licence et l'identité avant eux.
@@ -23,6 +24,7 @@ comme la licence et l'identité avant eux.
 
 from __future__ import annotations
 
+from app.seed.contenus_legaux_appareils import SECONDE_EMPREINTE
 from app.utils.purge_notifications import CONSERVATION_JOURS
 from app.utils.push.appareils import ABANDON_JOURS
 
@@ -107,15 +109,44 @@ CONSERVATION_ACCES_ALERTE = (
     f"enregistrement, et au plus tard {ABANDON_JOURS}\xa0jours après sa création."
 )
 
-NOTIFICATIONS_PUSH_SERVIES = NOTIFICATIONS_PUSH.replace(
-    ANCRE_LECTURE_ALERTE, ANCRE_LECTURE_ALERTE + LECTURE_ALERTE
+#: #4073 : ce que le site garde de cet accès, et ce qui l'efface. La migration 0417 passe du
+#: texte de la 0412, ci-dessus, à celui-ci : (passage d'avant, passage servi).
+_FIN_LECTURE = "propre à votre téléphone qui n'ouvre que la dernière alerte."
+_RETRAIT = "est retiré à la déconnexion, à la suppression du compte, et après "
+ACCES_ALERTE_PRECISE = (
+    (
+        _FIN_LECTURE,
+        f"{_FIN_LECTURE} Le site garde une empreinte de cet accès, {SECONDE_EMPREINTE}, et les "
+        "dates de sa création et de sa fin.",
+    ),
+    (_RETRAIT, _RETRAIT.replace("à la suppr", "quand vous changez de mot de passe, à la suppr")),
+    (
+        CONSERVATION_ACCES_ALERTE,
+        " L'accès qui permet au téléphone de lire la dernière alerte est effacé avec cet "
+        f"enregistrement\xa0; il cesse de servir au plus tard {ABANDON_JOURS}\xa0jours après sa "
+        "création, puis est effacé.",
+    ),
 )
-CONSERVATION_NOTIFICATIONS_SERVIE = CONSERVATION_NOTIFICATIONS.replace(
-    ANCRE_CONSERVATION_ACCES, ANCRE_CONSERVATION_ACCES + CONSERVATION_ACCES_ALERTE
+
+
+def _precise(texte: str) -> str:
+    for avant, servi in ACCES_ALERTE_PRECISE:
+        texte = texte.replace(avant, servi)
+    return texte
+
+
+NOTIFICATIONS_PUSH_SERVIES = _precise(
+    NOTIFICATIONS_PUSH.replace(ANCRE_LECTURE_ALERTE, ANCRE_LECTURE_ALERTE + LECTURE_ALERTE)
+)
+CONSERVATION_NOTIFICATIONS_SERVIE = _precise(
+    CONSERVATION_NOTIFICATIONS.replace(
+        ANCRE_CONSERVATION_ACCES, ANCRE_CONSERVATION_ACCES + CONSERVATION_ACCES_ALERTE
+    )
 )
 
 
 __all__ = [
+    "ACCES_ALERTE_PRECISE",
     "ANCRE_CONSERVATION_ACCES",
     "ANCRE_LECTURE_ALERTE",
     "CONSERVATION_ACCES_ALERTE",

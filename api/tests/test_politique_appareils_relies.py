@@ -13,13 +13,19 @@ from datetime import datetime
 
 import pytest
 import sqlalchemy as sa
+from sqlmodel import Session, select
 
 from app.auth.jetons_appareil import PORTEES
+from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.ecrans import Television
 from app.models.jetons import JetonAvertissement, JetonMontre
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
+from app.seed.contenus_legaux_notifications import ACCES_ALERTE_PRECISE
+from app.utils.mots_de_passe import poser_mot_de_passe
+from tests.aides_appareils import jeton_de_tv, relier_un_telephone
 from tests.aides_base import moteur_de_test
+from tests.aides_http import base_http, client_http
 from tests.aides_migrations import (
     base_au_texte,
     charger_migration,
@@ -29,20 +35,38 @@ from tests.aides_migrations import (
 )
 
 CLE = "politique_confidentialite"
-LU = re.sub(r"<[^>]+>", "", APPAREILS_RELIES).replace("\xa0", " ")
 
-#: Le texte soumis à Philippe (ticket #4073) : le changer est sa décision.
+
+def _lu(texte: str) -> str:
+    return re.sub(r"<[^>]+>", "", texte).replace("\xa0", " ")
+
+
+LU = _lu(APPAREILS_RELIES)
+
+#: Les textes soumis à Philippe (ticket #4073) : les changer est sa décision.
 SOUMIS = (
     "Montre et télévision reliées à votre compte : si vous en reliez une, ce site lui donne un "
     "accès qui lui est propre, pour lire et non pour écrire à votre place. La montre lit vos "
     "notifications ; la télévision lit vos notifications, le Fil et la Communauté, que toute "
-    "personne devant l'écran peut voir. Le site garde le type de la montre ou le nom que vous "
-    "donnez à la télévision, une empreinte de cet accès et les dates de sa création et de sa "
-    "fin ; pour la télévision, il garde aussi la date de sa dernière lecture, affichée dans "
-    "votre profil. L'accès d'une montre cesse au bout de 30 jours si votre téléphone ne le "
-    "renouvelle pas, celui d'une télévision après 30 jours sans lecture. Il est effacé quand "
-    "vous retirez l'appareil et à la suppression de votre compte ; il cesse aussi de servir si "
-    "vous changez de mot de passe."
+    "personne devant l'écran peut voir. Pour une montre, le site garde son type, une empreinte "
+    "de cet accès, une autre qui change avec votre mot de passe sans permettre de le retrouver, "
+    "et les dates de sa création et de sa fin. Pour une télévision, il garde le nom que vous lui "
+    "donnez, une empreinte de cet accès, et les dates de sa création, de sa fin et de sa "
+    "dernière lecture, que montre votre profil. L'accès d'une montre cesse au bout de 30 jours "
+    "si votre téléphone ne le renouvelle pas, celui d'une télévision après 30 jours sans "
+    "lecture ; il est ensuite effacé. Il est aussi effacé quand vous changez de mot de passe et "
+    "quand votre compte est supprimé. L'application retire l'accès de la montre quand vous vous "
+    "déconnectez du téléphone ; la télévision, elle, reste reliée : vous la retirez depuis votre "
+    "profil.",
+    "au moyen d'un accès propre à votre téléphone qui n'ouvre que la dernière alerte. Le site "
+    "garde une empreinte de cet accès, une autre qui change avec votre mot de passe sans "
+    "permettre de le retrouver, et les dates de sa création et de sa fin. Selon les réglages "
+    "d'aperçu de votre téléphone, ces lignes peuvent apparaître sur l'écran verrouillé.",
+    "L'enregistrement d'un téléphone pour les notifications est retiré à la déconnexion, quand "
+    "vous changez de mot de passe, à la suppression du compte, et après 60 jours sans que "
+    "l'application l'ait renouvelé. L'accès qui permet au téléphone de lire la dernière alerte "
+    "est effacé avec cet enregistrement ; il cesse de servir au plus tard 60 jours après sa "
+    "création, puis est effacé.",
 )
 
 #: Ce que chaque appareil lit, dit par la puce ; le reste est déclaré, avec sa raison.
@@ -65,9 +89,11 @@ TUES = {
 }
 
 
-def test_la_puce_est_celle_soumise_et_se_sert_une_fois():
-    assert LU == SOUMIS
-    assert DEFAULT_LEGAL[CLE].count(APPAREILS_RELIES) == 1
+def test_les_passages_sont_ceux_soumis_et_se_servent_une_fois():
+    assert LU == SOUMIS[0]
+    lu = _lu(DEFAULT_LEGAL[CLE])
+    for passage in SOUMIS:
+        assert lu.count(passage) == 1
 
 
 def test_les_durees_annoncees_sont_celles_du_code():
@@ -76,6 +102,9 @@ def test_les_durees_annoncees_sont_celles_du_code():
     assert not montre.glissante, "« si votre téléphone ne le renouvelle pas » serait faux"
     assert f"celui d'une télévision après {tv.duree.days} jours sans lecture" in LU
     assert tv.glissante, "« sans lecture » serait faux"
+    alerte = PORTEES["avertissement"]
+    assert f"au plus tard {alerte.duree.days} jours après sa création" in SOUMIS[2]
+    assert not alerte.glissante
 
 
 @pytest.mark.parametrize("portee", LECTURES_DITES)
@@ -92,18 +121,39 @@ def test_ce_qui_se_garde_est_ce_que_dit_la_puce():
     commun = {"id", "utilisateur_id", "empreinte", "cree_le", "expire_le"}
     assert set(JetonMontre.model_fields) == commun | {"plateforme", "empreinte_compte"}
     assert set(Television.model_fields) == commun | {"nom", "vu_le"}
-    assert "vu_le" not in JetonAvertissement.model_fields
+    assert set(JetonAvertissement.model_fields) == commun - {"utilisateur_id"} | {
+        "appareil_id",
+        "empreinte_compte",
+    }
+
+
+def test_un_mot_de_passe_pose_efface_les_trois_acces():
+    """« Effacé quand vous changez de mot de passe » : la ligne part, elle ne se tait pas
+    seulement. La déconnexion, elle, laisse la TV (`test_televisions.py`)."""
+    with base_http(cles_etrangeres=True) as moteur:
+        telephone, ident = client_http(moteur, RoleUtilisateur.résident)
+        relier_un_telephone(telephone)
+        assert telephone.post("/montres", json={"plateforme": "watchos"}).status_code == 201
+        jeton_de_tv(moteur, telephone)
+        with Session(moteur) as s:
+            tables = (JetonMontre, Television, JetonAvertissement)
+            assert [len(s.exec(select(t)).all()) for t in tables] == [1, 1, 1]
+            poser_mot_de_passe(s, s.get(Utilisateur, ident), "Nouveau-secret-2026!")
+            s.commit()
+            assert [len(s.exec(select(t)).all()) for t in tables] == [0, 0, 0]
 
 
 # ── Les migrations — se retirent après la MEP ────────────────────────────────
 
 
 @pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
-def test_la_puce_se_pose_une_fois_et_se_defait(forme):
+def test_les_passages_se_posent_une_fois_et_se_defont(forme):
     m = charger_migration("0417")
     apres = forme(DEFAULT_LEGAL[CLE])
     avant = apres.replace(forme(APPAREILS_RELIES), "")
-    assert avant != apres
+    for ancien, servi in ACCES_ALERTE_PRECISE:
+        assert avant.count(forme(servi)) == 1
+        avant = avant.replace(forme(servi), forme(ancien))
     moteur = base_au_texte(CLE, avant)
     for _ in range(2):  # rejouée, elle n'écrit rien de plus
         jouer_pas(moteur, m.upgrade)
