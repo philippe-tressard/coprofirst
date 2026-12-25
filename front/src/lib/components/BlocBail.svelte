@@ -8,6 +8,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
+	import GesteCommente from '#lib/components/GesteCommente.svelte';
 	import HistoriquePlie from '#lib/components/HistoriquePlie.svelte';
 	import InventaireBail from '#lib/components/InventaireBail.svelte';
 	import LignesHistoriqueBail from '#lib/components/LignesHistoriqueBail.svelte';
@@ -34,6 +35,8 @@
 	export let modifiable = false;
 	/**  Lit l'historique — la route du bailleur, du conseil ou du locataire. */
 	export let historique: (bailId: number) => Promise<GesteBail[]>;
+	/**  Laisse un commentaire daté — la route du bailleur, du conseil ou du locataire (#4055). */
+	export let commenter: (bailId: number, commentaire: string) => Promise<unknown>;
 	export let onObjets: (objets: ObjetRemis[]) => void = () => {};
 	/**  Les boutons de la ligne du lot. */
 	export let gestes: Snippet | undefined = undefined;
@@ -41,6 +44,9 @@
 	export let enPlace: Snippet | undefined = undefined;
 	/**  Entre les dates et l'inventaire : les caractéristiques du lot, les badges. */
 	export let details: Snippet | undefined = undefined;
+
+	let commente = false;
+	let revision = 0;
 </script>
 
 <div class="bloc-bail">
@@ -86,6 +92,7 @@
 	/>
 
 	<HistoriquePlie
+		{revision}
 		titre={$t('📁 Historique du bail')}
 		titreVide={$t(
 			'Aucun geste enregistré. Ceux d’avant la mise en service de cet historique n’y figurent pas.',
@@ -96,6 +103,25 @@
 			<LignesHistoriqueBail {lignes} />
 		{/snippet}
 	</HistoriquePlie>
+	{#if commente}
+		<div class="commenter">
+			<GesteCommente
+				requis
+				libelle={$t('Ajouter le commentaire')}
+				succes={$t('Commentaire ajouté')}
+				envoyer={(texte) => commenter(bail.id, texte)}
+				onAnnuler={() => (commente = false)}
+				onFait={() => {
+					commente = false;
+					revision += 1;
+				}}
+			/>
+		</div>
+	{:else}
+		<button class="btn btn-xs btn-outline commenter" on:click={() => (commente = true)}>
+			💬 {$t('Ajouter un commentaire')}
+		</button>
+	{/if}
 </div>
 
 <style>
@@ -135,5 +161,8 @@
 		color: var(--color-text-muted);
 		margin-bottom: 0.75rem;
 		font-style: italic;
+	}
+	.commenter {
+		margin-top: 0.75rem;
 	}
 </style>

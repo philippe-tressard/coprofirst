@@ -46,7 +46,7 @@ from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
 from app.seed.contenus_legaux_signalements import CAPTURES_BUG, SIGNALEMENTS_EDITEUR
 from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_FIN,
-    CONSERVATION_HISTORIQUE_BAUX,
+    CONSERVATION_HISTORIQUE_LOCATIONS,
     PERSONNES_SANS_COMPTE_POINTS,
 )
 from app.seed.contenus_legaux_personnes_exterieures import (
@@ -438,7 +438,7 @@ DEFAULT_LEGAL = {
         + CONSERVATION_RELEVES
         + CONSERVATION_NOTIFICATIONS_SERVIE
         + CONSERVATION_BAUX_FIN
-        + CONSERVATION_HISTORIQUE_BAUX
+        + CONSERVATION_HISTORIQUE_LOCATIONS
         + CONSERVATION_PERSONNES_EXTERIEURES
         + CONSERVATION_DONNEES
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "

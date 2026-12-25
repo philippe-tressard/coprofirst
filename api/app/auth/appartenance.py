@@ -106,6 +106,23 @@ def exiger_bail_du_locataire(session: Session, bail_id: int, user: Utilisateur) 
     return bail
 
 
+def exiger_lot_a_rendre(session: Session, lot_id: int, user: Utilisateur) -> LocationBail | None:
+    """Le bail en cours du lot que ce compte loue et veut rendre, `None` s'il le loue sans bail.
+
+    **403** s'il ne le loue pas — le conseil compris : il termine un bail par son écran.
+    **409** s'il le loue sans pouvoir le rendre (`utils/retour_lot.refus_de_rendre`, #4055).
+    """
+    from app.utils.retour_lot import retours_possibles
+
+    loues = retours_possibles(session, user.id)
+    if lot_id not in loues:
+        raise HTTPException(status_code=403, detail="Accès interdit")
+    bail, refus = loues[lot_id]
+    if refus:
+        raise HTTPException(status_code=409, detail=refus)
+    return bail
+
+
 def exiger_lot_du_bailleur(session: Session, lot_id: int, user: Utilisateur) -> Lot:
     """Le lot, si ce compte peut le donner à bail — **403** sinon (#1535).
 
@@ -458,18 +475,3 @@ def peut_ressortir_l_avis(avis, user: Utilisateur, *, gestionnaire: bool) -> boo
 def peut_supprimer_l_avis(avis, user: Utilisateur) -> bool:
     """🗑️ Supprimer un avis, aux Archives : son auteur (droit à l'effacement), ou l'administration."""
     return est_auteur(avis, user) or user.has_role(RoleUtilisateur.admin)
-
-
-#: Les liens à un lot qui en montrent les TANTIÈMES (#2212, spec `lots-et-perimetres.md`
-#: §9). Arbitré le 24/10/2026 (coordination, sur délégation de Philippe du 17/10) :
-#: le copropriétaire et qui le représente — le mandataire de gestion —, pas le
-#: locataire, qui ne paie pas les charges de copropriété. Le conseil et
-#: l'administration lisent le patrimoine entier par `/lots/admin/tous`.
-LIENS_QUI_LISENT_LES_TANTIEMES = frozenset({"propriétaire", "bailleur", "mandataire"})
-
-
-def lit_les_tantiemes(type_lien: Any) -> bool:
-    """Ce lien à un lot en montre-t-il les tantièmes ?"""
-    from app.utils.valeurs import valeur
-
-    return str(valeur(type_lien) or "") in LIENS_QUI_LISENT_LES_TANTIEMES

@@ -4,7 +4,7 @@
  *
  *  Chacun lit par SA route : le bailleur ses baux, le conseil tous, le locataire le sien.
  *  Le bailleur gère les accès bail par bail, comme le conseil ; supprimer reste au conseil ;
- *  le locataire n'a aucun geste. Les droits eux-mêmes : `api/tests/test_historique_bail.py`.
+ *  le locataire n'en a aucun de gestion : il commente et rend (`rendre-un-lot`). Les droits eux-mêmes : `api/tests/test_historique_bail.py`.
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
@@ -88,8 +88,8 @@ test('le bailleur : ses accès bail par bail, son historique, jamais « Supprime
 	await litLesGestes(page);
 	await page.getByText(/Archives \(0\)/).click();
 	await page.getByRole('button', { name: /Baux supprimés/ }).click();
-	await expect(page.locator('.bail-supprime')).toContainText('Cave 3');
-	await expect(page.locator('.bail-supprime')).toContainText('Bail supprimé');
+	await expect(page.locator('.historique-range')).toContainText('Cave 3');
+	await expect(page.locator('.historique-range')).toContainText('Bail supprimé');
 });
 
 test('le conseil lit l’historique par sa route', async ({ page }) => {
@@ -102,7 +102,7 @@ test('le conseil lit l’historique par sa route', async ({ page }) => {
 	await expect(page.locator('.bloc-bail').first()).toContainText('Supprimer');
 });
 
-test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste', async ({
+test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste de gestion', async ({
 	page,
 }) => {
 	await ouvrir(page, '/mon-lot', (chemin) => {
@@ -127,7 +127,9 @@ test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste
 	await expect(page.locator('.bloc-bail')).toHaveCount(2);
 	await expect(page.locator('.bloc-bail').nth(1)).toContainText('Bât. 2 / Parking 50 (lot 490)');
 	await expect(
-		page.locator('.bloc-bail').getByRole('button', { name: /Accès|Terminer|Supprimer|Ajouter/ }),
+		page
+			.locator('.bloc-bail')
+			.getByRole('button', { name: /Accès|Terminer|Supprimer|Ajouter un objet/ }),
 	).toHaveCount(0);
 	await litLesGestes(page);
 	await page.getByRole('button', { name: /Archives/ }).click();
