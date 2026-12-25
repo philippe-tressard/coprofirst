@@ -33,6 +33,7 @@
 	import FormulaireBail from '#lib/components/FormulaireBail.svelte';
 	import BadgesDuBail from '#lib/components/BadgesDuBail.svelte';
 	import BauxSupprimes from '#lib/components/BauxSupprimes.svelte';
+	import LotsRendus from '#lib/components/LotsRendus.svelte';
 	import BlocBail from '#lib/components/BlocBail.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import Onglet from '#lib/components/Onglet.svelte';
@@ -292,6 +293,7 @@
 						avecStatut={group.baux.length > 1}
 						modifiable={bail.statut !== 'termine'}
 						historique={routes.historique}
+						commenter={routes.commenter}
 						onObjets={(objets) => majObjets(bail.id, objets)}
 					>
 						{#snippet gestes()}
@@ -375,6 +377,7 @@
 
 	{#if bailTab === 'archives'}
 		<BauxSupprimes charger={routes.supprimes} />
+		<LotsRendus charger={routes.rendus} />
 	{/if}
 </div>
 

@@ -80,7 +80,12 @@ NOM_MAX = 60
 INDISPONIBLES = "Les passkeys ne sont pas disponibles à cette adresse."
 PLAFOND_ATTEINT = "Vous avez atteint le nombre maximal de passkeys : retirez-en une d’abord."
 ENREGISTREMENT_REFUSE = "Cette passkey n’a pas pu être enregistrée. Recommencez l’ajout."
-NON_RECONNUE = "Passkey non reconnue."
+#: Une seule phrase pour tous les motifs (`_refuser`). Elle nomme le cas courant : un ajout
+#: interrompu laisse sur l'appareil une passkey que le site n'a jamais reçue (#4059).
+NON_RECONNUE = (
+    "Passkey non reconnue : elle n’est pas enregistrée sur ce site, ou la demande a expiré. "
+    "Réessayez, ou connectez-vous avec votre mot de passe."
+)
 
 #: Les hôtes sans point que WebAuthn accepte : le poste de développement et les tests.
 _HOTES_LOCAUX = frozenset({"localhost"})

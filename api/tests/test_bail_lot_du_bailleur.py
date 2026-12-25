@@ -51,7 +51,7 @@ from app.routers.bailleur.baux import (
 from app.routers.bailleur.commun import BailCreateMulti, BailUpdate
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
-from tests.aides_location import lot_neuf, rattacher_au_lot
+from tests.aides_location import lot_neuf, rattacher_au_lot, refus_leve
 from tests.conftest import requete_de_test
 
 
@@ -218,12 +218,6 @@ def _bailleur_et_son_lot(session, numero: str):
     return u, lot
 
 
-def _refus(appel) -> tuple[int, str]:
-    with pytest.raises(HTTPException) as refus:
-        appel()
-    return refus.value.status_code, refus.value.detail
-
-
 @pytest.mark.parametrize(
     "statut",
     [
@@ -237,9 +231,9 @@ def test_un_compte_hors_de_la_recherche_ne_se_designe_pas_locataire(session, sta
     """La réponse est celle d'un compte inexistant : même code, même message, aucun nom."""
     u, lot = _bailleur_et_son_lot(session, "30")
     autre = compte(session, prefixe="autre", prenom="Claire", nom="LAMBERT", statut=statut)
-    inexistant = _refus(lambda: _creer(session, u, [lot.id], locataire_id=987654))
+    inexistant = refus_leve(lambda: _creer(session, u, [lot.id], locataire_id=987654))
 
-    hors = _refus(lambda: _creer(session, u, [lot.id], locataire_id=autre.id))
+    hors = refus_leve(lambda: _creer(session, u, [lot.id], locataire_id=autre.id))
 
     assert hors == inexistant == (404, "Locataire introuvable")
     session.rollback()
@@ -251,7 +245,7 @@ def test_corriger_vers_un_compte_hors_de_la_recherche_est_refuse(session):
     (bail,) = _creer(session, u, [lot.id])
     autre = compte(session, prefixe="autre", statut=StatutUtilisateur.copropriétaire_résident)
 
-    assert _refus(lambda: _corriger(session, u, bail, locataire_id=autre.id)) == (
+    assert refus_leve(lambda: _corriger(session, u, bail, locataire_id=autre.id)) == (
         404,
         "Locataire introuvable",
     )

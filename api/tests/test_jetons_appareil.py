@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient
 from app.auth import deps
 from app.auth.jetons_appareil import PORTEES, route_ouverte
 from app.main import app
-from tests.aides_appareils import jeton_de_montre, jeton_de_tv
+from tests.aides_appareils import jeton_d_avertissement, jeton_de_montre, jeton_de_tv
 from tests.aides_sources import chemin_concret, operations_montees, resout
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
@@ -35,7 +35,11 @@ REFUS = (401, 403)
 
 
 #: L'émission réelle de chaque portée.
-EMISSIONS = {"montre": jeton_de_montre, "tv": jeton_de_tv}
+EMISSIONS = {
+    "avertissement": jeton_d_avertissement,
+    "montre": jeton_de_montre,
+    "tv": jeton_de_tv,
+}
 
 
 def _operations() -> list[tuple[str, str]]:
@@ -82,7 +86,12 @@ def test_un_jeton_d_appareil_n_ouvre_que_les_routes_de_sa_portee(moteur, portee)
 def test_une_route_d_ecriture_refuse_le_jeton_d_appareil(moteur):
     montre = TestClient(app, headers={"Authorization": f"Bearer {jeton_de_montre(moteur)}"})
     tv = TestClient(app, headers={"Authorization": f"Bearer {jeton_de_tv(moteur)}"})
-    for appareil in (montre, tv):
+    telephone = TestClient(
+        app, headers={"Authorization": f"Bearer {jeton_d_avertissement(moteur)}"}
+    )
+    #  La bannière d'un téléphone (#4053) : la dernière alerte, jamais la cloche.
+    assert telephone.get("/notifications").status_code == 403
+    for appareil in (montre, tv, telephone):
         assert appareil.delete("/ecrans/1").status_code in REFUS
         assert appareil.post("/annonces-hall", json={}).status_code in REFUS
         assert appareil.post("/notifications/tout-marquer-lu").status_code in REFUS
@@ -106,6 +115,7 @@ def test_une_route_d_ecriture_refuse_le_jeton_d_appareil(moteur):
 def test_la_table_est_fermee_par_defaut():
     assert route_ouverte("tv", "GET", "/sondages/3")
     assert route_ouverte("montre", "GET", "/notifications")
+    assert route_ouverte("avertissement", "GET", "/appareils/avertissement")
     assert route_ouverte("tv", "GET", "/notifications")
     assert route_ouverte("tv", "GET", "/uploads/tickets/a.jpg")
     assert route_ouverte("tv", "GET", "/uploads/prive/2026/a.pdf")
@@ -113,6 +123,12 @@ def test_la_table_est_fermee_par_defaut():
     assert route_ouverte("montre", "POST", "/telemetry/collect")
     refusees = [
         ("inconnue", "GET", "/notifications"),
+        ("avertissement", "GET", "/notifications"),
+        ("avertissement", "POST", "/appareils"),
+        ("avertissement", "POST", "/telemetry/collect"),
+        ("avertissement", "GET", "/auth/me"),
+        ("montre", "GET", "/appareils/avertissement"),
+        ("tv", "GET", "/appareils/avertissement"),
         ("", "GET", "/notifications"),
         #  L'écran de hall, coupé (#3183) : sa portée n'existe plus.
         ("ecran", "GET", "/ecrans/moi/affiches"),

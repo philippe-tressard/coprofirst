@@ -20,6 +20,7 @@ chaque module a sa propre raison de changer.
 | `objets` | l'inventaire : remise, correction, retour, suppression | 130 |
 | `acces` | transfert et récupération des badges | 347 |
 | `vue_locataire` | ce que le locataire lit de son bail et de ses badges | 128 |
+| `retour` | rendre un lot, le retirer, commenter un bail (#4055) | 300 |
 | `commun` | l'autorisation d'accès à un bail, et les schémas partagés | 154 |
 
 ## 🔴 Ce que le découpage a mis en commun, et pourquoi c'était le point sensible
@@ -48,7 +49,17 @@ que chacun a un consommateur.
 
 from fastapi import APIRouter
 
-from . import acces, acces_conseil, arrivants, baux, bienvenue, historique, objets, vue_locataire
+from . import (
+    acces,
+    acces_conseil,
+    arrivants,
+    baux,
+    bienvenue,
+    historique,
+    objets,
+    retour,
+    vue_locataire,
+)
 
 router = APIRouter(prefix="/bailleur", tags=["bailleur"])
 
@@ -57,6 +68,7 @@ router.include_router(objets.router)
 router.include_router(acces.router)
 router.include_router(vue_locataire.router)
 router.include_router(historique.router)
+router.include_router(retour.router)
 router.include_router(baux.router)
 #  Le locataire arrivant que saisit le conseil (#3778) : ses chemins ne croisent
 #  aucun de ceux de `baux` (`/arrivants…`, `/baux-du-conseil`).

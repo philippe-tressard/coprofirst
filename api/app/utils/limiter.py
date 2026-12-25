@@ -142,6 +142,10 @@ LIMITE_RECHERCHE_DE_PERSONNES = "20/minute"
 #: affaire, et bornent un remplissage.
 LIMITE_TELEVERSEMENT = "30/minute"
 
+#: Rendre un lot, le retirer, commenter un bail (#4055) : des gestes rares, dont chacun laisse
+#: une ligne gardée trois ans, et dont le premier sonne la cloche du bailleur.
+LIMITE_COMMENTAIRE_LOCATION = "10/minute"
+
 #: Le basculement d'une **préférence** du compte.
 LIMITE_PREFERENCE = "10/minute"
 

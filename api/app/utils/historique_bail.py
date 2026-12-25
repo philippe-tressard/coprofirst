@@ -10,7 +10,8 @@ dite perdue, un bail supprimé ne laissaient rien.
 
 `tracer`, la seule écriture : le geste, son auteur, l'heure, et les champs touchés
 (`differences`). **Aucune donnée de la personne** : ni son nom, ni son courriel, ni son
-téléphone, ni une note. `effacer_contact` et la suppression d'un compte les effacent ; un
+téléphone, ni une note — un `commentaire` excepté, écrit pour être lu des deux parties
+(décidé le 25/12/2026, #4055). `effacer_contact` et la suppression d'un compte les effacent ; un
 historique gardé trois ans les ferait survivre. Une valeur n'est gardée que pour
 `VALEURS_GARDEES` : des dates, le libellé d'un objet, sa quantité, sa référence.
 
@@ -35,7 +36,7 @@ from typing import Any, Iterable, Optional
 from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
-from app.models.bailleur import GesteBail, LocationBail, NatureGeste, RemiseObjet
+from app.models.bailleur import GesteBail, LocationBail, MotifRetour, NatureGeste, RemiseObjet
 from app.utils.valeurs import valeur
 
 #: Les champs d'un bail que sa correction peut toucher, dans l'ordre où on les lit.
@@ -106,13 +107,32 @@ def changement(champ: str, avant: Any, apres: Any) -> dict:
     return {"champ": champ, "avant": _texte(avant), "apres": _texte(apres)}
 
 
+@dataclass(frozen=True)
+class SansBail:
+    """Un lot loué sans bail, vu du traceur : le lot, son bailleur, son locataire (#4055)."""
+
+    lot_id: int
+    bailleur_id: Optional[int]
+    locataire_id: int
+    id: None = None
+
+
+@dataclass(frozen=True)
+class Parole:
+    """Ce que l'auteur d'un geste en dit : un motif, un commentaire (#4055)."""
+
+    motif: Optional[MotifRetour] = None
+    commentaire: Optional[str] = None
+
+
 def tracer(
     session: Session,
-    bail: LocationBail,
+    bail: LocationBail | SansBail,
     geste: NatureGeste,
     acteur_id: Optional[int],
     changements: Iterable[dict] = (),
     objet: Optional[str] = None,
+    parole: Parole = Parole(),
 ) -> None:
     """Le geste, son auteur et son heure — la seule écriture. Ne committe pas.
 
@@ -127,6 +147,8 @@ def tracer(
             geste=geste.value,
             objet=objet,
             changements=json.dumps(dits, ensure_ascii=False) if dits else None,
+            motif=parole.motif.value if parole.motif else None,
+            commentaire=parole.commentaire or None,
             acteur_id=acteur_id,
             bailleur_id=bail.bailleur_id,
             locataire_id=bail.locataire_id,
@@ -163,6 +185,8 @@ class Ligne:
     changements: list[dict] = field(default_factory=list)
     #: « vigik » ou « telecommande » pour un badge ; vide sinon.
     type_acces: Optional[str] = None
+    motif: Optional[str] = None
+    commentaire: Optional[str] = None
 
 
 def gestes(session: Session, bail_ids: Iterable[int]) -> dict[int, list[GesteBail]]:
@@ -194,7 +218,15 @@ def remises(session: Session, bail_ids: Iterable[int]) -> dict[int, list[RemiseA
 def lignes(gestes_du_bail: list[GesteBail], badges: list[RemiseAcces]) -> list[Ligne]:
     """Les deux tables en une liste, du plus récent au plus ancien."""
     toutes = [
-        Ligne(g.geste, g.le, g.acteur_id, g.objet, json.loads(g.changements or "[]"))
+        Ligne(
+            g.geste,
+            g.le,
+            g.acteur_id,
+            g.objet,
+            json.loads(g.changements or "[]"),
+            motif=g.motif,
+            commentaire=g.commentaire,
+        )
         for g in gestes_du_bail
     ] + [
         Ligne(f"badge_{r.geste}", r.le, r.acteur_id, r.code, type_acces=r.type_acces)
@@ -260,6 +292,8 @@ def baux_supprimes(
 
 __all__ = [
     "Ligne",
+    "Parole",
+    "SansBail",
     "baux_supprimes",
     "changement",
     "differences",

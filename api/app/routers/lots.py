@@ -15,7 +15,7 @@ from app.auth.deps import (
     get_current_user,
     require_cs_or_admin,
 )
-from app.auth.appartenance import exiger_lots_proposes_au_locataire, lit_les_tantiemes
+from app.auth.appartenance import exiger_lots_proposes_au_locataire
 from app.database import get_session
 from app.utils.rattachement_locataire import (
     acces_des_lots,
@@ -23,6 +23,7 @@ from app.utils.rattachement_locataire import (
     rattacher_lots_declares,
 )
 from app.utils.valeurs import valeur
+from app.utils.visibility import lit_les_tantiemes
 from app.utils.designation_lot import nature_du_lot
 from app.utils.lecture import lire_objet
 from app.utils.lecture_lots import Designation, designations

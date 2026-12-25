@@ -60,6 +60,8 @@ MOTIFS_SYSTEME: dict[str, str] = {
     "traite sous le délai annoncé (#2699)",
     "bug": "un bogue signalé : il revient au gestionnaire du site, et à lui seul (#1191)",
     "rattachement": "un locataire rattaché à son bailleur par le seul nom : le gestionnaire vérifie (#1136)",
+    "lot_rendu": "un locataire a rendu un lot à son bailleur : ses badges lui reviennent et le "
+    "lot est de nouveau à louer, il doit le savoir (#4055)",
     "relecture_transcription": "la transcription d'un PV d'AG par l'assistant, que "
     "l'administration relit avant qu'elle serve aux questions au règlement",
 }
