@@ -437,8 +437,10 @@
 	.diag-add {
 		padding-top: 0.4rem;
 	}
+	/*  Non applicable : la section le dit, le fond le retire (#4040). */
 	.diag-card-disabled {
-		opacity: 0.65;
+		background: var(--color-neutre-fond);
+		box-shadow: none;
 	}
 	.diag-non-applicable-section {
 		margin-top: 1rem;
