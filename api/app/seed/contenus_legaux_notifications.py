@@ -23,6 +23,7 @@ comme la licence et l'identité avant eux.
 
 from __future__ import annotations
 
+from app.utils.plateforme import NOM_PLATEFORME
 from app.utils.purge_notifications import CONSERVATION_JOURS
 from app.utils.push.appareils import ABANDON_JOURS
 
@@ -115,6 +116,28 @@ CONSERVATION_NOTIFICATIONS_SERVIE = CONSERVATION_NOTIFICATIONS.replace(
 )
 
 
+#: La puce des services tiers en anglais, lue par `contenus_legaux_en` (servie seulement relue).
+NOTIFICATIONS_PUSH_EN = (
+    "<li><strong>Phone notifications (iOS and Android applications)</strong> — a service "
+    "off by default, which the administration can enable. If you use the application and "
+    "allow its notifications, your phone is registered with this site by the "
+    "<strong>token</strong> assigned to it by its system's notification service — the Apple "
+    "Push Notification service (APNs) for an iPhone, Google's Firebase Cloud Messaging (FCM) "
+    "for an Android phone — and by an identifier drawn at random by the application. "
+    "<strong>Only the alert for a news item marked urgent</strong> (leak, lift stuck) goes "
+    "to your phone; any other notice stays in the application. To alert you, this site sends "
+    f"this token and this identifier to the <strong>{NOM_PLATEFORME} notification "
+    "relay</strong>, which forwards them to that service with a fixed text — “You have a new "
+    "notification” —, the “urgent” level and <strong>nothing else</strong>: neither your "
+    "name, nor the residence, nor the content of the notice, which the application then "
+    "reads on this site. To show the title and first lines of the alert in the notification, "
+    "the application reads them itself from this site, without going through Apple, Google or "
+    f"{NOM_PLATEFORME}, using an access specific to your phone that only opens the latest "
+    "alert. Depending on your phone's preview settings, these lines may appear on the lock "
+    "screen. A watch paired with the phone repeats the notice, without receiving "
+    "anything more. You can turn these notifications off in the phone's settings.</li>"
+)
+
 __all__ = [
     "ANCRE_CONSERVATION_ACCES",
     "ANCRE_LECTURE_ALERTE",
@@ -125,5 +148,6 @@ __all__ = [
     "LECTURE_ALERTE",
     "NOTIFICATIONS_PUSH",
     "NOTIFICATIONS_PUSH_ANCIEN",
+    "NOTIFICATIONS_PUSH_EN",
     "NOTIFICATIONS_PUSH_SERVIES",
 ]
