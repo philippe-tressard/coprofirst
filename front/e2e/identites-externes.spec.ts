@@ -107,6 +107,21 @@ test('sans réglage, ni la connexion, ni l’inscription, ni le Profil n’en pa
 	await expect(carte(page)).toHaveCount(0);
 });
 
+test('une liste refusée laisse la connexion telle quelle, avec l’adresse où l’on allait', async ({
+	page,
+}) => {
+	await simuler(page);
+	await page.route('**/api/auth/identites/fournisseurs', (route) =>
+		route.fulfill({ status: 401, json: {} }),
+	);
+	const refus = page.waitForResponse('**/api/auth/identites/fournisseurs');
+	await page.goto('/auth/connexion?next=%2Fconsignes');
+	await refus;
+	await attendreHydratation(page);
+	await expect(page.getByRole('button', { name: 'Se connecter', exact: true })).toBeVisible();
+	await expect(page).toHaveURL(/\?next=%2Fconsignes$/);
+});
+
 test('un compte lié entre, et va où il allait', async ({ page }) => {
 	const ecritures = await simuler(page, {
 		entree: { ...INCONNUE, utilisateur: MEMBRE_CS, inscription: null },
