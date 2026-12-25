@@ -49,6 +49,7 @@ from app.schemas import (
     TicketRead,
 )
 from app.utils.prestataires_affaire import presents
+from app.utils.qui_a_la_main import noms_en_main
 from app.utils.archivage import est_archivable, perime_le
 from app.utils.lecture import lire_objet
 from app.utils.corrections_texte import expliciter_ancienne
@@ -349,6 +350,7 @@ def ticket_read(
         perime_le=perime_le(ticket, "ticket"),
         prestataire_nom=nom_prestataire(session, ticket.prestataire_id),
         prestataires=prestataires_lus(session, groupe.prestataires.get(ticket.id, [])),
+        prestataires_en_main=noms_en_main(session, ticket, groupe.prestataires.get(ticket.id, [])),
         contrat=contrat_de_l_affaire(session, ticket.contrat_id, lecteur, langue=langue),
         me_concerne=concerne(lecteur, perimetres) if lecteur else None,
         #  Ce que les deux clients affichent sans le recalculer (#2508) : le lieu

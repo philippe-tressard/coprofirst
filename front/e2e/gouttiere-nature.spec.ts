@@ -130,7 +130,7 @@ test('rien ne dépasse de la gouttière, ni des libellés alignés sur elle', as
 		let mesures = 0;
 		for (const g of document.querySelectorAll<HTMLElement>('.gouttiere')) {
 			const bord = g.getBoundingClientRect().right;
-			for (const el of g.querySelectorAll<HTMLElement>('.g-jour, .g-mois, abbr')) {
+			for (const el of g.querySelectorAll<HTMLElement>('.g-jour, .g-annee, abbr')) {
 				mesures++;
 				if (el.getBoundingClientRect().right > bord - 2)
 					sortie.push(`gouttière : ${el.textContent}`);
@@ -150,7 +150,7 @@ test('rien ne dépasse de la gouttière, ni des libellés alignés sur elle', as
 		}
 		return { sortie, mesures };
 	});
-	//  Cas zéro : 3 cartes × (jour, mois, nature) et 3 libellés ont été mesurés.
+	//  Cas zéro : 3 cartes × (jour et mois, année, nature) et 3 libellés ont été mesurés.
 	expect(debords.mesures, 'rien n’a été mesuré').toBe(AFFAIRES.length * 3 + 3);
 	expect(debords.sortie, 'ces textes sortent de leur colonne').toEqual([]);
 });

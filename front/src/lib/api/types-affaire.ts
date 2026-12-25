@@ -86,6 +86,11 @@ export interface Ticket extends PorteSaisiPourLu {
 	relance_count?: number;
 	/**  Les suites que ce lecteur voit, hors synthèse : la gouttière (#3853). */
 	nombre_suites?: number;
+	/**  Qui a la main, en un mot (« Syndic »), ou l'état final — SERVI ; vide pour une
+	 *   actualité sans suivi (`utils/qui_a_la_main`). */
+	a_la_main?: string;
+	/**  Le ou les prestataires, quand le dossier EST chez eux — servi, sinon vide. */
+	prestataires_en_main?: string;
 	cree_le: string;
 	mis_a_jour_le: string;
 	/**  Ce que la carte repliée montre en vignette : les pièces du ticket, ou

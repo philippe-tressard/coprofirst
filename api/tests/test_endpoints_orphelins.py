@@ -57,6 +57,10 @@ SANS_CONSOMMATEUR_FRONT = {
     "/appareils": "appelée par l'application iOS seule, dont le client se génère du contrat "
     "publié (#2456) — la PWA n'enregistre pas d'appareil (spec notifications-push §6.2, #2493)",
     "/appareils/{abonnement}": "idem : le retrait de l'appareil à la déconnexion de l'application iOS",
+    "/appareils/{abonnement}/jeton-lecture": "idem : le jeton par lequel le téléphone lira "
+    "l'alerte application fermée (iOS, Android, #4053)",
+    "/appareils/avertissement": "lue par l'extension de notification d'iOS et par l'app Android, "
+    "avec ce jeton (#4053) — la PWA affiche la cloche",
     "/montres": "appelée par le téléphone (iOS, Android) qui relie une montre, client généré du "
     "contrat publié (#2456) — la PWA n'a pas de montre (#2771)",
     "/montres/{montre_id}": "idem : le retrait d'une montre, à la déconnexion du téléphone (#2771)",

@@ -40,6 +40,10 @@
       "fr": "Dossier lié introuvable (#{i})",
       "en": "Linked case not found (#{i})"
     },
+    "alerte_introuvable": {
+      "fr": "Alerte introuvable",
+      "en": "Alert not found"
+    },
     "appareil_introuvable": {
       "fr": "Appareil introuvable",
       "en": "Device not found"
