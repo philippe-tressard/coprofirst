@@ -2709,18 +2709,10 @@ jobs:
       # ✨ PUIS ⏳ QUI CLIGNOTE (17/10/2026) — huit gestes lancaient l'assistant
       # IA et disaient l'attente de cinq facons, dont aucune pour deux d'entre
       # eux. Le dessin passe par `IconeIA` seul, le bouton porte `aria-busy`, et
-      # un bouton qui n'appelle pas l'assistant ne prend pas sa marque.
-      - name: Un geste IA se dessine par IconeIA (etincelle puis sablier qui clignote)
+      # un autre bouton ne prend pas sa marque. Un PDF, meme sablier (#4099).
+      - name: Un geste IA (IconeIA) et un PDF en preparation (ouverture-pdf) montrent leur attente
         working-directory: front
-        run: npm run lint:geste-ia
-
-      # UN PDF QUI SE PREPARE SE VOIT (26/12/2026, #4099) — neuf boutons menaient
-      # a un PDF compose a la demande sans dire qu'il travaillait : onglet blanc,
-      # lien muet, bouton grise. `#lib/ouverture-pdf` le demande, le sablier
-      # clignote, puis il s'ouvre ; ce controle refuse le prochain lien nu.
-      - name: Un PDF en preparation montre son attente (ouverture-pdf)
-        working-directory: front
-        run: npm run lint:attente-pdf
+        run: npm run lint:geste-ia && npm run lint:attente-pdf
 
       # 🔴 DIX FICHIERS ÉNUMÉRAIENT LE MÊME ENSEMBLE D'ÉTATS DEUX OU TROIS FOIS
       # (15/09/2026, #779) — un libellé ici, une pastille là, un abrégé plus bas.
