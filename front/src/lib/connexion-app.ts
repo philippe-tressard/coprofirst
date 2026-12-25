@@ -31,6 +31,8 @@ const FORME = /^[A-Za-z0-9_-]{43}$/;
  */
 export function lireDemande(): DemandeDeLApp | null {
 	const recu = new URLSearchParams(window.location.hash.slice(1));
+	//  L'appel du navigateur, comme `identites.ts` : `replaceState` de SvelteKit refuse avant
+	//  que son routeur soit prêt, et le fragment doit partir avant tout.
 	window.history.replaceState(window.history.state, '', window.location.pathname);
 	const condense = recu.get('defi') ?? '';
 	const etat = recu.get('state') ?? '';

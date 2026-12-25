@@ -8,6 +8,7 @@
  *  - ouvrir la page n'appelle aucune des trois routes, et le fragment quitte l'adresse ;
  *  - le retour porte le code, la demande et l'émetteur, sans `Referer` ;
  *  - dans un Custom Tab, rien ne part avant le toucher ;
+ *  - une session ouverte dans le navigateur n'y change rien, ni son absence ;
  *  - un refus se dit sur place : ni renouvellement de session, ni départ.
  *  Le retour se joue aussi sous WebKit (`@moteur`) : c'est lui qui rend la main sur iPhone.
  */
@@ -33,12 +34,23 @@ interface Traces {
 	departs: Request[];
 }
 
+interface Ouverture {
+	fragment?: string;
+	refus?: boolean;
+	/**  Le navigateur a-t-il une session ouverte sur le site ? */
+	session?: boolean;
+}
+
 async function ouvrir(
 	page: Page,
-	{ fragment = FRAGMENT, refus = false }: { fragment?: string; refus?: boolean } = {},
+	{ fragment = FRAGMENT, refus = false, session = true }: Ouverture = {},
 ): Promise<Traces> {
 	const traces: Traces = { appels: [], departs: [] };
 	await simulerApi(page);
+	if (!session)
+		await page.route('**/api/auth/me', (route) =>
+			route.fulfill({ status: 401, json: { detail: 'Non authentifié' } }),
+		);
 	await page.route(/\/api\/auth\/(app\/|refresh)/, (route) => {
 		const requete = route.request();
 		const chemin = new URL(requete.url()).pathname;
@@ -71,19 +83,49 @@ test('ouvrir la page n’appelle rien, et le fragment quitte l’adresse', async
 	expect(departs).toEqual([]);
 });
 
-test('la passkey présentée mène à l’app, avec le code, la demande et l’émetteur @moteur', async ({
-	page,
-}) => {
+for (const session of [true, false]) {
+	const cas = session ? 'une session ouverte' : 'aucune session';
+
+	test(`${cas} : la passkey mène à l’app, avec le code, la demande et l’émetteur @moteur`, async ({
+		page,
+	}) => {
+		await poserAppareil(page, 'present');
+		const { appels, departs } = await ouvrir(page, { session });
+		await continuer(page).click();
+		await expect(page).toHaveURL(ATTENDU);
+		expect(appels).toEqual([
+			{ chemin: '/api/auth/app/defi', corps: { code_challenge: CONDENSE } },
+			{ chemin: '/api/auth/app/code', corps: { reponse: REPONSE } },
+		]);
+		expect(departs).toHaveLength(1);
+		expect(await departs[0].headerValue('referer')).toBeNull();
+	});
+
+	test(`${cas} : un refus se dit, sans renouveler de session ni partir`, async ({ page }) => {
+		await poserAppareil(page, 'present');
+		const { appels, departs } = await ouvrir(page, { refus: true, session });
+		await continuer(page).click();
+		await expect(page.getByRole('alert')).toContainText('Passkey non reconnue.');
+		await expect(continuer(page)).toBeEnabled();
+		await expect(page).toHaveURL(/\/auth\/connexion-app$/);
+		expect(appels.map((a) => a.chemin)).toEqual(['/api/auth/app/defi', '/api/auth/app/code']);
+		expect(departs).toEqual([]);
+	});
+}
+
+//  Dans la session éphémère d'iOS, cette sonde répondait non alors que la passkey marchait
+//  (essais du 25/12/2026) : s'y fier cacherait le geste à ceux pour qui la page existe.
+test('un appareil qui se dit sans vérification de la personne garde le geste', async ({ page }) => {
 	await poserAppareil(page, 'present');
-	const { appels, departs } = await ouvrir(page);
+	await page.addInitScript(() => {
+		Object.assign(window.PublicKeyCredential, {
+			isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(false),
+			isConditionalMediationAvailable: () => Promise.resolve(false),
+		});
+	});
+	await ouvrir(page);
 	await continuer(page).click();
 	await expect(page).toHaveURL(ATTENDU);
-	expect(appels).toEqual([
-		{ chemin: '/api/auth/app/defi', corps: { code_challenge: CONDENSE } },
-		{ chemin: '/api/auth/app/code', corps: { reponse: REPONSE } },
-	]);
-	expect(departs).toHaveLength(1);
-	expect(await departs[0].headerValue('referer')).toBeNull();
 });
 
 test('dans un Custom Tab, rien ne part avant le toucher @moteur', async ({ page }) => {
@@ -106,19 +148,6 @@ test('passé une minute, la demande a expiré et le bouton disparaît', async ({
 	await page.clock.fastForward(61_000);
 	await expect(page.getByRole('alert')).toContainText('La demande a expiré');
 	await expect(revenir(page)).toHaveCount(0);
-	expect(departs).toEqual([]);
-});
-
-test('un refus se dit, sans renouveler de session ni partir ; on peut réessayer', async ({
-	page,
-}) => {
-	await poserAppareil(page, 'present');
-	const { appels, departs } = await ouvrir(page, { refus: true });
-	await continuer(page).click();
-	await expect(page.getByRole('alert')).toContainText('Passkey non reconnue.');
-	await expect(continuer(page)).toBeEnabled();
-	await expect(page).toHaveURL(/\/auth\/connexion-app$/);
-	expect(appels.map((a) => a.chemin)).toEqual(['/api/auth/app/defi', '/api/auth/app/code']);
 	expect(departs).toEqual([]);
 });
 
