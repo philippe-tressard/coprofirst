@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import logging
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from sqlmodel import Session, select
@@ -32,11 +32,11 @@ from app.utils import horloge
 from app.utils.alerte_actualite import CORPS_DE_REPLI, EXTRAIT_MAX
 from app.utils.pastilles_cloche import RECENTE
 from app.utils.push import porte, transport
-from app.utils.push.appareils import ABANDON_JOURS, purger_abandonnes
+from app.utils.push.appareils import purger_abandonnes
 from app.utils.push.transport import Resultat
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_appareils import relier_un_telephone
-from tests.aides_http import base_http, client_http
+from tests.aides_http import base_http, client_au_jeton, client_http
 
 ROUTE = "/appareils/avertissement"
 DESCRIPTION = "<p>Coupure d&#x27;eau <strong>générale</strong> ce matin.</p>"
@@ -58,13 +58,6 @@ def scene(moteur):
     return conseil, telephone, ident, abonnement, brut
 
 
-def _banniere(moteur, brut: str):
-    """L'extension du téléphone : SANS cookie, avec le jeton seul."""
-    http, _ = client_http(moteur, None)
-    http.headers["Authorization"] = f"Bearer {brut}"
-    return http
-
-
 def _publier(conseil, **champs) -> int:
     corps = {
         "titre": "Coupure d'eau",
@@ -84,7 +77,7 @@ def test_le_telephone_lit_la_derniere_alerte(moteur, scene):
     conseil, _, _, _, brut = scene
     _publier(conseil, titre="Ascenseur en panne")
     ident = _publier(conseil)
-    r = _banniere(moteur, brut).get(ROUTE)
+    r = client_au_jeton(moteur, brut).get(ROUTE)
     assert r.status_code == 200, r.text
     lue = r.json()
     assert set(lue) == {"notification_id", "titre", "etiquettes", "extrait", "urgente", "lien"}
@@ -99,7 +92,7 @@ def test_le_telephone_lit_la_derniere_alerte(moteur, scene):
 
 def test_sans_alerte_recente_la_route_rend_404(moteur, scene):
     conseil, _, ident, _, brut = scene
-    banniere = _banniere(moteur, brut)
+    banniere = client_au_jeton(moteur, brut)
     with Session(moteur) as s:
         s.add(Notification(destinataire_id=ident, titre="Fuite", type="ticket_update"))
         s.commit()
@@ -125,7 +118,7 @@ def test_un_dossier_devenu_illisible_se_tait(moteur, scene):
         ticket.public_cible = '["conseil_syndical"]'
         s.add(ticket)
         s.commit()
-    assert _banniere(moteur, brut).get(ROUTE).status_code == 404
+    assert client_au_jeton(moteur, brut).get(ROUTE).status_code == 404
     assert telephone.get("/notifications").json()[0]["etiquettes"] == []
 
 
@@ -134,7 +127,7 @@ def test_la_banniere_et_la_cloche_disent_le_meme_texte(moteur, scene):
     conseil, telephone, _, _, brut = scene
 
     def lus() -> tuple[str, str]:
-        extrait = _banniere(moteur, brut).get(ROUTE).json()["extrait"]
+        extrait = client_au_jeton(moteur, brut).get(ROUTE).json()["extrait"]
         return extrait, telephone.get("/notifications").json()[0]["corps"]
 
     _publier(conseil)
@@ -176,7 +169,7 @@ def _par_un_rejeu(moteur, telephone, ident, abonnement):
 def _par_la_purge(moteur, telephone, ident, abonnement):
     with Session(moteur) as s:
         appareil = s.exec(select(Appareil).where(Appareil.abonnement == abonnement)).one()
-        appareil.vu_le = horloge.maintenant() - timedelta(days=ABANDON_JOURS + 1)
+        appareil.vu_le = datetime(2020, 1, 1)  # muet depuis longtemps : la purge le retire
         s.add(appareil)
         s.commit()
         assert purger_abandonnes(s) == 1
@@ -219,7 +212,7 @@ def test_le_jeton_tombe_avec_l_appareil(moteur, scene, monkeypatch, retirer):
     monkeypatch.setattr(transport, "TRANSPORT", Perime())
     conseil, telephone, ident, abonnement, brut = scene
     _publier(conseil)
-    banniere = _banniere(moteur, brut)
+    banniere = client_au_jeton(moteur, brut)
     assert banniere.get(ROUTE).status_code == 200
     retirer(moteur, telephone, ident, abonnement)
     assert banniere.get(ROUTE).status_code == 401
@@ -230,7 +223,7 @@ def test_le_jeton_tombe_avec_l_appareil(moteur, scene, monkeypatch, retirer):
 def test_un_mot_de_passe_change_ou_temporaire_fait_taire_le_jeton(moteur, scene):
     conseil, _, ident, _, brut = scene
     _publier(conseil)
-    banniere = _banniere(moteur, brut)
+    banniere = client_au_jeton(moteur, brut)
     with Session(moteur) as s:
         user = s.get(Utilisateur, ident)
         user.mot_de_passe_a_changer = True
@@ -259,7 +252,7 @@ def test_le_jeton_expire_puis_se_purge(moteur, scene):
         ligne.expire_le = horloge.maintenant() - timedelta(seconds=1)
         s.add(ligne)
         s.commit()
-    assert _banniere(moteur, brut).get(ROUTE).status_code == 401
+    assert client_au_jeton(moteur, brut).get(ROUTE).status_code == 401
     with Session(moteur) as s:
         assert purger_echus(s, horloge.maintenant()) == 1
         s.commit()
@@ -289,7 +282,7 @@ def test_un_telephone_qui_change_de_compte_perd_son_jeton(moteur, scene, neuf):
         "abonnement": secrets.token_urlsafe(24) if neuf else abonnement,
     }
     assert second.post("/appareils", json=corps).status_code == 204
-    assert _banniere(moteur, brut).get(ROUTE).status_code == 401
+    assert client_au_jeton(moteur, brut).get(ROUTE).status_code == 401
     with Session(moteur) as s:
         assert s.exec(select(JetonAvertissement)).all() == []
 
@@ -302,7 +295,7 @@ def test_reenregistrer_le_meme_telephone_garde_son_jeton(moteur, scene):
         jeton_push = s.exec(select(Appareil.jeton)).one()
     corps = {"jeton": jeton_push, "abonnement": abonnement}
     assert telephone.post("/appareils", json=corps).status_code == 204
-    assert _banniere(moteur, brut).get(ROUTE).status_code == 200
+    assert client_au_jeton(moteur, brut).get(ROUTE).status_code == 200
 
 
 def test_en_demander_un_autre_remplace_le_precedent(moteur, scene):
@@ -310,8 +303,8 @@ def test_en_demander_un_autre_remplace_le_precedent(moteur, scene):
     _publier(conseil)
     r = telephone.post(f"/appareils/{abonnement}/jeton-lecture")
     assert r.status_code == 201 and set(r.json()) == {"jeton", "expire_le"}
-    assert _banniere(moteur, brut).get(ROUTE).status_code == 401
-    assert _banniere(moteur, r.json()["jeton"]).get(ROUTE).status_code == 200
+    assert client_au_jeton(moteur, brut).get(ROUTE).status_code == 401
+    assert client_au_jeton(moteur, r.json()["jeton"]).get(ROUTE).status_code == 200
     with Session(moteur) as s:
         ligne = s.exec(select(JetonAvertissement)).one()
         restant = ligne.expire_le - horloge.maintenant()
@@ -335,7 +328,7 @@ def test_le_jeton_ne_se_garde_que_par_son_empreinte_et_ne_se_journalise_pas(mote
     with caplog.at_level(logging.DEBUG):
         telephone, _ = client_http(moteur, RoleUtilisateur.résident)
         _, brut = relier_un_telephone(telephone)
-        _banniere(moteur, brut).get(ROUTE)
+        client_au_jeton(moteur, brut).get(ROUTE)
     with Session(moteur) as s:
         ligne = s.exec(select(JetonAvertissement)).one()
         assert len(ligne.empreinte) == 64 and brut not in ligne.model_dump_json()
