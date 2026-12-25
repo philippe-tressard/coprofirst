@@ -37,6 +37,7 @@ Chaque durée annoncée se compose de la constante qui l'applique, par
 changement de la purge (#2959).
 """
 
+from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
 from app.seed.contenus_legaux_cookies import COOKIES
@@ -369,6 +370,7 @@ DEFAULT_LEGAL = {
         "tantièmes.</li><li><strong>Données d'usage\xa0:</strong> tickets soumis, messages échangés, "
         "documents téléchargés.</li>"
         + DONNEES_TECHNIQUES
+        + APPAREILS_RELIES
         + PHOTOS_PIECES_JOINTES
         + PHOTOS_SOUS_SOLS
         + "<li><strong>Objets d'accès\xa0:</strong> "

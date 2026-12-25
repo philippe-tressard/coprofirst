@@ -127,6 +127,18 @@ EXIGENCES = [
         ("passkey",),
     ),
     (
+        #  25/12/2026 (#4073) : l'accès d'une montre, en service depuis v3.108, n'était dit
+        #  nulle part. Une exigence par table : l'une ne couvre pas l'autre.
+        "l'accès donné à une montre",
+        ("models/jetons.py", "class JetonMontre"),
+        ("la montre lit vos notifications",),
+    ),
+    (
+        "l'accès donné à une télévision",
+        ("models/ecrans.py", "class Television"),
+        ("la télévision lit vos notifications",),
+    ),
+    (
         "l'acheminement des courriels par un tiers",
         ("utils/smtp.py", "def "),
         #  ⚠️ Pas « courriel » ni « e-mail » seuls : le texte les emploie déjà

@@ -390,7 +390,7 @@ refuse la copie.
   d'audience, rattachée au compte (`deps.utilisateur_ou_anonyme`, #3195). La table des routes ouvertes vit dans
   `auth/jetons_appareil.PORTEES` ; `deps._appareil_autorise` est la seule porte qui lit `Authorization: Bearer` (schéma
   `JetonAppareil` du contrat) et la relit sur le chemin DEMANDÉ, défaut fermé (route ou portée inconnue → 403). Empreinte,
-  échéance (fixe pour la montre, glissante pour la TV), rotation, lecture notée et purge y sont communes. Une montre tombe
+  échéance (fixe pour la montre, glissante pour la TV, seule dont la lecture se note), rotation et purge y sont communes. Une montre tombe
   avec l'empreinte du compte, `revoquer_sessions` et le compte ; une TV, par son retrait, `revoquer_sessions` et le
   compte, jamais à la déconnexion (`auth/jetons_tv`). L'écran de hall (#2770, portée « écran ») est COUPÉ (#3183) : lignes
   archivées, routes au contrat tant que la 1.2 circule, 401 par `deps.ecran_de_hall_coupe`. Ouvrir une route à un appareil

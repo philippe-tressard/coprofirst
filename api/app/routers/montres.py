@@ -48,7 +48,9 @@ class MontreLue(BaseModel):
     plateforme: str
     cree_le: datetime
     expire_le: datetime
-    vu_le: datetime | None
+    #  Toujours nul : aucun écran ne le montrait, il ne se garde plus (#4073). Il reste au
+    #  contrat tant que des apps publiées le connaissent.
+    vu_le: datetime | None = None
 
 
 class MontreEmise(MontreLue):

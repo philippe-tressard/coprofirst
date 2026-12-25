@@ -16,6 +16,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
 from app.config import Settings
+from app.seed.contenus_legaux_appareils import APPAREILS_RELIES_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
@@ -121,7 +122,8 @@ _COLLECTE = (
     "date; and, if you add a <strong>passkey</strong> to your account, its public key, the "
     "name you give it and the date it was last used. Your fingerprint, your face or your "
     "device's code <strong>never leave the device</strong>: the site never receives them.</li>"
-    "<li><strong>Photos and attachments:</strong> images and documents you upload to a "
+    + APPAREILS_RELIES_EN
+    + "<li><strong>Photos and attachments:</strong> images and documents you upload to a "
     "ticket, a news item, a classified ad or a contract. Shooting metadata (EXIF, including "
     "geolocation) is <strong>removed</strong> on upload.</li>"
     "<li><strong>Photos of the basements:</strong> the co-owners' council may upload photos of "
