@@ -311,9 +311,10 @@
 	.mesure {
 		font-variant-numeric: tabular-nums;
 	}
-	/*  La mesure affichée est celle d'avant le geste : elle attend la suivante. */
+	/*  La mesure affichée est celle d'avant le geste : elle attend la suivante, en
+	    italique et non voilée (#4042), « Garder » restant désactivé d'ici là. */
 	.perimee {
-		opacity: 0.5;
+		font-style: italic;
 	}
 	.a-verifier,
 	.avis {

@@ -709,10 +709,9 @@ jobs:
           bash scripts/lib/lib-pr-du-lot.sh         --selftest
           # P12 : retirer la copie d'un lot livré sans rien perdre (#1890).
           bash scripts/poste/retirer-worktree.sh    --selftest
-          # 🔒 Le verdict du point 19 : barre finale, 404, page derrière une
-          # session, site injoignable, et le cas zéro. Il DÉCIDE d'une MEP sur
-          # des liens de courriel — la décision se vérifie ici, la mesure se
-          # fait devant la production (11/09/2026, 404 constaté à l'écran).
+          # 🔒 Le verdict du point 19 : barre finale, 404, page derrière une session, site
+          # injoignable, cas zéro. Il DÉCIDE d'une MEP sur des liens de courriel : la décision se
+          # vérifie ici, la mesure se fait devant la production (11/09/2026, 404 vu à l'écran).
           bash scripts/lib/lib-precheck-liens.sh    --selftest
           # Point 21 : les textes légaux SERVIS ne portent plus « À RENSEIGNER »
           # (#1585) — réponse vide ou mauvaise → INCONNU, jamais OK.
@@ -726,6 +725,7 @@ jobs:
           # L'attente des checks (#3290) : une PR sans run, rouverte une fois, puis stop.
           bash scripts/lib/lib-mep-attente.sh       --selftest
           bash scripts/lib/lib-mep-sans-noeud.sh    --selftest
+          bash scripts/lib/lib-mep-robot-site.sh    --selftest
           bash scripts/poste/precheck-sans-noeud.sh --selftest
           bash scripts/poste/conduire-mep.sh        --selftest
           # L'exception DATÉE d'un point du pré-check : vérifiée par le point, FAIL
