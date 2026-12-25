@@ -56,7 +56,8 @@ SOUMIS = (
     "dernière lecture, que montre votre profil. L'accès d'une montre cesse au bout de 30 jours "
     "si votre téléphone ne le renouvelle pas, celui d'une télévision après 30 jours sans "
     "lecture ; il est ensuite effacé. Il est aussi effacé quand vos sessions sont fermées par "
-    "sécurité (mot de passe changé, passkey retirée, session suspecte) et quand votre compte est supprimé. L'application retire l'accès de la montre quand vous vous "
+    "sécurité (par exemple après un "
+    "changement de mot de passe ou le retrait d'une passkey) et quand votre compte est supprimé. L'application retire l'accès de la montre quand vous vous "
     "déconnectez du téléphone ; la télévision, elle, reste reliée : vous la retirez depuis votre "
     "profil.",
     "au moyen d'un accès propre à votre téléphone qui n'ouvre que la dernière alerte. Le site "
@@ -64,8 +65,8 @@ SOUMIS = (
     "permettre de le retrouver, et les dates de sa création et de sa fin. Selon les réglages "
     "d'aperçu de votre téléphone, ces lignes peuvent apparaître sur l'écran verrouillé.",
     "L'enregistrement d'un téléphone pour les notifications est retiré à la déconnexion, quand "
-    "vos sessions sont fermées par sécurité (mot de passe changé, passkey retirée, session "
-    "suspecte), quand votre compte est désactivé ou supprimé, et après 60 jours sans que "
+    "vos sessions sont fermées par sécurité (par exemple après un "
+    "changement de mot de passe ou le retrait d'une passkey), quand votre compte est désactivé ou supprimé, et après 60 jours sans que "
     "l'application l'ait renouvelé. L'accès qui permet au téléphone de lire la dernière alerte "
     "est effacé avec cet enregistrement ; il cesse de servir au plus tard 60 jours après sa "
     "création, puis est effacé.",

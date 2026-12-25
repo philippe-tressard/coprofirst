@@ -21,14 +21,15 @@ SECONDE_EMPREINTE = "une autre qui change avec votre mot de passe sans permettre
 SECONDE_EMPREINTE_EN = "another that changes with your password without revealing it"
 
 #: Ce qui efface tous les accès du compte (`jetons_rafraichissement.revoquer_sessions`) : un
-#: mot de passe posé, une passkey retirée, un jeton échangé qui revient. Même formule partout.
+#: mot de passe posé, une passkey ou un compte externe retiré, un jeton échangé qui revient.
+#: Des exemples, pas une liste : elle s'allonge avec les moyens d'entrer. Même formule partout.
 SESSIONS_FERMEES = (
-    "quand vos sessions sont fermées par sécurité (mot de passe changé, passkey retirée, "
-    "session suspecte)"
+    "quand vos sessions sont fermées par sécurité (par exemple après un changement de mot de "
+    "passe ou le retrait d'une passkey)"
 )
 SESSIONS_FERMEES_EN = (
-    "when your sessions are closed for security (password changed, passkey removed, suspicious "
-    "session)"
+    "when your sessions are closed for security (for example after a password change or the "
+    "removal of a passkey)"
 )
 
 APPAREILS_RELIES = (
