@@ -20,6 +20,7 @@
 	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
 	import BadgesDuBail from '#lib/components/BadgesDuBail.svelte';
 	import BauxSupprimes from '#lib/components/BauxSupprimes.svelte';
+	import ChargementPartiel from '#lib/components/ChargementPartiel.svelte';
 	import BlocBail from '#lib/components/BlocBail.svelte';
 	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
@@ -44,6 +45,8 @@
 
 	/** Ses baux (`bailleur.mesLocations()`), terminés compris (#3974). */
 	export let baux: Location[] = [];
+	/** Non vide = ses baux n'ont pas pu être lus : l'écran n'en conclut pas qu'il n'en a pas (#4067). */
+	export let erreurBaux = '';
 	/** Ses lots : ceux qu'il LOUE (`type_lien` locataire) et ceux qu'il possède. */
 	export let lots: MonLot[] = [];
 	/** Les étages dessinés de ses lots (`plan.mesNiveaux`, #3990). */
@@ -207,12 +210,13 @@
 	{/each}
 {/snippet}
 
+<ChargementPartiel erreur={erreurBaux} />
 {#if enCours.length > 0}
 	<div class="lots-section-label">
 		🏠 {enCours.length > 1 ? $t('Lots loués') : $t('Lot loué')}
 	</div>
 	{@render cartes(enCours)}
-{:else if loues.length === 0}
+{:else if loues.length === 0 && !erreurBaux}
 	<QuestionsLocation {onRattache} />
 {/if}
 
