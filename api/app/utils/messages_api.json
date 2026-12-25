@@ -2255,8 +2255,12 @@
       "en": "This tenant moved in two months ago or more: they are no longer a new arrival."
     },
     "lot_a_rendre_dernier": {
-      "fr": "C'est votre seul lot : pour signaler votre départ, voyez avec votre propriétaire ou le conseil syndical",
-      "en": "This is your only unit: to report that you are leaving, speak to your landlord or the co-owners' council"
+      "fr": "C'est votre seul lot : pour votre départ, voyez avec votre propriétaire ou le conseil syndical",
+      "en": "This is your only unit: if you are leaving, speak to your landlord or the co-owners' council"
+    },
+    "lot_a_rendre_seul_logement": {
+      "fr": "C'est votre seul logement : pour votre départ, voyez avec votre propriétaire ou le conseil syndical",
+      "en": "This is your only home: if you are leaving, speak to your landlord or the co-owners' council"
     },
     "lot_a_rendre_reattribue": {
       "fr": "Ce lot vous a été réattribué après que vous l'avez rendu : voyez avec votre propriétaire",

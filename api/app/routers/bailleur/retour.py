@@ -38,11 +38,9 @@ from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.retour_lot import (
     avertir_du_retour,
     defaire_le_lien,
-    deja_rendus,
     gestes_sans_bail,
     locataires_sans_bail,
-    lots_loues,
-    refus_de_rendre,
+    retours_possibles,
 )
 from app.utils.valeurs import valeur
 
@@ -106,19 +104,15 @@ def mes_lots_a_rendre(
 ):
     """Locataire : chaque lot qu'il loue, avec ou sans bail, et s'il peut le rendre."""
     langue = langue_de_la_requete(request)
-    loues, rendus = lots_loues(session, user.id), deja_rendus(session, user.id)
-    servis = []
-    for lot_id, bail in sorted(loues.items()):
-        refus = refus_de_rendre(lot_id, loues, rendus)
-        servis.append(
-            LotARendre(
-                lot_id=lot_id,
-                bail_id=bail.id if bail else None,
-                peut_rendre=refus is None,
-                refus=traduire(refus, langue)[0] if refus else None,
-            )
+    return [
+        LotARendre(
+            lot_id=lot_id,
+            bail_id=bail.id if bail else None,
+            peut_rendre=refus is None,
+            refus=traduire(refus, langue)[0] if refus else None,
         )
-    return servis
+        for lot_id, (bail, refus) in retours_possibles(session, user.id).items()
+    ]
 
 
 @router.post("/mes-lots-loues/{lot_id}/rendre", status_code=204)

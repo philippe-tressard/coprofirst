@@ -13,8 +13,8 @@ bailleur a pu garder.
 - **Effet immédiat**, avec un motif et un commentaire facultatif, datés, lus des deux parties.
 - Un lot se loue par un BAIL, ou par le seul LIEN `locataire`. Les deux se rendent du même
   geste : `lots_loues` les réunit.
-- **Le dernier lot ne se rend pas** : le locataire perdrait tous ses accès d'un clic. Son
-  départ reste au bailleur ou au conseil.
+- **Le seul logement ne se rend pas, ni le dernier lot** : le locataire mettrait fin à son bail
+  d'habitation, et perdrait ses accès, d'un clic. Son départ reste au bailleur ou au conseil.
 - **Le bailleur est prioritaire** : le lot qu'il réattribue après un retour ne se rend plus
   (`deja_rendus`) ; le locataire peut encore commenter. Un lot rendu ou retiré ne revient pas
   de lui-même : `rattachement_locataire.lots_proposes` l'écarte (`lots_ecartes`).
@@ -25,25 +25,31 @@ La fin d'un BAIL reste écrite une fois, `routers/bailleur/baux.terminer` ; ici,
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Optional
 
 from sqlmodel import Session, select
 
 from app.models.bailleur import GesteBail, LocationBail, NatureGeste
-from app.models.copropriete import Lot
+from app.models.copropriete import Lot, NatureLot
 from app.models.core import StatutBail, TypeLien, UserLot, Utilisateur
 from app.utils.acces_bail import baux_en_cours_du_locataire, rendre_au_bailleur
 from app.utils.bailleur_du_lot import coproprietaires_inscrits
 from app.utils.cloche import sonner_systeme
+from app.utils.designation_lot import nature_du_lot
 from app.utils.historique_bail import Parole, SansBail, tracer
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.noms import nom_affiche
+from app.utils.recuperer import precharger
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 
 DERNIER_LOT = (
-    "C'est votre seul lot : pour signaler votre départ, voyez avec votre propriétaire ou le "
-    "conseil syndical"
+    "C'est votre seul lot : pour votre départ, voyez avec votre propriétaire ou le conseil syndical"
+)
+SEUL_LOGEMENT = (
+    "C'est votre seul logement : pour votre départ, voyez avec votre propriétaire ou le conseil "
+    "syndical"
 )
 REATTRIBUE = (
     "Ce lot vous a été réattribué après que vous l'avez rendu : voyez avec votre propriétaire"
@@ -85,11 +91,36 @@ def lots_ecartes(session: Session, user_id: int) -> set[int]:
     return _lots_du_geste(session, user_id, NatureGeste.rendu_par_locataire, NatureGeste.retire)
 
 
-def refus_de_rendre(lot_id: int, loues: dict, rendus: set[int]) -> Optional[str]:
+def refus_de_rendre(
+    lot_id: int, loues: Collection[int], rendus: set[int], logements: set[int]
+) -> Optional[str]:
     """PURE. Pourquoi ce lot loué ne se rend pas — `None` s'il se rend."""
     if lot_id in rendus:
         return REATTRIBUE
-    return DERNIER_LOT if len(loues) < 2 else None
+    if logements == {lot_id}:
+        return SEUL_LOGEMENT
+    if len(loues) < 2:
+        return DERNIER_LOT
+    return None
+
+
+def retours_possibles(
+    session: Session, user_id: int
+) -> dict[int, tuple[Optional[LocationBail], Optional[str]]]:
+    """Chaque lot que ce compte loue : son bail en cours, et pourquoi il ne se rend pas.
+
+    L'écran qui l'offre et la porte qui le refuse (`auth/appartenance.exiger_lot_a_rendre`)
+    lisent cette seule réponse."""
+    loues, rendus = lots_loues(session, user_id), deja_rendus(session, user_id)
+    logements = {
+        lot.id
+        for lot in precharger(session, Lot, set(loues))
+        if nature_du_lot(lot) == NatureLot.logement
+    }
+    return {
+        lot_id: (bail, refus_de_rendre(lot_id, loues, rendus, logements))
+        for lot_id, bail in sorted(loues.items())
+    }
 
 
 def locataires_sans_bail(session: Session, lot_ids: list[int]) -> list[tuple[int, Utilisateur]]:

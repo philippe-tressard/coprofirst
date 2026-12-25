@@ -4,7 +4,7 @@ Ce que le test tient :
 
 - le lot rendu, avec ou sans bail, quitte le locataire tout de suite, ses badges reviennent,
   et le motif, le commentaire, l'auteur et la date se lisent des deux côtés ;
-- le dernier lot, celui d'un autre et celui qu'on a réattribué ne se rendent pas ;
+- le seul logement, le dernier lot, celui d'un autre et celui qu'on a réattribué ne se rendent pas ;
 - un lot rendu ou retiré ne revient pas d'office ;
 - chaque copropriétaire inscrit est averti, sinon le gestionnaire du site ;
 - le commentaire se lit des parties, d'elles seules, et s'efface trois ans après.
@@ -20,6 +20,7 @@ from pydantic import ValidationError
 from sqlmodel import select
 
 from app.models.bailleur import GesteBail, LocationBail, StatutBail
+from app.models.copropriete import TypeLot
 from app.models.core import Notification, StatutUtilisateur, TypeLien, UserLot
 from app.routers.bailleur import retour
 from app.routers.bailleur.baux import creer_bail_multi, terminer_bail
@@ -40,6 +41,7 @@ def _situation(session, *, bail_parking: bool, proprietaires: int = 1):
     loc = compte(session, prefixe="loc", statut=StatutUtilisateur.locataire)
     proprios = [compte(session, prefixe=f"bailleur{i}") for i in range(proprietaires)]
     logement, parking = lot_neuf(session, "12"), lot_neuf(session, "490")
+    logement.type, parking.type = TypeLot.appartement, TypeLot.parking
     for p in proprios:
         for lot in (logement, parking):
             rattacher_au_lot(session, p, lot, TypeLien.propriétaire)
@@ -160,11 +162,14 @@ def _situation_sans_proprietaire(session):
 def test_le_dernier_lot_et_celui_d_un_autre_ne_se_rendent_pas(session):
     loc, (proprio,), logement, parking = _situation(session, bail_parking=True)
     voisin = compte(session, prefixe="voisin")
+    offerts = {o.lot_id: o.peut_rendre for o in retour.mes_lots_a_rendre(loc, session)}
+    assert offerts == {logement.id: False, parking.id: True}
+    assert _refus(lambda: _rendre(session, loc, logement))[0] == 409, "seul logement"
     for etranger in (voisin, proprio, conseil(session)):
         assert _refus(lambda e=etranger: _rendre(session, e, parking))[0] == 403
     _rendre(session, loc, parking)
     statut, motif = _refus(lambda: _rendre(session, loc, logement))
-    assert statut == 409 and "seul lot" in motif
+    assert statut == 409 and "seul logement" in motif
     assert _refus(lambda: _rendre(session, loc, parking))[0] == 403, "déjà rendu"
     (reste,) = retour.mes_lots_a_rendre(loc, session)
     assert (reste.lot_id, reste.peut_rendre) == (logement.id, False) and reste.refus == motif
@@ -189,9 +194,12 @@ def test_le_bailleur_est_prioritaire_un_lot_reattribue_ne_se_rend_plus(session):
 
 
 def test_la_regle_pure():
-    assert refus_de_rendre(1, {1: None, 2: None}, set()) is None
-    assert "seul lot" in refus_de_rendre(1, {1: None}, set())
-    assert "réattribué" in refus_de_rendre(1, {1: None, 2: None}, {1})
+    assert refus_de_rendre(2, {1, 2}, set(), {1}) is None
+    assert "seul lot" in refus_de_rendre(2, {2}, set(), set())
+    assert "réattribué" in refus_de_rendre(2, {1, 2}, {2}, {1})
+    #  Rendre son seul logement mettrait fin au bail d'habitation d'un clic, parking gardé.
+    assert "seul logement" in refus_de_rendre(1, {1, 2}, set(), {1})
+    assert refus_de_rendre(1, {1, 2}, set(), {1, 2}) is None, "de deux logements, un se rend"
 
 
 # ── Retirer ──────────────────────────────────────────────────────────────────

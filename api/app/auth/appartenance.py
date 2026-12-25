@@ -112,15 +112,15 @@ def exiger_lot_a_rendre(session: Session, lot_id: int, user: Utilisateur) -> Loc
     **403** s'il ne le loue pas — le conseil compris : il termine un bail par son écran.
     **409** s'il le loue sans pouvoir le rendre (`utils/retour_lot.refus_de_rendre`, #4055).
     """
-    from app.utils.retour_lot import deja_rendus, lots_loues, refus_de_rendre
+    from app.utils.retour_lot import retours_possibles
 
-    loues = lots_loues(session, user.id)
+    loues = retours_possibles(session, user.id)
     if lot_id not in loues:
         raise HTTPException(status_code=403, detail="Accès interdit")
-    refus = refus_de_rendre(lot_id, loues, deja_rendus(session, user.id))
+    bail, refus = loues[lot_id]
     if refus:
         raise HTTPException(status_code=409, detail=refus)
-    return loues[lot_id]
+    return bail
 
 
 def exiger_lot_du_bailleur(session: Session, lot_id: int, user: Utilisateur) -> Lot:

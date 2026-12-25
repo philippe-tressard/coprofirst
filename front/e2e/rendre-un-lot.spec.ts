@@ -57,6 +57,7 @@ const HISTORIQUE: LotSansBail = {
 	le: RENDU.le,
 	historique: [RENDU],
 };
+const SEUL_LOGEMENT = 'C’est votre seul logement';
 const REATTRIBUE = 'Ce lot vous a été réattribué après que vous l’avez rendu';
 
 const ecriture = (page: Page, fin: string) =>
@@ -83,12 +84,13 @@ test('le parking loué sans bail se lit à côté du bail, et se rend avec un mo
 	page,
 }) => {
 	await ouvrirLocataire(page, [
-		{ lot_id: 1, bail_id: 1, peut_rendre: true, refus: null },
+		{ lot_id: 1, bail_id: 1, peut_rendre: false, refus: SEUL_LOGEMENT },
 		{ lot_id: 2, bail_id: null, peut_rendre: true, refus: null },
 	]);
-	await expect(
-		page.locator('.bloc-bail').getByRole('button', { name: 'Rendre ce lot' }),
-	).toHaveCount(1);
+	//  Le seul logement ne se rend pas, et l'écran dit pourquoi.
+	const logement = page.locator('.bloc-bail');
+	await expect(logement).toContainText(SEUL_LOGEMENT);
+	await expect(logement.getByRole('button', { name: 'Rendre ce lot' })).toHaveCount(0);
 	const carte = page.locator('.carte-lot').filter({ hasText: 'Parking 50' });
 	await carte.getByRole('button', { name: 'Rendre ce lot' }).click();
 	const geste = carte.locator('.geste');
@@ -113,12 +115,22 @@ test('le parking loué sans bail se lit à côté du bail, et se rend avec un mo
 
 test('un lot réattribué ne se rend plus : l’écran dit pourquoi', async ({ page }) => {
 	await ouvrirLocataire(page, [
-		{ lot_id: 1, bail_id: 1, peut_rendre: true, refus: null },
+		{ lot_id: 1, bail_id: 1, peut_rendre: false, refus: SEUL_LOGEMENT },
 		{ lot_id: 2, bail_id: null, peut_rendre: false, refus: REATTRIBUE },
 	]);
 	const carte = page.locator('.carte-lot').filter({ hasText: 'Parking 50' });
 	await expect(carte).toContainText(REATTRIBUE);
 	await expect(carte.getByRole('button', { name: 'Rendre ce lot' })).toHaveCount(0);
+});
+
+test('un lot sous bail se rend depuis sa carte de bail', async ({ page }) => {
+	await ouvrirLocataire(page, [
+		{ lot_id: 1, bail_id: 1, peut_rendre: true, refus: null },
+		{ lot_id: 2, bail_id: null, peut_rendre: true, refus: null },
+	]);
+	const bloc = page.locator('.bloc-bail');
+	await bloc.getByRole('button', { name: 'Rendre ce lot' }).click();
+	await expect(bloc.locator('.geste')).toContainText('il en est averti');
 });
 
 test('un seul lot loué : ni geste, ni explication', async ({ page }) => {
