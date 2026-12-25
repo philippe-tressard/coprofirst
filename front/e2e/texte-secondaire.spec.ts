@@ -8,14 +8,11 @@
  *  du découpage se tient dans `plan-decoupage.spec.ts`.
  */
 import type { Page } from '@playwright/test';
-import type {
-	ApercuDiffusion,
-	ReleveRenouvellements,
-	ServiceCopropriete,
-	TicketMessage,
-} from '../src/lib/api';
+import type { ReleveRenouvellements, ServiceCopropriete, TicketMessage } from '../src/lib/api';
 import type { Perimetre } from '../src/lib/perimetres';
 import { expect } from './aides';
+import { apercuCourriel, commencerUnePanne, soumettreUnePanne } from './apercu-diffusion-aides';
+import { AFFAIRE } from './fil-messages-donnees';
 import { noeud } from './perimetres-temoins';
 import { type Cas, dit, mesurerDansLesDeuxThemes } from './texte-attenue-aides';
 
@@ -42,23 +39,6 @@ const ARBRE: Perimetre[] = [
 	noeud({ id: 3, code: 'bat:1/jardin', libelle: 'Jardin', parent: 'bat:1' }),
 ];
 
-const AFFAIRE = {
-	id: 7,
-	numero: 'TK-109008',
-	titre: 'Portillon bloqué',
-	description: 'Le portillon du parking ne se referme plus.',
-	categorie: 'etude_travaux',
-	statut: 'en_cours',
-	priorite: 'normale',
-	auteur_id: 2,
-	auteur_nom: 'Alice DURAND',
-	cree_le: '2026-09-29T10:00:00',
-	mis_a_jour_le: '2026-09-29T10:00:00',
-	perimetre_cible: [],
-	photos_urls: [],
-	fichiers_urls: [],
-};
-
 const INTERNE: TicketMessage = {
 	id: 80,
 	contenu: '<p>Devis attendu, voir <a href="/prestataires">le prestataire</a>.</p>',
@@ -70,22 +50,10 @@ const INTERNE: TicketMessage = {
 	fichiers_urls: [],
 };
 
-const NE_PART_PAS: ApercuDiffusion = {
-	canaux: [
-		{
-			canal: 'email',
-			actif: false,
-			inactif_motif: 'Aucun destinataire joignable.',
-			destinataires: [],
-			ecartes: [{ qui: 'Paul MARTIN', motif: 'pas d’adresse renseignée' }],
-			sujet: 'Affaire — Fuite',
-			corps_html: '<p>Fuite</p>',
-			ampute: false,
-			avec_photo: false,
-		},
-	],
-	attribues_a_la_creation: [],
-};
+const NE_PART_PAS = apercuCourriel({
+	actif: false,
+	inactif_motif: 'Aucun destinataire joignable.',
+});
 
 const RELEVE = {
 	annee: 2031,
@@ -124,14 +92,6 @@ const QUESTION = {
 	actif: true,
 };
 
-async function nouveauDossier(page: Page) {
-	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
-	await page
-		.getByText(/Ascenseur, chauffage, éclairage/)
-		.first()
-		.click();
-}
-
 /** Nomme le premier élément du sélecteur : le relevé n'en mesure qu'un. */
 const temoin = (page: Page, selecteur: string) =>
 	page
@@ -163,7 +123,7 @@ const CAS: Cas[] = [
 		adresse: '/tickets',
 		api: {},
 		ouvrir: async (page) => {
-			await nouveauDossier(page);
+			await commencerUnePanne(page);
 			await temoin(page, '.pastille:not(.active) .pastille-detail');
 		},
 		portee: '[data-temoin]',
@@ -174,7 +134,7 @@ const CAS: Cas[] = [
 		quoi: 'le sous-texte d’une pastille retenue',
 		adresse: '/tickets',
 		api: {},
-		ouvrir: nouveauDossier,
+		ouvrir: commencerUnePanne,
 		portee: '.pastille.active:has(.pastille-detail)',
 		marque: dit('.pastille.active .pastille-detail', 'Ascenseur'),
 	},
@@ -183,7 +143,7 @@ const CAS: Cas[] = [
 		adresse: '/tickets',
 		api: { '/api/perimetres': ARBRE },
 		ouvrir: async (page) => {
-			await nouveauDossier(page);
+			await commencerUnePanne(page);
 			await page.getByRole('button', { name: /^Bâtiment 1/ }).click();
 		},
 		portee: '.perimetre-precision',
@@ -200,18 +160,7 @@ const CAS: Cas[] = [
 		quoi: 'un canal qui ne partira pas',
 		adresse: '/tickets',
 		api: { '/api/tickets/apercu-diffusion': NE_PART_PAS },
-		ouvrir: async (page) => {
-			await nouveauDossier(page);
-			await page.getByLabel(/Titre/).first().fill('Fuite au sous-sol');
-			await page
-				.getByLabel(/Description/)
-				.first()
-				.fill('Une fuite sous la colonne.');
-			await page
-				.getByRole('button', { name: /^Créer|^Enregistrer|^Signaler/ })
-				.first()
-				.click();
-		},
+		ouvrir: soumettreUnePanne,
 		portee: '.apercu-canal-inactif',
 		marque: dit('.apercu-canal-inactif', 'Ne partira pas'),
 	},
