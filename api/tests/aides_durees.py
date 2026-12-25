@@ -50,13 +50,13 @@ def arret_net(debut: float, fin: float, temoin: Iterable[float]) -> float:
 
 @dataclass
 class Arret:
-    net: float
+    utile: float
     brut: float
     pile: str
 
     def __str__(self) -> str:
         return (
-            f"boucle muette {self.brut:.2f} s, dont {self.net:.2f} s pendant que le processus "
+            f"boucle muette {self.brut:.2f} s, dont {self.utile:.2f} s pendant que le processus "
             f"avançait. Dernière pile relevée dans son fil :\n{self.pile or '  (aucune)'}"
         )
 

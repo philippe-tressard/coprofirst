@@ -89,7 +89,7 @@ def test_le_gabarit_est_complet_prefixe_du_paquet_compris(monkeypatch, caplog, d
 
 #: Ce que la boucle figée attend son vidage, au plus. Un vidage qui passerait par elle
 #: n'arriverait jamais : la durée ne coûte qu'au défaut.
-PATIENCE = 20.0
+ATTENTE_AU_PLUS = 20.0
 
 
 class _VidageDit(logging.Handler):
@@ -132,7 +132,7 @@ def test_la_boucle_figee_se_dit_pendant_le_gel(monkeypatch):
     finally:
         journal.removeHandler(vidage)
     assert dit_pendant_le_gel, (
-        f"boucle figée {PATIENCE:.0f} s sans que le fil de garde dise où elle attend : "
+        f"boucle figée {ATTENTE_AU_PLUS:.0f} s sans que le fil de garde dise où elle attend : "
         "le vidage passe par la boucle, ou sa pile ne la montre pas"
     )
     assert "figée" in vidage.texte
@@ -140,7 +140,7 @@ def test_la_boucle_figee_se_dit_pendant_le_gel(monkeypatch):
 
 
 def attente_dans_le_fil_de_la_boucle(relachee: threading.Event) -> bool:
-    return relachee.wait(PATIENCE)
+    return relachee.wait(ATTENTE_AU_PLUS)
 
 
 @pytest.mark.parametrize("silence", [0.0, 0.3])

@@ -196,7 +196,7 @@ def test_vingt_requetes_d_un_coup_l_arbre_oublie(
         libelles = [e["perimetres_libelle"] for e in reponse.json() if e["perimetres"]]
         assert libelles == [attendu] * EQUIPEMENTS
     assert not [m for m in caplog.messages if "illisible" in m]
-    assert arret.net < ARRET_ADMIS, f"la boucle s'est arrêtée — {arret}"
+    assert arret.utile < ARRET_ADMIS, f"la boucle s'est arrêtée — {arret}"
 
 
 def test_l_incident_remis_arrete_la_boucle(equipements_de_la_base_servie, monkeypatch):
@@ -218,7 +218,7 @@ def test_l_incident_remis_arrete_la_boucle(equipements_de_la_base_servie, monkey
     monkeypatch.setattr(database.engine.pool, "_max_overflow", 0)  # cinq connexions, prises
     with aides_boucle.fautes_attendues(), secondes_attendues():
         _, arret = _vingt_requetes_d_un_coup(jeton, code, monkeypatch, va_vieillir.set)
-    assert arret.net >= ARRET_ADMIS, f"l'incident est remis, et rien ne le voit — {arret}"
+    assert arret.utile >= ARRET_ADMIS, f"l'incident est remis, et rien ne le voit — {arret}"
     assert "cache_relu.py" in arret.pile, arret.pile
 
 

@@ -49,7 +49,7 @@ def _pas(debut: float, fin: float, pas: float = 0.01) -> list[float]:
     ],
 )
 def test_l_arret_net_ne_compte_que_le_temps_du_processus(boucle, temoin, net):
-    assert Ecoute(boucle=boucle, temoin=temoin).pire_arret().net == pytest.approx(net, abs=0.02)
+    assert Ecoute(boucle=boucle, temoin=temoin).pire_arret().utile == pytest.approx(net, abs=0.02)
 
 
 def test_un_temoin_muet_n_est_pas_un_vert():
@@ -74,7 +74,7 @@ def test_une_boucle_retenue_se_voit_et_dit_ou():
         return ecoute.pire_arret()
 
     arret = asyncio.run(servir())
-    assert arret.net >= 0.39
+    assert arret.utile >= 0.39
     assert "_attendre_ici" in str(arret)
 
 
@@ -90,7 +90,7 @@ def test_le_processus_arrete_n_accuse_pas_la_boucle():
         return ecoute.pire_arret()
 
     arret = asyncio.run(servir())
-    assert arret.net < arret.brut / 2, arret
+    assert arret.utile < arret.brut / 2, arret
 
 
 def test_un_motif_quadratique_se_voit():
