@@ -3,6 +3,7 @@
  */
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { testAvecHorloge as base } from './horloge';
+import { pageTombee } from './page-tombee';
 import { REFERENTIELS_TEMOINS, compteServi, reponseApercu } from './referentiels-temoins';
 
 /**
@@ -34,6 +35,7 @@ export const test = base.extend<{ sansExceptionDePage: void }>({
 			});
 			await use();
 			expect(exceptions, 'exception non rattrapée dans la page').toEqual([]);
+			expect(await pageTombee(page), 'l’écran est tombé sur la page d’erreur').toBeNull();
 		},
 		{ auto: true },
 	],
@@ -219,6 +221,14 @@ const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
 	'/api/plan': { situe: false, parcelles: [], contours: [], batiments: [] },
 	//  `ControlesPlan` : l'atelier des niveaux lit `alertes` et les comptes (#3931).
 	'/api/plan/controles': { alertes: [], lots_places: 0, lots_total: 0 },
+	//  `EtatDescriptif` : l'atelier d'Admin › Imports parcourt ses listes (#4043) — rien d'importé.
+	'/api/lots/admin/etat-descriptif': {
+		cles: [],
+		lignes: [],
+		constats: [],
+		lettres_citees: [],
+		batiments: [],
+	},
 	//  `santeMaintenance` : `TachesPlanifiees` lit `taches`, `anomalies_recentes`
 	//  et la fenêtre qui les borne.
 	'/api/admin/maintenance/sante': {

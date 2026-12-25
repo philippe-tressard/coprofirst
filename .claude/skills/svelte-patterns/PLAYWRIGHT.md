@@ -55,7 +55,8 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
   (`e2e/defilement.ts`), précédée d'`elargirLeTexte` pour un tableau ou une longue rangée
   (#2437, `npm run lint:defilement`).
 - Un spec prend `test` et `expect` dans `./aides`, jamais dans `@playwright/test` (`npm run
-  lint:e2e-test`) : ce `test`-là fait échouer toute exception de la page (#1475). Une réponse
+  lint:e2e-test`) : ce `test`-là fait échouer toute exception de la page (#1475),
+  et tout écran tombé sur la page d'erreur, que `pageerror` ne voit pas (`page-tombee.ts`, #4043). Une réponse
   simulée qui ne se devine pas au chemin se déclare dans `REPONSES_PAR_DEFAUT` (`e2e/aides.ts`).
 - Une lecture qui ne réessaie pas (`count()`, `allTextContents`, `textContent()`,
   `innerText()`, `isVisible()`) suivie d'un `expect` vit dans un `expect.poll`, ou se déclare
