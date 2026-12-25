@@ -84,7 +84,7 @@ def designations(
     l'administration les a écrits.
 
     `avec_tantiemes(lot) -> bool` dit, lot par lot, si le lecteur en voit les
-    tantièmes : la règle vit dans `auth/appartenance.lit_les_tantiemes`, l'appelant
+    tantièmes : la règle vit dans `utils/visibility/tantiemes.lit_les_tantiemes`, l'appelant
     la compose avec ce qu'il sait du lien.
     """
     lots = list(lots)
