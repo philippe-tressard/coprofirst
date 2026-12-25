@@ -129,7 +129,7 @@
   (pytest, tests de navigateur) sont **confiées à la CI de la PR**, et la trace le dit
   (`MODE=rapide`). Sur une telle trace, le point lit par `gh` les checks de la PR ouverte
   pour la branche : même arbre et tous verts → OK ; un check rouge → FAIL ; en cours, PR
-  absente, autre arbre ou `gh` muet → INCONNU. C'est pourquoi le pré-check vient **après**
+  absente, check de `ci.yml` pas encore créé (l'exécution attend son tour, `CHECKS_ATTENDUS`, #4064), autre arbre ou `gh` muet → INCONNU. C'est pourquoi le pré-check vient **après**
   la CI de la PR (l'ordre : `CLAUDE.md`, « Ordre d'un lot »). `--complet` joue tout au poste.
 
   ```bash

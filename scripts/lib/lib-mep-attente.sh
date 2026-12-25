@@ -104,7 +104,7 @@ attendre_checks() {
       FERMEE)    echo "STOP fermée sans fusion pendant l'attente"; return ;;
     esac
     v=$(verdict_fusion "${nb:-}" "${cours:-}" "${rouges:-}" "${etat:-}")
-    [ "$v $mesure" != "$precedent" ] && "$journal" "${nb:-?} check(s), ${cours:-?} en cours, ${rouges:-?} rouge(s), état ${etat:-?} → $v"
+    [ "$v $mesure" != "$precedent" ] && "$journal" "${nb:-?} check(s), ${cours:-?} en cours ou attendu(s), ${rouges:-?} rouge(s), état ${etat:-?} → $v"
     precedent="$v $mesure"
     case "$v" in
       FUSIONNER) echo FUSIONNER; return ;;
@@ -136,6 +136,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   }
   t "verts et CLEAN : fusionner"               FUSIONNER verdict_fusion 24 0 0 CLEAN
   t "🔴 verts mais UNKNOWN (10/11) : attendre"  ATTENDRE  verdict_fusion 24 0 0 UNKNOWN
+  t "🔴 CodeQL vert, CI pas créée (25/12) : attendre" ATTENDRE verdict_fusion 3 5 0 CLEAN
   t "un check en cours"                        ATTENDRE  verdict_fusion 24 1 0 CLEAN
   t "aucun check encore"                       ATTENDRE  verdict_fusion 0 0 0 CLEAN
   t "un rouge : stop"                          STOP      verdict_fusion 24 0 1 UNSTABLE
