@@ -2714,6 +2714,14 @@ jobs:
         working-directory: front
         run: npm run lint:geste-ia
 
+      # UN PDF QUI SE PREPARE SE VOIT (26/12/2026, #4099) — neuf boutons menaient
+      # a un PDF compose a la demande sans dire qu'il travaillait : onglet blanc,
+      # lien muet, bouton grise. `#lib/ouverture-pdf` le demande, le sablier
+      # clignote, puis il s'ouvre ; ce controle refuse le prochain lien nu.
+      - name: Un PDF en preparation montre son attente (ouverture-pdf)
+        working-directory: front
+        run: npm run lint:attente-pdf
+
       # 🔴 DIX FICHIERS ÉNUMÉRAIENT LE MÊME ENSEMBLE D'ÉTATS DEUX OU TROIS FOIS
       # (15/09/2026, #779) — un libellé ici, une pastille là, un abrégé plus bas.
       #

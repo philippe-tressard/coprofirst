@@ -286,6 +286,7 @@ s'écrit pas ici :
 | une case qui coche ou décoche dans un `Set`, une correction reportée dans la liste affichée, le tri « plus récemment active d'abord », le clic hors d'une bulle | `basculerDans`, `remplacerParId` (`#lib/utils`), `plusRecenteDabord` (`#lib/kanban`), `clicHors` (`#lib/bulle-ancree`) ; une liste encadrée à séparateurs : `.liste-bordee` et sa `.ligne-cliquable` (`styles/lignes.css`) — 🔒 le plafond de clones de `front/src` (`scripts/ci/clones_python.py`) et `npm run lint:fonctions-jumelles`, qui voit les copies courtes (#3588) | leur en-tête, #3462 |
 | un **état** (libellé, classe de pastille, aide) qui se décline par clé | `#lib/table-statuts.ts` — une table, ses colonnes s'en déduisent | l'en-tête du module |
 | le **type d'un accès** (Vigik, télécommande) | `#lib/types-acces.ts` | idem |
+| un bouton ou un lien qui fait **composer un PDF** | `ouverturePdf()` (`#lib/ouverture-pdf.ts`) : `suivre(e, adresse)` pour un lien, `ouvrir(cle, produire)` pour un bouton ; le sablier par `IconeAttente` ; jamais un `<a>` nu ni `enregistrerFichier` dans l'écran — 🔒 `npm run lint:attente-pdf` | l'en-tête du module, #4099 |
 
 ⚠️ Côté serveur, les familles équivalentes (`utils/cloche`, `utils/nature_affaire`…)
 sont routées dans `api-scaffold`.

@@ -348,3 +348,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : élargir la colonne (`--largeur-gouttiere`), qui prendrait la place du titre sur toutes les cartes.
 - **Tenu par** : `front/e2e/gouttiere-nature.spec.ts` (les douze mois, dans les deux langues, sous Chromium et WebKit).
 - **Remplace** : « 24 déc. » puis « 2026 » sur deux lignes (n° 114).
+
+### n° 117 · en vigueur — Un PDF qui se prépare fait clignoter son bouton, puis s'ouvre
+26/12/2026 · #4099 · l'utilisateur (le clignotement, l'ouverture) ; Claude (la boîte quand le navigateur refuse l'onglet : à confirmer) · étend le n° 21 · §3
+- **Décidé** : sur tout bouton ou lien qui fait composer un PDF — guide, consignes, fiches, comptes rendus, exports —, le ⏳ de l'assistant clignote à la place de l'icône (`IconeAttente`, que `IconeIA` emploie), le bouton porte `aria-busy`, un second clic ne relance rien, et le PDF s'ouvre. Si l'attente a dépassé le délai où le navigateur accepte un onglet, une boîte « Votre PDF est prêt » l'ouvre d'un clic. Un échec se dit dans un toast. Le manuel en ligne, fichier statique, porte la même règle dans son propre script. ✨ reste à l'IA seule.
+- **Pourquoi** : « le faire clignoter comme pour l'AI pour dire à l'utilisateur qu'il est en préparation » ; « il faut que le PDF s'ouvre ». Un PDF demande jusqu'à vingt secondes, et l'onglet blanc faisait recliquer.
+- **Écarté** : télécharger le fichier (retenu d'abord, repris le même jour) ; ouvrir l'onglet dès le clic (blanc, il cacherait le clignotement).
+- **Hors de la règle** : « Imprimer / PDF » (l'impression du navigateur), l'affiche de hall et les documents déposés, déjà rangés.
+- **Tenu par** : `npm run lint:attente-pdf`, `front/e2e/attente-pdf.spec.ts`.

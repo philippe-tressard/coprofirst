@@ -13,12 +13,12 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
-	import { toast } from '#lib/components/Toast.svelte';
+	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import { pointsConseil, type ModePoint, type PointHistorique } from '#lib/api/index.ts';
-	import { fmtDate, fmtDatetime, jourIso } from '#lib/date.ts';
+	import { fmtDate, fmtDatetime } from '#lib/date.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
-	import { enregistrerFichier } from '#lib/fichiers.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
+	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 
 	export let mode: ModePoint;
 	/** Change quand un point vient d'être validé : l'historique se relit. */
@@ -28,7 +28,7 @@
 	let points: PointHistorique[] | null = null;
 	let chargement = false;
 	let erreur = '';
-	let enCours: number | null = null;
+	const pdf = ouverturePdf();
 
 	async function charger() {
 		chargement = true;
@@ -46,20 +46,6 @@
 	$: if (ouvert) {
 		void version;
 		charger();
-	}
-
-	async function pdf(p: PointHistorique) {
-		enCours = p.id;
-		try {
-			enregistrerFichier(
-				await pointsConseil.pdf(p.id),
-				`compte-rendu-point-cs-syndic-${jourIso(p.debut)}.pdf`,
-			);
-		} catch (e) {
-			toast('error', messageErreur(e, $t('Export PDF impossible')));
-		} finally {
-			enCours = null;
-		}
 	}
 </script>
 
@@ -94,11 +80,11 @@
 					<button
 						type="button"
 						class="btn btn-sm btn-outline"
-						disabled={enCours === p.id}
-						aria-busy={enCours === p.id}
-						on:click={() => pdf(p)}
+						disabled={$pdf.has(p.id)}
+						aria-busy={$pdf.has(p.id)}
+						on:click={() => pdf.ouvrir(p.id, () => pointsConseil.pdf(p.id))}
 					>
-						<IconeAction icone="file-text" />
+						<IconeAttente enCours={$pdf.has(p.id)}><IconeAction icone="file-text" /></IconeAttente>
 						{$t('PDF')}
 					</button>
 				</li>

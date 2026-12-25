@@ -8,17 +8,20 @@
   Celle qu'une personne lit d'elle-même (`aVerifier` nul, #4026) n'a ni cette section, ni lien à
   copier — son adresse ouvre à chacun la sienne — et se dit « document personnel ».
 
-  🔗 L'export est un LIEN (`download`), comme celui du parc des badges : la réponse est un
-  fichier, que le navigateur reçoit avec la session.
+  🔗 L'export est un LIEN, que `#lib/ouverture-pdf` suit : le sablier clignote pendant la
+  préparation, puis la fiche s'ouvre (#4099).
 -->
 <script lang="ts">
 	import type { ConstatPatrimoine } from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import BoutonLien from '#lib/components/BoutonLien.svelte';
 	import ConstatsLots from '#lib/components/ConstatsLots.svelte';
+	import IconeAction from '#lib/components/IconeAction.svelte';
+	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import { fmtDate, jourIso } from '#lib/date.ts';
 	import { lienDeFiche, type SectionDeFiche, type TypeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import SectionFiche from './SectionFiche.svelte';
 
@@ -32,6 +35,8 @@
 	export let sections: SectionDeFiche[];
 	/** `null` : la fiche que la personne lit d'elle-même. */
 	export let aVerifier: ConstatPatrimoine[] | null;
+
+	const pdf = ouverturePdf();
 
 	let toutes: SectionDeFiche[];
 	$: toutes = aVerifier
@@ -54,7 +59,17 @@
 	</div>
 	<div class="gestes-fiche">
 		{#if aVerifier}<BoutonLien chemin={lienDeFiche(type, id)} quoi={$t('la fiche')} />{/if}
-		<a class="btn btn-outline" href={urlPdf} download>{$t('Exporter en PDF')}</a>
+		<a
+			class="btn btn-outline"
+			href={urlPdf}
+			target="_blank"
+			rel="noopener"
+			aria-busy={$pdf.has(urlPdf)}
+			on:click={(e) => pdf.suivre(e, urlPdf)}
+		>
+			<IconeAttente enCours={$pdf.has(urlPdf)}><IconeAction icone="file-text" /></IconeAttente>
+			{$t('Exporter en PDF')}
+		</a>
 	</div>
 </header>
 

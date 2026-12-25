@@ -234,6 +234,15 @@ async function echecApi(
 const CODES_TRANSITOIRES = [502, 503, 504];
 const DELAI_RELANCE_MS = 2000;
 
+/** L'envoi, session renouvelée au besoin — et rejoué une fois si c'est une LECTURE. */
+async function envoyerOuRelire(path: string, opts: RequestInit): Promise<Response> {
+	const envoyer = () => envoyerAvecRenouvellement(() => fetch(`${BASE}${path}`, opts), path);
+	const res = await envoyer();
+	if (opts.method !== 'GET' || !CODES_TRANSITOIRES.includes(res.status)) return res;
+	await new Promise((fin) => setTimeout(fin, DELAI_RELANCE_MS));
+	return envoyer();
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
 	const headers: Record<string, string> = {};
 	if (body) headers['Content-Type'] = 'application/json';
@@ -245,12 +254,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 		credentials: 'include',
 	};
 
-	const envoyer = () => envoyerAvecRenouvellement(() => fetch(`${BASE}${path}`, opts), path);
-	let res = await envoyer();
-	if (method === 'GET' && CODES_TRANSITOIRES.includes(res.status)) {
-		await new Promise((fin) => setTimeout(fin, DELAI_RELANCE_MS));
-		res = await envoyer();
-	}
+	const res = await envoyerOuRelire(path, opts);
 	if (!res.ok) {
 		const t = get(traduction);
 		throw await echecApi(res, method, path, t('Erreur serveur'));
@@ -260,28 +264,54 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 	return res.json() as Promise<T>;
 }
 
+/** Un fichier composé par le serveur, sous le nom que le serveur lui donne. */
+export interface FichierRecu {
+	contenu: Blob;
+	nom: string;
+}
+
+/** Le nom porté par `Content-Disposition` (`en_tete_fichier.py`) : `filename*` d'abord. PURE. */
+export function nomDuFichier(entete: string | null): string | null {
+	const encode = entete?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+	if (encode) return decodeURIComponent(encode);
+	return entete?.match(/filename="([^"]+)"/i)?.[1] ?? null;
+}
+
 /**
- * Un POST dont la réponse est un FICHIER (le PDF du Suivi des affaires, 16/10/2026).
+ * Un appel dont la réponse est un FICHIER : le PDF du Suivi des affaires, par POST
+ * (16/10/2026), et tout PDF composé à la demande, par GET (#4099).
  *
- * Un lien suivi par le navigateur suffit quand l'adresse dit tout (`urlExportParc`) ;
- * ici le corps porte ce que l'écran affiche — la synthèse de l'assistant —, qui
- * n'a rien à faire dans une adresse. Même renouvellement de session et même
- * masquage des 5xx que `request` : ils sont écrits une fois, au-dessus.
+ * Un lien suivi par le navigateur suffit quand la réponse est immédiate
+ * (`urlExportParc`). Un PDF se compose en une à vingt secondes : l'écran le demande
+ * lui-même, pour savoir quand il arrive et le dire. Même renouvellement de session,
+ * même relance d'une lecture et même masquage des 5xx que `request`.
  */
-async function requestFichier(path: string, body: unknown): Promise<Blob> {
-	const opts: RequestInit = {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body),
-		credentials: 'include',
-	};
-	const res = await envoyerAvecRenouvellement(() => fetch(`${BASE}${path}`, opts), path);
+async function requestFichier(
+	method: 'GET' | 'POST',
+	path: string,
+	body?: unknown,
+): Promise<FichierRecu> {
+	const opts: RequestInit = { method, credentials: 'include' };
+	if (method === 'POST') {
+		opts.headers = { 'Content-Type': 'application/json' };
+		opts.body = JSON.stringify(body);
+	}
+	const res = await envoyerOuRelire(path, opts);
 	if (!res.ok) {
 		const t = get(traduction);
-		throw await echecApi(res, 'POST', path, t('Erreur serveur'));
+		throw await echecApi(res, method, path, t('Erreur serveur'));
 	}
-	return res.blob();
+	return {
+		contenu: await res.blob(),
+		nom: nomDuFichier(res.headers.get('Content-Disposition')) ?? 'document.pdf',
+	};
 }
+
+/**
+ * Lire un fichier à l'`adresse` qu'un lien porterait, préfixe compris
+ * (`manuel.pdfUrl`) — le GET d'`#lib/ouverture-pdf`.
+ */
+export const lireFichier = (adresse: string) => requestFichier('GET', adresse.slice(BASE.length));
 
 /** Construit une query string depuis un objet en filtrant les undefined/null/vide. */
 export function buildQuery(params: Record<string, string | undefined | null>): string {
@@ -370,5 +400,5 @@ export const api = {
 	patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
 	put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
 	delete: <T>(path: string) => request<T>('DELETE', path),
-	postFichier: (path: string, body: unknown) => requestFichier(path, body),
+	postFichier: (path: string, body: unknown) => requestFichier('POST', path, body),
 };

@@ -287,6 +287,9 @@ détail de chaque motif est plus haut dans cette skill.
       liste en cartes prend `Gouttiere` et `ReglagesListe` (§3, `npm run lint:actions-au-trait`)
 - [ ] Bouton qui lance l'assistant IA : `<IconeIA {enCours} />`, le bouton portant
       `aria-busy={enCours}` ; ✨ ne se dit que de l'IA (`npm run lint:geste-ia`)
+- [ ] Bouton ou lien qui fait composer un PDF : `ouverturePdf()` (`#lib/ouverture-pdf`) et
+      `<IconeAttente>`, avec `aria-busy` — le ⏳ clignote, puis le PDF s'ouvre (arbitrage
+      n° 117, `npm run lint:attente-pdf`)
 - [ ] Badge teinté par une table : `<Badge teinte={…}>`, jamais `class="badge {…}"` (`npm run
       lint:badge`)
 - [ ] Icône vérifiée dans `#lib/icones-svg.json` (`npm run lint:icones` ; un relais d'icône
