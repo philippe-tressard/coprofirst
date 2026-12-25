@@ -120,7 +120,7 @@ rapporter() {              # $1 = numéro, $2 = verdict, $3 = libellé, $4 = dé
 . "$RACINE_DEPOT/scripts/lib/lib-applicatifs.sh"   # l'application, la base mise à part (DI-7b)
 
 #  `--post-mep` (#1282) : après la fusion, les points du LOT échouent par
-#  construction. Ce mode juge la production seule, ajoute P1 et P3, et
+#  construction. Ce mode juge la production seule, ajoute P1, P3 et 0i sur ce qui est en ligne, et
 #  n'écrit jamais la trace qui autorise un push.
 MODE_POST_MEP=""; [ "${1:-}" = "--post-mep" ] && MODE_POST_MEP=1
 echo "═══ $([ -n "$MODE_POST_MEP" ] && echo 'Post-check' || echo 'Pré-check') MEP — $(date '+%Y-%m-%d %H:%M') ═══"

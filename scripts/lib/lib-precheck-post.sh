@@ -223,6 +223,19 @@ precheck_points_post() {
   rapporter P3b "$(verdict_version_servie "$version" "$publiee")" \
             "Version publiée par l'API (GET /config)" "attendue=${version:-?} publiée=$publiee"
   precheck_associations
+  precheck_tests_livres
+}
+
+#  0i, après la mise en ligne (#4064) : les tests qui rejouent une migration de CE train sont à
+#  retirer avant le suivant, que le même point arrêtait au dernier moment (train n° 31).
+precheck_tests_livres() {
+  local l v d
+  l=$(python scripts/poste/verifier_tests_migrations.py --en-ligne origin/main 2>/dev/null | tail -1)
+  case "$l" in
+    OK\|*|ECART\|*|INCONNU\|*) v=${l%%|*}; d=${l#*|} ;;
+    *) v=INCONNU; d="contrôle non exécuté — lancer avec le venv du rejeu" ;;
+  esac
+  rapporter 0i "$v" "Tests de migration à retirer ensuite" "$d"
 }
 
 #  ── Auto-test : les décisions se vérifient sans réseau ni RPi ──────────────
