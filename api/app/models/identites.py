@@ -49,7 +49,7 @@ class TentativeExterne(SQLModel, table=True):
     __tablename__ = "tentative_externe"
     id: Optional[int] = Field(default=None, primary_key=True)
     #: L'EMPREINTE du `state` (ou du jeton d'inscription) : le brut ne vit que dans l'adresse.
-    etat: str = Field(unique=True, index=True)
+    demande: str = Field(unique=True, index=True)
     #: `connexion`, `liaison` ou `inscription` : une tentative ne vaut que pour son usage.
     usage: str
     fournisseur: str
