@@ -189,21 +189,28 @@ for (const langue of ['français', 'anglais']) {
 		await expect(
 			dates.filter({ hasText: langue === 'anglais' ? /^28 Sept? 26$/ : /^28 sept\. 26$/ }),
 		).toHaveCount(1);
-		const debords = await dates.evaluateAll((els) =>
-			els.flatMap((el) => {
-				const g = getComputedStyle(el.parentElement!);
-				const place =
-					el.parentElement!.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight);
-				const r = document.createRange();
-				r.selectNodeContents(el);
-				const lignes = new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size;
-				const largeur = r.getBoundingClientRect().width;
-				return largeur <= place && lignes === 1
-					? []
-					: [`${el.textContent} : ${largeur} px pour ${place}, ${lignes} ligne(s)`];
-			}),
-		);
-		expect(debords, 'ces dates ne tiennent pas dans la gouttière').toEqual([]);
+		await expect
+			.poll(
+				() =>
+					dates.evaluateAll((els) =>
+						els.flatMap((el) => {
+							const g = getComputedStyle(el.parentElement!);
+							const place =
+								el.parentElement!.clientWidth -
+								parseFloat(g.paddingLeft) -
+								parseFloat(g.paddingRight);
+							const r = document.createRange();
+							r.selectNodeContents(el);
+							const lignes = new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size;
+							const largeur = r.getBoundingClientRect().width;
+							return largeur <= place && lignes === 1
+								? []
+								: [`${el.textContent} : ${largeur} px pour ${place}, ${lignes} ligne(s)`];
+						}),
+					),
+				'ces dates ne tiennent pas dans la gouttière',
+			)
+			.toEqual([]);
 	});
 }
 
