@@ -45,6 +45,7 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
 )
 
 from app.models.core import Lot, LotImport, StatutLotImport, TypeLot
+from app.utils.reprise_import_lots import Rangee, lignes_a_effacer, reprendre
 
 
 # -- Types de lots spéciaux ---------------------------------------------------
@@ -103,20 +104,37 @@ _PURGES_PAR_REMPLACER = (
 )
 
 
+def _ligne_connue(session: Session, batiment_id: Optional[int], numero: str) -> bool:
+    """Une ligne en attente ou traitée porte-t-elle déjà cet emplacement ?"""
+    return (
+        session.exec(
+            select(LotImport.id).where(
+                LotImport.numero == numero,
+                LotImport.batiment_id == batiment_id,
+            )
+        ).first()
+        is not None
+    )
+
+
 def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
     """Traite les lignes du classeur et crée les LotImport en staging.
 
-    Deux passes :
+    Trois passes :
     - Passe 1 : construit un mapping no_coproprietaire → batiment_id
       à partir des lots résidentiels (ni cave ni parking).
-    - Passe 2 : importe toutes les lignes :
+    - Passe 2 : lit toutes les lignes :
         PS  → batiment_id = None
         CA  → batiment_id du lot résidentiel du même propriétaire (passe 1)
         autres → batiment_id résolu depuis la colonne A
+    - Passe 3 : écrit les nouvelles, en rendant son lot à une ligne que « Remplacer »
+      vient d'effacer (`reprise_import_lots`).
     """
     data_rows = rows[1:]  # ignorer l'en-tête
     stats: dict = {"importes": 0, "ignores": 0, "doublons": 0, "erreurs": []}
 
+    #  Le lot d'une ligne effacée que le fichier ne saurait pas redire (#4086).
+    effacees = lignes_a_effacer(session, _PURGES_PAR_REMPLACER) if remplacer else []
     if remplacer:
         purger_staging(session, LotImport, _PURGES_PAR_REMPLACER)
 
@@ -143,7 +161,8 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
         ).all()
     }
 
-    # ── Passe 2 : import ────────────────────────────────────────────────────
+    # ── Passe 2 : lecture ───────────────────────────────────────────────────
+    rangees: list[Rangee] = []
     for i, row in enumerate(data_rows, start=2):
         if not row or len(row) < 3:
             continue
@@ -185,24 +204,49 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
             stats["doublons"] += 1
             continue
 
-        # ── Dédoublonnage en staging ────────────────────────────────────────
-        doublon_q = select(LotImport).where(LotImport.numero == numero)
-        if bat_id is not None:
-            doublon_q = doublon_q.where(LotImport.batiment_id == bat_id)
-        else:
-            doublon_q = doublon_q.where(LotImport.batiment_id.is_(None))  # type: ignore[union-attr]
-        if session.exec(doublon_q).first():
-            stats["doublons"] += 1
-            continue
-
-        session.add(
-            LotImport(
+        rangees.append(
+            Rangee(
+                rang=i,
                 batiment_id=bat_id,
+                batiment_ecrit=_resolve_batiment_id(bat_raw),
                 numero=numero,
                 type_raw=type_raw,
                 etage_raw=etage_raw,
                 no_coproprietaire=no_cop,
                 nom_coproprietaire=nom_cop,
+                est_cave=_est_cave(type_raw),
+            )
+        )
+
+    # ── Passe 3 : écriture ──────────────────────────────────────────────────
+    reprise = reprendre(session, effacees, rangees)
+    reprises = {li.emplacement for li in reprise.reprises.values()}
+    for r in rangees:
+        ancienne = reprise.reprises.get(r.rang)
+        if contestee := reprise.contestees.get(r.rang):
+            session.add(contestee.ligne())
+            stats["erreurs"].append(
+                f"Ligne {r.rang} — cave {r.numero} : le fichier la dit à un autre "
+                "copropriétaire que l'application. Rien n'a changé : à rattacher à la main."
+            )
+            continue
+
+        batiment_id = ancienne.emplacement[0] if ancienne else r.batiment_id
+        if ancienne is None and (
+            r.emplacement in reprises or _ligne_connue(session, batiment_id, r.numero)
+        ):
+            stats["doublons"] += 1
+            continue
+
+        session.add(
+            LotImport(
+                batiment_id=batiment_id,
+                numero=r.numero,
+                type_raw=r.type_raw,
+                etage_raw=r.etage_raw,
+                no_coproprietaire=r.no_coproprietaire,
+                nom_coproprietaire=r.nom_coproprietaire,
+                lot_id=ancienne.champs["lot_id"] if ancienne else None,
                 importe_le=horloge.maintenant(),
             )
         )
