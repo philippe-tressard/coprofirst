@@ -26,6 +26,7 @@ from sqlmodel import func, select
 from app.models.arrivees import ArriveeBien, ArriveeDeclaree
 from app.models.copropriete import NatureLot
 from app.models.core import (
+    ConfigSite,
     LocationBail,
     MembreCS,
     MembreSyndic,
@@ -291,3 +292,29 @@ def test_la_demarche_emporte_le_nom_dans_son_dossier_et_nulle_part_ailleurs(sess
     assert [c["nom_complet"] for c in syndic] == ["Famille Dupond & fils", "Durand Martin"]
     suites = session.exec(select(TicketEvolution.contenu)).all()
     assert len(suites) == 1 and "Durand Martin" in suites[0]
+
+
+@pytest.mark.parametrize("batiment, attendus", [(None, {"gestion"}), (1, {"gestion", "du_1"})])
+def test_l_accueil_n_ecrit_qu_aux_membres_notifies(session, courriels, batiment, attendus):
+    """Sans bâtiment connu, le gestionnaire du site seul : jamais tout le conseil (#848)."""
+    membres = {
+        "gestion": compte_de(session, "Dupont", roles="conseil_syndical,admin"),
+        "du_1": compte_de(session, "Martin", roles="conseil_syndical"),
+        "du_2": compte_de(session, "Durand", roles="conseil_syndical"),
+    }
+    for (_, membre), siege in zip(membres.items(), (2, 1, 2), strict=True):
+        session.add(
+            MembreCS(
+                genre="Mme", user_id=membre.id, nom=membre.nom, prenom="Luc", batiment_id=siege
+            )
+        )
+    session.add(ConfigSite(cle="site_manager_user_id", valeur=str(membres["gestion"].id)))
+    session.commit()
+    arrivant = compte_de(session, "Nouveau", LOCATAIRE, prenom="Zoé", batiment_id=batiment)
+    _accueillir(session, arrivant)
+
+    ecrits = {c["destinataire_id"] for c in courriels if c["context"]["role_destinataire"] == "cs"}
+    notifies = {
+        n.destinataire_id for n in session.exec(select(Notification)) if "interphone" in n.titre
+    }
+    assert ecrits == notifies == {membres[m].id for m in attendus}

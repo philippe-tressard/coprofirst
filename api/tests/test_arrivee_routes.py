@@ -112,10 +112,10 @@ def test_repondre_plus_tard_previent_le_conseil_une_fois_sans_rien_recopier(mote
     http, _ = client_http(
         moteur, RoleUtilisateur.résident, statut=StatutUtilisateur.copropriétaire_résident
     )
-    assert http.get("/auth/me/arrivee").json()["renseignee"] is False
+    assert http.get("/auth/mon-arrivee").json()["renseignee"] is False
     for _i in range(2):
-        assert http.put("/auth/me/arrivee", json=REPONSES).status_code == 200
-    assert http.get("/auth/me/arrivee").json()["ancien_coproprietaire"] == "Ancien Luc"
+        assert http.put("/auth/mon-arrivee", json=REPONSES).status_code == 200
+    assert http.get("/auth/mon-arrivee").json()["ancien_coproprietaire"] == "Ancien Luc"
     with Session(moteur) as s:
         (avis,) = s.exec(select(Notification)).all()
         assert avis.destinataire_id == membre

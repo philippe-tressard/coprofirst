@@ -109,6 +109,12 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("POST", "/admin/utilisateurs/{user_id}/ajouter-role"),
             ("POST", "/admin/utilisateurs/{user_id}/retirer-role"),
             ("PATCH", "/admin/utilisateurs/{user_id}/ban-communaute"),
+            #  L'arrivée déclarée (#4130) : du texte libre qui nomme un ancien copropriétaire,
+            #  écrit par un visiteur et lu par les suivants ; et des lots rattachés à un compte.
+            ("PUT", "/auth/mon-arrivee"),
+            ("PUT", "/admin/utilisateurs/{utilisateur_id}/arrivee"),
+            ("POST", "/admin/utilisateurs/{utilisateur_id}/arrivee/traiter"),
+            ("POST", "/admin/utilisateurs/{utilisateur_id}/societe/confirmer"),
         ),
     ),
     Famille(

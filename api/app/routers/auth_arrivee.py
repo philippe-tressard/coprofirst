@@ -18,7 +18,7 @@ from app.utils.limiter import LIMITE_LECTURE_AUTHENTIFIEE, LIMITE_PREFERENCE, li
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.get("/me/arrivee", response_model=ArriveeLue)
+@router.get("/mon-arrivee", response_model=ArriveeLue)
 @limiter.limit(LIMITE_LECTURE_AUTHENTIFIEE)
 def mon_arrivee(
     request: Request,
@@ -28,7 +28,7 @@ def mon_arrivee(
     return lire_la_mienne(session, user)
 
 
-@router.put("/me/arrivee", response_model=ArriveeLue)
+@router.put("/mon-arrivee", response_model=ArriveeLue)
 @limiter.limit(LIMITE_PREFERENCE)
 def enregistrer_mon_arrivee(
     request: Request,

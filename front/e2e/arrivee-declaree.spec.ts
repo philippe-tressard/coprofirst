@@ -151,12 +151,12 @@ test('un locataire dit le début de son bail ; on ne lui parle ni d’achat ni d
 /** Le profil de ce statut, l'API retenant ce qui est enregistré. */
 async function ouvrirProfil(page: Page, dite: ArriveeDuConseil) {
 	const etat = { dite };
-	const envois = releverEnvois(page, '/api/auth/me/arrivee');
+	const envois = releverEnvois(page, '/api/auth/mon-arrivee');
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me')
 			return { ...MEMBRE_CS, statut: 'copropriétaire_résident', demarche_arrivant: null };
 		if (chemin === '/api/auth/batiments') return [{ id: 7, numero: '7' }];
-		if (chemin === '/api/auth/me/arrivee') return etat.dite;
+		if (chemin === '/api/auth/mon-arrivee') return etat.dite;
 	});
 	await page.goto('/profil');
 	await attendreHydratation(page);

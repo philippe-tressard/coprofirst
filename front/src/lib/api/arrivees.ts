@@ -59,9 +59,9 @@ export interface ArriveeDuConseil extends ArriveeDeclaree {
 }
 
 export const arrivees = {
-	laMienne: () => api.get<ArriveeDeclaree>('/auth/me/arrivee'),
+	laMienne: () => api.get<ArriveeDeclaree>('/auth/mon-arrivee'),
 	enregistrerLaMienne: (saisie: ArriveeSaisie) =>
-		api.put<ArriveeDeclaree>('/auth/me/arrivee', saisie),
+		api.put<ArriveeDeclaree>('/auth/mon-arrivee', saisie),
 	lire: (id: number) => api.get<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee`),
 	completer: (id: number, saisie: ArriveeSaisie) =>
 		api.put<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee`, saisie),
