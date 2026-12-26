@@ -72,6 +72,10 @@ class UserRead(NomServi):
     onboarding_etape: int
     photo_url: Optional[str] = None
     preferences_notifications: str
+    #  La case courriel « Des autres bâtiments » a-t-elle un effet pour ce compte (#4133,
+    #  `utils/destinataires.autres_batiments_a_un_effet`) ? Sinon l'écran ne la montre pas,
+    #  sa valeur restant enregistrée. Servi au TITULAIRE ; ailleurs, faux.
+    regle_autres_batiments_mail: bool = False
     #  Préférence d'AFFICHAGE, jamais un droit — cf. models/core.py.
     restreindre_a_mes_batiments: bool = False
     decor_fetes: bool = True

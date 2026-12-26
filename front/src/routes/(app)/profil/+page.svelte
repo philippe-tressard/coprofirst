@@ -304,6 +304,7 @@
 	<PreferencesAffichageNotifs
 		valeurs={valeursNotifs}
 		{heritees}
+		autresParCourriel={$currentUser?.regle_autres_batiments_mail ?? false}
 		bind:restreindre={restreindreAMesBatiments}
 		onSave={saveNotifs}
 	/>

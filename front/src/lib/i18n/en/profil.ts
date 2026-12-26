@@ -126,11 +126,12 @@ export const PROFIL: Record<string, string> = {
 	"N'afficher que les contenus de mon ou mes bâtiments": 'Only show content from my block(s)',
 	'Décochée, vous voyez les actualités de toute la copropriété, sauf celles marquées confidentielles ; cochée, vous ne voyez que celles de votre bâtiment.':
 		'Unticked, you see the news of the whole co-owned building, except news marked confidential; ticked, you only see news from your block.',
-	'De mon ou mes bâtiments': 'From my block(s)',
+	'De mon ou mes bâtiments, et tous les documents publiés':
+		'From my block(s), and all published documents',
 	'Des autres bâtiments': 'From the other blocks',
 	'réglage par défaut': 'default setting',
-	'Ce qui concerne votre compte{tiret}validation, rôle, demande traitée{tiret}vous parvient toujours.':
-		'Anything about your account{tiret}approval, role, request processed{tiret}always reaches you.',
+	'Ce qui concerne votre compte{tiret}validation, rôle{tiret}vous parvient toujours. La réponse à une demande de badge arrive toujours dans l’application ; son e-mail suit la première case des notifications par e-mail.':
+		'Anything about your account{tiret}approval, role{tiret}always reaches you. The answer to an access fob request always arrives in the app; its email follows the first box under “Email notifications”.',
 	"Les réglages marqués « par défaut » n'ont jamais été modifiés : enregistrez pour en faire votre choix.":
 		'Settings marked “default” have never been changed: save to make them your choice.',
 	'Demande de suppression envoyée. Un accusé de réception vous est adressé.':
