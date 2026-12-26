@@ -115,7 +115,7 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   garde-fou voit le défaut remis, vingt requêtes d'un coup sur le vrai pool),
   `test_reserve_bornee.py`, `test_cache_relu.py`.
 - **Un hôte ne se cherche pas dans une chaîne** (#4118) : `assert "hote.exemple.test" in texte` lève
-  l'alerte CodeQL « Incomplete URL substring sanitization », et « CodeQL avant dev » refuse la PR,
+  l'alerte CodeQL `py/incomplete-url-substring-sanitization`, et « CodeQL avant dev » refuse la PR,
   même dans un test. Comparer à l'adresse entière, construite depuis la constante du code, ou à
   l'hôte lu par `urlsplit`.
 - **Une durée ne se compare pas à quelques secondes** (#4091) : le ramasse-miettes d'une suite
