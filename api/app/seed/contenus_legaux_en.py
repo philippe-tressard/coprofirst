@@ -318,7 +318,7 @@ _CONSERVATION = (
     "What each person "
     "wrote is not changed. A name or an e-mail address may therefore remain, for example in a "
     "signature, a title, a summary, the announcement of an arrival, the line “Mail reçu de …” "
-    "(“E-mail received from …”) of an e-mail whose author the site did not recognise, or on a "
+    "(“E-mail received from …”) of some e-mails, or on a "
     "case opened in the person's name. To have a passage that identifies you removed, write to the address "
     "given in point\xa01.</li>"
     "<li>Refresh tokens: rolling "

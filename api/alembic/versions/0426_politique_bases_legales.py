@@ -25,6 +25,8 @@ from app.seed.contenus_legaux_assistant import (
 )
 from app.seed.contenus_legaux_avis import APRES_EMAILS_TRANSACTIONNELS
 from app.seed.contenus_legaux_bases import (
+    AUTEUR_TRANSFERE,
+    AUTEUR_TRANSFERE_ANCIEN,
     BASES_LEGALES,
     COLLECTE,
     COLLECTE_ANCIEN,
@@ -62,6 +64,7 @@ PASSAGES = (
     *RESUME_EXACT,
     *SYNTHESE_EXACTE,
     (TEXTES_NON_REECRITS, SON_NOM_PEUT_RESTER),
+    (AUTEUR_TRANSFERE_ANCIEN, AUTEUR_TRANSFERE),
     (LISTE_DES_DROITS_ANCIEN, LISTE_DES_DROITS),
     (FIN_DES_DROITS, FIN_DES_DROITS + OPPOSITION),
 )

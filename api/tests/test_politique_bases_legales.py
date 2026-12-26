@@ -22,6 +22,7 @@ from app.seed.contenus_legaux_assistant import (
     TROIS_AUTOMATIQUES,
 )
 from app.seed.contenus_legaux_bases import (
+    AUTEUR_TRANSFERE,
     BASES_LEGALES,
     SON_NOM_PEUT_RESTER,
     TELEMETRIE_USAGE,
@@ -95,7 +96,8 @@ def test_la_politique_dit_ce_que_par_leur_role_ne_couvre_pas():
     fr, en = DEFAULT_LEGAL[CLE], DEFAULT_LEGAL_EN[CLE]
     for servi, exact in (*RESUME_EXACT, *SYNTHESE_EXACTE):
         assert fr.count(exact) == 1 and servi not in fr.replace(exact, ""), servi
-    assert SON_NOM_PEUT_RESTER in fr
+    assert SON_NOM_PEUT_RESTER in fr and AUTEUR_TRANSFERE in fr
+    assert "the case keeps the name of their first author" in en
     #  La même réserve pour le résumé (et la fusion), puis pour la synthèse.
     assert en.count("texts are sent as they are, names included if they contain any") == 2
     assert en.count("even one that is confidential or reserved for the co-owners' council") == 2

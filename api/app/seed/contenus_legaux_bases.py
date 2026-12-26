@@ -166,11 +166,20 @@ TEXTES_NON_REECRITS = "Les textes ne sont pas réécrits\xa0; pour faire retirer
 SON_NOM_PEUT_RESTER = (
     "Ce que chacun a écrit n'est pas modifié. Un nom ou une adresse électronique peut donc "
     "rester, par exemple dans une signature, un titre, un résumé, l'annonce d'une arrivée, la "
-    "ligne «\xa0Mail reçu de …\xa0» d'un courriel dont le site n'a pas reconnu l'auteur, ou sur "
-    "un dossier ouvert au nom de la personne. Pour faire retirer"
+    "ligne «\xa0Mail reçu de …\xa0» de certains courriels, ou sur un dossier ouvert au "
+    "nom de la personne. Pour faire retirer"
+)
+
+#: Dans `CONSERVATION_DONNEES` : la purge vide la fiche du transfert, pas le dossier.
+AUTEUR_TRANSFERE_ANCIEN = "le nom et l'adresse de leur premier auteur, gardés"
+AUTEUR_TRANSFERE = (
+    "le dossier garde le nom de leur premier auteur, et parfois son adresse\xa0; ceux que note "
+    "la fiche du transfert, gardés"
 )
 
 __all__ = [
+    "AUTEUR_TRANSFERE",
+    "AUTEUR_TRANSFERE_ANCIEN",
     "BASES_LEGALES",
     "BASES_LEGALES_EN",
     "COLLECTE",
