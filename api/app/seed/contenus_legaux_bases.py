@@ -171,10 +171,13 @@ SON_NOM_PEUT_RESTER = (
 )
 
 #: Dans `CONSERVATION_DONNEES` : la purge vide la fiche du transfert, pas le dossier.
-AUTEUR_TRANSFERE_ANCIEN = "le nom et l'adresse de leur premier auteur, gardés"
+AUTEUR_TRANSFERE_ANCIEN = (
+    "le nom et l'adresse de leur premier auteur, gardés tant que le versement peut être défait, "
+    "sont effacés dès qu'il est validé"
+)
 AUTEUR_TRANSFERE = (
     "le dossier peut garder le nom de leur premier auteur, et son adresse\xa0; ceux que note "
-    "la fiche du transfert, gardés"
+    "la fiche du transfert sont effacés dès que le versement est validé"
 )
 
 __all__ = [

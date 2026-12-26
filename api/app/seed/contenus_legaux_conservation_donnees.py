@@ -52,7 +52,7 @@ CONSERVATION_DONNEES_EN = (
     f"prompted them, kept <strong>{_duree(CONSERVATION_RELANCES_JOURS, 'en')}</strong> after the "
     "reminder was sent, then <strong>deleted automatically</strong> with it.</li>"
     "<li>Forwarded e-mails filed in a case: the case may keep the name of their first author, "
-    "and their address; those noted in the forwarding record, kept as long as the filing can be undone, are erased as soon as the filing is confirmed, "
+    "and their address; those noted in the forwarding record are erased as soon as the filing is confirmed, "
     "and at "
     f"the latest <strong>{_duree(CONSERVATION_VERSEMENTS_JOURS, 'en')}</strong> after the "
     "e-mails were filed.</li>"
