@@ -14,8 +14,8 @@ import json
 from datetime import datetime
 from typing import Annotated, List, Literal, Optional
 
+from fastapi.exceptions import RequestValidationError
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
-from pydantic_core import PydanticKnownError
 
 #: Le plus long texte qu'une requête puisse porter dans UN champ. Une limite contre l'abus,
 #: pas une règle de rédaction : le plus long texte saisi en production en compte 29 523
@@ -47,8 +47,11 @@ class CorpsRecu(BaseModel):
 
 
 def _textes_bornes(corps: dict) -> dict:
-    if any(isinstance(v, str) and len(v) > TEXTE_MAX for v in corps.values()):
-        raise PydanticKnownError("string_too_long", {"max_length": TEXTE_MAX})
+    trop_longs = [c for c, v in corps.items() if isinstance(v, str) and len(v) > TEXTE_MAX]
+    if trop_longs:
+        #  L'erreur que pydantic rend pour un champ déclaré : le même refus, lu au même endroit.
+        refus = {"type": "string_too_long", "msg": "", "ctx": {"max_length": TEXTE_MAX}}
+        raise RequestValidationError([{**refus, "loc": ("body", c)} for c in trop_longs])
     return corps
 
 
