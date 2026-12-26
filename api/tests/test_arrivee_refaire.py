@@ -214,3 +214,26 @@ def test_l_acheteur_ecrit_en_toutes_lettres_perd_aussi_l_ancien_nom(session, nom
     assert reste(session, autre)["ancien"] == (
         None if (nom, prenom) == ("DURAND", None) else "Ancien Luc"
     )
+
+
+@pytest.mark.parametrize(
+    "nom, prenom", [("-", None), ("?", "Zoé"), ("山田", None), ("山田", "Zoé")]
+)
+def test_un_nom_sans_lettre_latine_n_efface_rien(session, nom, prenom):
+    """Sa clé est vide, comme celle d'une société absente : tous les comptes y passaient."""
+    comptes = [
+        compte_de(session, "Durand", prenom="Zoé"),
+        compte_de(session, "李", prenom="Zoé", societe=" - "),
+    ]
+    vendeur, (lot,) = _a_vendre(session, "12")
+    for c in comptes:
+        declarer(session, c, **ACHAT)
+    vendre(session, [lot], [vendeur], [(nom, prenom)])
+    assert [reste(session, c)["ancien"] for c in comptes] == ["Ancien Luc"] * 2
+
+
+def test_un_bien_sans_numero_n_est_pas_un_lot_au_numero_blanc(session):
+    compte = compte_de(session, "Durand")
+    declarer(session, compte, achat=True, biens=[{"nature": "logement"}])
+    (bien,) = arrivee.biens_de(session, arrivee.arrivee_de(session, compte.id))
+    assert not arrivee.designe(bien, lot_seul(session, " "))

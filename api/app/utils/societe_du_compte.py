@@ -15,7 +15,6 @@ from fastapi import HTTPException
 from sqlmodel import Session, col, select
 
 from app.models.core import LotImport, StatutLotImport, StatutUtilisateur, UserLot, Utilisateur
-from app.utils.rapprochement_noms import _cle_de_nom
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 from app.utils.vente_liens import COPROPRIETAIRES
 
@@ -49,8 +48,11 @@ def changer_societe(session: Session, compte: Utilisateur, societe: Optional[str
     """Remplace la société de ce compte ; vide, elle s'efface si aucun lot n'y tient.
     Ne committe pas."""
     voulue = (societe or "").strip()
-    #  « - » n'est pas un nom : c'est une société qu'on vide.
-    voulue = voulue if _cle_de_nom(voulue) else None
+    #  Le profil la renvoie à chaque enregistrement : la même ne change rien, même « - ».
+    if voulue == (compte.societe or "").strip():
+        return
+    #  « - » n'est pas un nom : c'est une société qu'on vide. Un autre alphabet en est un.
+    voulue = voulue if any(c.isalnum() for c in voulue) else None
     if voulue is None and compte.societe:
         if compte.statut in SOCIETE_EXIGEE:
             raise HTTPException(400, SOCIETE_OBLIGATOIRE)

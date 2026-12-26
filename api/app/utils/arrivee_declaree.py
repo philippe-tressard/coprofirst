@@ -249,9 +249,12 @@ def _cle(numero: Optional[str]) -> str:
 
 def designe(bien: ArriveeBien, lot: Lot) -> bool:
     """Ce bien, tel qu'il est numéroté, est-il ce lot ?"""
-    return valeur(nature_du_lot(lot)) == bien.nature and _cle(bien.numero) in {
-        _cle(n) for n in (lot.numero, lot.numero_usage) if n
-    }
+    numero = _cle(bien.numero)
+    return (
+        bool(numero)
+        and valeur(nature_du_lot(lot)) == bien.nature
+        and numero in {_cle(lot.numero), _cle(lot.numero_usage)}
+    )
 
 
 def _bien_du_lot(biens: list[ArriveeBien], lot: Lot) -> Optional[ArriveeBien]:

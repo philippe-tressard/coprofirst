@@ -28,8 +28,11 @@ def oublier_l_ancien(session: Session, utilisateur_ids: set[int]) -> None:
 def oublier_l_ancien_de(session: Session, nom: Optional[str], prenom: Optional[str]) -> None:
     """L'acheteur est écrit en toutes lettres, pas désigné par son compte : la vente est tout de
     même enregistrée, et ce nom promis à l'effacement avec elle. Sans prénom écrit, le nom
-    suffit, ou celui de sa société. Ne committe pas."""
-    lui = (_cle_de_nom(nom), _cle_de_nom(prenom))
+    suffit, ou celui de sa société. Un nom sans lettre latine ni chiffre ne désigne personne : sa
+    clé est vide, comme celle d'une société absente. Ne committe pas."""
+    nom, prenom = _cle_de_nom(nom), _cle_de_nom(prenom)
+    if not nom:
+        return
     comptes = session.exec(
         select(Utilisateur)
         .join(ArriveeDeclaree, col(ArriveeDeclaree.utilisateur_id) == Utilisateur.id)
@@ -40,9 +43,8 @@ def oublier_l_ancien_de(session: Session, nom: Optional[str], prenom: Optional[s
         {
             c.id
             for c in comptes
-            if lui == (_cle_de_nom(c.nom), _cle_de_nom(c.prenom))
-            or not lui[1]
-            and lui[0] in (_cle_de_nom(c.nom), _cle_de_nom(c.societe))
+            if (prenom and (nom, prenom) == (_cle_de_nom(c.nom), _cle_de_nom(c.prenom)))
+            or (not prenom and nom in (_cle_de_nom(c.nom), _cle_de_nom(c.societe)))
         },
     )
 

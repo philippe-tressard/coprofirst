@@ -235,6 +235,20 @@ def test_un_syndic_ne_vide_pas_sa_societe(session):
     assert refus.value.status_code == 400
 
 
+@pytest.mark.parametrize("societe", ["-", " - ", "株式会社"])
+def test_la_meme_societe_renvoyee_ne_change_rien(session, societe):
+    """Le profil renvoie toujours la société, même pour changer le seul téléphone."""
+    compte = compte_de(session, "Durand", StatutUtilisateur.syndic, societe=societe)
+    changer_societe(session, compte, societe)
+    assert compte.societe == societe
+
+
+def test_une_societe_en_lettres_non_latines_s_enregistre(session):
+    compte = compte_de(session, "Durand", BAILLEUR, societe="Cabinet")
+    changer_societe(session, compte, "株式会社")
+    assert compte.societe == "株式会社"
+
+
 def test_confirmer_se_rejoue(session, gerant):
     """La validation du compte a pu rattacher l'une des lignes par le nom, entre-temps."""
     premiere, seconde = _ligne(session, "SCI MARTIN"), _ligne(session, "SCI MARTIN", "51")
