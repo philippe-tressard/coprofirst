@@ -31,6 +31,7 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
     NOMS_NON_RESIDENTS,
     importeurs,
     note_hors_residents,
+    note_numero_ambigu,
     normaliser,
     purger_staging,
 )
@@ -113,12 +114,19 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
                 continue
 
         # Tentative de résolution automatique du lot
-        lot_id: Optional[int] = None
-        if batiment_raw and appt_raw:
-            lot_id = lot_index.get((normaliser(batiment_raw), normaliser(appt_raw)))
+        emplacement = (normaliser(batiment_raw), normaliser(appt_raw))
+        lot_id = lot_index.get(emplacement)
+        ambigu = lot_id is None and emplacement in lot_index
 
         _creer_import(
-            session, batiment_raw, appt_raw, nom_prop_raw, nom_loc_raw, code_raw, lot_id=lot_id
+            session,
+            batiment_raw,
+            appt_raw,
+            nom_prop_raw,
+            nom_loc_raw,
+            code_raw,
+            lot_id=lot_id,
+            notes_admin=note_numero_ambigu(i) if ambigu else None,
         )
         stats["importes"] += 1
 
@@ -129,13 +137,13 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
 importer_depuis_bytes, importer_depuis_fichier = importeurs(_traiter_rows)
 
 
-def _build_lot_index(session: Session) -> dict[tuple[str, str], int]:
+def _build_lot_index(session: Session) -> dict[tuple[str, str], int | None]:
     """Construit un dictionnaire (batiment_num_norm, lot_num_norm) → lot_id.
 
     Un même numéro peut désigner deux lots d'un bâtiment. La colonne B nomme un
-    APPARTEMENT : il l'emporte sur la cave ou la place. Deux lots encore à égalité n'entrent
-    pas dans l'index — la ligne reste à préciser à l'écran (#4090), un badge posé sur
-    le mauvais lot se montrerait à d'autres que ses porteurs.
+    APPARTEMENT : il l'emporte sur la cave ou la place. Deux lots encore à égalité valent
+    `None` — la ligne reste à préciser à l'écran, et sa note le dit (#4090) : un badge posé
+    sur le mauvais lot se montrerait à d'autres que ses porteurs.
     """
     batiments = session.exec(select(Batiment)).all()
     bat_map = {b.id: normaliser(b.numero) for b in batiments}
@@ -145,11 +153,10 @@ def _build_lot_index(session: Session) -> dict[tuple[str, str], int]:
         lot_num = normaliser(lot.numero)
         if bat_num and lot_num:
             memes.setdefault((bat_num, lot_num), []).append(lot)
-    index: dict[tuple[str, str], int] = {}
+    index: dict[tuple[str, str], int | None] = {}
     for emplacement, lots in memes.items():
         retenus = [lot for lot in lots if valeur(lot.type) in VIGIK.types_lot] or lots
-        if len(retenus) == 1:
-            index[emplacement] = retenus[0].id
+        index[emplacement] = retenus[0].id if len(retenus) == 1 else None
     return index
 
 

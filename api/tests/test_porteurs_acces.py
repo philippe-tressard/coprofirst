@@ -261,6 +261,8 @@ def test_un_numero_porte_deux_fois_ne_rattache_aucun_vigik(session, type_du_lot)
     lignes = {li.code: li for li in session.exec(select(VIGIK.modele_import)).all()}
     assert (lignes["V1"].lot_id, lignes["V2"].lot_id) == (None, seul.id)
     assert lignes["V1"].statut == StatutImport.en_attente
+    assert "Plusieurs lots portent ce numéro" in lignes["V1"].notes_admin
+    assert lignes["V2"].notes_admin is None
     assert trouveur_de_lot(VIGIK, session)(lignes["V1"]) is False
 
 
