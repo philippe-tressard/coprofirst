@@ -161,14 +161,16 @@ def test_un_second_achat_sur_le_meme_lot_reste_a_faire(session, nature):
     assert reste(session, compte)["traitee"] is True
 
 
-def test_l_acheteur_ecrit_en_toutes_lettres_perd_aussi_l_ancien_nom(session):
+@pytest.mark.parametrize("prenom", ["Zoe", None])
+def test_l_acheteur_ecrit_en_toutes_lettres_perd_aussi_l_ancien_nom(session, prenom):
     """« Effacé dès que la vente est enregistrée » vaut sans compte désigné à la vente."""
     compte = compte_de(session, "Durand", prenom="Zoé")
     vendeur, (lot,) = _a_vendre(session, "12")
     autre = compte_de(session, "Durand", prenom="Luc")
     for c in (compte, autre):
         declarer(session, c, **ACHAT)
-    vendre(session, [lot], [vendeur], [("DURAND", "Zoe")])
+    vendre(session, [lot], [vendeur], [("DURAND", prenom)])
     assert reste(session, compte)["ancien"] is None
     assert reste(session, compte)["traitee"] is False
-    assert reste(session, autre)["ancien"] == "Ancien Luc"
+    #  Un homonyme au prénom écrit garde le sien.
+    assert reste(session, autre)["ancien"] == ("Ancien Luc" if prenom else None)

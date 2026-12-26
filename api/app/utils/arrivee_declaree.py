@@ -335,7 +335,8 @@ def oublier_l_ancien(session: Session, utilisateur_ids: set[int]) -> None:
 
 def oublier_l_ancien_de(session: Session, nom: Optional[str], prenom: Optional[str]) -> None:
     """L'acheteur est écrit en toutes lettres, pas désigné par son compte : la vente est tout de
-    même enregistrée, et ce nom promis à l'effacement avec elle. Ne committe pas."""
+    même enregistrée, et ce nom promis à l'effacement avec elle. Sans prénom écrit, le nom suffit.
+    Ne committe pas."""
     lui = (_cle_de_nom(nom), _cle_de_nom(prenom))
     comptes = session.exec(
         select(Utilisateur)
@@ -343,7 +344,12 @@ def oublier_l_ancien_de(session: Session, nom: Optional[str], prenom: Optional[s
         .where(col(ArriveeDeclaree.ancien_coproprietaire).is_not(None))
     ).all()
     oublier_l_ancien(
-        session, {c.id for c in comptes if (_cle_de_nom(c.nom), _cle_de_nom(c.prenom)) == lui}
+        session,
+        {
+            c.id
+            for c in comptes
+            if (_cle_de_nom(c.nom), _cle_de_nom(c.prenom) if lui[1] else "") == lui
+        },
     )
 
 
