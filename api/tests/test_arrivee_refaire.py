@@ -11,6 +11,7 @@ from app.models.bailleur import StatutBail
 from app.models.copropriete import NatureLot
 from app.models.core import LocationBail, TypeLien
 from app.utils import arrivee_declaree as arrivee
+from app.utils.horloge import aujourd_hui
 from app.utils.locataire_du_bail import rattacher_compte
 from app.utils.vente_annulation import annuler
 from tests.aides_arrivee import ACHAT, declarer, lot_seul, reste
@@ -134,6 +135,41 @@ def test_l_achat_annule_d_un_locataire_laisse_son_bail_regle(session):
     assert reste(session, compte)["traitee"] is True
 
 
+def test_une_vente_faite_par_erreur_a_un_locataire_rouvre_son_arrivee(session):
+    compte = compte_de(session, "Nouveau", LOCATAIRE)
+    vendeur, (lot,) = _a_vendre(session, "12")
+    declarer(session, compte, emmenage=True, biens=[LOGEMENT])
+    vente = vendre(session, [lot], [vendeur], [compte])
+    arrivee.traiter(session, arrivee.arrivee_de(session, compte.id))
+    annuler(session, vente, vendeur)
+    session.commit()
+    assert reste(session, compte)["traitee"] is False
+
+
+def test_un_achat_plus_ancien_ne_regle_pas_celui_qu_on_annule(session):
+    compte = compte_de(session, "Nouveau")
+    vendeur, (ancien, neuf) = _a_vendre(session, "5", "12")
+    hier = aujourd_hui() - timedelta(days=400)
+    vendre(session, [ancien], [vendeur], [compte], date_vente=str(hier))
+    declarer(session, compte, achat=True, biens=ACHAT["biens"][:1])
+    vente = vendre(session, [neuf], [vendeur], [compte])
+    assert reste(session, compte)["traitee"] is True
+    annuler(session, vente, vendeur)
+    session.commit()
+    assert reste(session, compte)["traitee"] is False
+
+
+def test_un_parking_loue_depuis_longtemps_ne_regle_pas_l_arrivee(session):
+    compte = compte_de(session, "Durand", LOCATAIRE)
+    parking = lot_seul(session, "50", NatureLot.parking)
+    _bail(session, compte, parking, date_entree=date(2022, 1, 1))
+    declarer(session, compte, emmenage=True, biens=[LOGEMENT])
+    bail = _bail(session, compte, lot_seul(session, "12"), date_entree=aujourd_hui())
+    assert reste(session, compte)["traitee"] is True
+    _supprimer(session, bail)
+    assert reste(session, compte)["traitee"] is False
+
+
 # ── La réponse arrive après le bail ou la vente ───────────────────────────────
 
 
@@ -157,20 +193,24 @@ def test_un_second_achat_sur_le_meme_lot_reste_a_faire(session, nature):
     bien = {"nature": nature.value, "numero": "12"}
     declarer(session, compte, achat=True, date_arrivee=str(plus_tard), biens=[bien])
     assert reste(session, compte)["date"] == plus_tard
-    declarer(session, compte, achat=True, biens=[bien])
+    #  À quelques jours près — la remise des clés —, c'est le même.
+    remise = str(vente.date_vente + timedelta(days=2))
+    declarer(session, compte, achat=True, date_arrivee=remise, biens=[bien])
     assert reste(session, compte)["traitee"] is True
 
 
-@pytest.mark.parametrize("prenom", ["Zoe", None])
-def test_l_acheteur_ecrit_en_toutes_lettres_perd_aussi_l_ancien_nom(session, prenom):
+@pytest.mark.parametrize("nom, prenom", [("DURAND", "Zoe"), ("DURAND", None), ("SCI MARTIN", None)])
+def test_l_acheteur_ecrit_en_toutes_lettres_perd_aussi_l_ancien_nom(session, nom, prenom):
     """« Effacé dès que la vente est enregistrée » vaut sans compte désigné à la vente."""
-    compte = compte_de(session, "Durand", prenom="Zoé")
+    compte = compte_de(session, "Durand", prenom="Zoé", societe="SCI Martin")
     vendeur, (lot,) = _a_vendre(session, "12")
     autre = compte_de(session, "Durand", prenom="Luc")
     for c in (compte, autre):
         declarer(session, c, **ACHAT)
-    vendre(session, [lot], [vendeur], [("DURAND", prenom)])
+    vendre(session, [lot], [vendeur], [(nom, prenom)])
     assert reste(session, compte)["ancien"] is None
     assert reste(session, compte)["traitee"] is False
     #  Un homonyme au prénom écrit garde le sien.
-    assert reste(session, autre)["ancien"] == ("Ancien Luc" if prenom else None)
+    assert reste(session, autre)["ancien"] == (
+        None if (nom, prenom) == ("DURAND", None) else "Ancien Luc"
+    )

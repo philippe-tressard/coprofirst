@@ -21,6 +21,7 @@ from app.models.core import (
     UserLot,
 )
 from app.utils import arrivee_declaree as arrivee
+from app.utils import horloge
 from app.utils.arrivee_societe import confirmer, proposer
 from app.utils.roles_du_statut import changer_statut
 from app.utils.societe_du_compte import changer_societe
@@ -280,6 +281,11 @@ def test_confirmer_ne_rattache_que_le_compte_confirme(session, gerant, etat, ren
     #  Qui attend encore garde sa ligne ouverte : l'appariement le jugera, avec ses gardes.
     assert session.get(LotImport, ligne.id).statut == rendu
     assert proposer(session, gerant) == []
+    #  Et la société dont ce lot dépend ne se vide pas pour autant.
+    session.get(LotImport, ligne.id).importe_le = horloge.maintenant()
+    session.commit()
+    with pytest.raises(HTTPException):
+        changer_societe(session, gerant, "")
 
 
 def test_confirmer_donne_au_bail_son_bailleur(session, gerant):

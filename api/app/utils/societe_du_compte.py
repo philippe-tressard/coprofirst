@@ -39,7 +39,10 @@ def _lignes_qui_valent(session: Session, compte: Utilisateur) -> set[int]:
         )
     ).all()
     perimee = lecteur_des_perimees(session)
-    return {ligne.id for ligne in lignes if not perimee(ligne)}
+    #  Jugées comme résolues : un fichier récent est cru tant qu'il attend, et ne le serait plus
+    #  à la prochaine résolution, une fois la société partie.
+    resolues = [LotImport(**{**li.model_dump(), "statut": StatutLotImport.resolu}) for li in lignes]
+    return {ligne.id for ligne in resolues if not perimee(ligne)}
 
 
 def changer_societe(session: Session, compte: Utilisateur, societe: Optional[str]) -> None:
