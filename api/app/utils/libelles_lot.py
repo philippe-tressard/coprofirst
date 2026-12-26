@@ -22,6 +22,8 @@ l'absence de type rend « — ».
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from app.utils.valeurs import valeur
 from app.utils import messages_api
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -121,6 +123,11 @@ def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
     return f"{_nom_sans_acte(lot, langue)}{acte}"
 
 
+def noms_des_lots(lots: Iterable, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """« Logement 321 (lot 312), Parking 50 (lot 490) » : l'énumération d'un message."""
+    return ", ".join(nom_du_lot(lot, langue=langue) for lot in lots)
+
+
 __all__ = [
     "SANS_TYPE",
     "est_box",
@@ -130,4 +137,5 @@ __all__ = [
     "nature_dite",
     "nature_ou_type",
     "nom_du_lot",
+    "noms_des_lots",
 ]

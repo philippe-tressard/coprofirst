@@ -399,9 +399,12 @@
 									</label>
 									{#if dateSortie > jourIso()}
 										<p class="text-muted-sm">
-											{$t('Le locataire garde son lot et ses badges jusqu’au {date} inclus.', {
-												date: fmtDateShort(dateSortie),
-											})}
+											{$t(
+												'Le locataire garde son lot et ses badges jusqu’au {date} inclus. S’il a un compte, il en est averti.',
+												{
+													date: fmtDateShort(dateSortie),
+												},
+											)}
 										</p>
 									{/if}
 								</GesteEnPlace>

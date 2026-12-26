@@ -3140,6 +3140,22 @@
       "fr": "Un lot a été vendu",
       "en": "A unit has been sold"
     },
+    "la_fin_de_votre_location_est_enregistree": {
+      "fr": "La fin de votre location est enregistrée",
+      "en": "The end of your tenancy is recorded"
+    },
+    "la_fin_de_votre_location_est_annulee": {
+      "fr": "La fin de votre location est annulée",
+      "en": "The end of your tenancy has been cancelled"
+    },
+    "vous_gardez_vos_acces_jusqu_au_jour_inclus_pour_noms": {
+      "fr": "Vous gardez vos accès jusqu'au {jour} inclus pour : {noms}.",
+      "en": "You keep your access up to and including {jour} for: {noms}."
+    },
+    "rien_ne_change_pour_noms": {
+      "fr": "Rien ne change pour : {noms}.",
+      "en": "Nothing changes for: {noms}."
+    },
     "la_vente_d_un_lot_est_annulee": {
       "fr": "La vente d'un lot est annulée",
       "en": "The sale of a unit is cancelled"
