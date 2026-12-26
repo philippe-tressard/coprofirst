@@ -3928,6 +3928,10 @@
     }
   },
   "lectures": {
+    "avertissement_question_reglement": {
+      "fr": "Votre question part telle quelle à l'assistant : n'y mettez ni nom ni autre donnée personnelle.",
+      "en": "Your question is sent to the assistant exactly as it is written: do not put anyone's name or any other personal data in it."
+    },
     "occupants": {
       "fr": "Occupants",
       "en": "Owner-occupiers"
