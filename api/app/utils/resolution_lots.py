@@ -41,6 +41,7 @@ from __future__ import annotations
 import json
 from app.utils import horloge
 
+from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
@@ -114,6 +115,16 @@ def _place_existe(session: Session, imp) -> bool:
 
     places = select(Lot.id).where(Lot.type == TypeLot.parking, Lot.numero == imp.numero)
     return session.exec(places).first() is not None
+
+
+def lot_de_import_ou_409(session: Session, imp):
+    """`lot_de_import` pour le geste d'une personne : une place ambiguë lui est rendue à choisir."""
+    try:
+        return lot_de_import(session, imp)
+    except PlaceAmbigue as exc:
+        raise HTTPException(
+            409, "Plusieurs places portent ce numéro : choisissez le lot d'abord"
+        ) from exc
 
 
 def lot_de_import(session: Session, imp, index: dict | None = None):
@@ -336,6 +347,7 @@ def rapprocher_imports(session: Session) -> int:
 
 __all__ = [
     "PlaceAmbigue",
+    "lot_de_import_ou_409",
     "TYPES_COPROPRIETAIRES",
     "index_des_lots",
     "lot_de_import",

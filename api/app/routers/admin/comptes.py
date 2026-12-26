@@ -18,6 +18,7 @@ from app.models.core import (
 )
 from app.schemas import UserRead
 from app.schemas_communs import CorpsRecu
+from app.utils import arrivee_declaree
 from app.utils.annonce_compte import Annonce, annonce_relance, annonce_validation
 from app.utils.comptes import (
     REFUS,
@@ -129,6 +130,8 @@ def traiter_compte(
     #  la file au chargement suivant — indéfiniment, sans qu'aucun écran ne
     #  puisse distinguer « refusé » de « jamais traité » (#399).
     marquer_decide(user, None if body.action == "valider" else REFUS)
+    if body.action == "refuser":
+        arrivee_declaree.effacer_tout(session, user.id)
 
     sonner_systeme(
         session,

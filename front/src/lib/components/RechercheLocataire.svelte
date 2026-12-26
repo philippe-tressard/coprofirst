@@ -59,6 +59,8 @@
 	/**  Un compte est-il associé ? Lié, parce que l'hôte en dépend : il verrouille
 	 *   ses champs d'identité tant que c'est vrai. */
 	export let associe = false;
+	/** Retenu d'avance (#4130) ; le conseil peut en changer. Son adresse est celle du compte. */
+	export let compteDeclare: LocataireTrouve | null = null;
 
 	//  🔴 Les SUGGESTIONS — les locataires ayant déclaré ce bailleur, proposés
 	//  avant même de chercher. Elles n'existaient que dans le formulaire d'édition ;
@@ -94,6 +96,7 @@
 	$: associe = trouve !== null;
 
 	onMount(async () => {
+		if (compteDeclare) selectionner(compteDeclare, compteDeclare.email_masque);
 		//  Silencieux en cas d'échec : une suggestion absente n'empêche pas de
 		//  chercher, et un message d'erreur pour une aide facultative serait du
 		//  bruit sur un formulaire qu'on vient d'ouvrir.

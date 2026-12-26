@@ -38,7 +38,7 @@
 	import { badgeRole, libelleRole } from '#lib/roles.ts';
 	import { typeAccesLabel } from '#lib/types-acces.ts';
 	import { basculer } from '#lib/accordeon.ts';
-	import { validerCompte } from '#lib/comptes.ts';
+	import { demandeVierge, validerCompte } from '#lib/comptes.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { accepterCommandeAcces, refuserCommandeAcces } from '#lib/commandes-acces.ts';
 	import { fmtDatetimeShort } from '#lib/date.ts';
@@ -107,17 +107,13 @@
 
 	// Validation (comptes en attente + Nouvel Arrivant)
 	let cvModal: { user: User; lotsPrevus: number } | null = null;
-	let cvNewArrivant = false;
-	let cvBatiment = '';
-	let cvAncienResident = '';
+	let cvDemande = demandeVierge();
 	let cvSubmitting = false;
 
 	function openCompteValidation(item: CompteEnAttenteEnrichi) {
 		const u = item.user;
 		cvModal = { user: u, lotsPrevus: item.lots_prevus ?? 0 };
-		cvNewArrivant = false;
-		cvBatiment = u.batiment_id ? (batimentsMap[u.batiment_id] ?? '') : '';
-		cvAncienResident = '';
+		cvDemande = demandeVierge(u.batiment_id ? (batimentsMap[u.batiment_id] ?? '') : '');
 	}
 
 	//  🔴 Le compte rendu de la validation vit dans `#lib/comptes` depuis le
@@ -129,11 +125,7 @@
 		const u = cvModal.user;
 		cvSubmitting = true;
 		try {
-			const annonces = await validerCompte(u, {
-				nouvelArrivant: cvNewArrivant,
-				batiment: cvBatiment,
-				ancienResident: cvAncienResident,
-			});
+			const annonces = await validerCompte(u, cvDemande);
 			comptes = comptes.filter((c) => c.user.id !== u.id);
 			for (const a of annonces) toast(a.ton, a.texte);
 			cvModal = null;
@@ -273,9 +265,7 @@
 														})
 													: ''}
 												enCours={cvSubmitting}
-												bind:nouvelArrivant={cvNewArrivant}
-												bind:batiment={cvBatiment}
-												bind:ancienResident={cvAncienResident}
+												bind:demande={cvDemande}
 												onAnnuler={() => (cvModal = null)}
 												onValider={confirmerCompteValidation}
 											/>

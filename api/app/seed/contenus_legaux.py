@@ -61,6 +61,7 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  La phrase du point 6 sur ce qu'un compte fait depuis son profil (#2699) : elle
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
+from app.seed.contenus_legaux_arrivee import ARRIVEE_RECENTE, CONSERVATION_ARRIVEE
 from app.seed.contenus_legaux_vente import (
     CONSERVATION_HISTORIQUE_VENTE,
     CONSERVATION_VENTES,
@@ -391,6 +392,7 @@ DEFAULT_LEGAL = {
         + PERSONNES_SANS_COMPTE_VENTE
         + PERSONNES_EXTERIEURES
         + VENTE_D_UN_LOT
+        + ARRIVEE_RECENTE
         + "</ul><h2>3. Finalités et bases légales</h2><ul><li><strong>Gestion de la copropriété</strong> — base\xa0: "
         "intérêt légitime (art.\xa06-1-f).</li><li><strong>Authentification et sécurité</strong> — "
         "base\xa0: intérêt légitime (art.\xa06-1-f).</li><li><strong>Communication résidents/CS</strong> — "
@@ -450,6 +452,7 @@ DEFAULT_LEGAL = {
         + CONSERVATION_BAUX_FIN
         + CONSERVATION_HISTORIQUE_VENTE
         + CONSERVATION_VENTES
+        + CONSERVATION_ARRIVEE
         + CONSERVATION_PERSONNES_EXTERIEURES
         + CONSERVATION_DONNEES
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "

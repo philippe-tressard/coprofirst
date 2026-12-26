@@ -22,13 +22,18 @@
   rendu le 11/09/2026 sur #889 : *« les gestes courts dans la carte »*. Valider un
   compte est un geste sur un objet de liste, au même titre que corriger.
 
-  ⚠️ Ce composant ne fait AUCUN appel réseau. Le geste vit dans `#lib/comptes.ts`
+  ⚠️ Le geste ne part pas d'ici (seules les réponses de la personne s'y lisent et s'y
+  complètent, `ArriveeDuCompte`, #4130). Il vit dans `#lib/comptes.ts`
   — un seul endroit qui sait quoi appeler, dans quel ordre, et quoi annoncer.
   L'écran garde ce qui lui est propre : d'où vient l'utilisateur, et ce qu'il
   advient de sa liste après.
 -->
 <script lang="ts">
-	import type { User } from '#lib/api/index.ts';
+	import type { ArriveeDuConseil, User } from '#lib/api/index.ts';
+	import { questionsDe } from '#lib/arrivee-declaree.ts';
+	import type { ValidationDemandee } from '#lib/comptes.ts';
+	import ArriveeDuCompte from './arrivee/ArriveeDuCompte.svelte';
+	import LignesDeSociete from './arrivee/LignesDeSociete.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from './PiedFormulaire.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -39,25 +44,41 @@
 	export let precision = '';
 	export let enCours = false;
 
-	export let nouvelArrivant = false;
-	export let batiment = '';
-	export let ancienResident = '';
+	/** Ce que le conseil demande avec la validation — `demandeVierge()` à l'ouverture. */
+	export let demande: ValidationDemandee;
 
 	export let onAnnuler: () => void = () => {};
 	export let onValider: () => void = () => {};
 
-	$: void utilisateur;
+	//  « J'emménage » coche la case quand la réponse arrive ou change, « non » la décoche : le
+	//  conseil garde le dernier mot.
+	let arrivee: ArriveeDuConseil | null = null;
+	let emmenage: boolean | null = null;
+	$: if (arrivee && arrivee.emmenage !== emmenage) {
+		emmenage = arrivee.emmenage;
+		demande.nouvelArrivant = emmenage === true;
+	}
 </script>
 
 {#if precision}
 	<p class="vc-precision">{precision}</p>
 {/if}
 
+{#if !questionsDe(utilisateur.statut).aucune}
+	<div class="vc-arrivee">
+		<ArriveeDuCompte compteId={utilisateur.id} statut={utilisateur.statut ?? ''} bind:arrivee />
+		<LignesDeSociete
+			lignes={arrivee?.lignes_de_la_societe ?? []}
+			bind:retenues={demande.lignesDeSociete}
+		/>
+	</div>
+{/if}
+
 <!--  La case porte sa propre bordure : elle n'est pas un champ de plus, c'est un
       choix qui ouvre deux champs. Cochée, elle s'éclaire — sinon rien ne dit que
       la suite du formulaire vient d'elle. -->
-<label class="vc-choix" class:vc-choix-actif={nouvelArrivant}>
-	<input type="checkbox" bind:checked={nouvelArrivant} />
+<label class="vc-choix" class:vc-choix-actif={demande.nouvelArrivant}>
+	<input type="checkbox" bind:checked={demande.nouvelArrivant} />
 	<div>
 		<strong>&#x1F3E0; {$t('Nouvel Arrivant')}</strong>
 		<p>
@@ -74,15 +95,15 @@
 	</div>
 </label>
 
-{#if nouvelArrivant}
+{#if demande.nouvelArrivant}
 	<div class="form-grid">
 		<label class="field">
 			{$t('Bâtiment / logement')}
-			<input bind:value={batiment} placeholder={$t('Ex: Bât. A, Apt. 12…')} />
+			<input bind:value={demande.batiment} placeholder={$t('Ex: Bât. A, Apt. 12…')} />
 		</label>
 		<label class="field">
 			{$t('Ancien résident')}
-			<input bind:value={ancienResident} placeholder={$t("Nom de l'ancien occupant…")} />
+			<input bind:value={demande.ancienResident} placeholder={$t("Nom de l'ancien occupant…")} />
 		</label>
 	</div>
 {/if}
@@ -139,6 +160,9 @@
 		font-size: var(--fs-sm);
 		color: var(--color-text-muted);
 		margin: 0.25rem 0 0;
+	}
+	.vc-arrivee {
+		margin-bottom: 1rem;
 	}
 	.form-grid {
 		margin-bottom: 0.75rem;
