@@ -229,7 +229,7 @@ ENVOIS_GARDES = 6
 def _prune_logs(session: Session) -> int:
     """Conserve les `ENVOIS_GARDES` derniers messages — sans jamais retirer un verrou du jour.
     Rend le nombre de lignes retirées. La maintenance l'appelle aussi : elle recopiait la
-    règle sans le verrou, et pouvait faire repartir un message planifié (#4112).
+    règle sans le verrou, et pouvait faire repartir un message planifié (#4107).
 
     La purge traitait tous les logs pareil, alors que ceux des messages planifiés
     portent la déduplication. Six publications dans la soirée suffisaient à

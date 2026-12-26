@@ -11,20 +11,18 @@ import re
 from datetime import timedelta
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import SQLModel
 
 from app.auth.empreinte_jeton import empreinte
 from app.models.core import WhatsAppLog
 from app.models.ia import AppelIA
 from app.models.jetons import EmailVerificationToken, PasswordResetToken
-from app.models.whatsapp import WhatsAppScheduled
 from app.seed.contenus_legaux import CONSERVATION_COURRIELS, DEFAULT_LEGAL
 from app.seed.contenus_legaux_durees import DUREES_ANNONCEES
-from app.utils import horloge, llm_journal, maintenance
+from app.utils import llm_journal
 from app.utils.mots_de_passe import VALIDITE_LIEN_MOT_DE_PASSE
 from app.utils.purges_quotidiennes import FAMILLES_DU_JOUR
 from app.utils.verification_adresse import VALIDITE_VERIFICATION_EMAIL
-from tests.aides_base import moteur_de_test
 from tests.aides_compose import RACINE
 from tests.aides_sources import modules_app
 from tests.aides_migrations import (
@@ -99,38 +97,13 @@ def test_les_deux_echeances_sont_celles_que_les_jetons_recoivent():
     ]
 
 
-# ── Le groupe ────────────────────────────────────────────────────────────────
+# ── Le groupe : la règle elle-même, `test_purges_quotidiennes.py` ─────────────
 
 
-def test_la_maintenance_garde_les_six_derniers_et_le_programme_de_moins_de_24_heures(monkeypatch):
-    """La maintenance recopiait la règle sans le verrou : un message programmé pouvait
-    repartir dans le groupe après son passage."""
-    maintenant = horloge.maintenant()
-    moteur = moteur_de_test()
-    monkeypatch.setattr("app.database.engine", moteur)
-    with Session(moteur) as s:
-        programme = WhatsAppScheduled(label="Encombrants", message="m", cron_rule="3eme_samedi")
-        s.add(programme)
-        s.flush()
-        for nom, heures, prevu in (
-            *((f"récent {i}", 0, None) for i in range(6)),
-            ("programmé hier", 23, programme.id),
-            ("programmé avant-hier", 25, programme.id),
-            ("ancien", 23, None),
-        ):
-            s.add(
-                WhatsAppLog(
-                    label=nom,
-                    message="m",
-                    scheduled_id=prevu,
-                    envoye_le=maintenant - timedelta(hours=heures),
-                )
-            )
-        s.commit()
-        assert maintenance.purger({"whatsapp"})[0]["whatsapp"] == 2
-        s.expire_all()
-        gardes = {log.label for log in s.exec(select(WhatsAppLog))}
-    assert gardes == {*(f"récent {i}" for i in range(6)), "programmé hier"}
+def test_le_journal_du_groupe_garde_ce_que_la_puce_enumere():
+    assert _colonnes(WhatsAppLog) == {
+        *("id", "scheduled_id", "label", "message", "statut", "erreur", "envoye_le")
+    }
 
 
 # ── L'assistant ──────────────────────────────────────────────────────────────
