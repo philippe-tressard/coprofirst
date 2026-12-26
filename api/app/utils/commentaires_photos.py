@@ -6,7 +6,7 @@ v4.36.0. Cette commande dit combien de fichiers d'avant en portent encore, et co
 une position, pour décider s'il faut les reprendre (`nettoyage_images`).
 
 ```bash
-docker compose run --rm --no-deps -u app --entrypoint python api -m app.utils.commentaires_photos
+docker compose run --rm --no-deps -T -u app --entrypoint python api -m app.utils.commentaires_photos
 ```
 
 Dans un conteneur jetable : un interpréteur n'entre pas dans celui qui sert (`standards/06` §1).
