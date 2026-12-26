@@ -344,7 +344,7 @@
 						politique.<br />
 						<strong>Droit d’opposition :</strong> vous pouvez à tout moment vous opposer à ces
 						traitements, pour une raison tenant à votre situation particulière ; la politique dit
-						comment.<br />
+						comment. La mesure d’audience se refuse depuis votre profil, sans raison à donner.<br />
 						<strong>Conservation :</strong> Durée de résidence + 3 ans.<br />
 						<a href="/politique-de-confidentialite" target="_blank" rel="noopener">
 							Voir la politique complète
