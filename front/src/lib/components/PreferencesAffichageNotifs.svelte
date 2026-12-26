@@ -84,7 +84,7 @@
 	{/each}
 	<p class="aide sous-case">
 		{$t(
-			'Ce qui concerne votre compte{tiret}validation, rôle{tiret}vous parvient toujours. La réponse à une demande de badge arrive toujours dans l’application ; son e-mail suit la première case.',
+			'Ce qui concerne votre compte{tiret}validation, rôle{tiret}vous parvient toujours. La réponse à une demande de badge arrive toujours dans l’application ; son e-mail suit la première case des notifications par e-mail.',
 			{ tiret: SEPARATEUR.tiret },
 		)}
 		{#if heriteesMontrees.length > 0}

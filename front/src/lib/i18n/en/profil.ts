@@ -130,8 +130,8 @@ export const PROFIL: Record<string, string> = {
 		'From my block(s), and all published documents',
 	'Des autres bâtiments': 'From the other blocks',
 	'réglage par défaut': 'default setting',
-	'Ce qui concerne votre compte{tiret}validation, rôle{tiret}vous parvient toujours. La réponse à une demande de badge arrive toujours dans l’application ; son e-mail suit la première case.':
-		'Anything about your account{tiret}approval, role{tiret}always reaches you. The answer to an access fob request always arrives in the app; its e-mail follows the first box.',
+	'Ce qui concerne votre compte{tiret}validation, rôle{tiret}vous parvient toujours. La réponse à une demande de badge arrive toujours dans l’application ; son e-mail suit la première case des notifications par e-mail.':
+		'Anything about your account{tiret}approval, role{tiret}always reaches you. The answer to an access fob request always arrives in the app; its e-mail follows the first box under e-mail notifications.',
 	"Les réglages marqués « par défaut » n'ont jamais été modifiés : enregistrez pour en faire votre choix.":
 		'Settings marked “default” have never been changed: save to make them your choice.',
 	'Demande de suppression envoyée. Un accusé de réception vous est adressé.':
