@@ -32,6 +32,7 @@ from app.models.copropriete import Lot
 from app.models.core import StatutAcces, Utilisateur
 from app.utils.acces_bail import hors_bail_du_lot, remettre, rendre_au_bailleur
 from app.utils.acces_gestes import noter_modifie
+from app.utils.baux_en_cours import clause_en_place, en_attente
 from app.utils.locataire_du_bail import meme_locataire
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES, TypeAcces
@@ -68,10 +69,12 @@ def exiger_transferable(cle: str, o, bail, nature_bail: str, nature_lot: Optiona
         raise HTTPException(400, motif)
 
 
-def exiger_bail_ouvert(bail: LocationBail) -> None:
-    """On ne remet rien au locataire d'un bail terminé — 400."""
+def exiger_bail_ouvert(session: Session, bail: LocationBail) -> None:
+    """On ne remet rien au locataire d'un bail terminé, ni à celui qui n'est pas entré — 400."""
     if bail.statut == StatutBail.termine:
         raise HTTPException(400, "Bail terminé — impossible de transférer des accès")
+    if en_attente(session, bail):
+        raise HTTPException(400, "Ce locataire attend le départ du précédent : pas encore d'accès")
 
 
 # ── Le parc : le conseil consigne qui a l'objet en main ─────────────────────
@@ -125,7 +128,7 @@ def confier_au_locataire(
     if not bail_id or objet.bail_id == bail_id:
         return None
     bail = ou_404(session, LocationBail, bail_id, "Bail")
-    exiger_bail_ouvert(bail)
+    exiger_bail_ouvert(session, bail)
     if objet.lot_id != bail.lot_id:
         raise HTTPException(422, "Ce locataire n'est pas celui du lot du badge")
     if _deja_chez_lui(objet, bail):
@@ -146,7 +149,7 @@ def confier_au_locataire(
 
 
 def rendre_a_la_fin(
-    session: Session, bail: LocationBail, acteur_id: int
+    session: Session, bail: LocationBail, acteur_id: Optional[int]
 ) -> list[tuple[str, object]]:
     """Le locataire part : TOUS les badges qu'il avait reviennent, ceux d'avant le bail compris.
 
@@ -155,10 +158,10 @@ def rendre_a_la_fin(
     Celui qu'il tient d'un autre de SES baux (la télécommande du parking, remise avec le
     logement) revient aussi, au nom de `acteur_id` : ce bail-là continue, son historique doit
     dire qui l'a repris (#3968). Le bail d'une AUTRE personne garde ce qu'il a confié.
-    Un bail DÉJÀ terminé ne reprend rien : ce badge est au locataire en place.
-    Ne committe pas.
+    Un bail DÉJÀ terminé ne reprend rien, un bail en attente (#4132) non plus : ce badge est
+    au locataire en place. Ne committe pas.
     """
-    if bail.statut == StatutBail.termine:
+    if bail.statut == StatutBail.termine or en_attente(session, bail):
         return rendre_au_bailleur(session, bail)
     rendus = []
     for t in TYPES_ACCES.values():
@@ -182,7 +185,10 @@ def rendre_a_la_fin(
 
 
 def laisser_a_son_autre_bail(
-    session: Session, rendus: list[tuple[str, object]], ancien: LocationBail, acteur: Utilisateur
+    session: Session,
+    rendus: list[tuple[str, object]],
+    ancien: LocationBail,
+    acteur: Optional[Utilisateur],
 ) -> None:
     """Le badge d'un AUTRE lot, remis par ce bail, reste à l'ancien locataire s'il loue encore ce lot.
 
@@ -193,19 +199,20 @@ def laisser_a_son_autre_bail(
         if objet.statut == StatutAcces.perdu or objet.lot_id in (None, ancien.lot_id):
             continue
         for bail in session.exec(
-            select(LocationBail).where(
-                LocationBail.lot_id == objet.lot_id, LocationBail.statut != StatutBail.termine
-            )
+            select(LocationBail).where(LocationBail.lot_id == objet.lot_id, clause_en_place())
         ).all():
             if meme_locataire(session, ancien, bail):
-                remettre(session, cle, objet, bail, acteur.id)
+                remettre(session, cle, objet, bail, acteur.id if acteur else None)
                 noter_modifie(objet, acteur)
                 session.add(objet)
                 break
 
 
 def passer_au_suivant(
-    session: Session, rendus: list[tuple[str, object]], bail: LocationBail, acteur: Utilisateur
+    session: Session,
+    rendus: list[tuple[str, object]],
+    bail: LocationBail,
+    acteur: Optional[Utilisateur],
 ) -> None:
     """Les badges que l'ancien locataire avait en main passent au nouveau (décidé le 23/12/2026).
 
@@ -216,7 +223,7 @@ def passer_au_suivant(
     for cle, objet in rendus:
         if objet.statut == StatutAcces.perdu or objet.chez_locataire:
             continue
-        remettre(session, cle, objet, bail, acteur.id)
+        remettre(session, cle, objet, bail, acteur.id if acteur else None)
         noter_modifie(objet, acteur)
         session.add(objet)
 

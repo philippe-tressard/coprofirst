@@ -112,7 +112,7 @@ def test_le_badge_sans_bail_revient_a_la_fin_du_bail_pas_a_sa_suppression(sessio
     sans_bail = vigik_du_lot(session, lot, "V-65", chez_locataire=True)
 
     if geste == "fin":
-        terminer_arrivant(bail.id, BailTerminer(date_sortie_reelle=date(2027, 1, 1)), cs, session)
+        terminer_arrivant(bail.id, BailTerminer(date_sortie_reelle=date(2026, 12, 20)), cs, session)
     else:
         supprimer_bail(bail.id, cs, session)
     for badge, chez in ((du_bail, False), (sans_bail, geste == "suppression")):

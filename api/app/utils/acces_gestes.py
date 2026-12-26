@@ -224,11 +224,12 @@ def noter_si_modifie(objet, avant: tuple, acteur: Utilisateur) -> None:
         noter_modifie(objet, acteur)
 
 
-def noter_modifie(objet, acteur: Utilisateur) -> None:
+def noter_modifie(objet, acteur: Optional[Utilisateur]) -> None:
     """Le geste d'une personne a changé l'objet, c'est déjà su : il prend l'heure.
 
     Pour un geste qui change toujours l'objet — la récupération d'un badge du bail, qui le
     détache du bail (`acces_bail.rendre_au_bailleur`). Sinon : `noter_si_modifie`.
+    `acteur` vide : un bail fini à sa date (`utils/fin_de_bail`), personne ne l'a fait.
     """
     objet.modifie_le = horloge.maintenant()
-    objet.modifie_par_id = acteur.id
+    objet.modifie_par_id = acteur.id if acteur else None

@@ -62,6 +62,7 @@ from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.acces_bail import baux_en_cours_du_locataire
+from app.utils.baux_en_cours import en_attente
 
 #: Les trois questions, dans l'ordre où elles se posent.
 NATURES = ("appartement", "cave", "parking")
@@ -133,6 +134,25 @@ def _acces_remissibles(session: Session, lot_ids: list[int]):
                 yield t, objet
 
 
+def poser_le_lien(session: Session, user_id: int, lot_ids: list[int]) -> None:
+    """Le lien `locataire` de ce compte à ces lots, sans leurs badges — pour l'arrivant qui
+    entre à son jour (`utils/fin_de_bail`, #4132) : les siens lui viennent de l'ancien.
+
+    Un lien déjà présent n'est pas dupliqué. Ne committe pas."""
+    for lot_id in lot_ids:
+        existant = lien_compte_lot(session, user_id, lot_id)
+        if existant is None:
+            session.add(
+                UserLot(user_id=user_id, lot_id=lot_id, type_lien=TypeLien.locataire, actif=True)
+            )
+        elif not existant.actif and valeur(existant.type_lien) == TypeLien.locataire.value:
+            #  Parti puis revenu (`delier_locataire`) : son lien reprend.
+            existant.actif = True
+            session.add(existant)
+    #  Ses bâtiments viennent de changer : ce qu'il lit en dépend (`mes_batiments`).
+    invalider_cache(user_id)
+
+
 def lier_locataire(session: Session, user_id: int, lots: list[Lot]) -> dict[str, int]:
     """LA porte qui lie un locataire à des lots : le lien, puis les badges en main.
 
@@ -147,18 +167,7 @@ def lier_locataire(session: Session, user_id: int, lots: list[Lot]) -> dict[str,
 
     Un lien déjà présent n'est pas dupliqué. Ne committe pas.
     """
-    for lot in lots:
-        existant = lien_compte_lot(session, user_id, lot.id)
-        if existant is None:
-            session.add(
-                UserLot(user_id=user_id, lot_id=lot.id, type_lien=TypeLien.locataire, actif=True)
-            )
-        elif not existant.actif and valeur(existant.type_lien) == TypeLien.locataire.value:
-            #  Parti puis revenu (`delier_locataire`) : son lien reprend.
-            existant.actif = True
-            session.add(existant)
-    #  Ses bâtiments viennent de changer : ce qu'il lit en dépend (`mes_batiments`).
-    invalider_cache(user_id)
+    poser_le_lien(session, user_id, [lot.id for lot in lots])
     remis = {t.cle: 0 for t in TYPES_ACCES.values()}
     for t, objet in _acces_remissibles(session, [lot.id for lot in lots]):
         if objet.chez_locataire and objet.user_id == user_id:
@@ -196,10 +205,13 @@ def rattacher_lots_declares(
     `d_office` : c'est la validation du compte qui l'a fait, pas sa réponse
     (`rattacher_d_office`). Ne committe pas : l'appelant le fait.
     """
-    remis = lier_locataire(session, user.id, lots)
     #  Les baux que le conseil a saisis à son nom sur ces lots deviennent les siens (#3778).
-    from app.utils.locataire_du_bail import rattacher_aux_baux_saisis
+    from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_aux_baux_saisis
 
+    #  Attendu sur un lot que le précédent n'a pas quitté (#4132) : il a son bail, pas le lot.
+    saisis = baux_saisis_pour(session, user, [lot.id for lot in lots])
+    attendu = {b.lot_id for b in saisis if en_attente(session, b)}
+    remis = lier_locataire(session, user.id, [lot for lot in lots if lot.id not in attendu])
     rattacher_aux_baux_saisis(session, user, [lot.id for lot in lots])
 
     numeros = ", ".join(lot.numero for lot in lots)

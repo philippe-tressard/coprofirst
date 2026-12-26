@@ -223,7 +223,7 @@ def remettre_les_choisis(
     langue: str,
 ) -> List[AccesOut]:
     """Remettre au locataire ceux des candidats que le corps désigne — puis `commit`."""
-    exiger_bail_ouvert(bail)
+    exiger_bail_ouvert(session, bail)
     nature_bail = _nature_du_bail(session, bail)
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     updated = []
