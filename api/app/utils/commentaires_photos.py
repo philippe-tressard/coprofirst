@@ -10,6 +10,7 @@ docker compose run --rm --no-deps -T -u app --entrypoint python api -m app.utils
 ```
 
 Dans un conteneur jetable : un interpréteur n'entre pas dans celui qui sert (`standards/06` §1).
+Forme non éprouvée sur le serveur.
 
 **Lecture seule** : elle n'écrit ni sur le volume ni en base, et n'ouvre pas la base. Elle ne
 décode aucune image, et n'affiche que des nombres par dossier : jamais un nom de fichier, qui
