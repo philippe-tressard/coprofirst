@@ -45,8 +45,11 @@ from app.utils import horloge
 from app.utils.purge_arrivees import effacer_les_arrivees_echues
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_base import session_fk_fixture  # noqa: F401
+from tests.aides_horloge import il_y_a_jours
 from tests.aides_location import conseil, rattacher_au_lot
 from tests.aides_vente import BAILLEUR, LOCATAIRE, RESIDENT, compte_de, vendre
+
+pytestmark = pytest.mark.usefixtures("heure_hostile")
 
 ACHAT = {
     "achat": True,
@@ -148,7 +151,7 @@ def test_une_date_a_venir_passe_pas_une_date_absurde(session):
 
 def test_corriger_garde_la_premiere_date_et_les_biens_traites(session, acheteur):
     ligne = arrivee.arrivee_de(session, acheteur.id)
-    ligne.donnee_le = donnee = horloge.maintenant() - timedelta(days=300)
+    ligne.donnee_le = donnee = il_y_a_jours(300)
     arrivee.traiter(session, ligne, arrivee.biens_de(session, ligne)[0].id)
     session.commit()
     _declarer(session, acheteur, **{**ACHAT, "ancien_coproprietaire": "Ancien Paul"})
@@ -255,7 +258,7 @@ def test_deux_ans_apres_il_ne_reste_rien(session, acheteur):
     recent = compte_de(session, "Durand")
     _declarer(session, recent, **ACHAT)
     ligne = arrivee.arrivee_de(session, acheteur.id)
-    ligne.donnee_le = horloge.maintenant() - timedelta(days=2 * 365 - 1)
+    ligne.donnee_le = il_y_a_jours(2 * 365 - 1)
     session.add(ligne)
     session.commit()
     assert effacer_les_arrivees_echues(session) == 1

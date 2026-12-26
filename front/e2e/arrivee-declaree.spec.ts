@@ -16,6 +16,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ArriveeDuConseil, ArriveeSaisie } from '../src/lib/api';
 import { attendreHydratation, choisirPastille, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { enregistrerLArrivant } from './bail-donnees';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 import { FICHE_LOT, FICHE_PERSONNE } from './fiches-conseil-donnees';
 import { lot } from './lot-donnees';
@@ -326,11 +327,7 @@ test('un locataire : le bail s’ouvre avec lui, sa date et son lot', async ({ p
 	await page.getByRole('link', { name: 'Préparer le bail : Logement (lot 214)' }).click();
 	await expect(page.getByLabel("Date d'entrée")).toHaveValue('2026-12-01');
 	await expect(page.getByRole('checkbox', { name: /214/ })).toBeChecked();
-	const envoi = page.waitForRequest(
-		(r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/bailleur/arrivants',
-	);
-	await page.getByRole('button', { name: 'Enregistrer' }).click();
-	expect((await envoi).postDataJSON()).toMatchObject({
+	expect(await enregistrerLArrivant(page)).toMatchObject({
 		lot_ids: [12],
 		locataire_id: 7,
 		date_entree: '2026-12-01',

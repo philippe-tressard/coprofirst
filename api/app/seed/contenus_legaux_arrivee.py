@@ -1,11 +1,8 @@
 """L'arrivée ou l'achat déclaré par une personne, dans la politique de confidentialité (#4130).
 
-Textes acceptés mot pour mot par Philippe le 26/12/2026 ; ils disent ce que le code fait
-(`utils/arrivee_declaree`, `utils/purge_arrivees`) : changer l'un change l'autre. La durée se
-compose de la constante que la purge applique.
-
-Lu par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la migration de la politique (texte
-servi). L'anglais n'est servi que relu par un juriste (`utils/textes_legaux/traductions`).
+Mêmes règles que `contenus_legaux_vente` : textes acceptés le 26/12/2026, servis mot pour mot,
+durée composée de la constante de la purge. Ce qu'ils promettent : `utils/arrivee_declaree`,
+`utils/purge_arrivees`.
 """
 
 from app.seed.contenus_legaux_vente import CONSERVATION_VENTES, VENTE_D_UN_LOT, duree_en_lettres

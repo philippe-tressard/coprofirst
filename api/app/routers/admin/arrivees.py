@@ -1,20 +1,34 @@
 """Admin — l'arrivée ou l'achat déclaré par une personne : la lire, la compléter, la traiter (#4130)."""
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import Field
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import Utilisateur
-from app.schemas_arrivee import ArriveeDuConseil, ArriveeSaisie, BienTraite, SocieteConfirmee
+from app.schemas_arrivee import ArriveeDuConseil, ArriveeSaisie
+from app.schemas_communs import CorpsRecu
 from app.utils import arrivee_declaree
 from app.utils.arrivee_lecture import lire_pour_le_conseil
 from app.utils.arrivee_societe import confirmer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.langue import langue_de_la_requete
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, present_ou_404
 
 router = APIRouter()
+
+
+class BienTraite(CorpsRecu):
+    """`bien_id` vide : toute la déclaration, biens restants compris."""
+
+    bien_id: Optional[int] = None
+
+
+class SocieteConfirmee(CorpsRecu):
+    import_ids: list[int] = Field(min_length=1, max_length=100)
 
 
 def _lire(session: Session, user_id: int, request: Request) -> ArriveeDuConseil:
@@ -56,9 +70,9 @@ def traiter_arrivee(
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Un bien est réglé ; le dernier efface la date, les biens et l'achat à plusieurs."""
-    arrivee = arrivee_declaree.arrivee_de(session, user_id)
-    if arrivee is None:
-        raise HTTPException(404, "Cette personne n'a rien déclaré")
+    arrivee = present_ou_404(
+        arrivee_declaree.arrivee_de(session, user_id), "Cette personne n'a rien déclaré"
+    )
     arrivee_declaree.traiter(session, arrivee, body.bien_id)
     session.commit()
     return _lire(session, user_id, request)

@@ -52,8 +52,7 @@ from app.utils.coproprietaires_exportes import SEPARATEUR_NOMS, noms_de_fichier
 from app.utils.export_imports import xlsx_des_lots
 from app.utils.export_xlsx import nom_date, reponse_classeur
 from app.utils.resolution_lots import (
-    PlaceAmbigue,
-    lot_de_import,
+    lot_de_import_ou_409,
     rapprocher_imports,
     resoudre_imports,
 )
@@ -325,10 +324,7 @@ def resoudre_import(
         raise HTTPException(400, "Déjà résolu")
 
     # 1. Trouver ou créer le Lot
-    try:
-        lot = lot_de_import(session, imp)
-    except PlaceAmbigue:
-        raise HTTPException(409, "Plusieurs places portent ce numéro : choisissez le lot d'abord")
+    lot = lot_de_import_ou_409(session, imp)
     imp.lot_id = lot.id
 
     # 2. Créer les UserLot pour chaque utilisateur lié

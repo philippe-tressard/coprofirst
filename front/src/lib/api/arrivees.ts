@@ -56,19 +56,19 @@ export interface ArriveeDuConseil extends ArriveeDeclaree {
 	lignes_de_la_societe: LigneDeSociete[];
 }
 
-const duCompte = (id: number) => `/admin/utilisateurs/${id}`;
-
 export const arrivees = {
 	laMienne: () => api.get<ArriveeDeclaree>('/auth/me/arrivee'),
 	enregistrerLaMienne: (saisie: ArriveeSaisie) =>
 		api.put<ArriveeDeclaree>('/auth/me/arrivee', saisie),
-	lire: (id: number) => api.get<ArriveeDuConseil>(`${duCompte(id)}/arrivee`),
+	lire: (id: number) => api.get<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee`),
 	completer: (id: number, saisie: ArriveeSaisie) =>
-		api.put<ArriveeDuConseil>(`${duCompte(id)}/arrivee`, saisie),
+		api.put<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee`, saisie),
 	/** Ce bien est réglé ; `null` : toute la déclaration. */
 	traiter: (id: number, bienId: number | null) =>
-		api.post<ArriveeDuConseil>(`${duCompte(id)}/arrivee/traiter`, { bien_id: bienId }),
+		api.post<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee/traiter`, { bien_id: bienId }),
 	/** Ces lignes du fichier, au nom de la société déclarée, sont bien les lots de ce compte. */
 	confirmerSociete: (id: number, importIds: number[]) =>
-		api.post<ArriveeDuConseil>(`${duCompte(id)}/societe/confirmer`, { import_ids: importIds }),
+		api.post<ArriveeDuConseil>(`/admin/utilisateurs/${id}/societe/confirmer`, {
+			import_ids: importIds,
+		}),
 };

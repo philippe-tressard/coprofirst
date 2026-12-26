@@ -86,13 +86,3 @@ class LigneDeSociete(BaseModel):
 class ArriveeDuConseil(ArriveeLue):
     biens: list[BienATraiter] = []
     lignes_de_la_societe: list[LigneDeSociete] = []
-
-
-class BienTraite(CorpsRecu):
-    """`bien_id` vide : toute la déclaration, biens restants compris."""
-
-    bien_id: Optional[int] = None
-
-
-class SocieteConfirmee(CorpsRecu):
-    import_ids: list[int] = Field(min_length=1, max_length=100)

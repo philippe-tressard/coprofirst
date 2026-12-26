@@ -45,8 +45,16 @@ export interface ValidationDemandee {
 	batiment: string;
 	ancienResident: string;
 	/** Les lignes du fichier que le conseil dit être à la société de ce compte (#4130). */
-	lignesDeSociete?: Iterable<number>;
+	lignesDeSociete: Set<number>;
 }
+
+/** La demande à l'ouverture : rien de coché, le bâtiment du compte repris. */
+export const demandeVierge = (batiment = ''): ValidationDemandee => ({
+	nouvelArrivant: false,
+	batiment,
+	ancienResident: '',
+	lignesDeSociete: new Set(),
+});
 
 /**
  * Valide le compte, puis déclenche l'accueil si demandé.
@@ -63,7 +71,7 @@ export async function validerCompte(
 ): Promise<Annonce[]> {
 	const reponse = await adminApi.traiterCompte(utilisateur.id, { action: 'valider' });
 	const annonces: Annonce[] = reponse.annonce ? [reponse.annonce] : [];
-	const lignes = [...(demande.lignesDeSociete ?? [])];
+	const lignes = [...demande.lignesDeSociete];
 	if (lignes.length) annonces.push(await rattacherLaSociete(utilisateur.id, lignes));
 	if (demande.nouvelArrivant) {
 		await adminApi.accueilArrivant(utilisateur.id, {

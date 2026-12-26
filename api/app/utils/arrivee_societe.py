@@ -26,7 +26,7 @@ from app.utils import horloge
 from app.utils.arrivee_declaree import COPRO
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.rapprochement_noms import _cle_de_nom
-from app.utils.resolution_lots import PlaceAmbigue, lot_de_import
+from app.utils.resolution_lots import lot_de_import_ou_409
 from app.utils.valeurs import valeur
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
@@ -71,6 +71,28 @@ def proposer(session: Session, compte: Utilisateur) -> list[LigneDeSociete]:
     ]
 
 
+def _rattacher(session: Session, compte: Utilisateur, ligne: LotImport) -> int:
+    """Ce lot est à ce compte : le lien, et la ligne du fichier résolue sur lui."""
+    nature = (
+        TypeLien.bailleur
+        if compte.statut == StatutUtilisateur.copropriétaire_bailleur
+        else TypeLien.propriétaire
+    )
+    lot = lot_de_import_ou_409(session, ligne)
+    lien = lien_compte_lot(session, compte.id, lot.id) or UserLot(user_id=compte.id, lot_id=lot.id)
+    lien.type_lien, lien.actif = nature, True
+    session.add(lien)
+    occupants = [
+        o for o in json.loads(ligne.utilisateurs_json or "[]") if o.get("user_id") != compte.id
+    ]
+    occupants.append({"user_id": compte.id, "type_lien": valeur(nature)})
+    ligne.utilisateurs_json = json.dumps(occupants, ensure_ascii=False)
+    ligne.lot_id, ligne.statut = lot.id, StatutLotImport.resolu
+    ligne.resolu_le = horloge.maintenant()
+    session.add(ligne)
+    return lot.id
+
+
 def confirmer(session: Session, compte: Utilisateur, import_ids: list[int]) -> list[int]:
     """Le conseil confirme : ces lots sont ceux de ce compte. Rend les lots. Ne committe pas."""
     if not compte.actif:
@@ -78,33 +100,9 @@ def confirmer(session: Session, compte: Utilisateur, import_ids: list[int]) -> l
     proposees = {ligne.id: ligne for ligne in lignes_de_la_societe(session, compte)}
     if not set(import_ids) <= proposees.keys():
         raise HTTPException(409, "Ces lots ne sont plus proposés pour cette société : relisez-les")
-    nature = (
-        TypeLien.bailleur
-        if compte.statut == StatutUtilisateur.copropriétaire_bailleur
-        else TypeLien.propriétaire
-    )
-    lots = []
-    for import_id in dict.fromkeys(import_ids):
-        ligne = proposees[import_id]
-        try:
-            lot = lot_de_import(session, ligne)
-        except PlaceAmbigue as exc:
-            raise HTTPException(
-                409, "Plusieurs places portent ce numéro : choisissez le lot d'abord"
-            ) from exc
-        lien = lien_compte_lot(session, compte.id, lot.id)
-        lien = lien or UserLot(user_id=compte.id, lot_id=lot.id)
-        lien.type_lien, lien.actif = nature, True
-        session.add(lien)
-        occupants = [
-            o for o in json.loads(ligne.utilisateurs_json or "[]") if o.get("user_id") != compte.id
-        ]
-        occupants.append({"user_id": compte.id, "type_lien": valeur(nature)})
-        ligne.utilisateurs_json = json.dumps(occupants, ensure_ascii=False)
-        ligne.lot_id, ligne.statut = lot.id, StatutLotImport.resolu
-        ligne.resolu_le = horloge.maintenant()
-        session.add(ligne)
-        lots.append(lot.id)
+    lots = [
+        _rattacher(session, compte, proposees[import_id]) for import_id in dict.fromkeys(import_ids)
+    ]
     session.flush()
     return lots
 

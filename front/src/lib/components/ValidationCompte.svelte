@@ -31,6 +31,7 @@
 <script lang="ts">
 	import type { ArriveeDuConseil, User } from '#lib/api/index.ts';
 	import { questionsDe } from '#lib/arrivee-declaree.ts';
+	import type { ValidationDemandee } from '#lib/comptes.ts';
 	import ArriveeDuCompte from './arrivee/ArriveeDuCompte.svelte';
 	import LignesDeSociete from './arrivee/LignesDeSociete.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
@@ -43,11 +44,8 @@
 	export let precision = '';
 	export let enCours = false;
 
-	export let nouvelArrivant = false;
-	export let batiment = '';
-	export let ancienResident = '';
-	/** Les lots que le conseil dit être à la société de ce compte (#4130). */
-	export let lignesDeSociete: Set<number> = new Set();
+	/** Ce que le conseil demande avec la validation — `demandeVierge()` à l'ouverture. */
+	export let demande: ValidationDemandee;
 
 	export let onAnnuler: () => void = () => {};
 	export let onValider: () => void = () => {};
@@ -57,7 +55,7 @@
 	let repris = false;
 	$: if (arrivee && !repris) {
 		repris = true;
-		if (arrivee.emmenage) nouvelArrivant = true;
+		if (arrivee.emmenage) demande.nouvelArrivant = true;
 	}
 </script>
 
@@ -68,15 +66,18 @@
 {#if !questionsDe(utilisateur.statut).aucune}
 	<div class="vc-arrivee">
 		<ArriveeDuCompte compteId={utilisateur.id} statut={utilisateur.statut ?? ''} bind:arrivee />
-		<LignesDeSociete lignes={arrivee?.lignes_de_la_societe ?? []} bind:retenues={lignesDeSociete} />
+		<LignesDeSociete
+			lignes={arrivee?.lignes_de_la_societe ?? []}
+			bind:retenues={demande.lignesDeSociete}
+		/>
 	</div>
 {/if}
 
 <!--  La case porte sa propre bordure : elle n'est pas un champ de plus, c'est un
       choix qui ouvre deux champs. Cochée, elle s'éclaire — sinon rien ne dit que
       la suite du formulaire vient d'elle. -->
-<label class="vc-choix" class:vc-choix-actif={nouvelArrivant}>
-	<input type="checkbox" bind:checked={nouvelArrivant} />
+<label class="vc-choix" class:vc-choix-actif={demande.nouvelArrivant}>
+	<input type="checkbox" bind:checked={demande.nouvelArrivant} />
 	<div>
 		<strong>&#x1F3E0; {$t('Nouvel Arrivant')}</strong>
 		<p>
@@ -93,15 +94,15 @@
 	</div>
 </label>
 
-{#if nouvelArrivant}
+{#if demande.nouvelArrivant}
 	<div class="form-grid">
 		<label class="field">
 			{$t('Bâtiment / logement')}
-			<input bind:value={batiment} placeholder={$t('Ex: Bât. A, Apt. 12…')} />
+			<input bind:value={demande.batiment} placeholder={$t('Ex: Bât. A, Apt. 12…')} />
 		</label>
 		<label class="field">
 			{$t('Ancien résident')}
-			<input bind:value={ancienResident} placeholder={$t("Nom de l'ancien occupant…")} />
+			<input bind:value={demande.ancienResident} placeholder={$t("Nom de l'ancien occupant…")} />
 		</label>
 	</div>
 {/if}

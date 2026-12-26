@@ -1,6 +1,6 @@
 """Les textes sur l'arrivée déclarée, tels que Philippe les a acceptés le 26/12/2026 (#4130).
 
-Les changer est sa décision : `test_politique_arrivee.py` compare à eux ce que le site sert, mot
+Les changer est sa décision : `test_politique_vente.py` compare à eux ce que le site sert, mot
 pour mot, dans les deux langues.
 """
 

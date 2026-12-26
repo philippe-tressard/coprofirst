@@ -3,6 +3,7 @@
  *  les specs de « Mes lots » côté bailleur (`lots-bailleur`, `acces-bail-selection`).
  *  Ils y étaient recopiés (#3462, plafond de clones de `front/e2e`).
  */
+import type { Page } from '@playwright/test';
 import { MEMBRE_CS } from './aides';
 import { nomServi } from './noms-servis';
 
@@ -30,3 +31,12 @@ export const BAIL = {
 	date_entree: '2026-01-01',
 	date_entree_connue: true,
 };
+
+/** Enregistrer, et rendre ce qui part vers la route du conseil. */
+export async function enregistrerLArrivant(page: Page) {
+	const envoi = page.waitForRequest(
+		(r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/bailleur/arrivants',
+	);
+	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	return (await envoi).postDataJSON();
+}
