@@ -315,6 +315,7 @@ def test_inscrit_pendant_l_attente_il_a_le_lot_des_son_jour_d_entree(
 
     assert ses_lots(entree - timedelta(days=1)) == []
     assert ses_lots(entree) == [loue.lot.id]
+    assert ses_lots(entree + timedelta(days=1)) == [loue.lot.id]
     #  Le conseil le lui retire à la main : aucun passage ne le lui rend.
     for lien in liens_actifs_de(session, inscrit.id):
         session.delete(lien)
@@ -322,8 +323,30 @@ def test_inscrit_pendant_l_attente_il_a_le_lot_des_son_jour_d_entree(
     assert ses_lots(entree + timedelta(days=2)) == []
 
 
-def test_un_passage_manque_le_jour_de_l_entree_se_rattrape_le_lendemain(session, le, loue):
+@pytest.mark.parametrize("retard", [0, 9])
+def test_une_extinction_en_retard_fait_entrer_l_arrivant(session, le, loue, retard):
     nouveau, _ = _remplacer(session, loue)
+    le(LENDEMAIN + timedelta(days=retard))
+    fin_de_bail.eteindre_les_baux_echus(session)
+    assert [lien.lot_id for lien in liens_actifs_de(session, nouveau.id)] == [loue.lot.id]
+
+
+def test_terminer_un_bail_ne_fait_entrer_personne_ailleurs(session, le, loue):
+    """Le jour où un autre arrivant entre, terminer CE bail ne pose de lien que sur ce lot."""
+    nouveau, _ = _remplacer(session, loue)
+    autre = lot_neuf(session, "42")
+    (bail,) = saisir_arrivant(session, loue.cs, [autre], locataire_inscrit(session, "Second"))
+    le(DEPART)
+    fin_de_bail.mettre_fin(session, bail, DEPART, loue.cs)
+    session.commit()
+    assert liens_actifs_de(session, nouveau.id) == []
+
+
+def test_un_passage_manque_se_rattrape_le_lendemain(session, le, loue):
+    """L'ancien parti plus tôt : seul le jour de l'entrée fait entrer l'arrivant."""
+    nouveau, _ = _remplacer(session, loue)
+    le(AUJOURD_HUI + timedelta(days=5))
+    terminer_le_bail(session, loue, None)
     le(LENDEMAIN)
     fin_de_bail.eteindre_les_baux_echus(session)
     assert [lien.lot_id for lien in liens_actifs_de(session, nouveau.id)] == [loue.lot.id]
