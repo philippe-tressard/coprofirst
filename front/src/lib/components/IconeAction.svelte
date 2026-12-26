@@ -15,7 +15,7 @@
   seul le dessin est ici. Gris au repos (`--color-text-muted`, 6,3:1 sur le
   blanc : la discrétion ne passe pas sous le seuil de contraste), Bleu Seine au
   survol, et la couleur du bouton quand celui-ci est ACTIF (blanc sur l'aplat
-  bleu) ou de DANGER (la corbeille).
+  bleu, comme un bouton plein, `.btn-primary`) ou de DANGER (la corbeille).
 -->
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
@@ -35,7 +35,8 @@
 	:global(.btn-icon-danger) .icone-action,
 	:global(.btn-icon-warn) .icone-action,
 	:global(.btn-icon-success) .icone-action,
-	:global([aria-pressed='true']) .icone-action {
+	:global([aria-pressed='true']) .icone-action,
+	:global(.btn-primary) .icone-action {
 		color: inherit;
 	}
 	@media (hover: hover) and (pointer: fine) {
@@ -45,7 +46,8 @@
 		:global(.btn-icon-danger:hover) .icone-action,
 		:global(.btn-icon-warn:hover) .icone-action,
 		:global(.btn-icon-success:hover) .icone-action,
-		:global([aria-pressed='true']:hover) .icone-action {
+		:global([aria-pressed='true']:hover) .icone-action,
+		:global(.btn-primary:hover) .icone-action {
 			color: inherit;
 		}
 	}

@@ -27,6 +27,7 @@
 -->
 <script lang="ts">
 	import IconeAction from '#lib/components/IconeAction.svelte';
+	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import Pastille from '#lib/components/Pastille.svelte';
 	import { onMount, onDestroy, tick } from 'svelte';
@@ -77,9 +78,12 @@
 	let vueAutonome: { recharger(): void; exporterPdf?: () => Promise<void> } | null = null;
 	let autonomeChargement = false;
 	let autonomeVide = true;
+	/** Le PDF de la vue autonome se prépare : le sablier clignote sur son bouton (#4099). */
+	let exportEnCours = false;
 	/** Le mode du Suivi des affaires — `relance` à l'arrivée par `?vue=relance`. */
 	let modeSuivi = 'suivi';
 	$: occupe = autonome ? autonomeChargement : reportingLoading;
+	$: prepare = autonome && exportEnCours;
 
 	/* La classe `print-reporting` vit sur <body> : tant qu'elle y reste, elle
 	   déborde de cette page. Le nettoyage ne peut donc PAS dépendre du chemin
@@ -232,9 +236,15 @@
 			>
 				<IconeAction icone="refresh-cw" />{occupe ? ' …' : ''}
 			</button>
-			<button class="btn btn-sm btn-primary" on:click={printCurrentReporting} disabled={occupe}>
+			<button
+				class="btn btn-sm btn-primary"
+				on:click={printCurrentReporting}
+				disabled={occupe || prepare}
+				aria-busy={prepare}
+			>
 				{#if reportView === 'affaires'}
-					<IconeAction icone="file-text" /> {$t('Exporter en PDF')}
+					<IconeAttente enCours={prepare}><IconeAction icone="file-text" /></IconeAttente>
+					{$t('Exporter en PDF')}
 				{:else}
 					{$t('🖨 Imprimer / PDF')}
 				{/if}
@@ -254,6 +264,7 @@
 			bind:this={vueAutonome}
 			bind:chargement={autonomeChargement}
 			bind:estVide={autonomeVide}
+			bind:exportEnCours
 			bind:mode={modeSuivi}
 		/>
 	{:else if reportView === 'prestataires'}

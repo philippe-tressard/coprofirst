@@ -60,7 +60,7 @@
     confirmation — au point comme hors d'un point.
 
   Autonome : elle charge ses données et rend compte à la barre d'outils du parent
-  (`chargement`, `estVide`, `recharger`, `exporterPdf`).
+  (`chargement`, `estVide`, `exportEnCours`, `recharger`, `exporterPdf`).
 -->
 <script lang="ts">
 	import { fmtNombre } from '#lib/utils.ts';
@@ -75,8 +75,7 @@
 		type SuiviAffaires,
 		type VisitePeriodique,
 	} from '#lib/api/index.ts';
-	import { enregistrerFichier } from '#lib/fichiers.ts';
-	import { jourIso } from '#lib/date.ts';
+	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 	import { amenerEnHaut } from '#lib/accordeon.ts';
 	import { tick } from 'svelte';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -112,7 +111,7 @@
 	let enCours = false;
 	let erreur = '';
 	let redaction = false;
-	let exportEnCours = false;
+	const pdf = ouverturePdf();
 	/** Le point CS / Syndic du mode, et l'affaire dont le CR est en saisie. */
 	let compteRendu: CompteRenduPoint | null = null;
 	let participants: ParticipantsPoint | null = null;
@@ -159,7 +158,10 @@
 	export let chargement = false;
 	/** Idem : « rien à exporter » se décide ici. */
 	export let estVide = true;
-	$: chargement = enCours || exportEnCours;
+	/** Idem : le PDF se prépare — le bouton du parent le montre (#4099). */
+	export let exportEnCours = false;
+	$: chargement = enCours;
+	$: exportEnCours = $pdf.has('export');
 	$: estVide = !suivi || suivi.total === 0;
 
 	/** Les affaires nouvelles ou qui ont évolué depuis leur résumé — le serveur le dit (#2044). */
@@ -238,24 +240,13 @@
 	/**  L'export, demandé par la barre d'outils : le PDF du serveur. Pendant un
 	 *   point, c'est le PDF du POINT — la maquette B, « Projet — révision N »
 	 *   (#2089) — qui remplace l'ancien bouton « Aperçu PDF ». */
-	export async function exporterPdf() {
-		exportEnCours = true;
-		try {
-			if (actif) {
-				enregistrerFichier(
-					await pointsConseil.apercu(actif.point.id),
-					`point-cs-syndic-${jourIso(actif.point.debut)}.pdf`,
-				);
-				return;
-			}
-			const pdf = await suiviApi.pdf(releve);
+	export function exporterPdf() {
+		const point = actif?.point;
+		return pdf.ouvrir('export', async () => {
+			if (point) return pointsConseil.apercu(point.id);
 			const nom = entretien ? 'suivi-des-entretiens-periodiques' : 'suivi-des-affaires';
-			enregistrerFichier(pdf, `${nom}-${suivi?.jour ?? ''}.pdf`);
-		} catch (e) {
-			toast('error', messageErreur(e, $t('Export PDF impossible')));
-		} finally {
-			exportEnCours = false;
-		}
+			return { ...(await suiviApi.pdf(releve)), nom: `${nom}-${suivi?.jour ?? ''}.pdf` };
+		});
 	}
 </script>
 

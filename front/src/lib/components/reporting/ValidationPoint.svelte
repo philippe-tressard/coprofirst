@@ -18,24 +18,26 @@
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import IconeAction from '#lib/components/IconeAction.svelte';
+	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
-	import { enregistrerFichier } from '#lib/fichiers.ts';
 	import { pointsConseil, type CompteRenduPoint, type PresentPoint } from '#lib/api/index.ts';
-	import { fmtDate, fmtDatetime, jourIso } from '#lib/date.ts';
+	import { fmtDate, fmtDatetime } from '#lib/date.ts';
 	import { nomPresent } from '#lib/points-conseil.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import { demander } from '#lib/saisie.ts';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
+	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 
 	export let compteRendu: CompteRenduPoint;
 	/** Relire le point après un geste. */
 	export let onChange: () => Promise<void>;
 
 	let enCours = false;
+	const pdf = ouverturePdf();
 
 	$: point = compteRendu.point;
 	$: v = compteRendu.validation;
@@ -102,20 +104,6 @@
 			$t('Validation enregistrée pour ce présent'),
 			$t('Validation impossible'),
 		);
-	}
-
-	async function pdf() {
-		enCours = true;
-		try {
-			enregistrerFichier(
-				await pointsConseil.pdf(point.id),
-				`compte-rendu-point-cs-syndic-${jourIso(point.debut)}.pdf`,
-			);
-		} catch (e) {
-			toast('error', messageErreur(e, $t('Export PDF impossible')));
-		} finally {
-			enCours = false;
-		}
 	}
 </script>
 
@@ -188,8 +176,14 @@
 			})}
 		</p>
 		<div class="rangee-gestes">
-			<button type="button" class="btn btn-sm btn-primary" disabled={enCours} on:click={pdf}>
-				<IconeAction icone="file-text" />
+			<button
+				type="button"
+				class="btn btn-sm btn-primary"
+				disabled={$pdf.has(point.id)}
+				aria-busy={$pdf.has(point.id)}
+				on:click={() => pdf.ouvrir(point.id, () => pointsConseil.pdf(point.id))}
+			>
+				<IconeAttente enCours={$pdf.has(point.id)}><IconeAction icone="file-text" /></IconeAttente>
 				{$t('Exporter en PDF')}
 			</button>
 		</div>

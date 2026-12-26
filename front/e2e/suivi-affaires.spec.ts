@@ -221,11 +221,14 @@ test('« Résumer les affaires » fait rédiger les résumés, puis les relit ; 
 		return undefined;
 	});
 	let corpsPdf: unknown = null;
+	let liberer = () => {};
+	const retenu = new Promise<void>((r) => (liberer = r));
 	let modePdf: string | null = null;
 	//  Le mode du relevé part dans l'adresse (#2043).
 	await page.route(
 		(url) => url.pathname === '/api/suivi-affaires/pdf',
-		(route) => {
+		async (route) => {
+			await retenu;
 			corpsPdf = route.request().postDataJSON();
 			modePdf = new URL(route.request().url()).searchParams.get('mode');
 			return route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.7' });
@@ -241,9 +244,19 @@ test('« Résumer les affaires » fait rédiger les résumés, puis les relit ; 
 	await expect(ligne.locator('.descriptif')).toContainText('Le syndic attend le devis.');
 	await expect(ligne.locator('.ia-signe')).toBeVisible();
 
-	const telechargement = page.waitForEvent('download');
-	await page.getByRole('button', { name: /Exporter en PDF/ }).click();
-	expect((await telechargement).suggestedFilename()).toBe('suivi-des-affaires-2026-10-16.pdf');
+	//  Le PDF s'OUVRE une fois prêt (#4099) ; l'attente : `e2e/attente-pdf.spec.ts`.
+	const onglet = page.waitForEvent('popup');
+	const bouton = page.getByRole('button', { name: /Exporter en PDF/ });
+	await bouton.click();
+	await expect(bouton).toHaveAttribute('aria-busy', 'true');
+	await expect(bouton).toBeDisabled();
+	//  Sur un bouton plein, le sablier prend la couleur du texte : le Bleu Seine s'y perdait.
+	await expect(bouton.locator('.icone-attente .icone-action')).toHaveCSS(
+		'color',
+		await bouton.evaluate((b) => getComputedStyle(b).color),
+	);
+	liberer();
+	await onglet;
 	expect(corpsPdf).toEqual({});
 	expect(modePdf).toBe('affaires');
 });

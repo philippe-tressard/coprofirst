@@ -17,8 +17,9 @@
  *
  *  ## Ce qu'il refuse
  *
- *  1. le nom `sparkles` ou `hourglass` écrit hors d'`IconeIA` — le dessin de
- *     l'IA ne se recompose pas dans un écran ;
+ *  1. le nom `sparkles` écrit hors d'`IconeIA`, ou `hourglass` hors d'`IconeAttente`
+ *     — le dessin ne se recompose pas dans un écran. Le sablier dit toute attente
+ *     longue depuis #4099 (un PDF qui se prépare) ; ✨, l'assistant seul ;
  *  2. un ✨ dans le contenu d'un `<button>` : le geste IA passe par `IconeIA`,
  *     et un bouton qui n'appelle pas l'assistant ne prend pas sa marque ;
  *  3. un `<button>` qui porte `<IconeIA` sans `aria-busy` : le sablier se voit,
@@ -38,6 +39,8 @@ const SOURCE = 'src/lib/components/IconeIA.svelte';
 
 /**  Les exceptions, NOMMÉES avec leur raison — et qui doivent servir. */
 const EXCEPTIONS = {
+	'src/lib/components/IconeAttente.svelte':
+		'la source du ⏳ : IconeIA et les PDF en préparation l’emploient (#4099)',
 	'src/lib/components/OngletUtilisateurs.svelte':
 		'le sablier y dit un bannissement TEMPORAIRE de la communauté, pas une attente de l’assistant',
 };

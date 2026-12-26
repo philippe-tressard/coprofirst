@@ -298,7 +298,8 @@ export async function attacherApres(
 
 /**
  * Remet un fichier PRODUIT par l'écran ou reçu du serveur au navigateur, qui le
- * télécharge sous `nom` — l'export de télémétrie, le PDF du Suivi des affaires.
+ * télécharge sous `nom` — l'export de télémétrie. Un PDF, lui, s'OUVRE
+ * (`#lib/ouverture-pdf`, qui ne vient ici que là où un onglet est impossible).
  *
  * Écrit une fois le 16/10/2026 : le lien éphémère `blob:` vivait dans l'export de
  * télémétrie, et le PDF en demandait un second.
@@ -309,7 +310,8 @@ export function enregistrerFichier(contenu: Blob, nom: string): void {
 	a.href = url;
 	a.download = nom;
 	a.click();
-	URL.revokeObjectURL(url);
+	//  Pas tout de suite : Safari lit l'adresse après le clic (#4099).
+	setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /**  Le fichier sous le nom que l'auteur lui a donné, extension préservée
