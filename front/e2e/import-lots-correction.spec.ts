@@ -21,6 +21,7 @@ const LIGNE = {
 	etage_raw: '2',
 	no_coproprietaire: 'C12',
 	nom_coproprietaire: 'DURAND',
+	fichier_anterieur: false,
 	statut: 'en_attente',
 	lot_id: null,
 	lot_label: null,
