@@ -159,25 +159,22 @@ def sorti_par_une_vente(session: Session, compte_id: int, lot_id: int) -> bool:
     pas en possession d'un badge.
 
     Son lien éteint le dit, même quand la vente ne sait plus qui a vendu (deux ans). Ce lien
-    supprimé, reste la vente. Jamais vu sur ce lot, il n'en est pas sorti.
+    supprimé, la vente le dit encore. Jamais vu sur ce lot, il n'en est pas sorti.
     """
     lien = lien_compte_lot(session, compte_id, lot_id)
     if lien:
         return not lien.actif and derniere_vente(session, lot_id) is not None
-    return (
-        session.exec(
-            select(VentePartie.id)
-            .join(Vente, col(Vente.id) == VentePartie.vente_id)
-            .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
-            .where(
-                VenteLot.lot_id == lot_id,
-                VentePartie.compte_id == compte_id,
-                VentePartie.role == RoleVente.vendeur.value,
-                col(Vente.annulee_le).is_(None),
-            )
-        ).first()
-        is not None
+    a_vendu = select(VentePartie.vente_id).where(
+        VentePartie.compte_id == compte_id, VentePartie.role == RoleVente.vendeur.value
     )
+    #  Le lien d'un gestionnaire, éteint par la vente puis supprimé : l'effet garde son compte.
+    eteint = select(VenteEffet.vente_id).where(
+        VenteEffet.compte_id == compte_id,
+        VenteEffet.nature == NatureEffet.lien_vendeur.value,
+        col(VenteEffet.lien_id).is_(None),
+    )
+    en_cause = {*session.exec(a_vendu), *session.exec(eteint)}
+    return any(vente.id in en_cause for vente in ventes_en_vigueur(session, lot_id))
 
 
 def changer_de_profil(

@@ -20,6 +20,7 @@ from app.routers.lots_imports import list_imports
 from app.utils import horloge
 from app.utils.annuaire import rapprochement
 from app.utils.auto_match_service import _auto_match_lots, count_lots_for_user
+from app.utils.purge_ventes import effacer_les_ventes_echues
 from app.utils.lot_des_imports import lots_du_nom, nom_du_fichier_par_lot
 from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
@@ -273,7 +274,7 @@ def test_aucun_module_ne_lit_le_nom_du_fichier_sans_la_regle():
 
 
 @pytest.mark.parametrize(
-    ("a_un_tiers", "importe_apres"), [(False, False), (True, False), (True, True)]
+    ("a_un_tiers", "importe_apres"), [(False, False), (False, True), (True, False), (True, True)]
 )
 def test_le_vendeur_d_une_part_inscrit_apres_la_vente_ne_reprend_pas_le_lot(
     session, bat, a_un_tiers, importe_apres
@@ -294,3 +295,40 @@ def test_le_vendeur_d_une_part_inscrit_apres_la_vente_ne_reprend_pas_le_lot(
     _auto_match_lots(paul, session)
     session.commit()
     assert {compte for compte, _, _ in liens_du_lot(session, lot)} == {marie.id}
+
+
+def test_une_ligne_deja_rapprochee_du_vendeur_attend_le_conseil(session, bat):
+    """Paul y était rapproché avant la vente : « Auto-résoudre » la laisse au conseil, qui la
+    valide lui-même. Celle qui ne nomme que des copropriétaires du lot se résout."""
+    lot, ligne = _au_fichier(
+        session, bat, "12", "DUPOND Paul et DUPOND Marie", statut=StatutLotImport.lot_lie
+    )
+    marie, paul = _personne(session, "Dupond", "Marie"), _personne(session, "Dupond", "Paul")
+    _lier(session, marie, lot)
+
+    def rapprochee_de(*comptes):
+        occupants = [{"user_id": c.id, "type_lien": "propriétaire"} for c in comptes]
+        ligne.utilisateurs_json = json.dumps(occupants)
+        session.add(ligne)
+        session.commit()
+
+    vendre(session, [lot], [], [("Nouveau", "Zoé")])
+    rapprochee_de(marie, paul)
+    assert resoudre_imports(session)["hors_perimetre"] == 1
+    assert _liens(session, lot) == {marie.id}
+    rapprochee_de(marie)
+    assert resoudre_imports(session)["resolus"] == 1
+    assert _liens(session, lot) == {marie.id}
+
+
+def test_deux_ans_apres_un_fichier_plus_recent_est_cru_de_nouveau(session, bat):
+    demain = horloge.maintenant() + HIER
+    lot, _ = _au_fichier(session, bat, "12", "SUIVANT Ève", importe_le=demain)
+    vendre(session, [lot], [], [("Nouveau", "Zoé")])
+    suivante = _personne(session, "Suivant", "Ève")
+    _auto_match_lots(suivante, session)
+    assert _liens(session, lot) == set(), "la vente dit encore que le lot est à une autre"
+    effacer_les_ventes_echues(session, horloge.maintenant() + timedelta(days=2 * 365))
+    _auto_match_lots(suivante, session)
+    session.commit()
+    assert _liens(session, lot) == {suivante.id}

@@ -93,12 +93,13 @@ def est_perimee(
     return not fichier_plus_recent
 
 
-def _entre_autrement(
+def _a_rattacher_a_la_main(
     ligne: LotImport, compte: Utilisateur | Identite, vente: Optional[DerniereVente]
 ) -> bool:
-    """La ligne vaut encore pour un copropriétaire resté, mais ne prouve plus rien pour ce compte
-    neuf : elle peut nommer le vendeur d'une part, que la vente ne connaît pas s'il n'était pas
-    inscrit (#4129). L'acheteur, lui, passe par la vente."""
+    """Après une vente, une ligne ne rattache plus d'office que l'acheteur (#4129) : elle peut
+    nommer, à côté de qui est resté, le vendeur d'une part que la vente ne connaît pas — il
+    n'était pas inscrit. Un fichier plus récent que la vente est cru de nouveau quand elle a
+    oublié ses parties, deux ans après."""
     if vente is None:
         return False
     lui = (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
@@ -106,11 +107,7 @@ def _entre_autrement(
         return False
     if ligne.importe_le is None or ligne.importe_le <= vente.enregistree_le:
         return True
-    #  Vendeur inconnu, acheteur absent de la ligne : le fichier du syndic est en retard.
-    vendeur_inconnu = bool(vente.acheteurs) and not vente.vendeurs
-    return vendeur_inconnu and not any(
-        est_nomme(ligne.nom_coproprietaire, a) for a in vente.acheteurs
-    )
+    return bool(vente.acheteurs or vente.vendeurs)
 
 
 def lecteur_des_perimees(session: Session) -> Callable[..., bool]:
@@ -120,9 +117,12 @@ def lecteur_des_perimees(session: Session) -> Callable[..., bool]:
 
     def perimee(ligne: LotImport, compte: Utilisateur | Identite | None = None) -> bool:
         vente = ventes.get(ligne.lot_id)
-        if est_perimee(ligne, comptes.get(ligne.lot_id, []), vente):
+        actuels = comptes.get(ligne.lot_id, [])
+        if est_perimee(ligne, actuels, vente):
             return True
-        return compte is not None and _entre_autrement(ligne, compte, vente)
+        if compte is None or getattr(compte, "id", None) in {c.id for c in actuels}:
+            return False
+        return _a_rattacher_a_la_main(ligne, compte, vente)
 
     return perimee
 

@@ -284,6 +284,11 @@
 		</button>
 	</svelte:fragment>
 </BarreImport>
+<p class="text-muted-sm">
+	{$t(
+		"Après une vente, seul l'acheteur est rattaché d'office au lot vendu. Un autre copropriétaire que le fichier nomme se lie par le crayon de la ligne.",
+	)}
+</p>
 
 <!-- ── Table ─────────────────────────────────────────────────────────────── -->
 {#if loading}

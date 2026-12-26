@@ -219,8 +219,10 @@ def test_le_lien_du_vendeur_supprime_ne_fait_sortir_personne_d_autre(session_fk)
     lot, vendeur = lot_neuf(session_fk, "12"), compte_de(session_fk, "Ancien", BAILLEUR)
     rattacher_au_lot(session_fk, vendeur, lot, TypeLien.bailleur)
     nomme = compte_de(session_fk, "Martin")
+    agence = _tiers(session_fk, lot, GESTIONNAIRE, TypeLien.mandataire)
     vendre(session_fk, [lot], [vendeur], [compte_de(session_fk, "Nouveau")])
-    session_fk.delete(_lien(session_fk, vendeur, lot))
+    for compte in (vendeur, agence):
+        session_fk.delete(_lien(session_fk, compte, lot))
     session_fk.commit()
 
     def detenteur(compte):
@@ -228,7 +230,8 @@ def test_le_lien_du_vendeur_supprime_ne_fait_sortir_personne_d_autre(session_fk)
         return detenteur_actuel(session_fk, ligne)
 
     assert detenteur(nomme) == nomme.id
-    assert detenteur(vendeur) is None, "le vendeur reste reconnu par la vente"
+    assert detenteur(vendeur) is None, "la vente dit encore qu'il a vendu"
+    assert detenteur(agence) is None, "et que son accès à elle a pris fin"
 
 
 def test_le_lien_du_vendeur_aidant_de_profil_reste_apres_deux_ans(session, lot, vendeur):

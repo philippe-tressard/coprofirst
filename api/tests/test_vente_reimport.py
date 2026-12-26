@@ -13,12 +13,13 @@ from app.routers.acces.resident import _declarer_acces
 from app.routers.acces.socle_imports import PatchImportBody, patch
 from app.utils import horloge
 from app.utils.purge_ventes import effacer_les_ventes_echues
+from app.utils.rattachement_locataire import lier_locataire
 from app.utils.resolution_acces import rattacher
 from app.utils.resolution_lots import resoudre_imports
 from app.utils.types_acces import TYPES_ACCES
 from tests.aides_base import compte
 from tests.aides_location import lot_neuf, rattacher_au_lot
-from tests.aides_vente import vendre
+from tests.aides_vente import liens_du_lot, vendre
 
 
 @pytest.fixture()
@@ -125,3 +126,43 @@ def test_corriger_la_ligne_laisse_le_badge_a_l_acheteur_qui_l_a_en_main(session,
     patch(TYPES_ACCES["telecommande"], ligne.id, PatchImportBody(notes_admin="x"), session)
     session.expire_all()
     assert badge.user_id == acheteur.id
+
+
+@pytest.mark.parametrize("correction", ["autre lot", "repris au locataire"])
+def test_la_ligne_corrigee_ne_laisse_pas_le_badge_a_qui_ne_l_a_plus(session, vendu, correction):
+    """Déplacé vers le lot vendu, il n'est pas au voisin ; repris au locataire, pas au locataire."""
+    lot, vendeur, acheteur = vendu
+    ligne = _ligne_de_badge(session, lot, vendeur)
+    autre = compte(session, nom="Voisin", prenom="Ève")
+    avant = lot_neuf(session, "5") if correction == "autre lot" else lot
+    ligne.lot_id = avant.id
+    if correction == "autre lot":
+        ligne.user_proprietaire_id = autre.id
+    else:
+        ligne.user_locataire_id, ligne.chez_locataire = autre.id, True
+    badge = rattacher(TYPES_ACCES["telecommande"], ligne, session)
+    badge.user_id = autre.id
+    session.commit()
+    vendre(session, [lot], [vendeur], [acheteur])
+    badge.user_id = autre.id
+    session.add(badge)
+    session.commit()
+    corps = (
+        PatchImportBody(lot_id=lot.id, user_proprietaire_id=vendeur.id)
+        if correction == "autre lot"
+        else PatchImportBody(chez_locataire=False)
+    )
+    patch(TYPES_ACCES["telecommande"], ligne.id, corps, session)
+    session.expire_all()
+    assert (badge.lot_id, badge.user_id) == (lot.id, None)
+
+
+def test_le_vendeur_revenu_comme_locataire_retrouve_un_lien(session, vendu):
+    lot, vendeur, acheteur = vendu
+    vendre(session, [lot], [vendeur], [acheteur])
+    lier_locataire(session, vendeur.id, [lot])
+    session.commit()
+    assert liens_du_lot(session, lot) == {
+        (vendeur.id, "locataire", True),
+        (acheteur.id, "propriétaire", True),
+    }
