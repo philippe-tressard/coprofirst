@@ -12,8 +12,10 @@ que l'installation ne sert jamais, ou pire, celle qu'on n'a pas voulu toucher.
   avoir ouvert.
 
 ```bash
-docker compose exec -u app api python -m app.seed --copropriete tilleuls
+python -m app.seed --copropriete tilleuls
 ```
+
+Elle écrit en base : elle se lance avant que l'API serve, ou l'API arrêtée (`standards/06` §1).
 
 🔒 `tests/test_commandes_nomment_leur_copropriete.py` : un module de `app/` qui se
 lance (`__main__`) passe par ici, ou se déclare sans copropriété avec sa raison.

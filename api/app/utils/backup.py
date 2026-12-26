@@ -307,6 +307,10 @@ REFUS_SANS_SAUVEGARDE = (
 )
 
 
+class SauvegardeRequise(Exception):
+    """Un geste qui efface ou réécrit, demandé sans sauvegarde récente : refusé."""
+
+
 def sauvegarde_recente(session: Session) -> bool:
     """Une commande qui efface ou réécrit des fichiers l'exige avant de rien lire."""
     faite = derniere_sauvegarde_reussie(session)

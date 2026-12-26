@@ -1,6 +1,6 @@
 {
-"version": "4.25.0",
-"empreinte": "4fc7029556383d648b34f87347dc16708ca36980cf1c44ce6e3251b26664c5ae",
+"version": "4.26.0",
+"empreinte": "ce45806fcc3bacba91761b871904986578d64389316b9ea6b0246d86976d5358",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string", "$[].objets": "liste?", "$[].objets[]": "string"}},
@@ -101,6 +101,8 @@
   "POST /admin/maintenance/compte-racine": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /admin/maintenance/dernier-rapport": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /admin/maintenance/historique": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
+  "GET /admin/maintenance/images": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.dossiers": "dictionnaire", "$.dossiers.{}": "dictionnaire", "$.dossiers.{}.{}": "integer", "$.dossiers_illisibles": "integer", "$.mode": "string?", "$.partiel": "boolean", "$.statut": "string", "$.total": "dictionnaire", "$.total.{}": "integer"}},
+  "POST /admin/maintenance/images": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.dossiers": "dictionnaire", "$.dossiers.{}": "dictionnaire", "$.dossiers.{}.{}": "integer", "$.dossiers_illisibles": "integer", "$.mode": "string?", "$.partiel": "boolean", "$.statut": "string", "$.total": "dictionnaire", "$.total.{}": "integer"}},
   "POST /admin/maintenance/lancer": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "POST /admin/maintenance/purges": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "POST /admin/maintenance/racine": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.cites": "dictionnaire", "$.cites.{}": "integer", "$.en_echec": "integer", "$.fichiers": "integer", "$.mode": "string", "$.retirables": "integer", "$.retires": "integer", "$.sans_jumeau": "integer", "$.valeurs_illisibles": "integer"}},
