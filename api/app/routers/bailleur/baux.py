@@ -285,7 +285,6 @@ def creer_bail_multi(
         bail = LocationBail(
             lot_id=lot.id,
             bailleur_id=bailleur_id,
-            locataire_id=data.locataire_id,
             locataire_nom=data.locataire_nom,
             locataire_prenom=data.locataire_prenom,
             locataire_email=data.locataire_email,
@@ -298,6 +297,7 @@ def creer_bail_multi(
             mis_a_jour_le=now,
         )
         #  Un compte désigné fait foi : la saisie qui l'accompagne s'efface (#3778).
+        #  Il n'est posé QUE là : déjà sur le bail, la porte n'aurait rien effacé (#3303).
         rattacher_compte(bail, data.locataire_id)
         session.add(bail)
         created.append(bail)

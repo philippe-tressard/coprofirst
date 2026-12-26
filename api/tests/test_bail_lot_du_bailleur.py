@@ -321,3 +321,20 @@ def test_vingt_corrections_d_affilee_passent_la_limite_freine_au_dela():
             chemin = f"/bailleur/baux/{bail.id}"
         codes = [http.patch(chemin, json={"notes": f"note {i}"}).status_code for i in range(21)]
     assert codes[:20] == [200] * 20 and codes[20] == 429, codes
+
+
+def test_un_compte_designe_a_la_creation_efface_la_saisie(session):
+    """La politique le promet : le compte remplace l'identité saisie. Créé avec les deux, le
+    bail gardait le nom, et le gardait encore après la suppression du compte (#3303)."""
+    u, lot = _bailleur_et_son_lot(session, "40")
+    loc = compte(session, prefixe="loc", statut=StatutUtilisateur.locataire)
+    (bail,) = _creer(
+        session,
+        u,
+        [lot.id],
+        locataire_id=loc.id,
+        locataire_nom="Exemple",
+        locataire_email="exemple@exemple.test",
+    )
+    assert bail.locataire_id == loc.id
+    assert (bail.locataire_nom, bail.locataire_email) == (None, None)
