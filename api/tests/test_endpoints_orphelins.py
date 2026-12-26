@@ -45,6 +45,8 @@ SANS_CONSOMMATEUR_FRONT = {
     #  `lib/api/langue.ts`, `lib/server/langue.ts`). `/glossaire` n'est pas déclarée : le
     #  motif la voit dans `contrat/glossaire.json`, que `lib-contrat-version.sh` joint à la
     #  release.
+    "/admin/maintenance/racine": "geste unique (#4142), à la main sur l'accord de l'administrateur "
+    "de la copropriété ; aucun écran — le compte à blanc arrive par `maintenance.sh`",
     "/admin/db/integrite": "appelée à la main pendant un incident (skill infra-rpi) ; "
     "l'écran lit la même mesure par le contrôle de santé (`health_monitor`)",
     "/acces/admin/imports/{import_id}/refuser-locataire": "pendant de `resoudre` documenté dans specs/architecture/api.md, "

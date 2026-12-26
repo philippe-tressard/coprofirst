@@ -2337,6 +2337,14 @@
     "lot_a_rendre_reattribue": {
       "fr": "Ce lot vous a été réattribué après que vous l'avez rendu : voyez avec votre propriétaire",
       "en": "This unit was assigned to you again after you returned it: speak to your landlord"
+    },
+    "refus_aucune_sauvegarde_reussie_depuis_24_h_en": {
+      "fr": "REFUS : aucune sauvegarde réussie depuis 24 h. En lancer une, puis relancer.",
+      "en": "REFUSED: no successful backup in the last 24 h. Run one, then try again."
+    },
+    "rangement_interrompu_a_relancer": {
+      "fr": "Rangement interrompu : à relancer.",
+      "en": "Clean-up interrupted: run it again."
     }
   },
   "textes": {
