@@ -1,4 +1,4 @@
-fastapi==0.168.3
+fastapi==0.168.4
 uvicorn[standard]==0.58.0
 slowapi==0.1.10
 #  `limits` : le moteur de slowapi, importé directement par `utils/limiter`
@@ -28,16 +28,16 @@ alembic==1.20.1
 PyJWT==2.15.1
 passlib[bcrypt]==1.9.6
 bcrypt==5.1.0
-python-multipart==0.0.36
+python-multipart==0.0.37
 fastapi-mail==1.6.9
-apscheduler==3.11.3
+apscheduler==3.11.4
 #  `[http2]` : APNs n'accepte que HTTP/2 (`utils/push/apns`, #2494) — h2, hpack et
 #  hyperframe, sous licence MIT.
 httpx[http2]==0.29.0
 #  Lecture du texte d'un PDF — la synthèse assistée d'un contrat (#899). Pur
 #  Python, aucune bibliothèque système : rien à ajouter au Dockerfile, à la
 #  différence de WeasyPrint qui, lui, ÉCRIT des PDF et réclame GTK.
-pypdf==7.4.1
+pypdf==7.4.2
 #  Jamais importé, et pourtant nécessaire : c'est lui qui lit `env_file = ".env"`
 #  pour pydantic-settings (`app/config.py`). Sans lui, le `.env` serait ignoré.
 #  `aiofiles`, qui le suivait ici, n'était ni importé ni requis par rien : retiré.
