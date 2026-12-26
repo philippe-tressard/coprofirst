@@ -179,10 +179,11 @@ PERSONNES_SANS_COMPTE_EN = (
     "council when a tenant moves in, may record the identity of that tenant (surname, first "
     "name, e-mail address, telephone) for a lease, whether or not that tenant has an account; "
     "when the tenant signs up, their account replaces the identity entered, which is erased. "
-    "The administration of the co-owned building keeps the contact details of the managing "
-    "agent's staff and of the contractors' contacts, and the co-owners' council those of the "
-    "<strong>outside participants</strong> present at a meeting between the co-owners' council "
-    "and the managing agent (first name, surname, company, position and, if given, telephone "
+    "The administration of the co-owned building (copropriété) keeps the contact details of the "
+    "members of the managing agent's team and of the contractors' contacts, and the co-owners' "
+    "council those of the "
+    "<strong>outside participants</strong> present at a meeting of the co-owners' council (first "
+    "name, surname, company, position and, if given, telephone "
     "and e-mail address). These people have the same rights as account holders (point\xa06).</li>"
 )
 CONSERVATION_BAUX_EN = (

@@ -56,14 +56,13 @@ APPAREILS_RELIES_EN = (
     "site gives it an access of its own, to read and not to write on your behalf. The watch "
     "reads your notifications; the television reads your notifications, the Feed and the "
     "Community, with their photos and documents, which anyone in front of the screen can see. "
-    "For a watch, the site keeps its "
-    f"type, a fingerprint of this access, {SECONDE_EMPREINTE_EN}, and the dates of its creation "
+    "For a watch, the site keeps its type, a digital fingerprint of this access, {SECONDE_EMPREINTE_EN}, and the dates of its creation "
     "and end. For a television, it keeps the name you give it, a fingerprint of this access, "
     "and the dates of its creation, its end and its last read access, which your profile shows. A "
     f"watch's access ends after {DUREE_MONTRE_JOURS}\xa0days if your phone does not renew it, a "
     f"television's after {DUREE_TELEVISION_JOURS}\xa0days without any read access; it is then erased. It "
     f"is also erased {SESSIONS_FERMEES_EN} and when your account is deleted. The "
-    "application removes the watch's access when you log out of the phone; the television "
+    "application removes the watch's access when you log out on the phone; the television "
     "stays linked: you remove it from your profile.</li>"
 )
 

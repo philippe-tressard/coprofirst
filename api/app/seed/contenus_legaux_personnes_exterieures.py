@@ -27,8 +27,7 @@ CONSERVATION_PERSONNES_EXTERIEURES = (
 
 PERSONNES_EXTERIEURES_EN = (
     "<li><strong>Outside people:</strong> the co-owners' council or a co-owner may record the "
-    "person to whom an access fob or a remote control of their unit is entrusted (nurse, "
-    "relative, tradesperson…): their role, their name and, if given, their telephone and "
+    "person to whom an access fob or a remote control of their unit is entrusted (nurse, relative or friend, tradesperson…): their role, their name and, if given, their telephone and "
     "e-mail address. Only the co-owners' council and the unit's co-owners read them; they "
     "appear neither in the logs nor in the notifications.</li>"
 )

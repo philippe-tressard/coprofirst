@@ -49,7 +49,7 @@ DUREES_ANNONCEES_EN = (
     "fingerprint of them, linked to your account, and the new address if you are changing it. "
     "Everything is erased no later than the day after they are used or expire.</li>"
     "<li>Messages sent to the residence's group: the site keeps the title, the text, the date "
-    f"and the delivery result of the {ENVOIS_GARDES}\xa0most recent. A scheduled message stays for "
+    f"and the sending result of the {ENVOIS_GARDES}\xa0most recent. A scheduled message stays for "
     f"{_h(DUREE_VERROU)}\xa0hours, even beyond those {ENVOIS_GARDES}, so that it is not sent twice. "
     "The others are erased by the next day at the latest.</li>"
     "<li>Technical monitoring of the site: calls to the writing assistant are counted without "
