@@ -37,7 +37,12 @@ from app.utils.suivi_affaires.format import (
     lire_reponse,
 )
 from app.utils.suivi_affaires.releve import Releve
-from app.utils.synthese_affaire.rassemblement import fil_date, reconnaisseur_syndic
+from app.utils.annonce_hall import texte_brut
+from app.utils.synthese_affaire.rassemblement import (
+    description_par_role,
+    fil_date,
+    reconnaisseur_syndic,
+)
 
 logger = logging.getLogger("hostachy.assistant")
 
@@ -72,7 +77,9 @@ def message_du_releve(session: Session, r: Releve) -> str:
                 "ouverte_le": date_courte(a.ouverte_le),
                 "age_jours": a.age_jours,
                 "libelle_statut": a.libelle_statut,
-                "descriptif": a.descriptif,
+                "descriptif": texte_brut(description_par_role(session, tickets[a.id], est_syndic))
+                if a.id in tickets
+                else a.descriptif,
                 "fil": fil_date(session, tickets[a.id], STATUT_LABELS, est_syndic)
                 if a.id in tickets
                 else "",
