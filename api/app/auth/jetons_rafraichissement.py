@@ -62,7 +62,7 @@ révocation écrite hors de ce module).
 ## La purge garde les jetons échangés jusqu'à leur expiration
 
 Sans eux, rien ne reconnaît le jeton rejoué : il devient « inconnu », donc un
-401 simple. Les deux purges (démarrage de l'API et maintenance hebdomadaire)
+401 simple. Les deux purges (démarrage de l'API et `maintenance.purger`)
 passent donc par `purger`, qui ne supprime un jeton échangé qu'une fois expiré.
 Le coût est d'environ un jeton toutes les deux heures par session active,
 supprimé au plus sept jours après.

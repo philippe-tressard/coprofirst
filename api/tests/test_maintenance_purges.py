@@ -82,6 +82,8 @@ def test_avec_la_cle_les_purges_ont_lieu_et_rendent_leurs_comptes(moteur):
     #  API sans le script ferait des zéros silencieux dans l'historique.
     assert set(corps["comptes"]) == {
         "tokens",
+        "tentatives",
+        "defis",
         "prt",
         "verifications",
         "notifications",

@@ -2,28 +2,34 @@
 
 import json
 import logging
-from datetime import timedelta
-from app.utils import horloge
+import threading
+from collections.abc import Callable, Collection
+from datetime import datetime, timedelta
+from typing import NamedTuple
 
+from sqlalchemy import delete, or_, text
 from sqlmodel import select
 
+from app.utils import horloge
+
 from app.auth.appairage_ecran import purger_demandes
+from app.auth.identites_externes import purger_tentatives
 from app.auth.jetons_appareil import purger_echus as purger_appareils_appaires
 from app.auth.jetons_rafraichissement import purger as purger_jetons
+from app.auth.passkeys_defis import purger_echus as purger_defis
 from app.utils.noeud import noeud_courant
 from app.utils.push.appareils import purger_abandonnes as purger_appareils
 from app.utils.purge_notifications import purger_notifications_lues
-from app.utils.requete_liee import requete_liee
 from app.utils.declenchement import AUTOMATIQUE
 from app.utils.conservation_donnees import purger as purger_conservation
 from app.utils.llm_journal import limite_conservation
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app import contexte
 from app.dialecte import compacter, taille_base
-from app.models.core import (
-    HistoriqueMaintenance,
-    WhatsAppLog,
-)
+from app.models.core import HistoriqueEmail, HistoriqueMaintenance
+from app.models.courriel import CourrielAClasser, CourrielReleve
+from app.models.ia import AppelIA
+from app.models.jetons import EmailVerificationToken, PasswordResetToken
 
 logger = logging.getLogger("hostachy.maintenance")
 
@@ -33,164 +39,223 @@ logger = logging.getLogger("hostachy.maintenance")
 CONSERVATION_COURRIELS_JOURS = 90
 
 
-def _supprimer(sql: str, **params) -> int:
-    """Un DELETE lié, dans sa propre connexion ; rend le nombre de lignes ôtées.
+#: Une suppression avance par paquets, chacun validé : une installation restée des mois sans
+#: purge ne verrouille pas sa table d'un trait, et un passage interrompu reprend où il
+#: s'est arrêté (#4107).
+PAQUET = 1000
 
-    Les dates passent par `requete_liee`, jamais en chaîne (#1298)."""
-    with contexte.moteur().connect() as conn:
-        n = conn.execute(requete_liee(sql, **params)).rowcount
-        conn.commit()
+#: L'attente d'une purge déjà en cours, sous les 120 s que `rapport_purges` laisse à l'API.
+ATTENTE_PURGE_S = 60
+
+
+def _supprimer(modele, *condition) -> int:
+    """Supprime par paquets les lignes de `modele` qui remplissent la condition."""
+    total = 0
+    with contexte.nouvelle_session() as s:
+        while True:
+            ids = select(modele.id).where(*condition).limit(PAQUET)
+            n = s.exec(delete(modele).where(modele.id.in_(ids))).rowcount or 0
+            s.commit()
+            total += n
+            if n < PAQUET:
+                return total
+
+
+def _avant(modele, colonne: str, limite: datetime) -> int:
+    return _supprimer(modele, getattr(modele, colonne) < limite)
+
+
+def _jetons_a_usage_unique(modele, maintenant: datetime) -> int:
+    return _supprimer(modele, or_(modele.expires_at < maintenant, modele.used == True))  # noqa: E712
+
+
+def _tokens(maintenant: datetime) -> int:
+    """Les jetons de rafraîchissement ont leur propre règle — un jeton échangé reste
+    jusqu'à son expiration — écrite une fois, pour les deux purges. Les jetons d'appareil
+    échus (montres, #2771) et les demandes d'appairage d'écran échues (#2770) comptent avec
+    eux : les clés du rapport sont celles que `maintenance.sh` lit."""
+    with contexte.nouvelle_session() as s:
+        n = (
+            purger_jetons(s, maintenant)
+            + purger_appareils_appaires(s, maintenant)
+            + purger_demandes(s, maintenant)
+        )
+        s.commit()
     return n
 
 
-def purger() -> tuple[dict[str, int], list[str]]:
-    """Les purges de la maintenance, DANS le process de l'API (#1232).
+def _appareils(_maintenant: datetime) -> int:
+    with contexte.nouvelle_session() as s:
+        n = purger_appareils(s)
+        s.commit()
+    return n
 
-    Deux appelants, une écriture : `run_maintenance` (déclenchement manuel) et
-    `POST /admin/maintenance/purges`, que `maintenance.sh` appelle chaque
-    dimanche. Une étape en échec n'arrête pas les suivantes : elle s'inscrit
-    dans `erreurs`, et le compte de ce qui a réussi reste juste.
-    """
-    #  UTC NAÏF, la forme des dates en base — et des `datetime`, jamais leur
-    #  `isoformat()` : comparées en chaînes, elles se trompaient d'un jour (#1298).
-    maintenant = horloge.maintenant()
-    comptes = dict.fromkeys(
-        (
-            "tokens",
-            "prt",
-            "verifications",
-            "notifications",
-            "historique",
-            "emails",
-            "ia",
-            "whatsapp",
-            "releves",
-            "a_classer",
-            "appareils",
-            "relances",
-            "versements",
-            "delegations",
-            "imports",
-            "presents",
-            "comptes_rendus",
-        ),
-        0,
-    )
-    erreurs: list[str] = []
 
-    #  Les jetons de rafraîchissement ont leur propre règle — un jeton échangé
-    #  reste jusqu'à son expiration — écrite une fois, pour les deux purges.
-    try:
-        with contexte.nouvelle_session() as s:
-            #  Les jetons d'appareil échus (montres, #2771) et les demandes d'appairage
-            #  d'écran échues (#2770) comptent avec les autres : les clés du rapport sont
-            #  celles que `maintenance.sh` lit.
-            comptes["tokens"] = (
-                purger_jetons(s, maintenant)
-                + purger_appareils_appaires(s, maintenant)
-                + purger_demandes(s, maintenant)
-            )
-            s.commit()
-    except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
-        erreurs.append(f"purge tokens: {exc}")
+def _tentatives(maintenant: datetime) -> int:
+    with contexte.nouvelle_session() as s:
+        n = purger_tentatives(s, maintenant)
+        s.commit()
+    return n
 
+
+def _defis(maintenant: datetime) -> int:
+    with contexte.nouvelle_session() as s:
+        n = purger_defis(s, maintenant)
+        s.commit()
+    return n
+
+
+def _conservation(maintenant: datetime) -> dict[str, int]:
+    with contexte.nouvelle_session() as s:
+        comptes = purger_conservation(s, maintenant, horloge.aujourd_hui())
+        s.commit()
+    return comptes
+
+
+def _whatsapp(_maintenant: datetime) -> int:
+    """Le journal des envois au groupe : sa règle vit avec lui."""
+    from app.utils.whatsapp_scheduler import _prune_logs
+
+    with contexte.nouvelle_session() as s:
+        return _prune_logs(s)
+
+
+class Famille(NamedTuple):
+    """Une famille purgée : ses clés dans le rapport, le nom de son étape, sa règle."""
+
+    cles: tuple[str, ...]
+    libelle: str
+    #: Rend un nombre, ou un compte par clé quand la famille en a plusieurs.
+    regle: Callable[[datetime], int | dict[str, int]]
+
+
+#: Les familles, dans l'ordre où elles se purgent. 🔒 `test_purges_quotidiennes.py` : chacune
+#: est jouée chaque jour (`purges_quotidiennes.FAMILLES_DU_JOUR`) ou dit pourquoi elle ne
+#: l'est pas.
+FAMILLES: tuple[Famille, ...] = (
+    Famille(("tokens",), "purge tokens", _tokens),
+    #  Le dernier aller-retour Google ou Apple abandonné, le dernier défi de passkey : échus,
+    #  sans usage possible, que leur module n'efface qu'au geste suivant (#4107).
+    Famille(("tentatives",), "purge des tentatives externes", _tentatives),
+    Famille(("defis",), "purge des défis de passkey", _defis),
     #  Les appareils muets depuis 60 jours (#2493) : la règle vit avec eux.
-    try:
-        with contexte.nouvelle_session() as s:
-            comptes["appareils"] = purger_appareils(s)
-            s.commit()
-    except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
-        erreurs.append(f"purge appareils: {exc}")
-
+    Famille(("appareils",), "purge appareils", _appareils),
     #  Les notifications lues (#3800) : la règle vit avec elles, à la durée que la politique
     #  annonce (`purge_notifications`, décision du 08/11/2026). Cette étape retirait à 90
     #  jours ce que le texte promettait de garder 365 ; elle ne recopie plus la règle.
-    comptes["notifications"] = purger_notifications_lues(maintenant=maintenant)
-
+    Famille(
+        ("notifications",),
+        "purge notifications",
+        lambda maintenant: purger_notifications_lues(maintenant=maintenant),
+    ),
     #  Les durées arbitrées le 21/12/2026 (#3803) : relances, versements, délégations,
     #  noms d'import, contact des présents.
+    Famille(
+        ("relances", "versements", "delegations", "imports", "presents", "comptes_rendus"),
+        "purge conservation",
+        _conservation,
+    ),
+    Famille(
+        ("prt",),
+        "purge password reset tokens",
+        lambda maintenant: _jetons_a_usage_unique(PasswordResetToken, maintenant),
+    ),
+    #  Les jetons de VÉRIFICATION d'e-mail : la seule famille qu'aucune purge
+    #  ne touchait (#1382) — un par inscription, gardé à jamais.
+    Famille(
+        ("verifications",),
+        "purge email verification tokens",
+        lambda maintenant: _jetons_a_usage_unique(EmailVerificationToken, maintenant),
+    ),
+    Famille(
+        ("historique",),
+        "purge historique",
+        lambda maintenant: _avant(
+            HistoriqueMaintenance, "cree_le", maintenant - timedelta(days=365)
+        ),
+    ),
+    Famille(
+        ("emails",),
+        "purge historique emails",
+        lambda maintenant: _avant(
+            HistoriqueEmail, "cree_le", maintenant - timedelta(days=CONSERVATION_COURRIELS_JOURS)
+        ),
+    ),
+    #  Le journal de l'assistant IA : treize mois de détail (#1383).
+    Famille(
+        ("ia",),
+        "purge journal IA",
+        lambda maintenant: _avant(AppelIA, "cree_le", limite_conservation(maintenant)),
+    ),
+    #  Le journal des messages relevés porte l'adresse de l'expéditeur (#1447).
+    Famille(
+        ("releves",),
+        "purge journal des relèves",
+        lambda maintenant: _avant(
+            CourrielReleve, "releve_le", maintenant - timedelta(days=CONSERVATION_RELEVES_JOURS)
+        ),
+    ),
+    #  …et un message à classer, qui le porte entier (#2555) — classé ou non.
+    Famille(
+        ("a_classer",),
+        "purge des messages à classer",
+        lambda maintenant: _avant(
+            CourrielAClasser, "cree_le", maintenant - timedelta(days=CONSERVATION_RELEVES_JOURS)
+        ),
+    ),
+    Famille(("whatsapp",), "logs WhatsApp", _whatsapp),
+    #  🔴 Plus de purge des « évolutions archivées » (#1381, 27/09/2026) : l'historique des
+    #  affaires vit dans `ticket_evolution`, qu'aucune purge ne touche.
+)
+
+
+def _verrou() -> threading.Lock:
+    """Le verrou des purges de la copropriété servie. Un verrou de PROCESSUS suffit : l'API
+    n'en a qu'un (`start.sh`), et tous les appelants de `purger` y tournent."""
+    return contexte.etat("purge_en_cours").setdefault("verrou", threading.Lock())
+
+
+def _base_interdite() -> str | None:
+    """Pourquoi rien ne se purge ici, ou `None`. Sur une réplique, c'est le primaire qui
+    efface ; un rôle illisible n'est pas un feu vert."""
     try:
         with contexte.nouvelle_session() as s:
-            comptes.update(purger_conservation(s, maintenant, horloge.aujourd_hui()))
-            s.commit()
-    except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
-        erreurs.append(f"purge conservation: {exc}")
+            replique = s.execute(text("SELECT pg_is_in_recovery()")).scalar()
+    except Exception as exc:  # noqa: BLE001 — INCONNU se dit, la purge n'a pas lieu
+        return f"rôle de la base illisible, rien n'a été purgé : {exc}"
+    return "la base est une réplique : rien n'a été purgé" if replique else None
 
-    #  `TRUE`, jamais `1` : PostgreSQL ne compare pas un booléen à un entier.
-    etapes = (
-        (
-            "prt",
-            "purge password reset tokens",
-            "DELETE FROM password_reset_token WHERE expires_at < :now OR used = TRUE",
-            {"now": maintenant},
-        ),
-        #  Les jetons de VÉRIFICATION d'e-mail : la seule famille qu'aucune purge
-        #  ne touchait (#1382) — un par inscription, gardé à jamais.
-        (
-            "verifications",
-            "purge email verification tokens",
-            "DELETE FROM email_verification_token WHERE expires_at < :now OR used = TRUE",
-            {"now": maintenant},
-        ),
-        (
-            "historique",
-            "purge historique",
-            "DELETE FROM historique_maintenance WHERE cree_le < :cutoff",
-            {"cutoff": maintenant - timedelta(days=365)},
-        ),
-        (
-            "emails",
-            "purge historique emails",
-            "DELETE FROM historique_email WHERE cree_le < :cutoff",
-            {"cutoff": maintenant - timedelta(days=CONSERVATION_COURRIELS_JOURS)},
-        ),
-        #  Le journal de l'assistant IA : treize mois de détail (#1383).
-        (
-            "ia",
-            "purge journal IA",
-            "DELETE FROM appel_ia WHERE cree_le < :cutoff",
-            {"cutoff": limite_conservation(maintenant)},
-        ),
-        #  Le journal des messages relevés porte l'adresse de l'expéditeur (#1447).
-        (
-            "releves",
-            "purge journal des relèves",
-            "DELETE FROM courriel_releve WHERE releve_le < :cutoff",
-            {"cutoff": maintenant - timedelta(days=CONSERVATION_RELEVES_JOURS)},
-        ),
-        #  …et un message à classer, qui le porte entier (#2555) — classé ou non.
-        (
-            "a_classer",
-            "purge des messages à classer",
-            "DELETE FROM courriel_a_classer WHERE cree_le < :cutoff",
-            {"cutoff": maintenant - timedelta(days=CONSERVATION_RELEVES_JOURS)},
-        ),
-    )
-    for cle, libelle, sql, params in etapes:
-        try:
-            comptes[cle] = _supprimer(sql, **params)
-        except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
-            erreurs.append(f"{libelle}: {exc}")
 
-    # Logs WhatsApp : garder les 6 derniers.
+def purger(cles: Collection[str] | None = None) -> tuple[dict[str, int], list[str]]:
+    """Les purges de la maintenance, DANS le process de l'API (#1232).
+
+    Trois appelants, une écriture : `run_maintenance` (déclenchement manuel), `POST
+    /admin/maintenance/purges`, que `maintenance.sh` appelle chaque dimanche, et la tâche
+    quotidienne (`purges_quotidiennes`, #4107), qui ne joue que les familles désignées par
+    `cles`. Un seul passe à la fois. Une étape en échec n'arrête pas les suivantes : elle
+    s'inscrit dans `erreurs`, et le compte de ce qui a réussi reste juste.
+    """
+    comptes = {cle: 0 for famille in FAMILLES for cle in famille.cles}
+    erreurs: list[str] = []
+    verrou = _verrou()
+    if not verrou.acquire(timeout=ATTENTE_PURGE_S):
+        return comptes, ["une purge est déjà en cours : rien n'a été purgé"]
     try:
-        with contexte.nouvelle_session() as s:
-            anciens = s.exec(select(WhatsAppLog).order_by(WhatsAppLog.envoye_le.desc())).all()[6:]
-            for old in anciens:
-                s.delete(old)
-            s.commit()
-            comptes["whatsapp"] = len(anciens)
-    except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
-        erreurs.append(f"logs WhatsApp: {exc}")
-
-    #  🔴 Plus de purge des « évolutions archivées » (#1381, 27/09/2026). Elle
-    #  supprimait les lignes de `publication_evolution` de plus de 90 jours —
-    #  archivées ou non, malgré son nom —, et depuis la migration 0210 cette
-    #  table n'est plus lue : les évolutions des actualités vivent dans
-    #  `ticket_evolution`, l'historique des affaires, qu'aucune purge ne touche.
-    #  La purge effaçait donc la copie gelée que 0210 gardait par prudence. La
-    #  table elle-même a été supprimée le 30/09/2026 (#1177, migration 0238).
-
+        if motif := _base_interdite():
+            return comptes, [motif]
+        #  UTC NAÏF, la forme des dates en base — et des `datetime`, jamais leur
+        #  `isoformat()` : comparées en chaînes, elles se trompaient d'un jour (#1298).
+        maintenant = horloge.maintenant()
+        for famille in FAMILLES:
+            if cles is not None and not set(famille.cles) & set(cles):
+                continue
+            try:
+                rendu = famille.regle(maintenant)
+                comptes.update(rendu if isinstance(rendu, dict) else {famille.cles[0]: rendu})
+            except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas les autres
+                erreurs.append(f"{famille.libelle}: {exc}")
+    finally:
+        verrou.release()
     return comptes, erreurs
 
 
@@ -200,7 +265,8 @@ def run_maintenance(history_id: int | None = None) -> None:
     Met à jour (ou crée) l'entrée HistoriqueMaintenance correspondante. La
     maintenance HEBDOMADAIRE, elle, est celle de `maintenance.sh`, qui demande
     les mêmes purges à l'API (`POST /admin/maintenance/purges`) puis compacte
-    la base API arrêtée — aucun planificateur n'appelle cette fonction.
+    la base API arrêtée ; la quotidienne, `purges_quotidiennes`. Aucun planificateur
+    n'appelle cette fonction.
     """
     start = horloge.maintenant()
 

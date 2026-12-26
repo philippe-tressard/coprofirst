@@ -222,8 +222,14 @@ def _alerter(session: Session, sched: WhatsAppScheduled, statut: str, erreur: st
 DUREE_VERROU = timedelta(hours=24)
 
 
-def _prune_logs(session: Session):
-    """Conserve les 6 derniers messages — sans jamais retirer un verrou du jour.
+#: Combien d'envois le journal garde, tous messages confondus.
+ENVOIS_GARDES = 6
+
+
+def _prune_logs(session: Session) -> int:
+    """Conserve les `ENVOIS_GARDES` derniers messages — sans jamais retirer un verrou du jour.
+    Rend le nombre de lignes retirées. La maintenance l'appelle aussi : elle recopiait la
+    règle sans le verrou, et pouvait faire repartir un message planifié (#4107).
 
     La purge traitait tous les logs pareil, alors que ceux des messages planifiés
     portent la déduplication. Six publications dans la soirée suffisaient à
@@ -231,14 +237,14 @@ def _prune_logs(session: Session):
     plus rien, renvoyait le message.
     """
     all_logs = session.exec(select(WhatsAppLog).order_by(WhatsAppLog.envoye_le.desc())).all()
-    if len(all_logs) <= 6:
-        return
     seuil_verrou = horloge.maintenant() - DUREE_VERROU
-    supprimes = False
-    for old in all_logs[6:]:
-        if old.scheduled_id is not None and old.envoye_le >= seuil_verrou:
-            continue
+    anciens = [
+        log
+        for log in all_logs[ENVOIS_GARDES:]
+        if log.scheduled_id is None or log.envoye_le < seuil_verrou
+    ]
+    for old in anciens:
         session.delete(old)
-        supprimes = True
-    if supprimes:
+    if anciens:
         session.commit()
+    return len(anciens)

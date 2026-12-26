@@ -32,8 +32,16 @@ toujours ; le contrôle de 06:00 signale une sauvegarde de plus de 25 h.
 Ce qu'il faut savoir et qui ne se lit pas dans le code : **quel job alerte**.
 `health_check` (06:00) est le seul à envoyer un courriel de lui-même — WhatsApp
 déconnecté, sauvegarde de plus de 25 h, disque sous 15 %, et le canari de l'assistant
-IA (`canari_ia`, 05:40, #2369) qui a vu le modèle obéir ou n'a rien mesuré. `whatsapp_scheduled`
+IA (`canari_ia`, 05:40, #2369) qui a vu le modèle obéir ou n'a rien mesuré, et la purge
+quotidienne sans passage réussi depuis 30 h. `whatsapp_scheduled`
 alerte quand sa fenêtre de rattrapage s'épuise sans envoi réussi.
+
+**Deux lanceurs pour les purges, une seule règle** (#4107) : `purges_quotidiennes` (04:52, toute
+installation, rattrapée au démarrage, jamais de 00:45 à 04:30) joue les familles dont la
+politique servie annonce la durée ; `maintenance.sh` (dimanche 03:00, la référence seule) les
+joue toutes. Les deux appellent `maintenance.purger`, qu'un verrou réserve à un passage à la
+fois et qui refuse une réplique. Une famille neuve se range dans `FAMILLES_DU_JOUR` ou dans
+`DE_COTE` avec sa raison (🔒 `test_purges_quotidiennes.py`).
 
 🔒 `npm run lint:consignes` refuse qu'une consigne en énumère une partie.
 
