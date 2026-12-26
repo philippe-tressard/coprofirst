@@ -32,7 +32,7 @@ jouer au calme, hors de 01:30–04:30, avant d'en avoir besoin.
 
 | Clé | Ce que son remplacement fait tomber | Le geste | Vérifier |
 |---|---|---|---|
-| `SECRET_KEY` | **Tout le monde est déconnecté**, téléviseurs et montres compris ; les liens déjà envoyés (mot de passe oublié, adresse à confirmer) ne marchent plus. C'est le but. | Les cinq gestes ci-dessus. Au moins 32 caractères, sinon l'API refuse de démarrer. **Non éprouvée.** | Une session ouverte redemande le mot de passe |
+| `SECRET_KEY` | **Tout le monde est déconnecté**, téléviseurs et montres compris ; les liens déjà envoyés (mot de passe oublié, adresse à confirmer, validation d'un point du conseil) ne marchent plus. C'est le but. Les mots de passe, les passkeys et les adresses de réponse par courriel restent valables. | Les cinq gestes ci-dessus. Au moins 32 caractères, sinon l'API refuse de démarrer. **Non éprouvée.** | Une session ouverte redemande le mot de passe |
 | `POSTGRES_PASSWORD` | L'API perd la base entre les deux moitiés du geste : une minute au plus. | [Le mot de passe de la base](#le-mot-de-passe-de-la-base). **Non éprouvée.** | `/api/health` répond 200 |
 | `DATABASE_URL` | — | Porte le mot de passe ci-dessus : les deux lignes changent ensemble. | idem |
 | `PG_REPLICATION_PASSWORD` | La réplique du secours, qu'il faut refaire. | [Le mot de passe de la réplication](#le-mot-de-passe-de-la-réplication). **Non éprouvée.** | Le contrôle C37 est vert |

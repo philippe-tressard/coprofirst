@@ -9,16 +9,20 @@ compte existant n'est jamais refusé à la connexion.
 
 from __future__ import annotations
 
+import ast
 import inspect
 
 import pytest
 from fastapi import HTTPException
 
+from app.config import get_settings
+from app.demo import administrateur
 from app.demo.personnages import PERSONNAGES
 from app.routers import auth
 from app.utils import mots_de_passe
 from app.utils.mots_de_passe import MOT_DE_PASSE_COURANT, verifier_robustesse
 from app.utils.mots_de_passe_courants import RACINES, est_courant
+from tests.aides_sources import modules_app
 
 #: Chacun remplit les quatre critères : seule la règle des mots courants le refuse.
 COURANTS = [
@@ -79,6 +83,30 @@ def test_une_racine_s_ecrit_comme_elle_se_compare():
 def test_les_comptes_publics_de_la_demo_passent():
     """Refusés, ils feraient échouer la remise à zéro de la démo, chaque nuit."""
     assert [p.code for p in PERSONNAGES.values() if est_courant(p.mot_de_passe)] == []
+
+
+def test_la_demo_publie_son_administrateur_et_protege_son_operateur(monkeypatch):
+    """Le mot de passe de l'administrateur de la démo est publié exprès : « courant » n'y
+    change rien, et le refuser arrêtait la remise à zéro (26/12/2026). L'opérateur est secret."""
+    monkeypatch.setattr(get_settings(), "demo_admin_mot_de_passe", "Demo-2026!")
+    monkeypatch.setattr(get_settings(), "demo_operateur_mot_de_passe", "")
+    administrateur.verifier_avant_chargement()
+    monkeypatch.setattr(get_settings(), "demo_operateur_mot_de_passe", "Demo-2026!")
+    with pytest.raises(HTTPException) as refus:
+        administrateur.verifier_avant_chargement()
+    assert refus.value.detail == MOT_DE_PASSE_COURANT
+
+
+def test_seule_la_demo_peut_declarer_un_mot_de_passe_public():
+    declarants = [
+        str(m.rel)
+        for m in modules_app(minimum=100)
+        for appel in ast.walk(m.arbre)
+        if isinstance(appel, ast.Call)
+        and any(k.arg == "public" for k in appel.keywords)
+        and ast.unparse(appel.func).endswith(("verifier_robustesse", "poser_mot_de_passe"))
+    ]
+    assert set(declarants) == {"demo/administrateur.py", "utils/mots_de_passe.py"}
 
 
 def test_la_connexion_n_applique_pas_la_regle():

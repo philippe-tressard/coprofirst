@@ -35,9 +35,12 @@ MOT_DE_PASSE_COURANT = (
 )
 
 
-def verifier_robustesse(password: str) -> None:
+def verifier_robustesse(password: str, *, public: bool = False) -> None:
     """Le mot de passe remplit les critères, et n'est pas de ceux qu'on essaie en premier ;
-    sinon, HTTPException 400. À la POSE seulement : un compte existant se connecte toujours."""
+    sinon, HTTPException 400. À la POSE seulement : un compte existant se connecte toujours.
+
+    `public` : un mot de passe publié exprès, celui de l'administrateur de la démo — personne
+    n'a à le deviner. Seuls les critères valent (🔒 `test_mots_de_passe_courants.py`)."""
     errors = []
     if len(password) < LONGUEUR_MIN_MOT_DE_PASSE:
         errors.append(f"au moins {LONGUEUR_MIN_MOT_DE_PASSE} caractères")
@@ -49,7 +52,7 @@ def verifier_robustesse(password: str) -> None:
         errors.append("un caractère spécial (@$!%*?&#._-+)")
     if errors:
         raise HTTPException(400, f"Le mot de passe doit contenir : {', '.join(errors)}.")
-    if est_courant(password):
+    if not public and est_courant(password):
         raise HTTPException(400, MOT_DE_PASSE_COURANT)
 
 
@@ -70,6 +73,7 @@ def poser_mot_de_passe(
     nouveau: str,
     *,
     jeton_courant: str | None = None,
+    public: bool = False,
 ) -> int:
     """Pose un nouveau mot de passe **et** ferme les sessions qu'il ouvrait.
 
@@ -102,7 +106,7 @@ def poser_mot_de_passe(
     from app.auth.jetons_rafraichissement import revoquer_sessions
     from app.auth.jwt import hash_password
 
-    verifier_robustesse(nouveau)
+    verifier_robustesse(nouveau, public=public)
     #  Un mot de passe TEMPORAIRE (#3019) ne se repose pas tel quel : lu dans un journal,
     #  il resterait valide, drapeau levé.
     if utilisateur.mot_de_passe_a_changer and _est_le_mot_de_passe(

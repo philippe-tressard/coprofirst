@@ -346,7 +346,8 @@ fichiers servis, et la portée des routes que `test_autorisation.py` lit. La ski
 - **Un texte reçu a une longueur maximale** (26/12/2026) : tout schéma reçu hérite de `schemas_communs.CorpsRecu`
   (`TEXTE_MAX`, assez large pour le plus long texte réel ; `TexteCourt` pour une ligne) ; un `dict` reçu
   tel quel se type `CorpsLibre` ; un champ de formulaire s'écrit `Form(…, max_length=…)` — FastAPI y ignore
-  la borne d'une annotation. Un schéma de LECTURE n'est jamais borné : un texte déjà en base rendrait 500.
+  la borne d'une annotation ; un champ `dict[str, Any]` (réponse d'une passkey) n'est borné que par les
+  40 Mo de Caddy. Un schéma de LECTURE n'est jamais borné : un texte déjà en base rendrait 500.
   🔒 `test_textes_recus_bornes.py` (relevé sur l'OpenAPI, donc sur toute route neuve).
 
 ## Rapport d'audit
