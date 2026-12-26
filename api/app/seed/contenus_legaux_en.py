@@ -20,6 +20,7 @@ from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
+from app.seed.contenus_legaux_cookies import COOKIES_EN
 from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_EN,
     CONSERVATION_HISTORIQUE_LOCATIONS_EN,
@@ -445,14 +446,7 @@ _DROITS_ET_COOKIES = (
     "<strong>request the deletion of their account</strong> there, which the residence's "
     f"administration handles within {_jours(DELAI_TRAITEMENT_DEMANDE_JOURS)} at most. In "
     "the event of a dispute: the <strong>CNIL</strong> (the French data protection authority) — "
-    "www.cnil.fr.</p>"
-    "<h2>7. Cookies</h2><p>The application uses only technical cookies: the authentication "
-    "cookies (<code>access_token</code>, <code>refresh_token</code>), set as "
-    "<code>HttpOnly; Secure; SameSite=Strict</code>, and a <strong>display "
-    "preference</strong> cookie (<code>theme</code>), which remembers on the device the "
-    "theme chosen in the profile — automatic, light or dark. It is set only when you make "
-    "that choice and contains nothing else; as a presentation preference you request, it "
-    "is not subject to your consent. No advertising or tracking cookies.</p>"
+    "www.cnil.fr.</p>" + COOKIES_EN
 )
 
 _POLITIQUE = (
