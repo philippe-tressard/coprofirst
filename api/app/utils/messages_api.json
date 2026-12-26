@@ -2342,9 +2342,17 @@
       "fr": "REFUS : aucune sauvegarde réussie depuis 24 h. En lancer une, puis relancer.",
       "en": "REFUSED: no successful backup in the last 24 h. Run one, then try again."
     },
-    "rangement_interrompu_a_relancer": {
-      "fr": "Rangement interrompu : à relancer.",
-      "en": "Clean-up interrupted: run it again."
+    "traitement_des_fichiers_interrompu_a_relancer": {
+      "fr": "Traitement des fichiers interrompu : à relancer.",
+      "en": "File processing interrupted: run it again."
+    },
+    "un_nettoyage_des_images_est_deja_en_cours": {
+      "fr": "Un nettoyage des images est déjà en cours.",
+      "en": "An image clean-up is already running."
+    },
+    "nommer_des_repertoires_du_compte_a_blanc": {
+      "fr": "Nommer des répertoires du compte à blanc.",
+      "en": "Name directories from the dry-run count."
     }
   },
   "textes": {

@@ -47,6 +47,8 @@ SANS_CONSOMMATEUR_FRONT = {
     #  release.
     "/admin/maintenance/racine": "geste unique (#4142), à la main sur l'accord de l'administrateur "
     "de la copropriété ; aucun écran — le compte à blanc arrive par `maintenance.sh`",
+    "/admin/maintenance/images": "geste d'entretien à la main, sur l'accord de l'administrateur de "
+    "la copropriété ; aucun écran",
     "/admin/db/integrite": "appelée à la main pendant un incident (skill infra-rpi) ; "
     "l'écran lit la même mesure par le contrôle de santé (`health_monitor`)",
     "/acces/admin/imports/{import_id}/refuser-locataire": "pendant de `resoudre` documenté dans specs/architecture/api.md, "

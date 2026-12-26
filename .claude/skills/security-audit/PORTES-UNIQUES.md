@@ -118,7 +118,7 @@ refuse la copie.
   `utils/images_moteur`, exécuté dans un enfant `spawn` par `utils/process_isole` ; la porte, `utils/images`, le nomme
   sans l'importer. Une image versée comme document ne garde que ce qui l'affiche (`images.sans_metadonnees`, 🔒
   `test_images_metadonnees.py`) ; celles d'avant se comptent (`commentaires_photos`) et se nettoient à blanc par
-  défaut (`nettoyage_images`), sur l'accord écrit de l'administrateur. La relève des courriels n'ouvre aucune image avant d'avoir autorisé l'expéditeur
+  défaut, en arrière-plan (`POST /admin/maintenance/images`, `nettoyage_images`), sur l'accord écrit de l'administrateur. La relève des courriels n'ouvre aucune image avant d'avoir autorisé l'expéditeur
   (`courriel_pieces_jointes.retenir`). 🔒 `test_images_hors_process.py`, `test_courriel_pieces_jointes.py`.
 - **Un fichier servi (`/uploads/*`) se lit par son PORTEUR** (#2154) :
   `utils/visibility/fichiers.exiger_fichier_lisible`, appelée par `/auth/verifier-acces`

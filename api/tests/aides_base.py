@@ -226,3 +226,16 @@ def rattacher_un_lot(session: Session, ident: int, **champs):
     session.add(UserLot(user_id=ident, lot_id=lot.id, type_lien=TypeLien.propriétaire, actif=True))
     session.commit()
     return lot
+
+
+@pytest.fixture
+def client(session):
+    """L'API servie sur la session du test ; le test désigne ensuite qui est connecté."""
+    from fastapi.testclient import TestClient
+
+    from app.database import get_session
+    from app.main import app
+
+    app.dependency_overrides[get_session] = lambda: session
+    yield TestClient(app)
+    app.dependency_overrides.clear()

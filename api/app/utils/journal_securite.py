@@ -120,6 +120,7 @@ _NIVEAUX: dict[str, int] = {
     "effacements_rejoues": logging.WARNING,
     #  Le retrait des métadonnées des images stockées avant la v4.36.0 : à blanc ou appliqué,
     #  des nombres seulement. Appliqué, il réécrit des fichiers — la ligne le date.
+    "images_nettoyage_lance": logging.WARNING,
     "images_nettoyees": logging.WARNING,
     #  Les copies restées à la racine du volume (#4142) : à blanc ou appliqué, des nombres
     #  seulement. Appliqué, il efface — la ligne le date.

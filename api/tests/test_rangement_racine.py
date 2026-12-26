@@ -14,18 +14,16 @@ from __future__ import annotations
 import logging
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app.auth.deps import get_current_user
 from app.config import get_settings
-from app.database import get_session
 from app.main import app
 from app.models.communaute import PetiteAnnonce
 from app.models.fichiers_recus import FichierRecu
 from app.models.core import RoleUtilisateur
 from app.utils.rangement_racine import ranger_la_racine
 from app.utils.stockage import stockage
-from tests.aides_base import compte, sauvegarde_reussie
+from tests.aides_base import client, compte, sauvegarde_reussie  # noqa: F401 — fixture
 
 ROUTE = "/admin/maintenance/racine"
 ROUTE_CLE = "/admin/maintenance/compte-racine"
@@ -68,13 +66,6 @@ def test_a_blanc_compte_sans_rien_changer(volume, session):
     assert rendu["retires"] == 0 and _volume() == avant
 
 
-@pytest.fixture
-def client(session):
-    app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
-
-
 def _connecter(session, role: RoleUtilisateur):
     qui = compte(session, roles_json=role.value)
     app.dependency_overrides[get_current_user] = lambda: qui
@@ -113,7 +104,7 @@ def test_une_erreur_disque_ne_dit_aucun_chemin(volume, session, client, monkeypa
     monkeypatch.setattr("app.utils.rangement_racine.ranger_la_racine", casse)
     _connecter(session, RoleUtilisateur.admin)
     r = client.post(ROUTE)
-    assert r.status_code == 500 and "Rangement interrompu" in r.text
+    assert r.status_code == 500 and "Traitement des fichiers interrompu" in r.text
     assert DOUBLE not in r.text and "uploads" not in r.text
 
 
