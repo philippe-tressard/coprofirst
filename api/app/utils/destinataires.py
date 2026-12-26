@@ -112,6 +112,20 @@ def membres_cs_notifiables(
     return _cs_du_perimetre(session, batiment_ids)[0]
 
 
+def autres_batiments_a_un_effet(session: Session, user_id: Optional[int]) -> bool:
+    """La case « Des autres bâtiments » change-t-elle un COURRIEL pour ce compte (#4133) ?
+
+    Un seul courriel la lit : le nouveau dossier, envoyé à `membres_cs_notifiables`. Il faut
+    donc une fiche au conseil — le gestionnaire du site compris, qui n'y est joint que par
+    elle. Le syndic n'en est pas : la Diffusion le désigne, quel que soit son profil (#2006).
+    La cloche, elle, lit sa case pour tous (`utils/alerte_actualite`).
+    """
+    if user_id is None:
+        return False
+    fiche = select(MembreCS.id).where(MembreCS.user_id == user_id)
+    return session.exec(fiche).first() is not None
+
+
 def cs_du_perimetre_ecartes(
     session: Session, batiment_ids: Optional[set[int]] = None
 ) -> list[Ecarte]:

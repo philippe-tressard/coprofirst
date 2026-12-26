@@ -21,6 +21,7 @@ from app.auth import passkey_admin
 from app.models.core import Batiment, Utilisateur
 from app.schemas import DelegationAidant, UserRead
 from app.utils.batiments import libelle_batiment
+from app.utils.destinataires import autres_batiments_a_un_effet
 from app.utils.langue import langue_effective
 from app.utils.logement import libelle_logement
 from app.utils.lots_rattaches import lots_du_compte
@@ -77,6 +78,7 @@ def construire_user_read(
         session, user
     )
     lecture.sans_mot_de_passe = user.hashed_password is None
+    lecture.regle_autres_batiments_mail = autres_batiments_a_un_effet(session, user.id)
     #  Le logement, nommé par le serveur pour le site ET l'app iOS (#2500).
     lecture.libelle_logement = (
         libelle_logement(
