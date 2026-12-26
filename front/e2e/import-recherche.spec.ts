@@ -45,8 +45,8 @@ const VIGIK = [7, 8].map((id) => ({
 	user_proprietaire_id: null,
 	//  Nommé par le fichier, sans que le badge lui soit remis.
 	user_locataire_id: 40,
-	lot_id: null,
-	chez_locataire: false,
+	lot_id: id === 8 ? 21 : null,
+	chez_locataire: id === 8,
 	refuse_par_locataire: false,
 	notes_admin: null,
 	importe_le: '2026-10-01T08:00:00Z',
@@ -69,7 +69,11 @@ async function ouvrir(page: Page, source: string) {
 		if (chemin === '/api/lots/admin/imports') return LOTS;
 		if (chemin === '/api/lots/admin/imports/stats') return {};
 		if (chemin === '/api/acces/admin/imports-vigik') return VIGIK;
+		if (chemin === '/api/acces/admin/imports-lots')
+			return [{ id: 21, libelle: 'Appartement 12', type: 'appartement', coproprietaire: 'MARTIN' }];
 		if (chemin === '/api/acces/admin/imports-vigik/stats') return { total: 2 };
+		if (chemin === '/api/acces/admin/imports-vigik/8')
+			return { ...VIGIK[1], chez_locataire: false };
 		if (chemin === '/api/acces/admin/imports-vigik/8/resoudre')
 			return { vigik: {}, import_id: 8, deja_partis: ['Paul MARTIN'] };
 	});
@@ -135,10 +139,15 @@ test('rattacher un badge dit quand le locataire de la ligne a déjà quitté le 
 	);
 });
 
-/** Corrige la première ligne de badge, et rend ce que l'écran envoie. */
-async function corriger(page: Page, saisir: (formulaire: Locator) => Promise<unknown>) {
+/** Corrige la ligne de ce badge, et rend ce que l'écran envoie. */
+async function corriger(
+	page: Page,
+	saisir: (formulaire: Locator) => Promise<unknown>,
+	code = 'VK-4521',
+) {
 	await ouvrir(page, 'vigik');
-	await page.getByRole('button', { name: 'Préciser la ligne' }).first().click();
+	const ligne = page.locator('tbody tr').filter({ hasText: code });
+	await ligne.getByRole('button', { name: 'Préciser la ligne' }).click();
 	const formulaire = page.locator('.imp-edit-form');
 	await saisir(formulaire);
 	const envoi = page.waitForRequest((r) => r.method() === 'PATCH');
@@ -159,6 +168,14 @@ test('remis à un locataire sans compte : l’ancien, que la ligne nomme, ne le 
 		await f.locator('#imp-locataire').selectOption({ label: '— sans compte —' });
 	});
 	expect(envoye).toEqual({ chez_locataire: true, user_locataire_id: null });
+});
+
+test('changer le seul lot dit quand le badge quitte un locataire étranger à ce lot', async ({
+	page,
+}) => {
+	const envoye = await corriger(page, (f) => f.locator('#imp-lot').selectOption(''), 'VK-7788');
+	expect(envoye).toEqual({ lot_id: null });
+	await expect(page.locator('.toast-success')).toContainText('le badge n’est plus à son nom');
 });
 
 test('une recherche ne ferme pas la correction en cours', async ({ page }) => {

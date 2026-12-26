@@ -150,9 +150,18 @@
 	let editId: number | null = null;
 
 	async function enregistrer(id: number, change: Record<string, unknown>) {
+		//  Le lot changé sans un mot de la remise : le serveur la retire à qui n'est pas de ce lot.
+		const lotSeul =
+			'lot_id' in change && !('chez_locataire' in change || 'refuse_par_locataire' in change);
+		const remis = imports.some((imp) => imp.id === id && imp.chez_locataire);
 		await geste(
 			() => modele.api.patch(id, change),
-			() => $t('Ligne mise à jour'),
+			(r) =>
+				lotSeul && remis && !r.chez_locataire
+					? $t(
+							'Ligne mise à jour. Ce locataire n’est pas rattaché au lot choisi : le badge n’est plus à son nom.',
+						)
+					: $t('Ligne mise à jour'),
 		);
 		editId = null;
 	}

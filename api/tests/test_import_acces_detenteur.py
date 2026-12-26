@@ -275,10 +275,24 @@ def test_le_geste_refuser_rend_le_badge_meme_deja_refuse(moteur, http, cas, remi
     assert _main(moteur, cas) == (cas["Durand"], False)
 
 
-def test_corriger_le_seul_lot_laisse_le_badge_dans_la_main_que_l_ecran_montre(
-    moteur, http, cas, remis_depuis
+@pytest.mark.parametrize("ou", ["autre", None])
+def test_corriger_le_seul_lot_rend_le_badge_d_un_locataire_etranger_au_lot(
+    moteur, http, cas, remis_depuis, ou
 ):
+    _corriger(http, cas, lot_id=cas.get(ou))
+    assert _main(moteur, cas) == (cas["Durand"], False)
+
+
+def test_corriger_le_seul_lot_le_laisse_au_locataire_de_ce_lot(moteur, http, cas, remis_depuis):
+    with Session(moteur) as s:
+        lier_locataire(s, cas["Nouveau"], [s.get(Lot, cas["autre"])])
+        s.commit()
     _corriger(http, cas, lot_id=cas["autre"])
+    assert _main(moteur, cas) == (cas["Nouveau"], True)
+
+
+def test_corriger_le_lot_en_choisissant_le_locataire_le_lui_remet(moteur, http, cas, remis_depuis):
+    _corriger(http, cas, lot_id=cas["autre"], chez_locataire=True, user_locataire_id=cas["Nouveau"])
     assert _main(moteur, cas) == (cas["Nouveau"], True)
 
 
