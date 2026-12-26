@@ -13,6 +13,7 @@
   Les boutons cités portent leur clé (`{bouton}`) : l'aide suit leur libellé et leur langue.
 -->
 <script lang="ts">
+	import VoletTexte from '#lib/components/VoletTexte.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Le compte doit présenter sa passkey à chaque connexion (`passkey_exigee`). */
@@ -58,40 +59,16 @@
 	];
 </script>
 
-<details class="aide-passkeys">
-	<summary class="aide-passkeys-titre">{$t('Comment ça marche ?')}</summary>
+<VoletTexte titre={$t('Comment ça marche ?')}>
 	<dl class="aide-passkeys-corps">
 		{#each reponses as { question, reponse } (question)}
 			<dt>{question}</dt>
 			<dd>{reponse}</dd>
 		{/each}
 	</dl>
-</details>
+</VoletTexte>
 
 <style>
-	.aide-passkeys {
-		margin-top: 0.35rem;
-	}
-	.aide-passkeys-titre {
-		width: fit-content;
-		padding: 0.35rem 0;
-		cursor: pointer;
-		font-size: var(--fs-md);
-		color: var(--color-text-muted);
-	}
-	@media (hover: hover) and (pointer: fine) {
-		.aide-passkeys-titre:hover {
-			color: var(--color-text);
-		}
-	}
-	/*  Cible tactile (socle 11 §10) : la ligne entière, au pouce. */
-	@media (max-width: 480px) {
-		.aide-passkeys-titre {
-			width: auto;
-			min-height: 44px;
-			padding: 0.85rem 0;
-		}
-	}
 	.aide-passkeys-corps {
 		max-width: 65ch;
 		margin: 0.25rem 0 0.75rem;

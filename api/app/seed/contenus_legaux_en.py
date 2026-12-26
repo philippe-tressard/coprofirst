@@ -205,7 +205,7 @@ _FINALITES = (
     "the <strong>software's presentation website</strong>, once selected by the website "
     "administrator, with the first name, the initial of the surname and the role of its author, "
     "and nothing else — basis: consent (Article\xa06(1)(a)), which can be withdrawn at any time "
-    "from the Reviews tab. The review is deleted with its author's account.</li>"
+    "from the Feedback tab. The review is deleted with its author's account.</li>"
     "<li><strong>Internal audience measurement</strong> — basis: legitimate interest "
     "(Article\xa06(1)(f)) in knowing which screens are used and who uses the site; you can object to it "
     "and erase your history from your profile (Articles\xa017 and\xa021).</li></ul>"

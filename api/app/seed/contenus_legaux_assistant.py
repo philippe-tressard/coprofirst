@@ -9,6 +9,10 @@ Deux phrases servies étaient fausses :
 Les phrases d'avant restent dans leurs modules, FIGÉES : des migrations livrées s'y ancrent.
 La 0425 les remplace dans le texte servi.
 
+« Les personnes désignées par leur rôle » ne valait pas pour un courriel reçu : son premier
+paragraphe, « Mail reçu de …, transféré par … » (`reponse_courriel.contenu_de_la_suite`), nomme qui l'a écrit et transféré,
+et il part avec le texte (`rassemblement.fil_date`).
+
 ⚠️ **Projet, à faire relire**, comme les autres rubriques (`standards/14`).
 """
 
@@ -38,6 +42,19 @@ PV_AUTOMATIQUE = (
     f"depuis moins de {AGE_MAX_AUTO.days}\xa0jours et pas encore transcrit est transmis "
     "en entier, noms compris s'il en porte, pour "
     "en transcrire les résolutions."
+)
+
+#: Dans `SYNTHESE_AFFAIRE_CLOSE` : un courriel reçu y porte le nom de son auteur, et de qui l'a transféré.
+PAR_LEUR_ROLE = "ni les notes internes, les personnes désignées par leur rôle"
+PAR_LEUR_ROLE_SAUF_COURRIEL = (
+    f"{PAR_LEUR_ROLE}, mais les textes tels qu'ils ont été écrits, avec, en tête d'un "
+    "courriel reçu, le nom de son auteur et, s'il a été transféré, de qui l'a transféré"
+)
+#: Dans `RESUME_ET_FUSION` : la même réserve.
+TEXTE_TEL_QUEL = "le texte des messages l'est tel qu'il a été écrit"
+TEXTE_TEL_QUEL_ET_NOM = (
+    f"{TEXTE_TEL_QUEL}, et un courriel reçu y garde le nom de son auteur et, s'il a été "
+    "transféré, de qui l'a transféré"
 )
 
 ASSISTANT_EN = (
@@ -80,7 +97,8 @@ ASSISTANT_EN = (
     "dated thread of its follow-ups and messages, and, for a merger, the names of the "
     "attachments —, people referred to by their role, without the messages reserved for the "
     "co-owners' council or the content of the attachments; the text of the messages is sent "
-    "as it was written. The summary is shown under the case's title, in the co-owners' "
+    "as it was written, and an e-mail received keeps the name of its author there and, "
+    "if it was forwarded, of the person who forwarded it. The summary is shown under the case's title, in the co-owners' "
     "council's report and in the reminder e-mail to the managing agent; the proposed merger "
     "is reviewed before it is confirmed. Nothing is sent if the "
     "assistant is disabled. Four transmissions are automatic, each only if the administration "
@@ -94,7 +112,9 @@ ASSISTANT_EN = (
     "once the case "
     "is resolved or cancelled, its title, description, dated follow-ups and reminders and "
     "its messages not reserved for the co-owners' council, without attachments or internal "
-    "notes, people referred to by their role — and, when the equipment has already been the "
+    "notes, people referred to by their role, but the texts as they were written, with, at "
+    "the top of an e-mail received, the name of its author and, if it was forwarded, of the "
+    "person who forwarded it — and, when the equipment has already been the "
     "subject of at least two other cases resolved on the same scope within 24 months, their "
     "numbers and closing dates, never their content —, are sent to draft a report, which the "
     "co-owners' council reviews and validates before the case's other readers see it. The "

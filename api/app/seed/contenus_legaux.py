@@ -41,10 +41,14 @@ from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_assistant import (
     DEUXIEME,
     NOM_JAMAIS_TRANSMIS,
+    PAR_LEUR_ROLE,
+    PAR_LEUR_ROLE_SAUF_COURRIEL,
     PV_AUTOMATIQUE,
     QUATRE_AUTOMATIQUES,
     QUESTION_TELLE_QUELLE,
     SECONDE,
+    TEXTE_TEL_QUEL,
+    TEXTE_TEL_QUEL_ET_NOM,
     TROIS_AUTOMATIQUES,
 )
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
@@ -431,10 +435,12 @@ DEFAULT_LEGAL = {
         + NOMS_PROTEGES
         + DECISIONS_AG
         + LECTURE_ETAT_DESCRIPTIF
-        + RESUME_ET_FUSION
+        + RESUME_ET_FUSION.replace(TEXTE_TEL_QUEL, TEXTE_TEL_QUEL_ET_NOM)
         + ASSISTANT_TROIS_AUTOMATIQUES.replace(TROIS_AUTOMATIQUES, QUATRE_AUTOMATIQUES)
         + COURRIELS_TRANSFERES
-        + SYNTHESE_AFFAIRE_CLOSE.replace(SECONDE, DEUXIEME)
+        + SYNTHESE_AFFAIRE_CLOSE.replace(SECONDE, DEUXIEME).replace(
+            PAR_LEUR_ROLE, PAR_LEUR_ROLE_SAUF_COURRIEL
+        )
         + CAPTURES_BUG
         + PV_AUTOMATIQUE
         + "</li>"

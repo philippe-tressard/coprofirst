@@ -8,15 +8,18 @@ La partie « migration » se retire après la MEP.
 from __future__ import annotations
 
 import re
+from datetime import datetime
 
 import pytest
 
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_assistant import (
     NOM_JAMAIS_TRANSMIS,
+    PAR_LEUR_ROLE_SAUF_COURRIEL,
     PV_AUTOMATIQUE,
     QUATRE_AUTOMATIQUES,
     QUESTION_TELLE_QUELLE,
+    TEXTE_TEL_QUEL_ET_NOM,
     TROIS_AUTOMATIQUES,
 )
 from app.seed.contenus_legaux_bases import (
@@ -28,6 +31,7 @@ from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
 from app.utils.llm_usages import USAGES
 from app.utils.question_reglement import transcription
 from app.utils.question_reglement.format import construire_message
+from app.utils.reponse_courriel import contenu_de_la_suite
 from tests.aides_compose import RACINE
 from tests.aides_migrations import (
     base_au_texte,
@@ -85,6 +89,19 @@ def test_la_question_part_telle_quelle_et_la_politique_le_dit():
     assert "Mme Exemple" in message  # rien ne masque un nom : ne pas écrire « jamais »
     assert QUESTION_TELLE_QUELLE in DEFAULT_LEGAL[CLE]
     assert NOM_JAMAIS_TRANSMIS not in DEFAULT_LEGAL[CLE]
+
+
+def test_un_courriel_recu_garde_le_nom_de_son_auteur_et_la_politique_le_dit():
+    """« Désignées par leur rôle » ne vaut pas pour la ligne « Mail reçu de … » du texte."""
+    suite = contenu_de_la_suite(
+        "Mme Exemple <m@exemple.test>", "", datetime(2026, 1, 5, 9, 0), "Bonjour.", "M. Essai"
+    )
+    assert "Mme Exemple" in suite and "transféré par M. Essai" in suite
+    fr, en = DEFAULT_LEGAL[CLE], DEFAULT_LEGAL_EN[CLE]
+    assert PAR_LEUR_ROLE_SAUF_COURRIEL in fr and TEXTE_TEL_QUEL_ET_NOM in fr
+    assert "at the top of an e-mail received, the name of its author and, if it was" in en
+    assert "an e-mail received keeps the name of its author there and, if it was" in en
+    assert "garde votre nom en tête" in " ".join(INSCRIPTION.read_text("utf-8").split())
 
 
 def test_un_pv_se_transcrit_d_office_dans_le_delai_annonce():

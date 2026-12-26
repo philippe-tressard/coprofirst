@@ -19,6 +19,7 @@ from sqlmodel import select
 from app.models.core import RoleUtilisateur, Ticket, TicketEvolution, Utilisateur
 from app.models.tickets import MessageTicket
 from app.routers.tickets.commun import evol_read, ticket_read
+from app.utils.copie_auteur import proprietaire
 from app.utils.noms import ANCIEN_RESIDENT
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_affaire import _compte, _corriger, _creer, _suite, session  # noqa: F401
@@ -58,6 +59,28 @@ def test_l_affaire_de_l_auteur_supprime_reste_et_son_fil_aussi(session):
     assert ticket_read(restee, session, conseil).auteur_nom == ANCIEN_RESIDENT
     anonyme = next(e for e in fil if e.auteur_id is None)
     assert evol_read(anonyme, session).auteur_nom == ANCIEN_RESIDENT
+
+
+def test_le_nom_saisi_pour_un_compte_part_avec_lui(session):
+    """Le dossier d'un arrivant porte son nom et son adresse en clair : il restait signé d'eux.
+    Le nom d'une personne EXTÉRIEURE, sans compte, n'est pas touché (#3303)."""
+    arrivant, conseil = _compte(session), _compte(session, role=RoleUtilisateur.conseil_syndical)
+    ids = [_creer(session, qui, categorie="panne").id for qui in (arrivant, conseil)]
+    sien, autre = (session.get(Ticket, i) for i in ids)
+    for affaire, compte in ((sien, arrivant.id), (autre, None)):
+        affaire.saisi_pour_user_id = compte
+        affaire.saisi_pour_nom, affaire.saisi_pour_email = "Mme Exemple", "m@exemple.test"
+        session.add(affaire)
+    session.commit()
+
+    supprimer_compte(session, arrivant.id)
+    session.commit()
+    session.expire_all()
+
+    sien, autre = (session.get(Ticket, i) for i in ids)
+    assert (sien.saisi_pour_nom, sien.saisi_pour_email) == (None, None)
+    assert proprietaire(session, sien) == (None, None)
+    assert (autre.saisi_pour_nom, autre.saisi_pour_email) == ("Mme Exemple", "m@exemple.test")
 
 
 def test_l_affaire_anonyme_avance_encore(session):
