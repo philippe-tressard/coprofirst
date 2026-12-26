@@ -131,6 +131,21 @@ def compte(session: Session, *, prefixe: str = "compte", **champs) -> Utilisateu
     return u
 
 
+def sauvegarde_reussie(session: Session):
+    """Une sauvegarde aboutie il y a une heure : ce qu'exige une commande qui efface."""
+    from datetime import timedelta
+
+    from app.models.sauvegarde import HistoriqueSauvegarde, StatutSauvegarde
+    from app.utils import horloge
+
+    ligne = HistoriqueSauvegarde(
+        statut=StatutSauvegarde.reussie, terminee_le=horloge.maintenant() - timedelta(hours=1)
+    )
+    session.add(ligne)
+    session.commit()
+    return ligne
+
+
 @pytest.fixture()
 def administrateur(session) -> Utilisateur:
     """Un administrateur ACTIF : le lecteur de qui lit tout, pour un test qui appelle une
