@@ -22,6 +22,7 @@ from app.models.delegations import Delegation, StatutDelegation
 from app.models.validations import CommandeAcces, StatutCommande
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
 from app.utils import horloge
+from app.utils.arrivee_declaree import lot_a_refaire
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.mes_batiments import invalider_cache
@@ -236,6 +237,10 @@ def annuler(session: Session, vente: Vente, acteur: Utilisateur) -> None:
         session.delete(effet)
         session.flush()
         _rendre_le_compte(session, effet, cible, acteur, le)
+    #  Ce qu'un acheteur a déclaré de cet achat redevient à traiter (#4130).
+    for compte_id in _acheteurs(session, vente.id):
+        for lot_id in _lots(session, vente.id):
+            lot_a_refaire(session, compte_id, lot_id, vente.date_vente)
     for partie in parties_de(session, vente.id):
         partie.nom = partie.prenom = None
         session.add(partie)

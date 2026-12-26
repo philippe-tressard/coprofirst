@@ -8,16 +8,20 @@
 	import { ventes as api, type VenteFiche } from '#lib/api/index.ts';
 	import { confirmerPuis } from '#lib/confirmation.ts';
 	import { fmtDate } from '#lib/date.ts';
+	import { ACHETEUR } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { retirerDeLAdresse } from '#lib/parametres-adresse.ts';
 	import AcheteurAttendu from './AcheteurAttendu.svelte';
 	import FormulaireVente from './FormulaireVente.svelte';
 	import TableFiche from './TableFiche.svelte';
 
 	export let lotId: number;
 	export let ventes: VenteFiche[];
+	/** Le compte qui dit avoir acheté ce lot (#4130) : la vente s'ouvre avec ses réponses. */
+	export let acheteurId: number | null = null;
 
 	const dispatch = createEventDispatcher<{ change: void }>();
-	let saisie = false;
+	let saisie = acheteurId !== null;
 
 	const annuler = (v: VenteFiche) =>
 		confirmerPuis(
@@ -37,8 +41,14 @@
 			},
 		);
 
-	function enregistree() {
+	//  Enregistrée ou annulée : recharger la fiche ne rouvre pas la même vente.
+	function refermer() {
 		saisie = false;
+		acheteurId = null;
+		retirerDeLAdresse(ACHETEUR);
+	}
+	function enregistree() {
+		refermer();
 		dispatch('change');
 	}
 </script>
@@ -78,7 +88,7 @@
 {/each}
 
 {#if saisie}
-	<FormulaireVente {lotId} on:annuler={() => (saisie = false)} on:enregistree={enregistree} />
+	<FormulaireVente {lotId} {acheteurId} on:annuler={refermer} on:enregistree={enregistree} />
 {:else}
 	<button type="button" class="btn btn-sm btn-primary geste" on:click={() => (saisie = true)}>
 		{$t('Enregistrer une vente')}

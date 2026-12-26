@@ -13,7 +13,6 @@ from app.auth.deps import get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
     AgCsInfo,
-    MembreCS,
     MembreSyndic,
     Notification,
     StatutUtilisateur,
@@ -21,12 +20,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas_communs import CorpsRecu, TexteCourt
-
-#  Importé sous un autre nom : plusieurs de ces fonctions affectent une variable
-#  LOCALE `site_manager_user_id`, et l'import serait alors masqué. C'est la raison
-#  d'être de l'ancien alias `_get_site_manager_user_id`, supprimé au découpage.
 from app.utils.annuaire import membres_du_conseil, membres_du_syndic
-from app.utils.destinataires import site_manager_user_id as _site_manager_user_id
 from app.utils.destinataires import syndic_principal as _syndic_principal
 from app.utils.syndic import nom_du_syndic
 from app.utils.consignes_arrivant import (
@@ -48,6 +42,12 @@ from app.utils.annonce_arrivee import creer_annonce_arrivee
 from app.utils.courriel_arrivee import FICHE_CONSIGNES, destinataires_arrivee
 from app.utils.courriel_arrivee import envoyer as envoyer_message_arrivee
 from app.utils.ticket_arrivant import creer_ticket_arrivant, ticket_arrivant_existant
+from app.utils.arrivee_declaree import demarche_envoyee
+from app.utils.nom_interphone import (
+    demander_au_conseil,
+    membres_de_l_interphone,
+    nom_demande,
+)
 from app.utils.recuperer import ou_404
 from app.utils.cloche import redactions, sonner_systeme
 from app.utils.config_site import config_site
@@ -66,6 +66,9 @@ class AccueilArrivantBody(CorpsRecu):
     batiment: Optional[TexteCourt] = None
     ancien_resident: Optional[TexteCourt] = None
     ancien_resident_inconnu: bool = False
+    #: Le nom pour l'interphone et la boîte aux lettres, s'il diffère de celui du compte. Absent :
+    #: celui que la personne a déclaré (#4130).
+    nom_interphone: Optional[str] = Field(default=None, max_length=120)
 
 
 class AccueilArrivantResultat(BaseModel):
@@ -125,6 +128,7 @@ def _declencher_accueil_arrivant(
     nom_complet = nom_affiche(user.prenom, user.nom)
     bat = body.batiment or ""
     ancien = body.ancien_resident or ""
+    inscrire = nom_demande(session, user, body.nom_interphone)
     bat_str = f", {bat}" if bat else ""
     ancien_str = f" (ancien résident : {ancien})" if ancien else ""
     nb_notifs = 0
@@ -139,30 +143,8 @@ def _declencher_accueil_arrivant(
             f"• Demande d'étiquette boîte aux lettres transmise au syndic{bat_str}{ancien_str}."
         )
 
-    # CS du bâtiment + gestionnaire du site (pour les notifs interphone)
-    cs_query = select(MembreCS).where(MembreCS.user_id != None)  # noqa: E711
-    site_manager_user_id = _site_manager_user_id(session)
-    if user.batiment_id:
-        cs_filters = MembreCS.batiment_id == user.batiment_id
-        if site_manager_user_id is not None:
-            cs_filters = cs_filters | (MembreCS.user_id == site_manager_user_id)
-        cs_members = session.exec(cs_query.where(cs_filters)).all()
-    else:
-        if site_manager_user_id is not None:
-            cs_members = session.exec(
-                cs_query.where(MembreCS.user_id == site_manager_user_id)
-            ).all()
-        else:
-            cs_members = []
-    # Dédoublonner par user_id
-    cs_seen: set[int] = set()
-    cs_unique: list[MembreCS] = []
-    for mc in cs_members:
-        if mc.user_id not in cs_seen:
-            cs_seen.add(mc.user_id)
-            cs_unique.append(mc)
-
-    if cs_unique:
+    membres = membres_de_l_interphone(session, user.batiment_id)
+    if membres:
         demarches.append(
             f"• Demande d'ajout sur l'interphone transmise au Conseil Syndical{bat_str}{ancien_str}."
         )
@@ -204,19 +186,8 @@ def _declencher_accueil_arrivant(
     nb_notifs += 1
 
     # ── B. Notification interphone → CS du bâtiment + gestionnaire du site ─────
-    for mc in cs_unique:
-        sonner_systeme(
-            session,
-            "tache_du_conseil",
-            destinataire_id=mc.user_id,
-            type="system",
-            titre="Accueil — Demande d'ajout sur l'interphone",
-            corps=(
-                f"Merci d'ajouter le nom **{nom_complet}**{bat_str}{ancien_str} "
-                "sur l'interphone du bâtiment concerné."
-            ),
-        )
-        nb_notifs += 1
+    demander_au_conseil(session, membres, nom_complet, bat_str, ancien_str, bool(inscrire))
+    nb_notifs += len(membres)
 
     # ── C. LE MESSAGE D'ARRIVÉE → syndic, arrivant, ET conseil du bâtiment ────
     #  Un seul modèle — `nouvel_arrivant_bal` — adapté à ses trois publics par
@@ -229,7 +200,7 @@ def _declencher_accueil_arrivant(
         session,
         user,
         syndic_principal=syndic_principal,
-        membres_cs_notifies={mc.user_id for mc in cs_unique},
+        membres_cs_notifies=set(membres),
     )
     #  🔴 Ce booléen décide de la DIFFUSION du ticket ci-dessous : quand les
     #  consignes sont parties au résident ET au conseil, la diffusion ferait un
@@ -241,6 +212,7 @@ def _declencher_accueil_arrivant(
         nom_complet=nom_complet,
         batiment=bat,
         ancien_resident=ancien,
+        a_inscrire=inscrire,
     )
 
     # ── D. LE TICKET DE SUIVI ────────────────────────────────────────────────
@@ -263,7 +235,8 @@ def _declencher_accueil_arrivant(
         ancien=ancien,
         demarches=demarches,
         vers_syndic=bool(syndic_principal) and not consignes_transmises,
-        vers_cs=bool(cs_unique) and not consignes_transmises,
+        vers_cs=bool(membres) and not consignes_transmises,
+        a_inscrire=inscrire,
     )
 
     # ── E. L'ANNONCE AUX VOISINS ─────────────────────────────────────────────
@@ -279,6 +252,7 @@ def _declencher_accueil_arrivant(
 
     # ── Persister le choix en base ───────────────────────────────────────────
     user.demarche_arrivant = "nouvel_arrivant"
+    demarche_envoyee(session, user.id)
 
     session.commit()
     return {

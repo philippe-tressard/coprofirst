@@ -39,9 +39,12 @@
 		type AcheteurEnSaisie,
 	} from '#lib/vente.ts';
 	import AcheteursVente from './AcheteursVente.svelte';
+	import AchatDeclare from './AchatDeclare.svelte';
 	import RecapitulatifVente from './RecapitulatifVente.svelte';
 
 	export let lotId: number;
+	/** Le compte qui dit avoir acheté ce lot (#4130) : ses réponses préremplissent la saisie. */
+	export let acheteurId: number | null = null;
 
 	const dispatch = createEventDispatcher<{ annuler: void; enregistree: void }>();
 	const uid = `vente-${++compteur}`;
@@ -155,6 +158,9 @@
 <div class="vente">
 	<CadreFormulaire titre={$t('Enregistrer une vente')} on:fermer={() => dispatch('annuler')}>
 		<EtatListe {chargement} erreur={erreurLots} vide={false}>
+			{#if acheteurId}
+				<AchatDeclare compteId={acheteurId} bind:acheteurs bind:dateVente />
+			{/if}
 			<SectionFormulaire titre={$t('Lots vendus')} idTitre="{uid}-lots" premiere>
 				<div class="cases" role="group" aria-labelledby="{uid}-lots">
 					{#each lots as lot (lot.id)}

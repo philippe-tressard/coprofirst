@@ -67,6 +67,7 @@
 	import CadreFormulaire from '#lib/components/CadreFormulaire.svelte';
 	import RechercheLocataire from '#lib/components/RechercheLocataire.svelte';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
+	import type { LocataireTrouve } from '#lib/api/index.ts';
 	import type { LotACocher } from '#lib/bail.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
@@ -120,6 +121,8 @@
 	};
 	/** Le compte associé, ou `null` si le locataire est saisi à la main. */
 	export let locataireId: number | null = null;
+	/** Le compte retenu d'avance : le locataire a déclaré son arrivée (#4130). */
+	export let compteDeclare: LocataireTrouve | null = null;
 
 	export let enregistrement = false;
 
@@ -277,6 +280,7 @@
 				bind:prenom={bail.locataire_prenom}
 				bind:email={bail.locataire_email}
 				bind:associe={compteAssocie}
+				{compteDeclare}
 			/>
 			<!-- Nom et prénom pré-remplis et verrouillés si un compte est associé ;
 			     l'adresse, non : le compte ne la donne plus en entier (#2153). -->

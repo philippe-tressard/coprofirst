@@ -52,6 +52,7 @@
 		parPersonne,
 		refusBailNeuf,
 		suiteDeLaSuppression,
+		type ArrivantDeclare,
 		type LotsDuConseil,
 	} from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
@@ -104,6 +105,15 @@
 	 *   les charge selon le rôle. */
 	export let lireBaux: () => Promise<Bail[]> | null;
 
+	/** Le locataire qui a déclaré son arrivée (#4130) : le nouveau bail s'ouvre avec lui. */
+	export let declare: ArrivantDeclare | null = null;
+	$: if (declare) ouvrirPour(declare);
+	function ouvrirPour(d: ArrivantDeclare) {
+		newBail = champsLocataire({ date_entree: d.dateEntree });
+		newBailLotIds = new Set(d.lotId ? [d.lotId] : []);
+		showNewBail = true;
+	}
+
 	let newBail = champsLocataire();
 	let savingBail = false;
 	let newBailLocataireId: number | null = null;
@@ -125,6 +135,7 @@
 			const relus = conseil ? lireBaux() : null; //  le remplacé est terminé
 			baux = relus ? await relus : [...nouvellesBaux, ...baux];
 			showNewBail = false;
+			declare = null;
 			newBailLotIds = new Set();
 			newBail = champsLocataire();
 			//  L'état de la RECHERCHE de locataire vit dans `FormulaireBail` : il
@@ -274,7 +285,11 @@
 			bind:bail={newBail}
 			bind:locataireId={newBailLocataireId}
 			enregistrement={savingBail}
-			on:annuler={() => (showNewBail = false)}
+			compteDeclare={declare?.compte ?? null}
+			on:annuler={() => {
+				showNewBail = false;
+				declare = null;
+			}}
 			on:enregistrer={creerBail}
 		/>
 	{/if}

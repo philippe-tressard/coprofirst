@@ -214,6 +214,12 @@ EXIGENCES = [
         ("vente d'un lot",),
     ),
     (
+        #  #4130 : l'ancien copropriétaire n'a peut-être pas de compte, et n'a rien demandé.
+        "l'ancien copropriétaire, nommé par l'acheteur qui s'inscrit",
+        ("models/arrivees.py", "class ArriveeDeclaree"),
+        ("ancien copropriétaire",),
+    ),
+    (
         #  #1580 : l'identifiant du compte dans chaque ligne du journal de sécurité.
         "le journal de sécurité",
         ("utils/journal_securite.py", "def journaliser_securite"),

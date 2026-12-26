@@ -1,8 +1,7 @@
-"""La politique et le texte remis à l'acheteur disent la vente d'un lot, mot pour mot (#4129)."""
+"""La vente d'un lot (#4129) et l'arrivée déclarée (#4130) se lisent telles qu'acceptées, mot pour mot."""
 
 from __future__ import annotations
 
-import re
 from datetime import date
 
 import pytest
@@ -11,23 +10,24 @@ from app.models.ventes import Vente
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
 from app.utils import vente_information
+from tests import aides_textes_arrivee as arrivee
 from tests import aides_textes_vente as acceptes
+from tests.aides_politique import puces_lues
 
 CLE = "politique_confidentialite"
 POLITIQUES = {"fr": DEFAULT_LEGAL[CLE], "en": DEFAULT_LEGAL_EN[CLE]}
 
 
-def _puces(html: str) -> list[str]:
-    """Le texte de chaque puce et de chaque paragraphe, comme il se lit."""
-    blocs = re.split(r"</?(?:li|p|ul|h2)[^>]*>", html)
-    return [re.sub(r"<[^>]+>", "", b).replace("\xa0", " ").strip() for b in blocs]
-
-
 @pytest.mark.parametrize("langue", ["fr", "en"])
 def test_la_politique_sert_les_textes_acceptes(langue):
-    puces = _puces(POLITIQUES[langue])
-    #  Deux puces entières, et trois passages posés dans une phrase publiée.
-    for accepte in (acceptes.COLLECTE, acceptes.CONSERVATION):
+    puces = puces_lues(POLITIQUES[langue])
+    #  Quatre puces entières, et trois passages posés dans une phrase publiée.
+    for accepte in (
+        acceptes.COLLECTE,
+        acceptes.CONSERVATION,
+        arrivee.COLLECTE,
+        arrivee.CONSERVATION,
+    ):
         assert puces.count(accepte[langue]) == 1
     sans_compte = [p for p in puces if acceptes.PERSONNE_SANS_COMPTE[langue] in p]
     assert [p.split(":")[0].strip() for p in sans_compte] == [

@@ -11,8 +11,9 @@
 	import Badge from '#lib/components/Badge.svelte';
 	import CaracteristiquesLot from '#lib/components/CaracteristiquesLot.svelte';
 	import { fmtDate } from '#lib/date.ts';
-	import { lienDuPlan, type SectionDeFiche } from '#lib/fiches.ts';
+	import { acheteurDemande, lienDuPlan, type SectionDeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { lieu } from '#lib/lieu.svelte.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import CadreFiche from './CadreFiche.svelte';
@@ -119,7 +120,12 @@
 	</SectionFiche>
 
 	<SectionFiche {sections} code="ventes">
-		{#key lot.id}<VentesFiche lotId={lot.id} ventes={fiche.ventes} on:change />{/key}
+		{#key lot.id}<VentesFiche
+				lotId={lot.id}
+				ventes={fiche.ventes}
+				acheteurId={acheteurDemande($lieu.url.searchParams)}
+				on:change
+			/>{/key}
 	</SectionFiche>
 
 	<SectionFiche {sections} code="acces">

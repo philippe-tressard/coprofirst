@@ -12,7 +12,9 @@ soi* reste ici, *décrire qui l'on est* s'en va. Le router garde le préfixe
 URL publiques sont donc rigoureusement inchangées.
 """
 
-from app.utils import horloge
+from app.utils import arrivee_declaree, horloge
+from app.utils.arrivee_societe import recevoir
+from app.utils.societe_du_compte import SOCIETE_EXIGEE, SOCIETE_OBLIGATOIRE
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, Cookie, Request
 from urllib.parse import unquote, urlsplit
@@ -101,12 +103,8 @@ def register(
     session: Session = Depends(get_session),
 ):
     """Créer un compte. Pour les profils syndic et mandataire, société et fonction sont obligatoires."""
-    if body.statut in (StatutUtilisateur.syndic, StatutUtilisateur.mandataire):
-        if not body.societe or not body.fonction:
-            raise HTTPException(
-                400,
-                "Pour un profil syndic ou mandataire, la société et la fonction sont obligatoires.",
-            )
+    if body.statut in SOCIETE_EXIGEE and not (body.societe and body.fonction):
+        raise HTTPException(400, SOCIETE_OBLIGATOIRE)
     if body.statut == StatutUtilisateur.locataire:
         if not body.nom_proprietaire or not body.nom_proprietaire.strip():
             raise HTTPException(400, "Le nom du propriétaire est obligatoire pour un locataire.")
@@ -118,6 +116,7 @@ def register(
             or not body.prenom_aide.strip()
         ):
             raise HTTPException(400, "Le nom et prénom du copropriétaire aidé sont obligatoires.")
+    arrivee_declaree.refuser_date_absurde(body.arrivee)
     if not body.consentement_rgpd:
         raise HTTPException(400, "Le consentement RGPD est obligatoire.")
     #  Sans identité prouvée, le mot de passe est exigé : un compte sans mot de passe ne naît
@@ -161,8 +160,11 @@ def register(
     #  `statut`, que `profil_admet` lit (le syndic garde ses PV d'AG).
     poser_roles_du_statut(user, body.statut)
     session.add(user)
+    if prouvee or body.arrivee:
+        session.flush()  # le lien et les réponses se posent avec le compte, ou rien
+    if body.arrivee:
+        recevoir(session, user, body.arrivee)
     if prouvee:
-        session.flush()  # le lien se pose avec le compte, ou aucun des deux
         identites_externes.lier(session, user, *prouvee)
     session.commit()
     session.refresh(user)

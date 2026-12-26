@@ -11,7 +11,7 @@
 import type { LigneRecherche, ResultatRecherche } from '../src/lib/api/fiches';
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { BAIL } from './bail-donnees';
+import { BAIL, enregistrerLArrivant } from './bail-donnees';
 import { lot } from './lot-donnees';
 
 const LOTS = [lot({ id: 1, numero: '901' }), lot({ id: 2, numero: '902' })];
@@ -24,15 +24,6 @@ async function ouvrirNouvelArrivant(page: Page, lire: (chemin: string) => unknow
 	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);
 	await page.getByRole('button', { name: /Nouveau locataire/ }).click();
-}
-
-/** Enregistrer, et rendre ce qui part vers la route du conseil. */
-async function envoyer(page: Page) {
-	const envoi = page.waitForRequest(
-		(r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/bailleur/arrivants',
-	);
-	await page.getByRole('button', { name: 'Enregistrer' }).click();
-	return (await envoi).postDataJSON();
 }
 
 test('le conseil enregistre un arrivant sur un lot loué, qui dit qui il remplace', async ({
@@ -52,7 +43,7 @@ test('le conseil enregistre un arrivant sur un lot loué, qui dit qui il remplac
 	await page.getByRole('button', { name: 'Enregistrer' }).click();
 	await expect(page.getByText('Renseignez le nom du locataire')).toBeVisible();
 	await page.getByLabel('Nom', { exact: true }).fill('Martin');
-	const corps = await envoyer(page);
+	const corps = await enregistrerLArrivant(page);
 	expect(corps.lot_ids).toEqual([1]);
 	expect(corps.locataire_nom).toBe('Martin');
 	expect(corps.date_entree).toBe('2026-12-01');
@@ -122,7 +113,7 @@ test('le conseil cherche le lot par son copropriétaire, et ce qu’il a coché 
 
 	await page.getByLabel("Date d'entrée").fill('2026-12-01');
 	await page.getByLabel('Nom', { exact: true }).fill('Martin');
-	expect((await envoyer(page)).lot_ids.sort()).toEqual([1, 2]);
+	expect((await enregistrerLArrivant(page)).lot_ids.sort()).toEqual([1, 2]);
 });
 
 test('sans date d’entrée, le bail part vide et s’affiche « non renseignée »', async ({ page }) => {
@@ -133,5 +124,5 @@ test('sans date d’entrée, le bail part vide et s’affiche « non renseignée
 	await expect(page.getByText('Entrée : non renseignée')).toBeVisible();
 	await page.getByRole('checkbox', { name: /902/ }).check();
 	await page.getByLabel('Nom', { exact: true }).fill('Martin');
-	expect((await envoyer(page)).date_entree).toBeNull();
+	expect((await enregistrerLArrivant(page)).date_entree).toBeNull();
 });

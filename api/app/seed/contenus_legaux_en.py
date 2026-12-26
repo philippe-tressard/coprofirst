@@ -17,8 +17,10 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 
 from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
+from app.seed import contenus_legaux_arrivee as arrivee
 from app.seed import contenus_legaux_vente as vente
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
+from app.seed.contenus_legaux_destinataires import HISTORIQUE_LOCATIONS_EN
 from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
@@ -184,6 +186,7 @@ _COLLECTE = (
     + "These people have the same rights as account holders (point\xa06).</li>"
     + PERSONNES_EXTERIEURES_EN
     + vente.VENTE_D_UN_LOT_EN
+    + arrivee.ARRIVEE_RECENTE_EN
     + "</ul>"
 )
 
@@ -416,16 +419,11 @@ _CONSERVATION = (
     "was created, and is then erased.</li>"
     "<li>Leases recorded by a landlord, with the tenant's identity entered in them: kept as "
     "long as the landlord's account exists, and deleted with it.</li>"
-    "<li>Lease history: each action on a lease (creation, correction, end, deletion, items "
-    "and access fobs handed over or returned) is kept with its author and date, as evidence "
-    "in case of a dispute. The name, e-mail address, telephone and notes entered are not "
-    "copied into it. The landlord, the co-owners' council and the tenant of the lease may "
-    "read it. It is deleted three years after the end of the lease or its deletion, or after "
-    "the last action recorded if later; deleting the lease or the landlord's account does not "
-    "erase it earlier. An author's name disappears from it with their account."
+    + HISTORIQUE_LOCATIONS_EN
     + vente.BAIL_D_UN_LOT_VENDU_EN
     + "</li>"
     + vente.CONSERVATION_VENTES_EN
+    + arrivee.CONSERVATION_ARRIVEE_EN
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"

@@ -17,6 +17,8 @@
 	import { lireInscription, oublierInscription, type InscriptionProuvee } from '#lib/identites.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { LIBELLES_STATUT, STATUTS_INSCRIPTION } from '#lib/roles.ts';
+	import { aRepondu, arriveeAEnvoyer, saisieDepuis } from '#lib/arrivee-declaree.ts';
+	import BlocArrivee from '#lib/components/arrivee/BlocArrivee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	const _siteNom = getSiteNom();
@@ -31,7 +33,9 @@
 	let nom_proprietaire = '';
 	let nom_aide = '';
 	let prenom_aide = '';
-	let statut = 'copropriétaire_résident';
+	/**  Rien n'est choisi d'avance (#4130) : un défaut se gardait sans être vu. */
+	let statut = '';
+	let arrivee = saisieDepuis();
 	let batiment_id: number | null = null;
 	/**  L'étage — FACULTATIF, et le formulaire le dit en toutes lettres.
 	 *
@@ -55,7 +59,7 @@
 	$: isAidant = statut === 'aidant';
 	$: isAidantOrMandataire = statut === 'aidant' || statut === 'mandataire';
 	$: isLocataire = statut === 'locataire';
-	$: showBatiment = batiments.length > 0 && !isProfessional && !isAidant;
+	$: showBatiment = batiments.length > 0 && !!statut && !isProfessional && !isAidant;
 
 	//  🔴 Un échec taisait le champ Bâtiment, et le compte naissait sans (#1459).
 	let erreurBatiments = '';
@@ -99,6 +103,7 @@
 				nom_proprietaire: isLocataire ? nom_proprietaire : null,
 				nom_aide: isAidantOrMandataire ? nom_aide : null,
 				prenom_aide: isAidantOrMandataire ? prenom_aide : null,
+				arrivee: aRepondu(arrivee) ? arriveeAEnvoyer(arrivee, statut) : undefined,
 			});
 			success = true;
 			oublierInscription();
@@ -174,6 +179,7 @@
 				<div class="field">
 					<label for="statut">{$t("Profil d'utilisateur")}<EtoileRequis vide={!statut} /></label>
 					<select id="statut" bind:value={statut} required>
+						<option value="">{$t('-- Choisissez votre profil --')}</option>
 						{#each statuts as s (s.value)}
 							<option value={s.value}>{$t(s.label)}</option>
 						{/each}
@@ -330,6 +336,8 @@
 						robustesse
 					/>
 				{/if}
+
+				<BlocArrivee {statut} bind:saisie={arrivee} />
 
 				<div class="rgpd-box">
 					<!--  L’information RGPD est un texte JURIDIQUE : il reste en français, qui fait foi,

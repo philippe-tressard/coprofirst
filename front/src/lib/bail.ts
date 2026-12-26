@@ -27,6 +27,7 @@ import {
 	fiches,
 	lots as lotsApi,
 	type LigneRecherche,
+	type LocataireTrouve,
 	type MonLot,
 } from '#lib/api/index.ts';
 import { fmtDateShort } from '#lib/date.ts';
@@ -458,4 +459,12 @@ export function refusBailNeuf(
 	if (conseil && !locataireId && !bail.locataire_nom?.trim())
 		return t('Renseignez le nom du locataire');
 	return null;
+}
+
+/**  Un locataire qui a déclaré son arrivée (#4130) : le nouveau bail s'ouvre avec lui, sa date et
+ *   le lot que son numéro désigne. */
+export interface ArrivantDeclare {
+	compte: LocataireTrouve;
+	dateEntree: string;
+	lotId: number | null;
 }

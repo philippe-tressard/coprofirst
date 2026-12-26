@@ -196,8 +196,6 @@ export const PROFIL: Record<string, string> = {
 	"Erreur lors de l'enregistrement": 'Error while saving',
 	"Sélectionnez au moins un changement (profil d'utilisateur ou bâtiment)":
 		'Select at least one change (user profile or block)',
-	"Vos lots, la liste des bâtiments et l'historique de vos demandes peuvent être absents de cet écran.":
-		'Your units, the list of blocks and the history of your requests may be missing from this screen.',
 	'Informations personnelles': 'Personal information',
 	'Ex : Agence Dupont, Cabinet ABC…': 'E.g. Dupont Agency, ABC Firm…',
 	'Ex : Gestionnaire, Mandataire…': 'E.g. Property manager, letting agent…',

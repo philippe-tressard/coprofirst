@@ -1,0 +1,78 @@
+//  Le domaine **Arrivée déclarée** (#4130) : ce qu'une personne dit de son emménagement ou de son
+//  achat, à l'inscription ou plus tard, et ce que le conseil en fait — `routers/auth_arrivee.py`,
+//  `routers/admin/arrivees.py`. Tout est facultatif, et rien ne se transfère sur ces réponses.
+import { api } from './client';
+
+export type NatureBien = 'logement' | 'cave' | 'parking';
+
+/** Ce qui part au serveur. Une réponse absente n'a pas été donnée. */
+export interface ArriveeSaisie {
+	emmenage: boolean | null;
+	achat: boolean | null;
+	date_arrivee: string | null;
+	ancien_coproprietaire: string | null;
+	achat_a_plusieurs: boolean | null;
+	nom_interphone: string | null;
+	biens: { nature: NatureBien; numero: string | null }[];
+	/** Absente : elle ne change pas ; vide : elle s'efface. */
+	societe?: string;
+}
+
+export interface BienDeclare {
+	id: number;
+	nature: NatureBien;
+	numero: string | null;
+	traite: boolean;
+}
+
+/** Ce que la personne lit de ses réponses. */
+export interface ArriveeDeclaree {
+	/** Faux : rien n'a été répondu. */
+	renseignee: boolean;
+	/** Le conseil a tout traité : il ne reste que les « oui » et les « non ». */
+	traitee: boolean;
+	emmenage: boolean | null;
+	achat: boolean | null;
+	date_arrivee: string | null;
+	ancien_coproprietaire: string | null;
+	/** Un lot est déjà rattaché au compte : ce nom ne se demande plus. */
+	ancien_inutile: boolean;
+	achat_a_plusieurs: boolean | null;
+	nom_interphone: string | null;
+	/** La démarche d'arrivée est envoyée : ce nom est dans son dossier et ne se demande plus. */
+	interphone_inutile: boolean;
+	societe: string | null;
+	biens: BienDeclare[];
+}
+
+/** Une ligne du fichier des lots au nom de la société déclarée : proposée, jamais appliquée. */
+export interface LigneDeSociete {
+	import_id: number;
+	nom_du_fichier: string;
+	nom_du_lot: string;
+}
+
+/** Les mêmes réponses, pour le conseil : les lots que chaque numéro désigne en plus. */
+export interface ArriveeDuConseil extends ArriveeDeclaree {
+	/** L'empreinte des réponses lues : renvoyée en complétant, pour ne pas ranimer ce qu'elle a effacé. */
+	version: string;
+	biens: (BienDeclare & { lots: { id: number; nom_du_lot: string }[] })[];
+	lignes_de_la_societe: LigneDeSociete[];
+}
+
+export const arrivees = {
+	laMienne: () => api.get<ArriveeDeclaree>('/auth/mon-arrivee'),
+	enregistrerLaMienne: (saisie: ArriveeSaisie) =>
+		api.put<ArriveeDeclaree>('/auth/mon-arrivee', saisie),
+	lire: (id: number) => api.get<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee`),
+	completer: (id: number, saisie: ArriveeSaisie & { version: string }) =>
+		api.put<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee`, saisie),
+	/** Ce bien est réglé ; `null` : toute la déclaration. */
+	traiter: (id: number, bienId: number | null) =>
+		api.post<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee/traiter`, { bien_id: bienId }),
+	/** Ces lignes du fichier, au nom de la société déclarée, sont bien les lots de ce compte. */
+	confirmerSociete: (id: number, importIds: number[]) =>
+		api.post<ArriveeDuConseil>(`/admin/utilisateurs/${id}/societe/confirmer`, {
+			import_ids: importIds,
+		}),
+};
