@@ -427,4 +427,21 @@ CONTENUS_TIERS = (
             "avec un logiciel, sans la vendre seule ; elle ne déclare aucun nom réservé."
         ),
     },
+    {
+        "nom": "Logos de Google et d'Apple — boutons de connexion",
+        "origine": (
+            "https://accounts.google.com/gsi/client (logo « G », tracé et couleurs du bouton "
+            "officiel) ; https://simpleicons.org — tracé de l'icône `apple`"
+        ),
+        "licences": ("LicenseRef-Google-Logo", "CC0-1.0"),
+        "titulaires": ("Google LLC",),
+        "icones": None,
+        "sans_empreinte": True,  # hors du catalogue : aucun tracé à y retrouver
+        "fichiers": ("front/src/lib/components/LogoFournisseur.svelte",),
+        "detail": (
+            "Marques de Google LLC et d'Apple Inc., hors de l'AGPL : elles désignent la "
+            "connexion par ces services (#3775). CC0 porte sur le tracé d'Apple, sans "
+            "céder aucun droit de marque."
+        ),
+    },
 )

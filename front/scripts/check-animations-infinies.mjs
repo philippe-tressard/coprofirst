@@ -24,9 +24,9 @@ import { autotest } from './lib-autotest.mjs';
 const ATTENTES = {
 	'styles/composants.css': ['spin', 'le spinner : un chargement en cours'],
 	'routes/(app)/tableau-de-bord/+page.svelte': ['shimmer', 'le squelette pendant le chargement'],
-	'lib/components/IconeIA.svelte': [
-		'clignote-ia',
-		'l’assistant IA travaille : le ⏳ d’un appel de plusieurs secondes (17/10/2026)',
+	'lib/components/IconeAttente.svelte': [
+		'clignote-attente',
+		'le ⏳ d’un travail de plusieurs secondes : l’assistant IA (17/10/2026), un PDF (#4099)',
 	],
 	'styles/decor-fete.css': [
 		[

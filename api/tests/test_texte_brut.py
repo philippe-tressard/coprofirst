@@ -9,6 +9,7 @@ par lui, comme le PDF et le courriel de relance.
 import pytest
 
 from app.utils.annonce_hall import texte_brut
+from tests.aides_durees import exiger_lineaire
 
 
 @pytest.mark.parametrize(
@@ -30,9 +31,9 @@ def test_texte_brut_decode_les_entites(html, attendu):
 
 def test_une_suite_de_chevrons_ouvrants_se_lit_en_temps_lineaire():
     """Sans `>`, `<[^>]*>` relisait la saisie depuis chaque `<` : n² (#2882)."""
-    import time
 
-    debut = time.perf_counter()
-    assert texte_brut("<" * 100_000).startswith("<")
-    assert time.perf_counter() - debut < 1
+    def lire(chevrons: int) -> None:
+        assert texte_brut("<" * chevrons).startswith("<")
+
+    exiger_lineaire(lire, 4_000)
     assert texte_brut("a < b <p>c</p>") == "a < b c"

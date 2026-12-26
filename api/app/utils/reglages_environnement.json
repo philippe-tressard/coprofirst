@@ -29,6 +29,13 @@
       "installation_essai",
       "registre_constat"
     ],
+    "Connexion par Google et Apple": [
+      "google_client_id",
+      "google_client_secret",
+      "apple_client_id",
+      "apple_id_cle",
+      "apple_cle"
+    ],
     "Opérateur et hébergeur (alertes, textes légaux)": [
       "courriel_operateur",
       "mail_from_plateforme",
@@ -89,6 +96,8 @@
     "demo_operateur_mot_de_passe",
     "fcm_compte_service",
     "apns_cle",
+    "apple_cle",
+    "google_client_secret",
     "remontee_github_cle",
     "mail_password",
     "maintenance_key",

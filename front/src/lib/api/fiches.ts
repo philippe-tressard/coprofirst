@@ -330,8 +330,8 @@ export const fiches = {
 	lot: (id: number) => api.get<FicheLot>(`/admin/fiches/lots/${id}`),
 	/** La sienne : le serveur la choisit par la session, l'appel ne désigne personne. */
 	maFiche: () => api.get<MaFiche>('/ma-fiche'),
-	//  🔗 Des LIENS, comme l'export du parc (`acces.urlExportParc`) : la réponse est un
-	//  fichier, que le navigateur sait recevoir, cookies de session compris.
+	//  🔗 Des ADRESSES : le lien les garde, et son clic passe par `#lib/ouverture-pdf`,
+	//  qui montre l'attente puis ouvre le PDF (#4099).
 	urlPdfPersonne: (id: number) => `${BASE}/admin/fiches/personnes/${id}/pdf`,
 	urlPdfSansCompte: (reference: string) => `${BASE}/admin/fiches/sans-compte/${reference}/pdf`,
 	urlPdfLot: (id: number) => `${BASE}/admin/fiches/lots/${id}/pdf`,

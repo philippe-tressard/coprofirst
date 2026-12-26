@@ -43,19 +43,24 @@ verdicts_mep_selftest() {
   t "standby qui porte des conteneurs"   FAIL    verdict_standby rpi1 4 3
   t "drapeau inconnu"                    INCONNU verdict_standby rpi9 4 0
   t "comptes non mesurés"                INCONNU verdict_standby rpi1 "" 0
-  t "un seul bump, le cas nominal"       OK      verdict_bumps 1 2.52.1 2.52.2
-  t "deux bumps (PR #297, 11/08)"        FAIL    verdict_bumps 2 2.52.1 2.52.2
-  t "cinq bumps"                         FAIL    verdict_bumps 5 2.52.1 2.52.2
-  t "aucun bump : P3 ne prouvera rien"   ECART   verdict_bumps 0 2.52.1 2.52.1
-  t "comptage impossible"                INCONNU verdict_bumps ""  2.52.1 2.52.2
-  t "comptage aberrant"                  INCONNU verdict_bumps "deux" 2.52.1 2.52.2
+  t "un seul bump, le cas nominal"       OK      verdict_bumps 1 2.52.1 2.52.2 2.52.2
+  t "deux bumps (PR #297, 11/08)"        FAIL    verdict_bumps 2 2.52.1 2.52.2 2.52.2
+  t "cinq bumps"                         FAIL    verdict_bumps 5 2.52.1 2.52.2 2.52.2
+  #  Train n° 32 (25/12/2026, #4064) : AVANT le conducteur, qui pose la version après le
+  #  pré-check, aucun train n'a de bump. Un écart permanent ne se lit plus.
+  t "aucun bump : le conducteur le posera" A_POSER verdict_bumps 0 4.43.0 4.43.0 4.43.0
+  t "comptage impossible"                INCONNU verdict_bumps ""  2.52.1 2.52.2 2.52.2
+  t "comptage aberrant"                  INCONNU verdict_bumps "deux" 2.52.1 2.52.2 2.52.2
   #  ── #308 : le FAIT, pas la forme du message de commit ─────────────────────
   #  Le cas vécu : bump replié dans un commit `fix(admin)`. 0d comptait zéro
   #  commit `chore(version)` et annonçait « la version servie sera identique »,
   #  alors que package.json passait de 2.52.1 à 2.52.2.
-  t "bump replié dans un commit métier"  OK      verdict_bumps 0 2.52.1 2.52.2
-  #  Un bump ANNONCÉ qui ne change rien reste un écart : P3 ne prouvera rien.
-  t "commit de bump sans changement"     ECART   verdict_bumps 1 2.52.1 2.52.1
+  t "bump replié dans un commit métier"  OK      verdict_bumps 0 2.52.1 2.52.2 2.52.2
+  #  À moitié posé : un bump ANNONCÉ qui ne change rien, ou un seul des deux fichiers.
+  t "commit de bump sans changement"     FAIL    verdict_bumps 1 2.52.1 2.52.1 2.52.1
+  t "package.json seul bumpé"            FAIL    verdict_bumps 1 2.52.1 2.52.2 2.52.1
+  t "package-lock.json seul bumpé"       FAIL    verdict_bumps 0 2.52.1 2.52.1 2.52.2
+  t "package-lock.json illisible"        INCONNU verdict_bumps 0 2.52.1 2.52.1 ""
 
   #  ── 0g : le RANG du bump correspond à ce que le lot apporte ──────────────
   #  Le relevé du 07/09/2026 a trouvé SIX rangs faux sur dix-huit lots, tous
@@ -84,11 +89,11 @@ BREAKING CHANGE: les jetons changent"
 feat(b) : deux"
   t "un feat CITÉ n'est pas un préfixe"  patch   rang_attendu "fix(a) : reprend le feat(b) livré hier"
   t "rien à lire : jamais patch"         inconnu rang_attendu ""
-  t "version amont non mesurée"          INCONNU verdict_bumps 0 ""     2.52.2
-  t "version locale non mesurée"         INCONNU verdict_bumps 0 2.52.1 ""
+  t "version amont non mesurée"          INCONNU verdict_bumps 0 ""     2.52.2 2.52.2
+  t "version locale non mesurée"         INCONNU verdict_bumps 0 2.52.1 "" 2.52.2
   #  La forme prime sur le fait dans un seul sens : deux bumps restent un échec
   #  même si la version finit par changer — c'est le défaut d'origine (#297).
-  t "deux bumps malgré version changée"  FAIL    verdict_bumps 2 2.52.1 2.53.0
+  t "deux bumps malgré version changée"  FAIL    verdict_bumps 2 2.52.1 2.53.0 2.53.0
   t "brief du lot, corps fourni"         OK      verdict_brief abc1234 abc1234 40
   t "brief pile à la borne"              OK      verdict_brief abc1234 abc1234 5
   t "brief réduit à un titre"            FAIL    verdict_brief abc1234 abc1234 2

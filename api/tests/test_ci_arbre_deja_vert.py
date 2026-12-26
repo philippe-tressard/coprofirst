@@ -19,6 +19,7 @@ par l'autotest du script, que ce test lance.
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -29,6 +30,7 @@ import yaml
 RACINE = Path(__file__).resolve().parents[2]
 CI = RACINE / ".github" / "workflows" / "ci.yml"
 SCRIPT = RACINE / "scripts" / "ci" / "arbre_deja_vert.py"
+LIB_DEPOT = "scripts/lib/lib-depot.sh"
 MARQUE = "arbre-vert-{job}-${{{{ needs.arbre.outputs.arbre }}}}"
 #  Des tranches ne posent pas leur marque : le verdict la pose pour elles (#2632, #4063).
 MARQUE_POSEE_PAR = {"e2e-frontend": "e2e-verdict", "test-backend": "pytest-verdict"}
@@ -154,6 +156,18 @@ def test_le_juge_connait_chaque_job_requis_sous_son_nom_reel():
             assert tranches["name"].startswith(regle["tranches"]), f"{cle} : préfixe des tranches"
             noms = [e.get("name") for e in tranches["steps"]]
             assert regle["etape_tranche"] in noms, f"{cle} : étape des tests absente"
+
+
+def test_le_conducteur_attend_les_memes_checks():
+    """`lib-depot.sh` compte comme en cours un check attendu et absent (#4064) : un nom
+    changé dans `ci.yml` sans lui ferait attendre toute PR, un job neuf ne s'attendrait pas."""
+    lus = subprocess.run(
+        ["bash", "-c", '. "$1" && printf %s "$CHECKS_ATTENDUS"', "_", RACINE / LIB_DEPOT],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert sorted(json.loads(lus)) == sorted(r["nom"] for r in _juge().JOBS_REQUIS.values())
 
 
 def test_le_juge_ne_lit_que_ci_yml():

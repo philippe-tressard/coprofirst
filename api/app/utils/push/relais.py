@@ -26,13 +26,12 @@ au plus) — un état de PROCESSUS, qui ne porte aucune donnée de copropriété
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import json
 from typing import Callable, Optional
 
 from app.config import get_settings
+from app.utils.cle_pem import octets_du_reglage, pem_du_reglage
 from app.utils.push.apns import TransportApns
 from app.utils.push.envoi import Envoi
 from app.utils.push.fcm import TransportFcm
@@ -46,33 +45,14 @@ SANS_CLE_APNS = "le relais n'a pas de clé APNs (réglages APNS_CLE et APNS_ID_C
 _transports: dict[str, tuple[str, Transport]] = {}
 
 
-def _decoder(valeur: str) -> Optional[bytes]:
-    if not valeur:
-        return None
-    try:
-        return base64.b64decode(valeur, validate=True)
-    except (ValueError, binascii.Error):
-        return None
-
-
 def compte_service_fcm(valeur: str) -> Optional[dict]:
     """PURE. Le compte de service que porte le réglage, ou None : vide ou illisible."""
-    octets = _decoder(valeur)
+    octets = octets_du_reglage(valeur)
     try:
         compte = json.loads(octets) if octets else None
     except ValueError:
         return None
     return compte if isinstance(compte, dict) else None
-
-
-def cle_apns(valeur: str) -> Optional[str]:
-    """PURE. La clé `.p8` (PEM) que porte le réglage, ou None : vide ou illisible."""
-    octets = _decoder(valeur)
-    try:
-        pem = octets.decode("ascii") if octets else ""
-    except UnicodeDecodeError:
-        return None
-    return pem if "PRIVATE KEY" in pem else None
 
 
 def _fcm() -> Optional[Transport]:
@@ -82,7 +62,7 @@ def _fcm() -> Optional[Transport]:
 
 def _apns() -> Optional[Transport]:
     reglages = get_settings()
-    pem = cle_apns(reglages.apns_cle)
+    pem = pem_du_reglage(reglages.apns_cle)
     return TransportApns(pem, reglages.apns_id_cle) if pem else None
 
 
@@ -125,7 +105,6 @@ __all__ = [
     "PLATEFORMES",
     "SANS_CLE_APNS",
     "SANS_COMPTE_FCM",
-    "cle_apns",
     "compte_service_fcm",
     "transmettre",
 ]

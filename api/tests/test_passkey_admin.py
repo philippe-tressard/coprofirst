@@ -261,11 +261,12 @@ def test_l_inscription_pose_le_drapeau_sur_le_compte_neuf(moteur):
 def test_qui_ouvre_une_session_pose_la_question_de_la_passkey():
     """Toute fonction de `app/` qui appelle `ouvrir_session` appelle
     `exiger_passkey_a_la_connexion` — sauf le renouvellement (la session est déjà
-    ouverte) et l'entrée par passkey (elle EST la preuve). Google et Apple (lot 2) ne
-    passeront pas à côté sans le déclarer."""
+    ouverte), l'entrée par passkey (elle EST la preuve) et l'échange du code de l'app, que
+    seule une passkey fait remettre (test suivant, #3905)."""
     dispensees = {
         ("routers/auth.py", "refresh"),
         ("routers/auth_passkeys.py", "entrer_par_passkey"),
+        ("auth/remise_app.py", "echanger"),
     }
     vues = appelants("ouvrir_session")
     fautives = [
@@ -275,6 +276,14 @@ def test_qui_ouvre_une_session_pose_la_question_de_la_passkey():
     ]
     assert not fautives, f"ouvrent une session sans demander la passkey : {fautives}"
     assert dispensees <= vues.keys(), "une dispense déclarée n'ouvre plus de session"
+
+
+def test_le_code_de_l_app_ne_se_remet_que_contre_une_passkey():
+    """La raison de la dispense d'`echanger` : UNE fonction crée un code, et elle éprouve
+    une passkey. Un code remis autrement passerait à côté de l'exigence."""
+    vues = appelants("CodeConnexionApp")
+    assert set(vues) == {("auth/remise_app.py", "remettre")}
+    assert "eprouver" in vues[("auth/remise_app.py", "remettre")]
 
 
 def test_le_site_reconnait_le_meme_motif():

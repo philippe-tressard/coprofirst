@@ -24,14 +24,14 @@
 	import RubriqueEtape from './RubriqueEtape.svelte';
 	import Badge from './Badge.svelte';
 	import IconeAction from './IconeAction.svelte';
+	import IconeAttente from './IconeAttente.svelte';
 	import { toast } from './Toast.svelte';
 	import { pointsConseil, type CrPublie } from '#lib/api/index.ts';
 	import { fmtDate, fmtDatetime } from '#lib/date.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
-	import { enregistrerFichier } from '#lib/fichiers.ts';
-	import { jourIso } from '#lib/date.ts';
+	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 	import { LIBELLE_CS_ET_PRESENTS } from '#lib/points-conseil.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -59,20 +59,7 @@
 	}
 
 	/** Le PDF du compte rendu du point — rangé à la validation, envoyé aux présents. */
-	let pdfEnCours: number | null = null;
-	async function telechargerPdf(cr: CrPublie) {
-		pdfEnCours = cr.cr_id;
-		try {
-			enregistrerFichier(
-				await pointsConseil.pdf(cr.point_id),
-				`compte-rendu-point-cs-syndic-${jourIso(cr.debut)}.pdf`,
-			);
-		} catch (e) {
-			toast('error', messageErreur(e, $t('PDF indisponible')));
-		} finally {
-			pdfEnCours = null;
-		}
-	}
+	const pdf = ouverturePdf();
 
 	onMount(charger);
 </script>
@@ -99,11 +86,13 @@
 							<button
 								type="button"
 								class="btn btn-sm btn-outline"
-								disabled={pdfEnCours === cr.cr_id}
-								aria-busy={pdfEnCours === cr.cr_id}
-								on:click={() => telechargerPdf(cr)}
+								disabled={$pdf.has(cr.cr_id)}
+								aria-busy={$pdf.has(cr.cr_id)}
+								on:click={() => pdf.ouvrir(cr.cr_id, () => pointsConseil.pdf(cr.point_id))}
 							>
-								<IconeAction icone="file-text" />
+								<IconeAttente enCours={$pdf.has(cr.cr_id)}>
+									<IconeAction icone="file-text" />
+								</IconeAttente>
 								{$t('Compte rendu du point (PDF)')}
 							</button>
 						{/if}

@@ -130,6 +130,38 @@ dépôt), l'archive `coprofirst-deploiement-X.Y.Z.tar.gz`. Elle contient,
    pas. Pour y voir si la version qui tourne l'a rejointe, activer le service
    *Vérification de la version*.
 
+## La connexion par Google et par Apple (facultatif)
+
+Sans réglage, rien ne change : la connexion reste par mot de passe ou par passkey, et aucun
+bouton n'apparaît. Pour les proposer :
+
+1. **Demander les identifiants à l'éditeur de CoproFirst**, en lui donnant l'adresse de
+   retour de l'installation. Il la déclare chez Google et chez Apple, à la lettre — une seule
+   par installation, même si elle porte plusieurs copropriétés :
+   ```
+   <ORIGIN>/api/plateforme/identites/retour
+   ```
+2. **Les poser dans `.env`** — ce sont des secrets, jamais dans le dépôt ni dans un courriel :
+   ```
+   GOOGLE_CLIENT_ID=
+   GOOGLE_CLIENT_SECRET=
+   APPLE_CLIENT_ID=
+   APPLE_ID_CLE=
+   APPLE_CLE=
+   ```
+   `APPLE_CLE` est le fichier `.p8` en base64, sur une ligne. Un fournisseur auquel il manque
+   un réglage n'est pas proposé ; l'autre l'est. L'app de l'App Store demande que Google ne
+   soit pas proposé sans Apple : régler les deux.
+3. **Relancer l'API** :
+   ```bash
+   docker compose -f docker-compose.yml -f deploiement/standard/compose.images.yml up -d api
+   ```
+4. **Vérifier** : la page de connexion montre « Continuer avec Google » et « Continuer avec
+   Apple ». Se connecter avec chacun, puis renoncer une fois : on revient au site.
+
+Google et Apple apprennent alors qui se connecte, et quand : la politique de confidentialité
+livrée le dit. L'adresse du site ne change plus sans prévenir l'éditeur.
+
 ## Mettre à jour
 
 Changer `COPROFIRST_VERSION` dans `.env` pour une version publiée (onglet

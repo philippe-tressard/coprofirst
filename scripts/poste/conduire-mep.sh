@@ -46,6 +46,10 @@
 #  part SEUL, la version que le site annonce pour preuve (`lib-mep-sans-noeud.sh`) :
 #  `--etat <script>` rend cette annonce. `--garde <script>` : rejoué juste avant
 #  chaque fusion ; un code non nul la retient. Code de sortie 3 : reporté, rien d'anormal.
+#
+#  LA NUIT (#4092) : aucune fusion dans `main` de 00:45 à 04:30 — elle se déploierait pendant
+#  la bascule. `--urgence "<raison>"` : un correctif de sécurité ou une panne ; il lève la
+#  marge jusqu'à 01:30, jamais la fenêtre, et sa raison s'écrit au journal.
 # =============================================================================
 set -uo pipefail
 # shellcheck source=../lib/lib-poste-gnu.sh
@@ -57,6 +61,7 @@ if [ "${1:-}" = "--selftest" ]; then
   bash "$RACINE_DEPOT/scripts/lib/lib-mep-attente.sh" --selftest || exit 1
   bash "$RACINE_DEPOT/scripts/lib/lib-mep-sans-noeud.sh" --selftest || exit 1
   bash "$RACINE_DEPOT/scripts/lib/lib-mep-robot-site.sh" --selftest || exit 1
+  bash "$RACINE_DEPOT/scripts/lib/lib-mep-nuit.sh" --selftest || exit 1
   exec bash "$RACINE_DEPOT/scripts/lib/lib-mep-conduite.sh" --selftest
 fi
 cd "$RACINE_DEPOT" || exit 1
@@ -64,6 +69,7 @@ cd "$RACINE_DEPOT" || exit 1
 . "$RACINE_DEPOT/scripts/lib/lib-mep-conduite.sh"   # décisions ; charge lib-verdicts-mep (rang, parité)
 . "$RACINE_DEPOT/scripts/lib/lib-depot.sh"          # répertoire commun, comptes des checks
 . "$RACINE_DEPOT/scripts/lib/lib-mep-sans-noeud.sh" # le train seul, la version publiée (#3735)
+. "$RACINE_DEPOT/scripts/lib/lib-mep-nuit.sh"       # l'heure limite d'une fusion dans `main` (#4092)
 . "$RACINE_DEPOT/scripts/lib/lib-mep-dev.sh"        # les gestes sur `dev` et les PR qui la visent
 . "$RACINE_DEPOT/scripts/lib/lib-mep-robot-site.sh" # la version proposée au site de l'éditeur (#3753)
 
@@ -81,7 +87,7 @@ ESSAIS_DEV=${ESSAIS_DEV:-24}; PAUSE_DEV_S=${PAUSE_DEV_S:-5}   # suppression asyn
 DELAI_REORIENTATION_S=${DELAI_REORIENTATION_S:-120}; PAUSE_PASSES_S=${PAUSE_PASSES_S:-15}; PASSES_MAX=${PASSES_MAX:-16}
 
 unset ETAT_DU_SITE   # l'annonce ne se lit que sur option : au poste, c'est le site qu'on lit
-LOT=""; TITRE=""; CORPS=""; A_BLANC=""; SANS_NOEUD=""; GARDE=""; SITE="${SITE:-}"
+LOT=""; TITRE=""; CORPS=""; A_BLANC=""; SANS_NOEUD=""; GARDE=""; URGENCE=""; SITE="${SITE:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --lot)     LOT=${2:-}; shift 2 ;;
@@ -90,6 +96,7 @@ while [ $# -gt 0 ]; do
     --a-blanc) A_BLANC=1; shift ;;
     --sans-noeud) SANS_NOEUD=1; shift ;;
     --etat)    ETAT_DU_SITE=${2:-}; [ -f "$ETAT_DU_SITE" ] || { echo "état introuvable : ${ETAT_DU_SITE:-?}"; exit 2; }; export ETAT_DU_SITE; shift 2 ;;
+    --urgence) URGENCE=${2:-}; case "$URGENCE" in ""|--*) echo "--urgence exige sa raison"; exit 2 ;; esac; shift 2 ;;
     --garde)   GARDE=${2:-}; [ -f "$GARDE" ] || { echo "garde introuvable : ${GARDE:-?}"; exit 2; }; shift 2 ;;
     *) echo "argument inconnu : $1 (voir l'en-tête)"; exit 2 ;;
   esac
@@ -182,6 +189,11 @@ attendre_fusionnable() {
   case "$v" in
     FUSIONNER)          return 0 ;;
     FUSIONNEE)          dire "PR #$n fusionnée pendant l'attente, par un autre geste : la conduite poursuit (#3615)"; return 0 ;;
+  esac
+  #  Sans nœud : un lot entré dans `dev` relance la CI de cette PR. Le délai, ou un rouge, en
+  #  vient peut-être : un train rejoint se REPORTE, ce n'est pas une panne du robot (#4092).
+  exiger_seul "$SHA_LOT"
+  case "$v" in
     "STOP fermée"*)     stop "PR #$n ${v#STOP } — la rouvrir (\`gh pr reopen $n\`) ou la retirer du train, puis relancer le conducteur" ;;
     "STOP relance"*)    stop "PR #$n : ${v#STOP } — \`gh pr reopen $n\`, puis relancer le conducteur" ;;
     "STOP aucun run"*)  stop "PR #$n : ${v#STOP } — voir la page d'état de GitHub et l'onglet Actions (workflows actifs ?), puis \`gh pr close $n && gh pr reopen $n\` et relancer le conducteur" ;;
@@ -189,21 +201,6 @@ attendre_fusionnable() {
   esac
   [ -n "$une" ] && return 1
   stop "PR #$n : délai de $DELAI_CHECKS_MIN min dépassé"
-}
-
-# exiger_seul [sha du lot dans dev] — sans nœud, rien d'autre que le lot ne part. Avant la
-#  fusion du lot (pas de sha), une PR prête à partir vers `dev` passe d'abord.
-exiger_seul() {
-  [ -n "$SANS_NOEUD" ] || return 0
-  local v pr_main commits pretes=""
-  #  Une lecture manquée n'est jamais « dev ne porte rien » : elle reporte.
-  timeout -k 5 60 git fetch -q origin --prune || reporter "dépôt distant muet"
-  commits=$(git log --format='%H %s' origin/main..origin/dev) || reporter "dev ou main illisible"
-  pr_main=$(g pr list --base main --head dev --state open --json author --jq '.[0].author.login // ""') || pr_main="?"
-  [ -n "${1:-}" ] || pretes=$(g pr list --base dev --state open --limit 100 --json number,isDraft,mergeStateStatus,author \
-    --jq "[.[]|select(.number!=$LOT and (.isDraft|not) and (.author.is_bot|not) and (.mergeStateStatus|IN(\"CLEAN\",\"UNKNOWN\")))|.number]|map(tostring)|join(\" \")") || pretes="?"
-  v=$(verdict_train_seul "$commits" "${1:-}" "$pr_main" "$AUTEUR_LOT" "$pretes")
-  [ "$v" = OK ] || reporter "${v#REPORTER }"
 }
 
 # garder n° — le dernier mot avant une fusion : la garde de l'appelant (`--garde`), puis la
@@ -215,6 +212,9 @@ garder() {
     [ -n "$A_BLANC" ] || reporter "la garde retient la fusion de #$1"
     dire "À BLANC — la garde retiendrait la fusion de #$1"
   fi
+  #  En dernier : les relectures d'avant prennent du temps. Au poste, une fusion dans `dev` ne
+  #  déploie rien : seule celle de `main` a une heure.
+  if [ -n "$SANS_NOEUD" ] || [ "$1" = "$PR_MAIN" ]; then exiger_hors_bascule; fi
   [ -n "$TETE_JUGEE" ] || return 0
   [ "$(g pr view "$1" --json headRefOid --jq .headRefOid)" = "$TETE_JUGEE" ] \
     || reporter "PR #$1 : sa tête n'est plus ${TETE_JUGEE:0:8}, le commit jugé"
@@ -305,8 +305,9 @@ fi
 ETAPE=$(etape_reprise "$ETAT_MEMO")
 TETE_JUGEE=""; AUTEUR_LOT=""; SHA_LOT=""
 if [ -n "$SANS_NOEUD" ]; then
+  [ -z "$URGENCE" ] || stop "--urgence est un geste humain : pas avec --sans-noeud"
   [ "$LOT" != "-" ] && [ -n "$SITE" ] && [ -n "${ETAT_DU_SITE:-}" ] || stop "--sans-noeud exige un lot nommé, SITE (l'adresse du site) et --etat"
-  [ "$(depart_permis "$(TZ=Europe/Paris date +%H:%M)")" = oui ] || reporter "trop près de la fenêtre de bascule"
+  exiger_hors_bascule "$DERNIER_DEPART"
   IFS=$'\t' read -r AUTEUR_LOT TETE_JUGEE SHA_LOT <<<"$(g pr view "$LOT" --json author,headRefOid,mergeCommit \
     --jq '[.author.login, .headRefOid, (.mergeCommit.oid // "")] | @tsv')"
   [ -n "$AUTEUR_LOT" ] && [ -n "$TETE_JUGEE" ] || stop "PR #$LOT illisible"
@@ -342,7 +343,8 @@ if [ "$ETAPE" = TRAIN ]; then
   # ── 2. La version du train ──
   V_MAIN=$(lire_version origin/main); V_DEV=$(lire_version origin/dev)
   #  À blanc, le lot n'est pas fusionné : le titre et le corps de sa PR deviendront ceux du squash.
-  SUJETS=$(declarations_train origin/main..origin/dev "${A_BLANC:+$TITRE_LOT}" "${A_BLANC:+$CORPS_LOT}")
+  PLAGE=$(plage_du_train origin/main origin/dev) || stop "dev ou main illisible : rang du train non mesurable"
+  SUJETS=$(declarations_train "$PLAGE" "${A_BLANC:+$TITRE_LOT}" "${A_BLANC:+$CORPS_LOT}")
   RANG=$(rang_attendu "$SUJETS")
   read -r GESTE CIBLE <<<"$(decision_version "$V_MAIN" "$V_DEV" "$RANG")"
   dire "train : main=${V_MAIN:-?} dev=${V_DEV:-?} rang=$RANG → ${GESTE:-?} ${CIBLE:-}"
@@ -375,8 +377,7 @@ if [ "$ETAPE" = TRAIN ]; then
     if [ -n "$A_BLANC" ]; then attendre_fusionnable "$PR_MAIN" une || true
     else attendre_fusionnable "$PR_MAIN"; fi
   fi
-  [ "$(dans_fenetre "$(TZ=Europe/Paris date +%H:%M)")" = non ] \
-    || stop "fenêtre de bascule ($FENETRE_BASCULE_DEBUT-$FENETRE_BASCULE_FIN) : relancer après $FENETRE_BASCULE_FIN, la reprise lit l'état"
+  exiger_hors_bascule
   #  Le commit de `dev` qui part : c'est lui que la suppression asynchrone laisse lisible.
   [ -n "$PR_MAIN" ] && DEV_AVANT=$(g pr view "$PR_MAIN" --json headRefOid --jq .headRefOid) && etat_ecrire dev_avant "$DEV_AVANT"
   #  Les PR qui visent `dev` À LA FUSION : celle-ci les recible ou les ferme. Relevées

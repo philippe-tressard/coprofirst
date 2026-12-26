@@ -38,7 +38,6 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Retirer cet invité': 'Remove this guest',
 	'Ajouter un invité': 'Add a guest',
 	'Aucun membre dans l’annuaire.': 'No members in the directory.',
-	'Export PDF impossible': 'Could not export the PDF',
 	'Historique des comptes rendus': 'Minutes history',
 	'Impossible d’afficher l’historique': 'Could not display the history',
 	'Aucun compte rendu validé': 'No approved minutes',

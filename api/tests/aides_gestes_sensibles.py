@@ -104,6 +104,16 @@ GESTES_SENSIBLES = {
     "sessions fermées avec elle — la fin de la fenêtre qu'ouvrait `passkey_ajoutee`",
     ("auth/passkeys.py", "_refuser"): "une connexion par passkey refusée (#3775) : passkey "
     "inconnue, défi échu ou rejoué, signature fausse — le pendant du mot de passe faux",
+    ("auth/identites_externes.py", "lier"): "Google ou Apple lié au compte (#3775) : un moyen "
+    "DURABLE d'entrer, comme une passkey",
+    ("auth/identites_externes.py", "retirer"): "ce lien retiré par son titulaire, et le nombre "
+    "de sessions fermées avec lui",
+    ("auth/identites_externes.py", "_refuser"): "un retour de Google ou d'Apple refusé (#3775) : "
+    "tentative inconnue, échue ou d'un autre onglet, jeton d'identité qui ne prouve rien",
+    ("auth/remise_app.py", "_refuser"): "un code d'app inconnu, échu, sans son secret ou d'un "
+    "compte changé depuis (#3905) — la réponse ne dit pas lequel, la ligne si",
+    ("auth/remise_app.py", "_refuser_un_code_deja_servi"): "un code d'app présenté deux fois "
+    "(#3905) : un vol probable, la session qu'il avait ouverte est fermée",
     ("auth/preuve_identite.py", "exiger_preuve"): "le mot de passe redemandé à qui est déjà "
     "connecté (mot de passe ou adresse à changer, passkey à ajouter, suppression demandée), et "
     "faux ou absent — quelqu'un tient la session sans le secret (#3775)",

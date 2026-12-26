@@ -25,4 +25,4 @@ PyYAML==6.0.5
 #  `starlette` (quatre fichiers : `UploadFile`, `Request`) est le socle de
 #  `fastapi`, qui en borne la version : une montée MAJEURE de l'un se fait avec
 #  l'autre, dans la même PR. BSD-3-Clause.
-starlette==1.10.0
+starlette==1.11.2

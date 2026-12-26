@@ -245,6 +245,12 @@ body {
 	--color-drapeau-bleu-gb: #012169;
 	--color-drapeau-rouge-gb: #c8102e;
 	--color-drapeau-blanc: #ffffff;
+	/*  Le logo de Google sur le bouton qui y mène (`LogoFournisseur`) : ses quatre couleurs,
+	    que ses règles d'usage interdisent de changer — les mêmes au sombre. */
+	--color-google-rouge: #ea4335;
+	--color-google-bleu: #4285f4;
+	--color-google-jaune: #fbbc05;
+	--color-google-vert: #34a853;
 	/*  Les voiles et les teintes translucides d'un USAGE (#2946, 24/11/2026) : ils
 	    s'écrivaient en `rgba()` dans leur composant, hors du relevé de la charte.
 	    Valeurs reprises telles quelles — aucun rendu n'a changé — et identiques aux

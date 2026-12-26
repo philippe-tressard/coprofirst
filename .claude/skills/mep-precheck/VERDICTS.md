@@ -17,12 +17,11 @@
   serait un faux rouge. Elle reste à nettoyer en administration — c'est la
   donnée sale dont onze lecteurs ont hérité.
 
-- **ÉCART** (points 10, 0d et 0g) → toléré, mais à lire. Point 10 : le standby se
+- **ÉCART** (point 10) → toléré, mais à lire. Point 10 : le standby se
   aligne seul sous 5 minutes (`auto-deploy.sh`, #448 — depuis le 19/08/2026 ;
   avant, la bascule de 02:00 n'alignait que le nœud ENTRANT, donc le standby
-  accumulait le retard après chaque déploiement). Point 0d, sur `dev` : un train
-  **sans** bump se déploie quand même — c'est P3 qui devient incapable de prouver
-  que le déploiement a eu lieu, la version servie étant identique avant et après.
+  accumulait le retard après chaque déploiement). Un train **sans** bump rend OK aux
+  points 0d et 0g : `conduire-mep.sh` pose la version après le pré-check (#4064).
 
 - **0c** → il ne compte que les échecs de CI que ce lot **ne corrige pas**. Un
   échec est dépassé s'il est suivi d'un succès plus récent, **ou** si HEAD
@@ -108,13 +107,18 @@
 - **0d en FAIL sur la branche d'un lot** → le lot porte un bump : le retirer, la
   version se pose par `conduire-mep.sh` à la MEP (#2631).
 
-- **0d en FAIL sur `dev`** → le train porte **deux bumps ou plus**. N'en garder qu'un, posé
+- **0d en FAIL sur `dev`** → « bump à moitié posé » : un seul des deux fichiers
+  (`package.json`, `package-lock.json`) porte la nouvelle version, ou un commit
+  `chore(version)` ne la change pas — le retirer, le conducteur la pose. Sinon, le train
+  porte **deux bumps ou plus**. N'en garder qu'un, posé
   en dernier : `git reset --soft <avant le 1er bump>` puis recommit et
   `push --force-with-lease` — `dev` n'est pas protégée et le force-push y est
   déjà le geste normal après chaque squash. Ne **jamais** empiler un second bump
   quand le lot repart : la version intermédiaire n'atteindra jamais la
   production et l'historique annoncera un déploiement qui n'a pas eu lieu
   (PR #297, 11/08/2026 — v2.49.1 jamais servie).
+  Un bump **déjà livré** que ramène un commit de fusion ne compte pas : son arbre est
+  celui d'un commit de `main` (`lib-plage-train.sh`, train n° 34, #4064).
 
 - **16** → il ne mesure rien lui-même : il **lit la trace** que `scripts/poste/rejouer-ci.sh`
   écrit dans `.git/rejeu-ci.ok`, et qui porte le commit couvert. Une trace d'un
@@ -127,7 +131,7 @@
   (pytest, tests de navigateur) sont **confiées à la CI de la PR**, et la trace le dit
   (`MODE=rapide`). Sur une telle trace, le point lit par `gh` les checks de la PR ouverte
   pour la branche : même arbre et tous verts → OK ; un check rouge → FAIL ; en cours, PR
-  absente, autre arbre ou `gh` muet → INCONNU. C'est pourquoi le pré-check vient **après**
+  absente, check de `ci.yml` pas encore créé (l'exécution attend son tour, `CHECKS_ATTENDUS`, #4064), autre arbre ou `gh` muet → INCONNU. C'est pourquoi le pré-check vient **après**
   la CI de la PR (l'ordre : `CLAUDE.md`, « Ordre d'un lot »). `--complet` joue tout au poste.
 
   ```bash

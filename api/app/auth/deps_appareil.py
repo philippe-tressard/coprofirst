@@ -45,7 +45,7 @@ def _appareil_autorise(
     Jeton absent, inconnu, échu, retiré, ou sujet qui ne doit plus rien ouvrir → 401.
     Jeton valide sur une route que sa portée n'ouvre pas → 403 : la table
     (`auth/jetons_appareil.PORTEES`) est relue à chaque requête, sur le chemin demandé,
-    défaut fermé. La dernière lecture n'est notée qu'après.
+    défaut fermé. La lecture d'une TV n'est notée qu'après.
     🔒 `test_jetons_appareil.py` (toutes les routes, chaque portée).
     """
     maintenant = horloge.maintenant()

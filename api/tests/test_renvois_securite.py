@@ -48,6 +48,7 @@ PORTEE = (
     #  La skill qui enseigne ces portes : un emplacement faux y envoyait l'audit au mauvais
     #  fichier (`COOKIE_OPTS`, CORS — #2933).
     _API.parent / ".claude" / "skills" / "security-audit" / "SKILL.md",
+    _API.parent / ".claude" / "skills" / "security-audit" / "PORTES-UNIQUES.md",
 )
 
 MARQUEURS_HISTORIQUE = ("supprim", "retir", "n'existe plus", "a disparu", "remplac", "renomm")

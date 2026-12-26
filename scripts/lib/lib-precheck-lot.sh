@@ -166,21 +166,23 @@ rapporter 0c "$V0C" "CI de la branche ${BRANCHE_CI:-$BRANCHE}" "$DETAIL0C"
 #      continué, j'ai rebumpé. L'historique annonçait donc une version qui
 #      n'a jamais existé en production.
 #
-#      Le lot = ce que la PR déposera sur `main`, donc `origin/main..HEAD`.
+#      Le lot = ce que la PR déposera sur `main`, moins ce qui y est déjà livré sous un
+#      autre SHA (`plage_du_train`, #4064). Illisible : aucun compte, donc INCONNU.
 #      `--grep` sur le préfixe conventionnel, ancré : un commit qui MENTIONNE un
 #      bump dans son corps ne doit pas être compté.
-NB_BUMPS=$(git log origin/main..HEAD --grep='^chore(version)' --oneline 2>/dev/null | wc -l | tr -d ' ')
+PLAGE=$(plage_du_train origin/main HEAD) || PLAGE=""
+NB_BUMPS=$(compter_bumps "$PLAGE")
 #  Le FAIT, en plus de la forme : la version qui sera SERVIE change-t-elle ?
 #  Compter les commits ne le dit pas — un bump replié dans un commit fonctionnel
 #  change bien la version et faisait pourtant conclure « identique » (#308).
-lire_version() {  # $1 = révision git
-  git show "$1:front/package.json" 2>/dev/null | grep -m1 '"version"' | cut -d'"' -f4
+lire_version() {  # $1 = révision git, $2 = fichier (package.json par défaut)
+  git show "$1:front/${2:-package.json}" 2>/dev/null | grep -m1 '"version"' | cut -d'"' -f4
 }
-V_MAIN=$(lire_version origin/main); V_HEAD=$(lire_version HEAD)
+V_MAIN=$(lire_version origin/main); V_HEAD=$(lire_version HEAD); V_LOCK=$(lire_version HEAD package-lock.json)
 #  Depuis #2631, la version se pose par `conduire-mep.sh`, au moment de la MEP : un LOT
 #  n'en porte pas (0d le refuse), seul le TRAIN — `dev`, la PR `dev → main` — se juge
 #  sur son bump. `MODE0D`, posé en 0c, dit lequel des deux part.
-V0D=$(verdict_bumps "${NB_BUMPS:-}" "${V_MAIN:-}" "${V_HEAD:-}")
+V0D=$(verdict_bumps "${NB_BUMPS:-}" "${V_MAIN:-}" "${V_HEAD:-}" "${V_LOCK:-}")
 V_BASE_DEV=""
 git rev-parse -q --verify origin/dev >/dev/null 2>&1 \
   && V_BASE_DEV=$(lire_version "$(git merge-base origin/dev HEAD 2>/dev/null)")
@@ -193,24 +195,28 @@ if [ "$MODE0D" = LOT ]; then case "$V0D" in
   *)    D0D="version illisible" ;;
 esac; else case "$V0D" in
   OK)    D0D="${V_MAIN:-?} → ${V_HEAD:-?}$(
-           [ "$NB_BUMPS" = "1" ] && echo " — $(git log origin/main..HEAD --grep='^chore(version)' --format='%s' 2>/dev/null | head -1)" \
+           [ "$NB_BUMPS" = "1" ] && echo " — $(git log $PLAGE --grep='^chore(version)' --format='%s' 2>/dev/null | head -1)" \
                                  || echo " (bump replié dans un commit fonctionnel, pas de commit dédié)")" ;;
-  ECART) D0D="version inchangée (${V_MAIN:-?}) : P3 ne prouvera rien" ;;
-  FAIL)  D0D="$NB_BUMPS bumps — n'en garder qu'un : reset --soft puis push --force-with-lease" ;;
+  A_POSER) D0D="${V_HEAD:-?}, celle de main — la version se pose par conduire-mep.sh à la MEP" ;;
+  FAIL)  if [ "${NB_BUMPS:-0}" -ge 2 ]; then D0D="$NB_BUMPS bumps — n'en garder qu'un : reset --soft puis push --force-with-lease"
+         else D0D="bump à moitié posé — main ${V_MAIN:-?}, package.json ${V_HEAD:-?}, package-lock.json ${V_LOCK:-?}, $NB_BUMPS commit chore(version)"; fi ;;
   *)     D0D="comptage impossible" ;;
 esac; fi
+BUMP_ATTENDU=""   # ni un lot ni un train d'avant le conducteur n'ont de bump à juger (0g)
+{ [ "$MODE0D" = LOT ] && [ "$V0D" = OK ]; } && BUMP_ATTENDU="le lot"
+[ "$V0D" = A_POSER ] && { BUMP_ATTENDU="le train"; V0D=OK; }
 rapporter 0d "$V0D" "Un seul bump de version dans le lot" "$D0D"
 
 # 0g — le RANG du bump correspond à ce que le lot apporte (07/09/2026)
 #      Le point 0d compte les bumps ; il ne regardait pas leur RANG, et six des
 #      dix-huit derniers lots en portaient un faux, tous surévalués. Le « pourquoi »
 #      complet vit avec les deux fonctions, dans `lib-verdicts-mep.sh`.
-SUJETS=$(declarations_train origin/main..HEAD)   # sujets et pied, jamais un corps cité (#2896)
+SUJETS=$(declarations_train "$PLAGE")   # sujets et pied, jamais un corps cité (#2896)
 V0G=$(verdict_rang_version "$(rang_attendu "$SUJETS")" "${V_MAIN:-}" "${V_HEAD:-}")
-#  Un lot n'a pas de bump à juger : son rang ANNONCÉ entre dans le calcul du conducteur.
-[ "$MODE0D" = LOT ] && [ "$V0D" = OK ] && V0G=LOT
+#  Sans bump à juger, le rang ANNONCÉ entre dans le calcul du conducteur.
+[ -n "$BUMP_ATTENDU" ] && V0G=ANNONCE
 case "$V0G" in
-  LOT)   D0G="le lot annonce un $(rang_attendu "$SUJETS") — conduire-mep.sh en tient compte en posant la version du train"; V0G=OK ;;
+  ANNONCE) D0G="$BUMP_ATTENDU annonce un $(rang_attendu "$SUJETS") — conduire-mep.sh en tient compte en posant la version du train"; V0G=OK ;;
   OK)    D0G="${V_MAIN:-?} → ${V_HEAD:-?} — $(rang_attendu "$SUJETS"), conforme aux préfixes du lot" ;;
   ECART) D0G="version inchangée : rien à juger (0d le dit déjà)" ;;
   FAIL)  D0G="le lot annonce un $(rang_attendu "$SUJETS"), or ${V_MAIN:-?} → ${V_HEAD:-?} — corriger le bump, ou le préfixe s'il ment" ;;
@@ -312,7 +318,7 @@ if [ "$V16T" = OK ] && [ "$R_MODE" = rapide ]; then
       #  TRAIN : l'égalité des arbres est déjà établie, chez GitHub (`pr_du_train`).
       if [ "$VOIE16" = TRAIN ] || { [ -n "$H_ARBRE" ] && [ "$(git rev-parse "${OID16}^{tree}" 2>/dev/null)" = "$H_ARBRE" ]; }; then
         ETAT_PR16=$(etat_checks_pr "${NB16:-}" "${COURS16:-}" "${ROUGES16:-}")
-        D16PR="CI de la $(dire_pr_du_lot "$PR_LOT") : ${NB16:-?} check(s), ${COURS16:-?} en cours, ${ROUGES16:-?} en échec"
+        D16PR="CI de la $(dire_pr_du_lot "$PR_LOT") : ${NB16:-?} check(s), ${COURS16:-?} en cours ou attendu(s), ${ROUGES16:-?} en échec"
       else
         D16PR="la PR #$N16 porte un autre arbre que HEAD : pousser d'abord"
       fi

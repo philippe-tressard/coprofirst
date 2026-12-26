@@ -95,6 +95,14 @@ precedence = "override"
 SPDX-FileCopyrightText = "2020 Braille Institute of America, Inc."
 SPDX-License-Identifier = "OFL-1.1"
 
+#  Les logos de Google et d'Apple sur les boutons de connexion (#3775) : marques de leurs
+#  titulaires, dans un composant du projet (voir `LICENSES/LicenseRef-Google-Logo.txt`).
+[[annotations]]
+path = "front/src/lib/components/LogoFournisseur.svelte"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Philippe TRESSARD", "Google LLC"]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND CC0-1.0 AND LicenseRef-Google-Logo"
+
 #  Le manuel utilisateur (deux exemplaires par langue, #3339) et la page de
 #  maintenance Cloudflare : texte du projet, pictogrammes Lucide en SVG en ligne.
 [[annotations]]

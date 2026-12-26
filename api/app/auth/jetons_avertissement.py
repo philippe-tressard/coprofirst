@@ -56,7 +56,6 @@ def emettre(
         select(JetonAvertissement).where(JetonAvertissement.appareil_id == appareil.id)
     ).first() or JetonAvertissement(appareil_id=appareil.id)
     brut = poser_jeton(jeton, PORTEE, user, maintenant)
-    jeton.vu_le = None
     session.add(jeton)
     session.flush()
     return jeton, brut
