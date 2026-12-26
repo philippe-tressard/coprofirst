@@ -39,8 +39,6 @@ from app.models.core import Utilisateur
 from app.registre import alertes as registre_alertes
 from app.registre import base, canaux, conservation, decisions
 from app.registre.contrat import Rapport
-from app.registre.rapports import relire
-from app.registre.versions import versions_proposees
 from app.registre.modeles import (
     AcceptationConditions,
     ContactInstallation,
@@ -49,6 +47,9 @@ from app.registre.modeles import (
     RapportInstallation,
     VersionDisponible,
 )
+from app.registre.rapports import relire
+from app.registre.versions import versions_proposees
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 from app.utils.lecture import lire_objet
 from app.utils.noms import nom_affiche
@@ -137,21 +138,21 @@ class RegistreLu(BaseModel):
     vagues: list[VagueLue] = []
 
 
-class DemandeDecision(BaseModel):
+class DemandeDecision(CorpsRecu):
     geste: Literal["valider", "suspendre", "retablir", "resilier"]
     motif: str = Field(min_length=1, max_length=400)
 
 
-class DemandeSuppression(BaseModel):
+class DemandeSuppression(CorpsRecu):
     motif: str = Field(min_length=1, max_length=400)
 
 
-class DemandeServices(BaseModel):
+class DemandeServices(CorpsRecu):
     services: list[str]
     motif: str = Field(min_length=1, max_length=300)
 
 
-class DemandeDistribution(BaseModel):
+class DemandeDistribution(CorpsRecu):
     #: `urgence`, ou une version `X.Y.Z` publiée
     canal: str = Field(min_length=1, max_length=60)
     vague: int

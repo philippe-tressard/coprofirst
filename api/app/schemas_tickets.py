@@ -20,7 +20,13 @@ from typing import ClassVar, List, Optional
 from pydantic import computed_field
 
 from app.models.core import StatutTicket
-from app.schemas_communs import ChampsIntervenantEntree, ChoixConciliation, EvolutionLue, ListeJson
+from app.schemas_communs import (
+    ChampsIntervenantEntree,
+    ChoixConciliation,
+    EvolutionLue,
+    Ligne,
+    ListeJson,
+)
 from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree
 from app.utils.etat_affaire import libelle_etat
 from app.utils.perimetres.servi import LieuxServis, Rendu, libelle_complet
@@ -84,7 +90,7 @@ class TicketEvolutionCreate(AssisteIAEntree, ChampsSuiteAffaire):
     #  Vrai par défaut : une Suite écrite prévient l'auteur selon son profil.
     notifier: bool = True
     fichiers_urls: List[str] = []
-    email_externe: Optional[str] = None  # adresse libre, CS/Admin uniquement
+    email_externe: Optional[Ligne] = None  # adresse libre, CS/Admin uniquement
     #  Le périmètre que cette entrée déclare — facultatif. `None` veut dire « cette
     #  évolution ne dit rien du périmètre », et le ticket garde le sien. Quand il
     #  est fourni, il devient le périmètre COURANT du ticket (#497).

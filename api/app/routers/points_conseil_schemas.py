@@ -12,6 +12,7 @@ from typing import Optional
 from pydantic import BaseModel, Field, computed_field
 
 from app.models.points_conseil import IdentitePresent
+from app.schemas_communs import CorpsRecu, Ligne
 from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.schemas_nom_servi import NomServi
 from app.utils.etat_affaire import libelle_etat
@@ -20,7 +21,7 @@ from app.utils.etat_affaire import libelle_etat
 COURT = 120
 
 
-class PresentEntree(BaseModel):
+class PresentEntree(CorpsRecu):
     nature: str
     #: Pour un membre du CS ou du syndic : sa fiche, d'où le nom est recopié.
     membre_id: Optional[int] = None
@@ -33,31 +34,31 @@ class PresentEntree(BaseModel):
     email: Optional[str] = Field(default=None, max_length=COURT)
 
 
-class PointEntree(BaseModel):
+class PointEntree(CorpsRecu):
     debut: datetime
     fin: Optional[datetime] = None
     #: Le moyen (`regles.MOYENS`) ; absent, d'un client d'avant le moyen,
     #: `a_distance` fait foi.
-    moyen: Optional[str] = None
+    moyen: Optional[Ligne] = None
     a_distance: bool = False
     lieu: Optional[str] = Field(default=None, max_length=COURT)
     presents: list[PresentEntree] = []
 
 
 class PointCreate(PointEntree):
-    mode: str
+    mode: Ligne
 
 
-class PointUpdate(BaseModel):
+class PointUpdate(CorpsRecu):
     debut: Optional[datetime] = None
     fin: Optional[datetime] = None
-    moyen: Optional[str] = None
+    moyen: Optional[Ligne] = None
     a_distance: Optional[bool] = None
     lieu: Optional[str] = Field(default=None, max_length=COURT)
     presents: Optional[list[PresentEntree]] = None
 
 
-class CrEntree(BaseModel):
+class CrEntree(CorpsRecu):
     #: Le texte riche ; vide, le compte rendu de l'affaire est retiré.
     contenu: str = Field(default="", max_length=50_000)
     brouillon: bool = False
@@ -219,11 +220,11 @@ class CategorieRead(BaseModel):
     libelle: str
 
 
-class AffaireSeanceEntree(BaseModel):
+class AffaireSeanceEntree(CorpsRecu):
     """Une affaire ouverte en séance (#2084) : titre, catégorie, description."""
 
     titre: str = Field(min_length=1, max_length=200)
-    categorie: str
+    categorie: Ligne
     description: str = Field(default="", max_length=50_000)
 
 

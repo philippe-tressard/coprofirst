@@ -14,31 +14,31 @@ FastAPI additionne les routers, les URL publiques sont donc rigoureusement
 inchangées. `api/tests/test_endpoints_orphelins.py` le vérifie.
 """
 
-from datetime import timedelta
-from app.utils import horloge
 import secrets
+from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, Request
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.utils.config_site import config_site
-from app.utils.journal_securite import journaliser_securite
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.deps import get_current_user
 from app.auth.empreinte_jeton import empreinte
 from app.auth.preuve_identite import exiger_preuve
 from app.database import get_session
 from app.models.core import PasswordResetToken, Utilisateur
+from app.schemas_communs import CorpsRecu, Ligne
+from app.utils import horloge
+from app.utils.config_site import config_site
+from app.utils.journal_securite import journaliser_securite
+from app.utils.liens import adresse_du_site, nom_site
 from app.utils.limiter import LIMITE_COURRIEL_DECLENCHE, LIMITE_SECRET_EPROUVE, limiter
 from app.utils.mots_de_passe import poser_mot_de_passe
 from app.utils.mots_de_passe import verifier_robustesse as _check_password_strength
-from app.utils.liens import adresse_du_site, nom_site
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-class ChangePasswordBody(BaseModel):
+class ChangePasswordBody(CorpsRecu):
     mot_de_passe_actuel: str
     nouveau_mot_de_passe: str
 
@@ -67,8 +67,8 @@ def change_password(
     session.commit()
 
 
-class PasswordResetRequest(BaseModel):
-    email: str
+class PasswordResetRequest(CorpsRecu):
+    email: Ligne
 
 
 @router.post("/mot-de-passe-oublie", status_code=204)
@@ -127,7 +127,7 @@ def request_password_reset(
     return None
 
 
-class PasswordResetConfirm(BaseModel):
+class PasswordResetConfirm(CorpsRecu):
     token: str
     nouveau_mot_de_passe: str
 

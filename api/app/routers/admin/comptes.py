@@ -4,9 +4,12 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
+from typing import Any
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, select
+
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -17,19 +20,19 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas import UserRead
+from app.schemas_communs import CorpsRecu
 from app.utils.annonce_compte import Annonce, annonce_relance, annonce_validation
+from app.utils.cloche import sonner_systeme
 from app.utils.comptes import (
     REFUS,
-    comptes_en_attente as lister_comptes_en_attente,
     est_en_attente,
     marquer_decide,
 )
-from typing import Any
-from app.utils.noms import nom_affiche
-from app.utils.recuperer import ou_404
-from app.utils.cloche import sonner_systeme
+from app.utils.comptes import comptes_en_attente as lister_comptes_en_attente
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
+from app.utils.noms import nom_affiche
+from app.utils.recuperer import ou_404
 
 router = APIRouter()
 
@@ -93,7 +96,7 @@ def comptes_en_attente_enrichis(
     ]
 
 
-class CompteAction(BaseModel):
+class CompteAction(CorpsRecu):
     action: str  # valider | refuser
     motif: str | None = None
 

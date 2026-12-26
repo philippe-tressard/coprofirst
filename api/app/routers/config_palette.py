@@ -15,6 +15,7 @@ from sqlmodel import Session
 from app.auth.deps import require_admin
 from app.database import get_session
 from app.models.core import Utilisateur
+from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.config_site import ecrire_cle
 from app.utils.palettes import CLE_PALETTE, PALETTES
 
@@ -29,8 +30,8 @@ class PaletteRead(BaseModel):
     fond: str
 
 
-class ChoixPalette(BaseModel):
-    palette: str
+class ChoixPalette(CorpsRecu):
+    palette: Ligne
 
 
 @router.get("/palettes", response_model=list[PaletteRead], summary="Les palettes offertes (admin)")

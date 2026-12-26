@@ -11,17 +11,16 @@ from typing import List, Optional
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app.utils.lecture_pastille.modele import Lecture
-from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, AssisteIASortie
-
 from app.models.communaute import Sondage
 from app.schemas import ListeJson
 from app.schemas_communaute import ReponseCommunauteRead
+from app.schemas_communs import CorpsRecu, Ligne
 from app.utils import horloge
+from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, AssisteIASortie
+from app.utils.lecture_pastille.modele import Lecture
 from app.utils.perimetres.servi import AvecPerimetreLibelle
 from app.utils.visibility import resultats_sondage_visibles
 from app.utils.votes_communaute import resultats_par_sondage
-
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -64,8 +63,8 @@ def arreter(sondage: Sondage, maintenant: datetime) -> None:
 # ── schémas ──────────────────────────────────────────────────────────────────
 
 
-class OptionCreate(BaseModel):
-    libelle: str
+class OptionCreate(CorpsRecu):
+    libelle: Ligne
     ordre: int = 0
     champ_libre: bool = False
 
@@ -165,7 +164,7 @@ class OptionRead(BaseModel):
         from_attributes = True
 
 
-class OptionCorrection(BaseModel):
+class OptionCorrection(CorpsRecu):
     """Correction du LIBELLÉ d'une option existante — et rien d'autre.
 
     L'`id` est obligatoire et doit désigner une option **de ce sondage** : c'est ce
@@ -182,7 +181,7 @@ class OptionCorrection(BaseModel):
     """
 
     id: int
-    libelle: str
+    libelle: Ligne
 
 
 class SondageUpdate(AssisteIACorrection):

@@ -24,11 +24,11 @@ from pydantic import BaseModel, ConfigDict, Field, NaiveDatetime
 from sqlmodel import Session
 
 from app.auth import passkey_admin, passkeys
+from app.auth.adresse_compte import compte_par_adresse
 from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user
 from app.auth.identites_externes import exiger_un_autre_moyen
 from app.auth.jwt import verify_password
-from app.auth.adresse_compte import compte_par_adresse
 from app.auth.passkeys_avis import envoyer_le_lien_de_secours, prevenir_de_l_ajout
 from app.auth.preuve_identite import exiger_preuve
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
@@ -36,6 +36,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.passkeys import Passkey
 from app.schemas import UserRead
+from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils.limiter import (
@@ -62,27 +63,27 @@ class PasskeyLue(BaseModel):
     utilisee_le: NaiveDatetime | None = None
 
 
-class DemandeDeDefi(BaseModel):
+class DemandeDeDefi(CorpsRecu):
     mot_de_passe: str
 
 
-class PasskeyAEnregistrer(BaseModel):
+class PasskeyAEnregistrer(CorpsRecu):
     #: « iPhone », « Ordinateur du bureau » — pour reconnaître laquelle retirer.
     nom: str = Field(min_length=1, max_length=passkeys.NOM_MAX)
     #: La réponse de l'appareil, telle que le navigateur la rend (`PublicKeyCredential`).
     reponse: dict[str, Any]
 
 
-class PasskeyPresentee(BaseModel):
+class PasskeyPresentee(CorpsRecu):
     reponse: dict[str, Any]
 
 
-class DemandeDeSecours(BaseModel):
-    email: str
+class DemandeDeSecours(CorpsRecu):
+    email: Ligne
     mot_de_passe: str
 
 
-class LienDeSecours(BaseModel):
+class LienDeSecours(CorpsRecu):
     jeton: str
 
 

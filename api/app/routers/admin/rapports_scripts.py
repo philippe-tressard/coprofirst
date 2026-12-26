@@ -15,33 +15,34 @@ au milieu d'endpoints protégés par `require_admin`.
 
 import json
 from datetime import datetime, timedelta
-from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.inscription.client import constat_pour_la_mise_a_jour
-from app.inscription.constat import version_a_installer
-from app.utils.declenchement import normaliser
 from app.auth.cle_maintenance import exiger_cle_maintenance
 from app.database import get_session
+from app.inscription.client import constat_pour_la_mise_a_jour
+from app.inscription.constat import version_a_installer
 from app.models.core import HistoriqueEmail, HistoriqueMaintenance
+from app.schemas_communs import CorpsRecu, Ligne
+from app.utils import horloge
+from app.utils.conservation_copie import accuser_copies
+from app.utils.declenchement import normaliser
+from app.utils.limiter import LIMITE_CLE_PARTAGEE, limiter
+from app.utils.maintenance import purger
+from app.utils.rangement_racine import ranger_la_racine
+from app.utils.recuperer import present_ou_404
 from app.utils.sante_taches import STATUT_EN_COURS
 
 from .exploitation import _purger_anciens_rapports
-from app.utils.conservation_copie import accuser_copies
-from app.utils.maintenance import purger
-from app.utils.recuperer import present_ou_404
-from app.utils.limiter import LIMITE_CLE_PARTAGEE, limiter
-from app.utils.rangement_racine import ranger_la_racine
 
 router = APIRouter()
 
 
-class RapportMaintenance(BaseModel):
-    statut: str = "succes"
+class RapportMaintenance(CorpsRecu):
+    statut: Ligne = "succes"
     tokens_supprimes: int = 0
     taille_db_octets: Optional[int] = None
     duree_secondes: Optional[int] = None
@@ -52,8 +53,8 @@ class RapportMaintenance(BaseModel):
     # Ajoutés en v2.32 — un rapport sans ces champs reste valide (défauts
     # identiques au comportement d'avant), donc un nœud dont le script n'a pas
     # encore été redéployé continue d'être accepté.
-    tache: str = "maintenance"
-    noeud: Optional[str] = None  # rpi1 | rpi2
+    tache: Ligne = "maintenance"
+    noeud: Optional[Ligne] = None  # rpi1 | rpi2
     portee: str = "applicative"  # applicative | hygiene_locale
     details: Optional[dict] = None  # chiffres propres à la tâche
 
@@ -184,9 +185,9 @@ def maintenance_rapport(
     return entry
 
 
-class BattementTache(BaseModel):
-    tache: str
-    noeud: str
+class BattementTache(CorpsRecu):
+    tache: Ligne
+    noeud: Ligne
     #  #1805 : les constats DU PASSAGE. Absents (script pas encore redéployé),
     #  la ligne garde les siens ; présents, ils la remplacent avec `erreur`.
     details: Optional[dict] = None
@@ -283,7 +284,7 @@ def maintenance_bail(
     )
 
 
-class CopiesArchivesAffaires(BaseModel):
+class CopiesArchivesAffaires(CorpsRecu):
     #: nom de l'archive → empreinte SHA-256 de la copie sur le PC
     copies: dict[str, str]
 

@@ -14,18 +14,18 @@ from typing import List, Optional
 from pydantic import BaseModel, ConfigDict
 
 from app.auth.appartenance import conseil_decide_des_acces
-from app.utils.bailleur_du_lot import coproprietaires_des_lots
-from app.utils.bienvenue_locataire import arrivees_anciennes, bienvenues_publiees
-from app.utils.entree_bail import entree_servie
-from app.utils.ordre_baux import ranger_par_personne
-from app.utils.lecture import lire_objet
-from app.utils.locataire_du_bail import champs_du_locataire
 from app.models.core import (
     StatutBail,
     StatutObjet,
     TypeObjet,
 )
-
+from app.schemas_communs import CorpsRecu, Ligne
+from app.utils.bailleur_du_lot import coproprietaires_des_lots
+from app.utils.bienvenue_locataire import arrivees_anciennes, bienvenues_publiees
+from app.utils.entree_bail import entree_servie
+from app.utils.lecture import lire_objet
+from app.utils.locataire_du_bail import champs_du_locataire
+from app.utils.ordre_baux import ranger_par_personne
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -140,46 +140,46 @@ def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
 #  champ ajouté d'un seul côté.
 
 
-class BailCreateMulti(BaseModel):
+class BailCreateMulti(CorpsRecu):
     """Création d'un bail sur plusieurs lots simultanément (un LocationBail par lot)."""
 
     lot_ids: List[int]
     locataire_id: Optional[int] = None
-    locataire_nom: Optional[str] = None
-    locataire_prenom: Optional[str] = None
-    locataire_email: Optional[str] = None
-    locataire_telephone: Optional[str] = None
+    locataire_nom: Optional[Ligne] = None
+    locataire_prenom: Optional[Ligne] = None
+    locataire_email: Optional[Ligne] = None
+    locataire_telephone: Optional[Ligne] = None
     date_entree: Optional[date] = None
     date_sortie_prevue: Optional[date] = None
     notes: Optional[str] = None
 
 
-class BailUpdate(BaseModel):
+class BailUpdate(CorpsRecu):
     locataire_id: Optional[int] = None
-    locataire_nom: Optional[str] = None
-    locataire_prenom: Optional[str] = None
-    locataire_email: Optional[str] = None
-    locataire_telephone: Optional[str] = None
+    locataire_nom: Optional[Ligne] = None
+    locataire_prenom: Optional[Ligne] = None
+    locataire_email: Optional[Ligne] = None
+    locataire_telephone: Optional[Ligne] = None
     #  Se complète ou se corrige après coup (#3956) ; absent du corps, il ne bouge pas.
     date_entree: Optional[date] = None
     date_sortie_prevue: Optional[date] = None
     notes: Optional[str] = None
 
 
-class BailTerminer(BaseModel):
+class BailTerminer(CorpsRecu):
     date_sortie_reelle: Optional[date] = None
 
 
-class ObjetCreate(BaseModel):
+class ObjetCreate(CorpsRecu):
     type: TypeObjet = TypeObjet.autre
-    libelle: str
+    libelle: Ligne
     quantite: int = 1
-    reference: Optional[str] = None
+    reference: Optional[Ligne] = None
     remis_le: Optional[date] = None
     notes: Optional[str] = None
 
 
-class ObjetUpdate(BaseModel):
+class ObjetUpdate(CorpsRecu):
     #  🔴 `type` et `remis_le` AJOUTÉS le 06/09/2026 (#806). Sans eux, corriger
     #  une saisie n'était possible qu'à moitié : un objet enregistré « Clé » alors
     #  que c'était un Vigik, ou remis à la mauvaise date, imposait de le supprimer
@@ -190,9 +190,9 @@ class ObjetUpdate(BaseModel):
     #  diverger, et la divergence se déclare ensuite comme une dette (`api`, R4 du
     #  cadre d'interface) — autant ne pas la créer.
     type: Optional[TypeObjet] = None
-    libelle: Optional[str] = None
+    libelle: Optional[Ligne] = None
     quantite: Optional[int] = None
-    reference: Optional[str] = None
+    reference: Optional[Ligne] = None
     remis_le: Optional[date] = None
     notes: Optional[str] = None
 
@@ -202,6 +202,6 @@ class ObjetUpdate(BaseModel):
     #  capable de dire « rendu » sans date, ou une date sans le statut.
 
 
-class RetourObjet(BaseModel):
+class RetourObjet(CorpsRecu):
     rendu_le: Optional[date] = None
     perdu: bool = False

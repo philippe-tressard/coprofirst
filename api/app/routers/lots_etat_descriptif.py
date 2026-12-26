@@ -25,8 +25,8 @@ from app.contrat import REPONSE_FICHIER
 from app.database import get_session
 from app.models.copropriete import Batiment
 from app.models.core import Utilisateur
+from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.batiments import libelle_batiment
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.constats import Constat, applicable
 from app.utils.etat_descriptif import (
     FEUILLE_CLES,
@@ -46,15 +46,16 @@ from app.utils.etat_descriptif_application import (
     poser,
 )
 from app.utils.etat_descriptif_export import xlsx_de_l_etat_descriptif, xlsx_du_gabarit
-from app.utils.etat_descriptif_mentions import lettre_de, nature_de
 from app.utils.etat_descriptif_ia import (
     AUCUN_REGLEMENT,
     USAGE_LECTURE_ETAT_DESCRIPTIF,
     remplir_en_tache_de_fond,
 )
+from app.utils.etat_descriptif_mentions import lettre_de, nature_de
 from app.utils.export_xlsx import nom_date, reponse_classeur
 from app.utils.fichiers import lire_tableur_recu
 from app.utils.import_xlsx import feuille_du_classeur, lignes_du_classeur
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.libelles_lot import libelle_type_lot
 from app.utils.recuperer import ou_404
 
@@ -103,13 +104,13 @@ class EtatDescriptifLu(BaseModel):
     erreur_ia: Optional[str] = None
 
 
-class Correspondance(BaseModel):
+class Correspondance(CorpsRecu):
     batiment_id: int
     #: Vide efface la lettre.
-    lettre_rcp: Optional[str] = None
+    lettre_rcp: Optional[Ligne] = None
 
 
-class Correspondances(BaseModel):
+class Correspondances(CorpsRecu):
     correspondances: list[Correspondance]
 
 

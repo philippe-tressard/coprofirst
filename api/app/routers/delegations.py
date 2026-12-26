@@ -1,28 +1,29 @@
 """Router délégations aidant — gestion des accès délégués pour les proches."""
 
 from datetime import date, datetime
-from app.utils.statuts_lus import invalider_cache as invalider_statuts_lus
-from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlmodel import Session, select, or_
+from sqlmodel import Session, or_, select
 
-from app.auth.deps import est_moderateur, get_current_user, require_cs_or_admin
-from app.database import get_session
-from app.models.core import Delegation, StatutDelegation, Utilisateur
-from app.utils.noms import nom_affiche
-from app.utils.lecture import lire_objet
-from app.utils.recuperer import ou_404
-from app.utils.valeurs import valeur
-from app.utils.journal_securite import journaliser_securite
 from app.auth.appartenance import (
     exiger_aidant_de_la_delegation,
     exiger_partie_de_la_delegation,
     peut_accepter_la_delegation,
     peut_revoquer_la_delegation,
 )
+from app.auth.deps import est_moderateur, get_current_user, require_cs_or_admin
+from app.database import get_session
+from app.models.core import Delegation, StatutDelegation, Utilisateur
+from app.schemas_communs import CorpsRecu
+from app.utils import horloge
+from app.utils.journal_securite import journaliser_securite
+from app.utils.lecture import lire_objet
+from app.utils.noms import nom_affiche
+from app.utils.recuperer import ou_404
+from app.utils.statuts_lus import invalider_cache as invalider_statuts_lus
+from app.utils.valeurs import valeur
 
 router = APIRouter(prefix="/delegations", tags=["délégations-aidant"])
 
@@ -30,7 +31,7 @@ router = APIRouter(prefix="/delegations", tags=["délégations-aidant"])
 # ── Schemas ─────────────────────────────────────────────────────────────────
 
 
-class DelegationCreate(BaseModel):
+class DelegationCreate(CorpsRecu):
     mandant_id: int
     aidant_id: int
     motif: str = ""

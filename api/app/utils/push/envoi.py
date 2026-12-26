@@ -40,14 +40,14 @@ pastille** (décision du 03/11/2026 : l'application la calcule à l'ouverture).
 
 from __future__ import annotations
 
+import re
 import secrets
 from datetime import datetime
 from typing import Literal
 
-import re
+from pydantic import ConfigDict, Field, model_validator
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 
 #: Un jeton APNs : 32 octets en hexadécimal aujourd'hui ; Apple se réserve de l'allonger.
@@ -75,7 +75,7 @@ def jeton_conforme(plateforme: str, jeton: str) -> bool:
     return bool(motif and re.fullmatch(motif, jeton or ""))
 
 
-class JetonDePlateforme(BaseModel):
+class JetonDePlateforme(CorpsRecu):
     """Un jeton et sa plateforme, jugés ensemble — la base de l'envoi ET de la route
     `POST /appareils` (#2789) : le motif du jeton dépend de la plateforme."""
 

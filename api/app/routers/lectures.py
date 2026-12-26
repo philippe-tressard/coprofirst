@@ -17,13 +17,14 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from app.auth.deps import get_current_user
 from app.models.core import Utilisateur
+from app.schemas_communs import CorpsRecu
+from app.utils.langue import langue_de_la_requete
 from app.utils.lecture_pastille.modele import ApercuLecture
 from app.utils.lecture_pastille.objets import perimetre_restreint_de
-from app.utils.langue import langue_de_la_requete
 from app.utils.lecture_pastille.regle import apercu_de
 
 router = APIRouter(prefix="/lectures", tags=["lectures"])
@@ -32,7 +33,7 @@ router = APIRouter(prefix="/lectures", tags=["lectures"])
 _CODES_MAX = 64
 
 
-class ApercuLectureEntree(BaseModel):
+class ApercuLectureEntree(CorpsRecu):
     """Ce que la saisie dit de ses lecteurs."""
 
     #: La catégorie (`actualite` pour une actualité) ; absente, une Suite sans nature.

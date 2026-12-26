@@ -5,10 +5,12 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from app.schemas_communs import CorpsRecu, Ligne
 
-class AvisCreate(BaseModel):
+
+class AvisCreate(CorpsRecu):
     note: int
-    titre: str
+    titre: Ligne
     description: str
     remarque: Optional[str] = None
     #  Sans valeur par défaut qui vaille « oui » : `None` est une absence de
@@ -16,11 +18,11 @@ class AvisCreate(BaseModel):
     consentement_publication: Optional[bool] = None
 
 
-class AvisUpdate(BaseModel):
+class AvisUpdate(CorpsRecu):
     """Corriger son avis — tout `Optional`, PATCH partiel."""
 
     note: Optional[int] = None
-    titre: Optional[str] = None
+    titre: Optional[Ligne] = None
     description: Optional[str] = None
     remarque: Optional[str] = None
     consentement_publication: Optional[bool] = None
@@ -63,13 +65,13 @@ class AvisListe(BaseModel):
     mon_avis_id: Optional[int] = None
 
 
-class ReponseAvis(BaseModel):
+class ReponseAvis(CorpsRecu):
     """La réponse du gestionnaire ; vide, elle se retire."""
 
     reponse: str
 
 
-class PublicationAvis(BaseModel):
+class PublicationAvis(CorpsRecu):
     """`true` retient l'avis pour coprofirst.fr, `false` le retire de l'export."""
 
     validee: bool

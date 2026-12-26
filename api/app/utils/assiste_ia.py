@@ -36,6 +36,8 @@ from typing import Optional
 from pydantic import BaseModel
 from sqlmodel import Field, SQLModel
 
+from app.schemas_communs import CorpsRecu
+
 CHAMP = "assiste_ia"
 
 
@@ -49,14 +51,14 @@ class AssisteIAMixin(SQLModel):
     assiste_ia: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
 
 
-class AssisteIAEntree(BaseModel):
+class AssisteIAEntree(CorpsRecu):
     """Ce qu'un formulaire de CRÉATION envoie — vrai si une proposition a été
     appliquée avant d'enregistrer."""
 
     assiste_ia: bool = False
 
 
-class AssisteIACorrection(BaseModel):
+class AssisteIACorrection(CorpsRecu):
     """Ce qu'un formulaire de CORRECTION envoie.
 
     `None` = « je n'en dis rien », et l'objet garde sa marque : une correction

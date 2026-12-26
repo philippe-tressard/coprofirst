@@ -42,7 +42,6 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session
 
-from app.utils.verification_adresse import forme_adresse_valide
 from app.models.acces import (
     COURRIEL_MAX,
     FONCTION_MAX,
@@ -51,9 +50,11 @@ from app.models.acces import (
     PersonneExterieure,
     StatutAcces,
 )
+from app.schemas_communs import CorpsRecu
+from app.utils.verification_adresse import forme_adresse_valide
 
 
-class PersonneExterieureBody(BaseModel):
+class PersonneExterieureBody(CorpsRecu):
     """Ce qu'on saisit : sa fonction et son nom ; un téléphone, un courriel s'il le faut."""
 
     fonction: str = Field(min_length=1, max_length=FONCTION_MAX)

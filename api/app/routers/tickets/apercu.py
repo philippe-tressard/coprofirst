@@ -48,38 +48,37 @@ recevra à coup sûr* — la nuance est petite et réelle.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 from sqlmodel import Session
 
 from app.auth.deps import get_current_user, peut_commenter
 from app.database import get_session
 from app.models.core import Ticket, Utilisateur
-from app.utils.copie_auteur import adresse_copie, objet_de, repartir_copie
+from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.apercu_diffusion import (
     ApercuCanal,
     ApercuDiffusion,
     apercu_email,
     apercu_whatsapp,
 )
-from app.utils.photos import photos_internes, photos_json, premiere_image
-
-from .actualite import contexte_actualite
-from app.utils.destinataires import ecartes_syndic_cs
-
-from .courriels import contexte_ticket_syndic, destinataires_syndic_cs
-from .suite_groupe import message_suite
-from app.utils.liens import adresse_du_site
 from app.utils.categories_ticket import ticket_urgent
+from app.utils.copie_auteur import adresse_copie, objet_de, repartir_copie
+from app.utils.destinataires import ecartes_syndic_cs
+from app.utils.evolutions import fil_de
+from app.utils.liens import adresse_du_site
 from app.utils.nature_affaire import est_actualite, statut_pour
 from app.utils.perimetres import perimetre_cible_json
+from app.utils.photos import photos_internes, photos_json, premiere_image
 from app.utils.recuperer import ou_404
 from app.utils.visibility import contenu_hors_du_groupe, reservee_au_conseil
-from app.utils.evolutions import fil_de
+
+from .actualite import contexte_actualite
+from .courriels import contexte_ticket_syndic, destinataires_syndic_cs
+from .suite_groupe import message_suite
 
 router = APIRouter()
 
 
-class BrouillonTicket(BaseModel):
+class BrouillonTicket(CorpsRecu):
     """Ce que l'écran a sous la main au moment où l'on demande l'aperçu.
 
     Volontairement **plat et permissif** : c'est un brouillon, pas un ticket. Le
@@ -99,9 +98,9 @@ class BrouillonTicket(BaseModel):
     #  ticket derrière lui, que personne ne relit avant l'envoi.
     ticket_id: Optional[int] = None
     commentaire: str = ""
-    titre: str = ""
+    titre: Ligne = ""
     description: str = ""
-    categorie: str = ""
+    categorie: Ligne = ""
     perimetre_cible: Optional[list[str]] = None
     photos_urls: list[str] = []
     fichiers_urls: list[str] = []

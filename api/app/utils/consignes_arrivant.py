@@ -33,6 +33,7 @@ from pydantic import BaseModel, Field, computed_field
 from sqlmodel import Session
 
 from app.models.core import ConfigSite
+from app.schemas_communs import CorpsRecu
 from app.seed.consignes_arrivant import ACCUEIL_GABARIT, GABARIT
 from app.utils.config_site import ecrire_cle
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -54,7 +55,7 @@ MARQUEUR_SITE = "{site}"
 _GRAS = re.compile(r"\*\*(.+?)\*\*", re.S)
 
 
-class Consigne(BaseModel):
+class Consigne(CorpsRecu):
     """Une rubrique de la fiche : son titre, puis son texte."""
 
     titre: str = Field(min_length=1, max_length=120)

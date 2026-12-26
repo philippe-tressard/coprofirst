@@ -60,21 +60,20 @@ copropriétaire dans le fichier des lots pour la télécommande).
 
 from __future__ import annotations
 
-from app.utils.recuperer import ou_404
-
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.models.core import StatutImport, Utilisateur
+from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.acces_possession import chez_le_locataire, possesseur
+from app.utils.auto_match_service import rattacher_lot_unique
 from app.utils.lot_des_imports import trouveur_de_lot
+from app.utils.rapprochement_noms import _matches_user, _user_keys
+from app.utils.recuperer import ou_404
 from app.utils.resolution_acces import rattacher, reprendre_resolues_sans_lot
 from app.utils.types_acces import TypeAcces
-from app.utils.auto_match_service import rattacher_lot_unique
-from app.utils.rapprochement_noms import _matches_user, _user_keys
 
 
-class PatchImportBody(BaseModel):
+class PatchImportBody(CorpsRecu):
     """Les liaisons modifiables d'un import — **les mêmes pour les deux types**.
 
     Les deux fichiers en portaient une copie chacun, champ pour champ. Un champ
@@ -99,8 +98,8 @@ class PatchImportBody(BaseModel):
     #  ⚠️ On corrige le TEXTE IMPORTÉ, pas la fiche du copropriétaire — arbitré
     #  le même jour. Une faute dans le fichier du syndic ne doit pas obliger à
     #  retoucher un compte, qui sert à l'annuaire, aux courriels et aux affiches.
-    nom_proprietaire: str | None = None
-    nom_locataire: str | None = None
+    nom_proprietaire: Ligne | None = None
+    nom_locataire: Ligne | None = None
 
 
 def auto_match(type_import: TypeAcces, session: Session) -> dict:

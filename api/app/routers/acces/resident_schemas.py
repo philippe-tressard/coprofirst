@@ -21,10 +21,11 @@ from typing import Optional
 from pydantic import BaseModel, field_validator
 
 from app.models.core import StatutAcces
+from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.types_acces import TYPES_ACCES
 
 
-class CommandeAccesCreate(BaseModel):
+class CommandeAccesCreate(CorpsRecu):
     lot_id: int
     type: str  # vigik | telecommande
     quantite: int = 1
@@ -45,10 +46,10 @@ class CommandeAccesRead(BaseModel):
         from_attributes = True
 
 
-class DeclarerBadgeBody(BaseModel):
+class DeclarerBadgeBody(CorpsRecu):
     #: La clé d'un type d'accès (`TYPES_ACCES` : `vigik`, `telecommande`).
     type: str
-    code: str
+    code: Ligne
 
     @field_validator("code")
     @classmethod

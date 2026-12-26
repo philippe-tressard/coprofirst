@@ -5,15 +5,12 @@ Voir `__init__.py` pour la règle de découpage.
 """
 
 import json
-
 from typing import Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, NaiveDatetime
 from sqlmodel import Session, select
-from app.utils.batiment_du_lot import situation_du_lot, situations
-from app.utils.batiments import libelle_batiment_ou
-from app.utils.libelles_lot import SANS_TYPE, libelle_du_type, nom_du_lot
+
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -25,15 +22,19 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge, messages_api
+from app.utils.batiment_du_lot import situation_du_lot, situations
+from app.utils.batiments import libelle_batiment_ou
+from app.utils.cloche import sonner_systeme
+from app.utils.comptes import comptes_ouverts
+from app.utils.email.langue_envoi import selon_langue
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.utils.libelles_lot import SANS_TYPE, libelle_du_type, nom_du_lot
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404, precharger
-from app.utils.valeurs import valeur
-from app.utils.email.langue_envoi import selon_langue
 from app.utils.types_acces import libelle_statut_commande, libelle_type_acces
-from app.utils.cloche import sonner_systeme
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
-from app.utils.comptes import comptes_ouverts
+from app.utils.valeurs import valeur
 
 router = APIRouter()
 
@@ -114,7 +115,7 @@ def list_commandes_acces(
     return result
 
 
-class CommandeAction(BaseModel):
+class CommandeAction(CorpsRecu):
     action: str  # accepter | refuser
     motif_refus: str | None = None
     #: Les codes des badges remis, s'ils sont connus à l'acceptation (#1194).

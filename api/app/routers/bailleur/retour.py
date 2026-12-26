@@ -24,9 +24,10 @@ from app.database import get_session
 from app.models.bailleur import GesteBail, LocationBail, MotifRetour, NatureGeste
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur
-from app.utils.fin_de_bail import mettre_fin
 from app.routers.bailleur.historique import GesteBailOut, servir_lignes
+from app.schemas_communs import CorpsRecu
 from app.utils import noms
+from app.utils.fin_de_bail import mettre_fin
 from app.utils.historique_bail import Parole, lignes, tracer
 from app.utils.langue import langue_de_la_requete
 from app.utils.libelles_lot import nom_du_lot
@@ -49,16 +50,16 @@ router = APIRouter()
 Commentaire = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 
 
-class RetourLot(BaseModel):
+class RetourLot(CorpsRecu):
     motif: MotifRetour
     commentaire: Optional[Commentaire] = None
 
 
-class RetraitLot(BaseModel):
+class RetraitLot(CorpsRecu):
     commentaire: Optional[Commentaire] = None
 
 
-class CommentaireBail(BaseModel):
+class CommentaireBail(CorpsRecu):
     commentaire: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
     ]

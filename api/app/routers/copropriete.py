@@ -15,19 +15,19 @@ from app.models.core import (
     Prestataire,
     Utilisateur,
 )
-
+from app.schemas_communs import CorpsRecu, Ligne
+from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.config_site import config_site, ecrire_cle
 from app.utils.dates_fr import libelle_exercice
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
-from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.destinataires import syndic_principal
-from app.utils.liens import nom_site
 from app.utils.document_contrat import id_document_designe
 from app.utils.echeance_contrat import echeance_du_contrat
-from app.utils.remplacement_contrat import successeur_en_vigueur
 from app.utils.equipements import ASSURANCE, SYNDIC
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture import lire_objet
+from app.utils.liens import nom_site
 from app.utils.recuperer import connu_ou_404, premier_ou_404
+from app.utils.remplacement_contrat import successeur_en_vigueur
 from app.utils.syndic import nom_du_syndic
 
 router = APIRouter(prefix="/copropriete", tags=["copropriété"])
@@ -36,14 +36,14 @@ router = APIRouter(prefix="/copropriete", tags=["copropriété"])
 COPROPRIETE_ABSENTE = "Copropriété non configurée"
 
 
-class CoproprieteUpdate(BaseModel):
-    nom: Optional[str] = None
-    adresse: Optional[str] = None
+class CoproprieteUpdate(CorpsRecu):
+    nom: Optional[Ligne] = None
+    adresse: Optional[Ligne] = None
     annee_construction: Optional[int] = None
     nb_lots_total: Optional[int] = None
     nb_lots_principaux: Optional[int] = None
     nb_parkings_communs: Optional[int] = None
-    numero_immatriculation: Optional[str] = None
+    numero_immatriculation: Optional[Ligne] = None
     #: Le mois de début de l'exercice comptable, 1 à 12 (#1643).
     mois_debut_exercice: Optional[int] = Field(default=None, ge=1, le=12)
     #  🔴 `assurance_compagnie`, `assurance_numero_police` et `assurance_echeance`
