@@ -58,6 +58,7 @@ from app.utils.historique_bail import tracer
 from app.utils.fichiers_sans_porteur import effacer_apres_validation
 from app.utils.photos import parse_photos
 from app.utils.purge_referentielle import purger
+from app.utils.saisi_pour import CHAMPS
 from app.utils.telemetrie_compte import effacer_telemetrie
 from app.utils.types_acces import TYPES_ACCES
 
@@ -284,6 +285,7 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
     # 12. Les colonnes SANS clé étrangère qui désignent le compte (#3805) : `purger`
     #  ne les voit pas. Le fait qu'elles portaient (une dérogation, une validation en
     #  l'état) vit dans sa propre colonne : seul l'identifiant part.
+    _effacer_son_nom_saisi(session, user_id)
     _delier_sans_cle(session, user_id)
 
     # 13. Ses fichiers — photo de profil, photos de ses petites annonces —, relevés
@@ -302,6 +304,17 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
     #  passé. `purger` LIT les métadonnées au lieu de les réciter.
     session.flush()
     return purger(session, "utilisateur", user_id)
+
+
+def _effacer_son_nom_saisi(session: Session, user_id: int) -> None:
+    """« Saisi pour » un compte peut garder AUSSI son nom et son adresse en clair (le dossier
+    « Démarches d'emménagement », `ticket_arrivant`) : `copie_auteur.proprietaire` s'y replierait
+    et signerait encore de son nom (#3303). Une personne extérieure n'a pas de compte : la
+    sienne reste. Joué AVANT de délier, qui efface l'identifiant lu ici."""
+    compte, *en_clair = CHAMPS
+    for t in SQLModel.metadata.tables.values():
+        if compte in t.c:
+            session.execute(update(t).where(t.c[compte] == user_id).values(dict.fromkeys(en_clair)))
 
 
 def _delier_sans_cle(session: Session, user_id: int) -> None:
