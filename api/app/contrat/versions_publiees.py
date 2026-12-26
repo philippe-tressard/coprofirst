@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.contrat.greffe import Greffe
+from app.contrat.greffes_ios import IOS_1_5
 
 DOSSIER = Path(__file__).with_name("circulation")
 
@@ -169,6 +170,18 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "build 7 soumise à la revue de l'App Store (#3728)",
         "v1.4.0",
         "App Store",
+    ),
+    VersionPubliee(
+        "coprofirst-ios",
+        "1.5",
+        "v4.5.0",
+        "`scripts/generateurs/_plancher.py` au commit 880d1b06 de coprofirst-ios, que "
+        'l\'étiquette v1.5.0 désignera (`VERSION = "v4.5.0"`, contrat 3.16.0) ; build 8, '
+        "iPhone, iPad et Apple Watch, sans l'Apple TV ; déclarée avant sa soumission à "
+        "l'App Store (coprofirst-ios#829, `annonces.py`)",
+        "v1.5.0",
+        "App Store",
+        greffes=IOS_1_5,
     ),
     VersionPubliee(
         "coprofirst-android",
