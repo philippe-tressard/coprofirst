@@ -33,7 +33,7 @@ from sqlmodel import Session, or_, select
 
 from app.models.core import StatutAcces, StatutImport
 from app.utils.acces_possession import chez_le_locataire, possesseur
-from app.utils.ventes import a_vendu
+from app.utils.ventes import sorti_par_une_vente
 
 
 def exiger_code_libre(session: Session, type_acces, code: str, sauf_id: int | None = None) -> None:
@@ -89,13 +89,13 @@ def peut_se_rattacher(type_acces, imp) -> bool:
 
 
 def detenteur_actuel(session: Session, imp) -> int | None:
-    """Qui détient le badge de cette ligne — jamais celui qui a vendu le lot depuis (#4129).
+    """Qui détient le badge de cette ligne — jamais celui qu'une vente en a sorti depuis (#4129).
 
     La seule porte pour écrire le détenteur d'après une ligne : `possesseur` ne connaît que
     le fichier, qui nomme encore le vendeur.
     """
     detenteur = possesseur(imp)
-    if detenteur and imp.lot_id and a_vendu(session, detenteur, imp.lot_id):
+    if detenteur and imp.lot_id and sorti_par_une_vente(session, detenteur, imp.lot_id):
         return None
     return detenteur
 

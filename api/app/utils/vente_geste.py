@@ -11,10 +11,10 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlmodel import Session, func, select
 
 from app.models.bailleur import NatureGeste
-from app.models.core import StatutUtilisateur, TypeLien, Utilisateur
+from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
 from app.models.validations import StatutCommande
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
 from app.schemas_ventes import Devenir, VenteEnregistrement
@@ -39,7 +39,10 @@ class _Ecriture:
     def __init__(self, session: Session, plan: Plan, acteur: Utilisateur, le: datetime):
         self.session, self.plan, self.acteur, self.le = session, plan, acteur, le
         self.vente = Vente(
-            date_vente=plan.date_vente, enregistree_le=le, enregistree_par_id=acteur.id
+            date_vente=plan.date_vente,
+            enregistree_le=le,
+            enregistree_par_id=acteur.id,
+            dernier_lien=session.exec(select(func.max(UserLot.id))).one() or 0,
         )
         session.add(self.vente)
         session.flush()
@@ -81,9 +84,8 @@ class _Ecriture:
         changer_de_profil(self.session, compte, statut, self.vente.id, self.acteur.id)
 
     def vendeur(self, vendeur: Vendeur) -> None:
-        loues = {b.lot_id for b in (*self.plan.baux, *self.plan.baux_gardes)}
         for lien in vendeur.liens:
-            reste = vendeur.devenir == Devenir.locataire and lien.lot_id not in loues
+            reste = vendeur.devenir == Devenir.locataire and lien.lot_id not in self.plan.loues
             apres = TypeLien.locataire if reste else lien.type_lien
             self.effet(
                 NatureEffet.lien_vendeur,
@@ -150,17 +152,17 @@ class _Ecriture:
             )
             mandat.actif, mandat.date_fin = False, self.plan.date_vente
             self.session.add(mandat)
-        for acces in self.plan.acces_finis:
+        for acces in self.plan.acces_changes:
             lien = acces.lien
-            type_lien = valeur(lien.type_lien)
+            apres = TypeLien.locataire if acces.suit else lien.type_lien
             self.effet(
                 NatureEffet.lien_vendeur,
                 lien.user_id,
                 lien_id=lien.id,
-                avant=type_lien,
-                apres=type_lien,
+                avant=valeur(lien.type_lien),
+                apres=valeur(apres),
             )
-            lien.actif = False
+            lien.type_lien, lien.actif = apres, acces.suit
             self.session.add(lien)
             invalider_cache(lien.user_id)
         for delegation in self.plan.delegations:

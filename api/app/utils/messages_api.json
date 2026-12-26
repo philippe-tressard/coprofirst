@@ -4743,9 +4743,13 @@
       "fr": "La vente s'enregistre le jour de la signature, ou après.",
       "en": "The sale is recorded on the day of signing, or later."
     },
-    "vente_cochez_qui_vend_le_lot_numero": {
-      "fr": "Cochez qui vend le lot {numero}.",
-      "en": "Tick who is selling unit {numero}."
+    "vente_aucun_vendeur_coche_pour_lot": {
+      "fr": "Aucun vendeur coché pour {lot} : {noms} en garde une part, à côté de l'acheteur.",
+      "en": "No seller ticked for {lot}: {noms} keeps a share of it, alongside the buyer."
+    },
+    "vente_nom_aide_un_vendeur_reste_locataire": {
+      "fr": "{nom} aide un vendeur resté locataire : son accès au lot continue.",
+      "en": "{nom} helps a seller who stays on as a tenant: their access to the unit continues."
     },
     "vente_une_vente_du_date_est_deja_enregistree_sur_un_de_ces_lots": {
       "fr": "Une vente du {date} est déjà enregistrée sur un de ces lots.",

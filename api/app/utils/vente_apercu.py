@@ -254,7 +254,7 @@ def _la_gestion(r: _Recit) -> list[str]:
                 "La demande de badge de {nom}, en attente, est refusée.",
                 r.langue,
                 "ventes",
-                nom=nom_de(par_id[commande.user_id]),
+                nom=nom_de(r.session.get(Utilisateur, commande.user_id)),
             )
         )
     return phrases
@@ -287,6 +287,15 @@ def _inchange(r: _Recit) -> list[str]:
                     lots=r.noms_des_lots[acces.lien.lot_id],
                 )
             )
+        elif acces.suit:
+            phrases.append(
+                formuler(
+                    "{nom} aide un vendeur resté locataire : son accès au lot continue.",
+                    r.langue,
+                    "ventes",
+                    nom=nom_de(acces.compte),
+                )
+            )
     for bail in r.plan.baux_gardes:
         phrases.append(
             formuler(
@@ -297,10 +306,9 @@ def _inchange(r: _Recit) -> list[str]:
                 lot=r.noms_des_lots[bail.lot_id],
             )
         )
-    loues = {b.lot_id for b in (*r.plan.baux, *r.plan.baux_gardes)}
     for lien in r.session.exec(
         select(UserLot).where(
-            col(UserLot.lot_id).in_(set(r.plan.lot_ids) - loues),
+            col(UserLot.lot_id).in_(set(r.plan.lot_ids) - r.plan.loues),
             UserLot.type_lien == TypeLien.locataire,
             col(UserLot.actif).is_(True),
         )
@@ -319,7 +327,16 @@ def _inchange(r: _Recit) -> list[str]:
 
 
 def _avertissements(r: _Recit) -> list[str]:
-    phrases = []
+    phrases = [
+        formuler(
+            "Aucun vendeur coché pour {lot} : {noms} en garde une part, à côté de l'acheteur.",
+            r.langue,
+            "ventes",
+            lot=r.noms_des_lots[lot.id],
+            noms=r.liste(nom_de(c) for c in r.plan.restes[lot.id]),
+        )
+        for lot in r.plan.sans_vendeur
+    ]
     for v in r.plan.vendeurs:
         if not v.sans_lot:
             continue

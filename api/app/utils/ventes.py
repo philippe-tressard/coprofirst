@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import NamedTuple, Optional
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, or_, update
 from sqlmodel import Session, col, select
 
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
@@ -126,54 +126,55 @@ def lu_depuis(
 ) -> tuple[Optional[datetime], Optional[datetime]]:
     """Ce que ce copropriétaire lit de l'histoire du lot : `(rien avant, les siens seuls avant)`.
 
-    Rien d'avant la vente par laquelle il est ENTRÉ — celui qui rachète la part de l'autre l'était
-    déjà. D'avant une vente qui ne dit plus qui a acheté (deux ans), ses propres gestes seulement.
+    Rien d'avant la dernière vente, sauf pour qui était DÉJÀ copropriétaire ce jour-là : celui qui
+    garde sa part, ou qui rachète celle de l'autre. D'avant une vente de plus de deux ans, qui ne
+    dit plus qui est entré, ses propres gestes seulement.
     """
+    lien = lien_compte_lot(session, compte_id, lot_id) if compte_id else None
     rien, siens = None, None
     for vente in ventes_en_vigueur(session, lot_id):  # la plus récente d'abord
-        parties = parties_de(session, vente.id)
-        if not parties:
+        if vente.dernier_lien is None:
             siens = siens or vente.enregistree_le
-            continue
-        achete = any(
-            p.compte_id == compte_id and p.role == RoleVente.acheteur.value for p in parties
-        )
-        if rien is None and achete and not _l_etait_deja(session, compte_id, lot_id, vente.id):
+        elif rien is None and not _etait_la(session, lien, vente):
             rien = vente.enregistree_le
     return rien, siens
 
 
-def _l_etait_deja(session: Session, compte_id: int, lot_id: int, vente_id: int) -> bool:
-    """Il avait déjà un lien actif de copropriétaire sur ce lot avant cette vente."""
-    avant = session.exec(
-        select(VenteEffet.avant)
-        .join(UserLot, col(UserLot.id) == VenteEffet.lien_id)
-        .where(
-            VenteEffet.vente_id == vente_id,
+def _etait_la(session: Session, lien: Optional[UserLot], vente: Vente) -> bool:
+    """Ce lien est d'avant la vente, et ce n'est pas elle qui en a fait un copropriétaire."""
+    if lien is None or lien.id > vente.dernier_lien:
+        return False
+    achat = session.exec(
+        select(VenteEffet).where(
+            VenteEffet.vente_id == vente.id,
             VenteEffet.nature == NatureEffet.lien_acheteur.value,
-            VenteEffet.compte_id == compte_id,
-            UserLot.lot_id == lot_id,
+            VenteEffet.lien_id == lien.id,
         )
     ).first()
-    return avant in (TypeLien.propriétaire.value, TypeLien.bailleur.value)
+    return achat is None or achat.avant in (TypeLien.propriétaire.value, TypeLien.bailleur.value)
 
 
-def a_vendu(session: Session, compte_id: int, lot_id: int) -> bool:
-    """Ce compte a vendu ce lot et n'y a plus aucun lien : une ligne importée avant la vente ne
-    le remet pas en possession d'un badge."""
+def sorti_par_une_vente(session: Session, compte_id: int, lot_id: int) -> bool:
+    """Ce compte a vendu ce lot, ou y gérait pour le vendeur, et n'y a plus aucun lien : une
+    ligne importée avant la vente ne le remet pas en possession d'un badge."""
     lien = lien_compte_lot(session, compte_id, lot_id)
     if lien and lien.actif:
         return False
+    a_vendu = select(VentePartie.vente_id).where(
+        VentePartie.compte_id == compte_id, VentePartie.role == RoleVente.vendeur.value
+    )
+    eteint = select(VenteEffet.vente_id).where(
+        VenteEffet.nature == NatureEffet.lien_vendeur.value,
+        VenteEffet.lien_id == (lien.id if lien else None),
+    )
     return (
         session.exec(
-            select(VentePartie.id)
-            .join(Vente, col(Vente.id) == VentePartie.vente_id)
+            select(Vente.id)
             .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
             .where(
                 VenteLot.lot_id == lot_id,
-                VentePartie.compte_id == compte_id,
-                VentePartie.role == RoleVente.vendeur.value,
                 col(Vente.annulee_le).is_(None),
+                or_(col(Vente.id).in_(a_vendu), col(Vente.id).in_(eteint)),
             )
         ).first()
         is not None
@@ -232,10 +233,16 @@ def poser_lien_coproprietaire(
 def _oublier_les_liens_d_aidant(session: Session, anciennes) -> None:
     """Le lien éteint d'un aidant ne servait qu'à l'annulation : il part avec elle. Celui du
     vendeur et de son gestionnaire reste jusqu'à la suppression de leur compte, comme annoncé."""
+    a_vendu = select(VentePartie.id).where(
+        VentePartie.vente_id == VenteEffet.vente_id,
+        VentePartie.compte_id == VenteEffet.compte_id,
+        VentePartie.role == RoleVente.vendeur.value,
+    )
     eteints = select(VenteEffet.lien_id).where(
         col(VenteEffet.vente_id).in_(anciennes),
         VenteEffet.nature == NatureEffet.lien_vendeur.value,
         col(VenteEffet.lien_id).is_not(None),
+        ~a_vendu.exists(),
     )
     aidants = select(Utilisateur.id).where(Utilisateur.statut == StatutUtilisateur.aidant)
     session.execute(
@@ -264,8 +271,11 @@ def purger_ventes(session: Session, maintenant: datetime) -> int:
     parties += session.execute(delete(Vente).where(col(Vente.id).in_(annulees))).rowcount
     session.execute(
         update(Vente)
-        .where(col(Vente.enregistree_le) < limite, col(Vente.enregistree_par_id).is_not(None))
-        .values(enregistree_par_id=None)
+        .where(
+            col(Vente.enregistree_le) < limite,
+            or_(col(Vente.enregistree_par_id).is_not(None), col(Vente.dernier_lien).is_not(None)),
+        )
+        .values(enregistree_par_id=None, dernier_lien=None)
     )
     return parties
 
@@ -277,7 +287,6 @@ __all__ = [
     "INACTIF",
     "Identite",
     "MARGE_PURGE_JOURS",
-    "a_vendu",
     "changer_de_profil",
     "dernieres_ventes",
     "lu_depuis",
@@ -285,6 +294,7 @@ __all__ = [
     "poser_lien_coproprietaire",
     "parties_de",
     "purger_ventes",
+    "sorti_par_une_vente",
     "ventes_en_vigueur",
     "ventes_par_lot",
 ]

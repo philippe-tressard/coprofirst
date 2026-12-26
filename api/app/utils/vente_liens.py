@@ -14,17 +14,17 @@ s'enregistre sans réponse.
 | `mandataire`, relié au vendeur seul | s'éteint | s'éteint |
 | `mandataire`, relié à qui reste seul | demeure | — |
 | `mandataire`, relié aux deux ou à personne | question | s'éteint |
-| copie présumée, reliée à qui reste seul | demeure | — |
-| copie présumée, sinon | question | question |
+| copropriétaire au profil d'aidant ou de gestionnaire, relié à qui reste seul | demeure | — |
+| le même, sinon | question | question |
 
 « Relié » : un mandat actif sur ce lot, une délégation active, ou la personne qu'il a dit aider en
-s'inscrivant.
+s'inscrivant. L'aidant d'un vendeur resté locataire SUIT : son lien devient celui d'un locataire.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 from sqlmodel import Session, col, select
@@ -49,8 +49,12 @@ class AccesTiers:
     compte: Utilisateur
     #: Le conseil doit dire pour qui.
     demande: bool = False
-    #: Il s'éteint avec la vente ; `None` : la réponse manque.
+    #: C'était pour le vendeur : il s'éteint avec la vente. `None` : la réponse manque.
     fin: Optional[bool] = None
+    #: Les vendeurs auxquels il est relié.
+    vendeurs: set[int] = field(default_factory=set)
+    #: La personne aidée reste locataire du lot : l'accès ne s'éteint pas, il devient le sien.
+    suit: bool = False
 
 
 def liens_ouverts(session: Session, types: Iterable[TypeLien], *conditions) -> Sequence[Ligne]:
@@ -94,15 +98,21 @@ class _Relations:
             ).all()
         )
 
-    def relie(self, compte: Utilisateur, lot_id: int, personnes: Iterable[Utilisateur]) -> bool:
+    def relies(
+        self, compte: Utilisateur, lot_id: int, personnes: Iterable[Utilisateur]
+    ) -> set[int]:
+        """Ceux de `personnes` pour qui il gère ou aide."""
         dite = (_cle_de_nom(compte.nom_aide), _cle_de_nom(compte.prenom_aide))
-        return any(
-            (compte.id, lot_id, p.id) in self.mandats
-            or (compte.id, p.id) in self.delegations
-            or (all(dite) and dite == (_cle_de_nom(p.nom), _cle_de_nom(p.prenom)))
+        return {
+            p.id
             for p in personnes
             if p.id != compte.id
-        )
+            and (
+                (compte.id, lot_id, p.id) in self.mandats
+                or (compte.id, p.id) in self.delegations
+                or (all(dite) and dite == (_cle_de_nom(p.nom), _cle_de_nom(p.prenom)))
+            )
+        }
 
 
 def classer(
@@ -111,41 +121,57 @@ def classer(
     vendeurs: list[Utilisateur],
     acheteurs: set[int],
     reponses: dict[int, bool],
-) -> tuple[set[int], list[AccesTiers]]:
-    """Les lots où un copropriétaire reste, et l'accès de chaque tiers.
+) -> tuple[dict[int, list[Utilisateur]], list[AccesTiers]]:
+    """Les copropriétaires qui restent, par lot où il en reste, et l'accès de chaque tiers.
 
-    `reponses` : `{lien: s'éteint-il ?}`. L'acheteur qui gérait déjà le lot n'est pas un tiers : il
-    en devient copropriétaire par ce même lien.
+    `reponses` : `{lien: s'éteint-il ?}`. Ni vendeur ni acheteur n'est un tiers — sauf le vendeur
+    qui gère, pour un autre, un second lot de la vente. L'acheteur qui gérait déjà le lot en
+    devient copropriétaire par ce même lien.
     """
     ids, relations = {v.id for v in vendeurs}, _Relations(session, lot_ids)
     sur_ces_lots = col(UserLot.lot_id).in_(lot_ids)
-    siens = liens_ouverts(session, COPROPRIETAIRES, sur_ces_lots)
-    copies = copies_presumees(siens)
     restants: dict[int, list[Utilisateur]] = {i: [] for i in lot_ids}
-    for lien, compte in siens:
-        if lien.id not in copies and compte.id not in ids:
+    douteux: list[tuple[bool, Ligne]] = []
+    for lien, compte in liens_ouverts(session, COPROPRIETAIRES, sur_ces_lots):
+        if compte.id in ids:
+            continue
+        if compte.statut in _POUR_AUTRUI:
+            douteux.append((True, (lien, compte)))
+        else:
             restants[lien.lot_id].append(compte)
+    for ligne in liens_ouverts(session, [TypeLien.mandataire], sur_ces_lots):
+        douteux.append((False, ligne))
 
     tiers = []
-    gestionnaires = liens_ouverts(session, [TypeLien.mandataire], sur_ces_lots)
-    for lien, compte in [ligne for ligne in siens if ligne[0].id in copies] + list(gestionnaires):
-        if compte.id in ids | acheteurs:
+    for coproprietaire, (lien, compte) in douteux:
+        if compte.id in acheteurs:
             continue
-        copie, reste = lien.id in copies, restants[lien.lot_id]
-        du_vendeur = relations.relie(compte, lien.lot_id, vendeurs)
-        du_restant = relations.relie(compte, lien.lot_id, reste)
-        acces = AccesTiers(lien, compte)
+        reste = restants[lien.lot_id]
+        du_vendeur = relations.relies(compte, lien.lot_id, vendeurs)
+        du_restant = relations.relies(compte, lien.lot_id, reste)
+        acces = AccesTiers(lien, compte, vendeurs=du_vendeur)
         if du_restant and not du_vendeur:
             acces.fin = False
-        elif not copie and (not reste or (du_vendeur and not du_restant)):
+        elif not coproprietaire and (not reste or (du_vendeur and not du_restant)):
             acces.fin = True
         else:
             acces.demande, acces.fin = True, reponses.get(lien.id)
-        if copie and acces.fin is False:
+        if coproprietaire and acces.fin is False:
             #  Il garde un lien de copropriétaire : le lot en a encore un.
             reste.append(compte)
         tiers.append(acces)
-    return {lot_id for lot_id, comptes in restants.items() if comptes}, tiers
+    return {lot_id: comptes for lot_id, comptes in restants.items() if comptes}, tiers
+
+
+def faire_suivre(tiers: Iterable[AccesTiers], restent: dict[int, set[int]]) -> None:
+    """`restent` : `{lot: les vendeurs qui y restent comme locataires}`. Leur aidant y garde
+    l'accès : ils y vivent toujours."""
+    for acces in tiers:
+        ici = restent.get(acces.lien.lot_id, set())
+        aide = acces.compte.statut == StatutUtilisateur.aidant
+        acces.suit = bool(
+            acces.fin and aide and ici and (acces.vendeurs & ici or not acces.vendeurs)
+        )
 
 
 __all__ = [
@@ -153,5 +179,6 @@ __all__ = [
     "COPROPRIETAIRES",
     "classer",
     "copies_presumees",
+    "faire_suivre",
     "liens_ouverts",
 ]

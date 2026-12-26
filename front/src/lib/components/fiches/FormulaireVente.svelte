@@ -129,7 +129,7 @@
 	];
 
 	$: optionsAcces = [
-		{ val: 'oui', label: $t('Oui, son accès prend fin') },
+		{ val: 'oui', label: $t('Oui, pour le vendeur') },
 		{ val: 'non', label: $t('Non, il le garde') },
 	];
 

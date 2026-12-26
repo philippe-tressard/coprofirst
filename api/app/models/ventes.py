@@ -36,6 +36,9 @@ class Vente(SQLModel, table=True):
     enregistree_par_id: Optional[int] = Field(
         default=None, foreign_key="utilisateur.id", index=True
     )
+    #: Le plus grand numéro de lien (`user_lot`) quand elle s'est enregistrée : un lien plus récent
+    #: est celui de quelqu'un d'entré depuis (`ventes.lu_depuis`). Vidé au bout de deux ans.
+    dernier_lien: Optional[int] = None
     #: Vide : la vente vaut. Annulée, plus rien ne la lit.
     annulee_le: Optional[NaiveDatetime] = None
     annulee_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)

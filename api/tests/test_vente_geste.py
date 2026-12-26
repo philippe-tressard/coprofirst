@@ -272,7 +272,7 @@ def test_ce_qui_empeche_la_vente_se_lit_avant(session):
         ).blocages
         + preparer(session, VenteSaisie(**saisie_de([lot], [vendeur], [vendeur]))).blocages
     )
-    for morceau in ("le jour de la signature", "Cochez qui vend", "« Acte »", "vendre et acheter"):
+    for morceau in ("le jour de la signature", "« Acte »", "vendre et acheter"):
         assert morceau in blocages
     code, _ = refus_leve(
         lambda: preparer(session, VenteSaisie(**saisie_de([lot], [co], [("Nouveau", "Zoé")])))

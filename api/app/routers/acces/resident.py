@@ -53,7 +53,7 @@ from app.utils.noms import contexte_personne, nom_affiche
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
 from app.utils.resolution_acces import exiger_code_libre, rattacher
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK, TypeAcces, libelle_type_acces
-from app.utils.ventes import a_vendu
+from app.utils.ventes import sorti_par_une_vente
 
 router = APIRouter()
 
@@ -171,7 +171,7 @@ def _declarer_acces(
     if ligne and ligne.lot_id:
         #  Le fichier nomme encore le vendeur : le badge est à qui le déclare (#4129).
         nomme = ligne.user_proprietaire_id
-        if nomme is None or a_vendu(session, nomme, ligne.lot_id):
+        if nomme is None or sorti_par_une_vente(session, nomme, ligne.lot_id):
             ligne.user_proprietaire_id = user.id
         objet = rattacher(type_acces, ligne, session)
     else:

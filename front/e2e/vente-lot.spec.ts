@@ -164,7 +164,7 @@ test('la vente part telle que le récapitulatif l’a montrée, puis s’annule'
 	await expect(section.getByRole('checkbox', { name: 'Jean DURAND' })).not.toBeChecked();
 	await expect(section).toContainText('Il reste à répondre aux questions sur le vendeur.');
 	await expect(enregistrer).toBeDisabled();
-	await choisirPastille(page, 'Oui, son accès prend fin');
+	await choisirPastille(page, 'Oui, pour le vendeur');
 	await expect(enregistrer).toBeEnabled();
 	await enregistrer.click();
 

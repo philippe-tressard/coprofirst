@@ -40,7 +40,7 @@ from app.utils.vente_liens import (
     COPROPRIETAIRES,
     AccesTiers,
     classer,
-    copies_presumees,
+    faire_suivre,
     liens_ouverts,
 )
 
@@ -86,7 +86,7 @@ class Plan:
     reponses: dict[tuple[str, int], bool] = field(default_factory=dict)
     mandats: list[Mandat] = field(default_factory=list)
     #: Les lots où un copropriétaire reste, et l'accès de qui gère ou aide (`vente_liens`).
-    restes: set[int] = field(default_factory=set)
+    restes: dict[int, list[Utilisateur]] = field(default_factory=dict)
     acces: list[AccesTiers] = field(default_factory=list)
     commandes: list[CommandeAcces] = field(default_factory=list)
     #: Celles d'un vendeur qui s'en va sans plus aucun lot : son proche n'a plus rien à lire ici.
@@ -103,8 +103,33 @@ class Plan:
         return self.acheteurs[self.bailleur][1] if self.bailleur is not None else None
 
     @property
-    def acces_finis(self) -> list[AccesTiers]:
+    def acces_changes(self) -> list[AccesTiers]:
+        """Ceux de qui gérait ou aidait pour le vendeur."""
         return [a for a in self.acces if a.fin]
+
+    @property
+    def acces_finis(self) -> list[AccesTiers]:
+        return [a for a in self.acces_changes if not a.suit]
+
+    @property
+    def loues(self) -> set[int]:
+        return {b.lot_id for b in (*self.baux, *self.baux_gardes)}
+
+    def restes_locataires(self) -> dict[int, set[int]]:
+        """`{lot sans bail: les vendeurs qui y restent comme locataires}`."""
+        restent: dict[int, set[int]] = {}
+        for v in self.vendeurs:
+            if v.devenir == Devenir.locataire:
+                for lien in v.liens:
+                    if lien.lot_id not in self.loues:
+                        restent.setdefault(lien.lot_id, set()).add(v.compte.id)
+        return restent
+
+    @property
+    def sans_vendeur(self) -> list[Lot]:
+        """Les lots dont personne d'inscrit ne vend sa part, et où un copropriétaire reste."""
+        vendus = {lien.lot_id for v in self.vendeurs for lien in v.liens}
+        return [lot for lot in self.lots if lot.id in self.restes and lot.id not in vendus]
 
     @property
     def sans_reponse(self) -> bool:
@@ -146,7 +171,7 @@ class Plan:
             sorted((cle, o.id, v.id) for cle, o, v in self.badges_ailleurs),
             sorted((*cle, rendu) for cle, rendu in self.reponses.items()),
             sorted(m.id for m in self.mandats),
-            sorted((a.lien.id, a.fin is True) for a in self.acces),
+            sorted((a.lien.id, a.fin is True, a.suit) for a in self.acces),
             sorted((cle, o.id, o.personne_exterieure_id) for cle, o in self.badges_confies),
             sorted(c.id for c in self.commandes),
             sorted(d.id for d in self.delegations),
@@ -203,14 +228,6 @@ def _acheteurs(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
 def _bloquer(session: Session, plan: Plan) -> None:
     if plan.date_vente > horloge.aujourd_hui():
         plan.blocages.append("La vente s'enregistre le jour de la signature, ou après.")
-    vendus = {lien.lot_id for v in plan.vendeurs for lien in v.liens}
-    #  Un lot dont personne ne vend sa part resterait à son copropriétaire, l'acheteur en plus.
-    siens = liens_ouverts(session, COPROPRIETAIRES, col(UserLot.lot_id).in_(plan.lot_ids))
-    copies = copies_presumees(siens)
-    possedes = {lien.lot_id for lien, _ in siens if lien.id not in copies}
-    for lot in plan.lots:
-        if lot.id in possedes - vendus:
-            plan.blocages.append(f"Cochez qui vend le lot {lot.numero}.")
     recente = session.exec(
         select(Vente.date_vente)
         .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
@@ -260,7 +277,7 @@ def _baux(session: Session, plan: Plan, vendeurs: set[int]) -> None:
 
 def _badges(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
     par_id = {v.compte.id: v for v in plan.vendeurs}
-    loues = {b.lot_id for b in (*plan.baux, *plan.baux_gardes)}
+    restent = plan.restes_locataires()
     for cle, type_acces in TYPES_ACCES.items():
         modele = type_acces.modele
         for objet in session.exec(
@@ -269,12 +286,14 @@ def _badges(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
             vendeur = par_id[objet.user_id]
             if objet.lot_id in plan.lot_ids:
                 #  Resté locataire du lot, il garde ses badges en main.
-                if vendeur.devenir != Devenir.locataire or objet.lot_id in loues:
+                if objet.user_id not in restent.get(objet.lot_id, ()):
                     plan.badges.append((cle, objet, vendeur.compte))
             elif objet.lot_id is None or objet.lot_id not in vendeur.autres_lots:
                 plan.badges_ailleurs.append((cle, objet, vendeur.compte))
         #  Le badge du lot que le gestionnaire ou l'aidant avait en main n'est plus à lui non plus.
         for acces in plan.acces_finis:
+            if acces.compte.id in par_id:
+                continue  # il vend un autre de ces lots : les siens sont déjà comptés
             siens = select(modele).where(
                 modele.user_id == acces.compte.id, modele.lot_id == acces.lien.lot_id
             )
@@ -292,11 +311,7 @@ def _badges_confies(session: Session, plan: Plan) -> None:
     """La personne extérieure à qui un badge du lot est confié ne concerne pas l'acheteur : sa
     fonction peut dire l'état de santé du vendeur. Un copropriétaire resté la garde, et le vendeur
     resté locataire aussi : elle vient toujours chez eux."""
-    restes = set(plan.restes)
-    loues = {b.lot_id for b in (*plan.baux, *plan.baux_gardes)}
-    for v in plan.vendeurs:
-        if v.devenir == Devenir.locataire:
-            restes |= {lien.lot_id for lien in v.liens} - loues
+    restes = set(plan.restes) | set(plan.restes_locataires())
     for cle, type_acces in TYPES_ACCES.items():
         modele = type_acces.modele
         for objet in session.exec(
@@ -321,15 +336,17 @@ def _gestion(session: Session, plan: Plan, vendeurs: set[int]) -> None:
         ).all()
     )
     partis = {v.compte.id for v in plan.vendeurs if v.devenir != Devenir.locataire}
-    plan.commandes = list(
-        session.exec(
+    finis = {(a.compte.id, a.lien.lot_id) for a in plan.acces_finis}
+    plan.commandes = [
+        c
+        for c in session.exec(
             select(CommandeAcces).where(
                 col(CommandeAcces.lot_id).in_(plan.lot_ids),
-                col(CommandeAcces.user_id).in_(partis),
                 CommandeAcces.statut == StatutCommande.en_attente,
             )
         ).all()
-    )
+        if c.user_id in partis or (c.user_id, c.lot_id) in finis
+    ]
 
 
 def _delegations(session: Session, plan: Plan) -> None:
@@ -365,6 +382,7 @@ def preparer(session: Session, saisie: VenteSaisie, *, verrouiller: bool = False
     )
     _bloquer(session, plan)
     _baux(session, plan, vendeurs)
+    faire_suivre(plan.acces, plan.restes_locataires())
     _badges(session, plan, saisie)
     _badges_confies(session, plan)
     _gestion(session, plan, vendeurs)

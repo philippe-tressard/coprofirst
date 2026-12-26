@@ -22,7 +22,7 @@ export interface SaisieVente {
 	bailleur: number | null;
 	devenirs: { compte_id: number; devenir: DevenirVendeur }[];
 	badges: { type_acces: 'vigik' | 'telecommande'; objet_id: number; rendu: boolean }[];
-	/** `fin` : ce compte gérait ou aidait pour le vendeur, son accès s'arrête. */
+	/** `fin` : ce compte gérait ou aidait pour le vendeur. */
 	acces: { lien_id: number; fin: boolean }[];
 }
 

@@ -33,7 +33,7 @@ export const CONSEIL_VENTES: Record<string, string> = {
 		'The accounts could not be read: enter the name.',
 	'Lots vendus': 'Units sold',
 	'Non, il le garde': 'No, they keep it',
-	'Oui, son accès prend fin': 'Yes, their access ends',
+	'Oui, pour le vendeur': 'Yes, for the seller',
 	'Nom ou prénom…': 'First or last name…',
 	'Nom ou société': 'Last name or company',
 	'Pas encore inscrit ? Saisissez son nom.': 'Not registered yet? Enter their name.',

@@ -65,6 +65,7 @@ def _colonnes(table: str) -> list[sa.Column]:
             sa.Column("date_vente", sa.Date(), nullable=False),
             sa.Column("enregistree_le", sa.DateTime(), nullable=False),
             _cle("enregistree_par_id", "utilisateur.id", vide=True),
+            sa.Column("dernier_lien", sa.Integer(), nullable=True),
             sa.Column("annulee_le", sa.DateTime(), nullable=True),
             _cle("annulee_par_id", "utilisateur.id", vide=True),
         ]
