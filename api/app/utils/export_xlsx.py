@@ -87,9 +87,14 @@ def nom_date(radical: str, extension: str = "xlsx") -> str:
     return f"{radical}-{horloge.maintenant().strftime('%Y-%m-%d')}.{extension}"
 
 
+def nom_d_export(source: str) -> str:
+    """`export-lots-2026-12-22.xlsx` : le fichier d'« Exporter au format d'import » (#4170)."""
+    return nom_date(f"export-{source}")
+
+
 def reponse_classeur(contenu: bytes, nom: str) -> StreamingResponse:
     """La réponse d'une route qui sert un classeur."""
     return StreamingResponse(iter([contenu]), media_type=TYPE_XLSX, headers=en_tete_fichier(nom))
 
 
-__all__ = ["Cellule", "Feuille", "classeur", "nom_date", "reponse_classeur"]
+__all__ = ["Cellule", "Feuille", "classeur", "nom_d_export", "nom_date", "reponse_classeur"]

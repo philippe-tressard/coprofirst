@@ -16,6 +16,7 @@ Tout est fictif.
 from __future__ import annotations
 
 import io
+import re
 from pathlib import Path
 
 import openpyxl
@@ -50,7 +51,7 @@ from app.utils.resolution_lots import (
     rapprocher_imports,
     resoudre_imports,
 )
-from app.utils.types_acces import TELECOMMANDE, VIGIK
+from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
 from tests.aides_badges import _badge, _bail, _compte, _lier, _ligne, lot_seme
 from tests.aides_base import moteur_de_test
 from tests.aides_http import base_http, client_http
@@ -398,24 +399,38 @@ def test_l_export_ecrit_les_colonnes_que_l_ecran_annonce(fichier, en_tetes):
 # ── Les routes ───────────────────────────────────────────────────────────────
 
 ROUTES = {
-    "/lots/admin/imports/export.xlsx": (200, X.EN_TETES_LOTS),
-    "/lots/admin/etat-descriptif/export.xlsx": (200, None),
-    "/acces/admin/imports-export/vigik": (403, X.EN_TETES_VIGIK),
-    "/acces/admin/imports-export/telecommande": (403, X.EN_TETES_TELECOMMANDES),
+    "/lots/admin/imports/export.xlsx": (200, X.EN_TETES_LOTS, "lots"),
+    "/lots/admin/etat-descriptif/export.xlsx": (200, None, "etat-descriptif"),
+    "/acces/admin/imports-export/vigik": (403, X.EN_TETES_VIGIK, "vigik"),
+    "/acces/admin/imports-export/telecommande": (403, X.EN_TETES_TELECOMMANDES, "telecommande"),
 }
 
 
 @pytest.mark.parametrize("chemin", ROUTES)
 def test_chaque_export_se_telecharge_et_se_refuse_comme_son_import(chemin):
-    pour_le_conseil, en_tetes = ROUTES[chemin]
+    pour_le_conseil, en_tetes, source = ROUTES[chemin]
     with base_http() as moteur:
         admin, _ = client_http(moteur, RoleUtilisateur.admin)
         reponse = admin.get(chemin)
         assert reponse.status_code == 200, reponse.text
-        assert ".xlsx" in reponse.headers["content-disposition"]
+        nom = rf"\bexport-{source}-\d{{4}}-\d\d-\d\d\.xlsx\b"
+        assert re.search(nom, reponse.headers["content-disposition"])
         if en_tetes:
             assert lignes_du_classeur(reponse.content)[0] == tuple(en_tetes)
         conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
         assert conseil.get(chemin).status_code == pour_le_conseil
         resident, _ = client_http(moteur, RoleUtilisateur.propriétaire)
         assert resident.get(chemin).status_code == 403
+
+
+def test_l_export_du_conseil_garde_un_autre_nom():
+    """« Pour le différencier de l'export du CS » (#4170) : deux fichiers, jamais un même nom."""
+    parc = {f"/acces/admin/{cle}/export.xlsx": cle for cle in TYPES_ACCES}
+    with base_http() as moteur:
+        admin, _ = client_http(moteur, RoleUtilisateur.admin)
+        noms = {
+            chemin: admin.get(chemin).headers["content-disposition"] for chemin in [*ROUTES, *parc]
+        }
+    assert len(set(noms.values())) == len(ROUTES) + len(parc), noms
+    for chemin, cle in parc.items():
+        assert re.search(rf"\W{cle}-\d{{4}}-\d\d-\d\d\.xlsx\b", noms[chemin]), noms[chemin]
