@@ -12,7 +12,7 @@ import pytest
 from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
-from app.models.bailleur import LocationBail
+from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import Lot, TypeLot
 from app.models.core import (
     RoleUtilisateur,
@@ -22,6 +22,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils.acces_bail import remettre
+from app.utils.auto_match_service import _auto_match_acces
 from app.utils.rattachement_locataire import (
     delier_locataire,
     lier_locataire,
@@ -157,6 +158,19 @@ def test_choisir_le_locataire_lui_remet_le_badge(moteur, http, cas, qui):
     assert _main(moteur, cas) == (cas[qui], True)
 
 
+def _bail(s, cas, qui, lot) -> LocationBail:
+    """Un bail en cours, tel que l'écran du bailleur le crée : sans toucher au lien du lot."""
+    bail = LocationBail(
+        lot_id=cas[lot],
+        bailleur_id=cas["Durand"],
+        locataire_id=cas[qui],
+        date_entree=date(2025, 1, 1),
+    )
+    s.add(bail)
+    s.flush()
+    return bail
+
+
 def _ligne_a_rattacher(moteur, cas) -> str:
     with Session(moteur) as s:
         ligne = s.get(cas["type"].modele_import, cas["ligne"])
@@ -187,6 +201,56 @@ def test_rattacher_laisse_de_cote_un_locataire_parti_et_le_dit(moteur, http, cas
     assert reponse.status_code == 200, reponse.text
     assert reponse.json()["deja_partis"] == ["Paul ANCIEN"]
     assert _main(moteur, cas) == (cas.get(apres[0]), apres[1])
+
+
+@pytest.mark.parametrize("deja_remis", [False, True])
+def test_revenu_par_un_bail_il_n_est_pas_parti(moteur, http, cas, deja_remis):
+    route, t = _ligne_a_rattacher(moteur, cas), cas["type"]
+    with Session(moteur) as s:
+        bail = _bail(s, cas, "Ancien", "lot")
+        if deja_remis:
+            remettre(s, t.cle, s.get(t.modele, cas["badge"]), bail, cas["Durand"])
+        s.commit()
+    assert http.post(route).json()["deja_partis"] == []
+    assert _main(moteur, cas) == (cas["Ancien"], True)
+
+
+@pytest.mark.parametrize("bail", ["ailleurs", "termine"])
+def test_un_bail_d_un_autre_lot_ou_termine_ne_le_rend_pas_present(moteur, http, cas, bail):
+    route = _ligne_a_rattacher(moteur, cas)
+    with Session(moteur) as s:
+        lui = _bail(s, cas, "Ancien", "autre" if bail == "ailleurs" else "lot")
+        lui.statut = StatutBail.termine if bail == "termine" else lui.statut
+        s.commit()
+    assert http.post(route).json()["deja_partis"] == ["Paul ANCIEN"]
+    assert _main(moteur, cas) == (cas["Durand"], False)
+
+
+def test_parti_d_un_lot_vendu_le_rattacher_au_lot_lui_remet_le_badge(moteur, http, cas):
+    """Le geste que l'écran indique, là où le choisir par le crayon ne suffit pas."""
+    route = _ligne_a_rattacher(moteur, cas)
+    with Session(moteur) as s:
+        vente_enregistree(s, [s.get(Lot, cas["lot"])], vendeurs=[s.get(Utilisateur, cas["Durand"])])
+        assert http.post(route).json()["deja_partis"] == ["Paul ANCIEN"]
+        lier_locataire(s, cas["Ancien"], [s.get(Lot, cas["lot"])])
+        s.commit()
+    assert _main(moteur, cas) == (cas["Ancien"], True)
+
+
+@pytest.mark.parametrize("retour", ["Durand", "Ancien"])
+@pytest.mark.parametrize("bail", [False, True])
+def test_l_activation_d_un_compte_suit_la_meme_regle(moteur, cas, retour, bail):
+    """Le propriétaire s'inscrit, ou le locataire que la ligne nomme sans le lier."""
+    _ligne_a_rattacher(moteur, cas)
+    champ = {"Durand": "user_proprietaire_id", "Ancien": "user_locataire_id"}[retour]
+    with Session(moteur) as s:
+        setattr(s.get(cas["type"].modele_import, cas["ligne"]), champ, None)
+        if bail:
+            _bail(s, cas, "Ancien", "lot")
+        s.flush()
+        assert _auto_match_acces(s.get(Utilisateur, cas[retour]), s, cas["type"]) == 1
+        s.commit()
+    assert _main(moteur, cas) == ((cas["Ancien"], True) if bail else (cas["Durand"], False))
 
 
 def _sans_proprietaire_connu(moteur, cas, chez, lot_du_badge) -> None:
@@ -246,15 +310,9 @@ def test_reprendre_apres_une_vente_ne_le_laisse_pas_au_locataire(
 def test_reprendre_un_badge_remis_par_un_bail_le_rend_au_bail(moteur, http, cas, geste):
     t = cas["type"]
     with Session(moteur) as s:
-        bail = LocationBail(
-            lot_id=cas["lot"],
-            bailleur_id=cas["Durand"],
-            locataire_id=cas["Nouveau"],
-            date_entree=date(2025, 1, 1),
+        remettre(
+            s, t.cle, s.get(t.modele, cas["badge"]), _bail(s, cas, "Nouveau", "lot"), cas["Durand"]
         )
-        s.add(bail)
-        s.flush()
-        remettre(s, t.cle, s.get(t.modele, cas["badge"]), bail, cas["Durand"])
         s.commit()
     _corriger(http, cas, notes_admin="vu")
     with Session(moteur) as s:
@@ -265,9 +323,9 @@ def test_reprendre_un_badge_remis_par_un_bail_le_rend_au_bail(moteur, http, cas,
         assert "rendu" in [r.geste for r in s.exec(select(RemiseAcces)).all()]
 
 
+#  Le geste n'existe que pour elle (`test_symetrie_imports_acces`).
+@pytest.mark.parametrize("cas", ["telecommande"], indirect=True)
 def test_le_geste_refuser_rend_le_badge_meme_deja_refuse(moteur, http, cas, remis_depuis):
-    if cas["type"].cle != "telecommande":
-        return  # le geste n'existe que pour elle (test_symetrie_imports_acces)
     with Session(moteur) as s:
         s.get(cas["type"].modele_import, cas["ligne"]).refuse_par_locataire = True
         s.commit()
@@ -283,9 +341,15 @@ def test_corriger_le_seul_lot_rend_le_badge_d_un_locataire_etranger_au_lot(
     assert _main(moteur, cas) == (cas["Durand"], False)
 
 
-def test_corriger_le_seul_lot_le_laisse_au_locataire_de_ce_lot(moteur, http, cas, remis_depuis):
+@pytest.mark.parametrize("par", ["lien", "bail"])
+def test_corriger_le_seul_lot_le_laisse_au_locataire_de_ce_lot(
+    moteur, http, cas, remis_depuis, par
+):
     with Session(moteur) as s:
-        lier_locataire(s, cas["Nouveau"], [s.get(Lot, cas["autre"])])
+        if par == "bail":
+            _bail(s, cas, "Nouveau", "autre")
+        else:
+            lier_locataire(s, cas["Nouveau"], [s.get(Lot, cas["autre"])])
         s.commit()
     _corriger(http, cas, lot_id=cas["autre"])
     assert _main(moteur, cas) == (cas["Nouveau"], True)

@@ -249,8 +249,8 @@ export const ADMIN: Record<string, string> = {
 		'To link them: pencil, remove them, then “Add”.',
 	'Ligne mise à jour. Ce locataire n’est pas rattaché au lot choisi : le badge n’est plus à son nom.':
 		'Row updated. This tenant is not linked to the chosen unit: the access fob is no longer in their name.',
-	'Déjà parti du lot, donc badge non remis : {noms}. De retour ? Choisissez-le par le crayon de la ligne.':
-		'Already left the unit, so access fob not handed over: {noms}. Back again? Choose them with the pencil on the row.',
+	'Déjà parti du lot, donc badge non remis : {noms}. De retour ? Rattachez-le d’abord au lot.':
+		'Already left the unit, so access fob not handed over: {noms}. Back again? First link them to the unit.',
 	'Lot en base': 'Unit in the database',
 	'Lot lié': 'Unit linked',
 	'Lot reconnu': 'Unit recognised',

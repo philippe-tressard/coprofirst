@@ -21,7 +21,9 @@ import json
 
 from sqlmodel import Session, select
 
+from app.models.bailleur import LocationBail
 from app.models.core import Lot, LotImport, TypeLien, UserLot
+from app.utils.baux_en_cours import clause_en_place
 
 
 def type_lien_de(texte: str | None) -> TypeLien:
@@ -40,11 +42,28 @@ def lien_compte_lot(session: Session, user_id: int, lot_id: int) -> UserLot | No
     ).first()
 
 
-def a_quitte_le_lot(session: Session, user_id: int | None, lot_id: int | None) -> bool:
-    """Ce compte a été rattaché à ce lot et ne l'est plus : son lien est éteint. Seul un choix le
-    rétablit — un bail, ou l'ajouter à la ligne d'import. Jamais rattaché, il ne l'a pas quitté."""
+def a_quitte_le_lot(
+    session: Session, user_id: int | None, lot_id: int | None, titre: TypeLien = TypeLien.locataire
+) -> bool:
+    """Ce compte a été rattaché à ce lot et ne l'est plus : son lien est éteint, et aucun bail en
+    place ne l'y a ramené comme locataire — le créer ne rallume pas le lien. Jamais rattaché, il
+    ne l'a pas quitté."""
     lien = lien_compte_lot(session, user_id, lot_id) if user_id and lot_id else None
-    return lien is not None and not lien.actif
+    if lien is None or lien.actif:
+        return False
+    bail = select(LocationBail.id).where(
+        LocationBail.locataire_id == user_id, LocationBail.lot_id == lot_id, clause_en_place()
+    )
+    return titre != TypeLien.locataire or session.exec(bail).first() is None
+
+
+def occupants_de(ligne: LotImport) -> list[dict]:
+    """Les occupants qu'une ligne de l'import des lots nomme — aucun si le JSON est illisible."""
+    try:
+        occupants = json.loads(ligne.utilisateurs_json or "[]")
+    except (ValueError, TypeError):
+        return []
+    return [o for o in occupants if isinstance(o, dict)] if isinstance(occupants, list) else []
 
 
 def titre_sur_la_ligne(occupant: dict) -> tuple[int | None, TypeLien]:
@@ -56,7 +75,7 @@ def retirer_des_lignes(session: Session, user_id: int, lot_id: int, *, locataire
     """Ce compte n'est plus à ce lot : les lignes d'import du lot cessent de le nommer, sans quoi
     la prochaine résolution le rattacherait. `locataire` : à ce seul titre. Ne committe pas."""
     for ligne in session.exec(select(LotImport).where(LotImport.lot_id == lot_id)).all():
-        occupants = json.loads(ligne.utilisateurs_json or "[]")
+        occupants = occupants_de(ligne)
         titres = [titre_sur_la_ligne(o) for o in occupants]
         restants = [
             o

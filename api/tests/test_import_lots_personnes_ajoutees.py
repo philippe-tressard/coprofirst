@@ -12,6 +12,7 @@ import json
 import pytest
 from sqlmodel import Session, select
 
+from app.models.bailleur import LocationBail
 from app.models.copropriete import Lot, TypeLot
 from app.models.core import (
     LotImport,
@@ -20,6 +21,7 @@ from app.models.core import (
     StatutUtilisateur,
     Telecommande,
     UserLot,
+    Utilisateur,
     Vigik,
 )
 from app.utils.rattachement_locataire import (
@@ -128,9 +130,14 @@ def _coproprietaire_parti(moteur, ids) -> int:
     return ligne
 
 
-def test_un_coproprietaire_parti_se_rattache_en_l_ajoutant(moteur, http):
+@pytest.mark.parametrize("vendu", [False, True])
+def test_un_coproprietaire_parti_se_rattache_en_l_ajoutant(moteur, http, vendu):
     ids = _ligne(moteur, StatutLotImport.resolu, nomme=False)
     ligne = _coproprietaire_parti(moteur, ids)
+    if vendu:
+        with Session(moteur) as s:
+            lot = s.get(Lot, s.get(LotImport, ligne).lot_id)
+            vente_enregistree(s, [lot], vendeurs=[s.get(Utilisateur, ids["autre"])])
     _corriger(http, ligne, (ids["autre"], "bailleur"))
     with Session(moteur) as s:
         assert s.exec(select(UserLot)).one().actif
@@ -207,8 +214,15 @@ def test_choisir_un_autre_lot_y_rattache_les_personnes_de_la_ligne(moteur, http)
         assert (lien.user_id, lien.lot_id, lien.actif) == (ids["paul"], ids["ailleurs"], True)
 
 
-def test_resoudre_une_ligne_neuve_rattache_ses_occupants(moteur, http):
-    ids = _ligne(moteur, StatutLotImport.lot_lie)
+@pytest.mark.parametrize("revenu_par_un_bail", [False, True])
+def test_resoudre_une_ligne_rattache_ses_occupants(moteur, http, revenu_par_un_bail):
+    """Ligne neuve, ou locataire parti puis revenu : le bail suffit, il ne rallume pas le lien."""
+    ids = _ligne(moteur, StatutLotImport.lot_lie, lien=ETEINT if revenu_par_un_bail else ABSENT)
+    with Session(moteur) as s:
+        for ligne in ids["lignes"] if revenu_par_un_bail else ():
+            lot = s.get(LotImport, ligne).lot_id
+            s.add(LocationBail(lot_id=lot, bailleur_id=ids["autre"], locataire_id=ids["paul"]))
+        s.commit()
     for ligne in ids["lignes"]:
         reponse = http.post(f"/lots/admin/imports/{ligne}/resoudre").json()
         assert (reponse["nb_liens"], reponse["deja_partis"]) == (1, [])
@@ -225,6 +239,19 @@ def test_resoudre_laisse_de_cote_qui_est_parti_et_le_dit(moteur, http):
     #  Retiré de la ligne, il s'y ajoute : c'est le geste que l'écran indique.
     _corriger(http, ligne, (ids["autre"], "bailleur"), (ids["paul"], "locataire"))
     assert _acces(moteur, ids["paul"])[1]
+
+
+@pytest.mark.parametrize("illisible", ["{", "null", '{"user_id": 1}', '["x"]'])
+def test_une_ligne_illisible_n_empeche_pas_le_depart(moteur, illisible):
+    ids = _ligne(moteur, StatutLotImport.resolu)
+    with Session(moteur) as s:
+        ligne = s.get(LotImport, ids["lignes"][0])
+        ligne.utilisateurs_json = illisible
+        lier_locataire(s, ids["paul"], [s.get(Lot, ligne.lot_id)])
+        delier_locataire(s, ids["paul"], ligne.lot_id)
+        s.commit()
+        assert not s.exec(select(UserLot)).one().actif
+        assert ligne.utilisateurs_json == illisible
 
 
 @pytest.mark.parametrize("titre", ["locataire", " Locataire"])

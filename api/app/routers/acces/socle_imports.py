@@ -62,7 +62,6 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from app.auth.deps import est_rattache_au_lot
 from app.models.bailleur import LocationBail
 from app.models.core import StatutImport, Utilisateur
 from app.schemas_communs import CorpsRecu, TexteCourt
@@ -70,6 +69,7 @@ from app.utils.acces_bail import rendre_au_bailleur
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
 from app.utils.lot_des_imports import trouveur_de_lot
+from app.utils.porteurs_acces import locataires_par_lot
 from app.utils.rapprochement_noms import _matches_user, _user_keys
 from app.utils.recuperer import ou_404, ou_rien
 from app.utils.resolution_acces import (
@@ -265,9 +265,9 @@ def patch(
     if objet:
         #  Le geste ne corrige que le lot : le badge n'y suit que le locataire de ce lot-là.
         remise_dite = body.model_fields_set & {"chez_locataire", "user_locataire_id"}
-        locataire = ou_rien(session, Utilisateur, imp.user_locataire_id)
-        if imp.lot_id != avant[0] and not remise_dite and imp.chez_locataire and locataire:
-            imp.chez_locataire = est_rattache_au_lot(locataire, imp.lot_id)
+        locataire = imp.user_locataire_id if imp.chez_locataire else None
+        if imp.lot_id != avant[0] and not remise_dite and locataire:
+            imp.chez_locataire = locataire in locataires_par_lot(session).get(imp.lot_id, set())
         if _place(imp) != avant:
             _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id)
     else:

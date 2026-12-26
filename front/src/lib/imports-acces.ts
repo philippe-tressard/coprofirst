@@ -116,7 +116,7 @@ export function messageAppariement(r: AppariementImport, t: Traduire): string {
 /** Ce que l'écran dit d'un rattachement — et des locataires laissés de côté, déjà partis. */
 export function avecDejaPartis(fait: string, partis: string[], t: Traduire): string {
 	return partis.length
-		? `${fait}. ${t('Déjà parti du lot, donc badge non remis : {noms}. De retour ? Choisissez-le par le crayon de la ligne.', { noms: partis.join(', ') })}`
+		? `${fait}. ${t('Déjà parti du lot, donc badge non remis : {noms}. De retour ? Rattachez-le d’abord au lot.', { noms: partis.join(', ') })}`
 		: fait;
 }
 
