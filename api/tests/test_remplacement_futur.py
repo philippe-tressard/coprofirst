@@ -315,7 +315,27 @@ def test_inscrit_pendant_l_attente_il_a_le_lot_des_son_jour_d_entree(
 
     assert ses_lots(entree - timedelta(days=1)) == []
     assert ses_lots(entree) == [loue.lot.id]
-    assert ses_lots(entree + timedelta(days=1)) == [loue.lot.id]
+    #  Le conseil le lui retire à la main : aucun passage ne le lui rend.
+    for lien in liens_actifs_de(session, inscrit.id):
+        session.delete(lien)
+    session.commit()
+    assert ses_lots(entree + timedelta(days=2)) == []
+
+
+def test_un_passage_manque_le_jour_de_l_entree_se_rattrape_le_lendemain(session, le, loue):
+    nouveau, _ = _remplacer(session, loue)
+    le(LENDEMAIN)
+    fin_de_bail.eteindre_les_baux_echus(session)
+    assert [lien.lot_id for lien in liens_actifs_de(session, nouveau.id)] == [loue.lot.id]
+
+
+def test_le_passage_ne_touche_pas_au_bail_qui_ne_suit_personne(session, le, loue):
+    """Un lot libre : son arrivant n'attendait aucun départ."""
+    libre, seul = lot_neuf(session, "42"), locataire_inscrit(session, "Second")
+    saisir_arrivant(session, loue.cs, [libre], seul, DEPART)
+    le(DEPART)
+    fin_de_bail.eteindre_les_baux_echus(session)
+    assert liens_actifs_de(session, seul.id) == []
 
 
 def test_un_remplacement_d_avant_reste_comme_il_est(session, le, loue):

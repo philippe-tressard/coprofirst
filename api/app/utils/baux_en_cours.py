@@ -20,7 +20,7 @@ Tout ce qui demande « qui a ce lot aujourd'hui ? » lit `clause_en_place` ; le 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 from fastapi import HTTPException
@@ -69,12 +69,13 @@ def clause_en_attente():
 
 
 def entres_apres_attente(session: Session) -> Sequence[LocationBail]:
-    """Les baux en cours qui ont attendu, et dont le jour d'entrée est venu."""
+    """Les baux qui suivent un départ, et dont le locataire entre — aujourd'hui, ou hier si le
+    passage a manqué. Pas au-delà : le conseil peut retirer ce lot à la main, et le garde."""
     return session.exec(
         select(LocationBail).where(
             _suit_un_depart(),
             col(LocationBail.date_entree) <= horloge.aujourd_hui(),
-            col(LocationBail.date_entree) > cast(col(LocationBail.cree_le), Date),
+            col(LocationBail.date_entree) >= horloge.aujourd_hui() - timedelta(days=1),
         )
     ).all()
 
