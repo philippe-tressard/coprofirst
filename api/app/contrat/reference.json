@@ -1,6 +1,6 @@
 {
-"version": "4.23.0",
-"empreinte": "31127ef46351bb378aaf9adff181fa3e43b3214a6eea31ee0ade44586bde1946",
+"version": "4.24.0",
+"empreinte": "1a95173b5b74007bcaaf5a181ae6f3cfe07c5a138916393e5158013782177df8",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string", "$[].objets": "liste?", "$[].objets[]": "string"}},
@@ -102,6 +102,8 @@
   "GET /admin/maintenance/historique": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "POST /admin/maintenance/lancer": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "POST /admin/maintenance/purges": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
+  "POST /admin/maintenance/racine": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.cites": "dictionnaire", "$.cites.{}": "integer", "$.en_echec": "integer", "$.fichiers": "integer", "$.mode": "string", "$.retirables": "integer", "$.retires": "integer", "$.sans_jumeau": "integer", "$.valeurs_illisibles": "integer"}},
+  "POST /admin/maintenance/racine/compte": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "POST /admin/maintenance/rapport": {"deprecie": false, "entree": ["corps"], "reponse": {"$": "libre"}},
   "GET /admin/maintenance/sante": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.anomalies_fenetre_jours": "integer", "$.anomalies_recentes": "liste", "$.anomalies_recentes[]": "objet", "$.anomalies_recentes[].cree_le": "string(date-time)", "$.anomalies_recentes[].erreur": "string?", "$.anomalies_recentes[].noeud": "string?", "$.anomalies_recentes[].tache": "string", "$.genere_le": "string(date-time)", "$.taches": "liste", "$.taches[]": "objet", "$.taches[].derniere": "string(date-time)?", "$.taches[].noeud": "string?", "$.taches[].noeud_en_retard": "string?", "$.taches[].noeud_enregistre": "boolean", "$.taches[].noeuds": "liste", "$.taches[].noeuds[]": "objet", "$.taches[].noeuds[].derniere": "string(date-time)", "$.taches[].noeuds[].noeud": "string", "$.taches[].noeuds[].portee": "string", "$.taches[].noeuds[].retard_heures": "number", "$.taches[].noeuds[].statut": "string", "$.taches[].periodicite_heures": "integer", "$.taches[].portee": "string?", "$.taches[].retard_heures": "number?", "$.taches[].statut": "string", "$.taches[].statut_en_retard": "string?", "$.taches[].tache": "string"}},
   "POST /admin/me/accueil-arrivant": {"deprecie": false, "entree": ["corps"], "reponse": {"$": "objet", "$.annonce_publiee": "boolean", "$.consignes_transmises": "boolean", "$.email_syndic": "boolean", "$.notifications_envoyees": "integer", "$.ok": "boolean?", "$.ticket_suivi": "string?"}},
