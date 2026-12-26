@@ -43,6 +43,7 @@
 	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
 	import {
 		accueillie,
+		bailEnCours,
 		champsLocataire,
 		gestesBail,
 		lotsACocher,
@@ -55,6 +56,7 @@
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
+	import { fmtDateShort } from '#lib/date.ts';
 
 	//  Les routes viennent de la TABLE, jamais écrites ici (`lint:pages`).
 	//  Les sous-onglets de l'écran qui l'accueille : l'Espace CS ou Mes lots.
@@ -151,7 +153,16 @@
 			});
 			baux = remplacerParId(baux, updated);
 			bailATerminer = null;
-		}, $t('Bail terminé'));
+			//  Une date à venir n'éteint rien aujourd'hui (#4132) : on ne dit pas « terminé ».
+			toast(
+				'success',
+				bailEnCours(updated)
+					? $t('Sortie enregistrée pour le {date}', {
+							date: fmtDateShort(updated.date_sortie_reelle),
+						})
+					: $t('Bail terminé'),
+			);
+		});
 	}
 
 	/**  Supprimer un bail (conseil syndical) — confirmé par `SUPPRESSION`, comme

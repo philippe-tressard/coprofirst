@@ -62,6 +62,7 @@ from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.acces_bail import baux_en_cours_du_locataire
+from app.utils.baux_en_cours import en_attente
 
 #: Les trois questions, dans l'ordre où elles se posent.
 NATURES = ("appartement", "cave", "parking")
@@ -196,10 +197,13 @@ def rattacher_lots_declares(
     `d_office` : c'est la validation du compte qui l'a fait, pas sa réponse
     (`rattacher_d_office`). Ne committe pas : l'appelant le fait.
     """
-    remis = lier_locataire(session, user.id, lots)
     #  Les baux que le conseil a saisis à son nom sur ces lots deviennent les siens (#3778).
-    from app.utils.locataire_du_bail import rattacher_aux_baux_saisis
+    from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_aux_baux_saisis
 
+    #  Attendu sur un lot que le précédent n'a pas quitté (#4132) : il a son bail, pas le lot.
+    saisis = baux_saisis_pour(session, user, [lot.id for lot in lots])
+    attendu = {b.lot_id for b in saisis if en_attente(session, b)}
+    remis = lier_locataire(session, user.id, [lot for lot in lots if lot.id not in attendu])
     rattacher_aux_baux_saisis(session, user, [lot.id for lot in lots])
 
     numeros = ", ".join(lot.numero for lot in lots)

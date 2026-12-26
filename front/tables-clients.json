@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.77.0",
+  "version": "1.78.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1927,6 +1927,8 @@
         "Entrée :": "Move-in:",
         "Sortie prévue :": "Planned move-out:",
         "Sortie réelle :": "Actual move-out:",
+        "Sortie enregistrée :": "Recorded move-out:",
+        "Sortie enregistrée pour le {date}": "Move-out recorded for {date}",
         "Impossible de lire les lots de votre propriétaire": "Could not read your landlord's units",
         "{n} badge Vigik": "{n} Vigik access fob",
         "{n} badges Vigik": "{n} Vigik access fobs",

@@ -46,6 +46,7 @@ from app.models.core import (
 from app.utils import import_telecommandes, import_vigiks
 from app.utils.acces_prestataire import noms_des_prestataires
 from app.utils.batiment_des_acces import rang_batiment
+from app.utils.baux_en_cours import clause_en_place
 from app.utils.coproprietaires_exportes import (
     SEPARATEUR_NOMS,
     CoproprietaireExporte,
@@ -149,7 +150,7 @@ def _locataires_par_lot(session: Session) -> tuple[dict[int, str], set[int]]:
     celui d'un locataire parti.
     """
     baux = session.exec(select(LocationBail)).all()
-    en_cours = [b for b in baux if b.statut != StatutBail.termine]
+    en_cours = session.exec(select(LocationBail).where(clause_en_place())).all()
     noms: dict[int, list[str]] = defaultdict(list)
     locataires = {
         u.id: u for u in precharger(session, Utilisateur, {b.locataire_id for b in en_cours})

@@ -883,6 +883,14 @@
       "fr": "Le lot {numero} a déjà un bail en cours",
       "en": "Unit {numero} already has a current lease"
     },
+    "un_locataire_est_deja_attendu_sur": {
+      "fr": "Un locataire est déjà attendu sur le lot {numero} : corrigez son bail, ou supprimez-le",
+      "en": "A tenant is already expected in unit {numero}: edit their lease, or delete it"
+    },
+    "ce_locataire_attend_le_depart_du": {
+      "fr": "Ce locataire attend le départ du précédent : pas encore d'accès",
+      "en": "This tenant is waiting for the previous one to move out: no access yet"
+    },
     "ce_bail_n_a_pas_de_bailleur_inscrit": {
       "fr": "Ce bail n'a pas de bailleur inscrit : il se gère comme un nouvel arrivant",
       "en": "This lease has no registered landlord: manage it as a new arrival"

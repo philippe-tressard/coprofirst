@@ -13,7 +13,7 @@
 	import InventaireBail from '#lib/components/InventaireBail.svelte';
 	import LignesHistoriqueBail from '#lib/components/LignesHistoriqueBail.svelte';
 	import type { GesteBail, ObjetRemis } from '#lib/api/index.ts';
-	import { entreeDuBail } from '#lib/bail.ts';
+	import { bailEnCours, entreeDuBail } from '#lib/bail.ts';
 	import { fmtDateShort } from '#lib/date.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -70,7 +70,10 @@
 		</span>
 		{#if bail.date_sortie_reelle}
 			<span>
-				<strong>{$t('Sortie réelle :')}</strong>
+				<!--  Sur un bail en cours, c'est un départ à venir (#4132). -->
+				<strong>
+					{bailEnCours(bail) ? $t('Sortie enregistrée :') : $t('Sortie réelle :')}
+				</strong>
 				{fmtDateShort(bail.date_sortie_reelle)}
 			</span>
 		{/if}

@@ -62,11 +62,13 @@ class _Liens:
         #  Le locataire d'un BAIL en cours l'est aussi (V3 de #1194) : c'est par
         #  le bail que le bailleur remet un badge, et le locataire n'a pas
         #  toujours de lien `user_lot` — « chez le locataire » n'a qu'un sens.
-        from app.models.core import LocationBail, StatutBail
+        #  Celui d'un bail en ATTENTE (#4132), pas encore : le précédent est là.
+        from app.models.core import LocationBail
+        from app.utils.baux_en_cours import clause_en_place
 
         for bail in session.exec(
             select(LocationBail).where(
-                LocationBail.statut != StatutBail.termine,
+                clause_en_place(),
                 LocationBail.locataire_id != None,  # noqa: E711
             )
         ).all():
