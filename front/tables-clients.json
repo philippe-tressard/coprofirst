@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.74.0",
+  "version": "1.75.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1957,6 +1957,8 @@
         "adresse e-mail exacte, nom ou prénom d'un compte locataire": "exact email address, surname or first name of a tenant's account",
         "Chercher": "Search",
         "Aucun compte trouvé": "No account found",
+        "Trop de recherches, réessayez dans une minute": "Too many searches, try again in a minute",
+        "Moins de {n} lettres : Entrée cherche ce nom exact.": "Under {n} letters: Enter searches for that exact name.",
         "renseignez manuellement ci-dessous.": "fill in the details below.",
         "{n} suite": "{n} follow-up",
         "{n} suites": "{n} follow-ups",
