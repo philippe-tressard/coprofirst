@@ -173,7 +173,7 @@ SON_NOM_PEUT_RESTER = (
 #: Dans `CONSERVATION_DONNEES` : la purge vide la fiche du transfert, pas le dossier.
 AUTEUR_TRANSFERE_ANCIEN = "le nom et l'adresse de leur premier auteur, gardés"
 AUTEUR_TRANSFERE = (
-    "le dossier garde le nom de leur premier auteur, et parfois son adresse\xa0; ceux que note "
+    "le dossier peut garder le nom de leur premier auteur, et son adresse\xa0; ceux que note "
     "la fiche du transfert, gardés"
 )
 

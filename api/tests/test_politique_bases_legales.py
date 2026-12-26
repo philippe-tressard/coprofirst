@@ -97,7 +97,7 @@ def test_la_politique_dit_ce_que_par_leur_role_ne_couvre_pas():
     for servi, exact in (*RESUME_EXACT, *SYNTHESE_EXACTE):
         assert fr.count(exact) == 1 and servi not in fr.replace(exact, ""), servi
     assert SON_NOM_PEUT_RESTER in fr and AUTEUR_TRANSFERE in fr
-    assert "the case keeps the name of their first author" in en
+    assert "the case may keep the name of their first author" in en
     #  La même réserve pour le résumé (et la fusion), puis pour la synthèse.
     assert en.count("texts are sent as they are, names included if they contain any") == 2
     assert en.count("even one that is confidential or reserved for the co-owners' council") == 2
