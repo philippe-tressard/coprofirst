@@ -37,6 +37,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.points_conseil import VALIDE, CompteRenduAffaire, PointConseil, PresentPoint
 from app.models.tickets import Ticket
+from app.schemas_communs import CorpsRecu
 from app.utils import points_conseil as regles
 from app.utils import points_conseil_expedition as expedition
 from app.utils import points_conseil_validation as validation
@@ -89,16 +90,16 @@ class LienRead(BaseModel):
     revision: int = 0
 
 
-class CommentaireEntree(BaseModel):
+class CommentaireEntree(CorpsRecu):
     contenu: str = Field(min_length=1, max_length=4000)
 
 
-class DerogationEntree(BaseModel):
+class DerogationEntree(CorpsRecu):
     #: Ce que l'administrateur écrit de l'accord recueilli — facultatif.
     commentaire: Optional[str] = Field(default=None, max_length=4000)
 
 
-class ConfidentialiteEntree(BaseModel):
+class ConfidentialiteEntree(CorpsRecu):
     conseil_seul: bool
 
 

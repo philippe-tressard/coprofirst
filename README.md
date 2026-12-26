@@ -224,6 +224,7 @@ Toute la configuration se fait via le fichier `.env` (voir [.env.example](.env.e
 | [specs/architecture/lots-et-perimetres.md](specs/architecture/lots-et-perimetres.md) | Spécification **vivante** des lots selon le règlement : situé dans / desservi par, circulations, clés de charges, « mes périmètres », l'atelier de l'état descriptif et ses décisions de réalisation |
 | [docs/deploy-rpi5-auto.md](docs/deploy-rpi5-auto.md) | Renvois : où se lit le déploiement automatique (`auto-deploy.sh`, `infra/points-entree/`) — plus une procédure |
 | [docs/restauration-complete.md](docs/restauration-complete.md) | Réinstaller un nœud de zéro (il rejoint la paire comme standby) ; les deux perdus, la résidence renaît de la copie hors site |
+| [docs/remplacer-une-cle.md](docs/remplacer-une-cle.md) | Remplacer une clé qui a fuité : l'ordre des gestes, puis clé par clé ce qui tombe et comment le vérifier |
 | [docs/redondance-rpi5.md](docs/redondance-rpi5.md) | Architecture de redondance : réplique PostgreSQL en continu, bascule, failover |
 | [docs/cloudflare-worker-maintenance.md](docs/cloudflare-worker-maintenance.md) | Page de maintenance Cloudflare |
 | [docs/icones-menu.md](docs/icones-menu.md) | Renvois : où se lisent les icônes du menu (`pages.ts`, `pages-roles.ts`) — plus un inventaire |

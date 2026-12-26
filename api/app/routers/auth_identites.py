@@ -35,6 +35,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.identites import IdentiteExterne
 from app.schemas import UserRead
+from app.schemas_communs import CorpsRecu
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils.limiter import (
     LIMITE_DEFI_PASSKEY,
@@ -55,7 +56,7 @@ class FournisseurServi(BaseModel):
     nom: str
 
 
-class DemandeDeDepart(BaseModel):
+class DemandeDeDepart(CorpsRecu):
     fournisseur: str = Field(max_length=20)
 
 
@@ -70,7 +71,7 @@ class DepartServi(BaseModel):
     navigateur: str
 
 
-class RetourIdentite(BaseModel):
+class RetourIdentite(CorpsRecu):
     """Ce que le fournisseur a rendu, et le secret de l'onglet qui avait commencé."""
 
     etat: str = Field(min_length=1, max_length=200)

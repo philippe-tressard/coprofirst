@@ -17,6 +17,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas import UserRead
+from app.schemas_communs import CorpsRecu
 from app.utils.annonce_compte import Annonce, annonce_relance, annonce_validation
 from app.utils.comptes import (
     REFUS,
@@ -93,7 +94,7 @@ def comptes_en_attente_enrichis(
     ]
 
 
-class CompteAction(BaseModel):
+class CompteAction(CorpsRecu):
     action: str  # valider | refuser
     motif: str | None = None
 

@@ -13,6 +13,8 @@ import re
 
 from fastapi import HTTPException
 
+from app.utils.mots_de_passe_courants import est_courant
+
 #: Publiée aux apps (`contrat/constantes_clients`, #2755) : elles disent ce qui manque
 #: avant l'envoi. Le site en tient une copie, `front/src/lib/mots-de-passe.ts`, comparée
 #: à celle-ci par `tests/test_longueur_mot_de_passe_front.py` (#2763).
@@ -26,9 +28,19 @@ MOT_DE_PASSE_INCORRECT = "Mot de passe actuel incorrect."
 #: demande du lien de secours d'une passkey (#3775) : rien ne dit lequel des deux est faux.
 IDENTIFIANTS_INCORRECTS = "Email ou mot de passe incorrect."
 
+#: Le refus d'un mot de passe qui remplit les critères et qu'on essaierait pourtant en
+#: premier (`mots_de_passe_courants`). Il ne cite jamais le mot de passe.
+MOT_DE_PASSE_COURANT = (
+    "Ce mot de passe est trop courant : choisissez-en un que personne ne devinerait."
+)
 
-def verifier_robustesse(password: str) -> None:
-    """Vérifie la complexité du mot de passe. Lève HTTPException 400 si les critères ne sont pas satisfaits."""
+
+def verifier_robustesse(password: str, *, public: bool = False) -> None:
+    """Le mot de passe remplit les critères, et n'est pas de ceux qu'on essaie en premier ;
+    sinon, HTTPException 400. À la POSE seulement : un compte existant se connecte toujours.
+
+    `public` : un mot de passe publié exprès, celui de l'administrateur de la démo — personne
+    n'a à le deviner. Seuls les critères valent (🔒 `test_mots_de_passe_courants.py`)."""
     errors = []
     if len(password) < LONGUEUR_MIN_MOT_DE_PASSE:
         errors.append(f"au moins {LONGUEUR_MIN_MOT_DE_PASSE} caractères")
@@ -40,6 +52,8 @@ def verifier_robustesse(password: str) -> None:
         errors.append("un caractère spécial (@$!%*?&#._-+)")
     if errors:
         raise HTTPException(400, f"Le mot de passe doit contenir : {', '.join(errors)}.")
+    if not public and est_courant(password):
+        raise HTTPException(400, MOT_DE_PASSE_COURANT)
 
 
 def _est_le_mot_de_passe(saisi: str, condense: str | None) -> bool:
@@ -59,6 +73,7 @@ def poser_mot_de_passe(
     nouveau: str,
     *,
     jeton_courant: str | None = None,
+    public: bool = False,
 ) -> int:
     """Pose un nouveau mot de passe **et** ferme les sessions qu'il ouvrait.
 
@@ -91,7 +106,7 @@ def poser_mot_de_passe(
     from app.auth.jetons_rafraichissement import revoquer_sessions
     from app.auth.jwt import hash_password
 
-    verifier_robustesse(nouveau)
+    verifier_robustesse(nouveau, public=public)
     #  Un mot de passe TEMPORAIRE (#3019) ne se repose pas tel quel : lu dans un journal,
     #  il resterait valide, drapeau levé.
     if utilisateur.mot_de_passe_a_changer and _est_le_mot_de_passe(

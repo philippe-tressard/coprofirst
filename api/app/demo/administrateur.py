@@ -14,6 +14,9 @@ les fixe, jamais le dépôt :
   page « Démo » du site vitrine ;
 - `DEMO_OPERATEUR_MOT_DE_PASSE` — l'opérateur ; **jamais publié**.
 
+L'administrateur étant publiable, son mot de passe peut être « courant » (`_PUBLIABLE`) ; celui
+de l'opérateur, jamais.
+
 Chacun passe par la règle de robustesse du produit AVANT toute écriture
 (`verifier_avant_chargement`) — un mot de passe faible arrête le chargement sur
 une base intacte, au lieu de laisser une démo à moitié chargée — puis par la seule
@@ -35,6 +38,8 @@ _SECRETS: dict[str, str] = {
     ADRESSE_ADMIN_INITIAL: "demo_admin_mot_de_passe",
     ADRESSE_OPERATEUR_INITIAL: "demo_operateur_mot_de_passe",
 }
+#: Le seul compte dont le mot de passe a le droit d'être connu de tous.
+_PUBLIABLE = ADRESSE_ADMIN_INITIAL
 
 
 def _secret(adresse: str) -> str:
@@ -45,7 +50,7 @@ def verifier_avant_chargement() -> None:
     """Lève `HTTPException` 400 si un mot de passe du `.env` est trop faible."""
     for adresse in _SECRETS:
         if _secret(adresse):
-            verifier_robustesse(_secret(adresse))
+            verifier_robustesse(_secret(adresse), public=adresse == _PUBLIABLE)
 
 
 def _compte(session: Session, adresse: str) -> Utilisateur:
@@ -77,5 +82,5 @@ def fixer_mot_de_passe(session: Session, compte: Utilisateur) -> bool:
         compte.mot_de_passe_a_changer = False
         session.add(compte)
         return False
-    poser_mot_de_passe(session, compte, _secret(compte.email))
+    poser_mot_de_passe(session, compte, _secret(compte.email), public=compte.email == _PUBLIABLE)
     return True

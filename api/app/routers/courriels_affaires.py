@@ -34,6 +34,7 @@ from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.courriel import CourrielAClasser
+from app.schemas_communs import CorpsRecu
 from app.utils import courriel_a_classer as a_classer
 from app.utils.courriel_fil import repere_ecrit
 from app.utils.limiter import LIMITE_CLASSEMENT_COURRIEL, limiter
@@ -124,7 +125,7 @@ def _a_classer_lu(session: Session, item: CourrielAClasser) -> AClasserRead:
     )
 
 
-class Rattachement(BaseModel):
+class Rattachement(CorpsRecu):
     #: Le numéro de l'affaire, tel qu'on l'écrit (« TK-570894 », « #TK-570894 »).
     #: Borné : il passe par une expression régulière (`repere_ecrit`).
     numero: str = Field(max_length=40)
