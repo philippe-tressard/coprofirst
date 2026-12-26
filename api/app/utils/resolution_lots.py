@@ -233,7 +233,12 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     #  Un copropriétaire vient peut-être d'être rattaché au lot d'un locataire
     #  arrivant que le conseil a saisi : il en reprend le bail (#3778).
     from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
+    from app.utils.ventes import rattacher_acheteurs
 
+    session.flush()
+    #  L'acheteur d'une vente enregistrée s'est peut-être inscrit (#4129) : avant les baux,
+    #  dont il devient le bailleur.
+    stats["acheteurs_rattaches"] = rattacher_acheteurs(session)
     session.flush()
     stats["baux_repris"] = adopter_baux_sans_bailleur(session)
     return stats

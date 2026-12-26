@@ -146,6 +146,8 @@ GESTES_SENSIBLES = {
     "locataire inscrit porte son nom à lui, jamais celui de qui l'a publiée",
     ("utils/bailleur_du_lot.py", "adopter_baux_sans_bailleur"): "un copropriétaire devient "
     "le bailleur d'un bail saisi par le conseil (#3778) : les badges lui reviendront",
+    ("utils/ventes.py", "rattacher_acheteurs"): "l'acheteur que le conseil a noté sans "
+    "compte (#4129) devient copropriétaire de ses lots à son inscription : il en a les accès",
     ("utils/locataire_du_bail.py", "rattacher_aux_baux_saisis"): "un locataire inscrit "
     "rattaché au bail que le conseil a saisi à son nom (#3778) : il en garde les badges",
     ("utils/rattachement_bailleur.py", "rattacher_au_bailleur"): "un locataire rattaché "

@@ -1,0 +1,189 @@
+"""La vente d'un lot : ce que l'application en lit, et ce qu'elle en efface (#4129).
+
+Une vente enregistrée dit ce que le fichier du syndic ignore : le lot a changé de mains, même
+si l'acheteur n'a pas de compte. Trois règles s'en servent :
+
+- le nom du vendeur, dans une ligne importée, ne vaut plus (`utils/vente_depuis_fichier`) ;
+- le nouveau bailleur ne lit pas l'historique du bail d'avant elle (`historique_bail`) ;
+- l'acheteur noté sans compte est rattaché à ses lots à son inscription (`rattacher_acheteurs`).
+
+Une vente annulée n'est lue nulle part.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import NamedTuple, Optional
+
+from sqlalchemy import delete, update
+from sqlmodel import Session, col, select
+
+from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
+from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
+from app.utils.comptes import est_compte_technique
+from app.utils.journal_securite import journaliser_securite
+from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.mes_batiments import invalider_cache
+from app.utils.rapprochement_noms import _cle_de_nom
+
+#: Qui a vendu et qui a acheté — la durée des noms des tableaux importés.
+CONSERVATION_VENTES_JOURS = 2 * 365
+
+
+class Identite(NamedTuple):
+    """Un nom à comparer à celui d'un fichier, qu'il ait un compte ou non."""
+
+    nom: Optional[str]
+    prenom: Optional[str]
+    societe: Optional[str] = None
+
+
+@dataclass
+class DerniereVente:
+    enregistree_le: datetime
+    acheteurs: list[Identite] = field(default_factory=list)
+    vendeurs: list[Identite] = field(default_factory=list)
+
+
+def dernieres_ventes(session: Session) -> dict[int, DerniereVente]:
+    """`{lot: sa dernière vente}`, lues une fois pour tous les lots."""
+    par_lot: dict[int, int] = {}
+    ventes: dict[int, DerniereVente] = {}
+    for lot_id, vente in session.exec(
+        select(VenteLot.lot_id, Vente)
+        .join(Vente, col(Vente.id) == VenteLot.vente_id)
+        .where(col(Vente.annulee_le).is_(None))
+        .order_by(col(Vente.enregistree_le), col(Vente.id))
+    ).all():
+        par_lot[lot_id] = vente.id
+        ventes.setdefault(vente.id, DerniereVente(vente.enregistree_le))
+    if not ventes:
+        return {}
+    for partie, compte in session.exec(
+        select(VentePartie, Utilisateur)
+        .outerjoin(Utilisateur, col(Utilisateur.id) == VentePartie.compte_id)
+        .where(col(VentePartie.vente_id).in_(ventes))
+    ).all():
+        qui = (
+            Identite(compte.nom, compte.prenom, compte.societe)
+            if compte
+            else Identite(partie.nom, partie.prenom)
+        )
+        vente = ventes[partie.vente_id]
+        (vente.vendeurs if partie.role == RoleVente.vendeur else vente.acheteurs).append(qui)
+    return {lot_id: ventes[vente_id] for lot_id, vente_id in par_lot.items()}
+
+
+def derniere_vente(session: Session, lot_id: int) -> Optional[Vente]:
+    """La dernière vente de ce lot, ou `None`."""
+    return session.exec(
+        select(Vente)
+        .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
+        .where(VenteLot.lot_id == lot_id, col(Vente.annulee_le).is_(None))
+        .order_by(col(Vente.enregistree_le).desc(), col(Vente.id).desc())
+    ).first()
+
+
+def poser_lien_coproprietaire(session: Session, compte: Utilisateur, lot_id: int) -> None:
+    """Ce compte devient copropriétaire de ce lot. Le locataire qui achète le devient aussi :
+    un seul lien par compte et par lot. Ne committe pas."""
+    nature = (
+        TypeLien.bailleur
+        if compte.statut == StatutUtilisateur.copropriétaire_bailleur
+        else TypeLien.propriétaire
+    )
+    lien = lien_compte_lot(session, compte.id, lot_id) or UserLot(user_id=compte.id, lot_id=lot_id)
+    lien.type_lien, lien.actif = nature, True
+    session.add(lien)
+    invalider_cache(compte.id)
+
+
+def _est_l_acheteur(compte: Utilisateur, partie: VentePartie) -> bool:
+    """Le nom ET le prénom, ou la société : le lien ouvre des accès, un nom seul ne suffit pas."""
+    nom, prenom = _cle_de_nom(partie.nom), _cle_de_nom(partie.prenom)
+    if not nom:
+        return False
+    if prenom:
+        return (nom, prenom) == (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
+    return nom == _cle_de_nom(compte.societe)
+
+
+def rattacher_acheteurs(session: Session) -> int:
+    """L'acheteur noté sans compte, inscrit depuis, reçoit ses lots ; son nom s'efface.
+
+    Deux comptes au même nom : personne n'est choisi, le conseil rattache. Un balayage, rejouable
+    sans effet. Rend le nombre d'acheteurs rattachés. Ne committe pas.
+    """
+    attendus = session.exec(
+        select(VentePartie)
+        .join(Vente, col(Vente.id) == VentePartie.vente_id)
+        .where(
+            VentePartie.role == RoleVente.acheteur.value,
+            col(VentePartie.compte_id).is_(None),
+            col(VentePartie.nom).is_not(None),
+            col(Vente.annulee_le).is_(None),
+        )
+    ).all()
+    if not attendus:
+        return 0
+    ouverts = [
+        c
+        for c in session.exec(select(Utilisateur).where(col(Utilisateur.actif).is_(True))).all()
+        if not est_compte_technique(c)
+    ]
+    rattaches = 0
+    for partie in attendus:
+        candidats = [c for c in ouverts if _est_l_acheteur(c, partie)]
+        if len(candidats) != 1:
+            continue
+        (acheteur,) = candidats
+        lots = session.exec(
+            select(VenteLot.lot_id).where(VenteLot.vente_id == partie.vente_id)
+        ).all()
+        for lot_id in lots:
+            #  Revendu depuis : ce n'est plus son lot.
+            if derniere_vente(session, lot_id).id == partie.vente_id:
+                poser_lien_coproprietaire(session, acheteur, lot_id)
+        partie.compte_id, partie.nom, partie.prenom = acheteur.id, None, None
+        session.add(partie)
+        #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
+        journaliser_securite(
+            "acheteur_rattache",
+            cible_id=acheteur.id,
+            detail=f"vente {partie.vente_id} lots " + ",".join(str(i) for i in lots),
+        )
+        rattaches += 1
+    return rattaches
+
+
+def purger_ventes(session: Session, maintenant: datetime) -> int:
+    """Au bout de deux ans, plus personne n'est lié à la vente : restent sa date et ses lots.
+
+    Une vente annulée part entière. Rend le nombre de lignes effacées. Ne committe pas."""
+    limite = maintenant - timedelta(days=CONSERVATION_VENTES_JOURS)
+    anciennes = select(Vente.id).where(col(Vente.enregistree_le) < limite)
+    annulees = anciennes.where(col(Vente.annulee_le).is_not(None))
+    parties = session.execute(
+        delete(VentePartie).where(col(VentePartie.vente_id).in_(anciennes))
+    ).rowcount
+    session.execute(delete(VenteLot).where(col(VenteLot.vente_id).in_(annulees)))
+    parties += session.execute(delete(Vente).where(col(Vente.id).in_(annulees))).rowcount
+    session.execute(
+        update(Vente)
+        .where(col(Vente.enregistree_le) < limite, col(Vente.enregistree_par_id).is_not(None))
+        .values(enregistree_par_id=None)
+    )
+    return parties
+
+
+__all__ = [
+    "CONSERVATION_VENTES_JOURS",
+    "DerniereVente",
+    "Identite",
+    "dernieres_ventes",
+    "derniere_vente",
+    "poser_lien_coproprietaire",
+    "purger_ventes",
+    "rattacher_acheteurs",
+]

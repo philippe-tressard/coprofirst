@@ -9,6 +9,7 @@ Cinq données personnelles n'avaient ni durée ni purge (`standards/14` §1 : un
 | nom et adresse du premier auteur d'un versement de courriel | vidés à la **validation** du versement, sinon **90 jours** après lui ; la ligne reste, sans nom |
 | délégation terminée (révoquée, expirée, ou dont la date de fin est passée) | le **motif** s'efface à la fin ; la ligne part **1 an** après la fin |
 | noms d'une ligne de classeur importée (lots, Vigik, télécommandes) | effacés **2 ans** après l'import, résolue ou non ; la ligne reste |
+| vendeur et acheteur d'une vente de lot | **2 ans** après l'enregistrement (`utils/ventes`) ; la date et les lots restent |
 | téléphone et courriel d'un présent à un point du conseil | effacés à la **validation** du compte rendu ; le jeton reste ; un PDF déjà rangé qui les imprime se refait d'abord (`points_conseil_regeneration`) |
 
 Le geste efface ce qu'il peut au moment où il a lieu : `versement_transfert.valider`,
@@ -34,6 +35,7 @@ from app.models.courriel import RelanceCourriel, ReponseRelance, VersementCourri
 from app.models.delegations import Delegation, StatutDelegation
 from app.models.lot_import import LotImport
 from app.models.points_conseil import VALIDE, PointConseil, PresentPoint
+from app.utils.ventes import purger_ventes
 
 logger = logging.getLogger(__name__)
 
@@ -154,7 +156,7 @@ def _fin_avant(limite_instant: datetime, limite_jour: date):
 
 
 def purger(session: Session, maintenant: datetime, aujourd_hui: date) -> dict[str, int]:
-    """Applique les cinq règles. Sans `commit` : l'appelant valide. Rend les comptes."""
+    """Applique les règles du module. Sans `commit` : l'appelant valide. Rend les comptes."""
     limite_relances = maintenant - timedelta(days=CONSERVATION_RELANCES_JOURS)
     anciennes = select(RelanceCourriel.id).where(RelanceCourriel.cree_le < limite_relances)
     reponses = session.execute(
@@ -208,6 +210,7 @@ def purger(session: Session, maintenant: datetime, aujourd_hui: date) -> dict[st
         "versements": versements,
         "delegations": delegations + motifs,
         "imports": imports,
+        "ventes": purger_ventes(session, maintenant),
         "presents": presents,
         "comptes_rendus": refaits,
     }
