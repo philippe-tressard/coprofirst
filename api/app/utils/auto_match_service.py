@@ -16,6 +16,7 @@ import json
 
 from sqlmodel import Session, select
 from app.auth.adresse_compte import normaliser_adresse
+from app.utils.liaison_annuaire import lier_a_l_annuaire
 from app.utils.liens import adresse_du_site
 from app.utils.liens import nom_site
 from app.utils.noms import contexte_personne
@@ -25,7 +26,6 @@ from app.utils.valeurs import valeur
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.roles_libelles import libelle_statut
 from app.utils.rapprochement_noms import (
-    _cle_de_nom,
     _matches_user,
     _split_name_candidates,
     _user_keys,
@@ -272,39 +272,6 @@ def _auto_match_lots(user, session: Session) -> int:
 #  responsabilités ; ce module ne garde que la première.
 
 
-# ── Auto-liaison annuaire CS / Syndic ──────────────────────────────────────
-
-
-def _auto_link_annuaire(user, session: Session) -> dict:
-    """Lie ce user aux membres CS et Syndic dont le NOM correspond (NFD, insensible casse).
-    Ne committe pas — l'appelant doit faire session.commit()."""
-    from app.models.core import MembreCS, MembreSyndic
-
-    user_nom_norm = _cle_de_nom(user.nom)
-    if not user_nom_norm:
-        return {"cs": 0, "syndic": 0}
-
-    cs_linked = 0
-    for membre in session.exec(select(MembreCS)).all():
-        if membre.user_id:
-            continue
-        if membre.nom and _cle_de_nom(membre.nom) == user_nom_norm:
-            membre.user_id = user.id
-            session.add(membre)
-            cs_linked += 1
-
-    syndic_linked = 0
-    for membre in session.exec(select(MembreSyndic)).all():
-        if membre.user_id:
-            continue
-        if membre.nom and _cle_de_nom(membre.nom) == user_nom_norm:
-            membre.user_id = user.id
-            session.add(membre)
-            syndic_linked += 1
-
-    return {"cs": cs_linked, "syndic": syndic_linked}
-
-
 # ── Point d'entrée principal ──────────────────────────────────────────────────
 
 
@@ -367,7 +334,7 @@ def auto_match_pour_utilisateur(user, session: Session) -> dict:
     lots_d_office = 0 if baux or rattache else rattacher_d_office(user, session)
     #  Un locataire déjà lié à la main reçoit les badges qui lui manquent.
     badges_remis = sum(remettre_badges_manquants(user, session).values())
-    annuaire = _auto_link_annuaire(user, session)
+    annuaire = lier_a_l_annuaire(user, session)
     return {
         "lots": lots,
         "lots_resolus": lots_resolus,
