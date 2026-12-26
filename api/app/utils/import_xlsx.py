@@ -65,6 +65,11 @@ def note_hors_residents(ligne: int) -> str:
     return f"Ignoré automatiquement (hors résidents) — ligne Excel {ligne}"
 
 
+def note_numero_ambigu(ligne: int) -> str:
+    """La note d'une ligne dont plusieurs lots portent le numéro (#4090) : à choisir."""
+    return f"Plusieurs lots portent ce numéro : lot à choisir — ligne Excel {ligne}"
+
+
 def normaliser(s: Optional[str]) -> str:
     """Normalise une chaîne : majuscules, sans accents, espaces normalisés.
 
