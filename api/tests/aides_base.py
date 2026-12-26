@@ -228,6 +228,19 @@ def rattacher_un_lot(session: Session, ident: int, **champs):
     return lot
 
 
+#: Une clé de maintenance d'essai, à la longueur exigée.
+CLE_MAINTENANCE = "cle-de-test-de-maintenance-de-trente-deux-caracteres"
+
+
+@pytest.fixture
+def entetes_cle(monkeypatch):
+    """Pose une clé de maintenance d'essai et rend l'en-tête qui la porte."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "maintenance_key", CLE_MAINTENANCE)
+    return {"x-maintenance-key": CLE_MAINTENANCE}
+
+
 @pytest.fixture
 def client(session):
     """L'API servie sur la session du test ; le test désigne ensuite qui est connecté."""

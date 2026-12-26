@@ -34,6 +34,7 @@ from app.utils.sante_taches import STATUT_EN_COURS
 from .exploitation import _purger_anciens_rapports
 from app.utils.conservation_copie import accuser_copies
 from app.utils.maintenance import purger
+from app.utils.nettoyage_images import compter_sans_decoder
 from app.utils.recuperer import present_ou_404
 from app.utils.limiter import LIMITE_CLE_PARTAGEE, limiter
 from app.utils.rangement_racine import ranger_la_racine
@@ -341,6 +342,19 @@ def maintenance_compte_racine(
         "comptes": {cle: compte[cle] for cle in ("fichiers", "retirables")},
         "erreurs": [],
     }
+
+
+@router.post("/maintenance/compte-images")
+@limiter.limit(LIMITE_CLE_PARTAGEE)
+def maintenance_compte_images(
+    request: Request,
+    x_maintenance_key: Optional[str] = Header(default=None, alias="x-maintenance-key"),
+):
+    """Les images que le retrait des métadonnées toucherait au plus, COMPTÉES (#4159).
+
+    Aucun paramètre : la clé partagée ne sait rien appliquer."""
+    exiger_cle_maintenance(x_maintenance_key)
+    return compter_sans_decoder()
 
 
 @router.get("/emails/echecs-recents")

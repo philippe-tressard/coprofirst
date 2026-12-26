@@ -229,6 +229,7 @@ _AUTHENTIFIES_PAR_CLE = {
     ("routers/admin/rapports_scripts.py", "maintenance_purges"),
     #  Les copies à la racine, comptées à blanc (#4142) : deux nombres, aucun paramètre.
     ("routers/admin/rapports_scripts.py", "maintenance_compte_racine"),
+    ("routers/admin/rapports_scripts.py", "maintenance_compte_images"),
     #  Le battement des contrôles de fiabilité (#1396) : une date, rien d'autre.
     ("routers/admin/rapports_scripts.py", "maintenance_battement"),
     #  La version cible du bail, que suit la mise à jour nocturne d'une réplique

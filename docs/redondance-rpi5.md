@@ -36,7 +36,7 @@ le point 17 du pré-check. Ce tableau en recopiait une partie, et elle avait dé
 | `bascule.sh` | Bascule quotidienne rpi1 ↔ rpi2 | cron root, sur chaque RPi |
 | `health-watch.sh` | Surveillance et failover automatique | cron root, sur chaque RPi |
 | `check-reliability.sh` | Contrôles de fiabilité, alerte e-mail sur `FAIL` | cron root, sur chaque RPi |
-| `maintenance.sh` | Purges, rotation des logs | cron root, sur chaque RPi |
+| `maintenance.sh` | Purges, rotation des logs, comptes à blanc ; `--compte-images` ne lance que le compte des images, sur l'actif | cron root, sur chaque RPi |
 | `auto-deploy.sh` | Déploiement (actif) ou alignement du code et des images (standby) | cron `ptressard`, sur chaque RPi |
 | `boot-role-guard.sh` | Garde-fou anti-split-brain au démarrage | unité `hostachy-role-guard.service` |
 | `MaJ-Hostachy.sh` | Reprise en main d'une mise en production — le même geste qu'auto-deploy, verrous posés sur les deux nœuds | Manuel, `sudo`, sur l'actif |

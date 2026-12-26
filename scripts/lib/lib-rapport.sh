@@ -205,16 +205,36 @@ rapport_purges() { rapport_demander "${1:-}" "${2:-}" /api/admin/maintenance/pur
 #  Les copies restées à la racine des fichiers (#4142) : la route à clé COMPTE, et ne sait rien effacer.
 rapport_racine() { rapport_demander "${1:-}" "${2:-}" /api/admin/maintenance/compte-racine; } # $1=url_base $2=clé
 
+#  Les images qui portent encore des métadonnées (#4159) : la route à clé COMPTE, et ne sait rien appliquer.
+rapport_images() { rapport_demander "${1:-}" "${2:-}" /api/admin/maintenance/compte-images; } # $1=url_base $2=clé
+
+# Fonction PURE : un compte PRÉSENT dans la réponse ; sinon rien, et code 1. $1=json $2=clé.
+rapport_compte() {
+    local manque
+    [ -n "${1:-}" ] || return 1
+    manque=$(purges_lire "$1" "${2:-}" 2>&1 >/dev/null) || return 1
+    [ -z "$manque" ] || return 1
+    purges_lire "$1" "$2"
+}
+
 # Fonction PURE : le fragment de « details » qui porte ce compte. $1=réponse de la route, vide si
 # l'appel a échoué. Un compte qu'on n'a pas lu se dit « inconnu », jamais 0.
 rapport_detail_racine() {
-    local fichiers retirables manque
-    manque=$(purges_lire "${1:-}" fichiers 2>&1 >/dev/null; purges_lire "${1:-}" retirables 2>&1 >/dev/null)
-    if [ -n "${1:-}" ] && [ -z "$manque" ]; then
-        fichiers=$(purges_lire "$1" fichiers) && retirables=$(purges_lire "$1" retirables) \
-            && { printf ',"fichiers_a_la_racine":%s,"dont_retirables":%s' "$fichiers" "$retirables"; return 0; }
-    fi
+    local fichiers retirables
+    fichiers=$(rapport_compte "${1:-}" fichiers) && retirables=$(rapport_compte "${1:-}" retirables) \
+        && { printf ',"fichiers_a_la_racine":%s,"dont_retirables":%s' "$fichiers" "$retirables"; return 0; }
     printf ',"fichiers_a_la_racine":"inconnu"'
+}
+
+# Fonction PURE : le fragment du compte des images (#4159). « à nettoyer » est un MAXIMUM. Un total
+# absent — appel en échec, limite de durée, dossier fermé — se dit « inconnu », jamais 0.
+rapport_detail_images() {
+    local lues maximum illisibles
+    lues=$(rapport_compte "${1:-}" images_lues) || lues='"inconnu"'
+    maximum=$(rapport_compte "${1:-}" images_a_nettoyer_au_plus) || maximum='"inconnu"'
+    illisibles=$(rapport_compte "${1:-}" images_illisibles) || illisibles='"inconnu"'
+    printf ',"images_lues":%s,"images_a_nettoyer_au_plus":%s,"images_illisibles":%s' \
+        "$lues" "$maximum" "$illisibles"
 }
 
 # Fonction PURE : lit la réponse des purges. $1=json $2=clé de `comptes`, ou
@@ -370,6 +390,19 @@ puis \502')" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["de
         "$(rapport_detail_racine '{"comptes":{},"erreurs":[]}')"
     check "racine : réponse illisible → inconnu" ',"fichiers_a_la_racine":"inconnu"' \
         "$(rapport_detail_racine 'HTTP 500')"
+
+    # rapport_detail_images — le compte sans décodage des images (#4159).
+    check "images : compte lu" ',"images_lues":4,"images_a_nettoyer_au_plus":3,"images_illisibles":0' \
+        "$(rapport_detail_images '{"comptes":{"images_lues":4,"images_a_nettoyer_au_plus":3,"images_illisibles":0}}')"
+    check "images : sans total → inconnu, les lues dites" \
+        ',"images_lues":2,"images_a_nettoyer_au_plus":"inconnu","images_illisibles":"inconnu"' \
+        "$(rapport_detail_images '{"comptes":{"images_lues":2}}')"
+    check "images : appel en échec → inconnu" \
+        ',"images_lues":"inconnu","images_a_nettoyer_au_plus":"inconnu","images_illisibles":"inconnu"' \
+        "$(rapport_detail_images '')"
+    check "images : réponse illisible → inconnu" \
+        ',"images_lues":"inconnu","images_a_nettoyer_au_plus":"inconnu","images_illisibles":"inconnu"' \
+        "$(rapport_detail_images 'HTTP 500')"
 
     # rapport_entier_ou_null — la taille de la base, telle que psql la rend.
     check "taille : un entier"               '8421376' "$(rapport_entier_ou_null 8421376)"
