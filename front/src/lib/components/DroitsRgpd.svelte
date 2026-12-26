@@ -32,8 +32,9 @@
 	      comme l’information RGPD de l’inscription. `lang="fr"` le dit au lecteur d’écran et à
 	      `lint:catalogue`. -->
 	<p class="texte-droits" lang="fr">
-		Conformément au RGPD, vous pouvez exercer vos droits d'accès, rectification, portabilité,
-		effacement et opposition en contactant le responsable de traitement à l'adresse indiquée dans la
+		Conformément au RGPD, vous pouvez exercer vos droits d'accès, rectification, effacement,
+		limitation, portabilité et opposition en contactant le responsable de traitement à l'adresse
+		indiquée dans la
 		<a href="/politique-de-confidentialite" class="lien-politique">politique de confidentialité</a>.
 	</p>
 

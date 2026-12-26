@@ -38,7 +38,14 @@ changement de la purge (#2959).
 """
 
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
-from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION, APRES_EMAILS_TRANSACTIONNELS
+from app.seed.contenus_legaux_assistant import (
+    NOM_JAMAIS_TRANSMIS,
+    PV_AUTOMATIQUE,
+    QUATRE_AUTOMATIQUES,
+    QUESTION_TELLE_QUELLE,
+    TROIS_AUTOMATIQUES,
+)
+from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
 from app.seed.contenus_legaux_connexion_externe import CONNEXION_EXTERNE, FIN_DES_TIERS
 from app.seed.contenus_legaux_cookies import COOKIES
@@ -65,7 +72,12 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  La phrase du point 6 sur ce qu'un compte fait depuis son profil (#2699) : elle
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
-from app.seed.contenus_legaux_bases import BASES_LEGALES, OPPOSITION
+from app.seed.contenus_legaux_bases import (
+    BASES_LEGALES,
+    COURRIELS,
+    LISTE_DES_DROITS,
+    OPPOSITION,
+)
 from app.seed.contenus_legaux_notifications import (
     CONSERVATION_NOTIFICATIONS_SERVIE,
     NOTIFICATIONS_PUSH_SERVIES,
@@ -390,7 +402,7 @@ DEFAULT_LEGAL = {
         + PERSONNES_EXTERIEURES
         + "</ul><h2>3. Finalités et bases légales</h2><ul>"
         + "".join(neuve for _, neuve in BASES_LEGALES)
-        + APRES_EMAILS_TRANSACTIONNELS
+        + COURRIELS
         + AVIS_SITE_PRESENTATION
         + TELEMETRIE_BASE_LEGALE
         + "</ul>"
@@ -412,15 +424,16 @@ DEFAULT_LEGAL = {
         "synthèse d'un contrat, le texte concerné — et, pour un contrat, le <strong>contenu des "
         "documents joints</strong> — est transmis au service de modèle de langage configuré. "
         "<strong>À RENSEIGNER</strong>\xa0: lequel, et depuis quel pays il opère. "
-        + QUESTION_REGLEMENT
+        + QUESTION_REGLEMENT.replace(NOM_JAMAIS_TRANSMIS, QUESTION_TELLE_QUELLE)
         + NOMS_PROTEGES
         + DECISIONS_AG
         + LECTURE_ETAT_DESCRIPTIF
         + RESUME_ET_FUSION
-        + ASSISTANT_TROIS_AUTOMATIQUES
+        + ASSISTANT_TROIS_AUTOMATIQUES.replace(TROIS_AUTOMATIQUES, QUATRE_AUTOMATIQUES)
         + COURRIELS_TRANSFERES
         + SYNTHESE_AFFAIRE_CLOSE
         + CAPTURES_BUG
+        + PV_AUTOMATIQUE
         + "</li>"
         + ACHEMINEMENT_COURRIELS
         + RECEPTION_COURRIELS
@@ -449,8 +462,9 @@ DEFAULT_LEGAL = {
         + CONSERVATION_PERSONNES_EXTERIEURES
         + CONSERVATION_DONNEES
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
-        "des droits d'accès (art.\xa015), rectification (art.\xa016), effacement (art.\xa017), portabilité "
-        "(art.\xa020), opposition (art.\xa021) et retrait du consentement (art.\xa07-3). Pour les exercer, "
+        "des droits d'accès (art.\xa015), rectification (art.\xa016), "
+        + LISTE_DES_DROITS
+        + " et retrait du consentement (art.\xa07-3). Pour les exercer, "
         "écrivez à l'adresse indiquée au point 1 — cette voie doit rester ouverte même sans compte, y"
         " compris après sa suppression. "
         + DROITS_DEPUIS_LE_PROFIL

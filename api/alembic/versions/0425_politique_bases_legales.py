@@ -1,9 +1,10 @@
-"""La politique nomme l'intérêt légitime poursuivi, y compris pour les échanges (#3303).
+"""La politique dit la base légale de chaque traitement et ce que l'assistant reçoit (#3303).
 
-Trois lignes du point 3, chacune remplacée si elle est restée identique, et le droit
-d'opposition en paragraphe à la fin du point 6, sous l'ancre exacte — un texte que
-l'administrateur a réécrit ne change pas. Données seules : l'image précédente lit la même clé
-(#1757).
+Chaque passage est remplacé s'il est resté identique ; un texte que l'administrateur a réécrit
+ne change pas. Deux ajouts vont avec leur ancre exacte : le droit d'opposition, à la fin du
+point 6, et la quatrième transmission automatique, qui ne s'ajoute que si le compte « Trois »
+est encore là — sinon la phrase annoncerait trois et en citerait quatre. « Télémétrie d'usage »
+n'existe que chez 5hostachy.fr. Données seules : l'image précédente lit la même clé (#1757).
 
 Revision ID: 0425
 Revises: 0424
@@ -11,13 +12,26 @@ Revises: 0424
 
 from alembic import op
 
-from app.seed.contenus_legaux_bases import BASES_LEGALES, FIN_DES_DROITS, OPPOSITION
-from app.utils.textes_livres import (
-    inserer_apres,
-    lire_texte,
-    remplacer_passage,
-    selon_forme_servie,
+from app.seed.contenus_legaux_assistant import (
+    NOM_JAMAIS_TRANSMIS,
+    PV_AUTOMATIQUE,
+    QUATRE_AUTOMATIQUES,
+    QUESTION_TELLE_QUELLE,
+    TROIS_AUTOMATIQUES,
 )
+from app.seed.contenus_legaux_avis import APRES_EMAILS_TRANSACTIONNELS
+from app.seed.contenus_legaux_bases import (
+    BASES_LEGALES,
+    COURRIELS,
+    FIN_DES_DROITS,
+    LISTE_DES_DROITS,
+    LISTE_DES_DROITS_ANCIEN,
+    OPPOSITION,
+    TELEMETRIE_USAGE,
+    TELEMETRIE_USAGE_ANCIEN,
+)
+from app.seed.contenus_legaux_signalements import CAPTURES_BUG
+from app.utils.textes_livres import lire_texte, remplacer_passage, selon_forme_servie
 
 revision = "0425"
 down_revision = "0424"
@@ -27,22 +41,42 @@ depends_on = None
 TABLE, COLONNE = "config_site", "valeur"  # identifiants : constantes du fichier
 CLE = {"cle": "politique_confidentialite"}
 
+#: (avant, après) — chacun pour lui-même.
+PASSAGES = (
+    *BASES_LEGALES,
+    (APRES_EMAILS_TRANSACTIONNELS, COURRIELS),
+    (TELEMETRIE_USAGE_ANCIEN, TELEMETRIE_USAGE),
+    (NOM_JAMAIS_TRANSMIS, QUESTION_TELLE_QUELLE),
+    (LISTE_DES_DROITS_ANCIEN, LISTE_DES_DROITS),
+    (FIN_DES_DROITS, FIN_DES_DROITS + OPPOSITION),
+)
+#: (avant, après) — les deux ensemble, ou aucun.
+QUATRIEME = (
+    (TROIS_AUTOMATIQUES, QUATRE_AUTOMATIQUES),
+    (CAPTURES_BUG, CAPTURES_BUG + PV_AUTOMATIQUE),
+)
 
-def _formes(conn, *passages: str) -> list[str]:
-    texte = lire_texte(conn, TABLE, CLE, COLONNE) or ""
-    return [selon_forme_servie(texte, p) for p in passages]
+
+def _poser(conn, paires) -> None:
+    """Remplace chaque passage servi, sauf si le nouveau y est déjà (rejeu)."""
+    for avant, apres in paires:
+        servi = lire_texte(conn, TABLE, CLE, COLONNE) or ""
+        avant, apres = (selon_forme_servie(servi, p) for p in (avant, apres))
+        if apres not in servi or apres in avant:
+            remplacer_passage(conn, TABLE, CLE, COLONNE, avant, apres)
+
+
+def _jouer(conn, paires, ensemble) -> None:
+    _poser(conn, paires)
+    servi = lire_texte(conn, TABLE, CLE, COLONNE) or ""
+    if all(selon_forme_servie(servi, avant) in servi for avant, _ in ensemble):
+        _poser(conn, ensemble)
 
 
 def upgrade() -> None:
-    conn = op.get_bind()
-    for avant, apres in BASES_LEGALES:
-        remplacer_passage(conn, TABLE, CLE, COLONNE, *_formes(conn, avant, apres))
-    inserer_apres(conn, TABLE, CLE, COLONNE, *_formes(conn, FIN_DES_DROITS, OPPOSITION))
+    _jouer(op.get_bind(), PASSAGES, QUATRIEME)
 
 
 def downgrade() -> None:
-    conn = op.get_bind()
-    ancre, ajout = _formes(conn, FIN_DES_DROITS, OPPOSITION)
-    remplacer_passage(conn, TABLE, CLE, COLONNE, ancre + ajout, ancre)
-    for avant, apres in BASES_LEGALES:
-        remplacer_passage(conn, TABLE, CLE, COLONNE, *_formes(conn, apres, avant))
+    defaire = [tuple(reversed(p)) for p in PASSAGES]
+    _jouer(op.get_bind(), defaire, [tuple(reversed(p)) for p in QUATRIEME])

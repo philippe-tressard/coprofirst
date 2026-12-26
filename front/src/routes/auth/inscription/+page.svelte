@@ -13,9 +13,9 @@
 	import EnteteAuthentification from '#lib/components/EnteteAuthentification.svelte';
 	import EntreeParFournisseur from '#lib/components/EntreeParFournisseur.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
+	import InformationRgpd from '#lib/components/InformationRgpd.svelte';
 
 	import { lireInscription, oublierInscription, type InscriptionProuvee } from '#lib/identites.ts';
-	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { LIBELLES_STATUT, STATUTS_INSCRIPTION } from '#lib/roles.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -332,26 +332,7 @@
 				{/if}
 
 				<div class="rgpd-box">
-					<!--  L’information RGPD est un texte JURIDIQUE : il reste en français, qui fait foi,
-					      jusqu’à la traduction relue (#3291, décision 3 ; lot 8, #3303).
-					      `lang="fr"` le dit au lecteur d’écran et à `lint:catalogue`. -->
-					<p class="rgpd-info" lang="fr">
-						<strong>Responsable du traitement :</strong> l’administrateur de {_siteNom} (CS de la copropriété).<br
-						/>
-						<strong>Finalités :</strong> gestion de la copropriété, échanges entre les résidents et
-						avec le conseil syndical, sécurité du site, mesure de son audience.<br />
-						<strong>Base légale :</strong> intérêt légitime (art. 6-1-f du RGPD), détaillé dans la
-						politique.<br />
-						<strong>Droit d’opposition :</strong> vous pouvez à tout moment vous opposer à ces
-						traitements, pour une raison tenant à votre situation particulière ; la politique dit
-						comment. La mesure d’audience se refuse depuis votre profil, sans raison à donner.<br />
-						<strong>Conservation :</strong> Durée de résidence + 3 ans.<br />
-						<a href="/politique-de-confidentialite" target="_blank" rel="noopener">
-							Voir la politique complète
-						</a>{SEPARATEUR.point}<a href="/mentions-legales" target="_blank" rel="noopener">
-							Mentions légales
-						</a>
-					</p>
+					<InformationRgpd />
 
 					<label class="checkbox-field">
 						<input type="checkbox" bind:checked={consentement_rgpd} required />
@@ -432,13 +413,6 @@
 		border-radius: var(--radius);
 		padding: 0.75rem;
 		margin-bottom: 1rem;
-	}
-
-	.rgpd-info {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
-		margin-bottom: 0.5rem;
-		line-height: 1.5;
 	}
 
 	/*  Seule divergence conservée, avec son motif : le libellé des conditions

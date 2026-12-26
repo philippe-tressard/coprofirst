@@ -12,8 +12,22 @@ import re
 import pytest
 
 from app.seed.contenus_legaux import DEFAULT_LEGAL
-from app.seed.contenus_legaux_bases import BASES_LEGALES, FIN_DES_DROITS, OPPOSITION
+from app.seed.contenus_legaux_assistant import (
+    NOM_JAMAIS_TRANSMIS,
+    PV_AUTOMATIQUE,
+    QUATRE_AUTOMATIQUES,
+    QUESTION_TELLE_QUELLE,
+    TROIS_AUTOMATIQUES,
+)
+from app.seed.contenus_legaux_bases import (
+    BASES_LEGALES,
+    TELEMETRIE_USAGE,
+    TELEMETRIE_USAGE_ANCIEN,
+)
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
+from app.utils import preferences_mail
+from app.utils.llm_usages import USAGES
+from app.utils.question_reglement.format import construire_message
 from tests.aides_compose import RACINE
 from tests.aides_migrations import (
     base_au_texte,
@@ -26,7 +40,7 @@ from tests.aides_migrations import (
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 CLE = "politique_confidentialite"
-INSCRIPTION = RACINE / "front/src/routes/auth/inscription/+page.svelte"
+INSCRIPTION = RACINE / "front/src/lib/components/InformationRgpd.svelte"
 PROFIL = RACINE / "front/src/lib/components/DroitsRgpd.svelte"
 
 
@@ -52,35 +66,77 @@ def test_aucun_traitement_ne_se_fonde_sur_un_contrat():
 
 
 def test_le_droit_d_opposition_se_dit_la_ou_les_droits_se_lisent():
-    assert "opposition" in PROFIL.read_text("utf-8").split('lang="fr"')[2].split("</p>")[0]
+    profil = PROFIL.read_text("utf-8").split('lang="fr"')[2].split("</p>")[0]
+    assert "opposition" in profil and "limitation" in profil
+
+
+def test_les_envois_automatiques_sont_comptes_juste():
+    """Le nombre annoncé est celui des usages que l'assistant reçoit sans geste."""
+    d_office = [u.code for u in USAGES.values() if re.search(r"utomatique|d'office", u.description)]
+    assert len(d_office) == 4, f"{d_office} : la politique en annonce quatre, la compléter"
+    fr, en = DEFAULT_LEGAL[CLE], DEFAULT_LEGAL_EN[CLE]
+    assert QUATRE_AUTOMATIQUES in fr and "Four transmissions are automatic" in en
+    for rang_fr, rang_en in (("La première", "The first:"), ("La quatrième", "The\\s+fourth:")):
+        assert re.search(rang_fr, fr) and re.search(rang_en, en)
+
+
+def test_la_question_part_telle_quelle_et_la_politique_le_dit():
+    message = construire_message("Le règlement.", "Le balcon de Mme Exemple est-il commun ?")
+    assert "Mme Exemple" in message  # rien ne masque un nom : ne pas écrire « jamais »
+    assert QUESTION_TELLE_QUELLE in DEFAULT_LEGAL[CLE]
+    assert NOM_JAMAIS_TRANSMIS not in DEFAULT_LEGAL[CLE]
+
+
+def test_le_consentement_aux_autres_batiments_est_un_choix():
+    """La base « consentement » suppose une case DÉCOCHÉE d'office."""
+    assert preferences_mail.DEFAUTS[preferences_mail.AUTRES_BATIMENTS] is False
+    assert preferences_mail.DEFAUTS[preferences_mail.MON_BATIMENT] is True
 
 
 # ── La migration — se retire après la MEP ────────────────────────────────────
 
+M = charger_migration("0425")
+#: La ligne propre à 5hostachy.fr n'est pas au gabarit.
+DU_GABARIT = [p for p in (*M.PASSAGES, *M.QUATRIEME) if p[1] != TELEMETRIE_USAGE]
+
 
 def _avant(forme) -> str:
     texte = DEFAULT_LEGAL[CLE]
-    for ancien, neuf in BASES_LEGALES:
-        assert texte.count(neuf) == 1
+    for ancien, neuf in DU_GABARIT:
+        assert texte.count(neuf) == 1, neuf
         texte = texte.replace(neuf, ancien)
-    assert texte.count(FIN_DES_DROITS + OPPOSITION) == 1  # à part (art. 21-4)
-    return forme(texte.replace(OPPOSITION, ""))
+    return forme(texte)
 
 
 @pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
-def test_les_trois_lignes_se_remplacent_une_fois_et_se_defont(forme):
-    m, moteur = charger_migration("0425"), base_au_texte(CLE, _avant(forme))
+def test_les_passages_se_remplacent_une_fois_et_se_defont(forme):
+    moteur = base_au_texte(CLE, _avant(forme))
     for _ in range(2):  # rejouée, elle n'écrit rien de plus
-        jouer_pas(moteur, m.upgrade)
+        jouer_pas(moteur, M.upgrade)
         assert texte_en_base(moteur, CLE) == forme(DEFAULT_LEGAL[CLE])
-    jouer_pas(moteur, m.downgrade)
+    jouer_pas(moteur, M.downgrade)
     assert texte_en_base(moteur, CLE) == _avant(forme)
 
 
 def test_une_ligne_reecrite_reste_et_les_autres_changent():
     (gestion, _), *autres = BASES_LEGALES
     moteur = base_au_texte(CLE, _avant(str).replace(gestion, "<li>Notre rédaction.</li>"))
-    jouer_pas(moteur, charger_migration("0425").upgrade)
+    jouer_pas(moteur, M.upgrade)
     texte = texte_en_base(moteur, CLE)
     assert "<li>Notre rédaction.</li>" in texte
     assert all(neuf in texte and ancien not in texte for ancien, neuf in autres)
+
+
+def test_la_quatrieme_transmission_ne_s_ajoute_pas_sans_son_compte():
+    moteur = base_au_texte(CLE, _avant(str).replace(TROIS_AUTOMATIQUES, "Nos envois sont listés"))
+    jouer_pas(moteur, M.upgrade)
+    assert PV_AUTOMATIQUE not in texte_en_base(moteur, CLE)
+
+
+def test_la_telemetrie_de_5hostachy_nomme_son_interet():
+    servi = forme_de_l_editeur(f"<ul>{TELEMETRIE_USAGE_ANCIEN}</ul>\xa0")
+    moteur = base_au_texte(CLE, servi)
+    jouer_pas(moteur, M.upgrade)
+    assert texte_en_base(moteur, CLE) == forme_de_l_editeur(f"<ul>{TELEMETRIE_USAGE}</ul>\xa0")
+    jouer_pas(moteur, M.downgrade)
+    assert texte_en_base(moteur, CLE) == servi
