@@ -38,6 +38,8 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
 from app.models.core import Batiment, Lot, StatutImport, Vigik, VigikImport
 from app.utils.conservation_donnees import meme_proprietaire
 from app.utils.resolution_acces import codes_places
+from app.utils.types_acces import VIGIK
+from app.utils.valeurs import valeur
 
 
 # ── Noms à ignorer automatiquement ────────────────────────────────────────
@@ -128,16 +130,26 @@ importer_depuis_bytes, importer_depuis_fichier = importeurs(_traiter_rows)
 
 
 def _build_lot_index(session: Session) -> dict[tuple[str, str], int]:
-    """Construit un dictionnaire (batiment_num_norm, lot_num_norm) → lot_id."""
-    index: dict[tuple[str, str], int] = {}
+    """Construit un dictionnaire (batiment_num_norm, lot_num_norm) → lot_id.
+
+    Un même numéro peut désigner deux lots d'un bâtiment. La colonne B nomme un
+    APPARTEMENT : il l'emporte sur la cave ou la place. Deux lots encore à égalité n'entrent
+    pas dans l'index — la ligne reste à préciser à l'écran (#4090), un badge posé sur
+    le mauvais lot se montrerait à d'autres que ses porteurs.
+    """
     batiments = session.exec(select(Batiment)).all()
     bat_map = {b.id: normaliser(b.numero) for b in batiments}
-    lots = session.exec(select(Lot)).all()
-    for lot in lots:
+    memes: dict[tuple[str, str], list[Lot]] = {}
+    for lot in session.exec(select(Lot)).all():
         bat_num = bat_map.get(lot.batiment_id, "")
         lot_num = normaliser(lot.numero)
         if bat_num and lot_num:
-            index[(bat_num, lot_num)] = lot.id
+            memes.setdefault((bat_num, lot_num), []).append(lot)
+    index: dict[tuple[str, str], int] = {}
+    for emplacement, lots in memes.items():
+        retenus = [lot for lot in lots if valeur(lot.type) in VIGIK.types_lot] or lots
+        if len(retenus) == 1:
+            index[emplacement] = retenus[0].id
     return index
 
 
