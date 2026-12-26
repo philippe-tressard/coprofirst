@@ -40,6 +40,8 @@ def clause_en_attente():
         col(LocationBail.date_entree) > horloge.aujourd_hui(),
         #  Parti APRÈS la saisie de l'arrivant : c'est bien lui qu'on attendait.
         col(ancien.date_sortie_reelle) > cast(col(LocationBail.cree_le), Date),
+        #  Terminé d'avance, c'est l'ancien geste (avant #4132) : l'arrivant a déjà tout reçu.
+        col(ancien.date_sortie_reelle) <= horloge.aujourd_hui(),
     )
     remplace = (
         select(ancien.id)

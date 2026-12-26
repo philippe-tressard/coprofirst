@@ -23,7 +23,7 @@ from sqlmodel import Session, select
 
 from app.auth.appartenance import est_bailleur_du_bail
 from app.auth.operateur import roles_effectifs
-from app.models.bailleur import LocationBail, StatutBail
+from app.models.bailleur import LocationBail
 from app.models.copropriete import Batiment, Lot
 from app.models.core import Mandat, RoleUtilisateur, Ticket, TypeLien, UserLot, Utilisateur
 from app.models.delegations import Delegation

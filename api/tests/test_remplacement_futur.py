@@ -6,7 +6,7 @@ lisent par `porteurs` et `lots_loues`, comme dans `test_sortie_future`. Personne
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi import HTTPException
@@ -28,7 +28,7 @@ from app.utils.export_imports import _locataires_par_lot
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.porteurs_acces import porteurs
 from app.utils.rattachement_bailleur import rattacher_au_bailleur
-from app.utils.rattachement_locataire import rattacher_lots_declares
+from app.utils.rattachement_locataire import delier_locataire, rattacher_lots_declares
 from app.utils.retour_lot import lots_loues
 from tests.aides_location import (
     en_main,
@@ -243,6 +243,26 @@ def test_declarer_un_lot_ou_l_on_est_attendu_ne_le_donne_pas(session, le, loue):
     le(DEPART)
     fin_de_bail.eteindre_les_baux_echus(session)
     assert a_tout(session, inscrit, loue.lot, importe)
+    #  Et ce qui se lit PAR le lot (ses bâtiments, ce qui le dessert), comme sur un lot libre.
+    assert [lien.lot_id for lien in liens_actifs_de(session, inscrit.id)] == [loue.lot.id]
+
+
+def test_un_remplacement_d_avant_reste_comme_il_est(session, le, loue):
+    """L'ancien geste terminait tout de suite, à une date à venir, et donnait tout à l'arrivant :
+    le déploiement ne le lui reprend pas."""
+    nouveau = locataire_inscrit(session, "Nouveau")
+    loue.bail.statut, loue.bail.date_sortie_reelle = StatutBail.termine, DEPART
+    herite = LocationBail(lot_id=loue.lot.id, locataire_id=nouveau.id, date_entree=DEPART)
+    herite.cree_le = datetime(2027, 3, 1, 9, 0)
+    session.add(herite)
+    session.flush()
+    loue.badge.bail_id, loue.badge.user_id = herite.id, nouveau.id
+    delier_locataire(session, loue.ancien.id, loue.lot.id)
+    session.commit()
+    for jour in (AUJOURD_HUI, DEPART):
+        le(jour)
+        fin_de_bail.eteindre_les_baux_echus(session)
+        assert a_tout(session, nouveau, loue.lot, loue.badge)
 
 
 def test_la_fiche_du_lot_et_l_export_nomment_qui_est_la(session, loue):

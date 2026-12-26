@@ -134,6 +134,25 @@ def _acces_remissibles(session: Session, lot_ids: list[int]):
                 yield t, objet
 
 
+def poser_le_lien(session: Session, user_id: int, lot_ids: list[int]) -> None:
+    """Le lien `locataire` de ce compte à ces lots, sans leurs badges — pour l'arrivant qui
+    entre à son jour (`utils/fin_de_bail`, #4132) : les siens lui viennent de l'ancien.
+
+    Un lien déjà présent n'est pas dupliqué. Ne committe pas."""
+    for lot_id in lot_ids:
+        existant = lien_compte_lot(session, user_id, lot_id)
+        if existant is None:
+            session.add(
+                UserLot(user_id=user_id, lot_id=lot_id, type_lien=TypeLien.locataire, actif=True)
+            )
+        elif not existant.actif and valeur(existant.type_lien) == TypeLien.locataire.value:
+            #  Parti puis revenu (`delier_locataire`) : son lien reprend.
+            existant.actif = True
+            session.add(existant)
+    #  Ses bâtiments viennent de changer : ce qu'il lit en dépend (`mes_batiments`).
+    invalider_cache(user_id)
+
+
 def lier_locataire(session: Session, user_id: int, lots: list[Lot]) -> dict[str, int]:
     """LA porte qui lie un locataire à des lots : le lien, puis les badges en main.
 
@@ -148,18 +167,7 @@ def lier_locataire(session: Session, user_id: int, lots: list[Lot]) -> dict[str,
 
     Un lien déjà présent n'est pas dupliqué. Ne committe pas.
     """
-    for lot in lots:
-        existant = lien_compte_lot(session, user_id, lot.id)
-        if existant is None:
-            session.add(
-                UserLot(user_id=user_id, lot_id=lot.id, type_lien=TypeLien.locataire, actif=True)
-            )
-        elif not existant.actif and valeur(existant.type_lien) == TypeLien.locataire.value:
-            #  Parti puis revenu (`delier_locataire`) : son lien reprend.
-            existant.actif = True
-            session.add(existant)
-    #  Ses bâtiments viennent de changer : ce qu'il lit en dépend (`mes_batiments`).
-    invalider_cache(user_id)
+    poser_le_lien(session, user_id, [lot.id for lot in lots])
     remis = {t.cle: 0 for t in TYPES_ACCES.values()}
     for t, objet in _acces_remissibles(session, [lot.id for lot in lots]):
         if objet.chez_locataire and objet.user_id == user_id:

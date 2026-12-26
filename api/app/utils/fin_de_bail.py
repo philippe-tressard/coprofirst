@@ -37,7 +37,7 @@ from app.utils.acces_passation import (
 from app.utils.baux_en_cours import clause_en_attente
 from app.utils.historique_bail import Parole, changement, tracer
 from app.utils.locataire_du_bail import effacer_contact, meme_locataire
-from app.utils.rattachement_locataire import delier_locataire
+from app.utils.rattachement_locataire import delier_locataire, poser_le_lien
 
 logger = logging.getLogger("hostachy.fin_de_bail")
 
@@ -66,6 +66,7 @@ def mettre_fin(
     else:
         suivants = _remplacants_entres(session, [bail])
         _finir(session, [(bail, date_sortie)], suivants, acteur, parole)
+        _faire_entrer(session, suivants)
 
 
 def remplacer(
@@ -165,6 +166,14 @@ def _remplacants_entres(
     return {b.lot_id: b for b in attendaient if not _a_venir(b.date_entree)}
 
 
+def _faire_entrer(session: Session, suivants: dict[int, LocationBail]) -> None:
+    """Inscrit pendant qu'il attendait, il n'avait que son bail (`rattacher_lots_declares`) :
+    le lot est à lui, donc ce qui se lit par le lot aussi."""
+    for lot_id, bail in suivants.items():
+        if bail.locataire_id:
+            poser_le_lien(session, bail.locataire_id, [lot_id])
+
+
 def _finir(
     session: Session,
     fins: Iterable[tuple[LocationBail, Optional[date]]],
@@ -224,12 +233,13 @@ def eteindre_les_baux_echus(session: Optional[Session] = None) -> int:
         if echus:
             suivants = _remplacants_entres(session, echus)
             _finir(session, [(b, b.date_sortie_reelle) for b in echus], suivants, None)
+            _faire_entrer(session, suivants)
         ids = ",".join(str(b.id) for b in echus)
         session.commit()
         if echus:
             logger.info("Baux terminés à leur date de sortie : %s", ids)
         return len(echus)
-    except Exception:  # noqa: BLE001 — la tâche planifiée ne meurt pas
+    except Exception:  # la tâche planifiée ne meurt pas
         session.rollback()
         logger.exception("Fin des baux échus non faite : leurs accès restent ouverts")
         return 0

@@ -35,7 +35,6 @@ from app.models.core import (
     LocationBail,
     LotImport,
     StatutAcces,
-    StatutBail,
     StatutImport,
     StatutLotImport,
     TypeLien,
