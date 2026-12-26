@@ -4,8 +4,8 @@ Trois puces sous « Historique des envois de courriels », sous l'ancre exacte �
 l'administrateur a réécrit ne change pas. Données seules : l'image précédente lit la même clé
 (#1757).
 
-Revision ID: 0424
-Revises: 0423
+Revision ID: 0425
+Revises: 0424
 """
 
 from alembic import op
@@ -19,8 +19,8 @@ from app.utils.textes_livres import (
     selon_forme_servie,
 )
 
-revision = "0424"
-down_revision = "0423"
+revision = "0425"
+down_revision = "0424"
 branch_labels = None
 depends_on = None
 

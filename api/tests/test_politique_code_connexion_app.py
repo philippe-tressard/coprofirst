@@ -1,6 +1,6 @@
 """La politique dit combien de temps le site garde le code qui connecte l'app (#4108).
 
-Le texte se sert mot pour mot, et ce qu'il promet est ce que le code fait. La migration 0423 le
+Le texte se sert mot pour mot, et ce qu'il promet est ce que le code fait. La migration 0424 le
 pose dans le texte SERVI, sous ses deux formes ; cette partie se retire après la MEP.
 """
 
@@ -49,7 +49,7 @@ def test_le_texte_dit_ce_que_le_code_fait():
 
 @pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
 def test_la_puce_se_pose_une_fois_et_se_defait(forme):
-    m = charger_migration("0423")
+    m = charger_migration("0424")
     apres = forme(DEFAULT_LEGAL[CLE])
     avant = apres.replace(forme(CODE_CONNEXION_APP), "")
     assert avant != apres
@@ -63,5 +63,5 @@ def test_la_puce_se_pose_une_fois_et_se_defait(forme):
 
 def test_un_texte_reecrit_ne_change_pas():
     moteur = base_au_texte(CLE, "<p>Texte de la copropriété.</p>")
-    jouer_pas(moteur, charger_migration("0423").upgrade)
+    jouer_pas(moteur, charger_migration("0424").upgrade)
     assert texte_en_base(moteur, CLE) == "<p>Texte de la copropriété.</p>"

@@ -6,8 +6,8 @@ point 6, et la quatrième transmission automatique, qui ne s'ajoute que si le co
 est encore là — sinon la phrase annoncerait trois et en citerait quatre. « Télémétrie d'usage »
 n'existe que chez 5hostachy.fr. Données seules : l'image précédente lit la même clé (#1757).
 
-Revision ID: 0425
-Revises: 0424
+Revision ID: 0426
+Revises: 0425
 """
 
 from alembic import op
@@ -15,14 +15,12 @@ from alembic import op
 from app.seed.contenus_legaux_assistant import (
     DEUXIEME,
     NOM_JAMAIS_TRANSMIS,
-    PAR_LEUR_ROLE,
-    PAR_LEUR_ROLE_TEXTES_TELS_QUELS,
     PV_AUTOMATIQUE,
     QUATRE_AUTOMATIQUES,
     QUESTION_TELLE_QUELLE,
+    RESUME_EXACT,
     SECONDE,
-    TEXTE_TEL_QUEL,
-    TEXTES_TELS_QUELS_SAUF_ENTETE,
+    SYNTHESE_EXACTE,
     TROIS_AUTOMATIQUES,
 )
 from app.seed.contenus_legaux_avis import APRES_EMAILS_TRANSACTIONNELS
@@ -45,8 +43,8 @@ from app.seed.contenus_legaux_bases import (
 from app.seed.contenus_legaux_signalements import CAPTURES_BUG
 from app.utils.textes_livres import lire_texte, remplacer_passage, selon_forme_servie
 
-revision = "0425"
-down_revision = "0424"
+revision = "0426"
+down_revision = "0425"
 branch_labels = None
 depends_on = None
 
@@ -61,8 +59,8 @@ PASSAGES = (
     (COLLECTE_ANCIEN, COLLECTE),
     (INTERET_MESURE_ANCIEN, INTERET_MESURE),
     (NOM_JAMAIS_TRANSMIS, QUESTION_TELLE_QUELLE),
-    (PAR_LEUR_ROLE, PAR_LEUR_ROLE_TEXTES_TELS_QUELS),
-    (TEXTE_TEL_QUEL, TEXTES_TELS_QUELS_SAUF_ENTETE),
+    *RESUME_EXACT,
+    *SYNTHESE_EXACTE,
     (TEXTES_NON_REECRITS, SON_NOM_PEUT_RESTER),
     (LISTE_DES_DROITS_ANCIEN, LISTE_DES_DROITS),
     (FIN_DES_DROITS, FIN_DES_DROITS + OPPOSITION),

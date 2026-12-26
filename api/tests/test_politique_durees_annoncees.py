@@ -1,6 +1,6 @@
 """Les trois puces de #4112 disent ce que le code fait — chaque affirmation, une par une.
 
-Le texte se sert mot pour mot. La migration 0424 le pose dans le texte SERVI, sous ses deux
+Le texte se sert mot pour mot. La migration 0425 le pose dans le texte SERVI, sous ses deux
 formes ; cette partie se retire après la MEP.
 """
 
@@ -146,7 +146,7 @@ def test_le_journal_de_l_assistant_n_a_qu_un_ecrivain_qui_ne_recoit_ni_compte_ni
 
 @pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
 def test_les_puces_se_posent_une_fois_et_se_defont(forme):
-    m = charger_migration("0424")
+    m = charger_migration("0425")
     apres = forme(DEFAULT_LEGAL[CLE])
     avant = apres.replace(forme("".join(DUREES_ANNONCEES)), "")
     assert avant != apres
@@ -160,5 +160,5 @@ def test_les_puces_se_posent_une_fois_et_se_defont(forme):
 
 def test_un_texte_reecrit_ne_change_pas():
     moteur = base_au_texte(CLE, "<p>Texte de la copropriété.</p>")
-    jouer_pas(moteur, charger_migration("0424").upgrade)
+    jouer_pas(moteur, charger_migration("0425").upgrade)
     assert texte_en_base(moteur, CLE) == "<p>Texte de la copropriété.</p>"

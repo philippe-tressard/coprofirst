@@ -83,6 +83,21 @@ def test_le_nom_saisi_pour_un_compte_part_avec_lui(session):
     assert (autre.saisi_pour_nom, autre.saisi_pour_email) == ("Mme Exemple", "m@exemple.test")
 
 
+def test_le_nom_saisi_avant_son_inscription_part_a_son_adresse(session):
+    """Un courriel transféré avant l'inscription pose nom et adresse, sans compte (#3303)."""
+    resident, conseil = _compte(session), _compte(session, role=RoleUtilisateur.conseil_syndical)
+    affaire = session.get(Ticket, _creer(session, conseil, categorie="panne").id)
+    affaire.saisi_pour_nom, affaire.saisi_pour_email = "Mme Exemple", f" {resident.email.upper()}"
+    session.add(affaire)
+    session.commit()
+
+    supprimer_compte(session, resident.id)
+    session.commit()
+    session.refresh(affaire)
+
+    assert (affaire.saisi_pour_nom, affaire.saisi_pour_email) == (None, None)
+
+
 def test_l_affaire_anonyme_avance_encore(session):
     """Le conseil la fait avancer : « prévenir l'auteur » n'a plus personne à prévenir."""
     auteur = _compte(session)

@@ -4,8 +4,8 @@ La puce se pose sous celle des jetons de rafraîchissement, sous l'ancre exacte 
 l'administrateur a réécrit ne change pas. Données seules : l'image précédente lit la même clé
 (#1757).
 
-Revision ID: 0423
-Revises: 0422
+Revision ID: 0424
+Revises: 0423
 """
 
 from alembic import op
@@ -18,8 +18,8 @@ from app.utils.textes_livres import (
     selon_forme_servie,
 )
 
-revision = "0423"
-down_revision = "0422"
+revision = "0424"
+down_revision = "0423"
 branch_labels = None
 depends_on = None
 

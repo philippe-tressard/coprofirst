@@ -41,15 +41,14 @@ from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_assistant import (
     DEUXIEME,
     NOM_JAMAIS_TRANSMIS,
-    PAR_LEUR_ROLE,
-    PAR_LEUR_ROLE_TEXTES_TELS_QUELS,
     PV_AUTOMATIQUE,
     QUATRE_AUTOMATIQUES,
     QUESTION_TELLE_QUELLE,
+    RESUME_EXACT,
     SECONDE,
-    TEXTE_TEL_QUEL,
-    TEXTES_TELS_QUELS_SAUF_ENTETE,
+    SYNTHESE_EXACTE,
     TROIS_AUTOMATIQUES,
+    rendre_exact,
 )
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
@@ -437,12 +436,10 @@ DEFAULT_LEGAL = {
         + NOMS_PROTEGES
         + DECISIONS_AG
         + LECTURE_ETAT_DESCRIPTIF
-        + RESUME_ET_FUSION.replace(TEXTE_TEL_QUEL, TEXTES_TELS_QUELS_SAUF_ENTETE)
+        + rendre_exact(RESUME_ET_FUSION, RESUME_EXACT)
         + ASSISTANT_TROIS_AUTOMATIQUES.replace(TROIS_AUTOMATIQUES, QUATRE_AUTOMATIQUES)
         + COURRIELS_TRANSFERES
-        + SYNTHESE_AFFAIRE_CLOSE.replace(SECONDE, DEUXIEME).replace(
-            PAR_LEUR_ROLE, PAR_LEUR_ROLE_TEXTES_TELS_QUELS
-        )
+        + rendre_exact(SYNTHESE_AFFAIRE_CLOSE, SYNTHESE_EXACTE).replace(SECONDE, DEUXIEME)
         + CAPTURES_BUG
         + PV_AUTOMATIQUE
         + "</li>"

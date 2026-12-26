@@ -64,9 +64,9 @@
 			par courriel, puis il est supprimé {DELAI_AVANT_SUPPRESSION_JOURS} jours plus tard s’il ne s’est
 			pas reconnecté. Une inscription restée sans réponse est supprimée {DELAI_ATTENTE_MOIS} mois après
 			la demande, un compte refusé {DELAI_REFUS_JOURS} jours après le refus. Vos contributions à la vie
-			commune restent à la copropriété, sans votre nom comme auteur ; les textes ne sont pas réécrits,
-			et votre nom peut y rester, par exemple dans une signature ou en tête de certains courriels. Vos
-			petites annonces et votre avis sont supprimés.
+			commune restent à la copropriété, votre nom d’auteur remplacé par « Ancien résident ». Ce que chacun
+			a écrit n’est pas modifié : votre nom peut y rester, la politique donne des exemples. Vos petites
+			annonces et votre avis sur l’application sont supprimés.
 		</p>
 	</VoletTexte>
 	<p>

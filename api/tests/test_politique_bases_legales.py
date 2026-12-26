@@ -14,11 +14,11 @@ import pytest
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_assistant import (
     NOM_JAMAIS_TRANSMIS,
-    PAR_LEUR_ROLE_TEXTES_TELS_QUELS,
     PV_AUTOMATIQUE,
     QUATRE_AUTOMATIQUES,
     QUESTION_TELLE_QUELLE,
-    TEXTES_TELS_QUELS_SAUF_ENTETE,
+    RESUME_EXACT,
+    SYNTHESE_EXACTE,
     TROIS_AUTOMATIQUES,
 )
 from app.seed.contenus_legaux_bases import (
@@ -93,15 +93,13 @@ def test_la_question_part_telle_quelle_et_la_politique_le_dit():
 def test_la_politique_dit_ce_que_par_leur_role_ne_couvre_pas():
     """Le comportement : `test_entete_courriel_assistant`, `test_entete_compte_supprime` (#4137)."""
     fr, en = DEFAULT_LEGAL[CLE], DEFAULT_LEGAL_EN[CLE]
-    for phrase in (
-        PAR_LEUR_ROLE_TEXTES_TELS_QUELS,
-        TEXTES_TELS_QUELS_SAUF_ENTETE,
-        SON_NOM_PEUT_RESTER,
-    ):
-        assert phrase in fr
-    assert "but the texts as they were written, names included if they contain any" in en
-    assert "are sent as they were written, names included if they contain any" in en
-    assert "the person's name may remain in them" in en
+    for servi, exact in (*RESUME_EXACT, *SYNTHESE_EXACTE):
+        assert fr.count(exact) == 1 and servi not in fr.replace(exact, ""), servi
+    assert SON_NOM_PEUT_RESTER in fr
+    #  La même réserve pour le résumé (et la fusion), puis pour la synthèse.
+    assert en.count("texts are sent as they are, names included if they contain any") == 2
+    assert en.count("even one that is confidential or reserved for the co-owners' council") == 2
+    assert "A name or an e-mail address may therefore remain" in en
     assert "votre nom peut y rester" in " ".join(INSCRIPTION.read_text("utf-8").split())
 
 
@@ -113,7 +111,7 @@ def test_un_pv_se_transcrit_d_office_dans_le_delai_annonce():
 
 # ── La migration — se retire après la MEP ────────────────────────────────────
 
-M = charger_migration("0425")
+M = charger_migration("0426")
 #: La ligne propre à 5hostachy.fr n'est pas au gabarit.
 DU_GABARIT = [p for p in (*M.PASSAGES, *M.QUATRIEME) if p[1] != TELEMETRIE_USAGE]
 

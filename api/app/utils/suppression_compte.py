@@ -31,9 +31,10 @@ from __future__ import annotations
 
 import json
 
-from sqlalchemy import or_, update
+from sqlalchemy import func, or_, update
 from sqlmodel import Session, SQLModel, select
 
+from app.auth.adresse_compte import normaliser_adresse
 from app.models.core import (
     CommandeAcces,
     DemandeModificationProfil,
@@ -301,12 +302,19 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
 def _effacer_son_nom_saisi(session: Session, user_id: int) -> None:
     """« Saisi pour » un compte peut garder AUSSI son nom et son adresse en clair (le dossier
     « Démarches d'emménagement », `ticket_arrivant`) : `copie_auteur.proprietaire` s'y replierait
-    et signerait encore de son nom (#3303). Une personne extérieure n'a pas de compte : la
-    sienne reste. Joué AVANT de délier, qui efface l'identifiant lu ici."""
-    compte, *en_clair = CHAMPS
+    et signerait encore de son nom (#3303). De même un courriel transféré AVANT son inscription :
+    l'adresse seule le dit d'elle. Une personne extérieure n'a pas de compte : la sienne reste.
+    Joué AVANT de délier, qui efface l'identifiant lu ici."""
+    compte, nom, adresse = CHAMPS
+    personne = session.get(Utilisateur, user_id)
+    sienne = normaliser_adresse(personne.email if personne else None)
     for t in SQLModel.metadata.tables.values():
         if compte in t.c:
-            session.execute(update(t).where(t.c[compte] == user_id).values(dict.fromkeys(en_clair)))
+            a_elle = t.c[compte] == user_id
+            if sienne:
+                sans_compte = t.c[compte].is_(None)
+                a_elle |= sans_compte & (func.lower(func.trim(t.c[adresse])) == sienne)
+            session.execute(update(t).where(a_elle).values({nom: None, adresse: None}))
 
 
 def _delier_sans_cle(session: Session, user_id: int) -> None:

@@ -15,7 +15,7 @@ Les courriels ont un intérêt par nature d'envoi : le compte, et la vie de la r
 bâtiment, donc sans elle. La portabilité (art. 20) ne vaut
 que pour un traitement fondé sur le consentement ou un contrat : le consentement seul, ici.
 
-Les `*_ANCIEN` sont les lignes d'avant, FIGÉES : la migration 0425 les remplace exactement
+Les `*_ANCIEN` sont les lignes d'avant, FIGÉES : la migration 0426 les remplace exactement
 dans le texte servi, chacune si elle est restée identique.
 
 ⚠️ **Projet, à faire relire**, comme les autres rubriques (`standards/14`).
@@ -164,9 +164,10 @@ LISTE_DES_DROITS_EN = (
 #: aussi des comptes supprimés avant #4137, dont l'en-tête des courriels n'est pas réécrit.
 TEXTES_NON_REECRITS = "Les textes ne sont pas réécrits\xa0; pour faire retirer"
 SON_NOM_PEUT_RESTER = (
-    "Les textes ne sont pas réécrits, et son nom peut y rester, par exemple dans une signature, "
-    "dans le titre ou le résumé d'un dossier, ou en tête de certains courriels reçus. Pour "
-    "faire retirer"
+    "Ce que chacun a écrit n'est pas modifié. Un nom ou une adresse électronique peut donc "
+    "rester, par exemple dans une signature, un titre, un résumé, l'annonce d'une arrivée, la "
+    "ligne «\xa0Mail reçu de …\xa0» d'un courriel dont le site n'a pas reconnu l'auteur, ou sur "
+    "un dossier ouvert au nom de la personne. Pour faire retirer"
 )
 
 __all__ = [
