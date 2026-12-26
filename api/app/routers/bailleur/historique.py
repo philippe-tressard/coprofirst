@@ -40,7 +40,7 @@ from app.utils.historique_bail_phrases import precisions, titre
 from app.utils.langue import langue_de_la_requete
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.recuperer import ou_404, precharger
-from app.utils.ventes import DerniereVente, dernieres_ventes
+from app.utils.ventes import ventes_par_lot
 
 router = APIRouter()
 
@@ -103,10 +103,6 @@ def _historique(session: Session, bail: LocationBail, langue: str) -> List[Geste
     return servir_lignes(session, lignes(faits[bail.id], badges[bail.id]), langue)
 
 
-def _vendu_le(ventes: dict[int, DerniereVente], lot_id: int) -> Optional[datetime]:
-    return ventes[lot_id].enregistree_le if lot_id in ventes else None
-
-
 def _supprimes(
     session: Session,
     supprimes: List[GesteBail],
@@ -118,14 +114,14 @@ def _supprimes(
     ids = [g.bail_id for g in supprimes]
     faits, badges = gestes(session, ids), remises(session, ids)
     lots = {lot.id: lot for lot in precharger(session, Lot, {g.lot_id for g in supprimes})}
-    ventes = dernieres_ventes(session) if bailleur_id is not None else {}
+    ventes = ventes_par_lot(session, {g.lot_id for g in supprimes})
     servis = []
     for g in supprimes:
         du_bail, ses_badges = faits[g.bail_id], badges[g.bail_id]
         if locataire_id is not None:
             lues = part_du_locataire(du_bail, ses_badges, locataire_id)
         elif bailleur_id is not None:
-            lues = part_du_bailleur(du_bail, ses_badges, bailleur_id, _vendu_le(ventes, g.lot_id))
+            lues = part_du_bailleur(du_bail, ses_badges, bailleur_id, ventes[g.lot_id])
         else:
             lues = lignes(du_bail, ses_badges)
         lot = lots.get(g.lot_id)
@@ -157,7 +153,7 @@ def historique_du_bailleur(
         gestes(session, [bail.id])[bail.id],
         remises(session, [bail.id])[bail.id],
         user.id,
-        _vendu_le(dernieres_ventes(session), bail.lot_id),
+        ventes_par_lot(session, [bail.lot_id])[bail.lot_id],
     )
     return servir_lignes(session, lues, langue)
 

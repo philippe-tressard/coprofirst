@@ -284,17 +284,26 @@ def part_du_bailleur(
     gestes_du_bail: list[GesteBail],
     badges: list[RemiseAcces],
     user_id: int,
-    vendu_le: Optional[datetime],
+    ventes: list[datetime],
 ) -> list[Ligne]:
-    """Ce que le bailleur du bail lit de l'historique : tout, ou ce qui suit la vente (#4129).
+    """Ce que le bailleur du bail lit de l'historique : son temps à lui (#4129).
 
-    Le lot vendu, le même bail continue avec l'acheteur : il ne lit ni les notes ni les
-    échanges d'avant. Un copropriétaire resté après la vente d'une part était déjà le bailleur :
-    il garde tout. `vendu_le` : l'instant où la dernière vente du lot a été enregistrée.
+    Le lot vendu, le même bail continue avec l'acheteur : il ne lit rien de ce qui précède SA
+    vente. `ventes` : l'instant où chacune du lot a été enregistrée. La sienne est la dernière
+    d'avant son premier geste au bail — chacun nomme le bailleur du moment, et le dit encore
+    quand la vente a perdu ses noms. Un copropriétaire resté à la vente d'une part était déjà
+    là : il garde tout. Sans aucun geste à son nom, seul ce qui suit la dernière vente.
     """
-    if vendu_le and not any(g.bailleur_id == user_id and g.le < vendu_le for g in gestes_du_bail):
-        gestes_du_bail = [g for g in gestes_du_bail if g.le >= vendu_le]
-        badges = [r for r in badges if r.le >= vendu_le]
+    premier: Optional[datetime] = None
+    for g in gestes_du_bail:  # du plus récent au plus ancien
+        if g.bailleur_id == user_id:
+            premier = g.le
+        elif g.bailleur_id is not None:
+            break
+    depuis = max((v for v in ventes if premier is None or v <= premier), default=None)
+    if depuis:
+        gestes_du_bail = [g for g in gestes_du_bail if g.le >= depuis]
+        badges = [r for r in badges if r.le >= depuis]
     return lignes(gestes_du_bail, badges)
 
 

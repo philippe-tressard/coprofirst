@@ -8,10 +8,11 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import delete
 from sqlmodel import select
 
 from app.models.bailleur import LocationBail
-from app.models.core import LotImport, StatutUtilisateur, TypeLien, UserLot
+from app.models.core import Lot, LotImport, StatutUtilisateur, TypeLien, UserLot
 from app.models.ventes import Vente, VenteLot, VentePartie
 from app.routers.bailleur.acces import TransfertAccesIn, transferer_acces
 from app.routers.bailleur.baux import modifier_bail, supprimer_bail
@@ -133,13 +134,19 @@ def test_inscrit_l_acheteur_recoit_ses_lots_et_le_bail_et_son_nom_s_efface(sessi
     assert rattacher_acheteurs(session) == 0
 
 
-def test_une_societe_se_reconnait_a_celle_du_compte(session):
-    lot = lot_neuf(session, "12")
-    vente_enregistree(session, [lot], sans_compte=[("SCI Les Pins", None)])
-    compte(session, nom="Martin", societe="SCI Les Ormes")
-    gerant = compte(session, nom="Durand", societe="SCI LES PINS")
+def test_ni_un_homonyme_deja_inscrit_ni_une_societe_declaree_ne_recoit_le_lot(session):
+    """Le père déjà inscrit n'est pas le fils qui achète, et n'empêche pas de le reconnaître."""
+    lot, autre = lot_neuf(session, "12"), lot_neuf(session, "112")
+    compte(session, nom="Nouveau", prenom="Zoé")
+    vente_enregistree(session, [lot], sans_compte=[("Nouveau", "Zoé")])
+    vente_enregistree(session, [autre], sans_compte=[("SCI Les Pins", None)])
+    compte(session, nom="Durand", societe="SCI LES PINS")
+    compte(session, nom="SCI Les Pins", prenom="")
+    assert rattacher_acheteurs(session) == 0
+    acheteur = compte(session, nom="Nouveau", prenom="Zoé")
     assert rattacher_acheteurs(session) == 1
-    assert _liens(session, lot) == [(gerant.id, TypeLien.propriétaire, True)]
+    assert _liens(session, lot) == [(acheteur.id, TypeLien.propriétaire, True)]
+    assert _liens(session, autre) == []
 
 
 @pytest.mark.parametrize(
@@ -160,10 +167,11 @@ def test_au_moindre_doute_personne_ne_recoit_le_lot(session, inscrits):
     assert _liens(session, lot) == []
 
 
-def test_le_locataire_qui_achete_devient_coproprietaire(session):
-    lot, locataire = lot_neuf(session, "12"), compte(session, nom="Nouveau", prenom="Zoé")
-    rattacher_au_lot(session, locataire, lot, TypeLien.locataire, actif=False)
+def test_l_acheteur_deja_lie_au_lot_comme_locataire_en_devient_coproprietaire(session):
+    lot = lot_neuf(session, "12")
     vente_enregistree(session, [lot], sans_compte=[("Nouveau", "Zoé")])
+    locataire = compte(session, nom="Nouveau", prenom="Zoé")
+    rattacher_au_lot(session, locataire, lot, TypeLien.locataire, actif=False)
     rattacher_acheteurs(session)
     session.commit()
     assert _liens(session, lot) == [(locataire.id, TypeLien.propriétaire, True)]
@@ -237,6 +245,26 @@ def test_apres_la_vente_d_une_part_le_bailleur_reste_garde_son_historique(sessio
     bailleur = compte(session, nom="Ancien", statut="copropriétaire_bailleur")
     _cs, bail = _bail_vendu(session, bailleur, compte(session, nom="Nouveau"))
     assert len(historique_du_bailleur(bail.id, bailleur, session)) == 3
+
+
+def test_une_seconde_vente_ne_rouvre_pas_au_premier_acheteur_ce_qui_precede_la_sienne(session):
+    """L'acheteur vend une part à son tour : il garde son temps à lui, le vendeur parti le sien."""
+    vendeur = compte(session, nom="Ancien", statut="copropriétaire_bailleur")
+    acheteur = compte(session, nom="Nouveau", statut="copropriétaire_bailleur")
+    _cs, bail = _bail_vendu(session, vendeur, acheteur)
+    bail.bailleur_id = acheteur.id
+    _noter(session, bail, acheteur, "à revoir")
+    lot = session.get(Lot, bail.lot_id)
+    vente_enregistree(session, [lot], vendeurs=[acheteur], sans_compte=[("Martin", "Alix")])
+    assert _textes(historique_du_bailleur(bail.id, acheteur, session)) == ["Bail corrigé"]
+    #  Au bout de deux ans la vente n'a plus de noms : la borne tient encore.
+    session.execute(delete(VentePartie))
+    assert _textes(historique_du_bailleur(bail.id, acheteur, session)) == ["Bail corrigé"]
+    #  Le vendeur rachète : ce que l'acheteur a fait entre-temps n'est pas à lui.
+    vente_enregistree(session, [lot], vendeurs=[acheteur], acheteurs=[vendeur])
+    bail.bailleur_id = vendeur.id
+    _noter(session, bail, vendeur, "repris")
+    assert _textes(historique_du_bailleur(bail.id, vendeur, session)) == ["Bail corrigé"]
 
 
 # ── Ce qui s'efface ──────────────────────────────────────────────────────────

@@ -12,6 +12,7 @@ Une vente annulée n'est lue nulle part.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import NamedTuple, Optional
@@ -75,6 +76,20 @@ def dernieres_ventes(session: Session) -> dict[int, DerniereVente]:
     return {lot_id: ventes[vente_id] for lot_id, vente_id in par_lot.items()}
 
 
+def ventes_par_lot(session: Session, lot_ids: Iterable[int]) -> dict[int, list[datetime]]:
+    """`{lot: l'instant où chacune de ses ventes a été enregistrée}`, la plus ancienne d'abord."""
+    ids = set(lot_ids)
+    par_lot: dict[int, list[datetime]] = {i: [] for i in ids}
+    for lot_id, le in session.exec(
+        select(VenteLot.lot_id, Vente.enregistree_le)
+        .join(Vente, col(Vente.id) == VenteLot.vente_id)
+        .where(col(VenteLot.lot_id).in_(ids), col(Vente.annulee_le).is_(None))
+        .order_by(col(Vente.enregistree_le))
+    ).all():
+        par_lot[lot_id].append(le)
+    return par_lot
+
+
 def derniere_vente(session: Session, lot_id: int) -> Optional[Vente]:
     """La dernière vente de ce lot, ou `None`."""
     return session.exec(
@@ -99,14 +114,19 @@ def poser_lien_coproprietaire(session: Session, compte: Utilisateur, lot_id: int
     invalider_cache(compte.id)
 
 
-def _est_l_acheteur(compte: Utilisateur, partie: VentePartie) -> bool:
-    """Le nom ET le prénom, ou la société : le lien ouvre des accès, un nom seul ne suffit pas."""
+def _est_l_acheteur(compte: Utilisateur, partie: VentePartie, vente: Vente) -> bool:
+    """Le lien ouvre des accès : il faut le nom ET le prénom, et un compte créé APRÈS la vente.
+
+    Un compte d'avant était là quand le conseil a noté « sans compte » : c'est un homonyme. Une
+    société, déclarée librement à l'inscription, se rattache par le conseil (#4130).
+    """
     nom, prenom = _cle_de_nom(partie.nom), _cle_de_nom(partie.prenom)
-    if not nom:
-        return False
-    if prenom:
-        return (nom, prenom) == (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
-    return nom == _cle_de_nom(compte.societe)
+    return bool(
+        nom
+        and prenom
+        and compte.cree_le > vente.enregistree_le
+        and (nom, prenom) == (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
+    )
 
 
 def rattacher_acheteurs(session: Session) -> int:
@@ -116,7 +136,7 @@ def rattacher_acheteurs(session: Session) -> int:
     sans effet. Rend le nombre d'acheteurs rattachés. Ne committe pas.
     """
     attendus = session.exec(
-        select(VentePartie)
+        select(VentePartie, Vente)
         .join(Vente, col(Vente.id) == VentePartie.vente_id)
         .where(
             VentePartie.role == RoleVente.acheteur.value,
@@ -133,8 +153,8 @@ def rattacher_acheteurs(session: Session) -> int:
         if not est_compte_technique(c)
     ]
     rattaches = 0
-    for partie in attendus:
-        candidats = [c for c in ouverts if _est_l_acheteur(c, partie)]
+    for partie, vente in attendus:
+        candidats = [c for c in ouverts if _est_l_acheteur(c, partie, vente)]
         if len(candidats) != 1:
             continue
         (acheteur,) = candidats
@@ -186,4 +206,5 @@ __all__ = [
     "poser_lien_coproprietaire",
     "purger_ventes",
     "rattacher_acheteurs",
+    "ventes_par_lot",
 ]
