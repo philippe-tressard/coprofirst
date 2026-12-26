@@ -7,7 +7,7 @@ from sqlmodel import Session, col, select
 from app.models.acces import Telecommande, Vigik
 from app.models.copropriete import Lot
 from app.models.core import UserLot, Utilisateur
-from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
+from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VentePartie
 from app.schemas_ventes import Coproprietaire, LotAVendre, VenteFiche
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import nom_du_lot
@@ -17,6 +17,7 @@ from app.utils.vente_annulation import motif_de_refus
 from app.utils.vente_apercu import SECTION, libelle_badge, nom_de
 from app.utils.vente_avis import lots_de_la_vente
 from app.utils.vente_preparation import COPROPRIETAIRES
+from app.utils.ventes import ventes_en_vigueur
 
 
 def lots_a_vendre(session: Session, lot: Lot, langue: str = LANGUE_PAR_DEFAUT) -> list[LotAVendre]:
@@ -93,14 +94,8 @@ def ventes_du_lot(
     session: Session, lot_id: int, langue: str = LANGUE_PAR_DEFAUT
 ) -> list[VenteFiche]:
     """Les ventes en vigueur, la plus récente d'abord. Une vente annulée n'a pas eu lieu."""
-    ventes = session.exec(
-        select(Vente)
-        .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
-        .where(VenteLot.lot_id == lot_id, col(Vente.annulee_le).is_(None))
-        .order_by(col(Vente.id).desc())
-    ).all()
     fiches = []
-    for vente in ventes:
+    for vente in ventes_en_vigueur(session, lot_id):
         motif = motif_de_refus(session, vente)
         fiches.append(
             VenteFiche(

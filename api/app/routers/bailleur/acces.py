@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
 from app.utils.batiment_du_lot import ids_situants, situation_du_lot
-from app.auth.deps import require_proprietaire
+from app.auth.deps import est_moderateur, require_proprietaire
 from app.database import get_session
 from app.models.core import Lot, Batiment, Utilisateur, StatutAcces
 from pydantic import BaseModel
@@ -34,12 +34,14 @@ from app.utils.acces_passation import (
 )
 from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
 from app.utils import noms
+from app.utils.historique_bail import debut_du_bailleur, gestes
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import precharger
 from app.utils.libelles_lot import libelle_du_type, nom_du_lot
 from app.utils.porteurs_acces import acces_de
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
+from app.utils.ventes import ventes_par_lot
 from app.utils.langue import langue_de_la_requete
 from app.utils.messages_api import texte
 
@@ -289,9 +291,12 @@ class RemiseAccesOut(BaseModel):
     le: datetime
 
 
-def historique_du_bail(session: Session, bail) -> List[RemiseAccesOut]:
-    """Les remises et retours des badges de ce bail, le plus récent d'abord."""
-    lignes = historique(session, bail.id)
+def historique_du_bail(
+    session: Session, bail, depuis: Optional[datetime] = None
+) -> List[RemiseAccesOut]:
+    """Les remises et retours des badges de ce bail, le plus récent d'abord — `depuis` la vente
+    du lot, pour qui l'a acheté occupé."""
+    lignes = [r for r in historique(session, bail.id) if depuis is None or r.le >= depuis]
     ids = {r.acteur_id for r in lignes if r.acteur_id}
     acteurs = {u.id: u for u in precharger(session, Utilisateur, ids)}
     return [
@@ -386,9 +391,14 @@ def historique_des_acces(
     session: Session = Depends(get_session),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    """Qui a remis ou repris les badges de ce bail, et quand — le conseil compris (#3934)."""
+    """Qui a remis ou repris les badges de ce bail, et quand — le conseil compris (#3934).
+    L'acheteur d'un lot loué n'y lit rien d'avant sa vente (#4129)."""
     bail = exiger_bail_du_bailleur(session, bail_id, user)
-    return historique_du_bail(session, bail)
+    if est_moderateur(user):
+        return historique_du_bail(session, bail)
+    ventes = ventes_par_lot(session, [bail.lot_id])[bail.lot_id]
+    depuis = debut_du_bailleur(gestes(session, [bail.id])[bail.id], user.id, ventes)
+    return historique_du_bail(session, bail, depuis)
 
 
 # ── Vue locataire : voir les accès reçus de son bailleur ──────────────────────

@@ -6,8 +6,10 @@ import json
 
 import pytest
 
-from app.models.acces import TelecommandeImport
+from app.models.acces import Telecommande, TelecommandeImport
 from app.models.core import LotImport, StatutLotImport, StatutUtilisateur, TypeLien
+from app.routers.acces.resident import _declarer_acces
+from app.routers.acces.socle_imports import PatchImportBody, patch
 from app.utils.resolution_acces import rattacher
 from app.utils.resolution_lots import resoudre_imports
 from app.utils.types_acces import TYPES_ACCES
@@ -50,11 +52,7 @@ def test_la_ligne_du_lot_ne_ranime_pas_le_lien_du_vendeur(session, vendu):
     assert actifs == {acheteur.id}
 
 
-@pytest.mark.parametrize(("devenir", "garde"), [("parti", False), ("locataire", True)])
-def test_un_badge_encore_a_rattacher_n_est_pas_mis_en_main_du_vendeur(
-    session, vendu, devenir, garde
-):
-    lot, vendeur, acheteur = vendu
+def _ligne_de_badge(session, lot, vendeur) -> TelecommandeImport:
     ligne = TelecommandeImport(
         nom_proprietaire="ANCIEN Luc",
         reference="T-77",
@@ -63,6 +61,15 @@ def test_un_badge_encore_a_rattacher_n_est_pas_mis_en_main_du_vendeur(
     )
     session.add(ligne)
     session.commit()
+    return ligne
+
+
+@pytest.mark.parametrize(("devenir", "garde"), [("parti", False), ("locataire", True)])
+def test_un_badge_encore_a_rattacher_n_est_pas_mis_en_main_du_vendeur(
+    session, vendu, devenir, garde
+):
+    lot, vendeur, acheteur = vendu
+    ligne = _ligne_de_badge(session, lot, vendeur)
     vendre(
         session,
         [lot],
@@ -72,3 +79,27 @@ def test_un_badge_encore_a_rattacher_n_est_pas_mis_en_main_du_vendeur(
     )
     objet = rattacher(TYPES_ACCES["telecommande"], ligne, session)
     assert (objet.lot_id, objet.user_id) == (lot.id, vendeur.id if garde else None)
+
+
+def test_corriger_la_ligne_apres_la_vente_ne_rend_pas_le_badge_au_vendeur(session, vendu):
+    lot, vendeur, acheteur = vendu
+    type_acces = TYPES_ACCES["telecommande"]
+    ligne = _ligne_de_badge(session, lot, vendeur)
+    objet = rattacher(type_acces, ligne, session)
+    session.commit()
+    assert objet.user_id == vendeur.id
+    vendre(session, [lot], [vendeur], [acheteur])
+    patch(type_acces, ligne.id, PatchImportBody(notes_admin="vu avec le syndic"), session)
+    session.expire_all()
+    assert objet.user_id is None
+
+
+def test_l_acheteur_qui_declare_le_badge_en_devient_le_porteur(session, vendu):
+    lot, vendeur, acheteur = vendu
+    ligne = _ligne_de_badge(session, lot, vendeur)
+    vendre(session, [lot], [vendeur], [acheteur])
+    session.refresh(acheteur)
+    declare = _declarer_acces(session, TYPES_ACCES["telecommande"], "T-77", acheteur)
+    assert declare.import_resolu
+    assert session.get(Telecommande, declare.id).user_id == acheteur.id
+    assert ligne.user_proprietaire_id == acheteur.id

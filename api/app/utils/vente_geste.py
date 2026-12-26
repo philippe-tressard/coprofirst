@@ -19,11 +19,10 @@ from app.models.validations import StatutCommande
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
 from app.schemas_ventes import Devenir, VenteEnregistrement
 from app.utils import horloge
-from app.utils.acces_gestes import noter_modifie
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.mes_batiments import invalider_cache
-from app.utils.resolution_acces import synchroniser_import
+from app.utils.resolution_acces import changer_de_main
 from app.utils.revocation_delegation import revoquer
 from app.utils.roles_du_statut import changer_statut
 from app.utils.types_acces import TYPES_ACCES
@@ -137,11 +136,9 @@ class _Ecriture:
         s'efface, et le récapitulatif dit au conseil qu'il est à récupérer."""
         for cle, objet, vendeur in self.plan.rendus:
             self.effet(NatureEffet.badge, vendeur.id, **{f"{cle}_id": objet.id})
-            objet.user_id = None
-            noter_modifie(objet, self.acteur)
+            changer_de_main(self.session, TYPES_ACCES[cle], objet, None, self.acteur)
             objet.modifie_le = self.le  # l'annulation y lit que personne n'y a touché depuis
             self.session.add(objet)
-            synchroniser_import(self.session, TYPES_ACCES[cle], objet)
 
     def gestion(self) -> None:
         for mandat in self.plan.mandats:

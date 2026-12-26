@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
+	import DetailCompte from './DetailCompte.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let nom: string;
@@ -18,10 +19,7 @@
 <div class="compte-retenu">
 	<div class="info">
 		<span class="nom">✓ {nom}</span>
-		<span class="detail">{detail}</span>
-		{#if inactif}
-			<span class="badge badge-yellow en-attente">{$t("En attente d'activation")}</span>
-		{/if}
+		<DetailCompte {detail} attente={inactif ? $t("En attente d'activation") : ''} />
 	</div>
 	<button
 		type="button"
@@ -50,16 +48,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.1rem;
-	}
-	.nom {
-		font-weight: 600;
-		font-size: var(--fs-base);
-	}
-	.detail {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
-	}
-	.en-attente {
-		font-size: var(--fs-2xs);
 	}
 </style>

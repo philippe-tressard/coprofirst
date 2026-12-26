@@ -284,13 +284,10 @@ def part_du_locataire(
     return lues
 
 
-def part_du_bailleur(
-    gestes_du_bail: list[GesteBail],
-    badges: list[RemiseAcces],
-    user_id: int,
-    ventes: list[datetime],
-) -> list[Ligne]:
-    """Ce que le bailleur du bail lit de l'historique : son temps à lui (#4129).
+def debut_du_bailleur(
+    gestes_du_bail: list[GesteBail], user_id: int, ventes: list[datetime]
+) -> Optional[datetime]:
+    """Depuis quand le bailleur du bail en lit l'historique ; `None` : depuis toujours (#4129).
 
     Le lot vendu, le même bail continue avec l'acheteur : il ne lit rien de ce qui précède SA
     vente. `ventes` : l'instant où chacune du lot a été enregistrée. La sienne est la dernière
@@ -304,7 +301,17 @@ def part_du_bailleur(
             premier = g.le
         elif g.bailleur_id is not None:
             break
-    depuis = max((v for v in ventes if premier is None or v <= premier), default=None)
+    return max((v for v in ventes if premier is None or v <= premier), default=None)
+
+
+def part_du_bailleur(
+    gestes_du_bail: list[GesteBail],
+    badges: list[RemiseAcces],
+    user_id: int,
+    ventes: list[datetime],
+) -> list[Ligne]:
+    """Ce que le bailleur du bail lit de l'historique : son temps à lui (`debut_du_bailleur`)."""
+    depuis = debut_du_bailleur(gestes_du_bail, user_id, ventes)
     if depuis:
         gestes_du_bail = [g for g in gestes_du_bail if g.le >= depuis]
         badges = [r for r in badges if r.le >= depuis]
@@ -336,6 +343,7 @@ __all__ = [
     "SansBail",
     "baux_supprimes",
     "changement",
+    "debut_du_bailleur",
     "dernier_changement",
     "differences",
     "etat",

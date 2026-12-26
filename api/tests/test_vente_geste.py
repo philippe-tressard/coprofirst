@@ -7,12 +7,13 @@ from datetime import timedelta
 import pytest
 from sqlmodel import select
 
-from app.models.acces import Telecommande
+from app.models.acces import RemiseAcces, Telecommande
 from app.models.bailleur import GesteBail, LocationBail, RemiseObjet, StatutBail
 from app.models.core import TypeLien
 from app.models.delegations import Delegation, StatutDelegation
 from app.models.documents import Document
 from app.models.ventes import Vente
+from app.routers.bailleur.acces import historique_des_acces
 from app.routers.bailleur.historique import historique_du_bailleur
 from app.schemas_ventes import VenteEnregistrement, VenteSaisie
 from app.utils import horloge
@@ -79,6 +80,40 @@ def test_le_bail_continue_avec_l_acheteur_sans_les_notes_du_vendeur(session):
     (trace,) = session.exec(select(GesteBail).where(GesteBail.geste == "vendu")).all()
     assert trace.le == vente.enregistree_le
     assert gestes == ["Lot vendu : le bail continue avec le nouveau copropriétaire"]
+
+
+@pytest.mark.parametrize(("est_conseil", "lit"), [(False, ["rendu"]), (True, ["rendu", "remis"])])
+def test_l_acheteur_ne_lit_pas_qui_a_remis_les_badges_avant_la_vente(session, est_conseil, lit):
+    """La ligne dit son auteur : ce serait lui donner le nom du vendeur. Un acheteur du conseil
+    la lit à ce titre."""
+    lot = lot_neuf(session, "12")
+    vendeur = compte_de(session, "Ancien", BAILLEUR)
+    roles = "propriétaire,conseil_syndical" if est_conseil else "propriétaire"
+    acheteur = compte_de(session, "Nouveau", BAILLEUR, roles=roles)
+    rattacher_au_lot(session, vendeur, lot, TypeLien.bailleur)
+    bail = session.get(LocationBail, arrivant_saisi(session, vendeur, lot).id)
+    bail.bailleur_id = vendeur.id
+    session.add(bail)
+    session.commit()
+    badge = vigik_du_lot(session, lot, "V-1")
+
+    def noter(geste, par):
+        session.add(
+            RemiseAcces(
+                bail_id=bail.id,
+                type_acces="vigik",
+                objet_id=badge.id,
+                code="V-1",
+                geste=geste,
+                acteur_id=par.id,
+            )
+        )
+        session.commit()
+
+    noter("remis", vendeur)
+    vendre(session, [lot], [vendeur], [acheteur])
+    noter("rendu", acheteur)
+    assert [r.geste for r in historique_des_acces(bail.id, acheteur, session)] == lit
 
 
 def test_acheteur_sans_compte_le_bail_attend_puis_revient_a_celui_que_le_conseil_a_designe(session):

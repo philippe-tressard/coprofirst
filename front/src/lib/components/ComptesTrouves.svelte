@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
+	import DetailCompte from './DetailCompte.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** `detail` : ce qui distingue deux homonymes ; `inactif` : le compte attend son activation. */
@@ -17,10 +18,7 @@
 		<li>
 			<button type="button" class="compte" on:click={() => dispatch('choisir', c.id)}>
 				<span class="nom">{c.nom}</span>
-				<span class="detail">{c.detail}</span>
-				{#if c.inactif}
-					<span class="badge badge-yellow en-attente">{$t('En attente')}</span>
-				{/if}
+				<DetailCompte detail={c.detail} attente={c.inactif ? $t('En attente') : ''} />
 			</button>
 		</li>
 	{/each}
@@ -55,16 +53,5 @@
 		.compte:hover {
 			background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg));
 		}
-	}
-	.nom {
-		font-weight: 600;
-		font-size: var(--fs-base);
-	}
-	.detail {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
-	}
-	.en-attente {
-		font-size: var(--fs-2xs);
 	}
 </style>

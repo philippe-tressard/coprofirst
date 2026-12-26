@@ -13,8 +13,9 @@ from app.models.delegations import Delegation, StatutDelegation
 from app.models.validations import CommandeAcces, StatutCommande
 from app.models.ventes import VenteEffet, VentePartie
 from app.utils import horloge
+from app.utils.conservation_donnees import purger
 from app.utils.suppression_compte import supprimer_compte
-from app.utils.vente_annulation import annuler, motif_de_refus
+from app.utils.vente_annulation import annuler, motif_de_refus, oublier_les_notes
 from app.utils.vente_geste import MOTIF_COMMANDE
 from app.utils.ventes import purger_ventes, rattacher_acheteurs
 from tests.aides_location import (
@@ -195,6 +196,17 @@ def test_la_purge_efface_les_notes_du_vendeur_et_ferme_l_annulation(session, tou
     assert session.exec(select(VenteEffet)).all() == []
     assert session.exec(select(VentePartie)).all() == []
     assert "trop ancienne" in motif_de_refus(session, vente)
+
+
+def test_les_notes_du_vendeur_s_effacent_des_que_la_vente_ne_s_annule_plus(session, tout):
+    vente = vendre(session, [tout["lot"]], [tout["vendeur"]], [tout["acheteur"]])
+    assert oublier_les_notes(session) == 0
+    session.add(_termine(session, tout))
+    session.commit()
+    assert motif_de_refus(session, vente) is not None
+    assert purger(session, horloge.maintenant(), horloge.aujourd_hui())["ventes"] == 2
+    session.commit()
+    assert set(session.exec(select(VenteEffet.note)).all()) == {None}
 
 
 def test_la_vente_se_lit_dans_l_historique_du_bail_et_son_annulation_aussi(session, tout):

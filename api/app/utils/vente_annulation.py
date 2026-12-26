@@ -22,11 +22,10 @@ from app.models.delegations import Delegation, StatutDelegation
 from app.models.validations import CommandeAcces, StatutCommande
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
 from app.utils import horloge
-from app.utils.acces_gestes import noter_modifie
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.mes_batiments import invalider_cache
-from app.utils.resolution_acces import synchroniser_import
+from app.utils.resolution_acces import changer_de_main
 from app.utils.roles_du_statut import changer_statut, rendre_roles
 from app.utils.statuts_lus import invalider_cache as invalider_statuts_lus
 from app.utils.types_acces import TYPES_ACCES
@@ -196,10 +195,8 @@ def _rendre_le_compte(
     elif nature == NatureEffet.objet:
         cible.notes = effet.note
     elif nature == NatureEffet.badge:
-        cible.user_id = effet.compte_id
-        noter_modifie(cible, acteur)
         cle = "vigik" if effet.vigik_id else "telecommande"
-        synchroniser_import(session, TYPES_ACCES[cle], cible)
+        changer_de_main(session, TYPES_ACCES[cle], cible, effet.compte_id, acteur)
     elif nature == NatureEffet.mandat:
         cible.actif, cible.date_fin = True, effet.date_avant
     elif nature == NatureEffet.commande:
@@ -240,4 +237,22 @@ def annuler(session: Session, vente: Vente, acteur: Utilisateur) -> None:
     session.flush()
 
 
-__all__ = ["annuler", "motif_de_refus"]
+def oublier_les_notes(session: Session) -> int:
+    """Les notes du vendeur ne sont gardées que pour l'annulation : dès qu'elle est refusée, elles
+    s'effacent. Rend le nombre de notes effacées. Ne committe pas."""
+    gardees: dict[int, list[VenteEffet]] = {}
+    for effet in session.exec(select(VenteEffet).where(col(VenteEffet.note).is_not(None))).all():
+        gardees.setdefault(effet.vente_id, []).append(effet)
+    effacees = 0
+    for vente_id, effets in gardees.items():
+        vente = session.get(Vente, vente_id)
+        if vente is None or motif_de_refus(session, vente) is None:
+            continue
+        for effet in effets:
+            effet.note = None
+            session.add(effet)
+        effacees += len(effets)
+    return effacees
+
+
+__all__ = ["annuler", "motif_de_refus", "oublier_les_notes"]

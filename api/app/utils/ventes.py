@@ -97,14 +97,21 @@ def ventes_par_lot(session: Session, lot_ids: Iterable[int]) -> dict[int, list[d
     return par_lot
 
 
+def ventes_en_vigueur(session: Session, lot_id: int) -> list[Vente]:
+    """Les ventes de ce lot, la dernière enregistrée d'abord. Annulée, elle n'a pas eu lieu."""
+    return list(
+        session.exec(
+            select(Vente)
+            .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
+            .where(VenteLot.lot_id == lot_id, col(Vente.annulee_le).is_(None))
+            .order_by(col(Vente.enregistree_le).desc(), col(Vente.id).desc())
+        ).all()
+    )
+
+
 def derniere_vente(session: Session, lot_id: int) -> Optional[Vente]:
     """La dernière vente de ce lot, ou `None`."""
-    return session.exec(
-        select(Vente)
-        .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
-        .where(VenteLot.lot_id == lot_id, col(Vente.annulee_le).is_(None))
-        .order_by(col(Vente.enregistree_le).desc(), col(Vente.id).desc())
-    ).first()
+    return next(iter(ventes_en_vigueur(session, lot_id)), None)
 
 
 def a_vendu(session: Session, compte_id: int, lot_id: int) -> bool:
@@ -272,5 +279,6 @@ __all__ = [
     "poser_lien_coproprietaire",
     "purger_ventes",
     "rattacher_acheteurs",
+    "ventes_en_vigueur",
     "ventes_par_lot",
 ]

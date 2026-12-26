@@ -35,6 +35,7 @@ from app.models.courriel import RelanceCourriel, ReponseRelance, VersementCourri
 from app.models.delegations import Delegation, StatutDelegation
 from app.models.lot_import import LotImport
 from app.models.points_conseil import VALIDE, PointConseil, PresentPoint
+from app.utils.vente_annulation import oublier_les_notes
 from app.utils.ventes import purger_ventes
 
 logger = logging.getLogger(__name__)
@@ -210,7 +211,7 @@ def purger(session: Session, maintenant: datetime, aujourd_hui: date) -> dict[st
         "versements": versements,
         "delegations": delegations + motifs,
         "imports": imports,
-        "ventes": purger_ventes(session, maintenant),
+        "ventes": purger_ventes(session, maintenant) + oublier_les_notes(session),
         "presents": presents,
         "comptes_rendus": refaits,
     }
