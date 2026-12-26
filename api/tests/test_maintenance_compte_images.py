@@ -38,7 +38,9 @@ def noeud(tmp_path):
         outil.write_text(f'#!/bin/sh\nprintf "%s\\n" "{nom} $*" >> "{appels}"\n{corps}\n', "utf-8")
         outil.chmod(0o755)
 
-    def jouer(*arguments: str, reponse: str = REPONSE):
+    def jouer(*arguments: str, reponse: str = REPONSE, cle: bool = True):
+        if not cle:
+            (depot / ".env").write_text("", encoding="utf-8")
         env = os.environ | {
             "PATH": f"{outils}{os.pathsep}{os.environ['PATH']}",
             "REPONSE_POSTICHE": reponse,
@@ -64,10 +66,18 @@ def test_l_option_compte_et_ne_fait_que_cela(noeud):
     assert "http://localhost/api/admin/maintenance/compte-images" in appels[0]
 
 
-def test_un_compte_sans_total_se_dit_inconnu_et_sort_en_echec(noeud):
-    fait, _appels = noeud("--compte-images", reponse='{"comptes":{"images_lues":2}}')
+def test_un_compte_sans_total_se_dit_inconnu_avec_sa_cause(noeud):
+    reponse = '{"comptes":{"images_lues":2},"erreurs":["limite de durée atteinte"]}'
+    fait, _appels = noeud("--compte-images", reponse=reponse)
     assert fait.returncode == 1
     assert '"images_lues":2,"images_a_nettoyer_au_plus":"inconnu"' in fait.stdout
+    assert "limite de durée atteinte" in fait.stdout
+
+
+def test_sans_cle_rien_n_est_appele(noeud):
+    fait, appels = noeud("--compte-images", cle=False)
+    assert fait.returncode == 1 and "MAINTENANCE_KEY absente" in fait.stdout
+    assert appels == []
 
 
 @pytest.mark.parametrize("option", ["--compte-image", "--aide", "compte-images"])

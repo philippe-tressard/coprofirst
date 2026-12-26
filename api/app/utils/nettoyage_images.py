@@ -134,25 +134,31 @@ def _juger(octets: bytes | None) -> tuple[str, bytes]:
 def compter_sans_decoder() -> dict:
     """Ce que le retrait toucherait AU PLUS : aucune image décodée, rien d'écrit.
 
-    Un fichier à la fois. Passé `DUREE_MAX_COMPTE_S`, devant un dossier fermé ou un parcours
-    interrompu, il ne rend AUCUN total, seulement les images lues : inconnu, jamais zéro."""
+    Un fichier à la fois. Passé `DUREE_MAX_COMPTE_S`, devant un dossier fermé, un parcours
+    interrompu ou aucune image, il ne rend AUCUN total — les images lues et la cause : inconnu,
+    jamais zéro."""
     fin = time.monotonic() + DUREE_MAX_COMPTE_S
     vues: collections.Counter = collections.Counter()
-    complet = False
+    cause = ""
     try:
         for _cle, octets in images_du_volume():
             if time.monotonic() >= fin:
+                cause = "limite de durée atteinte"
                 break
             vues[_depouiller(octets)[0]] += 1
         else:
-            complet = not dossiers_illisibles()
+            if dossiers_illisibles():
+                cause = "un dossier est fermé"
+            elif not vues:
+                cause = "aucune image lue"
     except OSError as exc:  # le message porte un chemin : son type suffit
         logger.error("compte des images interrompu : %s", type(exc).__name__)
+        cause = "parcours interrompu"
     comptes = {"images_lues": sum(vues.values())}
-    if complet:
+    if not cause:
         comptes["images_a_nettoyer_au_plus"] = vues[_A_NETTOYER]
         comptes["images_illisibles"] = vues[_ILLISIBLE]
-    return {"comptes": comptes, "erreurs": []}
+    return {"comptes": comptes, "erreurs": [cause] if cause else []}
 
 
 class DemandeRefusee(Exception):
