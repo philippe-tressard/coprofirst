@@ -19,7 +19,8 @@ une référence obligatoire part avec le compte, une facultative est déliée.
 inverse celui du 28/08) : une affaire, son fil et ses messages sont la mémoire
 de la copropriété. Leur `auteur_id` est facultatif, donc délié, et l'écran dit
 « Ancien résident » (`utils/noms.nom_auteur`), comme la ligne « Mail reçu de … » d'un
-courriel versé (`utils/entete_compte_supprime`). Ce qui n'appartient qu'à la personne part toujours avec elle. 🔒 `test_suppression_compte_anonymise.py`.
+courriel versé (`utils/entete_compte_supprime`). Ce qui n'appartient qu'à la personne
+part toujours avec elle. 🔒 `test_suppression_compte_anonymise.py`.
 
 ## Ce qu'elle ne fait pas
 

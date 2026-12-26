@@ -147,6 +147,18 @@ def test_la_description_du_dossier_ouvert_par_son_message_le_perd_aussi(monde):
     assert _SANS_NOM in suite.contenu and suite.contenu.startswith("<p><strong>Ouverture de")
 
 
+def test_saisi_pour_ne_prend_pas_le_message_d_un_autre(monde):
+    """Le conseiller a ouvert le dossier par SON courriel, puis l'a dit « saisi pour »."""
+    session, _ticket, _syndic, cs, _objet = monde
+    camille, affaire = _camille(session), _autre_affaire(session, cs)
+    affaire.description = contenu_de_la_suite("Alix <a@exemple.test>", "", _ENVOI, _TEXTE)
+    affaire.saisi_pour_user_id = camille.id
+    session.add(affaire)
+    session.commit()
+    _supprimer(session, camille)
+    assert "Mail reçu de Alix le" in affaire.description
+
+
 def test_les_pieces_d_un_transfert_ne_nomment_pas_qui_a_transfere(monde):
     """La Suite des pièces est signée de qui a transféré sans le dire : le nom d'un
     correspondant extérieur y reste quand le compte du conseiller part."""

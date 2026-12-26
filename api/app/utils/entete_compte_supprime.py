@@ -9,7 +9,7 @@ de la part d'un ancien résident le … ». Ce que la personne a écrit ne chang
 Rien ne le dit en base pour tous les cas. Dans l'ordre :
 
 1. **l'auteur de la Suite ou du dossier** : il a envoyé le message, ou il l'a transféré ;
-2. **« Saisi pour »** : l'auteur du message qui a ouvert le dossier ;
+2. **« Saisi pour »** : l'auteur du message TRANSFÉRÉ qui a ouvert le dossier ;
 3. **la marque du versement** (`MessageVerse`) : l'empreinte porte l'ADRESSE de l'auteur du
    message, recalculée ici avec celle du compte ;
 4. **le nom complet du compte**, s'il n'est à aucun autre compte ni au syndic : un message
@@ -132,7 +132,9 @@ def retirer_le_nom(session: Session, compte: Utilisateur) -> int:
             continue
         if dossier.auteur_id == compte.id:
             (auteur if e.par is None else transfereur).add(e.ligne)
-        if dossier.saisi_pour_user_id == compte.id:
+        #  Sans transfert, l'auteur du message est celui du dossier : « Saisi pour », que le
+        #  conseil corrige, désignerait quelqu'un d'autre.
+        if e.par is not None and dossier.saisi_pour_user_id == compte.id:
             auteur.add(e.ligne)
 
     son_nom = _nom_propre_au_compte(session, compte)
