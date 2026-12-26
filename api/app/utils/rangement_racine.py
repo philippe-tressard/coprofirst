@@ -1,7 +1,7 @@
 """Retirer les copies restées à la racine du volume des fichiers (#4142) — à blanc par défaut.
 
-Le passage au dossier privé a copié des fichiers sans retirer l'original : la racine en garde un
-double, que plus rien ne désigne. La règle d'accès la refuse à tous (`visibility/fichiers`), et
+La racine garde des doubles de fichiers rangés au privé, que plus rien ne désigne — sans doute
+une copie du passage au dossier privé, sans retrait de l'original. La règle d'accès la refuse à tous (`visibility/fichiers`), et
 aucune tâche ne l'efface.
 
 ```bash
@@ -17,8 +17,8 @@ l'accord écrit de l'administrateur de la copropriété : ce qui part ne revient
 - **Un jumeau identique dans le dossier privé** : même taille et même empreinte SHA-256, lues juste
   avant le retrait. Sans jumeau, le fichier de la racine est peut-être le seul.
 - **Rien ne le désigne** : ni `photos.citations`, ni son adresse dans une valeur quelconque de la
-  base (textes riches et réglages compris), ni son nom dans une colonne de clé. Les tables sont
-  relues dans la base elle-même, pas dans les modèles.
+  base (textes riches et réglages compris), ni son nom dans une colonne de clé — la trace de
+  l'envoi (`fichier_recu.cle`) comprise. Les tables sont relues dans la base elle-même.
 - **Une valeur illisible en base garde tout** : ce qu'elle cite, on ne le sait pas.
 - **Une sauvegarde réussie** depuis moins de `SAUVEGARDE_MAX_HEURES` — elle porte le volume
   entier —, sans quoi `--appliquer` refuse avant d'avoir rien lu.
@@ -28,8 +28,9 @@ Seuls les fichiers posés DIRECTEMENT à la racine sont jugés ; un lien symboli
 ## Deux nœuds
 
 Le retrait n'est PAS noté pour le pair (`utils/effacements`) : son rejeu efface sur la clé, sans
-vérifier le jumeau sur SON volume. La copie de bascule n'efface rien non plus : **relancer sur
-l'autre nœud quand il est actif, puis recompter**, tant que le compte n'est pas à zéro.
+vérifier le jumeau sur SON volume. La copie de bascule n'efface rien et AJOUTE : un nœud nettoyé
+seul se regarnit du pair. Appliquer sur le nœud actif, puis sur l'autre **pendant sa période
+active suivante, avant qu'il recopie vers le premier** ; recompter jusqu'à zéro.
 
 Les sauvegardes déjà faites gardent ces fichiers jusqu'à leur rotation.
 
@@ -46,7 +47,20 @@ import sys
 from pathlib import Path
 from urllib.parse import quote
 
-from sqlalchemy import MetaData, select
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Integer,
+    LargeBinary,
+    MetaData,
+    Numeric,
+    Text,
+    Time,
+    cast,
+    or_,
+    select,
+)
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
@@ -58,26 +72,38 @@ from app.utils.photos import citations
 from app.utils.stockage import DOSSIER_PRIVE, CleInvalide, StockageDisque, stockage
 
 
+#: Les types qui ne portent aucune adresse ; tout autre, inconnu compris, se relit.
+_SANS_TEXTE = (Integer, Numeric, Boolean, Date, DateTime, Time, LargeBinary)
+
+
 def _ecrits_en_base(session: Session, noms: set[str]) -> dict[str, str]:
     """Ceux des `noms` qu'une valeur de la base désigne, et la première « table.colonne » qui le
     fait. Une ADRESSE compte dans toute colonne ; le nom nu, dans une colonne de clé seulement
     (ailleurs, c'est un libellé). Les tables se relisent dans la base : un modèle non importé, ou
-    une table sans modèle, ferait passer pour « non cité »."""
+    une table sans modèle, ferait passer pour « non cité ».
+
+    La base trie elle-même — seules les valeurs candidates remontent, par paquets : un grand
+    journal ne tient pas dans la mémoire d'un Raspberry."""
     adresses = {n: (f"uploads/{n}", f"uploads/{quote(n)}") for n in noms}
     tables = MetaData()
     tables.reflect(bind=session.connection())
     trouves: dict[str, str] = {}
     for table in tables.tables.values():
-        for ligne in session.execute(select(table)):
-            for colonne, valeur in ligne._mapping.items():
+        for colonne in table.columns:
+            if isinstance(colonne.type, _SANS_TEXTE):
+                continue
+            de_cle = colonne.name == "cle" or colonne.name.endswith("_cle")
+            texte = cast(colonne, Text)
+            candidate = texte.contains("uploads")
+            if de_cle:
+                candidate = or_(candidate, texte.in_(noms))
+            requete = select(colonne).where(candidate).execution_options(yield_per=200)
+            for valeur in session.execute(requete).scalars():
                 if isinstance(valeur, (dict, list)):
                     valeur = json.dumps(valeur, ensure_ascii=False)
-                if not isinstance(valeur, str):
-                    continue
-                de_cle = colonne == "cle" or colonne.endswith("_cle")
                 for nom, formes in adresses.items():
-                    if (de_cle and valeur == nom) or any(f in valeur for f in formes):
-                        trouves.setdefault(nom, f"{table.name}.{colonne}")
+                    if (de_cle and valeur == nom) or any(f in str(valeur) for f in formes):
+                        trouves.setdefault(nom, f"{table.name}.{colonne.name}")
     return trouves
 
 
