@@ -11,8 +11,9 @@ qu'il ait un compte ou non, et que le propriétaire en ait un ou non.
   (`utils/bailleur_du_lot`) ; il reprend le bail en se rattachant au lot.
 - **Le remplacement** : saisir un arrivant sur un lot déjà loué termine le bail en
   cours à la date d'arrivée, dans la même transaction, et les badges que l'ancien locataire
-  avait en main passent au nouveau (#3958, `utils/acces_passation`). Le
-  propriétaire ne terminait jamais le bail précédent, et `creer-multi` refusait (409).
+  avait en main passent au nouveau (#3958, `utils/fin_de_bail`). Arrivée à venir (#4132) :
+  l'ancien garde tout jusqu'à ce jour compris, et le nouveau attend. Le propriétaire ne terminait
+  jamais le bail précédent, et `creer-multi` refusait (409).
 - **L'inscription fait foi** : le compte qui répond au courriel saisi est rattaché tout
   de suite, et la saisie s'efface (`utils/locataire_du_bail`).
 - **Rien n'est envoyé** à une personne sans compte : l'accueil de l'arrivant
@@ -23,13 +24,13 @@ qu'il ait un compte ou non, et que le propriétaire en ait un ou non.
 Un bail sans bailleur a `bailleur_id` vide, et les apps publiées décodent les routes
 de `baux` avec un entier obligatoire (`contrat/circulation`) : ces baux ne passent que
 par ici, sous `BailArrivantOut`. Les gestes eux-mêmes — corriger, terminer — sont ceux
-de `baux` (`modifier_bail`, `terminer`), appelés, jamais recopiés.
+de `baux` et de `utils/fin_de_bail`, appelés, jamais recopiés.
 """
 
 from datetime import date
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 from sqlmodel import Session, select
 
@@ -40,17 +41,16 @@ from app.database import get_session
 from app.models.copropriete import Lot
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils import horloge
-from app.utils.acces_bail import adopter_declares
-from app.utils.acces_passation import passer_au_suivant
+from app.utils.baux_en_cours import clause_en_attente
 from app.utils.bailleur_du_lot import bailleur_du_lot
+from app.utils.fin_de_bail import mettre_fin, remplacer
 from app.utils.historique_bail import tracer_creation
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
-from app.utils.locataire_du_bail import meme_locataire, rattacher_compte
-from app.utils.rattachement_locataire import delier_locataire
+from app.utils.locataire_du_bail import rattacher_compte
 from app.utils.recuperer import ou_404
 
-from .baux import exiger_locataire, modifier_bail, terminer
+from .baux import exiger_locataire, modifier_bail
 from .commun import BailArrivantOut, BailTerminer, BailUpdate, lire_baux
 
 router = APIRouter()
@@ -93,6 +93,20 @@ def _compte_du_courriel(session: Session, courriel: Optional[str]) -> Optional[i
     return compte.id
 
 
+def _a_remplacer(session: Session, lot: Lot) -> list[LocationBail]:
+    """Les baux en cours de ce lot, que l'arrivant remplace — 409 si un autre y est déjà attendu.
+
+    Le bail en attente n'a encore rien donné : on ne devine pas s'il est corrigé ou abandonné."""
+    du_lot = (LocationBail.lot_id == lot.id, LocationBail.statut != StatutBail.termine)
+    if session.exec(select(LocationBail.id).where(*du_lot, clause_en_attente())).first():
+        raise HTTPException(
+            status_code=409,
+            detail=f"Un locataire est déjà attendu sur le lot {lot.numero} : "
+            "corrigez son bail, ou supprimez-le",
+        )
+    return list(session.exec(select(LocationBail).where(*du_lot)).all())
+
+
 @router.get("/baux-du-conseil", response_model=List[BailArrivantOut])
 def baux_du_conseil(
     user: Utilisateur = Depends(require_cs_or_admin),
@@ -113,32 +127,13 @@ def enregistrer_arrivant(
 ):
     """Le conseil enregistre le locataire arrivant de ces lots — et termine les baux qu'il remplace."""
     lots = [ou_404(session, Lot, lot_id, "Lot") for lot_id in dict.fromkeys(data.lot_ids)]
-    ids_lots = {lot.id for lot in lots}
     #  Déjà inscrit — choisi, ou à ce courriel : son compte fait foi, la saisie s'efface.
     exiger_locataire(session, data.locataire_id)
     compte = data.locataire_id or _compte_du_courriel(session, data.locataire_email)
     maintenant = horloge.maintenant()
     crees: list[LocationBail] = []
-    #  Par lot : les baux remplacés ; et les badges rendus, au lot qu'ILS ouvrent. Ceux qui
-    #  ouvrent un lot absent de cette saisie, par bail remplacé.
-    remplaces: dict[int, list[LocationBail]] = {}
-    rendus: dict[int, list[tuple[str, object]]] = {}
-    ailleurs: dict[int, list[tuple[str, object]]] = {}
+    anciens = [ancien for lot in lots for ancien in _a_remplacer(session, lot)]
     for lot in lots:
-        for en_cours in session.exec(
-            select(LocationBail).where(
-                LocationBail.lot_id == lot.id,
-                LocationBail.statut.in_([StatutBail.actif, StatutBail.en_cours_sortie]),  # type: ignore[attr-defined]
-            )
-        ).all():
-            for cle, objet in terminer(session, en_cours, data.date_entree, user, ids_lots):
-                #  Un badge remis par le bail d'un lot peut ouvrir un AUTRE lot remplacé ici.
-                ouvert = objet.lot_id or lot.id
-                if ouvert in ids_lots:
-                    rendus.setdefault(ouvert, []).append((cle, objet))
-                else:
-                    ailleurs.setdefault(en_cours.id, []).append((cle, objet))
-            remplaces.setdefault(lot.id, []).append(en_cours)
         bail = LocationBail(
             lot_id=lot.id,
             bailleur_id=bailleur_du_lot(session, lot.id),
@@ -159,17 +154,7 @@ def enregistrer_arrivant(
     session.flush()
     for bail in crees:
         tracer_creation(session, bail, user.id)
-        adopter_declares(session, bail)
-        passer_au_suivant(session, rendus.get(bail.lot_id, []), bail, user)
-        for ancien in remplaces.get(bail.lot_id, []):
-            if meme_locataire(session, ancien, bail):
-                #  Ressaisie, la personne n'est pas partie : elle garde aussi le badge d'un
-                #  autre lot, que son ancien bail lui avait remis (#3968).
-                passer_au_suivant(session, ailleurs.get(ancien.id, []), bail, user)
-            elif ancien.locataire_id:
-                #  Parti, il n'est plus « locataire du lot » : sinon il resterait porteur des
-                #  badges remis à son successeur (`utils/porteurs_acces`).
-                delier_locataire(session, ancien.locataire_id, bail.lot_id)
+    remplacer(session, anciens, crees, data.date_entree, user)
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(
         "arrivant_saisi",
@@ -209,7 +194,7 @@ def terminer_arrivant(
 ):
     """Conseil / admin : terminer un bail, qu'il ait un bailleur ou non."""
     bail = ou_404(session, LocationBail, bail_id, "Bail")
-    terminer(session, bail, data.date_sortie_reelle, user)
+    mettre_fin(session, bail, data.date_sortie_reelle, user)
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail], BailArrivantOut)[0]

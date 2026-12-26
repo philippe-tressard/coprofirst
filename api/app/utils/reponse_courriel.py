@@ -181,11 +181,6 @@ def texte_retenu(lecture: Lecture, nettoye: str, recu: str) -> Texte:
     return Texte(contenu=lecture.brut, origine=(recu or nettoye)[:MAX_ORIGINE], assiste=True)
 
 
-#: Le début de la ligne d'en-tête d'un message, écrite par le CODE : c'est à lui que
-#: `courriel_meme_message` reconnaît un message (le texte reçu, lui, est échappé).
-DEBUT_DE_L_ENTETE = "<p><em>Mail reçu de "
-
-
 def contenu_de_la_suite(
     expediteur: str,
     nom_du_compte: str,
@@ -201,7 +196,8 @@ def contenu_de_la_suite(
     La ligne d'en-tête est écrite par le CODE, jamais par le modèle (arbitré le
     25/09/2026) : un nom et une date lus dans l'en-tête ne s'inventent pas. Le nom
     est celui que le courriel affiche (« Jean Martin <jm@…> »), à défaut celui du
-    compte ; la date, l'envoi en heure de Paris.
+    compte ; la date, l'envoi en heure de Paris. Sa forme, et ce qui en retire les noms :
+    `entete_courriel` (#4137).
 
     🔴 Le texte est ÉCHAPPÉ : c'est un courriel reçu, et `safeDescription` ne
     ré-échappe pas une chaîne qui commence par une balise.
@@ -209,13 +205,11 @@ def contenu_de_la_suite(
     from html import escape
 
     from app.utils.dates_fr import datetime_longue_paris
+    from app.utils.entete_courriel import ligne_d_entete
 
     nom = parseaddr(expediteur or "")[0].strip() or nom_du_compte
-    par = f", transféré par {escape(transfere_par, quote=False)}" if transfere_par else ""
-    entete = (
-        f"{DEBUT_DE_L_ENTETE}{escape(nom, quote=False)} le "
-        f"{datetime_longue_paris(envoye_le, langue=LANGUE_PAR_DEFAUT)}{par}</em></p>"
-    )
+    date = datetime_longue_paris(envoye_le, langue=LANGUE_PAR_DEFAUT)
+    entete = ligne_d_entete(nom, date, transfere_par)
     paragraphes = [p.strip() for p in re.split(r"\n\s*\n", texte) if p.strip()]
     corps = "".join(
         "<p>" + "<br>".join(escape(ligne.strip(), quote=False) for ligne in p.splitlines()) + "</p>"

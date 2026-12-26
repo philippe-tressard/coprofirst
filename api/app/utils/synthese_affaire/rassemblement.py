@@ -8,7 +8,8 @@ internes au conseil, les métriques calculées et la mention d'une réouverture.
 
 **Exclus** : les messages internes (`MessageTicket.interne`) et toutes les
 pièces jointes. Les personnes sont désignées par leur **rôle** (le syndic, le
-conseil syndical, l'auteur de l'affaire, un résident), jamais par leur nom : le
+conseil syndical, l'auteur de l'affaire, un résident), jamais par leur nom — en tête
+d'un courriel versé non plus (`correspondants`, #4137) : le
 modèle n'en a pas besoin pour raconter l'affaire, et la politique de
 confidentialité dit ce qui lui est transmis (`seed/contenus_legaux.py`).
 
@@ -43,10 +44,11 @@ from app.utils.dates_fr import date_courte
 from app.utils.destinataires import est_adresse_syndic
 from app.utils.jours_ouvres import libelle_jours
 from app.utils.synthese_affaire import metriques as m
-from app.utils.noms import ANCIEN_RESIDENT
+from app.utils.noms import ANCIEN_RESIDENT, QUALITES_AUTEUR
 from app.utils.prestataires_affaire import noms, prestataires_de
 from app.utils.equipements import libelle_equipement
 from app.utils.recuperer import ou_rien
+from app.utils.synthese_affaire.correspondants import Correspondants
 from app.utils.synthese_affaire.lecture import TYPE_SYNTHESE
 from app.utils.synthese_affaire import recidive as r
 from app.utils.valeurs import valeur
@@ -185,9 +187,16 @@ def metriques_de(session: Session, ticket: Ticket, cloture_le: datetime) -> dict
     return met
 
 
-def _role(user: Optional[Utilisateur], ticket: Ticket, est_syndic: Callable[[int], bool]) -> str:
+def _role(
+    user: Optional[Utilisateur],
+    ticket: Ticket,
+    est_syndic: Callable[[int], bool],
+    qualite: Optional[str] = None,
+) -> str:
     if user is None:
-        return f"un {ANCIEN_RESIDENT.lower()}"
+        #  Sans compte, la qualité posée à l'écriture : le syndic qui répond par courriel.
+        dite = QUALITES_AUTEUR.get(qualite or "")
+        return dite[0].lower() + dite[1:] if dite else f"un {ANCIEN_RESIDENT.lower()}"
     if est_syndic(user.id):
         return "le syndic"
     if user.has_role(RoleUtilisateur.conseil_syndical):
@@ -201,6 +210,28 @@ def _role(user: Optional[Utilisateur], ticket: Ticket, est_syndic: Callable[[int
 
 def _texte(html: Optional[str]) -> str:
     return texte_brut(html or "")[:MAX_CARACTERES_ENTREE]
+
+
+def _correspondants(
+    session: Session, ticket: Ticket, est_syndic: Callable[[int], bool]
+) -> Correspondants:
+    return Correspondants(session, lambda compte: _role(compte, ticket, est_syndic))
+
+
+def description_par_role(
+    session: Session, ticket: Ticket, est_syndic: Callable[[int], bool]
+) -> str:
+    """La description telle que l'assistant la lit : en tête d'un courriel versé, le rôle
+    de chacun à la place de son nom (#4137). Du HTML : `texte_brut` la met en texte."""
+    signataire = _role(
+        ou_rien(session, Utilisateur, ticket.auteur_id), ticket, est_syndic, ticket.auteur_qualite
+    )
+    pour = ou_rien(session, Utilisateur, ticket.saisi_pour_user_id)
+    return _correspondants(session, ticket, est_syndic).par_leur_role(
+        ticket.description,
+        signataire,
+        auteur_du_transfere=_role(pour, ticket, est_syndic) if pour else None,
+    )
 
 
 def _lignes_metriques(met: dict, libelles: dict[str, str]) -> list[str]:
@@ -282,7 +313,12 @@ def construire_message(
         tete.append(
             f"Le dossier a été rouvert {met['reouvertures']} fois : la synthèse couvre toute sa vie."
         )
-    tete += ["", "Description :", _texte(ticket.description) or "(aucune)", ""]
+    tete += [
+        "",
+        "Description :",
+        _texte(description_par_role(session, ticket, est_syndic)) or "(aucune)",
+        "",
+    ]
     tete.append("Métriques calculées (jours ouvrés, 9 h–17 h, hors week-ends et jours fériés) :")
     tete += _lignes_metriques(met, libelles)
     tete += _lignes_recidive(met.get(r.CLE))
@@ -305,20 +341,24 @@ def fil_date(
     """
     est_syndic = est_syndic or reconnaisseur_syndic(session)
     entrees: list[tuple[datetime, str]] = []
+    correspondants = _correspondants(session, ticket, est_syndic)
     for e in _evolutions(session, ticket.id):
-        qui = _role(ou_rien(session, Utilisateur, e.auteur_id), ticket, est_syndic)
+        qui = _role(
+            ou_rien(session, Utilisateur, e.auteur_id), ticket, est_syndic, e.auteur_qualite
+        )
+        contenu = correspondants.par_leur_role(e.contenu, qui)
         if e.type == "etat":
             avant, apres = (
                 libelles.get(e.ancien_statut or "", "?"),
                 libelles.get(e.nouveau_statut, "?"),
             )
             ligne = f"État : {avant} → {apres} ({qui})"
-            if e.contenu:
-                ligne += f" — {_texte(e.contenu)}"
+            if contenu:
+                ligne += f" — {_texte(contenu)}"
         elif e.type == "relance":
             ligne = "Relance envoyée au syndic"
-        elif e.type == "commentaire" and e.contenu:
-            ligne = f"Suite ({qui}) : {_texte(e.contenu)}"
+        elif e.type == "commentaire" and contenu:
+            ligne = f"Suite ({qui}) : {_texte(contenu)}"
         else:
             continue  # « réponse » : son texte est le message, lu ci-dessous
         entrees.append((e.cree_le, ligne))
@@ -328,7 +368,9 @@ def fil_date(
             MessageTicket.interne == False,  # noqa: E712
         )
     ).all():
-        qui = _role(ou_rien(session, Utilisateur, msg.auteur_id), ticket, est_syndic)
+        qui = _role(
+            ou_rien(session, Utilisateur, msg.auteur_id), ticket, est_syndic, msg.auteur_qualite
+        )
         entrees.append((msg.cree_le, f"Message ({qui}) : {_texte(msg.contenu)}"))
     entrees.sort(key=lambda x: x[0])
     return "\n".join(f"- {date_courte(horloge.jour_civil(q))} — {t}" for q, t in entrees)
@@ -336,6 +378,7 @@ def fil_date(
 
 __all__ = [
     "construire_message",
+    "description_par_role",
     "faits_de",
     "fil_date",
     "metriques_de",

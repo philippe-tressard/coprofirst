@@ -38,6 +38,7 @@ from app.models.core import (
     StatutUtilisateur,
     Utilisateur,
 )
+from app.utils.baux_en_cours import en_attente
 from app.utils.rapprochement_noms import _matches_user, _user_keys
 from app.utils.cloche import sonner_systeme
 from app.utils.destinataires import site_manager_user_id
@@ -115,6 +116,13 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
             LocationBail.statut != StatutBail.termine,
         )
     ).all()
+    if any(en_attente(session, b) for b in baux):
+        #  Deux locataires se suivent sur un lot (#4132) : seul le nom saisi dit lequel s'inscrit.
+        from app.utils.locataire_du_bail import saisis_au_nom_de
+
+        baux = saisis_au_nom_de(user, baux)
+        if len(baux) != 1:
+            return 0
     if len(baux) == 1:
         #  La porte unique : l'inscription fait foi, la saisie s'efface (#3778).
         from app.utils.locataire_du_bail import rattacher_compte

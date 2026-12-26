@@ -26,33 +26,34 @@ from __future__ import annotations
 
 from typing import Optional
 
+from sqlalchemy.orm import object_session
 from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
 from app.models.bailleur import LocationBail, RemiseObjet, StatutBail
 from app.utils.bailleur_du_lot import bailleur_du_lot
+from app.utils.baux_en_cours import clause_en_attente, clause_en_place, en_attente
 from app.utils.types_acces import TYPES_ACCES
 
 
 def baux_du_locataire(session: Session, locataire_id: int) -> list[LocationBail]:
-    """Tous les baux de ce locataire, terminés compris, le plus récent d'abord (#3974)."""
+    """Tous les baux de ce locataire, terminés compris, le plus récent d'abord (#3974) — hors
+    celui qui attend le départ du précédent (#4132)."""
     return list(
         session.exec(
             select(LocationBail)
-            .where(LocationBail.locataire_id == locataire_id)
+            .where(LocationBail.locataire_id == locataire_id, ~clause_en_attente())
             .order_by(LocationBail.cree_le.desc())  # type: ignore[attr-defined]
         ).all()
     )
 
 
 def baux_en_cours_du_locataire(session: Session, locataire_id: int) -> list[LocationBail]:
-    """Les baux de ce locataire qui ne sont pas terminés (#3432)."""
+    """Les baux de ce locataire qui ne sont pas terminés (#3432) — hors celui qui attend le
+    départ du locataire précédent : il ne donne pas encore le lot (`baux_en_cours`, #4132)."""
     return list(
         session.exec(
-            select(LocationBail).where(
-                LocationBail.locataire_id == locataire_id,
-                LocationBail.statut != StatutBail.termine,
-            )
+            select(LocationBail).where(LocationBail.locataire_id == locataire_id, clause_en_place())
         ).all()
     )
 
@@ -74,14 +75,15 @@ def hors_bail_du_lot(objet, bail) -> bool:
 
     L'import du syndic et la déclaration du locataire (`rattachement_locataire`) le
     posent ainsi. Il était refusé partout — « déjà affecté à un autre bail » —, donc
-    ni remis ni repris (#3955). Le badge d'un AUTRE lot reste à son locataire.
+    ni remis ni repris (#3955). Le badge d'un AUTRE lot reste à son locataire ; celui du lot
+    qu'un arrivant attend, au locataire en place (#4132).
     """
-    return bool(
-        objet.chez_locataire
-        and objet.bail_id is None
-        and objet.lot_id == bail.lot_id
-        and bail.statut != StatutBail.termine
-    )
+    if not objet.chez_locataire or objet.bail_id is not None or objet.lot_id != bail.lot_id:
+        return False
+    if bail.statut == StatutBail.termine:
+        return False
+    session = object_session(bail)
+    return session is None or not en_attente(session, bail)
 
 
 def objets_remis(session: Session, bail_id: int) -> list[RemiseObjet]:
@@ -133,7 +135,8 @@ def adopter_declares(session: Session, bail) -> None:
     le propriétaire pose ensuite le bail, ces badges deviennent CEUX du bail —
     et sa fin les rendra, comme s'il les avait remis lui-même.
     """
-    if bail.locataire_id is None:
+    #  En attente (#4132), il n'a encore rien : il les adoptera au départ du précédent.
+    if bail.locataire_id is None or en_attente(session, bail):
         return
     for t in TYPES_ACCES.values():
         for o in session.exec(

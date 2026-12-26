@@ -24,7 +24,7 @@ from app.database import get_session
 from app.models.bailleur import GesteBail, LocationBail, MotifRetour, NatureGeste
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur
-from app.routers.bailleur.baux import terminer
+from app.utils.fin_de_bail import mettre_fin
 from app.routers.bailleur.historique import GesteBailOut, servir_lignes
 from app.utils import noms
 from app.utils.historique_bail import Parole, lignes, tracer
@@ -128,7 +128,7 @@ def rendre_un_lot(
     bail = exiger_lot_a_rendre(session, lot_id, user)
     parole = Parole(data.motif, data.commentaire)
     if bail:
-        terminer(session, bail, None, user, parole=parole)
+        mettre_fin(session, bail, None, user, parole=parole)
     else:
         defaire_le_lien(session, user.id, lot_id, NatureGeste.rendu_par_locataire, user.id, parole)
     avertir_du_retour(session, ou_404(session, Lot, lot_id, "Lot"), user)

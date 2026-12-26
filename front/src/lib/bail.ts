@@ -167,6 +167,20 @@ export function bailEnCours(bail: { statut?: string | null } | null | undefined)
 }
 
 /**
+ *  Le bail de qui EST sur ce lot, parmi les baux en cours (#4132).
+ *
+ *  Un lot en a deux quand l'arrivant est enregistré avant le départ de l'ancien : celui dont
+ *  la sortie est enregistrée court encore, l'autre attend.
+ */
+export function bailEnPlace<B extends { lot_id: number; date_sortie_reelle?: string | null }>(
+	enCours: B[],
+	lotId: number,
+): B | undefined {
+	const duLot = enCours.filter((b) => b.lot_id === lotId);
+	return duLot.find((b) => b.date_sortie_reelle) ?? duLot[0];
+}
+
+/**
  *  Le nom du locataire d'un bail — ou « Locataire non renseigné ».
  *
  *  Écrit une fois le 30/09/2026 (#779) : `mon-lot` le portait en fonction
@@ -318,18 +332,24 @@ export async function lotsDuConseil(t: Traduire): Promise<LotsDuConseil> {
  */
 export function lotsACocher(
 	lots: MonLot[],
-	bauxActifs: { lot_id: number; locataire_nom_affiche?: string | null }[],
+	bauxActifs: {
+		lot_id: number;
+		locataire_nom_affiche?: string | null;
+		date_sortie_reelle?: string | null;
+	}[],
 	conseil: boolean,
 	t: Traduire,
 	nommes: LigneRecherche[] = [],
 ): LotACocher[] {
 	const coches: LotACocher[] = lots.map((l) => {
-		const bail = bauxActifs.find((b) => b.lot_id === l.id);
+		const bail = bailEnPlace(bauxActifs, l.id);
+		//  Une sortie enregistrée laisse préparer le bail suivant ; le serveur juge la date.
+		const occupe = bauxActifs.some((b) => b.lot_id === l.id && !b.date_sortie_reelle);
 		const remplace =
 			conseil && bail
 				? `${SEPARATEUR.tiret}${t('remplace {nom}', { nom: nomLocataire(bail, t) })}`
 				: '';
-		return { id: l.id, libelle: `${lotLabel(l)}${remplace}`, occupe: !conseil && !!bail };
+		return { id: l.id, libelle: `${lotLabel(l)}${remplace}`, occupe: !conseil && occupe };
 	});
 	if (!nommes.length) return coches;
 	const APRES = Number.MAX_SAFE_INTEGER;

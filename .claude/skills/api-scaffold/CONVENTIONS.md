@@ -198,6 +198,15 @@ la dérogation GHSA-jf6q-chmf-3h3v), `test_pdf_hors_process.py`. La mécanique d
 🔒 `test_destinataires_source_unique.py`. Il laisse passer les notifications in-app, qui
 visent « CS ou admin » et rendent des `Utilisateur` — autre destinataire.
 
+### La ligne « Mail reçu de X …, transféré par Y » d'un courriel versé (#4137)
+
+Écrite par le code en tête d'une Suite ou d'une description, elle porte des NOMS dans le
+texte. L'écrire, la relire, en retirer les noms : `utils/entete_courriel`, seule à en
+connaître la forme. À la suppression d'un compte : `utils/entete_compte_supprime`. Vers
+l'assistant, un texte de dossier passe par `synthese_affaire/rassemblement` (`fil_date`,
+`description_par_role`), jamais par `ticket.description` tel quel. 🔒
+`test_entete_compte_supprime.py`, `test_entete_courriel_assistant.py`.
+
 ### Diffuser, couper un service
 - Prévenir le groupe de la résidence : `utils/diffusion` — `config_diffusion(session)` (`None`
   si le canal est éteint) puis `diffuser(background_tasks, config, titre, contenu, …)`. Le
