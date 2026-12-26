@@ -27,7 +27,7 @@ from app.utils.llm_journal import limite_conservation
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app import contexte
 from app.dialecte import compacter, taille_base
-from app.models.core import HistoriqueEmail, HistoriqueMaintenance, WhatsAppLog
+from app.models.core import HistoriqueEmail, HistoriqueMaintenance
 from app.models.courriel import CourrielAClasser, CourrielReleve
 from app.models.ia import AppelIA
 from app.models.jetons import EmailVerificationToken, PasswordResetToken
@@ -38,6 +38,9 @@ logger = logging.getLogger("hostachy.maintenance")
 #: confidentialité l'annonce : `test_politique_confidentialite_couvre_le_code`
 #: compare les deux, pour que le texte ne mente plus dans aucun sens.
 CONSERVATION_COURRIELS_JOURS = 90
+
+#: Celle du compte rendu des tâches automatiques, annoncée elle aussi (#4112).
+CONSERVATION_HISTORIQUE_JOURS = 365
 
 
 #: Une suppression avance par paquets, chacun validé : une installation restée des mois sans
@@ -121,13 +124,11 @@ def _conservation(maintenant: datetime) -> dict[str, int]:
 
 
 def _whatsapp(_maintenant: datetime) -> int:
-    """Les journaux d'envoi WhatsApp : garder les 6 derniers."""
+    """Le journal des envois au groupe : sa règle vit avec lui."""
+    from app.utils.whatsapp_scheduler import _prune_logs
+
     with contexte.nouvelle_session() as s:
-        anciens = s.exec(select(WhatsAppLog).order_by(WhatsAppLog.envoye_le.desc())).all()[6:]
-        for old in anciens:
-            s.delete(old)
-        s.commit()
-    return len(anciens)
+        return _prune_logs(s)
 
 
 class Famille(NamedTuple):
@@ -183,7 +184,9 @@ FAMILLES: tuple[Famille, ...] = (
         ("historique",),
         "purge historique",
         lambda maintenant: _avant(
-            HistoriqueMaintenance, "cree_le", maintenant - timedelta(days=365)
+            HistoriqueMaintenance,
+            "cree_le",
+            maintenant - timedelta(days=CONSERVATION_HISTORIQUE_JOURS),
         ),
     ),
     Famille(

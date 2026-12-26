@@ -7,8 +7,8 @@ planificateur l'appelle chaque jour, pour chaque copropriété.
 
 - **Aucune règle n'est écrite ici** : durées et exclusions sont celles de `maintenance.FAMILLES`.
 - **Rien ne s'efface chaque jour que la politique servie n'annonce** (`FAMILLES_DU_JOUR`), hors
-  des lignes échues et sans usage que leur module efface déjà (`ECHUES_SANS_USAGE`) ; les
-  autres familles gardent leur passage du dimanche ou du bouton, avec leur raison (`DE_COTE`).
+  des lignes échues et sans usage que leur module efface déjà (`ECHUES_SANS_USAGE`) .
+  Une famille qui n'en est pas dit pourquoi (`DE_COTE`).
 - **Jamais pendant la bascule** (`FENETRE_BASCULE`) : les deux nœuds changent de rôle, et l'API
   qui redémarre alors rattraperait un passage au plus mauvais moment. Le passage de 04:52 suit.
   La fenêtre ne vaut que pour cette tâche : la maintenance du dimanche tourne à 03:00.
@@ -65,20 +65,18 @@ FAMILLES_DU_JOUR = frozenset(
         "emails",
         "releves",
         "a_classer",
+        "prt",
+        "verifications",
+        "whatsapp",
+        "ia",
+        "historique",
         *ECHUES_SANS_USAGE,
     }
 )
 
-_NON_ANNONCEE = "la politique servie n'annonce pas cette durée"
-
-#: Les autres, et pourquoi elles ne partent pas chaque jour.
+#: Les autres, et pourquoi elles ne partent pas avec elles.
 DE_COTE: dict[str, str] = {
     "notifications": "a sa propre tâche quotidienne (`purge_notifications`)",
-    "prt": _NON_ANNONCEE,
-    "verifications": _NON_ANNONCEE,
-    "historique": _NON_ANNONCEE,
-    "ia": _NON_ANNONCEE,
-    "whatsapp": _NON_ANNONCEE,
 }
 
 

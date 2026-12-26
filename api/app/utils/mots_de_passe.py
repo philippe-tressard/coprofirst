@@ -10,6 +10,7 @@ accepté à l'inscription et refusé au changement, sans que rien ne le signale.
 """
 
 import re
+from datetime import timedelta
 
 from fastapi import HTTPException
 
@@ -17,6 +18,9 @@ from fastapi import HTTPException
 #: avant l'envoi. Le site en tient une copie, `front/src/lib/mots-de-passe.ts`, comparée
 #: à celle-ci par `tests/test_longueur_mot_de_passe_front.py` (#2763).
 LONGUEUR_MIN_MOT_DE_PASSE = 8
+
+#: Le lien « mot de passe oublié » : la durée que la politique annonce (#4112).
+VALIDITE_LIEN_MOT_DE_PASSE = timedelta(hours=1)
 
 #: Le refus d'un mot de passe actuel faux — changer son mot de passe, changer son
 #: adresse : la même épreuve, le même message (#2949).

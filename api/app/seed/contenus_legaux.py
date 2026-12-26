@@ -78,6 +78,7 @@ from app.seed.contenus_legaux_identite import (
     RESPONSABLE_TRAITEMENT,
 )
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP, JETONS_RAFRAICHISSEMENT
+from app.seed.contenus_legaux_durees import DUREES_ANNONCEES
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app.utils.dates_fr import duree_conservation
 from app.utils.erreurs_navigateur import CONSERVATION_JOURS as CONSERVATION_MESURES_JOURS
@@ -441,6 +442,7 @@ DEFAULT_LEGAL = {
         + TELEMETRIE_DERNIERE_VISITE
         + CONSERVATION_COURRIELS
         + "</li>"
+        + "".join(DUREES_ANNONCEES)
         + CONSERVATION_RELEVES
         + CONSERVATION_NOTIFICATIONS_SERVIE
         + CONSERVATION_BAUX_FIN

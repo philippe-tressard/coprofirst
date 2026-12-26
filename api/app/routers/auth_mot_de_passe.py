@@ -14,7 +14,6 @@ FastAPI additionne les routers, les URL publiques sont donc rigoureusement
 inchangées. `api/tests/test_endpoints_orphelins.py` le vérifie.
 """
 
-from datetime import timedelta
 from app.utils import horloge
 import secrets
 
@@ -31,7 +30,7 @@ from app.auth.preuve_identite import exiger_preuve
 from app.database import get_session
 from app.models.core import PasswordResetToken, Utilisateur
 from app.utils.limiter import LIMITE_COURRIEL_DECLENCHE, LIMITE_SECRET_EPROUVE, limiter
-from app.utils.mots_de_passe import poser_mot_de_passe
+from app.utils.mots_de_passe import VALIDITE_LIEN_MOT_DE_PASSE, poser_mot_de_passe
 from app.utils.mots_de_passe import verifier_robustesse as _check_password_strength
 from app.utils.liens import adresse_du_site, nom_site
 
@@ -104,7 +103,7 @@ def request_password_reset(
         prt = PasswordResetToken(
             user_id=user.id,
             token=empreinte(raw_token),
-            expires_at=horloge.maintenant() + timedelta(hours=1),
+            expires_at=horloge.maintenant() + VALIDITE_LIEN_MOT_DE_PASSE,
         )
         session.add(prt)
         session.commit()

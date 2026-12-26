@@ -209,29 +209,6 @@ def test_les_noms_s_effacent_a_leur_jour_et_la_ligne_reste(moteur):
         }
 
 
-def test_ce_que_la_politique_n_annonce_pas_reste_meme_tres_vieux(moteur):
-    vieux = MAINTENANT - timedelta(days=4000)
-    _ecrire(
-        moteur,
-        PasswordResetToken(user_id=1, token="lien", expires_at=vieux),
-        EmailVerificationToken(user_id=1, token="lien", expires_at=vieux),
-        HistoriqueMaintenance(tache="maintenance", cree_le=vieux),
-        AppelIA(cree_le=vieux, usage="description", fournisseur="essai", modele="essai"),
-        *(WhatsAppLog(message=f"m{i}", envoye_le=vieux) for i in range(8)),
-    )
-    purger_chaque_jour()
-    with Session(moteur) as s:
-        for modele, n in (
-            (PasswordResetToken, 1),
-            (EmailVerificationToken, 1),
-            (AppelIA, 1),
-            (WhatsAppLog, 8),
-        ):
-            assert len(s.exec(select(modele)).all()) == n, modele.__name__
-        anciennes = select(HistoriqueMaintenance).where(HistoriqueMaintenance.cree_le == vieux)
-        assert len(s.exec(anciennes).all()) == 1
-
-
 #: Les familles de la maintenance entière, réécrites par paquets avec ce lot : la borne de
 #: chacune, l'instant exact où une ligne devient trop vieille.
 DU_DIMANCHE = [
@@ -450,6 +427,11 @@ ANNONCES = {
     "presents": "effacés dès sa validation",
     "comptes_rendus": "effacés dès sa validation",
     "emails": "Historique des envois",
+    "prt": "Liens envoyés par courriel",
+    "verifications": "Liens envoyés par courriel",
+    "whatsapp": "Messages diffusés au groupe de la résidence",
+    "ia": "appels à l'assistant de rédaction",
+    "historique": "compte rendu des tâches automatiques",
     "releves": "Journal des réponses reçues par courriel",
     "a_classer": "jusqu'à ce que le conseil syndical le classe",
 }

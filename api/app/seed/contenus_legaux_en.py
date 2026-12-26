@@ -19,6 +19,7 @@ from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
+from app.seed.contenus_legaux_durees import DUREES_ANNONCEES_EN
 from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
@@ -398,7 +399,8 @@ _CONSERVATION = (
     f"<strong>{_duree(CONSERVATION_COURRIELS_JOURS)}</strong> to follow up notifications, "
     "then <strong>deleted automatically</strong>. Earlier erasure can be obtained on request "
     "at the address in point\xa01.</li>"
-    "<li>Log of replies received by e-mail: sender's address, subject, date and outcome — "
+    + DUREES_ANNONCEES_EN
+    + "<li>Log of replies received by e-mail: sender's address, subject, date and outcome — "
     "added to the case, refused, set aside or to be filed —, <strong>never the text of the "
     "message</strong>, except for an authenticated message from a known correspondent that "
     "no case designates: it is kept in full, attachments included, until the co-owners' council "
