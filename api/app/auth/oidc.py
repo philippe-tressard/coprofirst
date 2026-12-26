@@ -25,8 +25,6 @@ ne connaît ni compte ni session : il rend un SUJET prouvé, ou refuse
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import hmac
 import logging
 import time
@@ -38,6 +36,7 @@ import httpx
 import jwt
 from fastapi import HTTPException
 
+from app.auth import pkce
 from app.config import get_settings
 from app.utils.cle_pem import pem_du_reglage
 from app.utils.demo import est_demo, exiger_hors_demo
@@ -202,8 +201,7 @@ def adresse_de_depart(fournisseur: Fournisseur, etat: str, nonce: str, verificat
     if fournisseur.mode_de_reponse:
         parametres["response_mode"] = fournisseur.mode_de_reponse
     if "S256" in publie.get("code_challenge_methods_supported", ()):
-        condense = hashlib.sha256(verificateur.encode("ascii")).digest()
-        parametres["code_challenge"] = base64.urlsafe_b64encode(condense).rstrip(b"=").decode()
+        parametres["code_challenge"] = pkce.condense(verificateur)
         parametres["code_challenge_method"] = "S256"
     return f"{base}?{urlencode(parametres)}"
 

@@ -86,6 +86,7 @@ export const CHEMINS_SANS_RENOUVELLEMENT = [
 	'/auth/login',
 	'/auth/logout',
 	'/auth/passkeys/connexion',
+	'/auth/app/code',
 	'/auth/identites/connexion',
 	'/auth/identites/connexion/depart',
 	'/auth/identites/fournisseurs',

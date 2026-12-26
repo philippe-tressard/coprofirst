@@ -99,6 +99,11 @@ GESTES_FERMES: tuple[Famille, ...] = (
             #  n'en a : la demande comme le service n'ont rien à faire en démo.
             ("POST", "/auth/passkeys/secours"),
             ("POST", "/auth/passkeys/secours/servir"),
+            #  L'app par le navigateur (#3905) : elle y présente une passkey, et aucun compte
+            #  publié n'en a.
+            ("POST", "/auth/app/defi"),
+            ("POST", "/auth/app/code"),
+            ("POST", "/auth/app/session"),
             ("PATCH", "/admin/utilisateurs/{user_id}"),
             ("DELETE", "/admin/utilisateurs/{user_id}"),
             ("POST", "/admin/utilisateurs/{user_id}/ajouter-role"),
