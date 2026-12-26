@@ -32,10 +32,10 @@ from app.models.bailleur import StatutBail
 from app.models.core import LocationBail, Lot, StatutUtilisateur, UserLot, Utilisateur
 from app.schemas_arrivee import ArriveeSaisie
 from app.utils import horloge
+from app.utils.arrivee_ancien import oublier_l_ancien
 from app.utils.arrivee_faits import faits_du_compte
 from app.utils.designation_lot import nature_du_lot
 from app.utils.lots_rattaches import liens_actifs_de
-from app.utils.rapprochement_noms import _cle_de_nom
 from app.utils.valeurs import valeur
 from app.utils.vente_liens import COPROPRIETAIRES
 
@@ -331,38 +331,6 @@ def vente_enregistree(session: Session, utilisateur_id: int, lot_id: int) -> Non
     lot_regle(session, utilisateur_id, lot_id)
 
 
-def oublier_l_ancien(session: Session, utilisateur_ids: set[int]) -> None:
-    lignes = select(ArriveeDeclaree).where(
-        col(ArriveeDeclaree.utilisateur_id).in_(utilisateur_ids),
-        col(ArriveeDeclaree.ancien_coproprietaire).is_not(None),
-    )
-    for arrivee in session.scalars(lignes).all():
-        arrivee.ancien_coproprietaire = None
-        session.add(arrivee)
-
-
-def oublier_l_ancien_de(session: Session, nom: Optional[str], prenom: Optional[str]) -> None:
-    """L'acheteur est écrit en toutes lettres, pas désigné par son compte : la vente est tout de
-    même enregistrée, et ce nom promis à l'effacement avec elle. Sans prénom écrit, le nom
-    suffit, ou celui de sa société. Ne committe pas."""
-    lui = (_cle_de_nom(nom), _cle_de_nom(prenom))
-    comptes = session.exec(
-        select(Utilisateur)
-        .join(ArriveeDeclaree, col(ArriveeDeclaree.utilisateur_id) == Utilisateur.id)
-        .where(col(ArriveeDeclaree.ancien_coproprietaire).is_not(None))
-    ).all()
-    oublier_l_ancien(
-        session,
-        {
-            c.id
-            for c in comptes
-            if lui == (_cle_de_nom(c.nom), _cle_de_nom(c.prenom))
-            or not lui[1]
-            and lui[0] in (_cle_de_nom(c.nom), _cle_de_nom(c.societe))
-        },
-    )
-
-
 def nom_a_inscrire(session: Session, utilisateur_id: int) -> Optional[str]:
     arrivee = arrivee_de(session, utilisateur_id)
     return arrivee.nom_interphone if arrivee else None
@@ -475,7 +443,6 @@ __all__ = [
     "lot_a_refaire",
     "lot_regle",
     "nom_a_inscrire",
-    "oublier_l_ancien_de",
     "purger",
     "refuser_date_absurde",
     "traiter",

@@ -28,7 +28,7 @@ from app.utils.revocation_delegation import revoquer
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.vente_preparation import Plan, Vendeur, preparer
-from app.utils.arrivee_declaree import oublier_l_ancien_de
+from app.utils.arrivee_ancien import oublier_l_ancien_de
 from app.utils.ventes import CONFIE, changer_de_profil, poser_lien_coproprietaire
 
 MOTIF_COMMANDE = "Le lot a été vendu."
