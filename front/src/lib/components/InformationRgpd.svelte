@@ -50,8 +50,9 @@
 	<strong>Conservation :</strong> un compte resté {INACTIVITE_ANS} ans sans connexion reçoit un avertissement
 	par courriel, puis il est supprimé {DELAI_AVANT_SUPPRESSION_JOURS} jours plus tard s’il ne s’est pas
 	reconnecté. Une inscription restée sans réponse est supprimée {DELAI_ATTENTE_MOIS} mois après la demande,
-	un compte refusé {DELAI_REFUS_JOURS} jours après le refus. Ce que vous avez apporté à la vie commune
-	reste à la copropriété, sans votre nom d’auteur ; la politique dit ce qui reste.<br />
+	un compte refusé {DELAI_REFUS_JOURS} jours après le refus. Vos contributions à la vie commune restent
+	à la copropriété, sans votre nom comme auteur ; vos petites annonces et votre avis sont supprimés. La
+	politique dit ce qui reste.<br />
 	<a href="/politique-de-confidentialite" target="_blank" rel="noopener">
 		Voir la politique complète
 	</a>{SEPARATEUR.point}<a href="/mentions-legales" target="_blank" rel="noopener">

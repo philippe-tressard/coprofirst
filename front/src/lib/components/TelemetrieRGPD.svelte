@@ -71,7 +71,7 @@
 	</label>
 	<p class="note-telemetrie">
 		{$t(
-			"Les pages que vous consultez et vos actions sont rattachées à votre compte : l'administration du site voit quels écrans servent et à qui, et quels comptes ne viennent plus. Les erreurs, les durées d'affichage et les formulaires ouverts ou envoyés sont comptés sans lien avec votre compte. Ces statistiques ne contiennent aucune donnée personnelle sensible et ne sont jamais partagées avec des tiers. Votre refus arrête toute la collecte ; pour effacer ce qui est déjà enregistré, utilisez le bouton ci-dessous.",
+			"Les pages et les onglets que vous ouvrez sont rattachés à votre compte : l'administration du site voit quels écrans servent, qui utilise le site et quels comptes ne viennent plus. Les erreurs, les durées d'affichage et les formulaires ouverts ou envoyés sont comptés sans lien avec votre compte. Ces statistiques ne contiennent aucune donnée personnelle sensible et ne sont jamais partagées avec des tiers. Votre refus arrête toute la collecte ; pour effacer ce qui est déjà enregistré, utilisez le bouton ci-dessous.",
 		)}
 	</p>
 

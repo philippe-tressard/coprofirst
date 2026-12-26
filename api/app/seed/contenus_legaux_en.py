@@ -151,9 +151,10 @@ _COLLECTE = (
     "to the address given in point 1.</li>"
     "<li><strong>Access devices:</strong> Vigik access fobs and car park remote controls, with "
     "their holder and the unit they are attached to.</li>"
-    "<li><strong>Internal audience measurement (telemetry):</strong> pages viewed and "
-    "actions performed, linked to your account. It is used to know which screens are used "
-    "and by whom, and which accounts no longer visit, and for nothing else: it feeds no advertising and does not leave the application. You "
+    "<li><strong>Internal audience measurement (telemetry):</strong> pages and tabs "
+    "viewed, linked to your account. It shows the site's administration which screens are "
+    "used, who uses the site and which accounts no longer visit. It feeds no advertising and "
+    "does not leave the application. You "
     "can <strong>refuse</strong> it and <strong>erase</strong> your history from "
     "<em>My profile</em>, section <em>Your rights (GDPR)</em>.</li>"
     "<li><strong>Technical errors encountered on screen:</strong> the type of error and the "
@@ -206,7 +207,7 @@ _FINALITES = (
     "and nothing else — basis: consent (Article\xa06(1)(a)), which can be withdrawn at any time "
     "from the Reviews tab. The review is deleted with its author's account.</li>"
     "<li><strong>Internal audience measurement</strong> — basis: legitimate interest "
-    "(Article\xa06(1)(f)) in knowing which screens are used and by whom; you can object to it "
+    "(Article\xa06(1)(f)) in knowing which screens are used and who uses the site; you can object to it "
     "and erase your history from your profile (Articles\xa017 and\xa021).</li></ul>"
 )
 

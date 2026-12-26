@@ -253,9 +253,10 @@ COURRIELS_TRANSFERES = (
 #: Le texte doit dire ce que fait le code : rattachée au compte, refusable,
 #: exportable et effaçable depuis le profil.
 TELEMETRIE_COLLECTE = (
-    "<li><strong>Mesure d'audience interne (télémétrie) :</strong> pages consultées et "
-    "actions effectuées, rattachées à votre compte. Elle sert à savoir quels écrans servent "
-    "et à qui, et quels comptes ne viennent plus, et à rien d'autre : elle n'alimente aucune publicité et ne quitte pas l'application. "
+    "<li><strong>Mesure d'audience interne (télémétrie) :</strong> pages et onglets "
+    "consultés, rattachés à votre compte. Elle montre à l'administration du site quels écrans "
+    "servent, qui utilise le site et quels comptes ne viennent plus. Elle n'alimente aucune "
+    "publicité et ne quitte pas l'application. "
     "Vous pouvez la <strong>refuser</strong> et <strong>effacer</strong> votre historique "
     "depuis <em>Mon profil</em>, rubrique <em>Vos droits (RGPD)</em>.</li>"
 )
@@ -336,7 +337,7 @@ RECEPTION_COURRIELS = (
 )
 TELEMETRIE_BASE_LEGALE = (
     "<li><strong>Mesure d'audience interne</strong> — base : intérêt légitime "
-    "(art. 6-1-f) à savoir quels écrans servent et à qui ; vous pouvez vous y "
+    "(art. 6-1-f) à savoir quels écrans servent et qui utilise le site ; vous pouvez vous y "
     "opposer et effacer votre historique depuis votre profil (art. 17 et 21).</li>"
 )
 #: La conservation, telle que le code la pratique. Jusqu'au 03/10/2026, après

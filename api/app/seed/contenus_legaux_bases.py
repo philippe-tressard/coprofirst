@@ -72,15 +72,24 @@ TELEMETRIE_USAGE_ANCIEN = (
 )
 TELEMETRIE_USAGE = (
     "<li><strong>Télémétrie d'usage</strong> — base\xa0: intérêt légitime (art.\xa06-1-f) à "
-    "savoir quels écrans servent et à qui. "
+    "savoir quels écrans servent et qui utilise le site. "
     "Vous pouvez la refuser depuis votre profil, sans raison à donner.</li>"
 )
 
-#: Dans `TELEMETRIE_COLLECTE` : l'administration lit aussi qui vient et qui ne vient plus.
-SERT_A_ANCIEN = "savoir quels écrans servent, et à rien d'autre"
-SERT_A = (
-    "savoir quels écrans servent et à qui, et quels comptes ne viennent plus, et à rien d'autre"
+#: Dans `TELEMETRIE_COLLECTE`. Seules les pages et les onglets vus portent le compte ; erreurs,
+#: durées et formulaires n'en portent pas (`telemetry_collecte.TRAITEMENTS_A_PART`).
+COLLECTE_ANCIEN = (
+    "pages consultées et actions effectuées, rattachées à votre compte. Elle sert à savoir quels "
+    "écrans servent, et à rien d'autre\xa0: elle n'alimente"
 )
+COLLECTE = (
+    "pages et onglets consultés, rattachés à votre compte. Elle montre à l'administration du site "
+    "quels écrans servent, qui utilise le site et quels comptes ne viennent plus. Elle n'alimente"
+)
+
+#: Dans `TELEMETRIE_BASE_LEGALE` : aucun écran ne croise une page et un nom.
+INTERET_MESURE_ANCIEN = "à savoir quels écrans servent et à qui"
+INTERET_MESURE = "à savoir quels écrans servent et qui utilise le site"
 
 #: Dans la phrase qui énumère les droits, au point 6.
 LISTE_DES_DROITS_ANCIEN = (
@@ -154,16 +163,18 @@ LISTE_DES_DROITS_EN = (
 __all__ = [
     "BASES_LEGALES",
     "BASES_LEGALES_EN",
+    "COLLECTE",
+    "COLLECTE_ANCIEN",
     "COURRIELS",
     "COURRIELS_EN",
     "FIN_DES_DROITS",
+    "INTERET_MESURE",
+    "INTERET_MESURE_ANCIEN",
     "LISTE_DES_DROITS",
     "LISTE_DES_DROITS_ANCIEN",
     "LISTE_DES_DROITS_EN",
     "OPPOSITION",
     "OPPOSITION_EN",
-    "SERT_A",
-    "SERT_A_ANCIEN",
     "TELEMETRIE_USAGE",
     "TELEMETRIE_USAGE_ANCIEN",
 ]
