@@ -27,7 +27,7 @@ from app.utils.arrivee_declaree import COPRO, enregistrer, refuser_date_absurde
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.rapprochement_noms import _cle_de_nom
-from app.utils.resolution_lots import lier_utilisateurs, lot_de_import_ou_409
+from app.utils.resolution_lots import lot_de_import_ou_409
 from app.utils.societe_du_compte import changer_societe
 from app.utils.valeurs import valeur
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
@@ -92,7 +92,11 @@ def proposer(session: Session, compte: Utilisateur) -> list[LigneDeSociete]:
 
 
 def _rattacher(session: Session, compte: Utilisateur, ligne: LotImport) -> int:
-    """Ce lot est à ce compte : le lien, et la ligne du fichier résolue sur lui."""
+    """Ce lot est à ce compte, et à lui seul : le lien, et la ligne du fichier résolue sur lui.
+
+    🔴 Personne d'autre n'est rattaché ici : le conseil ne confirme que ce compte. Si d'autres
+    attendent sur la ligne, elle n'est pas dite résolue — l'appariement les jugera avec ses
+    propres gardes (`resolution_lots._poser_liens`)."""
     nature = (
         TypeLien.bailleur
         if compte.statut == StatutUtilisateur.copropriétaire_bailleur
@@ -105,8 +109,10 @@ def _rattacher(session: Session, compte: Utilisateur, ligne: LotImport) -> int:
     occupants = [
         o for o in json.loads(ligne.utilisateurs_json or "[]") if o.get("user_id") != compte.id
     ]
-    #  La ligne sera résolue : qui l'attendait déjà reçoit son lien aussi, comme à la main.
-    lier_utilisateurs(session, occupants, lot.id)
+    if occupants and ligne.statut != StatutLotImport.resolu:
+        ligne.lot_id = lot.id
+        session.add(ligne)
+        return lot.id
     occupants.append({"user_id": compte.id, "type_lien": valeur(nature)})
     ligne.utilisateurs_json = json.dumps(occupants, ensure_ascii=False)
     ligne.lot_id, ligne.statut = lot.id, StatutLotImport.resolu

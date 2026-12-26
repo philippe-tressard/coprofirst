@@ -17,7 +17,9 @@ ce qui tient sur une ligne porte `TexteCourt`.
 2. aucun schéma de LECTURE n'hérite de la borne : une ligne ancienne plus longue rendrait
    500 à qui la lit ;
 3. le fait : un texte trop long est refusé, à la borne près, d'une phrase en français (ou en
-   anglais) qui ne renvoie pas le texte ; un texte à la borne passe.
+   anglais) qui ne renvoie pas le texte ; un texte à la borne passe ;
+4. une borne posée AU-DESSUS d'un `Optional` nettoyé (`BeforeValidator`) ne se refuse pas : elle
+   lève sur un `null` explicite, que nos écrans envoient, et la route rend 500 (#4130).
 
 Ce qu'il ne voit pas : les corps lus bruts (`request.body()`, le registre des installations,
 qui borne la taille de l'envoi), et une valeur `Any` (la réponse d'une passkey).
@@ -25,10 +27,12 @@ qui borne la taille de l'envoi), et une valeur `Any` (la réponse d'une passkey)
 
 from __future__ import annotations
 
+from typing import Annotated
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import BaseModel
+from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 
 from app import erreurs_globales
 from app.schemas_communs import TEXTE_COURT_MAX, TEXTE_MAX, CorpsLibre, CorpsRecu, TexteCourt
@@ -206,3 +210,38 @@ def test_une_liste_de_textes_est_bornee_element_par_element():
 def test_le_refus_se_dit_en_anglais():
     reponse = _client("en").post("/schema", json={"titre": "x" * (TEXTE_COURT_MAX + 1)})
     assert reponse.json()["detail"][0]["msg"] == "Text too long: 500 characters at most."
+
+
+def _corps_recus(base: type[BaseModel] = CorpsRecu) -> set[type[BaseModel]]:
+    directs = {c for c in base.__subclasses__() if c.__module__.startswith("app.")}
+    return directs.union(*(_corps_recus(c) for c in directs))
+
+
+def _leve_sur_null(schema: type[BaseModel]) -> str | None:
+    try:
+        schema.model_validate(dict.fromkeys(schema.model_fields))
+    except ValidationError:
+        return None
+    except TypeError as defaut:
+        return f"{schema.__name__} : {defaut}"
+    return None
+
+
+def test_un_null_explicite_ne_leve_jamais():
+    assert _corps_des_routes()  # les routes montées : leurs schémas sont chargés
+    schemas = _corps_recus()
+    assert len(schemas) > 100, f"{len(schemas)} corps lus : INCONNU"
+    fautes = sorted(filter(None, map(_leve_sur_null, schemas)))
+    assert not fautes, "La borne se pose sur le texte, sous l'Optional :\n  " + "\n  ".join(fautes)
+
+
+def test_le_releve_voit_une_borne_au_dessus_de_l_optional():
+    propre = BeforeValidator(lambda v: v or None)
+
+    class Fautif(BaseModel):
+        nom: Annotated[str | None, propre, Field(max_length=20)] = None
+
+    class Juste(BaseModel):
+        nom: Annotated[Annotated[str, Field(max_length=20)] | None, propre] = None
+
+    assert _leve_sur_null(Fautif) and _leve_sur_null(Juste) is None

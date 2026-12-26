@@ -20,12 +20,14 @@ def _ou_rien(v):
     return (v.strip() or None) if isinstance(v, str) else v
 
 
-_Nom = Annotated[Optional[str], BeforeValidator(_ou_rien), Field(max_length=120)]
+#  La borne porte sur le texte, sous l'Optional : posée au-dessus, un `null` explicite lève.
+_Nom = Annotated[Optional[Annotated[str, Field(max_length=120)]], BeforeValidator(_ou_rien)]
+_Numero = Annotated[Optional[Annotated[str, Field(max_length=20)]], BeforeValidator(_ou_rien)]
 
 
 class BienSaisi(CorpsRecu):
     nature: NatureBien
-    numero: Annotated[Optional[str], BeforeValidator(_ou_rien), Field(max_length=20)] = None
+    numero: _Numero = None
 
 
 class ArriveeSaisie(CorpsRecu):
@@ -86,5 +88,7 @@ class LigneDeSociete(BaseModel):
 
 
 class ArriveeDuConseil(ArriveeLue):
+    #: L'empreinte de ces réponses, à renvoyer en les complétant. Vide : aucune.
+    version: str = ""
     biens: list[BienATraiter] = []
     lignes_de_la_societe: list[LigneDeSociete] = []

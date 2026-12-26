@@ -205,6 +205,8 @@ def test_la_societe_qui_tient_un_lot_se_corrige_sans_se_vider(session, gerant):
     with pytest.raises(HTTPException) as refus:
         changer_societe(session, gerant, " ")
     assert refus.value.status_code == 409 and gerant.societe == "SCI Martin"
+    with pytest.raises(HTTPException):
+        changer_societe(session, gerant, " - ")
     changer_societe(session, gerant, "SCI Martin et fils")
     assert gerant.societe == "SCI Martin et fils"
 
@@ -214,6 +216,12 @@ def test_la_societe_qui_ne_tient_rien_se_vide(session, gerant):
     ligne = _ligne(session, "DURAND ZOE")
     ligne.lot_id = lot_seul(session, "50").id
     session.add_all([ligne, UserLot(user_id=gerant.id, lot_id=ligne.lot_id)])
+    session.commit()
+    #  Une ligne écartée ne compte pas, ni celle qui nomme aussi un autre copropriétaire du lot.
+    autre = compte_de(session, "Petit", prenom="Luc")
+    a_deux = _ligne(session, "SCI MARTIN ; PETIT LUC", "51", lot_id=lot_seul(session, "51").id)
+    _ligne(session, "SCI MARTIN", lot_id=ligne.lot_id, statut=StatutLotImport.ignore)
+    session.add_all([UserLot(user_id=c.id, lot_id=a_deux.lot_id) for c in (gerant, autre)])
     session.commit()
     changer_societe(session, gerant, "")
     assert gerant.societe is None
@@ -239,15 +247,39 @@ def test_confirmer_se_rejoue(session, gerant):
     assert refus.value.status_code == 409
 
 
-def test_confirmer_rattache_aussi_qui_attendait_sur_la_ligne(session, gerant):
-    autre = compte_de(session, "Petit", prenom="Luc")
-    attend = json.dumps([{"user_id": autre.id, "type_lien": "propriétaire"}])
+@pytest.mark.parametrize(
+    "etat, rendu",
+    [
+        (StatutLotImport.lot_lie, StatutLotImport.lot_lie),
+        (StatutLotImport.resolu, StatutLotImport.resolu),
+    ],
+)
+def test_confirmer_ne_rattache_que_le_compte_confirme(session, gerant, etat, rendu):
+    """🔴 Le conseil confirme UN compte : qui d'autre figure sur la ligne ne reçoit rien, et un
+    locataire parti ne retrouve pas son lien éteint."""
+    lot = lot_seul(session, "50")
+    attend = compte_de(session, "Petit", prenom="Luc")
+    parti = compte_de(session, "Martin", LOCATAIRE)
+    session.add(UserLot(user_id=parti.id, lot_id=lot.id, type_lien=TypeLien.locataire, actif=False))
+    sur_la_ligne = [
+        {"user_id": attend.id, "type_lien": "propriétaire"},
+        {"user_id": parti.id, "type_lien": "locataire"},
+        {"user_id": 9999, "type_lien": "propriétaire"},
+    ]
     ligne = _ligne(
-        session, "SCI MARTIN", statut=StatutLotImport.utilisateur_lie, utilisateurs_json=attend
+        session,
+        "SCI MARTIN",
+        statut=etat,
+        lot_id=lot.id,
+        utilisateurs_json=json.dumps(sur_la_ligne),
     )
     confirmer(session, gerant, [ligne.id])
     session.commit()
-    assert {lien.user_id for lien in session.exec(select(UserLot))} == {gerant.id, autre.id}
+    actifs = select(UserLot.user_id).where(UserLot.actif)
+    assert session.exec(actifs).all() == [gerant.id]
+    #  Qui attend encore garde sa ligne ouverte : l'appariement le jugera, avec ses gardes.
+    assert session.get(LotImport, ligne.id).statut == rendu
+    assert proposer(session, gerant) == []
 
 
 def test_confirmer_donne_au_bail_son_bailleur(session, gerant):

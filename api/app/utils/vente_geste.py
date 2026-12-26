@@ -28,6 +28,7 @@ from app.utils.revocation_delegation import revoquer
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.vente_preparation import Plan, Vendeur, preparer
+from app.utils.arrivee_declaree import oublier_l_ancien_de
 from app.utils.ventes import CONFIE, changer_de_profil, poser_lien_coproprietaire
 
 MOTIF_COMMANDE = "Le lot a été vendu."
@@ -79,6 +80,9 @@ class _Ecriture:
                 for rang, (saisi, compte) in enumerate(self.plan.acheteurs)
             ]
         )
+        for saisi, compte in self.plan.acheteurs:
+            if compte is None:
+                oublier_l_ancien_de(self.session, saisi.nom, saisi.prenom)
 
     def statut(self, compte: Utilisateur, statut: StatutUtilisateur) -> None:
         changer_de_profil(self.session, compte, statut, self.vente.id, self.acteur.id)

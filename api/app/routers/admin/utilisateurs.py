@@ -37,6 +37,7 @@ from app.utils import horloge
 from typing import Optional
 from app.utils.communaute import notification_de_ban
 from app.utils.recuperer import ou_404
+from app.utils.societe_du_compte import changer_societe
 from app.utils.noms import cle_de_classement
 from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
 from app.schemas_communs import CorpsRecu, NomMajuscules, TexteCourt
@@ -269,7 +270,7 @@ class AdminUserUpdate(CorpsRecu):
 #: Ce que le formulaire porte sans que ce soit un champ de la fiche à recopier :
 #: l'adresse passe par sa demande de changement, le mot de passe ne s'écrit pas,
 #: le statut passe par `changer_statut` — il emporte les rôles (claude-config#603).
-_HORS_FICHE = {"email", "mot_de_passe_actuel", "statut"}
+_HORS_FICHE = {"email", "mot_de_passe_actuel", "statut", "societe"}
 
 
 @router.patch("/utilisateurs/{user_id}", response_model=UserRead)
@@ -309,6 +310,8 @@ def modifier_utilisateur(
     #  ne retouche pas des rôles que l'administration a pu poser.
     if body.statut is not None and body.statut != user.statut:
         changer_statut(user, body.statut, acteur_id=admin.id)
+    if "societe" in body.model_fields_set:
+        changer_societe(session, user, body.societe)
     #  Basculer `actif` — dans un sens comme dans l'autre — EST une décision de
     #  l'administration sur ce compte. Sans cette ligne, désactiver un résident
     #  qui déménage le renvoyait dans la file des comptes à valider, où plus rien

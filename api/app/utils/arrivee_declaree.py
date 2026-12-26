@@ -30,11 +30,12 @@ from sqlmodel import Session, col, delete, select, update
 from app.models.arrivees import ArriveeBien, ArriveeDeclaree
 from app.models.bailleur import StatutBail
 from app.models.core import LocationBail, Lot, StatutUtilisateur, UserLot, Utilisateur
-from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
 from app.schemas_arrivee import ArriveeSaisie
 from app.utils import horloge
+from app.utils.arrivee_faits import faits_du_compte
 from app.utils.designation_lot import nature_du_lot
 from app.utils.lots_rattaches import liens_actifs_de
+from app.utils.rapprochement_noms import _cle_de_nom
 from app.utils.valeurs import valeur
 from app.utils.vente_liens import COPROPRIETAIRES
 
@@ -181,31 +182,17 @@ def enregistrer(
 def _regler_ce_qui_l_est(session: Session, compte: Utilisateur, arrivee: ArriveeDeclaree) -> None:
     """Le bail ou la vente était enregistré AVANT la réponse : le conseil n'a pas à le refaire.
 
-    À la même date, il règle la déclaration comme s'il la suivait ; à une autre, seulement le bien
-    dont le numéro désigne ce lot — on peut déménager ou acheter deux fois dans la résidence.
+    À la même date, il règle la déclaration comme s'il la suivait. Sinon, seulement le bien dont le
+    numéro désigne ce lot : on ne prend pas à bail un lot qu'on loue déjà, mais on peut y racheter
+    une part — un achat dit PLUS TARD que la vente connue reste à faire. Une réponse sans date ni
+    numéro ne règle rien : c'est peut-être un déménagement dans la résidence.
     """
-    if compte.statut == StatutUtilisateur.locataire:
-        faits = session.exec(
-            select(LocationBail.lot_id, LocationBail.date_entree).where(
-                LocationBail.locataire_id == compte.id, LocationBail.statut != StatutBail.termine
-            )
-        ).all()
-    else:
-        faits = session.exec(
-            select(VenteLot.lot_id, Vente.date_vente)
-            .join(Vente, col(Vente.id) == VenteLot.vente_id)
-            .join(VentePartie, col(VentePartie.vente_id) == Vente.id)
-            .where(
-                VentePartie.compte_id == compte.id,
-                VentePartie.role == RoleVente.acheteur.value,
-                col(Vente.annulee_le).is_(None),
-            )
-        ).all()
     dite = arrivee.date_arrivee
-    for lot_id, le in faits:
+    for lot_id, le in faits_du_compte(session, compte):
         lot = session.get(Lot, lot_id)
-        designe_par = any(designe(b, lot) for b in biens_de(session, arrivee)) if lot else False
-        if designe_par or dite == le or (dite is None and compte.statut not in COPRO):
+        nomme = lot is not None and any(designe(b, lot) for b in biens_de(session, arrivee))
+        deja_fait = compte.statut not in COPRO or dite is None or (le is not None and le >= dite)
+        if (dite is not None and dite == le) or (nomme and deja_fait):
             lot_regle(session, compte.id, lot_id)
 
 
@@ -293,22 +280,39 @@ def lot_regle(session: Session, utilisateur_id: Optional[int], lot_id: int) -> N
             _clore(session, arrivee, biens)
 
 
-def lot_a_refaire(session: Session, utilisateur_id: Optional[int], lot_id: int) -> None:
-    """La vente est annulée, ou le bail supprimé : ce qu'il avait réglé redevient à traiter.
+def lot_a_refaire(
+    session: Session,
+    utilisateur_id: Optional[int],
+    lot_id: int,
+    *,
+    bail: Optional[LocationBail] = None,
+) -> None:
+    """La vente est annulée, ou `bail` supprimé : ce qu'il avait réglé redevient à traiter.
 
-    Ce qui s'est effacé ne revient pas : une déclaration close se rouvre avec ses seuls « oui ».
-    Ne committe pas.
+    Sauf s'il ne réglait rien — un bail terminé, l'ancien bail d'un locataire devenu acheteur — ou
+    si un autre bail, une autre vente, le règle encore. Ce qui s'est effacé ne revient pas : une
+    déclaration close se rouvre avec ses seuls « oui ». Ne committe pas.
     """
     if utilisateur_id is None or (arrivee := arrivee_de(session, utilisateur_id)) is None:
         return
+    if (compte := session.get(Utilisateur, utilisateur_id)) is None:
+        return
+    locataire = compte.statut == StatutUtilisateur.locataire
+    if locataire is not (bail is not None) or (bail and bail.statut == StatutBail.termine):
+        return
+    defaits = {o.id for o in [*session.deleted, bail] if isinstance(o, LocationBail)}
+    faits = faits_du_compte(session, compte, sauf_baux=defaits)
     if arrivee.traitee_le is not None:
-        if arrivee.achat or arrivee.emmenage:
+        if not faits and (arrivee.achat or arrivee.emmenage):
             arrivee.traitee_le = None
             session.add(arrivee)
         return
     lot = session.get(Lot, lot_id)
     traites = [b for b in biens_de(session, arrivee) if b.traite_le is not None]
-    if lot is not None and (bien := _bien_de_ce_lot(traites, lot)) is not None:
+    if lot is None or (bien := _bien_de_ce_lot(traites, lot)) is None:
+        return
+    autres = [session.get(Lot, fait.lot_id) for fait in faits]
+    if not any(autre and _bien_de_ce_lot([bien], autre) for autre in autres):
         bien.traite_le = None
         session.add(bien)
 
@@ -327,6 +331,20 @@ def oublier_l_ancien(session: Session, utilisateur_ids: set[int]) -> None:
     for arrivee in session.scalars(lignes).all():
         arrivee.ancien_coproprietaire = None
         session.add(arrivee)
+
+
+def oublier_l_ancien_de(session: Session, nom: Optional[str], prenom: Optional[str]) -> None:
+    """L'acheteur est écrit en toutes lettres, pas désigné par son compte : la vente est tout de
+    même enregistrée, et ce nom promis à l'effacement avec elle. Ne committe pas."""
+    lui = (_cle_de_nom(nom), _cle_de_nom(prenom))
+    comptes = session.exec(
+        select(Utilisateur)
+        .join(ArriveeDeclaree, col(ArriveeDeclaree.utilisateur_id) == Utilisateur.id)
+        .where(col(ArriveeDeclaree.ancien_coproprietaire).is_not(None))
+    ).all()
+    oublier_l_ancien(
+        session, {c.id for c in comptes if (_cle_de_nom(c.nom), _cle_de_nom(c.prenom)) == lui}
+    )
 
 
 def nom_a_inscrire(session: Session, utilisateur_id: int) -> Optional[str]:
@@ -399,11 +417,7 @@ def _avant_flush(session, _contexte_flush, _instances) -> None:
         and o.type_lien in COPROPRIETAIRES
         and _a_bouge(o, "type_lien", "actif", "user_id", "lot_id")
     }
-    baux = [
-        o
-        for o in objets
-        if isinstance(o, LocationBail) and o.locataire_id and _a_bouge(o, "locataire_id")
-    ]
+    baux = [o for o in objets if isinstance(o, LocationBail) and _a_bouge(o, "locataire_id")]
     supprimes = [o for o in session.deleted if isinstance(o, LocationBail) and o.locataire_id]
     profils = [
         o
@@ -416,7 +430,11 @@ def _avant_flush(session, _contexte_flush, _instances) -> None:
         for compte in profils:
             _suivre_le_profil(session, compte)
         for bail in supprimes:
-            lot_a_refaire(session, bail.locataire_id, bail.lot_id)
+            lot_a_refaire(session, bail.locataire_id, bail.lot_id, bail=bail)
+        for bail in baux:
+            #  Corrigé vers un autre compte : celui du premier n'a plus de bail.
+            for ancien in inspect(bail).attrs["locataire_id"].history.deleted or ():
+                lot_a_refaire(session, ancien, bail.lot_id, bail=bail)
         if rattaches:
             oublier_l_ancien(session, rattaches)
         for bail in baux:
@@ -441,6 +459,7 @@ __all__ = [
     "lot_a_refaire",
     "lot_regle",
     "nom_a_inscrire",
+    "oublier_l_ancien_de",
     "purger",
     "refuser_date_absurde",
     "traiter",

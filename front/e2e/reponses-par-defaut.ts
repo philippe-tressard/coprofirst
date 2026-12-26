@@ -264,5 +264,6 @@ export const ARRIVEE_NON_DITE: ArriveeDuConseil = {
 	interphone_inutile: false,
 	societe: null,
 	biens: [],
+	version: '',
 	lignes_de_la_societe: [],
 };

@@ -11,6 +11,7 @@
  *    4. à la validation, le conseil lit « non précisé », la case « nouvel arrivant » est reprise,
  *       et aucun lot de société ne se rattache sans être coché ;
  *    5. la fiche mène à la vente ou au bail prérempli, bien par bien ;
+ *       « Précédent » ne rouvre pas une saisie finie ; un compte fermé n'a plus rien à enregistrer ;
  *    6. rien ne déborde en largeur au téléphone (`@mise-en-page`).
  */
 import type { Locator, Page } from '@playwright/test';
@@ -295,8 +296,26 @@ test('à la validation : « non précisé », nouvel arrivant repris, société 
 		]);
 });
 
+/** Un autre écran par un lien de l'application, puis « Précédent ». */
+async function partirEtRevenir(page: Page) {
+	const depart = page.url();
+	const menu = page.locator('button.hamburger');
+	if (await menu.isVisible()) await menu.click();
+	await page.locator('a[href^="/profil"]:visible').first().click();
+	await expect(page).toHaveURL(/\/profil/);
+	await page.goBack();
+	await expect(page).toHaveURL(depart);
+	await attendreHydratation(page);
+}
+
 /** La fiche de cette personne, et celle du lot 12. */
-async function ouvrirFiche(page: Page, statut: string, dite: ArriveeDuConseil, adresse: string) {
+async function ouvrirFiche(
+	page: Page,
+	statut: string,
+	dite: ArriveeDuConseil,
+	adresse: string,
+	actif = true,
+) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return MEMBRE_CS;
 		if (chemin === '/api/plan/niveaux') return [];
@@ -304,7 +323,7 @@ async function ouvrirFiche(page: Page, statut: string, dite: ArriveeDuConseil, a
 		if (/^\/api\/admin\/fiches\/personnes\/\d+$/.test(chemin))
 			return {
 				...FICHE_PERSONNE,
-				compte: { ...FICHE_PERSONNE.compte, nom_affiche: 'Zoé NOUVEAU', statut },
+				compte: { ...FICHE_PERSONNE.compte, nom_affiche: 'Zoé NOUVEAU', statut, actif },
 			};
 		if (/\/arrivee(\/traiter)?$/.test(chemin)) return dite;
 		if (chemin === '/api/admin/ventes/lots/12')
@@ -339,9 +358,12 @@ test('un achat à venir : la vente s’ouvre sans date', async ({ page }) => {
 	const vente = page.getByRole('region', { name: /Ventes/ });
 	await expect(vente).toContainText('✓ Zoé NOUVEAU');
 	await expect(vente.getByLabel('Date de la vente')).toHaveValue('');
-	//  Refermée, elle ne se rouvre pas au rechargement.
+	//  Refermée, elle ne se rouvre ni au rechargement, ni par « Précédent ».
 	await vente.getByRole('button', { name: 'Annuler', exact: true }).click();
 	await expect(page).toHaveURL(/fiches\?lot=12$/);
+	await partirEtRevenir(page);
+	await expect(vente).toBeVisible();
+	await expect(vente.getByLabel('Date de la vente')).toHaveCount(0);
 });
 
 test('un locataire : le bail s’ouvre avec lui, sa date et son lot', async ({ page }) => {
@@ -362,6 +384,28 @@ test('un locataire : le bail s’ouvre avec lui, sa date et son lot', async ({ p
 		date_entree: '2026-12-01',
 	});
 	await expect(page).toHaveURL(/\/espace-cs\/baux$/);
+	//  Rouvert, il ferait enregistrer un second bail.
+	await partirEtRevenir(page);
+	await expect(page.getByLabel("Date d'entrée")).toHaveCount(0);
+});
+
+test('compte fermé : la fiche n’offre plus ni vente ni bail', async ({ page }) => {
+	await ouvrirFiche(page, 'locataire', ACHAT, '/espace-cs/fiches?personne=7', false);
+	const section = page.getByRole('region', { name: 'Arrivée ou achat' });
+	await expect(section).toContainText('rien à enregistrer');
+	await expect(section.getByRole('link')).toHaveCount(0);
+	await expect(section.getByRole('button', { name: 'Traité' }).first()).toBeVisible();
+});
+
+test('un bien dit traité ne décoche pas les lots de la société', async ({ page }) => {
+	const dite = { ...ACHAT, societe: 'SCI LES TILLEULS', lignes_de_la_societe: [LIGNE] };
+	await ouvrirFiche(page, 'copropriétaire_bailleur', dite, '/espace-cs/fiches?personne=7');
+	const section = page.getByRole('region', { name: 'Arrivée ou achat' });
+	const lotDeSociete = section.getByRole('checkbox', { name: /Appartement 214/ });
+	await lotDeSociete.check();
+	await section.getByRole('button', { name: 'Traité' }).last().click();
+	await expect(page.getByText('Noté comme traité')).toBeVisible();
+	await expect(lotDeSociete).toBeChecked();
 });
 
 test('le bloc et la fiche tiennent dans la largeur @mise-en-page', async ({ page }) => {

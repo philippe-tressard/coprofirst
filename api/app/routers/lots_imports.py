@@ -43,6 +43,8 @@ from app.models.core import (
     Lot,
     LotImport,
     StatutLotImport,
+    TypeLien,
+    UserLot,
     Utilisateur,
 )
 from app.schemas_communs import CorpsRecu
@@ -50,7 +52,6 @@ from app.utils.coproprietaires_exportes import SEPARATEUR_NOMS, noms_de_fichier
 from app.utils.export_imports import xlsx_des_lots
 from app.utils.export_xlsx import nom_date, reponse_classeur
 from app.utils.resolution_lots import (
-    lier_utilisateurs,
     lot_de_import_ou_409,
     rapprocher_imports,
     resoudre_imports,
@@ -58,7 +59,7 @@ from app.utils.resolution_lots import (
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
-from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
 from app.utils.vente_depuis_fichier import comptes_coproprietaires, lecteur_des_perimees
 
 router = APIRouter()
@@ -76,6 +77,30 @@ def _parse_users(utilisateurs_json: str) -> list[dict]:
         return val if isinstance(val, list) else []
     except (json.JSONDecodeError, TypeError):
         return []
+
+
+def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> None:
+    """Crée le `UserLot` de chaque utilisateur lié qui n'en a pas encore sur ce lot.
+
+    Écrit deux fois (résolution d'une ligne, puis resynchronisation d'une ligne
+    déjà résolue) jusqu'au 02/10/2026 (#1564). Une entrée sans `user_id` est
+    ignorée, un lien déjà présent n'est jamais dupliqué ni modifié.
+    """
+    for entree in entrees:
+        uid = entree.get("user_id")
+        type_lien = type_lien_de(entree.get("type_lien", "propriétaire"))
+        if not uid:
+            continue
+        if type_lien == TypeLien.locataire:
+            #  Le lien ET les badges du lot : la seule porte (#2267). Rattaché
+            #  ici, un locataire avait son lot sans ses Vigik ni ses télécommandes.
+            from app.utils.rattachement_locataire import lier_locataire
+
+            lier_locataire(session, uid, [ou_404(session, Lot, lot_id, "Lot")])
+            continue
+        existant = lien_compte_lot(session, uid, lot_id)
+        if not existant:
+            session.add(UserLot(user_id=uid, lot_id=lot_id, type_lien=type_lien, actif=True))
 
 
 #  Import staging  endpoints
@@ -280,7 +305,7 @@ def patch_import(
             ul = lien_compte_lot(session, uid_removed, imp.lot_id)
             if ul:
                 session.delete(ul)
-        lier_utilisateurs(session, new_entries, imp.lot_id)
+        _lier_utilisateurs(session, new_entries, imp.lot_id)
     session.add(imp)
     session.commit()
     session.refresh(imp)
@@ -303,7 +328,7 @@ def resoudre_import(
     imp.lot_id = lot.id
 
     # 2. Créer les UserLot pour chaque utilisateur lié
-    lier_utilisateurs(session, _parse_users(imp.utilisateurs_json), lot.id)
+    _lier_utilisateurs(session, _parse_users(imp.utilisateurs_json), lot.id)
     session.flush()
 
     imp.statut = StatutLotImport.resolu

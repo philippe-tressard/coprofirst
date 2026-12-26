@@ -12,7 +12,7 @@ from app.models.core import Utilisateur
 from app.schemas_arrivee import ArriveeDuConseil, ArriveeSaisie
 from app.schemas_communs import CorpsRecu
 from app.utils import arrivee_declaree
-from app.utils.arrivee_lecture import lire_pour_le_conseil
+from app.utils.arrivee_lecture import lire_pour_le_conseil, version_de
 from app.utils.arrivee_societe import confirmer, recevoir
 from app.utils.comptes import est_en_attente
 from app.utils.journal_securite import journaliser_securite
@@ -20,6 +20,14 @@ from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404, present_ou_404
 
 router = APIRouter()
+
+
+class ArriveeCompletee(ArriveeSaisie):
+    """Ce que le conseil enregistre — sur les réponses qu'il a LUES."""
+
+    #: `version` telle que lue. Effacées ou corrigées depuis par la personne, ses réponses ne
+    #: reviennent pas de l'écran resté ouvert du conseil.
+    version: str = Field(default="", max_length=64)
 
 
 class BienTraite(CorpsRecu):
@@ -50,7 +58,7 @@ def lire_arrivee(
 @router.put("/utilisateurs/{utilisateur_id}/arrivee", response_model=ArriveeDuConseil)
 def completer_arrivee(
     utilisateur_id: int,
-    body: ArriveeSaisie,
+    body: ArriveeCompletee,
     request: Request,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
@@ -59,6 +67,8 @@ def completer_arrivee(
     compte = ou_404(session, Utilisateur, utilisateur_id, "Utilisateur")
     if not compte.actif and not est_en_attente(compte):
         raise HTTPException(409, "Ce compte est fermé : ses réponses ne se complètent plus")
+    if body.version != version_de(session, utilisateur_id):
+        raise HTTPException(409, "Cette personne a changé ses réponses : rechargez la page")
     recevoir(session, compte, body, par_le_conseil=True)
     session.commit()
     return _lire(session, utilisateur_id, request)

@@ -243,7 +243,6 @@ SANS_LA_REGLE = {
     "utils/conservation_donnees.py": "efface le nom au bout de deux ans, quel qu'il soit",
     "utils/import_lots.py": "écrit la ligne du fichier qu'on importe",
     "utils/reprise_import_lots.py": "reconnaît une RANGÉE du fichier, jamais une personne",
-    "utils/societe_du_compte.py": "ne rattache personne : refuse de vider la société qu'une ligne nomme",
     "utils/export_imports.py": "les lignes sans lot : aucun compte ne peut démentir leur nom",
 }
 

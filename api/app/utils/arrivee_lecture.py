@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+
 from sqlmodel import Session, select
 
 from app.models.core import Lot, Utilisateur
@@ -47,6 +49,15 @@ def _bien(bien) -> dict:
     }
 
 
+def version_de(session: Session, compte_id: int) -> str:
+    """L'empreinte de ce qui est enregistré : le conseil la renvoie avec ce qu'il complète."""
+    if (arrivee := arrivee_de(session, compte_id)) is None:
+        return ""
+    biens = [(b.nature, b.numero, b.traite_le) for b in biens_de(session, arrivee)]
+    dit = [getattr(arrivee, c) for c in (*_REPONSES, "donnee_le", "traitee_le")]
+    return hashlib.sha256(repr((dit, biens)).encode()).hexdigest()
+
+
 def lire_la_mienne(session: Session, compte: Utilisateur) -> ArriveeLue:
     arrivee = arrivee_de(session, compte.id)
     biens = biens_de(session, arrivee) if arrivee else []
@@ -64,6 +75,7 @@ def lire_pour_le_conseil(
     lots = session.exec(select(Lot)).all() if any(b.numero for b in biens) else []
     return ArriveeDuConseil(
         **_reponses(session, compte, arrivee),
+        version=version_de(session, compte.id),
         biens=[
             BienATraiter(
                 **_bien(b),
@@ -79,4 +91,4 @@ def lire_pour_le_conseil(
     )
 
 
-__all__ = ["lire_la_mienne", "lire_pour_le_conseil"]
+__all__ = ["lire_la_mienne", "lire_pour_le_conseil", "version_de"]

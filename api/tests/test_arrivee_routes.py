@@ -67,9 +67,14 @@ def _inscrire(moteur, statut, **champs):
     )
 
 
+#: Ce que l'écran envoie d'un bloc ouvert et laissé vide : chaque question, sans réponse.
+SANS_REPONSE = {**dict.fromkeys(REPONSES.keys() - {"societe", "biens"}), "biens": []}
+
+
+@pytest.mark.parametrize("suite", [{}, {"arrivee": SANS_REPONSE}])
 @pytest.mark.parametrize("statut", OBLIGATOIRE)
-def test_le_compte_se_cree_avec_le_seul_obligatoire(moteur, statut):
-    reponse = _inscrire(moteur, statut)
+def test_le_compte_se_cree_avec_le_seul_obligatoire(moteur, statut, suite):
+    reponse = _inscrire(moteur, statut, **suite)
     assert reponse.status_code == 201, reponse.text
     conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     lue = conseil.get(f"/admin/utilisateurs/{reponse.json()['id']}/arrivee").json()
@@ -139,6 +144,24 @@ def test_un_compte_ferme_ne_recoit_plus_de_reponse(moteur):
     assert conseil.get(adresse).json()["renseignee"] is False
 
 
+def test_le_conseil_ne_ranime_pas_une_reponse_effacee_ou_corrigee(moteur):
+    """Son écran est resté ouvert : la personne a changé ses réponses depuis."""
+    http, moi = client_http(
+        moteur, RoleUtilisateur.résident, statut=StatutUtilisateur.copropriétaire_résident
+    )
+    http.put("/auth/mon-arrivee", json=REPONSES)
+    conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    adresse = f"/admin/utilisateurs/{moi}/arrivee"
+    lue = conseil.get(adresse).json()["version"]
+    for corrigee in ({**REPONSES, "ancien_coproprietaire": None}, {}):
+        http.put("/auth/mon-arrivee", json=corrigee)
+        assert conseil.put(adresse, json={**REPONSES, "version": lue}).status_code == 409
+        assert http.get("/auth/mon-arrivee").json()["ancien_coproprietaire"] is None
+    #  Rien n'était dit : il répond à sa place, puis complète ce qu'il vient de lire.
+    lue = conseil.put(adresse, json=REPONSES).json()["version"]
+    assert conseil.put(adresse, json={**REPONSES, "version": lue}).status_code == 200
+
+
 # ── La société déclarée ───────────────────────────────────────────────────────
 
 
@@ -183,6 +206,15 @@ def test_la_societe_est_proposee_puis_confirmee(moteur, ligne):
     assert _liens(moteur) == [(gerant, TypeLien.bailleur)]
     with Session(moteur) as s:
         assert s.get(LotImport, ligne).statut == StatutLotImport.resolu
+
+
+def test_l_administration_ne_vide_pas_non_plus_la_societe_d_un_lot(moteur, ligne):
+    gerant = _gerant(moteur)
+    http, _ = client_http(moteur, RoleUtilisateur.admin)
+    http.post(f"/admin/utilisateurs/{gerant}/societe/confirmer", json={"import_ids": [ligne]})
+    adresse = f"/admin/utilisateurs/{gerant}"
+    assert http.patch(adresse, json={"societe": ""}).status_code == 409
+    assert http.patch(adresse, json={"societe": "SCI Martin"}).json()["societe"] == "SCI Martin"
 
 
 def test_un_compte_en_attente_ne_recoit_pas_de_lot(moteur, ligne):

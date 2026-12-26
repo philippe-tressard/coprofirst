@@ -54,6 +54,8 @@ export interface LigneDeSociete {
 
 /** Les mêmes réponses, pour le conseil : les lots que chaque numéro désigne en plus. */
 export interface ArriveeDuConseil extends ArriveeDeclaree {
+	/** L'empreinte des réponses lues : renvoyée en complétant, pour ne pas ranimer ce qu'elle a effacé. */
+	version: string;
 	biens: (BienDeclare & { lots: { id: number; nom_du_lot: string }[] })[];
 	lignes_de_la_societe: LigneDeSociete[];
 }
@@ -63,7 +65,7 @@ export const arrivees = {
 	enregistrerLaMienne: (saisie: ArriveeSaisie) =>
 		api.put<ArriveeDeclaree>('/auth/mon-arrivee', saisie),
 	lire: (id: number) => api.get<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee`),
-	completer: (id: number, saisie: ArriveeSaisie) =>
+	completer: (id: number, saisie: ArriveeSaisie & { version: string }) =>
 		api.put<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee`, saisie),
 	/** Ce bien est réglé ; `null` : toute la déclaration. */
 	traiter: (id: number, bienId: number | null) =>

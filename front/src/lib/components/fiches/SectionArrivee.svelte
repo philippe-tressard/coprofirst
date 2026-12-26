@@ -29,7 +29,6 @@
 		enCours = true;
 		await tenter(async () => {
 			arrivee = await geste();
-			retenues = new Set();
 		}, succes);
 		enCours = false;
 	}
@@ -45,7 +44,7 @@
 			<li>
 				<strong>{[nomDuBien(b.nature, $t), b.numero].filter(Boolean).join(' ')}</strong>
 				<div class="gestes">
-					{#each b.lots as lot (lot.id)}
+					{#each actif ? b.lots : [] as lot (lot.id)}
 						<a
 							class="btn btn-xs btn-primary"
 							href={locataire ? lienDuBail(compteId, lot.id) : lienDeVente(compteId, lot.id)}
@@ -55,7 +54,9 @@
 								: $t('Enregistrer la vente : {lot}', { lot: lot.nom_du_lot })}
 						</a>
 					{:else}
-						{#if locataire}
+						{#if !actif}
+							<span class="muted">{$t('Compte fermé ou en attente : rien à enregistrer.')}</span>
+						{:else if locataire}
 							<a class="btn btn-xs btn-primary" href={lienDuBail(compteId)}>
 								{$t('Préparer le bail')}
 							</a>
@@ -79,7 +80,7 @@
 	</ul>
 {:else if ouverte && (arrivee?.achat || arrivee?.emmenage)}
 	<div class="gestes seuls">
-		{#if locataire}
+		{#if locataire && actif}
 			<a class="btn btn-xs btn-primary" href={lienDuBail(compteId)}>{$t('Préparer le bail')}</a>
 		{/if}
 		<button

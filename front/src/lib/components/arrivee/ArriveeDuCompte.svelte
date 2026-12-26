@@ -44,7 +44,10 @@
 	async function enregistrer() {
 		enCours = true;
 		const fait = await tenter(async () => {
-			arrivee = await arrivees.completer(compteId, arriveeAEnvoyer(saisie, statut));
+			arrivee = await arrivees.completer(compteId, {
+				...arriveeAEnvoyer(saisie, statut),
+				version: arrivee?.version ?? '',
+			});
 		}, $t('Réponses enregistrées'));
 		enCours = false;
 		if (fait) ouvert = false;

@@ -2378,6 +2378,10 @@
       "fr": "Un lot est au nom de cette société : corrigez son nom, sans le vider",
       "en": "A unit is in this company's name: correct the name, do not leave it empty"
     },
+    "cette_personne_a_change_ses_reponses_rechargez_la_page": {
+      "fr": "Cette personne a changé ses réponses : rechargez la page",
+      "en": "This person has changed their answers: reload the page"
+    },
     "ce_compte_est_ferme_ses_reponses_ne_se_completent_plus": {
       "fr": "Ce compte est fermé : ses réponses ne se complètent plus",
       "en": "This account is closed: its answers can no longer be completed"

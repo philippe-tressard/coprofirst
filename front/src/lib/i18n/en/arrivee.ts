@@ -59,6 +59,8 @@ export const ARRIVEE: Record<string, string> = {
 	'Préparer le bail : {lot}': 'Prepare the lease: {lot}',
 	'Lot à retrouver : la vente s’enregistre sur sa fiche.':
 		'Unit to be found: the sale is recorded on its page.',
+	'Compte fermé ou en attente : rien à enregistrer.':
+		'Account closed or pending: nothing to record.',
 	Traité: 'Dealt with',
 	'Noté comme traité': 'Marked as dealt with',
 	'Lots au nom de la société déclarée': 'Units in the name of the company stated',
