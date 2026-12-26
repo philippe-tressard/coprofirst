@@ -32,11 +32,13 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from app.schemas_communs import CorpsRecu, TexteCourt
 
-class EntiteCreate(BaseModel):      # entrée : ni id, ni horodatage
-    nom: str
 
-class EntiteRead(BaseModel):        # sortie
+class EntiteCreate(CorpsRecu):      # entrée : textes bornés ; ni id, ni horodatage
+    nom: TexteCourt                 # une ligne ; `str` seul : la borne large du corps
+
+class EntiteRead(BaseModel):        # sortie : jamais bornée
     id: int
     nom: str
     cree_le: datetime
@@ -44,8 +46,8 @@ class EntiteRead(BaseModel):        # sortie
     class Config:                   # `from_attributes` s'écrit ainsi dans le dépôt
         from_attributes = True
 
-class EntiteUpdate(BaseModel):      # PATCH partiel : tout Optional
-    nom: Optional[str] = None
+class EntiteUpdate(CorpsRecu):      # PATCH partiel : tout Optional
+    nom: Optional[TexteCourt] = None
 ```
 
 ## §3. Migration Alembic — `api/alembic/versions/NNNN_slug.py`

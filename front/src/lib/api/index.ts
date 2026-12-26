@@ -70,6 +70,8 @@ export * from './annuaire-admin';
 export * from './textes-legaux';
 export * from './courriels';
 export * from './fiches';
+export * from './ventes';
+export * from './arrivees';
 export * from './telemetrie';
 export * from './synthese';
 export * from './reglement';
@@ -230,6 +232,7 @@ export const auth = {
 		batiment?: string | null;
 		ancien_resident?: string | null;
 		ancien_resident_inconnu?: boolean;
+		nom_interphone?: string;
 	}) => api.post<CompteRenduArrivee>('/admin/me/accueil-arrivant', data),
 	/** Évènements (30 jours), mois de présence et dernière visite (12 mois) : tout ce que le serveur tient. */
 	exportTelemetrie: () => api.get<ExportTelemetrie>('/auth/me/telemetrie'),

@@ -12,6 +12,7 @@ from sqlmodel import Session, select
 from app.auth.deps import est_moderateur, get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import FaqItem, Utilisateur
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.faq_categories import categorie_lue_par, libelle_categorie_faq
 from app.utils.recuperer import ou_404, present_ou_404
 
@@ -21,29 +22,29 @@ router = APIRouter(prefix="/faq", tags=["faq"])
 # ── Schémas ────────────────────────────────────────────────────────────────
 
 
-class FaqItemCreate(BaseModel):
-    categorie: str
+class FaqItemCreate(CorpsRecu):
+    categorie: TexteCourt
     question: str
     reponse: str
     ordre: int = 0
 
 
-class FaqItemUpdate(BaseModel):
-    categorie: Optional[str] = None
+class FaqItemUpdate(CorpsRecu):
+    categorie: Optional[TexteCourt] = None
     question: Optional[str] = None
     reponse: Optional[str] = None
     ordre: Optional[int] = None
     actif: Optional[bool] = None
 
 
-class FaqReorderItem(BaseModel):
+class FaqReorderItem(CorpsRecu):
     id: int
     ordre: int
 
 
-class FaqCategoryRename(BaseModel):
-    old_name: str
-    new_name: str
+class FaqCategoryRename(CorpsRecu):
+    old_name: TexteCourt
+    new_name: TexteCourt
 
 
 class FaqItemRead(BaseModel):

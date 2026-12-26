@@ -56,6 +56,7 @@ from typing import Optional
 from pydantic import BaseModel
 
 from sqlmodel import Field, Session, SQLModel
+from app.schemas_communs import CorpsRecu, TexteCourt
 
 from app.utils.corrections_texte import saisi_pour as saisi_pour_texte
 
@@ -188,7 +189,7 @@ def noms_derives(session: Session, objet) -> tuple[Optional[str], Optional[str]]
     return nom, (nom if nomme else None)
 
 
-class SaisiPourEntree(BaseModel):
+class SaisiPourEntree(CorpsRecu):
     """Ce qu'un formulaire ENVOIE — hérité par les schémas de création et de
     correction des trois entités.
 
@@ -199,8 +200,8 @@ class SaisiPourEntree(BaseModel):
     """
 
     saisi_pour_user_id: Optional[int] = None
-    saisi_pour_nom: Optional[str] = None
-    saisi_pour_email: Optional[str] = None
+    saisi_pour_nom: Optional[TexteCourt] = None
+    saisi_pour_email: Optional[TexteCourt] = None
 
 
 class SaisiPourSortie(BaseModel):

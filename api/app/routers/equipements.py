@@ -22,6 +22,7 @@ from app.auth.deps import get_current_user, require_admin
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.equipements import Equipement, EquipementPerimetre
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils import horloge
 from app.utils.equipements import (
     CODES_SYSTEME,
@@ -74,24 +75,24 @@ class EquipementRead(LieuxServis):
         from_attributes = True
 
 
-class EquipementCreate(BaseModel):
+class EquipementCreate(CorpsRecu):
     #: Proposé par l'écran depuis le libellé ; déduit ici s'il manque.
-    code: Optional[str] = None
-    libelle: str
-    abreviation: Optional[str] = None
-    icone: str = "wrench"
+    code: Optional[TexteCourt] = None
+    libelle: TexteCourt
+    abreviation: Optional[TexteCourt] = None
+    icone: TexteCourt = "wrench"
     description: Optional[str] = None
     ordre: int = 0
     actif: bool = True
     perimetres: list[str] = []
 
 
-class EquipementUpdate(BaseModel):
+class EquipementUpdate(CorpsRecu):
     """Tout, sauf le code — immuable : il est enregistré dans ce qui le cite."""
 
-    libelle: Optional[str] = None
-    abreviation: Optional[str] = None
-    icone: Optional[str] = None
+    libelle: Optional[TexteCourt] = None
+    abreviation: Optional[TexteCourt] = None
+    icone: Optional[TexteCourt] = None
     description: Optional[str] = None
     ordre: Optional[int] = None
     actif: Optional[bool] = None

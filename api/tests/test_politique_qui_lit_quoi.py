@@ -14,6 +14,7 @@ import pathlib
 import re
 
 from app.seed import contenus_legaux_destinataires as destinataires
+from app.seed import contenus_legaux_vente as vente
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 
 _API = pathlib.Path(__file__).resolve().parents[1]
@@ -138,9 +139,16 @@ def test_les_puces_neuves_sont_dans_leur_section():
     s3 = politique.index("<h2>3.")
     s5 = politique.index("<h2>5.")
     s6 = politique.index("<h2>6.")
-    assert s2 < politique.index(destinataires.PERSONNES_SANS_COMPTE_POINTS) < s3
+    assert s2 < politique.index(vente.PERSONNES_SANS_COMPTE_VENTE) < s3
     assert s5 < politique.index(destinataires.CONSERVATION_BAUX_FIN) < s6
-    assert s5 < politique.index(destinataires.CONSERVATION_HISTORIQUE_LOCATIONS) < s6
+    assert s5 < politique.index(vente.CONSERVATION_HISTORIQUE_VENTE) < s6
+
+
+def test_les_phrases_de_la_vente_sont_au_gabarit_une_fois():
+    """Ce que la 0425 a posé dans le texte servi : une installation neuve doit le dire aussi."""
+    assert vente.PASSAGES_VENTE, "aucun passage lu : INCONNU"
+    for _avant, servi in vente.PASSAGES_VENTE:
+        assert _politique().count(servi) == 1, servi[:80]
 
 
 def test_la_puce_push_ne_dit_plus_que_tout_avis_part():

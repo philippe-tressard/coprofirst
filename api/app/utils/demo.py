@@ -109,6 +109,12 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("POST", "/admin/utilisateurs/{user_id}/ajouter-role"),
             ("POST", "/admin/utilisateurs/{user_id}/retirer-role"),
             ("PATCH", "/admin/utilisateurs/{user_id}/ban-communaute"),
+            #  L'arrivée déclarée (#4130) : du texte libre qui nomme un ancien copropriétaire,
+            #  écrit par un visiteur et lu par les suivants ; et des lots rattachés à un compte.
+            ("PUT", "/auth/mon-arrivee"),
+            ("PUT", "/admin/utilisateurs/{utilisateur_id}/arrivee"),
+            ("POST", "/admin/utilisateurs/{utilisateur_id}/arrivee/traiter"),
+            ("POST", "/admin/utilisateurs/{utilisateur_id}/societe/confirmer"),
         ),
     ),
     Famille(
@@ -155,6 +161,12 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("PUT", "/admin/sauvegardes/config"),
             ("POST", "/admin/maintenance/lancer"),
             ("POST", "/admin/maintenance/purges"),
+            ("POST", "/admin/maintenance/racine"),
+            ("POST", "/admin/maintenance/images"),
+            #  La lecture aussi : elle rend les comptes d'un geste que la démo ne fait pas.
+            ("GET", "/admin/maintenance/images"),
+            ("POST", "/admin/maintenance/compte-racine"),
+            ("POST", "/admin/maintenance/compte-images"),
             #  L'accusé de copie des archives d'affaires (#2014) : la démo n'en produit pas.
             ("POST", "/admin/maintenance/archives-affaires/copiees"),
             ("POST", "/admin/installations/{identifiant}/decisions"),

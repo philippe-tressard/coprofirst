@@ -239,10 +239,9 @@ def test_le_courriel_vise_EXACTEMENT_les_notifies_et_pas_un_de_plus():
     qui n'ont jamais reçu sa notification : deux listes pour une même question,
     divergentes dans le cas — le cas sans bâtiment — que personne n'essaie.
 
-    ⚠️ Contrôle **statique** : ce qui doit être vrai est que le courriel
-    n'accepte que des destinataires déjà notifiés. Cela se lit dans le code, et
-    reconstruire tout un accueil (SMTP, tâches de fond, six écritures) pour
-    l'observer coûterait plus cher que la ligne qu'il protège.
+    ⚠️ Contrôle **statique** : les deux moitiés du filtre sont là. Le fait lui-même —
+    les courriels partis sont ceux des membres notifiés — est éprouvé sur un accueil
+    entier par `test_arrivee_declaree.py::test_l_accueil_n_ecrit_qu_aux_membres_notifies`.
     """
     import inspect
 
@@ -251,10 +250,12 @@ def test_le_courriel_vise_EXACTEMENT_les_notifies_et_pas_un_de_plus():
 
     #  Le routeur passe la liste ; le module d'envoi la fait respecter. Les deux
     #  moitiés sont vérifiées, sans quoi retirer l'une passerait inaperçue.
-    assert "membres_cs_notifies={mc.user_id for mc in cs_unique}" in inspect.getsource(arrivants), (
+    assert "membres_cs_notifies=set(membres)" in inspect.getsource(arrivants), (
         "le routeur ne transmet plus les membres réellement notifiés : le module "
         "d'envoi n'aurait plus rien contre quoi filtrer."
     )
+    #  … et c'est la MÊME liste que la notification reçoit.
+    assert "demander_au_conseil(session, membres," in inspect.getsource(arrivants)
     assert "if cs_user_id not in membres_cs_notifies:" in inspect.getsource(courriel_arrivee), (
         "le courriel ne filtre plus sur les membres réellement notifiés : sans "
         "bâtiment connu, il partirait à TOUT le conseil syndical."

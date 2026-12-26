@@ -48,12 +48,12 @@ recevra à coup sûr* — la nuance est petite et réelle.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 from sqlmodel import Session
 
 from app.auth.deps import get_current_user, peut_commenter
 from app.database import get_session
 from app.models.core import Ticket, Utilisateur
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.copie_auteur import adresse_copie, objet_de, repartir_copie
 from app.utils.apercu_diffusion import (
     ApercuCanal,
@@ -79,7 +79,7 @@ from app.utils.evolutions import fil_de
 router = APIRouter()
 
 
-class BrouillonTicket(BaseModel):
+class BrouillonTicket(CorpsRecu):
     """Ce que l'écran a sous la main au moment où l'on demande l'aperçu.
 
     Volontairement **plat et permissif** : c'est un brouillon, pas un ticket. Le
@@ -99,9 +99,9 @@ class BrouillonTicket(BaseModel):
     #  ticket derrière lui, que personne ne relit avant l'envoi.
     ticket_id: Optional[int] = None
     commentaire: str = ""
-    titre: str = ""
+    titre: TexteCourt = ""
     description: str = ""
-    categorie: str = ""
+    categorie: TexteCourt = ""
     perimetre_cible: Optional[list[str]] = None
     photos_urls: list[str] = []
     fichiers_urls: list[str] = []

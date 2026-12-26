@@ -17,7 +17,8 @@
 	import BarreImport from '#lib/components/BarreImport.svelte';
 	import CorrectionImportLot from '#lib/components/CorrectionImportLot.svelte';
 	import { parAttribut } from '#lib/table-statuts.ts';
-	import { COULEUR_TYPE_LIEN, typeLienAbrege } from '#lib/liens-lot.ts';
+	import { typeLienAbrege } from '#lib/liens-lot.ts';
+	import OccupantsImportLot from '#lib/components/OccupantsImportLot.svelte';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -110,7 +111,7 @@
 	// ── Édition inline ───────────────────────────────────────────────────────
 	let editId: number | null = null;
 	let editLot = '';
-	let editOccupants: { user_id: string; type_lien: string }[] = [];
+	let editOccupants: { user_id: string; type_lien: string; avant?: string }[] = [];
 	let editNotes = '';
 	let saving = false;
 
@@ -122,6 +123,7 @@
 			editOccupants = imp.utilisateurs.map((u) => ({
 				user_id: String(u.user_id ?? ''),
 				type_lien: u.type_lien ?? 'propriétaire',
+				avant: String(u.user_id ?? ''),
 			}));
 		} else {
 			editOccupants = [{ user_id: '', type_lien: 'propriétaire' }];
@@ -138,7 +140,12 @@
 		try {
 			const utilisateurs = editOccupants
 				.filter((o) => o.user_id)
-				.map((o) => ({ user_id: Number(o.user_id), type_lien: o.type_lien }));
+				.map(({ user_id, type_lien, avant }) => ({
+					user_id: Number(user_id),
+					type_lien,
+					//  Choisi dans ce formulaire : le serveur ne rattache que ceux-là.
+					rattacher: user_id !== avant,
+				}));
 			await lotsApi.patchImport(editId, {
 				lot_id: nombreOuNull(editLot),
 				utilisateurs,
@@ -158,8 +165,16 @@
 	async function resoudre(id: number) {
 		if (!(await confirmer($t('Créer/confirmer le lot et créer le lien copropriétaire ?')))) return;
 		try {
-			await lotsApi.resoudreImport(id);
+			const { deja_partis } = await lotsApi.resoudreImport(id);
 			toast('success', $t('Lot confirmé et lien copropriétaire créé'));
+			if (deja_partis.length)
+				toast(
+					'info',
+					$t(
+						'Déjà parti de ce lot, donc non rattaché : {noms}. De retour ? Ajoutez-le par le crayon de la ligne.',
+						{ noms: deja_partis.join(', ') },
+					),
+				);
 			await reload();
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Erreur résolution')));
@@ -272,6 +287,9 @@
 		'copropriétaire et son n°, bâtiment, lot, type, étage, statut et comptes rattachés',
 	)}
 	compte={affiches.length}
+	note={$t(
+		"Après une vente, seul l'acheteur est rattaché d'office au lot vendu. Un autre copropriétaire que le fichier nomme se lie par le crayon de la ligne, puis « Valider » si elle n'est pas résolue.",
+	)}
 	on:importer={(e) => uploadExcel(e.detail.fichier, e.detail.remplacer)}
 	on:filtrer={reload}
 >
@@ -325,28 +343,7 @@
 						<td class="text-muted-sm">{imp.etage_raw ?? '—'}</td>
 						<td class="text-muted-sm">{imp.lot_label ?? '—'}</td>
 						<td class="occupants-cellule">
-							{#if imp.utilisateurs?.length}
-								<div class="occupants-list">
-									{#each imp.utilisateurs as occ (occ.user_id ?? occ.type_lien)}
-										<div class="occupant-tag">
-											<span
-												class="occ-role"
-												style="color:{COULEUR_TYPE_LIEN[occ.type_lien] ??
-													'var(--color-text-muted)'}"
-											>
-												{$t(typeLienAbrege(occ.type_lien))}
-											</span>
-											{#if occ.utilisateur}
-												<span class="occupant-lie">{occ.utilisateur.nom_affiche}</span>
-											{:else}
-												<span class="non-lie">{$t('Non lié')}</span>
-											{/if}
-										</div>
-									{/each}
-								</div>
-							{:else if imp.nom_coproprietaire}
-								<span class="non-lie">{$t('Non lié')}</span>
-							{:else}—{/if}
+							<OccupantsImportLot {imp} />
 						</td>
 						<td>
 							<Badge teinte={statutBadge[imp.statut] ?? 'badge-gray'}>
@@ -430,21 +427,6 @@
 		font-weight: 600;
 	}
 
-	.occupants-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.2rem;
-	}
-	.occupant-tag {
-		display: flex;
-		gap: 0.35rem;
-		align-items: baseline;
-		font-size: var(--fs-sm);
-	}
-	.occ-role {
-		font-weight: 600;
-		font-size: var(--fs-2xs);
-	}
 	.carte-imports {
 		overflow: auto;
 	}
@@ -463,12 +445,6 @@
 	}
 	.occupants-cellule {
 		font-size: var(--fs-sm);
-	}
-	.occupant-lie {
-		color: var(--color-success);
-	}
-	.non-lie {
-		color: var(--color-warning-texte);
 	}
 	.lot-valide {
 		font-size: var(--fs-xs);

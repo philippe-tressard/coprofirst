@@ -52,6 +52,7 @@ from app.models.core import (
     Lot,
     Utilisateur,
 )
+from app.schemas_communs import CorpsRecu
 
 
 #  `_parse_users` et `_type_lien_from_str` sont PARTIS avec l'atelier d'import
@@ -274,7 +275,7 @@ def schema_coupe(
 #  il s'agissait, et neuf objets du client en portent un.
 
 
-class EtageLotUpdate(BaseModel):
+class EtageLotUpdate(CorpsRecu):
     """L'étage d'un lot, seul champ que son occupant peut écrire."""
 
     etage: Optional[int] = None
@@ -349,7 +350,7 @@ class PropositionsLocation(BaseModel):
     parking: list[LotPropose] = []
 
 
-class RattachementLocation(BaseModel):
+class RattachementLocation(CorpsRecu):
     lot_ids: list[int]
 
 

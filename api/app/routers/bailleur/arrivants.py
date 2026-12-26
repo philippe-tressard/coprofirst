@@ -31,7 +31,7 @@ from datetime import date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field, model_validator
 from sqlmodel import Session, select
 
 from app.auth.adresse_compte import compte_par_adresse
@@ -40,6 +40,7 @@ from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.copropriete import Lot
 from app.models.core import LocationBail, StatutBail, Utilisateur
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils import horloge
 from app.utils.baux_en_cours import clause_en_attente
 from app.utils.bailleur_du_lot import bailleur_du_lot
@@ -56,7 +57,7 @@ from .commun import BailArrivantOut, BailTerminer, BailUpdate, lire_baux
 router = APIRouter()
 
 
-class ArrivantCreate(BaseModel):
+class ArrivantCreate(CorpsRecu):
     """Le locataire qui vient d'emménager, tel que le conseil le saisit.
 
     Plusieurs lots : l'appartement, sa cave, son parking — un bail par lot, comme
@@ -65,10 +66,10 @@ class ArrivantCreate(BaseModel):
 
     lot_ids: List[int] = Field(min_length=1)
     #  Le nom, sauf si un compte est choisi : c'est alors lui qui le dit.
-    locataire_nom: Optional[str] = None
-    locataire_prenom: Optional[str] = None
-    locataire_email: Optional[str] = None
-    locataire_telephone: Optional[str] = None
+    locataire_nom: Optional[TexteCourt] = None
+    locataire_prenom: Optional[TexteCourt] = None
+    locataire_email: Optional[TexteCourt] = None
+    locataire_telephone: Optional[TexteCourt] = None
     #  Le compte choisi par la recherche du formulaire de bail, s'il est déjà inscrit.
     locataire_id: Optional[int] = None
     #  Vide pour un locataire en place dont personne ne connaît l'arrivée (#3956).

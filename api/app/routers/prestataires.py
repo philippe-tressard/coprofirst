@@ -16,7 +16,6 @@ from fastapi.concurrency import run_in_threadpool
 import json
 
 
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
 #  ⚠️ `get_current_user` n'est plus importé : il ne servait qu'à `list_devis`,
@@ -57,6 +56,7 @@ from app.routers.prestataires_schemas import (
     PrestataireUpdate,
     SyntheseProposee,
 )
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.carnet_entretien import type_equipement_resolu
 from app.utils.langue import langue_de_la_requete
 from app.utils.notes_prestataires import etat_de_note, note_moyenne
@@ -124,7 +124,7 @@ def update_prestataire(
 # ── Contrats d'entretien ──────────────────────────────────────────────────────
 
 
-class ContratCreate(BaseModel):
+class ContratCreate(CorpsRecu):
     copropriete_id: int
     #: Le PÉRIMÈTRE couvert — des codes de l'arbre, `["bat:3"]`, `["parking"]`…
     #: C'est la seule chose que l'écran saisit depuis le 10/09/2026 ;
@@ -132,9 +132,9 @@ class ContratCreate(BaseModel):
     perimetre_cible: Optional[list[str]] = None
     prestataire_id: int
     #: Le code d'un équipement proposé à la saisie (`utils/equipements`, #2442).
-    type_equipement: str = AUTRE
-    libelle: str
-    numero_contrat: Optional[str] = None
+    type_equipement: TexteCourt = AUTRE
+    libelle: TexteCourt
+    numero_contrat: Optional[TexteCourt] = None
     date_debut: date
     duree_initiale_valeur: Optional[int] = None
     duree_initiale_unite: Optional[str] = None  # "mois" ou "ans"

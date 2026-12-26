@@ -242,6 +242,15 @@ export const ADMIN: Record<string, string> = {
 	'Locataire du bail': 'Tenant on the lease',
 	'locataire {nom}': 'tenant {nom}',
 	'Lot confirmé et lien copropriétaire créé': 'Unit confirmed and co-owner link created',
+	'Déjà parti de ce lot, donc non rattaché : {noms}. De retour ? Ajoutez-le par le crayon de la ligne.':
+		'Already left this unit, so not linked: {noms}. Back again? Add them with the pencil on the row.',
+	'non rattaché': 'not linked',
+	'Pour le rattacher : crayon, le retirer, puis « Ajouter ».':
+		'To link them: pencil, remove them, then “Add”.',
+	'Ligne mise à jour. Ce locataire n’est pas rattaché au lot choisi : le badge n’est plus à son nom.':
+		'Row updated. This tenant is not linked to the chosen unit: the access fob is no longer in their name.',
+	'Déjà parti du lot, donc badge non remis : {noms}. De retour ? Rattachez-le d’abord au lot.':
+		'Already left the unit, so access fob not handed over: {noms}. Back again? First link them to the unit.',
 	'Lot en base': 'Unit in the database',
 	'Lot lié': 'Unit linked',
 	'Lot reconnu': 'Unit recognised',
@@ -267,6 +276,8 @@ export const ADMIN: Record<string, string> = {
 	Niveau: 'Level',
 	'Nom copropriétaire': 'Co-owner name',
 	'Fichier antérieur à la vente': 'File predates the sale',
+	"Après une vente, seul l'acheteur est rattaché d'office au lot vendu. Un autre copropriétaire que le fichier nomme se lie par le crayon de la ligne, puis « Valider » si elle n'est pas résolue.":
+		'After a sale, only the buyer is linked automatically to the unit sold. Another co-owner named in the file is linked with the pencil on the row, then “Confirm” if it is not resolved.',
 	'nom du compte, porte ou place, n° de lot et bâtiment':
 		'account name, door or space, unit no. and block',
 	'Nom, lot ou bâtiment…': 'Name, unit or block…',

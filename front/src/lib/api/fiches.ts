@@ -12,6 +12,7 @@ import type { Bail } from './bailleur';
 import type { ConstatPatrimoine } from './etat-descriptif';
 import type { MonLot } from './patrimoine';
 import type { Delegation } from './types-administration';
+import type { VenteFiche } from './ventes';
 
 /** Quelqu'un que la fiche NOMME — `PersonneLiee`. `id` nul : sans compte, voir `fiche_sans_compte`. */
 export interface PersonneLiee {
@@ -268,6 +269,7 @@ export interface FicheLot {
 	personnes: PersonneLiee[];
 	baux: BailFiche[];
 	mandats: MandatFiche[];
+	ventes: VenteFiche[];
 	acces: AccesFiche[];
 	affaires: AffaireFiche[];
 	documents: DocumentFiche[];

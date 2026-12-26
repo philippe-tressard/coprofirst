@@ -282,11 +282,12 @@ export const FICHE_SANS_COMPTE: FicheSansCompte = {
 	a_verifier: [A_VERIFIER],
 };
 
-const FICHE_LOT: FicheLot = {
+export const FICHE_LOT: FicheLot = {
 	lot: LOGEMENT,
 	personnes: [BAILLERESSE, LOCATAIRE],
 	baux: [BAIL],
 	mandats: [],
+	ventes: [],
 	acces: [BADGE],
 	affaires: [AFFAIRE],
 	documents: [],

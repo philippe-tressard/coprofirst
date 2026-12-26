@@ -6,6 +6,7 @@
  *  que la dérivation n'a rien changé à l'écran : les mêmes six choix, le même
  *  ordre, les mêmes mots — et jamais le compte technique. Les libellés sont écrits
  *  ici exprès : c'est ce que la personne lit, pas une table à recopier.
+ *  Aucun n'est choisi d'avance depuis #4130 : le défaut se gardait sans être vu.
  */
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 
@@ -16,6 +17,7 @@ test('l’inscription propose les six profils, dans l’ordre de l’écran', as
 
 	const choix = page.getByLabel(/Profil d'utilisateur/).locator('option');
 	await expect(choix).toHaveText([
+		'-- Choisissez votre profil --',
 		'Copropriétaire résident',
 		'Copropriétaire bailleur',
 		'Locataire',
@@ -23,5 +25,5 @@ test('l’inscription propose les six profils, dans l’ordre de l’écran', as
 		'Mandataire',
 		'Aidant (proche)',
 	]);
-	await expect(page.getByLabel(/Profil d'utilisateur/)).toHaveValue('copropriétaire_résident');
+	await expect(page.getByLabel(/Profil d'utilisateur/)).toHaveValue('');
 });

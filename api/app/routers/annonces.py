@@ -7,7 +7,7 @@ from app.utils.prix_annonce import poser_prix, prix_euros
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field, NaiveDatetime
+from pydantic import Field, NaiveDatetime
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
@@ -48,6 +48,7 @@ from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture_pastille.objets import lecture_du_ciblage
 from app.utils.nouveaute import est_nouveau
 from app.schemas_communaute import ReponseCommunauteRead
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.perimetres.servi import AvecPerimetreLibelle
 
 router = APIRouter(prefix="/annonces", tags=["annonces"])
@@ -224,7 +225,7 @@ class AnnonceRead(AvecPerimetreLibelle):
 
 
 class AnnonceCreate(AssisteIAEntree):
-    titre: str
+    titre: TexteCourt
     description: str
     #  Section 4 du cadre #430. Reçu en LISTE, stocké en JSON — même contrat que
     #  `TicketCreate` : la conversion se fait ici, à la frontière, et une
@@ -242,7 +243,7 @@ class AnnonceCreate(AssisteIAEntree):
 
 
 class AnnonceUpdate(AssisteIACorrection):
-    titre: Optional[str] = None
+    titre: Optional[TexteCourt] = None
     perimetre_cible: Optional[List[str]] = None
     public_cible: Optional[List[str]] = None
     description: Optional[str] = None
@@ -256,7 +257,7 @@ class AnnonceUpdate(AssisteIACorrection):
     statut: Optional[StatutAnnonce] = None
 
 
-class AnnonceStatutUpdate(BaseModel):
+class AnnonceStatutUpdate(CorpsRecu):
     statut: StatutAnnonce
 
 

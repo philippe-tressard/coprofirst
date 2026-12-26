@@ -241,11 +241,10 @@ ne charge pas.
 
 ### 2. Schémas Pydantic — là où ils servent
 
-Trois formes par entité exposée :
+Trois formes par entité exposée ; **tout schéma REÇU hérite de `schemas_communs.CorpsRecu`**, qui borne ses
+textes (`TexteCourt` : une ligne) — un schéma de LECTURE jamais (🔒 `test_textes_recus_bornes.py`) :
 
-Le code de départ : `GABARIT.md`, §2.
-
-`model_config = ConfigDict(extra="forbid")` n'existe que là où un schéma d'entrée
+Le code de départ : `GABARIT.md`, §2. `model_config = ConfigDict(extra="forbid")` n'existe que là où un schéma d'entrée
 doit **refuser** les champs inconnus (`routers/tickets/lot.py`) : c'est une autre
 décision que `from_attributes`, pas une seconde manière de l'écrire.
 

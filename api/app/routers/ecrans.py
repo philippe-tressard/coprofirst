@@ -37,6 +37,7 @@ from app.auth.deps import ecran_de_hall_coupe, require_cs_or_admin
 from app.contrat import REPONSE_FICHIER
 from app.database import get_session
 from app.models.core import Utilisateur
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import (
@@ -64,7 +65,7 @@ class DemandeAppairage(BaseModel):
     intervalle: int
 
 
-class Interrogation(BaseModel):
+class Interrogation(CorpsRecu):
     model_config = ConfigDict(extra="forbid")
 
     code_appareil: str = Field(max_length=128)
@@ -83,7 +84,7 @@ class JetonEcran(BaseModel):
 # ── Les formes que le contrat garde pour l'écran de hall coupé ──────────────
 
 
-class Confirmation(BaseModel):
+class Confirmation(CorpsRecu):
     model_config = ConfigDict(extra="forbid")
 
     code_court: str = Field(max_length=32)

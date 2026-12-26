@@ -8,7 +8,7 @@
   servait que pour décider d'afficher la section.
 -->
 <script lang="ts">
-	import { auth as authApi, type User } from '#lib/api/index.ts';
+	import { auth as authApi, type ArriveeDeclaree, type User } from '#lib/api/index.ts';
 	import { currentUser, setUser } from '#lib/stores/auth.ts';
 	import { tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -17,12 +17,17 @@
 	import { t } from '#lib/i18n/index.ts';
 
 	export let batiments: { id: number; numero: string }[] = [];
+	/** Ce que la personne a déjà dit de son arrivée (#4130) : rien ne se redemande. */
+	export let arrivee: ArriveeDeclaree | null = null;
 
 	let choix: '' | 'nouvel_arrivant' | 'deja_resident' = '';
 	let batimentNumero = '';
 	let ancienResident = '';
 	let ancienResidentInconnu = false;
 	let enregistrement = false;
+	/** `null` : pas touché ; le nom déjà déclaré s'affiche et part. */
+	let interphone: string | null = null;
+	$: nomInterphone = interphone ?? arrivee?.nom_interphone ?? '';
 
 	//  Même déclencheur que les champs du profil : le STORE, pas le montage — le
 	//  layout `(app)` le peuple après les `onMount` des enfants.
@@ -64,8 +69,11 @@
 				batiment: batimentFinal,
 				ancien_resident: ancienResidentInconnu ? null : ancienResident.trim() || null,
 				ancien_resident_inconnu: ancienResidentInconnu,
+				nom_interphone: interphone === null ? undefined : interphone.trim(),
 			});
 			choix = 'nouvel_arrivant';
+			//  Le nom est parti avec la démarche : il ne reste que dans son dossier.
+			if (arrivee) arrivee = { ...arrivee, nom_interphone: null };
 			// Rafraîchir le user en store (la base a été mise à jour côté serveur)
 			authApi
 				.me()
@@ -139,6 +147,17 @@
 			<input type="checkbox" bind:checked={ancienResidentInconnu} />
 			{$t('Je ne sais pas')}
 		</label>
+		<div class="field">
+			<label for="arr-interphone">{$t('Nom pour l’interphone et la boîte aux lettres')}</label>
+			<input
+				id="arr-interphone"
+				type="text"
+				maxlength="120"
+				value={nomInterphone}
+				on:input={(e) => (interphone = e.currentTarget.value)}
+			/>
+			<p class="aide">{$t('Seulement s’il diffère du nom du compte.')}</p>
+		</div>
 		<div class="form-actions">
 			<button class="btn btn-primary" on:click={declarerNouvelArrivant} disabled={enregistrement}>
 				{enregistrement ? $t('Envoi…') : $t('Je suis un nouvel arrivant')}

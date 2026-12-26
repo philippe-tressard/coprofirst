@@ -36,6 +36,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.passkeys import Passkey
 from app.schemas import UserRead
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils.limiter import (
@@ -62,27 +63,27 @@ class PasskeyLue(BaseModel):
     utilisee_le: NaiveDatetime | None = None
 
 
-class DemandeDeDefi(BaseModel):
+class DemandeDeDefi(CorpsRecu):
     mot_de_passe: str
 
 
-class PasskeyAEnregistrer(BaseModel):
+class PasskeyAEnregistrer(CorpsRecu):
     #: « iPhone », « Ordinateur du bureau » — pour reconnaître laquelle retirer.
     nom: str = Field(min_length=1, max_length=passkeys.NOM_MAX)
     #: La réponse de l'appareil, telle que le navigateur la rend (`PublicKeyCredential`).
     reponse: dict[str, Any]
 
 
-class PasskeyPresentee(BaseModel):
+class PasskeyPresentee(CorpsRecu):
     reponse: dict[str, Any]
 
 
-class DemandeDeSecours(BaseModel):
-    email: str
+class DemandeDeSecours(CorpsRecu):
+    email: TexteCourt
     mot_de_passe: str
 
 
-class LienDeSecours(BaseModel):
+class LienDeSecours(CorpsRecu):
     jeton: str
 
 

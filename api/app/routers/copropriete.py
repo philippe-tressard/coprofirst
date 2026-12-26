@@ -15,6 +15,7 @@ from app.models.core import (
     Prestataire,
     Utilisateur,
 )
+from app.schemas_communs import CorpsRecu, TexteCourt
 
 from app.utils.config_site import config_site, ecrire_cle
 from app.utils.dates_fr import libelle_exercice
@@ -36,14 +37,14 @@ router = APIRouter(prefix="/copropriete", tags=["copropriété"])
 COPROPRIETE_ABSENTE = "Copropriété non configurée"
 
 
-class CoproprieteUpdate(BaseModel):
-    nom: Optional[str] = None
-    adresse: Optional[str] = None
+class CoproprieteUpdate(CorpsRecu):
+    nom: Optional[TexteCourt] = None
+    adresse: Optional[TexteCourt] = None
     annee_construction: Optional[int] = None
     nb_lots_total: Optional[int] = None
     nb_lots_principaux: Optional[int] = None
     nb_parkings_communs: Optional[int] = None
-    numero_immatriculation: Optional[str] = None
+    numero_immatriculation: Optional[TexteCourt] = None
     #: Le mois de début de l'exercice comptable, 1 à 12 (#1643).
     mois_debut_exercice: Optional[int] = Field(default=None, ge=1, le=12)
     #  🔴 `assurance_compagnie`, `assurance_numero_police` et `assurance_echeance`

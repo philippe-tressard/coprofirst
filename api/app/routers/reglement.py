@@ -57,6 +57,7 @@ from app.models.core import Utilisateur
 from app.models.reglement import QuestionReglement
 from app.models.roles import RoleUtilisateur
 from app.routers.faq import FaqItemCreate, creer_entree
+from app.schemas_communs import CorpsRecu
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.messages_api import formuler
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
@@ -126,11 +127,11 @@ class EtatReglement(BaseModel):
     avertissement_question: str
 
 
-class ProvenanceUpdate(BaseModel):
+class ProvenanceUpdate(CorpsRecu):
     provenance: str = Field(min_length=1, max_length=MAX_CARACTERES_PROVENANCE)
 
 
-class NomsProtegesUpdate(BaseModel):
+class NomsProtegesUpdate(CorpsRecu):
     noms: list[Annotated[str, Field(max_length=MAX_CARACTERES_NOM)]] = Field(max_length=MAX_NOMS)
 
 
@@ -156,7 +157,7 @@ class ExtraitRead(BaseModel):
     renvoi: Optional[str] = None
 
 
-class QuestionCreate(BaseModel):
+class QuestionCreate(CorpsRecu):
     question: str = Field(min_length=1, max_length=MAX_CARACTERES_QUESTION)
 
 
