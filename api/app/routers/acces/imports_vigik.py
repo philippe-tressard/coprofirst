@@ -31,6 +31,7 @@ from app.utils.resolution_acces import rattacher_les_reconnues
 from app.utils.types_acces import VIGIK
 from app.utils.fichiers import lire_tableur_recu
 from app.utils.import_xlsx import REMPLACER_EN_ATTENTE
+from app.utils.coproprietaires_exportes import coproprietaires_par_lot, lignes_situees
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from . import socle_imports
 from .socle_imports import PatchImportBody
@@ -95,11 +96,14 @@ def lots_a_choisir(
 
     Chaque lot porte le nom de son copropriétaire tel que le **fichier des lots**
     l'écrit : c'est le seul nom qu'un lot sans compte possède, et c'est le cas
-    courant. `/copropriete/lots`, ouverte à tout résident, ne le donne pas — et
+    courant. Sans nom au fichier, ou vendu depuis (#4128), le lot porte ses comptes.
+    `/copropriete/lots`, ouverte à tout résident, ne le donne pas — et
     ne doit pas : ce nom ne regarde que le conseil syndical, qui voit déjà les
     fichiers du syndic.
     """
     noms = nom_du_fichier_par_lot(session)
+    actuels = coproprietaires_par_lot(session, lignes_situees(session))
+    noms = {i: copro.nom for i, copro in actuels.items()} | noms
     langue = langue_de_la_requete(request)
     return [
         {

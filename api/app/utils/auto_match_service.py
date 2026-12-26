@@ -31,6 +31,7 @@ from app.utils.rapprochement_noms import (
     _user_keys,
 )
 from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de, type_lien_de
+from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
 
 def _statut_to_type_lien(statut) -> str:
@@ -80,8 +81,9 @@ def count_lots_for_user(nom: str, prenom: str, session: Session) -> int:
         )
     ).all()
     count = 0
+    perimee = lecteur_des_perimees(session)
     for imp in imports:
-        if not imp.nom_coproprietaire:
+        if not imp.nom_coproprietaire or perimee(imp):
             continue
         for nom_brut in _split_name_candidates(imp.nom_coproprietaire):
             if _matches_user(nom_brut.strip(), keys):
@@ -173,6 +175,8 @@ def _auto_match_lots(user, session: Session) -> int:
     from app.models.core import LotImport, StatutLotImport, UserLot
 
     keys = _user_keys(user.nom, user.prenom)
+    #  Un lot vendu depuis le fichier ne revient pas à celui qu'il nomme (#4128).
+    perimee = lecteur_des_perimees(session)
 
     # Passe 1 : imports en attente / utilisateur_lie / lot_lie → ajouter à utilisateurs_json
     imports = session.exec(
@@ -189,7 +193,7 @@ def _auto_match_lots(user, session: Session) -> int:
 
     matched = 0
     for imp in imports:
-        if not imp.nom_coproprietaire:
+        if not imp.nom_coproprietaire or perimee(imp):
             continue
         # Décomposer les noms potentiellement multiples (couples, séparateurs divers).
         noms = _split_name_candidates(imp.nom_coproprietaire)
@@ -229,6 +233,8 @@ def _auto_match_lots(user, session: Session) -> int:
 
     for imp in imports_resolu:
         if not imp.nom_coproprietaire or type_lien not in TYPES_COPROPRIETAIRES:
+            continue
+        if perimee(imp):
             continue
         noms = _split_name_candidates(imp.nom_coproprietaire)
         if not any(_matches_user(nom, keys) for nom in noms):

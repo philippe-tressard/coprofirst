@@ -451,6 +451,7 @@ Chacun porte, en tête de fichier, le pourquoi et la règle arbitrée :
 | relever une **réponse par courriel** | `utils/courriel_entrant` (le jeton) ; du MIME au texte : `utils/courriel_decodage` |
 | lire un **classeur Excel d'import** | `utils/import_xlsx` — écrit une fois pour les trois imports ; en **produire** un : `utils/export_xlsx` (`Feuille`, `classeur`, `reponse_classeur`) — un texte n'y est jamais une formule ; au format d'un import : `utils/export_imports`, `utils/etat_descriptif_export`, et une colonne d'import qui change y change aussi (🔒 `test_export_imports.py`) |
 | comparer deux **noms de personnes** | `utils/rapprochement_noms` |
+| lire le nom que le **fichier des lots** donne à un lot | `utils/vente_depuis_fichier` d'abord : périmé après une vente, il rattacherait l'ancien copropriétaire (🔒 `test_vente_depuis_fichier.py`, #4128) |
 | dire qui a **lancé une tâche planifiée** | `utils/declenchement` — un vocabulaire, un geste |
 | le **libellé d'un étage** | `utils/etages` (et non `dates_fr`, qui ne parle que de dates) |
 | la **nature d'un lot** (logement, cave, parking…), « est-ce une annexe ? » | `utils/designation_lot` — jamais `lot.nature` lu en direct (#2212) |

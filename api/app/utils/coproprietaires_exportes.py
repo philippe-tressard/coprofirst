@@ -11,7 +11,7 @@ télécommandes retrouve son lot en cherchant ce nom dans le fichier des LOTS
 |---|---|
 | le fichier nomme chaque compte copropriétaire du lot | le nom du fichier : il porte souvent un conjoint sans compte |
 | … et un compte qu'il ne nomme pas | le nom du fichier, puis ce compte |
-| aucun compte du lot n'est au fichier (une vente) | les comptes seuls, sans le n° de copropriétaire de l'ancien |
+| le nom du fichier est périmé (une vente, `vente_depuis_fichier`) | les comptes seuls, sans le n° de copropriétaire de l'ancien |
 | pas de compte | le nom du fichier |
 | nom du fichier effacé (deux ans, `conservation_donnees`) | les comptes, ou rien |
 
@@ -21,18 +21,14 @@ en premier mot. Un mandataire de gestion n'est pas copropriétaire : il ne s'éc
 
 from __future__ import annotations
 
-from collections import defaultdict
 from typing import NamedTuple, Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from app.models.core import LotImport, TypeLien, UserLot, Utilisateur
+from app.models.core import LotImport, Utilisateur
 from app.utils.lot_des_imports import imports_situes
 from app.utils.noms import cle_de_classement
-from app.utils.rapprochement_noms import _cle_de_nom, _matches_user, _user_keys
-
-#: Un mandataire porte les badges du lot, il n'en est pas le copropriétaire.
-_COPROPRIETAIRES = (TypeLien.propriétaire, TypeLien.bailleur)
+from app.utils.vente_depuis_fichier import comptes_coproprietaires, est_nomme, est_perimee
 
 SEPARATEUR_NOMS = " ; "
 
@@ -51,12 +47,10 @@ def nom_de_fichier(compte: Utilisateur) -> str:
     return nom_ecrit(compte.nom, compte.prenom)
 
 
-def _est_nomme(nom_du_fichier: str, compte: Utilisateur) -> bool:
-    if _matches_user(nom_du_fichier, _user_keys(compte.nom, compte.prenom)):
-        return True
-    #  Une SCI au fichier, son gérant pour compte : c'est le même copropriétaire.
-    societe = _cle_de_nom(compte.societe)
-    return bool(societe) and societe in _cle_de_nom(nom_du_fichier)
+def noms_de_fichier(comptes: list[Utilisateur]) -> list[str]:
+    """Ces comptes, nommés et rangés comme un fichier les écrit — un homonyme une fois."""
+    ranges = sorted(comptes, key=lambda u: cle_de_classement(u.prenom, u.nom))
+    return list(dict.fromkeys(nom_de_fichier(u) for u in ranges))
 
 
 def lignes_situees(session: Session) -> dict[int, LotImport]:
@@ -76,25 +70,18 @@ def coproprietaires_par_lot(
 
     `lignes` : `lignes_situees`. Un lot absent du résultat n'a pas de copropriétaire connu.
     """
-    comptes: dict[int, list[Utilisateur]] = defaultdict(list)
-    for lot_id, compte in session.exec(
-        select(UserLot.lot_id, Utilisateur)
-        .join(Utilisateur, Utilisateur.id == UserLot.user_id)
-        .where(UserLot.actif == True, UserLot.type_lien.in_(_COPROPRIETAIRES))  # noqa: E712
-    ).all():
-        comptes[lot_id].append(compte)
-
+    comptes = comptes_coproprietaires(session)
     sortie: dict[int, CoproprietaireExporte] = {}
     for lot_id in {*comptes, *lignes}:
         ligne = lignes.get(lot_id)
         au_fichier = (ligne.nom_coproprietaire if ligne else None) or None
         numero = ligne.no_coproprietaire if ligne else None
-        du_lot = sorted(comptes.get(lot_id, []), key=lambda u: cle_de_classement(u.prenom, u.nom))
+        du_lot = comptes.get(lot_id, [])
         noms = [au_fichier] if au_fichier else []
-        absents = [u for u in du_lot if not au_fichier or not _est_nomme(au_fichier, u)]
-        if au_fichier and du_lot and len(absents) == len(du_lot):
+        absents = [u for u in du_lot if not au_fichier or not est_nomme(au_fichier, u)]
+        if ligne and est_perimee(ligne, du_lot):
             noms, numero = [], None
-        noms += dict.fromkeys(nom_de_fichier(u) for u in absents)
+        noms += noms_de_fichier(absents)
         sortie[lot_id] = CoproprietaireExporte(SEPARATEUR_NOMS.join(noms) or None, numero)
     return sortie
 
@@ -105,4 +92,5 @@ __all__ = [
     "coproprietaires_par_lot",
     "lignes_situees",
     "nom_de_fichier",
+    "noms_de_fichier",
 ]
