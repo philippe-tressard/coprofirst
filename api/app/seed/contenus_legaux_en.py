@@ -29,6 +29,13 @@ from app.seed.contenus_legaux_personnes_exterieures import (
     CONSERVATION_PERSONNES_EXTERIEURES_EN,
     PERSONNES_EXTERIEURES_EN,
 )
+from app.seed.contenus_legaux_vente import (
+    ACHETEUR_SANS_COMPTE_EN,
+    BAIL_D_UN_LOT_VENDU_EN,
+    CONSERVATION_VENTES_EN,
+    LIMITATION_EN,
+    VENTE_D_UN_LOT_EN,
+)
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app.utils.dates_fr import duree_conservation
 from app.utils.delais_rgpd import DELAI_TRAITEMENT_DEMANDE_JOURS
@@ -179,8 +186,10 @@ _COLLECTE = (
     "co-owners' council those of the <strong>outside participants</strong> present at a "
     "co-owners' council / managing agent meeting (first name, surname, company, position "
     "and, if given, telephone and e-mail address). "
-    "These people have the same rights as account holders (point\xa06).</li>"
+    + ACHETEUR_SANS_COMPTE_EN
+    + "These people have the same rights as account holders (point\xa06).</li>"
     + PERSONNES_EXTERIEURES_EN
+    + VENTE_D_UN_LOT_EN
     + "</ul>"
 )
 
@@ -419,7 +428,10 @@ _CONSERVATION = (
     "copied into it. The landlord, the co-owners' council and the tenant of the lease may "
     "read it. It is deleted three years after the end of the lease or its deletion, or after "
     "the last action recorded if later; deleting the lease or the landlord's account does not "
-    "erase it earlier. An author's name disappears from it with their account.</li>"
+    "erase it earlier. An author's name disappears from it with their account."
+    + BAIL_D_UN_LOT_VENDU_EN
+    + "</li>"
+    + CONSERVATION_VENTES_EN
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"
@@ -427,7 +439,9 @@ _CONSERVATION = (
 
 _DROITS_ET_COOKIES = (
     "<h2>6. Your rights</h2><p>Under the GDPR you have the rights of access (Art.\xa015), "
-    "rectification (Art.\xa016), erasure (Art.\xa017), portability (Art.\xa020), objection "
+    "rectification (Art.\xa016), erasure (Art.\xa017), "
+    + LIMITATION_EN
+    + "portability (Art.\xa020), objection "
     "(Art.\xa021) and withdrawal of consent (Art.\xa07-3). To exercise them, write to the "
     "address given in point 1 — this channel must remain open even without an account, "
     "including after its deletion. Account holders may also use the application's "

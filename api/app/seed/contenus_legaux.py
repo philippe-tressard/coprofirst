@@ -46,11 +46,7 @@ from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
 from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
 from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
 from app.seed.contenus_legaux_signalements import CAPTURES_BUG, SIGNALEMENTS_EDITEUR
-from app.seed.contenus_legaux_destinataires import (
-    CONSERVATION_BAUX_FIN,
-    CONSERVATION_HISTORIQUE_LOCATIONS,
-    PERSONNES_SANS_COMPTE_POINTS,
-)
+from app.seed.contenus_legaux_destinataires import CONSERVATION_BAUX_FIN
 from app.seed.contenus_legaux_personnes_exterieures import (
     CONSERVATION_PERSONNES_EXTERIEURES,
     PERSONNES_EXTERIEURES,
@@ -65,6 +61,14 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  La phrase du point 6 sur ce qu'un compte fait depuis son profil (#2699) : elle
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
+from app.seed.contenus_legaux_vente import (
+    CONSERVATION_HISTORIQUE_VENTE,
+    CONSERVATION_VENTES,
+    EFFACEMENT,
+    LIMITATION,
+    PERSONNES_SANS_COMPTE_VENTE,
+    VENTE_D_UN_LOT,
+)
 from app.seed.contenus_legaux_notifications import (
     CONSERVATION_NOTIFICATIONS_SERVIE,
     NOTIFICATIONS_PUSH_SERVIES,
@@ -384,8 +388,9 @@ DEFAULT_LEGAL = {
         + TELEMETRIE_ACCES
         + TELEMETRIE_GESTES
         + JOURNAL_SECURITE
-        + PERSONNES_SANS_COMPTE_POINTS
+        + PERSONNES_SANS_COMPTE_VENTE
         + PERSONNES_EXTERIEURES
+        + VENTE_D_UN_LOT
         + "</ul><h2>3. Finalités et bases légales</h2><ul><li><strong>Gestion de la copropriété</strong> — base\xa0: "
         "intérêt légitime (art.\xa06-1-f).</li><li><strong>Authentification et sécurité</strong> — "
         "base\xa0: intérêt légitime (art.\xa06-1-f).</li><li><strong>Communication résidents/CS</strong> — "
@@ -443,12 +448,15 @@ DEFAULT_LEGAL = {
         + CONSERVATION_RELEVES
         + CONSERVATION_NOTIFICATIONS_SERVIE
         + CONSERVATION_BAUX_FIN
-        + CONSERVATION_HISTORIQUE_LOCATIONS
+        + CONSERVATION_HISTORIQUE_VENTE
+        + CONSERVATION_VENTES
         + CONSERVATION_PERSONNES_EXTERIEURES
         + CONSERVATION_DONNEES
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
-        "des droits d'accès (art.\xa015), rectification (art.\xa016), effacement (art.\xa017), portabilité "
-        "(art.\xa020), opposition (art.\xa021) et retrait du consentement (art.\xa07-3). Pour les exercer, "
+        "des droits d'accès (art.\xa015), rectification (art.\xa016), "
+        + EFFACEMENT
+        + LIMITATION
+        + "portabilité (art.\xa020), opposition (art.\xa021) et retrait du consentement (art.\xa07-3). Pour les exercer, "
         "écrivez à l'adresse indiquée au point 1 — cette voie doit rester ouverte même sans compte, y"
         " compris après sa suppression. "
         + DROITS_DEPUIS_LE_PROFIL
