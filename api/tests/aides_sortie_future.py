@@ -31,6 +31,8 @@ from tests.conftest import requete_de_test
 
 AUJOURD_HUI = date(2027, 3, 5)
 DEPART = date(2027, 3, 31)
+#: Le jour de sortie est compris : tout s'éteint la nuit suivante.
+LENDEMAIN = date(2027, 4, 1)
 REQUETE = requete_de_test("/bailleur/arrivants")
 
 

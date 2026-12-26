@@ -281,7 +281,7 @@ async def lifespan(app: FastAPI):
 
     from app.utils import fin_de_bail, purge_historique_bail
 
-    fin_de_bail.enregistrer(scheduler)  # chaque heure à :10, les sorties du jour (#4132)
+    fin_de_bail.enregistrer(scheduler)  # chaque heure à :10, les sorties de la veille (#4132)
     purge_historique_bail.enregistrer(scheduler)  # 04:44, trois ans après la fin du bail (#3974)
     from app.utils.purge_notifications import enregistrer as _purge_notifications
 

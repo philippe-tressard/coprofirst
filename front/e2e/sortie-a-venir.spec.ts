@@ -51,7 +51,7 @@ for (const { cas, rendu, dit, tu } of [
 	{
 		cas: 'à venir',
 		rendu: PROGRAMME,
-		dit: 'Sortie enregistrée pour le 31/03/2099',
+		dit: 'Sortie enregistrée : accès gardés jusqu’au 31/03/2099 inclus',
 		tu: 'Bail terminé',
 	},
 	{
@@ -70,10 +70,20 @@ for (const { cas, rendu, dit, tu } of [
 	});
 }
 
+test('une date à venir dit, avant d’enregistrer, ce que le locataire garde', async ({ page }) => {
+	await ouvrir(page, '/mon-lot/location', [EN_COURS]);
+	await page.locator('.bloc-bail button.btn-danger[aria-pressed]').click();
+	const aide = page.getByText('garde son lot et ses badges jusqu’au 31/03/2099 inclus');
+	await page.getByLabel('Date de sortie réelle').fill('2026-02-01');
+	await expect(aide).toHaveCount(0);
+	await page.getByLabel('Date de sortie réelle').fill('2099-03-31');
+	await expect(aide).toBeVisible();
+});
+
 test('un bail en cours dit sa sortie enregistrée, jamais une sortie réelle', async ({ page }) => {
 	await ouvrir(page, '/mon-lot/location', [PROGRAMME]);
 	const dates = page.locator('.dates-bail');
-	await expect(dates).toContainText('Sortie enregistrée : 31/03/2099');
+	await expect(dates).toContainText('Sortie enregistrée : 31/03/2099 inclus');
 	await expect(dates).not.toContainText('Sortie réelle');
 });
 
@@ -127,5 +137,40 @@ for (const { cas, baux, verrouille } of [
 		await expect(case_).toBeVisible();
 		if (verrouille) await expect(case_).toBeDisabled();
 		else await expect(case_).toBeEnabled();
+	});
+}
+
+for (const { cas, apres, dit } of [
+	{
+		cas: 'écrite par l’arrivée',
+		apres: EN_COURS,
+		dit: `La sortie de ${BAIL.locataire_nom_affiche}, écrite par cette arrivée, est annulée`,
+	},
+	{
+		cas: 'd’avant',
+		apres: PROGRAMME,
+		dit: `La sortie de ${BAIL.locataire_nom_affiche} reste enregistrée, jusqu’au 31/03/2099 inclus`,
+	},
+]) {
+	test(`l’arrivant supprimé, la sortie ${cas} se dit`, async ({ page }) => {
+		let supprime = false;
+		//  Sans compte simulé, `simulerApi` ouvre en membre du conseil.
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/bailleur/baux-du-conseil')
+				return supprime ? [apres] : [PROGRAMME, ATTENDU];
+		});
+		await page.route('**/api/bailleur/baux/9', (route) => {
+			supprime = route.request().method() === 'DELETE';
+			return route.fulfill({ status: 204 });
+		});
+		await page.goto('/espace-cs/baux');
+		await attendreHydratation(page);
+		await page
+			.locator('.carte-locataire')
+			.filter({ hasText: ATTENDU.locataire_nom_affiche })
+			.getByRole('button', { name: 'Supprimer' })
+			.click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+		await expect(page.getByText(dit, { exact: true })).toBeVisible();
 	});
 }

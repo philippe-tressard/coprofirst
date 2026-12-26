@@ -25,8 +25,8 @@ from app.models.core import (
     StatutBail,
     Utilisateur,
 )
-from app.utils.baux_en_cours import libre_au
-from app.utils.fin_de_bail import annuler_sortie, mettre_fin
+from app.utils.baux_en_cours import exiger_apres_le_depart, libre_au
+from app.utils.fin_de_bail import annuler_sortie, defaire_l_arrivee, mettre_fin
 from app.utils.historique_bail import (
     etat,
     tracer,
@@ -105,6 +105,8 @@ def supprimer_bail(
     bail = ou_404(session, LocationBail, bail_id, "Bail")
     #  Libérer les accès confiés au locataire — la même règle qu'à la fin du bail.
     rendre_au_bailleur(session, bail, acteur_id=user.id)
+    #  Un arrivant saisi par erreur : la sortie que son arrivée avait écrite se défait (#4132).
+    defaire_l_arrivee(session, bail, user)
     #  L'historique survit au bail (#3974) : ce geste-ci en est la dernière ligne.
     tracer(session, bail, NatureGeste.supprime, user.id)
     # Supprimer les objets remis
@@ -164,6 +166,8 @@ def modifier_bail(
     """
     avant = etat(bail)
     champs = data.model_dump(exclude_unset=True)
+    if "date_entree" in champs:
+        exiger_apres_le_depart(session, bail, champs["date_entree"])
     if "locataire_id" in champs:
         compte = champs.pop("locataire_id")
         if compte is None:

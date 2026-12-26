@@ -29,6 +29,7 @@ import {
 	type LigneRecherche,
 	type MonLot,
 } from '#lib/api/index.ts';
+import { fmtDateShort } from '#lib/date.ts';
 import { SEPARATEUR } from '#lib/separateurs.ts';
 import { toast } from '#lib/components/Toast.svelte';
 import { messageErreur } from '#lib/erreurs.ts';
@@ -178,6 +179,34 @@ export function bailEnPlace<B extends { lot_id: number; date_sortie_reelle?: str
 ): B | undefined {
 	const duLot = enCours.filter((b) => b.lot_id === lotId);
 	return duLot.find((b) => b.date_sortie_reelle) ?? duLot[0];
+}
+
+/**
+ *  Ce que la suppression d'un arrivant attendu a fait à la sortie de l'occupant (#4132), à dire
+ *  à l'écran — `null` s'il n'y avait personne à remplacer. Le serveur en juge : la sortie que
+ *  l'arrivée avait écrite s'annule, celle d'avant reste.
+ */
+export function suiteDeLaSuppression<
+	B extends {
+		id: number;
+		lot_id: number;
+		date_sortie_reelle?: string | null;
+		statut?: string | null;
+		locataire_nom_affiche?: string | null;
+	},
+>(supprime: B, avant: B[], apres: B[], t: Traduire): string | null {
+	const occupant = avant.find(
+		(b) => b.id !== supprime.id && b.lot_id === supprime.lot_id && bailEnCours(b),
+	);
+	if (!bailEnCours(supprime) || !occupant?.date_sortie_reelle) return null;
+	const nom = nomLocataire(occupant, t);
+	const sortie = apres.find((b) => b.id === occupant.id)?.date_sortie_reelle;
+	return sortie
+		? t('La sortie de {nom} reste enregistrée, jusqu’au {date} inclus', {
+				nom,
+				date: fmtDateShort(sortie),
+			})
+		: t('La sortie de {nom}, écrite par cette arrivée, est annulée', { nom });
 }
 
 /**

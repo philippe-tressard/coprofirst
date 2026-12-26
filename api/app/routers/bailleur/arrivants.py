@@ -12,7 +12,7 @@ qu'il ait un compte ou non, et que le propriétaire en ait un ou non.
 - **Le remplacement** : saisir un arrivant sur un lot déjà loué termine le bail en
   cours à la date d'arrivée, dans la même transaction, et les badges que l'ancien locataire
   avait en main passent au nouveau (#3958, `utils/fin_de_bail`). Arrivée à venir (#4132) :
-  l'ancien garde tout jusqu'à ce jour, et le nouveau attend. Le propriétaire ne terminait
+  l'ancien garde tout jusqu'à ce jour compris, et le nouveau attend. Le propriétaire ne terminait
   jamais le bail précédent, et `creer-multi` refusait (409).
 - **L'inscription fait foi** : le compte qui répond au courriel saisi est rattaché tout
   de suite, et la saisie s'efface (`utils/locataire_du_bail`).

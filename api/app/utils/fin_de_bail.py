@@ -8,13 +8,13 @@ recevait avant d'être entré.
 
 - **Une date passée, ou celle du jour** : le bail se termine tout de suite.
 - **Une date à venir** : elle s'enregistre, et c'est tout. Le bail court encore, `en_cours_sortie`,
-  avec sa sortie dans `date_sortie_reelle` ; le locataire garde lot, badges et coordonnées.
-  `eteindre_les_baux_echus`, dès minuit passé, le termine le jour dit.
+  avec sa sortie dans `date_sortie_reelle` ; le locataire garde lot, badges et coordonnées, le
+  jour du déménagement COMPRIS. `eteindre_les_baux_echus` le termine la nuit suivante.
 - **Avant ce jour, elle s'annule** (`annuler_sortie`) : le bail reprend tel quel.
 - `date_sortie_prevue` n'est qu'une indication : elle n'éteint rien.
 
-Le remplaçant d'un départ à venir ATTEND (`utils/baux_en_cours`). Les badges de l'ancien lui
-passent au départ s'il est entré ce jour-là ; sinon ils reviennent au bailleur, qui les remettra.
+Le remplaçant d'un départ à venir ATTEND son entrée (`utils/baux_en_cours`). Les badges de l'ancien
+lui passent au départ s'il est entré ; sinon ils reviennent au bailleur, qui les remettra.
 """
 
 from __future__ import annotations
@@ -36,8 +36,14 @@ from app.utils.acces_passation import (
     passer_au_suivant,
     rendre_a_la_fin,
 )
-from app.utils.baux_en_cours import clause_en_attente
-from app.utils.historique_bail import Parole, changement, tracer
+from app.utils.baux_en_cours import suivants as baux_suivants
+from app.utils.historique_bail import (
+    Parole,
+    changement,
+    dernier_changement,
+    gestes,
+    tracer,
+)
 from app.utils.locataire_du_bail import effacer_contact, meme_locataire
 from app.utils.rattachement_locataire import delier_locataire, poser_le_lien
 
@@ -64,7 +70,13 @@ def mettre_fin(
     if bail.statut == StatutBail.termine:
         _terminer(session, bail, date_sortie, acteur, parole=parole)
     elif _a_venir(date_sortie):
-        _enregistrer_sortie(session, bail, date_sortie, acteur)
+        if any(b.date_entree < date_sortie for b in baux_suivants(session, bail)):
+            raise HTTPException(
+                409,
+                "Un autre locataire entre sur ce lot avant cette date : "
+                "corrigez d'abord sa date d'entrée",
+            )
+        _ecrire_sortie(session, bail, date_sortie, acteur)
     else:
         suivants = _remplacants_entres(session, [bail])
         _finir(session, [(bail, date_sortie)], suivants, acteur, parole)
@@ -86,25 +98,33 @@ def remplacer(
         par_lot = {b.lot_id: b for b in nouveaux}
         _finir(session, [(b, date_entree) for b in anciens], par_lot, acteur)
         return
+    arrivants = {b.lot_id: b.id for b in nouveaux}
     for bail in anciens:
         if bail.date_sortie_reelle is None or bail.date_sortie_reelle > date_entree:
-            _enregistrer_sortie(session, bail, date_entree, acteur)
+            _ecrire_sortie(session, bail, date_entree, acteur, arrivants.get(bail.lot_id))
     for bail in nouveaux:
         adopter_declares(session, bail)
 
 
-def _enregistrer_sortie(
-    session: Session, bail: LocationBail, jour: date, acteur: Utilisateur
+def _ecrire_sortie(
+    session: Session,
+    bail: LocationBail,
+    jour: Optional[date],
+    acteur: Utilisateur,
+    arrivant_id: Optional[int] = None,
 ) -> None:
-    """Le locataire partira ce jour-là : la date et sa trace, rien d'autre ne bouge."""
+    """Le locataire partira ce jour-là, ou reste (`None`) : la date et sa trace, rien d'autre
+    ne bouge. `arrivant_id` : le bail dont l'arrivée écrit cette sortie (`defaire_l_arrivee`)."""
     avant = bail.date_sortie_reelle
     if avant == jour:
         return
     bail.date_sortie_reelle = jour
-    bail.statut = StatutBail.en_cours_sortie
+    bail.statut = StatutBail.en_cours_sortie if jour else StatutBail.actif
     bail.mis_a_jour_le = horloge.maintenant()
     session.add(bail)
     sortie = changement("date_sortie_reelle", avant, jour)
+    if arrivant_id:
+        sortie["arrivant"] = arrivant_id
     tracer(session, bail, NatureGeste.corrige, acteur.id, [sortie])
 
 
@@ -116,25 +136,35 @@ def annuler_sortie(session: Session, bail: LocationBail, acteur: Utilisateur) ->
     pas averti : « Terminer » ne l'avertit pas non plus. Ne committe pas."""
     if bail.statut == StatutBail.termine or not _a_venir(bail.date_sortie_reelle):
         raise HTTPException(409, "Aucune sortie à venir n'est enregistrée sur ce bail")
-    if session.exec(
-        select(LocationBail.id).where(LocationBail.lot_id == bail.lot_id, clause_en_attente())
-    ).first():
+    if baux_suivants(session, bail):
         raise HTTPException(
             409,
             "Un autre locataire est déjà attendu sur ce lot : "
             "terminez ou supprimez d'abord son bail",
         )
-    avant, bail.date_sortie_reelle = bail.date_sortie_reelle, None
-    bail.statut = StatutBail.actif
-    bail.mis_a_jour_le = horloge.maintenant()
-    session.add(bail)
-    tracer(
-        session,
-        bail,
-        NatureGeste.corrige,
-        acteur.id,
-        [changement("date_sortie_reelle", avant, None)],
-    )
+    _ecrire_sortie(session, bail, None, acteur)
+
+
+def defaire_l_arrivee(session: Session, arrivant: LocationBail, acteur: Utilisateur) -> None:
+    """Ce bail va être supprimé : la sortie que SON arrivée avait écrite se défait.
+
+    L'occupant retrouve ce qu'il avait — aucune sortie, ou celle d'avant. Une sortie écrite
+    par quelqu'un, avant l'arrivée ou depuis, reste : c'est une décision. La dernière ligne de
+    l'historique qui touche la sortie dit de qui elle vient. Ne committe pas."""
+    occupants = session.exec(
+        select(LocationBail).where(
+            LocationBail.lot_id == arrivant.lot_id,
+            LocationBail.id != arrivant.id,
+            LocationBail.statut != StatutBail.termine,
+            col(LocationBail.date_sortie_reelle).is_not(None),
+        )
+    ).all()
+    traces = gestes(session, [b.id for b in occupants])
+    for bail in occupants:
+        sortie = dernier_changement(traces[bail.id], "date_sortie_reelle")
+        if sortie and sortie.get("arrivant") == arrivant.id:
+            avant = sortie["avant"]
+            _ecrire_sortie(session, bail, date.fromisoformat(avant) if avant else None, acteur)
 
 
 def _terminer(
@@ -184,17 +214,13 @@ def _terminer(
 def _remplacants_entres(
     session: Session, partants: Collection[LocationBail]
 ) -> dict[int, LocationBail]:
-    """`{lot: le bail qui attendait ce départ}` — ceux dont le locataire est entré."""
-    attendaient = session.exec(
-        select(LocationBail)
-        .where(
-            col(LocationBail.lot_id).in_({b.lot_id for b in partants}),
-            col(LocationBail.id).not_in([b.id for b in partants]),
-            clause_en_attente(),
-        )
-        .order_by(col(LocationBail.id).desc())
-    ).all()
-    return {b.lot_id: b for b in attendaient if not _a_venir(b.date_entree)}
+    """`{lot: le bail qui suit ce départ}` — ceux dont le locataire est entré."""
+    return {
+        suivant.lot_id: suivant
+        for partant in partants
+        for suivant in reversed(baux_suivants(session, partant))
+        if suivant not in partants and not _a_venir(suivant.date_entree)
+    }
 
 
 def _faire_entrer(session: Session, suivants: dict[int, LocationBail]) -> None:
@@ -243,9 +269,9 @@ def _finir(
 
 
 def eteindre_les_baux_echus(session: Optional[Session] = None) -> int:
-    """La tâche permanente : chaque bail dont le jour de sortie est venu se termine.
+    """La tâche permanente : chaque bail dont le jour de sortie est PASSÉ se termine.
 
-    `<=` et non `==` : un passage manqué se rattrape au suivant. Rend le nombre de baux
+    `<` : le jour de la sortie est compris, et un passage manqué se rattrape au suivant. Rend le nombre de baux
     terminés. ⚠️ Ne lève jamais — mais l'échec s'écrit en ERREUR : des accès restent ouverts."""
     from app import contexte
 
@@ -256,7 +282,7 @@ def eteindre_les_baux_echus(session: Optional[Session] = None) -> int:
             select(LocationBail)
             .where(
                 LocationBail.statut != StatutBail.termine,
-                col(LocationBail.date_sortie_reelle) <= horloge.aujourd_hui(),
+                col(LocationBail.date_sortie_reelle) < horloge.aujourd_hui(),
             )
             .order_by(col(LocationBail.id))
             .with_for_update()
@@ -297,6 +323,7 @@ def enregistrer(planificateur) -> None:
 __all__ = [
     "ID_TACHE",
     "annuler_sortie",
+    "defaire_l_arrivee",
     "enregistrer",
     "eteindre_les_baux_echus",
     "mettre_fin",

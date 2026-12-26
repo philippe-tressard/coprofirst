@@ -219,7 +219,15 @@ export const LOTS: Record<string, string> = {
 	'Sortie enregistrée :': 'Recorded move-out:',
 	'Annuler la sortie': 'Cancel the move-out',
 	'Sortie annulée': 'Move-out cancelled',
-	'Sortie enregistrée pour le {date}': 'Move-out recorded for {date}',
+	'La sortie de {nom}, écrite par cette arrivée, est annulée':
+		'The move-out of {nom}, recorded by this arrival, is cancelled',
+	'La sortie de {nom} reste enregistrée, jusqu’au {date} inclus':
+		'The move-out of {nom} stays recorded, up to and including {date}',
+	'{sortie} {date} inclus': '{sortie} {date} included',
+	'Sortie enregistrée : accès gardés jusqu’au {date} inclus':
+		'Move-out recorded: access kept up to and including {date}',
+	'Le locataire garde son lot et ses badges jusqu’au {date} inclus.':
+		'The tenant keeps the unit and its access fobs up to and including {date}.',
 	'Impossible de lire les lots de votre propriétaire': "Could not read your landlord's units",
 	'{n} badge Vigik': '{n} Vigik access fob',
 	'{n} badges Vigik': '{n} Vigik access fobs',

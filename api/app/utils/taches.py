@@ -74,7 +74,7 @@ TACHES_PERMANENTES: dict[str, str] = {
     "aucun avertissement ni aucune suppression : la durée de conservation annoncée par la "
     "politique de confidentialité redevient fictive",
     "purge_notifications_lues": "la purge nocturne des notifications LUES de plus de douze mois (#2535, `utils/purge_notifications`) — la cloche et la page Notifications regrossissent sans fin, et la durée de conservation annoncée par la politique de confidentialité redevient fictive",
-    "fin_des_baux_echus": "la fin, le jour venu, des baux dont la sortie est enregistrée "
+    "fin_des_baux_echus": "la fin, la nuit qui suit le départ, des baux dont la sortie est enregistrée "
     "d'avance (#4132, `utils/fin_de_bail`) — le locataire parti garde son lot et ses badges, "
     "et celui qui le remplace attend toujours les siens",
     "purge_historique_bail": "l'effacement, trois ans après la fin d'un bail, de l'historique "
