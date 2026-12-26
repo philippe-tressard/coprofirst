@@ -208,6 +208,12 @@ EXIGENCES = [
         ("jour de votre dernière visite",),
     ),
     (
+        #  #4129 : le nom de l'acheteur sans compte, noté par le conseil.
+        "l'acheteur d'un lot, noté par le conseil",
+        ("models/ventes.py", "class VentePartie"),
+        ("vente d'un lot",),
+    ),
+    (
         #  #1580 : l'identifiant du compte dans chaque ligne du journal de sécurité.
         "le journal de sécurité",
         ("utils/journal_securite.py", "def journaliser_securite"),

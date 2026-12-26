@@ -82,6 +82,7 @@ test('lots : tous les mots, sans accents ni casse, puis « Effacer la recherche 
 	await expect(lignes).toHaveCount(2);
 	await expect(lignes.filter({ hasText: 'Fichier antérieur à la vente' })).toHaveCount(1);
 	await expect(lignes.filter({ hasText: 'MARTIN' })).toContainText('Fichier antérieur à la vente');
+	await expect(page.getByText('se lie par le crayon de la ligne')).toBeVisible();
 
 	const champ = page.getByRole('searchbox', { name: 'Recherche' });
 	await champ.fill('bat 2 martin');

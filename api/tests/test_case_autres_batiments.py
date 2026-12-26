@@ -171,6 +171,7 @@ def test_la_case_a_un_effet_pour_qui_recoit_les_nouveaux_dossiers(session, batim
 
 #: `(module, fonction)` → pourquoi l'envoi suit la première case sans dire de bâtiment.
 SANS_BATIMENT: dict[tuple[str, str], str] = {
+    ("utils/vente_avis.py", "_ecrire"): "la vente d'un lot : ce qui lui arrive, à lui",
     ("routers/documents_publication.py", "notifier_document_publie"): (
         "un document part à qui peut le lire ; l'écran le dit (#4133, règle figée plus haut)"
     ),

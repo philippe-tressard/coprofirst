@@ -62,8 +62,18 @@ TYPES = (VIGIK, TELECOMMANDE)
 class Nommeur:
     """Nomme les comptes et les lots qu'une fiche cite — chacun lu UNE fois."""
 
-    def __init__(self, session: Session, langue: str, lecteur: Utilisateur, soi: str = ""):
+    def __init__(
+        self,
+        session: Session,
+        langue: str,
+        lecteur: Utilisateur,
+        soi: str = "",
+        de_soi: bool = False,
+    ):
         self.session = session
+        #: La personne lit SA fiche : d'un lot vendu, le fichier ne lui nomme plus personne —
+        #: il peut encore écrire l'ancien copropriétaire (#4129).
+        self.de_soi = de_soi
         #: La personne sans compte dont on lit la fiche (`cle_de_personne`) : son nom n'y
         #: renvoie pas à lui-même.
         self.soi = soi

@@ -33,6 +33,7 @@ from sqlmodel import Session, or_, select
 
 from app.models.core import StatutAcces, StatutImport
 from app.utils.acces_possession import chez_le_locataire, possesseur
+from app.utils.ventes import sorti_par_une_vente
 
 
 def exiger_code_libre(session: Session, type_acces, code: str, sauf_id: int | None = None) -> None:
@@ -87,6 +88,19 @@ def peut_se_rattacher(type_acces, imp) -> bool:
     )
 
 
+def detenteur_actuel(session: Session, imp, en_main: int | None = None) -> int | None:
+    """Qui détient le badge de cette ligne — jamais celui qu'une vente en a sorti depuis (#4129).
+
+    La seule porte pour écrire le détenteur d'après une ligne : `possesseur` ne connaît que
+    le fichier, qui nomme encore le vendeur. `en_main` : qui a le badge de ce lot aujourd'hui, et
+    le garde quand la ligne ne vaut plus — sauf le locataire à qui elle vient de le reprendre.
+    """
+    detenteur = possesseur(imp)
+    if detenteur and imp.lot_id and sorti_par_une_vente(session, detenteur, imp.lot_id):
+        return en_main if en_main not in (detenteur, imp.user_locataire_id) else None
+    return detenteur
+
+
 def rattacher(type_acces, imp, session: Session):
     """Pose le badge de cette ligne sur son lot, et rend l'objet. Sans `commit`."""
     if imp.statut == StatutImport.resolu:
@@ -104,7 +118,7 @@ def rattacher(type_acces, imp, session: Session):
     if objet is None:
         objet = modele(code=code, statut=StatutAcces.actif)
     objet.lot_id = imp.lot_id
-    objet.user_id = possesseur(imp) or objet.user_id
+    objet.user_id = detenteur_actuel(session, imp) or objet.user_id
     objet.chez_locataire = chez_le_locataire(imp)
     #  🔴 Ce que le badge OUVRE, déduit de son lot comme partout ailleurs : le
     #  rattachement ne le posait pas, et la colonne « Accès » restait vide sur
@@ -177,6 +191,17 @@ def synchroniser_import(session: Session, type_acces, objet) -> None:
         session.add(ligne)
 
 
+def changer_de_main(session: Session, type_acces, objet, user_id: int | None, acteur) -> None:
+    """Le badge passe en main de `user_id` (vide : de personne), et sa ligne d'import suit.
+    Le geste d'une personne, daté et signé. Sans `commit`."""
+    from app.utils.acces_gestes import noter_modifie
+
+    objet.user_id = user_id
+    noter_modifie(objet, acteur)
+    session.add(objet)
+    synchroniser_import(session, type_acces, objet)
+
+
 def rattacher_les_reconnues(type_acces, session: Session) -> dict:
     """Le rattachement en masse : toutes les lignes dont le lot est connu."""
     modele = type_acces.modele_import
@@ -235,7 +260,9 @@ def reprendre_resolues_sans_lot(type_acces, session: Session) -> int:
 
 
 __all__ = [
+    "changer_de_main",
     "codes_places",
+    "detenteur_actuel",
     "en_stock",
     "exiger_code_libre",
     "peut_se_rattacher",

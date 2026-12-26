@@ -266,7 +266,7 @@ def lots_rendus_au_bailleur(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Bailleur : les retours et retraits de ses lots loués sans bail."""
-    faits = gestes_sans_bail(session, lot_ids=_ses_lots(session, user))
+    faits = gestes_sans_bail(session, lot_ids=_ses_lots(session, user), lecteur_id=user.id)
     return _servir_sans_bail(session, faits, langue_de_la_requete(request), nommer=True)
 
 

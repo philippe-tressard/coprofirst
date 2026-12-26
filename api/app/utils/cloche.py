@@ -62,6 +62,8 @@ MOTIFS_SYSTEME: dict[str, str] = {
     "rattachement": "un locataire rattaché à son bailleur par le seul nom : le gestionnaire vérifie (#1136)",
     "lot_rendu": "un locataire a rendu un lot à son bailleur : ses badges lui reviennent et le "
     "lot est de nouveau à louer, il doit le savoir (#4055)",
+    "vente": "un lot vendu, ou sa vente annulée : le vendeur, l'acheteur et le locataire doivent "
+    "savoir que leurs droits sur ce lot ont changé (#4129)",
     "relecture_transcription": "la transcription d'un PV d'AG par l'assistant, que "
     "l'administration relit avant qu'elle serve aux questions au règlement",
 }

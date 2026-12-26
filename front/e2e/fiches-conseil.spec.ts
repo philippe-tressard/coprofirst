@@ -151,7 +151,7 @@ test('la fiche d’un lot s’ouvre par son adresse et nomme ceux qui n’ont pa
 	await expect(page.getByRole('heading', { name: 'Logement (lot 214)' })).toBeVisible();
 	await expect(
 		page.getByRole('navigation', { name: 'Sommaire de la fiche' }).getByRole('listitem'),
-	).toHaveCount(8);
+	).toHaveCount(9);
 	const bien = page.getByRole('region', { name: /Le bien/ });
 	await expect(bien).toContainText('Charges générales : 152 / 27 054');
 	//  La fiche ramène au plan des lots, ce lot allumé (#3855).
