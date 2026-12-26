@@ -1,26 +1,16 @@
 """La politique dit tout ce que le téléphone lit d'une alerte, et ce qu'une montre en reprend (#4072).
 
 Les textes acceptés se servent tels quels, et chaque champ que rend `GET /appareils/avertissement`
-est dit ou déclaré. La migration 0421 les pose dans le texte SERVI, sous ses deux formes — le
-gabarit, et celle de l'éditeur d'Admin › Pages légales ; cette partie se retire après la MEP.
+est dit ou déclaré.
 """
 
 from __future__ import annotations
 
 import re
 
-import pytest
-
 from app.routers.appareils_schemas import AvertissementLu
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_notifications import DETAIL_ALERTE
-from tests.aides_migrations import (
-    base_au_texte,
-    charger_migration,
-    forme_de_l_editeur,
-    jouer_pas,
-    texte_en_base,
-)
 
 CLE = "politique_confidentialite"
 
@@ -64,27 +54,3 @@ def test_chaque_champ_lu_par_le_telephone_est_dit():
     )
     for mots in DITS.values():
         assert mots in ACCEPTES[0]
-
-
-# ── La migration — se retire après la MEP ────────────────────────────────────
-
-
-@pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
-def test_les_passages_se_posent_une_fois_et_se_defont(forme):
-    m = charger_migration("0421")
-    avant = apres = forme(DEFAULT_LEGAL[CLE])
-    for ancien, servi in DETAIL_ALERTE:
-        assert avant.count(forme(servi)) == 1
-        avant = avant.replace(forme(servi), forme(ancien))
-    moteur = base_au_texte(CLE, avant)
-    for _ in range(2):  # rejouée, elle n'écrit rien de plus
-        jouer_pas(moteur, m.upgrade)
-        assert texte_en_base(moteur, CLE) == apres
-    jouer_pas(moteur, m.downgrade)
-    assert texte_en_base(moteur, CLE) == avant
-
-
-def test_un_texte_reecrit_ne_change_pas():
-    moteur = base_au_texte(CLE, "<p>Texte de la copropriété.</p>")
-    jouer_pas(moteur, charger_migration("0421").upgrade)
-    assert texte_en_base(moteur, CLE) == "<p>Texte de la copropriété.</p>"
