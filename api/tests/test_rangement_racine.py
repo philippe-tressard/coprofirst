@@ -28,7 +28,7 @@ from app.utils.stockage import stockage
 from tests.aides_base import compte, sauvegarde_reussie
 
 ROUTE = "/admin/maintenance/racine"
-ROUTE_CLE = f"{ROUTE}/compte"
+ROUTE_CLE = "/admin/maintenance/compte-racine"
 CLE = "cle-de-test-du-compte-de-trente-deux-caracteres"
 
 #: Des noms comme en porte le volume : ils ne doivent paraître ni à la sortie ni au journal.

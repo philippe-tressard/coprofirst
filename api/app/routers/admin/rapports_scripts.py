@@ -324,7 +324,7 @@ def maintenance_purges(
     return {"comptes": comptes, "erreurs": erreurs}
 
 
-@router.post("/maintenance/racine/compte")
+@router.post("/maintenance/compte-racine")
 @limiter.limit(LIMITE_CLE_PARTAGEE)
 def maintenance_compte_racine(
     request: Request,

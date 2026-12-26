@@ -188,21 +188,22 @@ rapport_battement() { # $1=url_base $2=clé $3=tâche $4=nœud [$5=details $6=er
 }
 
 #  Demander un travail à l'API, DANS son process (#1232) : la réponse est le compte rendu.
-rapport_demander() { # $1=url_base $2=clé $3=route sous /api/admin/maintenance → corps JSON sur stdout, code 1 si ≠ 200
+rapport_demander() { # $1=url_base $2=clé $3=chemin → corps JSON sur stdout, code 1 si ≠ 200
     local base="${1:-}" cle="${2:-}" corps http
     [ -n "$base" ] && [ -n "$cle" ] || return 1
     corps=$(curl -s --max-time 120 -w '\n%{http_code}' \
-        -X POST "$base/api/admin/maintenance/${3:-}" \
+        -X POST "$base${3:-}" \
         -H "x-maintenance-key: $cle" 2>/dev/null) || return 1
     http="${corps##*$'\n'}"
     [ "$http" = "200" ] || { printf 'HTTP %s' "$http"; return 1; }
     printf '%s' "${corps%$'\n'*}"
 }
 
-rapport_purges() { rapport_demander "${1:-}" "${2:-}" purges; } # $1=url_base $2=clé
+#  L'adresse ENTIÈRE, écrite ici : `test_endpoints_orphelins.py` la cherche dans les scripts.
+rapport_purges() { rapport_demander "${1:-}" "${2:-}" /api/admin/maintenance/purges; } # $1=url_base $2=clé
 
 #  Les copies restées à la racine des fichiers (#4142) : la route à clé COMPTE, et ne sait rien effacer.
-rapport_racine() { rapport_demander "${1:-}" "${2:-}" racine/compte; } # $1=url_base $2=clé
+rapport_racine() { rapport_demander "${1:-}" "${2:-}" /api/admin/maintenance/compte-racine; } # $1=url_base $2=clé
 
 # Fonction PURE : le fragment de « details » qui porte ce compte. $1=réponse de la route, vide si
 # l'appel a échoué. Un compte qu'on n'a pas lu se dit « inconnu », jamais 0.

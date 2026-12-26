@@ -8,7 +8,7 @@ Il se lance DANS le processus de l'API — un interpréteur entré dans le conte
 base d'une application qui sert (`standards/06` §1) :
 
 - `POST /admin/maintenance/racine` (administrateur de la copropriété) : à blanc, ou `?appliquer=true` ;
-- `POST /admin/maintenance/racine/compte` (clé de maintenance) : à blanc seulement, pour le
+- `POST /admin/maintenance/compte-racine` (clé de maintenance) : à blanc seulement, pour le
   rapport hebdomadaire de `maintenance.sh`.
 
 `appliquer` ne se demande que sur l'accord écrit de l'administrateur de la copropriété : ce qui
