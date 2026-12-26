@@ -36,7 +36,7 @@ from sqlmodel import Session, select
 from app.models.core import LotImport, StatutLotImport, UserLot, Utilisateur
 from app.utils.comptes import est_compte_technique
 from app.utils.rapprochement_noms import _cle_de_nom, _matches_user, _user_keys
-from app.utils.vente_liens import EST_COPROPRIETAIRE
+from app.utils.vente_liens import COPROPRIETAIRES
 from app.utils.ventes import DerniereVente, Identite, dernieres_ventes
 
 
@@ -55,7 +55,7 @@ def comptes_coproprietaires(session: Session) -> dict[int, list[Utilisateur]]:
     for lot_id, compte in session.exec(
         select(UserLot.lot_id, Utilisateur)
         .join(Utilisateur, Utilisateur.id == UserLot.user_id)
-        .where(*EST_COPROPRIETAIRE)
+        .where(UserLot.actif == True, UserLot.type_lien.in_(COPROPRIETAIRES))  # noqa: E712
     ).all():
         comptes[lot_id].append(compte)
     return comptes

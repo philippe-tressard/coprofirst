@@ -13,7 +13,7 @@ import pytest
 from sqlmodel import select
 
 from app.models.acces import PersonneExterieure
-from app.models.bailleur import GesteBail, NatureGeste
+from app.models.bailleur import GesteBail, LocationBail, NatureGeste
 from app.models.core import Mandat, StatutUtilisateur, TypeLien, UserLot
 from app.models.delegations import Delegation, StatutDelegation
 from app.models.ventes import VentePartie
@@ -29,7 +29,14 @@ from app.utils.vente_annulation import annuler, motif_de_refus
 from app.utils.vente_apercu import dire
 from app.utils.vente_fiche import lots_a_vendre
 from app.utils.vente_preparation import preparer
-from tests.aides_location import conseil, lot_neuf, rattacher_au_lot, vigik_du_lot
+from tests.aides_location import (
+    arrivant_saisi,
+    conseil,
+    lot_neuf,
+    rattacher_au_lot,
+    refus_leve,
+    vigik_du_lot,
+)
 from tests.aides_vente import (
     BAILLEUR,
     compte_de,
@@ -61,53 +68,135 @@ def _tiers(session, lot, statut, lien, **champs):
     return tiers
 
 
+def _recit(session, lots, vendeurs, acheteurs, **champs):
+    saisie = VenteSaisie(**saisie_de(lots, vendeurs, acheteurs, **champs))
+    return dire(session, preparer(session, saisie))
+
+
+def _lien(session, compte, lot):
+    lien = select(UserLot).where(UserLot.user_id == compte.id, UserLot.lot_id == lot.id)
+    return session.exec(lien).one()
+
+
+def _proposes(session, lot) -> list[tuple[int, bool]]:
+    return [(c.compte_id, c.pour_autrui) for c in lots_a_vendre(session, lot)[0].coproprietaires]
+
+
 # ── Qui gérait ou aidait pour le vendeur ─────────────────────────────────────
 
 
-@pytest.mark.parametrize(
-    ("statut", "lien"),
-    [
-        (GESTIONNAIRE, TypeLien.mandataire),
-        (GESTIONNAIRE, TypeLien.bailleur),
-        (AIDANT, TypeLien.propriétaire),
-    ],
-    ids=["gestionnaire", "gestionnaire au lien recopié", "aidant au lien recopié"],
-)
-def test_son_acces_au_lot_finit_sans_mandat_enregistre_et_revient_a_l_annulation(
-    session, lot, vendeur, statut, lien
+def test_sans_autre_coproprietaire_l_acces_du_gestionnaire_finit_sans_mandat_ni_question(
+    session, lot, vendeur
 ):
-    tiers, acheteur = _tiers(session, lot, statut, lien), compte_de(session, "Nouveau")
-    acteur = conseil(session)
+    tiers = _tiers(session, lot, GESTIONNAIRE, TypeLien.mandataire)
+    badge = vigik_du_lot(session, lot, "V-3", user_id=tiers.id)
+    acheteur, acteur = compte_de(session, "Nouveau"), conseil(session)
     assert session.exec(select(Mandat)).all() == []
-    (propose,) = lots_a_vendre(session, lot)
-    assert [v.compte_id for v in propose.coproprietaires] == [vendeur.id], "il ne vend pas"
     avant = releve_de_la_base(session)
-    recit = dire(session, preparer(session, VenteSaisie(**saisie_de([lot], [vendeur], [acheteur]))))
+    recit = _recit(session, [lot], [vendeur], [acheteur])
+    assert recit.pret and recit.acces_a_dire == []
     assert any("gérait ou aidait pour le vendeur" in p for p in recit.changements)
-    assert recit.pret
+    assert [p.split(",")[0] for p in recit.a_reprendre] == ["Vigik V-3"], "le sien aussi"
     vente = vendre(session, [lot], [vendeur], [acheteur], acteur=acteur)
-    assert (tiers.id, lien.value, False) in liens_du_lot(session, lot)
+    assert (tiers.id, "mandataire", False) in liens_du_lot(session, lot)
+    assert badge.user_id is None
     annuler(session, vente, acteur)
     session.commit()
     assert releve_de_la_base(session) == avant
 
 
-@pytest.mark.parametrize("lie_par", ["rien", "mandat", "delegation", "inscription"])
-def test_a_la_vente_d_une_part_seul_celui_du_vendeur_perd_son_acces(session, lot, vendeur, lie_par):
-    rattacher_au_lot(session, compte_de(session, "Martin", BAILLEUR), lot, TypeLien.bailleur)
-    dite = {"nom_aide": "ANCIEN", "prenom_aide": vendeur.prenom} if lie_par == "inscription" else {}
-    tiers = _tiers(session, lot, GESTIONNAIRE, TypeLien.mandataire, **dite)
-    if lie_par == "mandat":
-        jour = horloge.aujourd_hui()
-        session.add(
-            Mandat(bailleur_id=vendeur.id, mandataire_id=tiers.id, lot_id=lot.id, date_debut=jour)
-        )
-    if lie_par == "delegation":
-        active = StatutDelegation.active
-        session.add(Delegation(mandant_id=vendeur.id, aidant_id=tiers.id, statut=active))
+@pytest.mark.parametrize("statut", [GESTIONNAIRE, AIDANT])
+@pytest.mark.parametrize("fin", [True, False])
+def test_un_lien_recopie_ne_vend_pas_d_office_et_se_demande(session, lot, vendeur, statut, fin):
+    """Il peut aussi posséder une part : seul le conseil le sait."""
+    tiers = _tiers(session, lot, statut, TypeLien.bailleur)
+    acheteur, acteur = compte_de(session, "Nouveau"), conseil(session)
+    assert _proposes(session, lot) == [(vendeur.id, False), (tiers.id, True)]
+    recit = _recit(session, [lot], [vendeur], [acheteur])
+    (demande,) = recit.acces_a_dire
+    assert not recit.pret and demande.fin is None
+    refus = refus_leve(lambda: vendre(session, [lot], [vendeur], [acheteur], acteur=acteur))
+    assert refus[0] == 422
+    session.rollback()
+    avant = releve_de_la_base(session)
+    reponse = {"acces": [{"lien_id": demande.lien_id, "fin": fin}]}
+    if not fin:
+        inchange = _recit(session, [lot], [vendeur], [acheteur], **reponse).inchange
+        assert any("garde son accès à" in p for p in inchange)
+    vente = vendre(session, [lot], [vendeur], [acheteur], acteur=acteur, **reponse)
+    assert (tiers.id, "bailleur", not fin) in liens_du_lot(session, lot)
+    annuler(session, vente, acteur)
     session.commit()
-    vendre(session, [lot], [vendeur], [compte_de(session, "Nouveau")])
-    assert (tiers.id, "mandataire", lie_par == "rien") in liens_du_lot(session, lot)
+    assert releve_de_la_base(session) == avant
+
+
+def test_l_aidant_qui_possede_une_part_peut_la_vendre_et_seul_sur_le_lot_il_vend_d_office(
+    session, lot, vendeur
+):
+    fils = _tiers(session, lot, AIDANT, TypeLien.propriétaire)
+    vendre(session, [lot], [vendeur, fils], [compte_de(session, "Nouveau")])
+    assert (fils.id, "propriétaire", False) in liens_du_lot(session, lot)
+    sien = lot_neuf(session, "13")
+    rattacher_au_lot(session, fils, sien, TypeLien.propriétaire)
+    assert _proposes(session, sien) == [(fils.id, False)]
+    recit = _recit(session, [sien], [], [compte_de(session, "Durand")])
+    assert recit.blocages == ["Cochez qui vend le lot 13."]
+
+
+@pytest.mark.parametrize(
+    ("relie_a", "attendu"),
+    [
+        ((), "question"),
+        (("vendeur",), "fin"),
+        (("reste",), "garde"),
+        (("vendeur", "reste"), "question"),
+    ],
+)
+@pytest.mark.parametrize("par", ["mandat", "delegation", "inscription"])
+def test_a_la_vente_d_une_part_le_gestionnaire_suit_celui_pour_qui_il_gere(
+    session, lot, vendeur, relie_a, attendu, par
+):
+    reste = compte_de(session, "Martin", BAILLEUR)
+    rattacher_au_lot(session, reste, lot, TypeLien.bailleur)
+    tiers = _tiers(session, lot, GESTIONNAIRE, TypeLien.mandataire)
+    for qui in relie_a:
+        pour = {"vendeur": vendeur, "reste": reste}[qui]
+        if par == "mandat" or (par == "inscription" and tiers.nom_aide):
+            jour = horloge.aujourd_hui()
+            session.add(
+                Mandat(bailleur_id=pour.id, mandataire_id=tiers.id, lot_id=lot.id, date_debut=jour)
+            )
+        elif par == "delegation":
+            active = StatutDelegation.active
+            session.add(Delegation(mandant_id=pour.id, aidant_id=tiers.id, statut=active))
+        else:
+            tiers.nom_aide, tiers.prenom_aide = pour.nom.upper(), pour.prenom
+            session.add(tiers)
+    #  Une délégation terminée ne dit plus rien.
+    revoquee = StatutDelegation.revoquee
+    session.add(Delegation(mandant_id=vendeur.id, aidant_id=tiers.id, statut=revoquee))
+    session.commit()
+    acheteur = compte_de(session, "Nouveau")
+    demandes = _recit(session, [lot], [vendeur], [acheteur]).acces_a_dire
+    assert [d.lien_id for d in demandes] == (
+        [_lien(session, tiers, lot).id] if attendu == "question" else []
+    )
+    if attendu != "question":
+        vendre(session, [lot], [vendeur], [acheteur])
+        assert (tiers.id, "mandataire", attendu == "garde") in liens_du_lot(session, lot)
+
+
+def test_le_bail_enregistre_par_le_gestionnaire_passe_aussi_a_l_acheteur(session, lot, vendeur):
+    tiers, acheteur = (
+        _tiers(session, lot, GESTIONNAIRE, TypeLien.mandataire),
+        compte_de(session, "Nouveau", BAILLEUR),
+    )
+    bail = session.get(LocationBail, arrivant_saisi(session, vendeur, lot).id)
+    bail.bailleur_id = tiers.id
+    session.add(bail)
+    session.commit()
+    vendre(session, [lot], [vendeur], [acheteur])
+    assert bail.bailleur_id == acheteur.id
 
 
 def test_le_gestionnaire_qui_achete_garde_le_lot_et_l_annulation_lui_rend_son_lien(session, lot):
@@ -123,12 +212,28 @@ def test_le_gestionnaire_qui_achete_garde_le_lot_et_l_annulation_lui_rend_son_li
     assert (acheteur.id, "mandataire", True) in liens_du_lot(session, lot)
 
 
+def test_le_gestionnaire_confirme_acheteur_d_une_societe_n_empeche_pas_d_annuler(session, lot):
+    vendeur = compte_de(session, "Ancien", BAILLEUR)
+    rattacher_au_lot(session, vendeur, lot, TypeLien.bailleur)
+    gerant, acteur = _tiers(session, lot, BAILLEUR, TypeLien.mandataire), conseil(session)
+    avant = liens_du_lot(session, lot)
+    vente = vendre(session, [lot], [vendeur], [("SCI Les Tilleuls", None)])
+    (partie,) = acheteurs_sans_compte(session, vente.id)
+    confirmer_l_acheteur(session, vente, partie.id, gerant, acteur)
+    session.commit()
+    assert motif_de_refus(session, vente) is None
+    annuler(session, vente, acteur)
+    session.commit()
+    assert liens_du_lot(session, lot) == avant
+
+
 def test_au_bout_de_deux_ans_le_lien_eteint_de_l_aidant_s_efface_celui_du_vendeur_reste(
     session, lot, vendeur
 ):
     aidant = _tiers(session, lot, AIDANT, TypeLien.bailleur)
     acheteur = compte_de(session, "Nouveau")
-    vendre(session, [lot], [vendeur], [acheteur])
+    fin = {"acces": [{"lien_id": _lien(session, aidant, lot).id, "fin": True}]}
+    vendre(session, [lot], [vendeur], [acheteur], **fin)
     effacer_les_ventes_echues(session)
     assert aidant.id in {u for u, _, _ in liens_du_lot(session, lot)}, "elle s'annule encore"
     effacer_les_ventes_echues(session, horloge.maintenant() + timedelta(days=2 * 365))
@@ -148,7 +253,7 @@ def _confier(session, lot):
 
 def test_le_badge_confie_par_le_vendeur_se_reprend_et_sa_fiche_s_efface(session, lot, vendeur):
     badge, acheteur = _confier(session, lot), compte_de(session, "Nouveau")
-    recit = dire(session, preparer(session, VenteSaisie(**saisie_de([lot], [vendeur], [acheteur]))))
+    recit = _recit(session, [lot], [vendeur], [acheteur])
     assert "Vigik V-9, en main de Mme Dupont (infirmière)" in recit.a_reprendre
     assert any("ne reviennent pas si la vente est annulée" in p for p in recit.changements)
     vente = vendre(session, [lot], [vendeur], [acheteur])
@@ -173,11 +278,13 @@ def test_le_badge_confie_reste_quand_quelqu_un_reste_dans_le_lot(session, lot, v
 # ── Ce qui s'est passé avant la vente ────────────────────────────────────────
 
 
-def test_a_la_vente_d_une_part_l_acheteur_ne_lit_aucun_geste_sans_bail_d_avant(
-    session, lot, vendeur
-):
-    reste, acheteur = compte_de(session, "Martin", BAILLEUR), compte_de(session, "Nouveau")
-    rattacher_au_lot(session, reste, lot, TypeLien.bailleur)
+def test_sans_bail_seul_celui_qui_entre_par_la_vente_ne_lit_rien_d_avant(session, lot, vendeur):
+    reste, tiers, acheteur = (
+        compte_de(session, nom, BAILLEUR) for nom in ("Martin", "Durand", "Nouveau")
+    )
+    for compte in (reste, tiers):
+        rattacher_au_lot(session, compte, lot, TypeLien.bailleur)
+    locataire = compte_de(session, "Locataire", StatutUtilisateur.locataire)
 
     def noter(par, commentaire):
         session.add(
@@ -185,6 +292,7 @@ def test_a_la_vente_d_une_part_l_acheteur_ne_lit_aucun_geste_sans_bail_d_avant(
                 lot_id=lot.id,
                 bailleur_id=par.id,
                 acteur_id=par.id,
+                locataire_id=locataire.id,
                 geste=NatureGeste.retire.value,
                 commentaire=commentaire,
                 le=horloge.maintenant(),
@@ -196,11 +304,22 @@ def test_a_la_vente_d_une_part_l_acheteur_ne_lit_aucun_geste_sans_bail_d_avant(
         faits = gestes_sans_bail(session, lot_ids=[lot.id], lecteur_id=lecteur.id)
         return {g.commentaire for g in faits}
 
-    noter(reste, "avant")
+    noter(reste, "a")
+    noter(tiers, "b")
     vendre(session, [lot], [vendeur], [acheteur])
-    assert (lus(reste), lus(acheteur)) == ({"avant"}, set())
-    noter(reste, "après")
-    assert (lus(reste), lus(acheteur)) == ({"avant", "après"}, {"après"})
+    assert [lus(c) for c in (reste, tiers, acheteur)] == [{"a", "b"}, {"a", "b"}, set()]
+    noter(reste, "c")
+    assert lus(acheteur) == {"c"}
+    #  Celui qui rachète la part de l'autre n'entre pas : il lisait déjà tout.
+    vendre(session, [lot], [tiers], [reste])
+    assert (lus(reste), lus(acheteur)) == ({"a", "c"}, {"c"})
+    #  Deux ans après, la vente ne dit plus qui est entré : chacun garde ses propres gestes.
+    effacer_les_ventes_echues(session, horloge.maintenant() + timedelta(days=2 * 365))
+    assert (lus(reste), lus(acheteur)) == ({"a", "c"}, set())
+    #  Le conseil et le locataire concerné lisent tout, à tout moment.
+    assert {g.commentaire for g in gestes_sans_bail(session)} == {"a", "b", "c"}
+    siens = gestes_sans_bail(session, locataire_id=locataire.id)
+    assert {g.commentaire for g in siens} == {"a", "b", "c"}
 
 
 def test_le_vendeur_qui_rachete_apres_un_acheteur_sans_compte_ne_lit_que_son_second_temps(
@@ -242,3 +361,15 @@ def test_le_bailleur_n_est_designe_que_si_le_lot_est_loue(session, loue):
 
 def test_l_effacement_des_ventes_est_une_tache_de_chaque_nuit():
     assert ID_TACHE in taches.TACHES_PERMANENTES
+
+
+def test_l_echec_sur_les_notes_n_empeche_pas_d_effacer_les_noms(session, lot, vendeur, monkeypatch):
+    from app.utils import purge_ventes
+
+    def echouer(_session):
+        raise RuntimeError("notes")
+
+    monkeypatch.setattr(purge_ventes, "oublier_les_notes", echouer)
+    vendre(session, [lot], [vendeur], [("Nouveau", "Zoé")])
+    effacer_les_ventes_echues(session, horloge.maintenant() + timedelta(days=2 * 365))
+    assert session.exec(select(VentePartie)).all() == []

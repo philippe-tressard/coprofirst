@@ -36,7 +36,13 @@ from app.utils.dates_fr import date_courte
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
-from app.utils.vente_liens import liens_coproprietaires, liens_pour_autrui
+from app.utils.vente_liens import (
+    COPROPRIETAIRES,
+    AccesTiers,
+    classer,
+    copies_presumees,
+    liens_ouverts,
+)
 
 #: Les profils qui achètent sans que le conseil ait d'abord à corriger leur compte.
 _ACHETEURS_ADMIS = (
@@ -79,8 +85,9 @@ class Plan:
     badges_confies: list[tuple[str, Any]] = field(default_factory=list)
     reponses: dict[tuple[str, int], bool] = field(default_factory=dict)
     mandats: list[Mandat] = field(default_factory=list)
-    #: Les liens de qui gérait ou aidait pour un vendeur (`vente_liens`).
-    liens_pour_autrui: list[UserLot] = field(default_factory=list)
+    #: Les lots où un copropriétaire reste, et l'accès de qui gère ou aide (`vente_liens`).
+    restes: set[int] = field(default_factory=set)
+    acces: list[AccesTiers] = field(default_factory=list)
     commandes: list[CommandeAcces] = field(default_factory=list)
     #: Celles d'un vendeur qui s'en va sans plus aucun lot : son proche n'a plus rien à lire ici.
     delegations: list[Delegation] = field(default_factory=list)
@@ -96,8 +103,14 @@ class Plan:
         return self.acheteurs[self.bailleur][1] if self.bailleur is not None else None
 
     @property
-    def sans_reponse(self) -> list[tuple[str, Any, Utilisateur]]:
-        return [b for b in self.badges_ailleurs if (b[0], b[1].id) not in self.reponses]
+    def acces_finis(self) -> list[AccesTiers]:
+        return [a for a in self.acces if a.fin]
+
+    @property
+    def sans_reponse(self) -> bool:
+        return any(a.fin is None for a in self.acces) or any(
+            (cle, objet.id) not in self.reponses for cle, objet, _ in self.badges_ailleurs
+        )
 
     @property
     def rendus(self) -> list[tuple[str, Any, Utilisateur]]:
@@ -133,7 +146,7 @@ class Plan:
             sorted((cle, o.id, v.id) for cle, o, v in self.badges_ailleurs),
             sorted((*cle, rendu) for cle, rendu in self.reponses.items()),
             sorted(m.id for m in self.mandats),
-            sorted(lien.id for lien in self.liens_pour_autrui),
+            sorted((a.lien.id, a.fin is True) for a in self.acces),
             sorted((cle, o.id, o.personne_exterieure_id) for cle, o in self.badges_confies),
             sorted(c.id for c in self.commandes),
             sorted(d.id for d in self.delegations),
@@ -145,7 +158,10 @@ def _vendeurs(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
     devenirs = {d.compte_id: d.devenir for d in saisie.devenirs}
     for compte_id in dict.fromkeys(saisie.vendeur_ids):
         compte = ou_404(session, Utilisateur, compte_id, "Vendeur")
-        siens = liens_coproprietaires(session, UserLot.user_id == compte_id)
+        siens = [
+            lien
+            for lien, _ in liens_ouverts(session, COPROPRIETAIRES, UserLot.user_id == compte_id)
+        ]
         vendus = [lien for lien in siens if lien.lot_id in plan.lot_ids]
         if not vendus:
             raise HTTPException(422, "Un vendeur n'est copropriétaire d'aucun de ces lots")
@@ -189,10 +205,9 @@ def _bloquer(session: Session, plan: Plan) -> None:
         plan.blocages.append("La vente s'enregistre le jour de la signature, ou après.")
     vendus = {lien.lot_id for v in plan.vendeurs for lien in v.liens}
     #  Un lot dont personne ne vend sa part resterait à son copropriétaire, l'acheteur en plus.
-    possedes = {
-        lien.lot_id
-        for lien in liens_coproprietaires(session, col(UserLot.lot_id).in_(plan.lot_ids))
-    }
+    siens = liens_ouverts(session, COPROPRIETAIRES, col(UserLot.lot_id).in_(plan.lot_ids))
+    copies = copies_presumees(siens)
+    possedes = {lien.lot_id for lien, _ in siens if lien.id not in copies}
     for lot in plan.lots:
         if lot.id in possedes - vendus:
             plan.blocages.append(f"Cochez qui vend le lot {lot.numero}.")
@@ -220,11 +235,7 @@ def _bloquer(session: Session, plan: Plan) -> None:
 
 
 def _baux(session: Session, plan: Plan, vendeurs: set[int]) -> None:
-    restes = {
-        lien.lot_id
-        for lien in liens_coproprietaires(session, col(UserLot.lot_id).in_(plan.lot_ids))
-        if lien.user_id not in vendeurs
-    }
+    finis = {(a.compte.id, a.lien.lot_id) for a in plan.acces_finis}
     for bail in session.exec(
         select(LocationBail)
         .where(
@@ -232,10 +243,12 @@ def _baux(session: Session, plan: Plan, vendeurs: set[int]) -> None:
         )
         .order_by(col(LocationBail.id))
     ).all():
-        sans_bailleur = bail.bailleur_id is None and bail.lot_id not in restes
+        sans_bailleur = bail.bailleur_id is None and bail.lot_id not in plan.restes
         if bail.locataire_id and bail.locataire_id in {c.id for _, c in plan.acheteurs if c}:
             plan.blocages.append(ACHETEUR_LOCATAIRE)
-        change = bail.bailleur_id in vendeurs or sans_bailleur
+        #  Un gestionnaire peut avoir enregistré le bail à son nom.
+        geres = (bail.bailleur_id, bail.lot_id) in finis
+        change = bail.bailleur_id in vendeurs or geres or sans_bailleur
         (plan.baux if change else plan.baux_gardes).append(bail)
     if plan.baux:
         plan.objets = list(
@@ -260,6 +273,13 @@ def _badges(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
                     plan.badges.append((cle, objet, vendeur.compte))
             elif objet.lot_id is None or objet.lot_id not in vendeur.autres_lots:
                 plan.badges_ailleurs.append((cle, objet, vendeur.compte))
+        #  Le badge du lot que le gestionnaire ou l'aidant avait en main n'est plus à lui non plus.
+        for acces in plan.acces_finis:
+            siens = select(modele).where(
+                modele.user_id == acces.compte.id, modele.lot_id == acces.lien.lot_id
+            )
+            for objet in session.exec(siens.order_by(modele.id)).all():
+                plan.badges.append((cle, objet, acces.compte))
     connus = {(cle, objet.id) for cle, objet, _ in plan.badges_ailleurs}
     plan.reponses = {
         (r.type_acces, r.objet_id): r.rendu
@@ -268,15 +288,11 @@ def _badges(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
     }
 
 
-def _badges_confies(session: Session, plan: Plan, vendeurs: set[int]) -> None:
+def _badges_confies(session: Session, plan: Plan) -> None:
     """La personne extérieure à qui un badge du lot est confié ne concerne pas l'acheteur : sa
     fonction peut dire l'état de santé du vendeur. Un copropriétaire resté la garde, et le vendeur
     resté locataire aussi : elle vient toujours chez eux."""
-    restes = {
-        lien.lot_id
-        for lien in liens_coproprietaires(session, col(UserLot.lot_id).in_(plan.lot_ids))
-        if lien.user_id not in vendeurs
-    }
+    restes = set(plan.restes)
     loues = {b.lot_id for b in (*plan.baux, *plan.baux_gardes)}
     for v in plan.vendeurs:
         if v.devenir == Devenir.locataire:
@@ -304,13 +320,6 @@ def _gestion(session: Session, plan: Plan, vendeurs: set[int]) -> None:
             )
         ).all()
     )
-    #  L'acheteur qui gérait déjà le lot en devient copropriétaire par ce même lien.
-    acheteurs = {c.id for _, c in plan.acheteurs if c}
-    plan.liens_pour_autrui = [
-        lien
-        for lien in liens_pour_autrui(session, plan.lot_ids, [v.compte for v in plan.vendeurs])
-        if lien.user_id not in acheteurs
-    ]
     partis = {v.compte.id for v in plan.vendeurs if v.devenir != Devenir.locataire}
     plan.commandes = list(
         session.exec(
@@ -347,10 +356,17 @@ def preparer(session: Session, saisie: VenteSaisie, *, verrouiller: bool = False
     _vendeurs(session, plan, saisie)
     vendeurs = {v.compte.id for v in plan.vendeurs}
     _acheteurs(session, plan, saisie)
+    plan.restes, plan.acces = classer(
+        session,
+        plan.lot_ids,
+        [v.compte for v in plan.vendeurs],
+        {c.id for _, c in plan.acheteurs if c},
+        {r.lien_id: r.fin for r in saisie.acces},
+    )
     _bloquer(session, plan)
     _baux(session, plan, vendeurs)
     _badges(session, plan, saisie)
-    _badges_confies(session, plan, vendeurs)
+    _badges_confies(session, plan)
     _gestion(session, plan, vendeurs)
     _delegations(session, plan)
     plan.blocages = list(dict.fromkeys(plan.blocages))

@@ -54,13 +54,15 @@
 
 	let lotIds = new Set([lotId]);
 	let dateVente = jourIso();
-	/** Les copropriétaires qui gardent leur part : par défaut, tous vendent. */
-	let restants = new Set<number>();
+	/** Ceux dont la case n'est plus à son défaut : tous vendent, sauf qui gère ou aide pour un autre. */
+	let inverses = new Set<number>();
 	let acheteurs: AcheteurEnSaisie[] = [acheteurVide(0)];
 	let bailleur: number | null = null;
 	let devenirs: Record<number, string> = {};
 	/** « oui » : rendu ou à récupérer ; « non » : il le garde. */
 	let badges: Record<string, string> = {};
+	/** Par lien au lot. « oui » : il gérait ou aidait pour le vendeur. */
+	let acces: Record<number, string> = {};
 
 	let apercu: ApercuVente | null = null;
 	/** La saisie que l'aperçu affiché décrit. */
@@ -79,10 +81,12 @@
 	});
 
 	$: possibles = vendeursPossibles(lots, lotIds);
-	$: vendeurIds = possibles.map((v) => v.compte_id).filter((id) => !restants.has(id));
+	$: vendeurIds = possibles
+		.filter((v) => v.pour_autrui === inverses.has(v.compte_id))
+		.map((v) => v.compte_id);
 	$: saisie = chargement
 		? null
-		: saisieDe({ lotIds, dateVente, vendeurIds, acheteurs, bailleur, devenirs, badges });
+		: saisieDe({ lotIds, dateVente, vendeurIds, acheteurs, bailleur, devenirs, badges, acces });
 	$: cle = saisie ? JSON.stringify(saisie) : '';
 	$: demander(cle);
 
@@ -110,6 +114,7 @@
 	//  Ce que devient un vendeur dépend des lots et des vendeurs : la réponse d'avant ne vaut plus.
 	function basculer(ensemble: Set<number>, id: number) {
 		devenirs = {};
+		acces = {};
 		return basculerDans(ensemble, id);
 	}
 
@@ -121,6 +126,11 @@
 	$: optionsRendu = [
 		{ val: 'oui', label: $t('Rendu, ou à récupérer') },
 		{ val: 'non', label: $t('Il le garde') },
+	];
+
+	$: optionsAcces = [
+		{ val: 'oui', label: $t('Oui, son accès prend fin') },
+		{ val: 'non', label: $t('Non, il le garde') },
 	];
 
 	async function enregistrer() {
@@ -173,8 +183,8 @@
 							<label class="case">
 								<input
 									type="checkbox"
-									checked={!restants.has(v.compte_id)}
-									on:change={() => (restants = basculer(restants, v.compte_id))}
+									checked={vendeurIds.includes(v.compte_id)}
+									on:change={() => (inverses = basculer(inverses, v.compte_id))}
 								/>
 								{v.nom}
 							</label>
@@ -192,6 +202,23 @@
 							radio="{uid}-devenir-{v.compte_id}"
 							libelle={$t('{nom} n’a plus de lot après cette vente', { nom: v.nom })}
 							libelleVisible
+							defilante={false}
+						/>
+					</div>
+				{/each}
+				{#each apercu?.acces_a_dire ?? [] as a (a.lien_id)}
+					<div class="question">
+						<ChoixPastilles
+							options={optionsAcces}
+							bind:valeur={acces[a.lien_id]}
+							tous={false}
+							radio="{uid}-acces-{a.lien_id}"
+							libelle={$t('{nom} a aussi accès à : {lot}. Est-ce pour le vendeur ?', {
+								nom: a.nom,
+								lot: a.lot,
+							})}
+							libelleVisible
+							requis
 							defilante={false}
 						/>
 					</div>
@@ -237,7 +264,7 @@
 					{:else if apercu}
 						<RecapitulatifVente {apercu} />
 						{#if !apercu.pret && !apercu.blocages.length}
-							<p class="muted attente">{$t('Il reste à dire si chaque badge est rendu.')}</p>
+							<p class="muted attente">{$t('Il reste à répondre aux questions sur le vendeur.')}</p>
 						{/if}
 					{:else}
 						<p class="muted">{$t('Il s’affiche dès qu’un acheteur est renseigné.')}</p>

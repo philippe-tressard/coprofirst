@@ -2350,9 +2350,9 @@
       "fr": "Cette vente ne peut pas s'enregistrer : relisez le récapitulatif",
       "en": "This sale cannot be recorded: read the summary again"
     },
-    "dites_pour_chaque_badge_si_le_vendeur_l_a_rendu": {
-      "fr": "Dites pour chaque badge si le vendeur l'a rendu",
-      "en": "Say for each access fob whether the seller has returned it"
+    "il_reste_une_question_sans_reponse_relisez_le_recapitulatif": {
+      "fr": "Il reste une question sans réponse : relisez le récapitulatif",
+      "en": "A question has not been answered: read the summary again"
     },
     "ce_lot_a_change_depuis_le_recapitulatif_relisez_le": {
       "fr": "Ce lot a changé depuis le récapitulatif : relisez-le",
@@ -4674,6 +4674,10 @@
     "vente_nom_gerait_ou_aidait_pour_le_vendeur_son_acces_au_lot_prend_fin": {
       "fr": "{nom} gérait ou aidait pour le vendeur : son accès au lot prend fin.",
       "en": "{nom} was managing or helping for the seller: their access to the unit ends."
+    },
+    "vente_nom_garde_son_acces_a_lots": {
+      "fr": "{nom} garde son accès à : {lots}.",
+      "en": "{nom} keeps their access to: {lots}."
     },
     "vente_badge_est_repris_a_nom": {
       "fr": "{badge} est repris à {nom} : ses coordonnées s'effacent, et ne reviennent pas si la vente est annulée.",

@@ -52,6 +52,13 @@ class ReponseBadge(BaseModel):
     rendu: bool
 
 
+class ReponseAcces(BaseModel):
+    """Pour qui gère ou aide ce compte sur le lot ? Pour le vendeur : son accès prend fin."""
+
+    lien_id: int
+    fin: bool
+
+
 class VenteSaisie(BaseModel):
     lot_ids: list[int] = Field(min_length=1, max_length=50)
     date_vente: date
@@ -62,6 +69,7 @@ class VenteSaisie(BaseModel):
     bailleur: Optional[int] = Field(default=None, ge=0)
     devenirs: list[DevenirVendeur] = Field(default=[], max_length=20)
     badges: list[ReponseBadge] = Field(default=[], max_length=100)
+    acces: list[ReponseAcces] = Field(default=[], max_length=100)
 
     @model_validator(mode="after")
     def _le_bailleur_est_un_acheteur(self):
@@ -77,6 +85,9 @@ class VenteEnregistrement(VenteSaisie):
 class Coproprietaire(BaseModel):
     compte_id: int
     nom: str
+    #: Un aidant ou un gestionnaire : son lien est peut-être la copie de celui d'un autre. Il ne
+    #: vend que si le conseil le coche.
+    pour_autrui: bool = False
 
 
 class LotAVendre(BaseModel):
@@ -107,6 +118,15 @@ class BadgeAilleurs(BaseModel):
     rendu: Optional[bool] = None
 
 
+class AccesADire(BaseModel):
+    """Le site ne sait pas pour qui ce compte gère ou aide : le conseil le dit."""
+
+    lien_id: int
+    nom: str
+    lot: str
+    fin: Optional[bool] = None
+
+
 class ApercuVente(BaseModel):
     """Ce que la vente va faire. `pret` : tout est répondu et rien ne l'empêche."""
 
@@ -116,6 +136,7 @@ class ApercuVente(BaseModel):
     #: Plusieurs acheteurs et un bail en cours : qui en est le bailleur ?
     demander_bailleur: bool = False
     badges_ailleurs: list[BadgeAilleurs] = []
+    acces_a_dire: list[AccesADire] = []
     changements: list[str] = []
     inchange: list[str] = []
     #: Les badges à récupérer auprès du vendeur.

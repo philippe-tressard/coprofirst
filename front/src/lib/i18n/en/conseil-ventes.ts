@@ -11,8 +11,8 @@ export const CONSEIL_VENTES: Record<string, string> = {
 	'Aucune vente enregistrée.': 'No sale recorded.',
 	'Date de la vente': 'Date of sale',
 	'Garder la vente': 'Keep the sale',
-	'Le lot, les baux, les badges et les comptes reviennent à leur état d’avant la vente. Les personnes concernées sont prévenues.':
-		'The unit, leases, access fobs and accounts go back to what they were before the sale. The people concerned are notified.',
+	'Le lot, les baux, les badges et les comptes reviennent à leur état d’avant la vente. Un badge confié à une personne extérieure ne lui est pas rendu. Les personnes concernées sont prévenues.':
+		'The unit, leases, access fobs and accounts go back to what they were before the sale. An access fob entrusted to an outside person is not given back to them. The people concerned are notified.',
 	'Vente annulée': 'Sale cancelled',
 	'Vente enregistrée': 'Sale recorded',
 	Ventes: 'Sales',
@@ -32,6 +32,8 @@ export const CONSEIL_VENTES: Record<string, string> = {
 	'Les comptes n’ont pas pu être lus : saisissez le nom.':
 		'The accounts could not be read: enter the name.',
 	'Lots vendus': 'Units sold',
+	'Non, il le garde': 'No, they keep it',
+	'Oui, son accès prend fin': 'Yes, their access ends',
 	'Nom ou prénom…': 'First or last name…',
 	'Nom ou société': 'Last name or company',
 	'Pas encore inscrit ? Saisissez son nom.': 'Not registered yet? Enter their name.',
@@ -40,6 +42,8 @@ export const CONSEIL_VENTES: Record<string, string> = {
 	'Retirer cet acheteur': 'Remove this buyer',
 	Vendeur: 'Seller',
 	'comptes du site': 'site accounts',
+	'{nom} a aussi accès à : {lot}. Est-ce pour le vendeur ?':
+		'{nom} also has access to: {lot}. Is it for the seller?',
 	'{badge}, en main de {nom}, n’est pas un badge des lots vendus':
 		'{badge}, held by {nom}, is not an access fob of the units sold',
 	'{nom} n’a plus de lot après cette vente': '{nom} has no unit left after this sale',
@@ -48,8 +52,8 @@ export const CONSEIL_VENTES: Record<string, string> = {
 	//  Le récapitulatif
 	'Ce qui change': 'What changes',
 	'Ce qui ne change pas': 'What stays the same',
-	'Il reste à dire si chaque badge est rendu.':
-		'It remains to say whether each access fob has been returned.',
+	'Il reste à répondre aux questions sur le vendeur.':
+		'The questions about the seller still need an answer.',
 	'Il s’affiche dès qu’un acheteur est renseigné.': 'It appears as soon as a buyer is entered.',
 	'Prévenus par courriel et dans l’application': 'Notified by email and in the app',
 	Récapitulatif: 'Recap',

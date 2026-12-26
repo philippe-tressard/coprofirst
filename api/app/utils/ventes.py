@@ -116,18 +116,41 @@ def derniere_vente(session: Session, lot_id: int) -> Optional[Vente]:
     return next(iter(ventes_en_vigueur(session, lot_id)), None)
 
 
-def a_achete(session: Session, compte_id: Optional[int], vente_id: int) -> bool:
-    """Ce compte est l'un des acheteurs de cette vente — tant qu'elle garde qui a acheté."""
-    return (
-        session.exec(
-            select(VentePartie.id).where(
-                VentePartie.vente_id == vente_id,
-                VentePartie.compte_id == compte_id,
-                VentePartie.role == RoleVente.acheteur.value,
-            )
-        ).first()
-        is not None
-    )
+def lu_depuis(
+    session: Session, compte_id: Optional[int], lot_id: int
+) -> tuple[Optional[datetime], Optional[datetime]]:
+    """Ce que ce copropriétaire lit de l'histoire du lot : `(rien avant, les siens seuls avant)`.
+
+    Rien d'avant la vente par laquelle il est ENTRÉ — celui qui rachète la part de l'autre l'était
+    déjà. D'avant une vente qui ne dit plus qui a acheté (deux ans), ses propres gestes seulement.
+    """
+    rien, siens = None, None
+    for vente in ventes_en_vigueur(session, lot_id):  # la plus récente d'abord
+        parties = session.exec(select(VentePartie).where(VentePartie.vente_id == vente.id)).all()
+        if not parties:
+            siens = siens or vente.enregistree_le
+            continue
+        achete = any(
+            p.compte_id == compte_id and p.role == RoleVente.acheteur.value for p in parties
+        )
+        if rien is None and achete and not _l_etait_deja(session, compte_id, lot_id, vente.id):
+            rien = vente.enregistree_le
+    return rien, siens
+
+
+def _l_etait_deja(session: Session, compte_id: int, lot_id: int, vente_id: int) -> bool:
+    """Il avait déjà un lien actif de copropriétaire sur ce lot avant cette vente."""
+    avant = session.exec(
+        select(VenteEffet.avant)
+        .join(UserLot, col(UserLot.id) == VenteEffet.lien_id)
+        .where(
+            VenteEffet.vente_id == vente_id,
+            VenteEffet.nature == NatureEffet.lien_acheteur.value,
+            VenteEffet.compte_id == compte_id,
+            UserLot.lot_id == lot_id,
+        )
+    ).first()
+    return avant in (TypeLien.propriétaire.value, TypeLien.bailleur.value)
 
 
 def a_vendu(session: Session, compte_id: int, lot_id: int) -> bool:
@@ -249,10 +272,10 @@ __all__ = [
     "INACTIF",
     "Identite",
     "MARGE_PURGE_JOURS",
-    "a_achete",
     "a_vendu",
     "changer_de_profil",
     "dernieres_ventes",
+    "lu_depuis",
     "derniere_vente",
     "poser_lien_coproprietaire",
     "purger_ventes",

@@ -3,7 +3,7 @@
  *
  *  Ce que le test tient :
  *    1. rien ne part tant que le récapitulatif du serveur n'est pas « prêt » : un acheteur,
- *       puis la réponse au badge que le vendeur garde ;
+ *       puis la réponse au badge que le vendeur garde et à l'accès de qui gère le lot ;
  *    2. ce que l'écran montre est ce qui part : lots, vendeurs, acheteur, réponses, et
  *       l'empreinte du récapitulatif affiché ;
  *    3. la fiche se relit après la vente, et l'annulation demande confirmation ;
@@ -20,12 +20,15 @@ const LOTS: LotAVendre[] = [
 	{
 		id: 12,
 		nom_du_lot: 'Logement (lot 214)',
-		coproprietaires: [{ compte_id: 7, nom: 'Claire MERCIER' }],
+		coproprietaires: [
+			{ compte_id: 7, nom: 'Claire MERCIER', pour_autrui: false },
+			{ compte_id: 8, nom: 'Jean DURAND', pour_autrui: true },
+		],
 	},
 	{
 		id: 13,
 		nom_du_lot: 'Cave (lot 412)',
-		coproprietaires: [{ compte_id: 7, nom: 'Claire MERCIER' }],
+		coproprietaires: [{ compte_id: 7, nom: 'Claire MERCIER', pour_autrui: false }],
 	},
 ];
 
@@ -45,6 +48,7 @@ const VENTE: VenteFiche = {
 /** Le serveur, en plus simple : il lui faut la réponse au badge pour être prêt. */
 function apercuDe(saisie: SaisieVente): ApercuVente {
 	const rendu = saisie.badges[0]?.rendu ?? null;
+	const fin = saisie.acces[0]?.fin ?? null;
 	const sansLot = saisie.lot_ids.length === LOTS.length;
 	return {
 		blocages: [],
@@ -68,11 +72,12 @@ function apercuDe(saisie: SaisieVente): ApercuVente {
 				rendu,
 			},
 		],
+		acces_a_dire: [{ lien_id: 44, nom: 'Jean DURAND', lot: 'Logement (lot 214)', fin }],
 		changements: ['Logement (lot 214) : de Claire MERCIER à Zoé NOUVEAU.'],
 		inchange: ['Les tantièmes du lot ne changent pas.'],
 		a_reprendre: ['Badge Vigik V-0042, en main de Claire MERCIER'],
 		prevenus: ['Claire MERCIER', 'Zoé NOUVEAU'],
-		pret: rendu !== null,
+		pret: rendu !== null && fin !== null,
 		empreinte: JSON.stringify(saisie),
 	};
 }
@@ -152,7 +157,14 @@ test('la vente part telle que le récapitulatif l’a montrée, puis s’annule'
 	await expect(section).toContainText('Les tantièmes du lot ne changent pas.');
 	await expect(enregistrer).toBeDisabled();
 	await choisirPastille(page, 'Il reste, comme locataire');
-	await choisirPastille(page, 'Il le garde');
+	//  « Il le garde » se dit aussi de l'accès du gestionnaire : la pastille est celle du badge.
+	const badge = section.getByRole('radiogroup', { name: /Télécommande T-9/ });
+	await choisirPastille(badge, 'Il le garde');
+	//  Il gère le lot : il ne vend pas d'office, et le conseil dit pour qui il le fait.
+	await expect(section.getByRole('checkbox', { name: 'Jean DURAND' })).not.toBeChecked();
+	await expect(section).toContainText('Il reste à répondre aux questions sur le vendeur.');
+	await expect(enregistrer).toBeDisabled();
+	await choisirPastille(page, 'Oui, son accès prend fin');
 	await expect(enregistrer).toBeEnabled();
 	await enregistrer.click();
 
@@ -166,6 +178,7 @@ test('la vente part telle que le récapitulatif l’a montrée, puis s’annule'
 		bailleur: null,
 		devenirs: [{ compte_id: 7, devenir: 'locataire' }],
 		badges: [{ type_acces: 'telecommande', objet_id: 9, rendu: false }],
+		acces: [{ lien_id: 44, fin: true }],
 	});
 	//  L'empreinte est celle de CETTE saisie, pas d'un récapitulatif plus ancien.
 	expect(JSON.parse(empreinte)).toEqual(saisie);
@@ -191,6 +204,7 @@ test('un acheteur inscrit se choisit, et le bail se confie à l’un des deux', 
 	await section.getByLabel('Nom ou société').fill('Durand');
 	await section.getByLabel('Qui reprend le bail en cours ?').selectOption('Durand');
 	await choisirPastille(page, 'Rendu, ou à récupérer');
+	await choisirPastille(page, 'Non, il le garde');
 	const enregistrer = section.getByRole('button', { name: 'Enregistrer', exact: true });
 	await expect(enregistrer).toBeEnabled();
 	await enregistrer.click();
@@ -203,6 +217,7 @@ test('un acheteur inscrit se choisit, et le bail se confie à l’un des deux', 
 		],
 		bailleur: 1,
 		badges: [{ rendu: true }],
+		acces: [{ lien_id: 44, fin: false }],
 	});
 });
 

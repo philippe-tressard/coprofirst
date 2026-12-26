@@ -2,91 +2,156 @@
 
 L'accès d'un gestionnaire ou d'un aidant s'écrit de deux façons : un lien de type `mandataire`, ou
 la COPIE du lien de la personne qu'il aide, posée à la validation de son compte
-(`routers/admin/comptes`) — son type dit alors « propriétaire » ou « bailleur ». Le lire comme un
-copropriétaire en ferait un vendeur ; l'oublier lui laisserait lire les badges de l'acheteur.
+(`routers/admin/comptes`) — son type dit alors « propriétaire » ou « bailleur ». Un fils peut aussi
+aider sa mère ET posséder une part : rien, dans les données, ne distingue ce lien d'une copie.
+
+La vente éteint l'accès de qui gérait ou aidait pour le vendeur : la politique de confidentialité
+le dit. Quand le site ne sait pas pour qui, il ne devine pas, il demande au conseil — et rien ne
+s'enregistre sans réponse.
+
+| Le lien | Un copropriétaire reste | Plus aucun |
+|---|---|---|
+| `mandataire`, relié au vendeur seul | s'éteint | s'éteint |
+| `mandataire`, relié à qui reste seul | demeure | — |
+| `mandataire`, relié aux deux ou à personne | question | s'éteint |
+| copie présumée, reliée à qui reste seul | demeure | — |
+| copie présumée, sinon | question | question |
+
+« Relié » : un mandat actif sur ce lot, une délégation active, ou la personne qu'il a dit aider en
+s'inscrivant.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from typing import Optional
 
-from sqlmodel import Session, col, or_, select
+from sqlmodel import Session, col, select
 
 from app.models.core import Mandat, StatutUtilisateur, TypeLien, UserLot, Utilisateur
-from app.models.delegations import Delegation
+from app.models.delegations import Delegation, StatutDelegation
 from app.utils.rapprochement_noms import _cle_de_nom
 
 COPROPRIETAIRES = (TypeLien.propriétaire, TypeLien.bailleur)
 
-#: Les profils qui n'ont un lot que pour la personne qu'ils aident.
+#: Les profils dont le lien peut n'être que la copie de celui d'un autre.
 _POUR_AUTRUI = (StatutUtilisateur.mandataire, StatutUtilisateur.aidant)
 
-#: À joindre à `UserLot` et `Utilisateur` : un lien actif de copropriétaire, tenu pour soi.
-EST_COPROPRIETAIRE = (
-    col(UserLot.actif).is_(True),
-    col(UserLot.type_lien).in_(COPROPRIETAIRES),
-    col(Utilisateur.statut).not_in(_POUR_AUTRUI),
-)
+Ligne = tuple[UserLot, Utilisateur]
 
 
-def liens_coproprietaires(session: Session, *conditions) -> Sequence[UserLot]:
+@dataclass
+class AccesTiers:
+    """L'accès au lot de quelqu'un qui n'est ni vendeur, ni acheteur."""
+
+    lien: UserLot
+    compte: Utilisateur
+    #: Le conseil doit dire pour qui.
+    demande: bool = False
+    #: Il s'éteint avec la vente ; `None` : la réponse manque.
+    fin: Optional[bool] = None
+
+
+def liens_ouverts(session: Session, types: Iterable[TypeLien], *conditions) -> Sequence[Ligne]:
     return session.exec(
-        select(UserLot)
-        .join(Utilisateur, col(Utilisateur.id) == UserLot.user_id)
-        .where(*EST_COPROPRIETAIRE, *conditions)
-    ).all()
-
-
-def _aide(compte: Utilisateur, vendeurs: Iterable[Utilisateur]) -> bool:
-    """La personne que ce compte a dit aider, à son inscription, est l'un des vendeurs."""
-    dite = (_cle_de_nom(compte.nom_aide), _cle_de_nom(compte.prenom_aide))
-    return all(dite) and dite in {(_cle_de_nom(v.nom), _cle_de_nom(v.prenom)) for v in vendeurs}
-
-
-def liens_pour_autrui(
-    session: Session, lot_ids: list[int], vendeurs: list[Utilisateur]
-) -> list[UserLot]:
-    """Les liens que la vente éteint avec ceux des vendeurs.
-
-    Plus aucun copropriétaire inscrit sur le lot : tous. S'il en reste un — la vente d'une part —,
-    seulement ceux que leur mandat, leur délégation ou leur inscription relie à un vendeur.
-    """
-    ids = {v.id for v in vendeurs}
-    restes = {
-        lien.lot_id
-        for lien in liens_coproprietaires(session, col(UserLot.lot_id).in_(lot_ids))
-        if lien.user_id not in ids
-    }
-    mandats = set(
-        session.exec(
-            select(Mandat.mandataire_id, Mandat.lot_id).where(col(Mandat.bailleur_id).in_(ids))
-        ).all()
-    )
-    delegues = set(
-        session.exec(select(Delegation.aidant_id).where(col(Delegation.mandant_id).in_(ids))).all()
-    )
-    lignes = session.exec(
         select(UserLot, Utilisateur)
         .join(Utilisateur, col(Utilisateur.id) == UserLot.user_id)
-        .where(
-            col(UserLot.lot_id).in_(lot_ids),
-            col(UserLot.actif).is_(True),
-            or_(
-                UserLot.type_lien == TypeLien.mandataire,
-                col(UserLot.type_lien).in_(COPROPRIETAIRES)
-                & col(Utilisateur.statut).in_(_POUR_AUTRUI),
-            ),
-        )
+        .where(col(UserLot.actif).is_(True), col(UserLot.type_lien).in_(list(types)), *conditions)
         .order_by(col(UserLot.id))
     ).all()
-    return [
-        lien
+
+
+def copies_presumees(lignes: Iterable[Ligne]) -> set[int]:
+    """Les liens de copropriétaire qui n'en sont peut-être pas un : ceux d'un aidant ou d'un
+    gestionnaire, sur un lot qui a un autre copropriétaire. Seul sur le lot, il en est le
+    propriétaire. `lignes` : TOUS les liens de copropriétaire de ces lots."""
+    lignes = list(lignes)
+    pour_soi = {lien.lot_id for lien, compte in lignes if compte.statut not in _POUR_AUTRUI}
+    return {
+        lien.id
         for lien, compte in lignes
-        if lien.lot_id not in restes
-        or (compte.id, lien.lot_id) in mandats
-        or compte.id in delegues
-        or _aide(compte, vendeurs)
-    ]
+        if compte.statut in _POUR_AUTRUI and lien.lot_id in pour_soi
+    }
 
 
-__all__ = ["COPROPRIETAIRES", "EST_COPROPRIETAIRE", "liens_coproprietaires", "liens_pour_autrui"]
+class _Relations:
+    """Pour qui un compte gère ou aide, d'après ce que le site sait."""
+
+    def __init__(self, session: Session, lot_ids: list[int]):
+        self.mandats = set(
+            session.exec(
+                select(Mandat.mandataire_id, Mandat.lot_id, Mandat.bailleur_id).where(
+                    col(Mandat.lot_id).in_(lot_ids), col(Mandat.actif).is_(True)
+                )
+            ).all()
+        )
+        self.delegations = set(
+            session.exec(
+                select(Delegation.aidant_id, Delegation.mandant_id).where(
+                    Delegation.statut == StatutDelegation.active
+                )
+            ).all()
+        )
+
+    def relie(self, compte: Utilisateur, lot_id: int, personnes: Iterable[Utilisateur]) -> bool:
+        dite = (_cle_de_nom(compte.nom_aide), _cle_de_nom(compte.prenom_aide))
+        return any(
+            (compte.id, lot_id, p.id) in self.mandats
+            or (compte.id, p.id) in self.delegations
+            or (all(dite) and dite == (_cle_de_nom(p.nom), _cle_de_nom(p.prenom)))
+            for p in personnes
+            if p.id != compte.id
+        )
+
+
+def classer(
+    session: Session,
+    lot_ids: list[int],
+    vendeurs: list[Utilisateur],
+    acheteurs: set[int],
+    reponses: dict[int, bool],
+) -> tuple[set[int], list[AccesTiers]]:
+    """Les lots où un copropriétaire reste, et l'accès de chaque tiers.
+
+    `reponses` : `{lien: s'éteint-il ?}`. L'acheteur qui gérait déjà le lot n'est pas un tiers : il
+    en devient copropriétaire par ce même lien.
+    """
+    ids, relations = {v.id for v in vendeurs}, _Relations(session, lot_ids)
+    sur_ces_lots = col(UserLot.lot_id).in_(lot_ids)
+    siens = liens_ouverts(session, COPROPRIETAIRES, sur_ces_lots)
+    copies = copies_presumees(siens)
+    restants: dict[int, list[Utilisateur]] = {i: [] for i in lot_ids}
+    for lien, compte in siens:
+        if lien.id not in copies and compte.id not in ids:
+            restants[lien.lot_id].append(compte)
+
+    tiers = []
+    gestionnaires = liens_ouverts(session, [TypeLien.mandataire], sur_ces_lots)
+    for lien, compte in [ligne for ligne in siens if ligne[0].id in copies] + list(gestionnaires):
+        if compte.id in ids | acheteurs:
+            continue
+        copie, reste = lien.id in copies, restants[lien.lot_id]
+        du_vendeur = relations.relie(compte, lien.lot_id, vendeurs)
+        du_restant = relations.relie(compte, lien.lot_id, reste)
+        acces = AccesTiers(lien, compte)
+        if du_restant and not du_vendeur:
+            acces.fin = False
+        elif not copie and (not reste or (du_vendeur and not du_restant)):
+            acces.fin = True
+        else:
+            acces.demande, acces.fin = True, reponses.get(lien.id)
+        if copie and acces.fin is False:
+            #  Il garde un lien de copropriétaire : le lot en a encore un.
+            reste.append(compte)
+        tiers.append(acces)
+    return {lot_id for lot_id, comptes in restants.items() if comptes}, tiers
+
+
+__all__ = [
+    "AccesTiers",
+    "COPROPRIETAIRES",
+    "classer",
+    "copies_presumees",
+    "liens_ouverts",
+]

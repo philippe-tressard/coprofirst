@@ -4,6 +4,7 @@
  */
 import {
 	fiches,
+	type CoproprietaireDuLot,
 	type DevenirVendeur,
 	type LigneRecherche,
 	type LotAVendre,
@@ -41,9 +42,11 @@ export const nomDe = (a: AcheteurEnSaisie): string =>
 
 /** Les copropriétaires des lots retenus, chacun une fois. */
 export function vendeursPossibles(lots: LotAVendre[], retenus: Set<number>) {
-	const vus = new Map<number, { compte_id: number; nom: string }>();
-	for (const lot of lots) {
-		if (retenus.has(lot.id)) for (const c of lot.coproprietaires) vus.set(c.compte_id, c);
+	const vus = new Map<number, CoproprietaireDuLot>();
+	for (const c of lots.filter((l) => retenus.has(l.id)).flatMap((l) => l.coproprietaires)) {
+		//  Copropriétaire d'un seul de ces lots suffit à ce qu'il soit proposé comme vendeur.
+		const pourAutrui = c.pour_autrui && (vus.get(c.compte_id)?.pour_autrui ?? true);
+		vus.set(c.compte_id, { ...c, pour_autrui: pourAutrui });
 	}
 	return [...vus.values()];
 }
@@ -60,6 +63,7 @@ export function saisieDe(e: {
 	bailleur: number | null;
 	devenirs: Record<number, string>;
 	badges: Record<string, string>;
+	acces: Record<number, string>;
 }): SaisieVente | null {
 	const remplis = e.acheteurs.filter(estRempli);
 	if (!e.lotIds.size || !e.dateVente || !remplis.length) return null;
@@ -88,5 +92,8 @@ export function saisieDe(e: {
 					rendu: reponse === 'oui',
 				};
 			}),
+		acces: Object.entries(e.acces)
+			.filter(([, reponse]) => reponse)
+			.map(([id, reponse]) => ({ lien_id: Number(id), fin: reponse === 'oui' })),
 	};
 }

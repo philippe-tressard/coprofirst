@@ -163,10 +163,16 @@ def motif_de_refus(session: Session, vente: Vente) -> Optional[str]:
     ).first():
         return NOUVEAU_BAIL
     acheteurs = _acheteurs(session, vente.id)
-    for effet in _effets(session, vente.id):
+    effets = _effets(session, vente.id)
+    #  Le gestionnaire du vendeur, reconnu depuis comme l'acheteur : le même lien a changé deux
+    #  fois, seul le dernier état se juge.
+    repris = {e.lien_id for e in effets if e.nature == NatureEffet.lien_acheteur.value}
+    for effet in effets:
         cible = _cible(session, effet)
         if cible is None:
             return DISPARU
+        if effet.nature == NatureEffet.lien_vendeur.value and effet.lien_id in repris:
+            continue
         if not _comme_la_vente_l_a_laisse(session, vente, effet, cible, acheteurs):
             return MOTIFS[NatureEffet(effet.nature)]
     return None

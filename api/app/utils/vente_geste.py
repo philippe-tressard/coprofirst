@@ -150,7 +150,8 @@ class _Ecriture:
             )
             mandat.actif, mandat.date_fin = False, self.plan.date_vente
             self.session.add(mandat)
-        for lien in self.plan.liens_pour_autrui:
+        for acces in self.plan.acces_finis:
+            lien = acces.lien
             type_lien = valeur(lien.type_lien)
             self.effet(
                 NatureEffet.lien_vendeur,
@@ -186,7 +187,7 @@ def enregistrer(
     if plan.blocages:
         raise HTTPException(409, "Cette vente ne peut pas s'enregistrer : relisez le récapitulatif")
     if plan.sans_reponse:
-        raise HTTPException(422, "Dites pour chaque badge si le vendeur l'a rendu")
+        raise HTTPException(422, "Il reste une question sans réponse : relisez le récapitulatif")
     if plan.empreinte != saisie.empreinte:
         raise HTTPException(409, "Ce lot a changé depuis le récapitulatif : relisez-le")
     ecriture = _Ecriture(session, plan, acteur, horloge.maintenant())

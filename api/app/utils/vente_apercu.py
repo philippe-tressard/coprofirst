@@ -15,7 +15,7 @@ from app.auth.deps import est_moderateur
 from app.models.acces import PersonneExterieure
 from app.models.copropriete import Lot
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
-from app.schemas_ventes import ApercuVente, BadgeAilleurs, Devenir, VendeurApercu
+from app.schemas_ventes import AccesADire, ApercuVente, BadgeAilleurs, Devenir, VendeurApercu
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.messages_api import formuler, traduire
@@ -217,14 +217,14 @@ def _la_gestion(r: _Recit) -> list[str]:
             )
         )
     dits = {m.mandataire_id for m in r.plan.mandats}
-    for compte_id in dict.fromkeys(lien.user_id for lien in r.plan.liens_pour_autrui):
-        if compte_id not in dits:
+    for compte in {a.compte.id: a.compte for a in r.plan.acces_finis}.values():
+        if compte.id not in dits:
             phrases.append(
                 formuler(
                     "{nom} gérait ou aidait pour le vendeur : son accès au lot prend fin.",
                     r.langue,
                     "ventes",
-                    nom=nom_de(r.session.get(Utilisateur, compte_id)),
+                    nom=nom_de(compte),
                 )
             )
     for cle, objet, nom in _confies(r):
@@ -274,6 +274,17 @@ def _inchange(r: _Recit) -> list[str]:
                     "ventes",
                     nom=nom_de(v.compte),
                     lots=r.liste(r.autres_lots(v)),
+                )
+            )
+    for acces in r.plan.acces:
+        if acces.fin is False:
+            phrases.append(
+                formuler(
+                    "{nom} garde son accès à : {lots}.",
+                    r.langue,
+                    "ventes",
+                    nom=nom_de(acces.compte),
+                    lots=r.noms_des_lots[acces.lien.lot_id],
                 )
             )
     for bail in r.plan.baux_gardes:
@@ -350,6 +361,16 @@ def dire(session: Session, plan: Plan, langue: str = LANGUE_PAR_DEFAUT) -> Aperc
             for v in plan.vendeurs
         ],
         demander_bailleur=len(plan.acheteurs) > 1 and bool(plan.baux),
+        acces_a_dire=[
+            AccesADire(
+                lien_id=a.lien.id,
+                nom=nom_de(a.compte),
+                lot=r.noms_des_lots[a.lien.lot_id],
+                fin=a.fin,
+            )
+            for a in plan.acces
+            if a.demande
+        ],
         badges_ailleurs=[
             BadgeAilleurs(
                 type_acces=cle,

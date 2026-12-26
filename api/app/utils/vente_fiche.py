@@ -18,23 +18,22 @@ from app.utils.vente_annulation import motif_de_refus
 from app.utils.vente_apercu import SECTION, libelle_badge, nom_de
 from app.utils.vente_avis import lots_de_la_vente
 from app.utils.vente_information import texte_a_remettre
-from app.utils.vente_liens import EST_COPROPRIETAIRE
+from app.utils.vente_liens import COPROPRIETAIRES, copies_presumees, liens_ouverts
 from app.utils.ventes import CONFIE, ventes_en_vigueur
 
 
 def lots_a_vendre(session: Session, lot: Lot, langue: str = LANGUE_PAR_DEFAUT) -> list[LotAVendre]:
     """Ce lot d'abord, puis les autres lots de ses copropriétaires inscrits."""
-    siens = (
-        select(UserLot.user_id)
-        .join(Utilisateur, col(Utilisateur.id) == UserLot.user_id)
-        .where(UserLot.lot_id == lot.id, *EST_COPROPRIETAIRE)
+    du_lot = liens_ouverts(session, COPROPRIETAIRES, UserLot.lot_id == lot.id)
+    copies = copies_presumees(du_lot)
+    siens = {compte.id for lien, compte in du_lot if lien.id not in copies}
+    leurs_lots = select(UserLot.lot_id).where(
+        col(UserLot.user_id).in_(siens),
+        col(UserLot.actif).is_(True),
+        col(UserLot.type_lien).in_(COPROPRIETAIRES),
     )
-    lignes = session.exec(
-        select(UserLot, Utilisateur)
-        .join(Utilisateur, col(Utilisateur.id) == UserLot.user_id)
-        .where(col(UserLot.user_id).in_(siens), *EST_COPROPRIETAIRE)
-        .order_by(UserLot.id)
-    ).all()
+    lignes = liens_ouverts(session, COPROPRIETAIRES, col(UserLot.lot_id).in_(leurs_lots))
+    copies = copies_presumees(lignes)
     autres = session.exec(
         select(Lot)
         .where(col(Lot.id).in_({lien.lot_id for lien, _ in lignes} - {lot.id}))
@@ -43,7 +42,9 @@ def lots_a_vendre(session: Session, lot: Lot, langue: str = LANGUE_PAR_DEFAUT) -
     lots = {lot.id: lot} | {autre.id: autre for autre in autres}
     par_lot: dict[int, list[Coproprietaire]] = {i: [] for i in lots}
     for lien, compte in lignes:
-        par_lot[lien.lot_id].append(Coproprietaire(compte_id=compte.id, nom=nom_de(compte)))
+        par_lot[lien.lot_id].append(
+            Coproprietaire(compte_id=compte.id, nom=nom_de(compte), pour_autrui=lien.id in copies)
+        )
     return [
         LotAVendre(id=i, nom_du_lot=nom_du_lot(lots[i], langue=langue), coproprietaires=qui)
         for i, qui in par_lot.items()

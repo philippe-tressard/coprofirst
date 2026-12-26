@@ -170,7 +170,8 @@ def test_le_badge_reste_au_lot_et_se_reprend_au_vendeur_celui_d_ailleurs_se_dema
     session.commit()
     saisie = saisie_de([vendu], [vendeur], [acheteur])
     plan = preparer(session, VenteSaisie(**saisie))
-    assert [(cle, o.id) for cle, o, _ in plan.sans_reponse] == [("telecommande", sans_lot.id)]
+    assert plan.sans_reponse
+    assert [(cle, o.id) for cle, o, _ in plan.badges_ailleurs] == [("telecommande", sans_lot.id)]
     refus = refus_leve(
         lambda: enregistrer(
             session, VenteEnregistrement(**saisie, empreinte=plan.empreinte), conseil(session)

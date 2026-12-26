@@ -22,13 +22,22 @@ export interface SaisieVente {
 	bailleur: number | null;
 	devenirs: { compte_id: number; devenir: DevenirVendeur }[];
 	badges: { type_acces: 'vigik' | 'telecommande'; objet_id: number; rendu: boolean }[];
+	/** `fin` : ce compte gérait ou aidait pour le vendeur, son accès s'arrête. */
+	acces: { lien_id: number; fin: boolean }[];
+}
+
+export interface CoproprietaireDuLot {
+	compte_id: number;
+	nom: string;
+	pour_autrui: boolean;
 }
 
 /** Un lot que la même vente peut emporter, et qui le possède. */
 export interface LotAVendre {
 	id: number;
 	nom_du_lot: string;
-	coproprietaires: { compte_id: number; nom: string }[];
+	/** `pour_autrui` : un aidant ou un gestionnaire, qui ne vend que si le conseil le coche. */
+	coproprietaires: CoproprietaireDuLot[];
 }
 
 /** Ce que la vente va faire. `pret` : tout est répondu, et rien ne l'empêche. */
@@ -51,6 +60,8 @@ export interface ApercuVente {
 		vendeur: string;
 		rendu: boolean | null;
 	}[];
+	/** Des comptes qui gèrent ou aident sur un lot vendu : pour le vendeur ? */
+	acces_a_dire: { lien_id: number; nom: string; lot: string; fin: boolean | null }[];
 	changements: string[];
 	inchange: string[];
 	a_reprendre: string[];

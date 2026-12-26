@@ -221,8 +221,8 @@ def gestes_sans_bail(
     Sans filtre, tout (le conseil). `lot_ids` : ceux d'un copropriétaire, et seulement les
     gestes faits quand lui, ou un copropriétaire ACTUEL du même lot, en était le bailleur —
     l'acheteur d'un lot ne lit pas ce qui s'est passé chez son vendeur. `lecteur_id` : ce
-    copropriétaire ; d'avant la dernière vente du lot, il ne lit que ses propres gestes, et rien
-    s'il est entré par elle (#4129).
+    copropriétaire, qui ne lit rien d'avant la vente par laquelle il est entré
+    (`ventes.lu_depuis`, #4129).
     """
     q = select(GesteBail).where(GesteBail.bail_id.is_(None))  # type: ignore[union-attr]
     if lot_ids is not None:
@@ -233,21 +233,18 @@ def gestes_sans_bail(
     if lot_ids is None:
         return list(lus)
     from app.utils.bailleur_du_lot import coproprietaires_des_lots
-    from app.utils.ventes import a_achete, derniere_vente
+    from app.utils.ventes import lu_depuis
 
     inscrits = coproprietaires_des_lots(session, {g.lot_id for g in lus})
-    ventes = {i: derniere_vente(session, i) for i in inscrits}
-    entre = {i: v and a_achete(session, lecteur_id, v.id) for i, v in ventes.items()}
-    return [
-        g
-        for g in lus
-        if g.bailleur_id in inscrits[g.lot_id]
-        and (
-            (vente := ventes[g.lot_id]) is None
-            or g.le >= vente.enregistree_le
-            or (g.bailleur_id == lecteur_id and not entre[g.lot_id])
-        )
-    ]
+    bornes = {i: lu_depuis(session, lecteur_id, i) for i in inscrits}
+
+    def lit(g: GesteBail) -> bool:
+        rien_avant, siens_avant = bornes[g.lot_id]
+        if g.bailleur_id not in inscrits[g.lot_id] or (rien_avant and g.le < rien_avant):
+            return False
+        return siens_avant is None or g.le >= siens_avant or g.bailleur_id == lecteur_id
+
+    return [g for g in lus if lit(g)]
 
 
 __all__ = [

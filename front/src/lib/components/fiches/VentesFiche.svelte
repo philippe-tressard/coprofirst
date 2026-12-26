@@ -24,7 +24,7 @@
 			{
 				titre: $t('Annuler la vente'),
 				message: $t(
-					'Le lot, les baux, les badges et les comptes reviennent à leur état d’avant la vente. Les personnes concernées sont prévenues.',
+					'Le lot, les baux, les badges et les comptes reviennent à leur état d’avant la vente. Un badge confié à une personne extérieure ne lui est pas rendu. Les personnes concernées sont prévenues.',
 				),
 				libelleConfirmer: $t('Annuler la vente'),
 				libelleAnnuler: $t('Garder la vente'),
