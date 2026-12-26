@@ -144,6 +144,13 @@ def test_les_puces_neuves_sont_dans_leur_section():
     assert s5 < politique.index(vente.CONSERVATION_HISTORIQUE_VENTE) < s6
 
 
+def test_les_phrases_de_la_vente_sont_au_gabarit_une_fois():
+    """Ce que la 0425 a posé dans le texte servi : une installation neuve doit le dire aussi."""
+    assert vente.PASSAGES_VENTE, "aucun passage lu : INCONNU"
+    for _avant, servi in vente.PASSAGES_VENTE:
+        assert _politique().count(servi) == 1, servi[:80]
+
+
 def test_la_puce_push_ne_dit_plus_que_tout_avis_part():
     """#2981 : « l'envoi porte EN PLUS un niveau urgent » laissait croire que tout part."""
     from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_ANCIEN
