@@ -22,7 +22,6 @@ from app.auth.deps import get_current_user, require_admin
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.equipements import Equipement, EquipementPerimetre
-from app.schemas_communs import CorpsRecu, Ligne
 from app.utils import horloge
 from app.utils.equipements import (
     CODES_SYSTEME,
@@ -32,8 +31,8 @@ from app.utils.equipements import (
     tous,
     usages,
 )
-from app.utils.langue import langue_de_la_requete
 from app.utils.lecture import lire_objet
+from app.utils.langue import langue_de_la_requete
 from app.utils.perimetres.servi import LieuxServis, Rendu, libelle_complet
 from app.utils.recuperer import ou_404
 from app.utils.slug import en_slug
@@ -75,24 +74,24 @@ class EquipementRead(LieuxServis):
         from_attributes = True
 
 
-class EquipementCreate(CorpsRecu):
+class EquipementCreate(BaseModel):
     #: Proposé par l'écran depuis le libellé ; déduit ici s'il manque.
-    code: Optional[Ligne] = None
-    libelle: Ligne
-    abreviation: Optional[Ligne] = None
-    icone: Ligne = "wrench"
+    code: Optional[str] = None
+    libelle: str
+    abreviation: Optional[str] = None
+    icone: str = "wrench"
     description: Optional[str] = None
     ordre: int = 0
     actif: bool = True
     perimetres: list[str] = []
 
 
-class EquipementUpdate(CorpsRecu):
+class EquipementUpdate(BaseModel):
     """Tout, sauf le code — immuable : il est enregistré dans ce qui le cite."""
 
-    libelle: Optional[Ligne] = None
-    abreviation: Optional[Ligne] = None
-    icone: Optional[Ligne] = None
+    libelle: Optional[str] = None
+    abreviation: Optional[str] = None
+    icone: Optional[str] = None
     description: Optional[str] = None
     ordre: Optional[int] = None
     actif: Optional[bool] = None

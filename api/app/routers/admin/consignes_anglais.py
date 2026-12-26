@@ -7,20 +7,19 @@ ce qui est périmé, ce que le produit pré-traduit — vit dans `utils/consigne
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import Utilisateur
-from app.schemas_communs import CorpsRecu
 from app.utils.consignes_anglais import Anglais, enregistrer_anglais, lire_anglais
 from app.utils.consignes_arrivant import Consigne
 
 router = APIRouter()
 
 
-class _AnglaisSaisi(CorpsRecu):
+class _AnglaisSaisi(BaseModel):
     """La version anglaise, rubrique par rubrique comme la française, et le geste."""
 
     consignes: list[Consigne] = Field(min_length=1, max_length=12)

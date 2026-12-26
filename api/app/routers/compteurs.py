@@ -14,6 +14,7 @@ existants pour un gain nul : c'est le RANGEMENT du code qui change, pas l'API.
 import logging
 import os
 from datetime import date, datetime
+from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -24,11 +25,9 @@ from sqlmodel import Session, select
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import CompteurConfig, ReleveCompteur, Utilisateur
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import horloge
 from app.utils.fichiers import enregistrer_televersement, nom_lisible
-from app.utils.recuperer import fichier_ou_404, ou_404, present_ou_404
 from app.utils.stockage import DOSSIER_PRIVE, stockage
+from app.utils.recuperer import fichier_ou_404, ou_404, present_ou_404
 
 #  Même préfixe que `prestataires.py` : les deux routeurs servent le même écran.
 logger = logging.getLogger(__name__)
@@ -39,7 +38,7 @@ router = APIRouter(prefix="/prestataires", tags=["prestataires"])
 # ── Relevés compteurs ────────────────────────────────────────────────────────
 
 
-class ReleveCreate(CorpsRecu):
+class ReleveCreate(BaseModel):
     type_compteur: str
     date_releve: date
     index: Optional[int] = None
@@ -47,7 +46,7 @@ class ReleveCreate(CorpsRecu):
     prestataire_id: Optional[int] = None
 
 
-class ReleveUpdate(CorpsRecu):
+class ReleveUpdate(BaseModel):
     date_releve: Optional[date] = None
     index: Optional[int] = None
     note: Optional[str] = None
@@ -149,15 +148,15 @@ def upload_releve_photo(
 # ── Compteurs config ──────────────────────────────────────
 
 
-class CompteurConfigCreate(CorpsRecu):
+class CompteurConfigCreate(BaseModel):
     type_compteur: str
-    label: Ligne
+    label: str
     prestataire_id: Optional[int] = None
     ordre: int = 0
 
 
-class CompteurConfigUpdate(CorpsRecu):
-    label: Optional[Ligne] = None
+class CompteurConfigUpdate(BaseModel):
+    label: Optional[str] = None
     prestataire_id: Optional[int] = None
     ordre: Optional[int] = None
 

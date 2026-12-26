@@ -10,8 +10,6 @@ from typing import Optional
 
 from pydantic import BaseModel
 
-from app.schemas_communs import CorpsRecu, Ligne
-
 
 class PerimetreRead(BaseModel):
     """Un nœud, tel que le front en a besoin pour afficher ET pour faire choisir."""
@@ -78,13 +76,13 @@ class PerimetreRead(BaseModel):
     par_defaut: bool = False
 
 
-class PerimetreCreate(CorpsRecu):
-    code: Ligne
-    libelle: Ligne
-    parent: Optional[Ligne] = None
-    libelle_court: Optional[Ligne] = None
+class PerimetreCreate(BaseModel):
+    code: str
+    libelle: str
+    parent: Optional[str] = None
+    libelle_court: Optional[str] = None
     description: str = ""
-    icone: Optional[Ligne] = None
+    icone: Optional[str] = None
     batiment_id: Optional[int] = None
     portee_globale: bool = False
     selectionnable: bool = True
@@ -93,14 +91,14 @@ class PerimetreCreate(CorpsRecu):
     ordre: int = 0
 
 
-class PerimetreUpdate(CorpsRecu):
+class PerimetreUpdate(BaseModel):
     """Tout est optionnel — sauf `code`, qui n'y figure pas du tout."""
 
-    libelle: Optional[Ligne] = None
-    parent: Optional[Ligne] = None
-    libelle_court: Optional[Ligne] = None
+    libelle: Optional[str] = None
+    parent: Optional[str] = None
+    libelle_court: Optional[str] = None
     description: Optional[str] = None
-    icone: Optional[Ligne] = None
+    icone: Optional[str] = None
     batiment_id: Optional[int] = None
     portee_globale: Optional[bool] = None
     selectionnable: Optional[bool] = None

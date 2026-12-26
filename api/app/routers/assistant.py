@@ -21,7 +21,6 @@ from sqlmodel import Session
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import Utilisateur
-from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.assistant_description import Demande, disponible, retravailler
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
 from app.utils.llm import ErreurLLM
@@ -29,11 +28,11 @@ from app.utils.llm import ErreurLLM
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 
-class DemandeDescription(CorpsRecu):
+class DemandeDescription(BaseModel):
     """Ce que la section Description envoie — voir `utils/assistant_description`."""
 
     entite: str = Field(min_length=1, max_length=80)
-    titre: Optional[Ligne] = None
+    titre: Optional[str] = None
     description: Optional[str] = None
     #: Des libellés courts, déclarés par l'écran : catégorie, périmètre, état…
     contexte: dict[str, str] = {}

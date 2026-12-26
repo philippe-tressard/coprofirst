@@ -7,7 +7,7 @@ Voir `__init__.py` pour la règle de découpage.
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
-
+from app.utils.batiments import libelle_batiment_ou
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -17,16 +17,14 @@ from app.models.core import (
     StatutUtilisateur,
     Utilisateur,
 )
-from app.schemas_communs import CorpsRecu
 from app.utils import horloge
-from app.utils.annonce_compte import Annonce
-from app.utils.batiments import libelle_batiment_ou
-from app.utils.cloche import sonner_systeme
-from app.utils.demandes_profil import DemandeModifRead, lire_demande
-from app.utils.langue import langue_de_la_requete
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404
+from app.utils.cloche import sonner_systeme
 from app.utils.roles_du_statut import changer_statut
+from app.utils.annonce_compte import Annonce
+from app.utils.demandes_profil import DemandeModifRead, lire_demande
+from app.utils.langue import langue_de_la_requete
 from app.utils.valeurs import valeur
 
 router = APIRouter()
@@ -92,7 +90,7 @@ def list_demandes_profil(
     return result
 
 
-class DemandeProfilAction(CorpsRecu):
+class DemandeProfilAction(BaseModel):
     action: str  # approuver | rejeter
     motif_refus: str | None = None
 

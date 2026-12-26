@@ -8,8 +8,10 @@ l'historique de chaque ticket.
 """
 
 import json
+from app.utils import horloge
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.deps import require_cs_or_admin
@@ -20,25 +22,19 @@ from app.models.core import (
     TicketEvolution,
     Utilisateur,
 )
-from app.models.courriel import RelanceCourriel
-from app.schemas_communs import CorpsRecu
-from app.utils import horloge
 from app.utils.categories_ticket import libelle_categorie, libelle_priorite
-from app.utils.courriel_entrant import nouveau_jeton
-from app.utils.dates_fr import date_courte, formule_anciennete, mois_ecoules
-from app.utils.destinataires import formule_appel, interlocuteurs_syndic
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.etat_affaire import libelle_etat
-from app.utils.evolutions import fil_de
-from app.utils.html_sur import html_riche
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.liens import nom_site
 from app.utils.messages_api import formuler
-from app.utils.noms import nom_affiche
+from app.utils.dates_fr import date_courte, formule_anciennete, mois_ecoules
+from app.models.courriel import RelanceCourriel
+from app.utils.courriel_entrant import nouveau_jeton
+from app.utils.destinataires import formule_appel, interlocuteurs_syndic
 from app.utils.perimetres import perimetre_label_json
 from app.utils.preferences_mail import Designe
-from app.utils.recuperer import ou_404, precharger
 from app.utils.relance_syndic import ids_relancables
+from app.utils.html_sur import html_riche
 
 from .commun import (
     config_site,
@@ -48,11 +44,15 @@ from .commun import (
     syndic_principal,
 )
 from .lecture_groupee import relances_par_affaire
+from app.utils.noms import nom_affiche
+from app.utils.liens import nom_site
+from app.utils.recuperer import ou_404, precharger
+from app.utils.evolutions import fil_de
 
 router = APIRouter()
 
 
-class RelanceSyndicRequest(CorpsRecu):
+class RelanceSyndicRequest(BaseModel):
     ticket_ids: list[int]
 
 

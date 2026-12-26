@@ -37,18 +37,17 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.points_conseil import VALIDE, CompteRenduAffaire, PointConseil, PresentPoint
 from app.models.tickets import Ticket
-from app.schemas_communs import CorpsRecu
 from app.utils import points_conseil as regles
 from app.utils import points_conseil_expedition as expedition
 from app.utils import points_conseil_validation as validation
-from app.utils.en_tete_fichier import en_tete_fichier
-from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture import lire_objet
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.objets import lecture_du_ticket
 from app.utils.lecture_pastille.vocabulaire import CS
 from app.utils.limiter import LIMITE_SESSION, limiter
 from app.utils.points_conseil_ou import ou_du_point
 from app.utils.recuperer import ou_404
+from app.utils.en_tete_fichier import en_tete_fichier
 from app.utils.stockage import stockage
 from app.utils.visibility import ticket_visible
 
@@ -90,16 +89,16 @@ class LienRead(BaseModel):
     revision: int = 0
 
 
-class CommentaireEntree(CorpsRecu):
+class CommentaireEntree(BaseModel):
     contenu: str = Field(min_length=1, max_length=4000)
 
 
-class DerogationEntree(CorpsRecu):
+class DerogationEntree(BaseModel):
     #: Ce que l'administrateur écrit de l'accord recueilli — facultatif.
     commentaire: Optional[str] = Field(default=None, max_length=4000)
 
 
-class ConfidentialiteEntree(CorpsRecu):
+class ConfidentialiteEntree(BaseModel):
     conseil_seul: bool
 
 

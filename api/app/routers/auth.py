@@ -12,14 +12,25 @@ soi* reste ici, *décrire qui l'on est* s'en va. Le router garde le préfixe
 URL publiques sont donc rigoureusement inchangées.
 """
 
-from urllib.parse import unquote, urlsplit
+from app.utils import horloge
 
-from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, Cookie, Request
+from pydantic import BaseModel
+from urllib.parse import unquote, urlsplit
 from sqlmodel import Session, select
 
-from app import contexte
+from app.utils.config_site import config_site
+from app.utils.journal_securite import journaliser_securite
+from app.utils.leurres import est_adresse_leurre
+from app.auth.jwt import (
+    decode_token,
+    hash_password,
+    verify_and_rehash,
+)
 from app.auth import identites_externes
 from app.auth.adresse_compte import compte_par_adresse
+from app.auth.passkey_admin import exiger_passkey_a_la_connexion
+from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.auth.deps import lecteur_du_compte
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jetons_rafraichissement import (
@@ -28,31 +39,19 @@ from app.auth.jetons_rafraichissement import (
     fermer_session,
     remplacer,
 )
-from app.auth.jwt import (
-    decode_token,
-    hash_password,
-    verify_and_rehash,
-)
-from app.auth.passkey_admin import exiger_passkey_a_la_connexion
-from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
+from app import contexte
 from app.config import get_settings
 from app.database import get_session
 from app.models.core import (
-    Batiment,
-    RefreshToken,
-    RoleUtilisateur,
-    StatutUtilisateur,
     Utilisateur,
+    RefreshToken,
+    StatutUtilisateur,
+    RoleUtilisateur,
+    Batiment,
 )
 from app.routers.auth_schemas import BatimentPublic, LoginRequest, UserCreate
 from app.schemas import UserRead
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import horloge
-from app.utils.config_site import config_site
-from app.utils.journal_securite import journaliser_securite
 from app.utils.lecture_utilisateur import construire_user_read
-from app.utils.leurres import est_adresse_leurre
-from app.utils.liens import adresse_du_site, nom_site
 from app.utils.limiter import (
     LIMITE_CONTROLE_FICHIER,
     LIMITE_COURRIEL_DECLENCHE,
@@ -63,16 +62,18 @@ from app.utils.limiter import (
 )
 from app.utils.mots_de_passe import IDENTIFIANTS_INCORRECTS
 from app.utils.mots_de_passe import verifier_robustesse as _check_password_strength
+from app.utils.liens import adresse_du_site, nom_site
+
 from app.utils.noms import contexte_personne
 from app.utils.recuperer import present_ou_404
-from app.utils.roles_du_statut import poser_roles_du_statut
 from app.utils.stockage import cle_de_url
+from app.utils.visibility.fichiers import exiger_fichier_lisible
+from app.utils.roles_du_statut import poser_roles_du_statut
 from app.utils.verification_adresse import (
     emettre_verification_email,
     invalider_liens_en_attente,
     servir_lien,
 )
-from app.utils.visibility.fichiers import exiger_fichier_lisible
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 settings = get_settings()
@@ -364,8 +365,8 @@ def verifier_acces(
     return Response(status_code=204)
 
 
-class RenvoiVerificationRequest(CorpsRecu):
-    email: Ligne
+class RenvoiVerificationRequest(BaseModel):
+    email: str
 
 
 @router.get("/verifier-email", status_code=200)

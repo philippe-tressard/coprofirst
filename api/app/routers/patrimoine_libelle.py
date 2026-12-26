@@ -14,7 +14,6 @@ from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user
 from app.models.core import Utilisateur
-from app.schemas_communs import CorpsRecu
 from app.utils.langue import langue_de_la_requete
 from app.utils.perimetres.libelles import perimetre_badge
 from app.utils.perimetres.servi import libelle_complet
@@ -22,7 +21,7 @@ from app.utils.perimetres.servi import libelle_complet
 router = APIRouter(prefix="/perimetres", tags=["perimetres"])
 
 
-class LibellePerimetreEntree(CorpsRecu):
+class LibellePerimetreEntree(BaseModel):
     """Une sélection de périmètres — celle d'une saisie en cours."""
 
     codes: list[str] = Field(default_factory=list, max_length=64)

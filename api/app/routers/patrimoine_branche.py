@@ -34,17 +34,17 @@ Tout ou rien : un code déjà pris refuse le geste entier.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.deps import require_admin
 from app.database import get_session
+from app.utils.langue import langue_de_la_requete
 from app.models.core import Batiment, Utilisateur
 from app.models.perimetre import Perimetre
 from app.routers.patrimoine import PARENT_INCONNU, PerimetreRead, _noeud, _un
-from app.schemas_communs import CorpsRecu, Ligne
 from app.utils import horloge
 from app.utils.acces_choix import fixer_acces, types_fixes_par_code
-from app.utils.langue import langue_de_la_requete
 from app.utils.perimetres import code_par_defaut, invalider_cache, perimetre_du_batiment
 from app.utils.perimetres.branche import (
     CHAMPS_RECOPIES,
@@ -61,11 +61,11 @@ from app.utils.perimetres.niveaux import refus_niveau
 router = APIRouter(prefix="/perimetres", tags=["perimetres"])
 
 
-class PerimetreDuplication(CorpsRecu):
+class PerimetreDuplication(BaseModel):
     """Ce que l'administrateur décide pour la COPIE — le reste vient de la source."""
 
-    code: Ligne
-    libelle: Ligne
+    code: str
+    libelle: str
     description: str = ""
     batiment_id: Optional[int] = None
     #: Le NUMÉRO d'un bâtiment à créer pour la copie (« 5 », « E ») — l'autre
@@ -73,13 +73,13 @@ class PerimetreDuplication(CorpsRecu):
     nouveau_batiment: Optional[str] = None
 
 
-class PerimetreCopie(CorpsRecu):
+class PerimetreCopie(BaseModel):
     """Les parents sous lesquels poser une copie du nœud — par leur code."""
 
     parents: list[str]
 
 
-class PerimetreDeplacement(CorpsRecu):
+class PerimetreDeplacement(BaseModel):
     """Une des quatre flèches : `haut`, `bas`, `gauche`, `droite`."""
 
     sens: str

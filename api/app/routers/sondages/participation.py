@@ -5,11 +5,15 @@ préfixe `/sondages` est posé par le paquet, qui monte ce module avant `crud`
 pour que `/{sondage_id}/voter` soit reconnu avant `/{sondage_id}`.
 """
 
+from app.utils import horloge
+from app.utils.langue import langue_de_la_requete
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from app.utils.liens import lien_sondage
 from app.auth.appartenance import exiger_objet_autorise
 from app.auth.deps import exiger_non_externe, get_current_user, peut_commenter
 from app.database import get_session
@@ -20,20 +24,17 @@ from app.models.core import (
     Utilisateur,
     VoteSondage,
 )
-from app.schemas_communaute import MessageRead, ReponseCommunauteRead
-from app.schemas_communs import CorpsRecu
-from app.utils import horloge
-from app.utils.communaute import exiger_acces
-from app.utils.langue import langue_de_la_requete
-from app.utils.liens import lien_sondage
-from app.utils.recuperer import ou_404
 from app.utils.reponses import auteur_meta, notifier_nouvelle_reponse
 from app.utils.visibility import sondage_accessible, sondage_clos
+from app.utils.communaute import exiger_acces
+from app.utils.recuperer import ou_404
+from app.schemas_communaute import MessageRead, ReponseCommunauteRead
+
 
 router = APIRouter()
 
 
-class VoteBody(CorpsRecu):
+class VoteBody(BaseModel):
     option_id: int
     commentaire: Optional[str] = None
     reponse_libre: Optional[str] = None
@@ -102,7 +103,7 @@ def voter(
     return {"message": "Vote enregistré"}
 
 
-class CommentaireBody(CorpsRecu):
+class CommentaireBody(BaseModel):
     contenu: str
 
 

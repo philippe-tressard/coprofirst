@@ -16,6 +16,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
@@ -31,7 +32,6 @@ from app.models.core import (
 )
 from app.routers.documents_publication import notifier_document_publie
 from app.routers.documents_schemas import DocumentRead, lire_document
-from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.annexes import (
     PORTEURS,
     porteurs_demandes,
@@ -41,13 +41,13 @@ from app.utils.annexes import (
 )
 from app.utils.fichiers import enregistrer_televersement
 from app.utils.langue import langue_de_la_requete
-from app.utils.ordre_documents import ordonner
-from app.utils.recuperer import connu_ou_404, fichier_ou_404, ou_404
-from app.utils.selection_documents import selection_documents
 from app.utils.stockage import stockage
 
 # Toute règle de visibilité — documents compris — vient du module central.
 from app.utils.visibility import document_visible, peut_ecrire_dans, profil_admet
+from app.utils.ordre_documents import ordonner
+from app.utils.selection_documents import selection_documents
+from app.utils.recuperer import connu_ou_404, fichier_ou_404, ou_404
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +143,7 @@ def download_document(
     )
 
 
-class DocumentUpdate(CorpsRecu):
+class DocumentUpdate(BaseModel):
     #  🔴 TROIS champs ajoutés le 08/09/2026 (#852). Signalé à l'écran :
     #  *« très peu de champs sont éditables »* — on ne pouvait corriger qu'un
     #  titre, une année et une date d'AG.
@@ -153,7 +153,7 @@ class DocumentUpdate(CorpsRecu):
     #  champs qui ne font rien — pire qu'absents, parce qu'ils promettent
     #  quelque chose (`ux-patterns` §0 : « avant de rouvrir un champ dans
     #  l'interface, vérifier que le serveur le CONSOMME »).
-    titre: Optional[Ligne] = None
+    titre: Optional[str] = None
     description: Optional[str] = None
     #  Le périmètre en CODES, comme partout ailleurs (#470). L'ancien
     #  `batiment_id` reste déprécié : on ne le rouvre pas.

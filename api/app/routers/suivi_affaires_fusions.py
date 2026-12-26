@@ -23,18 +23,18 @@ from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.routers.tickets.fusion import CandidateFusion
-from app.schemas_communs import ChoixConciliation, CorpsRecu
+from app.schemas_communs import ChoixConciliation
 from app.utils import fusion_en_cours
 from app.utils.fusion_affaires import candidates, conciliations_par_affaire, prevenir_auteurs
-from app.utils.fusion_en_cours_ia import proposer_fusion
 from app.utils.langue import langue_de_la_requete
+from app.utils.fusion_en_cours_ia import proposer_fusion
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
 from app.utils.llm import ErreurLLM
 
 router = APIRouter(prefix="/suivi-affaires/fusions", tags=["suivi-affaires"])
 
 
-class GroupeEntree(CorpsRecu):
+class GroupeEntree(BaseModel):
     #: Les affaires liées du groupe — deux au moins.
     ids: list[int] = Field(min_length=2, max_length=20)
 

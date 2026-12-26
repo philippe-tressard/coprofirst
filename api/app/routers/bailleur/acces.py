@@ -12,15 +12,14 @@ from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.auth.appartenance import exiger_bail_du_bailleur
+from app.utils.batiment_du_lot import ids_situants, situation_du_lot
 from app.auth.deps import require_proprietaire
 from app.database import get_session
-from app.models.core import Batiment, Lot, StatutAcces, Utilisateur
-from app.schemas_communs import CorpsRecu
-from app.utils import noms
+from app.models.core import Lot, Batiment, Utilisateur, StatutAcces
+from pydantic import BaseModel
+from app.auth.appartenance import exiger_bail_du_bailleur
 from app.utils.acces_bail import (
     baux_en_cours_du_bailleur,
     historique,
@@ -28,21 +27,22 @@ from app.utils.acces_bail import (
     remettre,
     rendre_au_bailleur,
 )
-from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
 from app.utils.acces_passation import (
     exiger_bail_ouvert,
     exiger_transferable,
     motif_non_transferable,
 )
-from app.utils.batiment_du_lot import ids_situants, situation_du_lot
-from app.utils.langue import langue_de_la_requete
+from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
+from app.utils import noms
 from app.utils.lecture import lire_objet
-from app.utils.libelles_lot import libelle_du_type, nom_du_lot
-from app.utils.messages_api import texte
-from app.utils.porteurs_acces import acces_de
 from app.utils.recuperer import precharger
+from app.utils.libelles_lot import libelle_du_type, nom_du_lot
+from app.utils.porteurs_acces import acces_de
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
+from app.utils.langue import langue_de_la_requete
+from app.utils.messages_api import texte
+
 
 router = APIRouter()
 
@@ -92,7 +92,7 @@ class AccesOut(BaseModel):
         from_attributes = True
 
 
-class TransfertAccesIn(CorpsRecu):
+class TransfertAccesIn(BaseModel):
     vigik_ids: List[int] = []
     tc_ids: List[int] = []
 

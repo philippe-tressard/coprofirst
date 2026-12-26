@@ -28,7 +28,6 @@ from app.auth.appartenance import (
 from app.auth.deps import get_current_user
 from app.database import get_session
 from app.models.core import Ticket, Utilisateur
-from app.schemas_communs import CorpsRecu
 from app.utils import messages_api
 from app.utils import versement_transfert as versements
 from app.utils.langue import langue_de_la_requete
@@ -54,7 +53,7 @@ class TransfertLu(BaseModel):
     peut_deplacer: bool
 
 
-class Deplacement(CorpsRecu):
+class Deplacement(BaseModel):
     """Vers une affaire existante — ou, sans `ticket_id`, vers une affaire neuve."""
 
     ticket_id: Optional[int] = None

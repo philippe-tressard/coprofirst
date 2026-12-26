@@ -13,13 +13,12 @@ Même préfixe `/auth`, monté à part dans `main.py`, comme `auth_profil` et
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
-from pydantic import Field
+from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from app.auth.deps import get_current_user
 from app.database import get_session
 from app.models.core import Utilisateur
-from app.schemas_communs import CorpsRecu
 from app.utils import demande_suppression as regles
 from app.utils.demande_suppression import DemandeSuppressionRead, EtatDemandeSuppression
 from app.utils.limiter import LIMITE_LECTURE_AUTHENTIFIEE, LIMITE_SECRET_EPROUVE, limiter
@@ -27,7 +26,7 @@ from app.utils.limiter import LIMITE_LECTURE_AUTHENTIFIEE, LIMITE_SECRET_EPROUVE
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-class DemandeSuppressionCreate(CorpsRecu):
+class DemandeSuppressionCreate(BaseModel):
     mot_de_passe: str = Field(min_length=1)
     motif: Optional[str] = Field(default=None, max_length=1000)
 

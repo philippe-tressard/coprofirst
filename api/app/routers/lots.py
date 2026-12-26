@@ -8,22 +8,29 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.auth.appartenance import exiger_lots_proposes_au_locataire
+from app.utils.batiment_du_lot import situation_du_lot
+from app.utils.batiments import libelle_batiment_ou
 from app.auth.deps import (
     est_rattache_au_lot,
     get_current_user,
     require_cs_or_admin,
 )
+from app.auth.appartenance import exiger_lots_proposes_au_locataire
 from app.database import get_session
-from app.models.core import (
-    Lot,
-    Utilisateur,
+from app.utils.rattachement_locataire import (
+    acces_des_lots,
+    lots_proposes,
+    rattacher_lots_declares,
 )
-from app.schemas_communs import CorpsRecu
-from app.utils.acces_perimetre import code_batiment
-from app.utils.batiment_du_lot import situation_du_lot
-from app.utils.batiments import libelle_batiment_ou
+from app.utils.valeurs import valeur
+from app.utils.visibility import lit_les_tantiemes
 from app.utils.designation_lot import nature_du_lot
+from app.utils.lecture import lire_objet
+from app.utils.lecture_lots import Designation, designations
+from app.utils.lots_rattaches import rattachements_du_compte
+from app.utils.acces_perimetre import code_batiment
+from app.utils.mes_batiments import batiments_de_l_utilisateur, perimetres_desservis
+from app.utils.recuperer import ou_404
 from app.utils.etages import (
     ETAGE_HORS_BORNES,
     etage_hors_bornes,
@@ -31,8 +38,6 @@ from app.utils.etages import (
     logement_de_reference,
     type_de_lot,
 )
-from app.utils.lecture import lire_objet
-from app.utils.lecture_lots import Designation, designations
 from app.utils.libelles_lot import (
     est_box,
     libelle_du_type,
@@ -41,18 +46,13 @@ from app.utils.libelles_lot import (
     nature_dite,
     nom_du_lot,
 )
-from app.utils.lots_rattaches import rattachements_du_compte
-from app.utils.mes_batiments import batiments_de_l_utilisateur, perimetres_desservis
-from app.utils.rattachement_locataire import (
-    acces_des_lots,
-    lots_proposes,
-    rattacher_lots_declares,
-)
-from app.utils.recuperer import ou_404
 from app.utils.schema_coupe import SchemaCoupe, schema_en_coupe
 from app.utils.tableau_charges import TableauCharges, tableau_des_charges
-from app.utils.valeurs import valeur
-from app.utils.visibility import lit_les_tantiemes
+from app.models.core import (
+    Lot,
+    Utilisateur,
+)
+
 
 #  `_parse_users` et `_type_lien_from_str` sont PARTIS avec l'atelier d'import
 #  (`lots_imports.py`, 09/09/2026) : ils n'y servaient qu'à lui. Les laisser ici
@@ -274,7 +274,7 @@ def schema_coupe(
 #  il s'agissait, et neuf objets du client en portent un.
 
 
-class EtageLotUpdate(CorpsRecu):
+class EtageLotUpdate(BaseModel):
     """L'étage d'un lot, seul champ que son occupant peut écrire."""
 
     etage: Optional[int] = None
@@ -349,7 +349,7 @@ class PropositionsLocation(BaseModel):
     parking: list[LotPropose] = []
 
 
-class RattachementLocation(CorpsRecu):
+class RattachementLocation(BaseModel):
     lot_ids: list[int]
 
 

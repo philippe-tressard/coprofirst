@@ -19,7 +19,6 @@ from app.auth.deps import est_moderateur, get_current_user
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.masquages import MasquageAuteur
-from app.schemas_communs import CorpsRecu
 from app.utils.limiter import LIMITE_PREFERENCE, limiter
 from app.utils.masquage import (
     REFUS_MODERATEUR_CIBLE,
@@ -33,7 +32,7 @@ from app.utils.recuperer import ou_404, ou_rien
 router = APIRouter(prefix="/masquages", tags=["masquages"])
 
 
-class MasquageCreate(CorpsRecu):
+class MasquageCreate(BaseModel):
     auteur_id: int
 
 

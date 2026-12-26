@@ -1,13 +1,13 @@
 """Router boîte à idées — idées + upvotes + réponses."""
 
 import json
+from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from pydantic import NaiveDatetime
+from pydantic import BaseModel, NaiveDatetime
 from sqlmodel import Session, select
 
-from app.auth.appartenance import exiger_cible_visible
 from app.auth.deps import (
     exiger_non_externe,
     get_current_user,
@@ -24,37 +24,36 @@ from app.models.core import (
     Utilisateur,
     VoteIdee,
 )
+from app.schemas_communaute import MessageRead, ReponseCommunauteRead
+from app.utils.archivage import est_archivable, seuil_archivage_jours
+from app.utils.communaute import exiger_acces
+from app.utils.perimetres import parse_json_perimetres, perimetre_cible_json
+from app.auth.appartenance import exiger_cible_visible
+from app.utils.visibility import idee_visible
 from app.routers.reponses_communaute import (
     enregistrer_routes_reponses,
     reponses_de,
     reponses_des_cibles,
 )
-from app.schemas_communaute import MessageRead, ReponseCommunauteRead
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import horloge
-from app.utils.archivage import est_archivable, seuil_archivage_jours
+from app.utils.liens import lien_element
 from app.utils.assiste_ia import (
     AssisteIACorrection,
     AssisteIAEntree,
     AssisteIASortie,
+    marquer as marquer_assiste_ia,
 )
-from app.utils.assiste_ia import marquer as marquer_assiste_ia
-from app.utils.communaute import exiger_acces
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture import lire_objet
 from app.utils.lecture_pastille.modele import Lecture
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture_pastille.objets import lecture_du_ciblage
-from app.utils.liens import lien_element
 from app.utils.masquage import auteur_servi
+from app.utils.votes_communaute import idees_votees_par, votes_par_idee
 from app.utils.nouveaute import est_nouveau
-from app.utils.perimetres import parse_json_perimetres, perimetre_cible_json
-from app.utils.perimetres.servi import AvecPerimetreLibelle
 from app.utils.recuperer import ou_404
 from app.utils.reponses import (
     notifier_votants_idee,
 )
-from app.utils.visibility import idee_visible
-from app.utils.votes_communaute import idees_votees_par, votes_par_idee
+from app.utils.perimetres.servi import AvecPerimetreLibelle
 
 router = APIRouter(prefix="/idees", tags=["idées"])
 
@@ -72,7 +71,7 @@ def _reponses_for(
 
 
 class IdeeCreate(AssisteIAEntree):
-    titre: Ligne
+    titre: str
     description: str
     #  Le périmètre arrive en LISTE de codes et se stocke en JSON : c'est la forme
     #  que `PerimetrePicker` produit et que `perimetreLabel` sait lire, des deux
@@ -104,7 +103,7 @@ class IdeeUpdate(AssisteIACorrection):
     fait, dont un qui oublierait les deux effets de bord.
     """
 
-    titre: Optional[Ligne] = None
+    titre: Optional[str] = None
     description: Optional[str] = None
 
 
@@ -291,8 +290,8 @@ def voter(
     return {"message": "Vote enregistré"}
 
 
-class StatutUpdate(CorpsRecu):
-    statut: Ligne  # ouverte | retenue | rejetee | realisee
+class StatutUpdate(BaseModel):
+    statut: str  # ouverte | retenue | rejetee | realisee
 
 
 @router.patch("/{idee_id}", response_model=IdeeRead)

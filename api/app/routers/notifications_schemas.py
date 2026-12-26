@@ -8,7 +8,6 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-from app.schemas_communs import CorpsRecu
 from app.utils.badges_fil import EtiquetteFil
 
 
@@ -40,7 +39,7 @@ class ToutMarquerLu(BaseModel):
 SELECTION_MAX = 500
 
 
-class SuppressionNotifications(CorpsRecu):
+class SuppressionNotifications(BaseModel):
     """`POST /notifications/supprimer-selection` — les notifications choisies (l'app iOS, #2535).
 
     Un identifiant qui n'est pas une notification du demandeur est ignoré.

@@ -38,12 +38,11 @@ pour voir et corriger, `require_admin` pour supprimer définitivement.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import Field
+from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from app.auth.deps import require_admin, require_cs_or_admin
 from app.database import get_session
-from app.models.acces import COMMENTAIRE_MAX
 from app.models.core import (
     StatutAcces,
     Telecommande,
@@ -51,10 +50,21 @@ from app.models.core import (
     Utilisateur,
     Vigik,
 )
+from app.models.acces import COMMENTAIRE_MAX
 from app.routers.acces.vues import AccesAdminOut, acces_admin_out
-from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.acces_choix import completer_objet, valider_acces
+from app.utils.acces_passation import (
+    confier_au_locataire,
+    exiger_locataire_seul,
+    reprendre_au_locataire,
+)
 from app.utils.acces_detachement import detacher_acces
+from app.utils.acces_prestataire import corriger_detenteur, exiger_detenteur, verifier_exclusif
+from app.utils.acces_personne_exterieure import (
+    PersonneExterieureBody,
+    corriger_personne,
+    exiger_seule_main,
+)
 from app.utils.acces_gestes import (
     _acces_json,
     _prevenir_porteur,
@@ -63,21 +73,10 @@ from app.utils.acces_gestes import (
     journaliser_acces,
     noter_si_modifie,
 )
-from app.utils.acces_passation import (
-    confier_au_locataire,
-    exiger_locataire_seul,
-    reprendre_au_locataire,
-)
-from app.utils.acces_personne_exterieure import (
-    PersonneExterieureBody,
-    corriger_personne,
-    exiger_seule_main,
-)
-from app.utils.acces_prestataire import corriger_detenteur, exiger_detenteur, verifier_exclusif
-from app.utils.langue import langue_de_la_requete
-from app.utils.recuperer import ou_404
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
-from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK, TypeAcces
+from app.utils.langue import langue_de_la_requete
+from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK
+from app.utils.recuperer import ou_404
 
 router = APIRouter()
 
@@ -103,7 +102,7 @@ def type_acces_demande(type_cle: str) -> TypeAcces:
     return type_acces
 
 
-class AccesAdminBody(CorpsRecu):
+class AccesAdminBody(BaseModel):
     """Ce que le conseil syndical saisit — à la création comme à la correction.
 
     ⚠️ **Tous les champs sont optionnels**, y compris à la création : c'est un
@@ -112,7 +111,7 @@ class AccesAdminBody(CorpsRecu):
     rendrait `code` obligatoire empêcherait de s'en servir pour la correction.
     """
 
-    code: Optional[Ligne] = None
+    code: Optional[str] = None
     #: Le copropriétaire pour qui l'accès est enregistré — le « saisi pour » des
     #: tickets, appliqué à un objet physique. `None` = ne pas changer ; `0` = personne de connu.
     porteur_id: Optional[int] = None
@@ -135,7 +134,7 @@ class AccesAdminBody(CorpsRecu):
     #: **vérifié** : un numéro inconnu refuse la saisie plutôt que d'enregistrer
     #: le badge sans le lien. Un rattachement silencieusement perdu est pire
     #: qu'une erreur affichée.
-    ticket_numero: Optional[Ligne] = None
+    ticket_numero: Optional[str] = None
     #: Une exception décidée par le conseil : l'objet s'écarte exprès de la règle
     #: (`Vigik.exception_cs`). `None` = ne pas changer.
     exception_cs: Optional[bool] = None

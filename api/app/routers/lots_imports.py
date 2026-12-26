@@ -24,12 +24,18 @@ le préserver évite d'avoir à le redémontrer au prochain ajout.
 from __future__ import annotations
 
 import json
+from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from app.utils.batiments import libelle_batiment
+from app.utils.libelles_lot import libelle_type_lot
+from app.utils.langue import langue_de_la_requete
+from app.utils.noms import cle_de_classement, nom_affiche
 from app.auth.deps import require_cs_or_admin
 from app.contrat import REPONSE_FICHIER
 from app.database import get_session
@@ -42,25 +48,19 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
-from app.schemas_communs import CorpsRecu
-from app.utils import horloge
-from app.utils.batiments import libelle_batiment
 from app.utils.coproprietaires_exportes import SEPARATEUR_NOMS, noms_de_fichier
 from app.utils.export_imports import xlsx_des_lots
 from app.utils.export_xlsx import nom_date, reponse_classeur
-from app.utils.fichiers import lire_tableur_recu
-from app.utils.langue import langue_de_la_requete
-from app.utils.libelles_lot import libelle_type_lot
-from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
-from app.utils.noms import cle_de_classement, nom_affiche
-from app.utils.recuperer import ou_404
 from app.utils.resolution_lots import (
     PlaceAmbigue,
     lot_de_import,
     rapprocher_imports,
     resoudre_imports,
 )
+from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
+from app.utils.fichiers import lire_tableur_recu
+from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
 from app.utils.vente_depuis_fichier import comptes_coproprietaires, est_perimee
 
 router = APIRouter()
@@ -259,12 +259,12 @@ def stats_imports(
     }
 
 
-class UserLienItem(CorpsRecu):
+class UserLienItem(BaseModel):
     user_id: int
     type_lien: str = "propriétaire"  # propriétaire | locataire
 
 
-class PatchImport(CorpsRecu):
+class PatchImport(BaseModel):
     lot_id: Optional[int] = None
     utilisateurs: Optional[list[UserLienItem]] = None  # remplace l'ancien user_id unique
     notes_admin: Optional[str] = None

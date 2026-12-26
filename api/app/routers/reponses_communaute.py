@@ -40,18 +40,16 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
-from app.auth.appartenance import exiger_cible_visible
 from app.auth.deps import exiger_non_externe, get_current_user, peut_commenter
 from app.database import get_session
 from app.models.core import ReponseCommunaute, Utilisateur
 from app.schemas_communaute import ReponseCommunauteRead
-from app.schemas_communs import CorpsRecu
-from app.utils.communaute import exiger_acces
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
-from app.utils.liens import lien_element
 from app.utils.masquage import auteurs_masques, garder
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.utils.communaute import exiger_acces
 from app.utils.recuperer import ou_404
 from app.utils.reponses import (
     auteur_meta,
@@ -60,9 +58,11 @@ from app.utils.reponses import (
     precharger_auteurs,
     tri_reponses,
 )
+from app.utils.liens import lien_element
+from app.auth.appartenance import exiger_cible_visible
 
 
-class ReponseCreate(CorpsRecu):
+class ReponseCreate(BaseModel):
     """Le corps d'une réponse — écrit deux fois jusqu'au 05/09/2026.
 
     `annonces.py` et `idees.py` le déclaraient chacun, à l'identique. Un schéma

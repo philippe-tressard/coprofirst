@@ -28,7 +28,6 @@ from app.models.charges import CleDeCharges
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.models.perimetre import LotPerimetre, Perimetre, RelationLotPerimetre
-from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.constats import Constat
 from app.utils.constats_lots import constater, relever
 from app.utils.langue import langue_de_la_requete
@@ -43,7 +42,7 @@ class Rederivation(BaseModel):
     modifies: int
 
 
-class PerimetreManuel(CorpsRecu):
+class PerimetreManuel(BaseModel):
     perimetre_id: int
     relation: Literal["situe_dans", "desservi_par"]
 
@@ -61,10 +60,10 @@ class CleRead(BaseModel):
         from_attributes = True
 
 
-class CleUpdate(CorpsRecu):
+class CleUpdate(BaseModel):
     appelee: bool | None = None
     #: Vide → aucun libellé : le rapprochement se tait plutôt que d'afficher un blanc.
-    libelle_syndic: Ligne | None = None
+    libelle_syndic: str | None = None
 
 
 @router.get("/admin/constats", response_model=list[Constat])
@@ -149,7 +148,7 @@ def retirer_un_perimetre(
     mes_batiments.invalider_cache()
 
 
-class PorteOuPlace(CorpsRecu):
+class PorteOuPlace(BaseModel):
     #: « 66 », « 5 & 6 » ; vide → aucune porte ni place connue.
     numero_usage: str | None = Field(default=None, max_length=20)
 
@@ -183,7 +182,7 @@ def corriger_la_porte(
     )
 
 
-class NomCourant(CorpsRecu):
+class NomCourant(BaseModel):
     #: « Local à vélos » ; vide → le lot reprend sa nature et son numéro.
     nom_courant: str | None = Field(default=None, max_length=60)
 

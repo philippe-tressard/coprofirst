@@ -54,10 +54,11 @@ from __future__ import annotations
 from typing import Optional
 
 from pydantic import BaseModel
+
 from sqlmodel import Field, Session, SQLModel
 
-from app.schemas_communs import CorpsRecu, Ligne
 from app.utils.corrections_texte import saisi_pour as saisi_pour_texte
+
 
 #: Les trois champs, nommés une fois — les parcourir plutôt que les énumérer.
 CHAMPS = ("saisi_pour_user_id", "saisi_pour_nom", "saisi_pour_email")
@@ -187,7 +188,7 @@ def noms_derives(session: Session, objet) -> tuple[Optional[str], Optional[str]]
     return nom, (nom if nomme else None)
 
 
-class SaisiPourEntree(CorpsRecu):
+class SaisiPourEntree(BaseModel):
     """Ce qu'un formulaire ENVOIE — hérité par les schémas de création et de
     correction des trois entités.
 
@@ -198,8 +199,8 @@ class SaisiPourEntree(CorpsRecu):
     """
 
     saisi_pour_user_id: Optional[int] = None
-    saisi_pour_nom: Optional[Ligne] = None
-    saisi_pour_email: Optional[Ligne] = None
+    saisi_pour_nom: Optional[str] = None
+    saisi_pour_email: Optional[str] = None
 
 
 class SaisiPourSortie(BaseModel):

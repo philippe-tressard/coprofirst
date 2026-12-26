@@ -57,11 +57,10 @@ from app.models.core import Utilisateur
 from app.models.reglement import QuestionReglement
 from app.models.roles import RoleUtilisateur
 from app.routers.faq import FaqItemCreate, creer_entree
-from app.schemas_communs import CorpsRecu
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
-from app.utils.lecture import lire_objet
-from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
 from app.utils.messages_api import formuler
+from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
+from app.utils.lecture import lire_objet
 from app.utils.noms import nom_affiche
 from app.utils.question_reglement.documents import lien_reglement
 from app.utils.question_reglement.extraits import (
@@ -78,17 +77,17 @@ from app.utils.question_reglement.noms_declares import (
     enregistrer_noms_proteges,
     lire_noms_proteges,
 )
-from app.utils.question_reglement.production import disponible, repondre
-from app.utils.question_reglement.provenance import (
-    MAX_CARACTERES as MAX_CARACTERES_PROVENANCE,
-)
-from app.utils.question_reglement.provenance import enregistrer_provenance, lire_provenance
 from app.utils.question_reglement.redige import (
     CHAMPS_REDIGES,
     CHAMPS_REDIGES_EXTRAIT,
     masque_des_noms,
     redige_lu_par,
 )
+from app.utils.question_reglement.production import disponible, repondre
+from app.utils.question_reglement.provenance import (
+    MAX_CARACTERES as MAX_CARACTERES_PROVENANCE,
+)
+from app.utils.question_reglement.provenance import enregistrer_provenance, lire_provenance
 from app.utils.question_reglement.texte import (
     CODE_CATEGORIE_AG,
     categorie,
@@ -127,11 +126,11 @@ class EtatReglement(BaseModel):
     avertissement_question: str
 
 
-class ProvenanceUpdate(CorpsRecu):
+class ProvenanceUpdate(BaseModel):
     provenance: str = Field(min_length=1, max_length=MAX_CARACTERES_PROVENANCE)
 
 
-class NomsProtegesUpdate(CorpsRecu):
+class NomsProtegesUpdate(BaseModel):
     noms: list[Annotated[str, Field(max_length=MAX_CARACTERES_NOM)]] = Field(max_length=MAX_NOMS)
 
 
@@ -157,7 +156,7 @@ class ExtraitRead(BaseModel):
     renvoi: Optional[str] = None
 
 
-class QuestionCreate(CorpsRecu):
+class QuestionCreate(BaseModel):
     question: str = Field(min_length=1, max_length=MAX_CARACTERES_QUESTION)
 
 

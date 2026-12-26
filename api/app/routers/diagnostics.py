@@ -1,8 +1,8 @@
 """Router diagnostics réglementaires — types + rapports avec upload."""
 
 import logging
-from datetime import date as dateclass
-from datetime import datetime
+from datetime import datetime, date as dateclass
+from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
@@ -14,13 +14,11 @@ from app.auth.deps import get_current_user, require_cs_or_admin
 from app.contrat import REPONSE_FICHIER
 from app.database import get_session
 from app.models.core import DiagnosticRapport, DiagnosticType, Utilisateur
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import horloge
 from app.utils.annexes import retirer_fichier_principal, supprimer_annexes
 from app.utils.fichiers import enregistrer_televersement
+from app.utils.stockage import stockage
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import fichier_ou_404, ou_404
-from app.utils.stockage import stockage
 
 logger = logging.getLogger(__name__)
 
@@ -59,12 +57,12 @@ class DiagnosticTypeRead(BaseModel):
         from_attributes = True
 
 
-class DiagnosticTypeNonApplicableUpdate(CorpsRecu):
+class DiagnosticTypeNonApplicableUpdate(BaseModel):
     non_applicable: bool
 
 
-class RapportUpdate(CorpsRecu):
-    titre: Optional[Ligne] = None
+class RapportUpdate(BaseModel):
+    titre: Optional[str] = None
     date_rapport: Optional[str] = None  # ISO date string ou null
     synthese: Optional[str] = None
 

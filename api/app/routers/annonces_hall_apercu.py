@@ -30,16 +30,16 @@ mentir l'aperçu sur deux valeurs que le gabarit cite en toutes lettres.
 from __future__ import annotations
 
 import json
+from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 from sqlmodel import Session
 
 from app.auth.deps import get_current_user
 from app.database import get_session
 from app.models.core import AnnonceHall, Utilisateur
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import horloge
 from app.utils.annonce_hall import choisir_format, nom_fichier, texte_brut
 from app.utils.apercu_diffusion import (
     ApercuCanal,
@@ -63,7 +63,7 @@ from .annonces_hall_courriels import (
 router = APIRouter()
 
 
-class BrouillonAnnonceHall(CorpsRecu):
+class BrouillonAnnonceHall(BaseModel):
     """Ce que l'écran a sous la main au moment où l'on demande l'aperçu.
 
     Volontairement **plat et permissif** : c'est un brouillon, pas une affiche.
@@ -75,7 +75,7 @@ class BrouillonAnnonceHall(CorpsRecu):
     #  affaire depuis le 23/09/2026 (#1091) : c'est ce qui donne son lien au
     #  message WhatsApp, et lui seul.
     ticket_id: Optional[int] = None
-    titre: Ligne = ""
+    titre: str = ""
     message: str = ""
     perimetre_cible: Optional[list[str]] = None
     format_demande: str = "auto"

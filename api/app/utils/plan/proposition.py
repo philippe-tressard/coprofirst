@@ -19,7 +19,6 @@ from sqlmodel import Session, select
 
 from app.models.copropriete import Lot
 from app.models.plan import NatureZone, PlanNiveau, PlanZone, PlanZoneLot
-from app.schemas_communs import CorpsRecu
 from app.utils.libelles_lot import nature_ou_type
 from app.utils.plan import aires, geo
 from app.utils.plan.atelier import MAX_ZONES, PolygoneSaisi, ReferenceInconnue, ZoneSaisie
@@ -41,7 +40,7 @@ SEPARATEURS = (NatureZone.couloir, NatureZone.hall, NatureZone.sas)
 Ensemble = list[int]
 
 
-class DecoupageDemande(CorpsRecu):
+class DecoupageDemande(BaseModel):
     """Le dessin en cours, et l'ordre des lots de chaque côté du couloir."""
 
     contours: list[PolygoneSaisi] = Field(min_length=1, max_length=20)

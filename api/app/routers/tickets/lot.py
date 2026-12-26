@@ -23,11 +23,12 @@ prestataire », suivies au kanban.
 from __future__ import annotations
 
 from datetime import datetime
+from app.utils import horloge
 from html import escape
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import ConfigDict
+from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
@@ -35,12 +36,10 @@ from app.database import get_session
 from app.models.core import Ticket, Utilisateur
 from app.models.prestataires import Prestataire
 from app.models.tickets import CategorieTicket, StatutTicket
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import horloge
 from app.utils.courriel_entrant import nouveau_jeton
 from app.utils.intervenant import FREQUENCES, contrat_valide
-from app.utils.perimetres import perimetre_cible_json
 from app.utils.prestataires_affaire import liste_demandee, poser
+from app.utils.perimetres import perimetre_cible_json
 
 from .commun import generer_numero
 
@@ -50,12 +49,12 @@ router = APIRouter()
 LOT_MAX = 200
 
 
-class VisiteDuLot(CorpsRecu):
+class VisiteDuLot(BaseModel):
     """Une visite planifiée — et RIEN d'autre : aucun champ de diffusion."""
 
     model_config = ConfigDict(extra="forbid")
 
-    titre: Ligne
+    titre: str
     description: Optional[str] = None
     debut: datetime
     perimetre_cible: list[str] = []
@@ -68,7 +67,7 @@ class VisiteDuLot(CorpsRecu):
     frequence_valeur: Optional[int] = None
 
 
-class LotDeVisites(CorpsRecu):
+class LotDeVisites(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     affaires: list[VisiteDuLot]

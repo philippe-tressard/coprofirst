@@ -15,13 +15,13 @@ l'adresse — c'est le seul point sur lequel une extraction peut casser en silen
 """
 
 from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.deps import get_current_user
 from app.database import get_session
 from app.models.core import PresenceMensuelle, TelemetryEvent, Utilisateur
 from app.models.telemetrie import DerniereVisite
-from app.schemas_communs import CorpsRecu
 from app.utils import telemetrie_compte
 from app.utils.limiter import LIMITE_DONNEES_PERSONNELLES, LIMITE_PREFERENCE, limiter
 
@@ -83,7 +83,7 @@ def effacer_telemetrie(
     session.commit()
 
 
-class OptOutTelemetrieBody(CorpsRecu):
+class OptOutTelemetrieBody(BaseModel):
     opt_out_telemetrie: bool
 
 

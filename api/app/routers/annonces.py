@@ -1,10 +1,13 @@
 """Router petites annonces — communauté résidence."""
 
 import json
+from app.utils.masquage import auteurs_masques, garder
+from app.utils import horloge
+from app.utils.prix_annonce import poser_prix, prix_euros
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from pydantic import Field, NaiveDatetime
+from pydantic import BaseModel, Field, NaiveDatetime
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
@@ -15,42 +18,37 @@ from app.auth.deps import (
     peut_commenter,
     projeter_pour_l_appareil,
 )
+from app.utils.limiter import LIMITE_TELEVERSEMENT, limiter
 from app.database import get_session
 from app.models.core import (
-    CategorieAnnonce,
     PetiteAnnonce,
-    ReponseCommunaute,
-    StatutAnnonce,
     TypeAnnonce,
+    CategorieAnnonce,
+    StatutAnnonce,
+    ReponseCommunaute,
     Utilisateur,
 )
+from app.routers.uploads import _save_image
+from app.utils.fichiers_sans_porteur import effacer_apres_validation
+from app.utils.photos import parse_photos
+from app.utils.archivage import ARCHIVAGE_DELAI_JOURS, est_archivable, seuil_archivage_jours
 from app.routers.reponses_communaute import (
     enregistrer_routes_reponses,
     reponses_de,
     reponses_des_cibles,
 )
-from app.routers.uploads import _save_image
-from app.schemas_communaute import ReponseCommunauteRead
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import horloge
-from app.utils.archivage import ARCHIVAGE_DELAI_JOURS, est_archivable, seuil_archivage_jours
-from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree
-from app.utils.assiste_ia import marquer as marquer_assiste_ia
 from app.utils.communaute import exiger_acces
-from app.utils.fichiers_sans_porteur import effacer_apres_validation
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
-from app.utils.lecture_pastille.modele import Lecture
-from app.utils.lecture_pastille.objets import lecture_du_ciblage
-from app.utils.limiter import LIMITE_TELEVERSEMENT, limiter
-from app.utils.masquage import auteurs_masques, garder
-from app.utils.noms import nom_affiche
-from app.utils.nouveaute import est_nouveau
 from app.utils.perimetres import parse_json_perimetres, perimetre_defaut_liste
-from app.utils.perimetres.servi import AvecPerimetreLibelle
-from app.utils.photos import parse_photos
-from app.utils.prix_annonce import poser_prix, prix_euros
-from app.utils.recuperer import ou_404, precharger
 from app.utils.visibility import adresse_de_contact, annonce_visible
+from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, marquer as marquer_assiste_ia
+from app.utils.recuperer import ou_404, precharger
+from app.utils.noms import nom_affiche
+from app.utils.lecture_pastille.modele import Lecture
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.utils.lecture_pastille.objets import lecture_du_ciblage
+from app.utils.nouveaute import est_nouveau
+from app.schemas_communaute import ReponseCommunauteRead
+from app.utils.perimetres.servi import AvecPerimetreLibelle
 
 router = APIRouter(prefix="/annonces", tags=["annonces"])
 
@@ -226,7 +224,7 @@ class AnnonceRead(AvecPerimetreLibelle):
 
 
 class AnnonceCreate(AssisteIAEntree):
-    titre: Ligne
+    titre: str
     description: str
     #  Section 4 du cadre #430. Reçu en LISTE, stocké en JSON — même contrat que
     #  `TicketCreate` : la conversion se fait ici, à la frontière, et une
@@ -244,7 +242,7 @@ class AnnonceCreate(AssisteIAEntree):
 
 
 class AnnonceUpdate(AssisteIACorrection):
-    titre: Optional[Ligne] = None
+    titre: Optional[str] = None
     perimetre_cible: Optional[List[str]] = None
     public_cible: Optional[List[str]] = None
     description: Optional[str] = None
@@ -258,7 +256,7 @@ class AnnonceUpdate(AssisteIACorrection):
     statut: Optional[StatutAnnonce] = None
 
 
-class AnnonceStatutUpdate(CorpsRecu):
+class AnnonceStatutUpdate(BaseModel):
     statut: StatutAnnonce
 
 

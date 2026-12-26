@@ -11,23 +11,23 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.auth.adresse_compte import normaliser_adresse
 from app.models.core import StatutUtilisateur
-from app.schemas_communs import CorpsRecu, Ligne, nom_en_majuscules
+from app.schemas_communs import nom_en_majuscules
 
 
-class IdentitePresentee(CorpsRecu):
+class IdentitePresentee(BaseModel):
     """L'identité Google ou Apple prouvée juste avant (`auth/identites_externes`, #3775)."""
 
     jeton: str = Field(max_length=100)
     navigateur: str = Field(max_length=100)
 
 
-class UserCreate(CorpsRecu):
-    nom: Ligne
-    prenom: Ligne
-    email: Ligne
-    telephone: Optional[Ligne] = None
-    societe: Optional[Ligne] = None
-    fonction: Optional[Ligne] = None
+class UserCreate(BaseModel):
+    nom: str
+    prenom: str
+    email: str
+    telephone: Optional[str] = None
+    societe: Optional[str] = None
+    fonction: Optional[str] = None
     #  Absent quand `identite_externe` en tient lieu (#3775) ; exigé sinon par la route.
     password: Optional[str] = None
     identite_externe: Optional[IdentitePresentee] = None
@@ -36,9 +36,9 @@ class UserCreate(CorpsRecu):
     batiment_id: Optional[int] = None
     #  Facultatif : personne n'a à donner son étage pour créer un compte.
     etage: Optional[int] = None
-    nom_proprietaire: Optional[Ligne] = None
-    nom_aide: Optional[Ligne] = None
-    prenom_aide: Optional[Ligne] = None
+    nom_proprietaire: Optional[str] = None
+    nom_aide: Optional[str] = None
+    prenom_aide: Optional[str] = None
 
     @field_validator("email", mode="before")
     @classmethod
@@ -56,8 +56,8 @@ class UserCreate(CorpsRecu):
         return v.strip().title() if v else v
 
 
-class LoginRequest(CorpsRecu):
-    email: Ligne
+class LoginRequest(BaseModel):
+    email: str
     password: str
 
     @field_validator("email", mode="before")

@@ -13,7 +13,6 @@ from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import LocationBail, Utilisateur
 from app.routers.tickets.actualite import diffuser_actualite
-from app.schemas_communs import CorpsRecu
 from app.utils.bienvenue_locataire import accueillir
 from app.utils.diffusion import config_diffusion
 from app.utils.journal_securite import journaliser_securite
@@ -23,7 +22,7 @@ from app.utils.recuperer import ou_404
 router = APIRouter()
 
 
-class BienvenueIn(CorpsRecu):
+class BienvenueIn(BaseModel):
     #  Décoché par défaut : le groupe est lu par toute la résidence (arbitrage n° 99).
     partager_whatsapp: bool = False
 

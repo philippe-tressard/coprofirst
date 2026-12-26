@@ -5,27 +5,29 @@ Remplace le localStorage pour permettre la synchronisation multi-appareils.
 
 import logging
 from typing import Dict
+from app.utils import horloge
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
+from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
 from app.auth.deps import require_admin
-from app.database import get_session
-from app.models.core import ConfigSite, Utilisateur
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import courriel_delegation, demo, horloge, pied_de_page, reglages, whatsapp
-from app.utils.config_publique import CLES_LUES, cles_calculees
-from app.utils.config_site import config_site, lire_cles
-from app.utils.conservation_politique import apres_ecriture
-from app.utils.destinataires import peut_gerer_le_site
-from app.utils.liens import adresse_du_site
-from app.utils.recuperer import ou_404
 from app.utils.services import (
     CLES_ACTIVATION,
     normaliser_activation,
     refus_d_activation,
 )
+from app.database import get_session
+from app.models.core import ConfigSite, Utilisateur
+from app.utils.destinataires import peut_gerer_le_site
+from app.utils import demo, pied_de_page, reglages, whatsapp
+from app.utils.config_publique import CLES_LUES, cles_calculees
+from app.utils.config_site import config_site, lire_cles
+from app.utils import courriel_delegation
+from app.utils.conservation_politique import apres_ecriture
+from app.utils.liens import adresse_du_site
+from app.utils.recuperer import ou_404
 from app.utils.textes_legaux.relecture import CLE_RELECTURE, TEXTES
 
 router = APIRouter(prefix="/config", tags=["config"])
@@ -185,8 +187,8 @@ def save_config(
 # ── WhatsApp scheduled messages ──────────────────────────────────────
 
 
-class WhatsAppScheduledUpdate(CorpsRecu):
-    label: Ligne | None = None
+class WhatsAppScheduledUpdate(BaseModel):
+    label: str | None = None
     message: str | None = None
     cron_rule: str | None = None
     enabled: bool | None = None
@@ -268,7 +270,7 @@ def list_whatsapp_logs(
     ]
 
 
-class WhatsAppTestPayload(CorpsRecu):
+class WhatsAppTestPayload(BaseModel):
     message: str
 
 
@@ -279,13 +281,13 @@ def whatsapp_test(
     session: Session = Depends(get_session),
 ):
     """Envoie un message de test sur le groupe WhatsApp (admin uniquement)."""
-    from app.models.core import WhatsAppLog
     from app.utils.whatsapp import (
         STATUT_ENVOYE,
         STATUT_INCERTAIN,
         envoyer_whatsapp_raw,
         verdict_envoi,
     )
+    from app.models.core import WhatsAppLog
     from app.utils.whatsapp_scheduler import _prune_logs
 
     config = whatsapp.config_whatsapp(session)

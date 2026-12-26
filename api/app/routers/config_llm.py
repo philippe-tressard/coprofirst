@@ -17,9 +17,8 @@ from sqlmodel import Session
 
 from app.auth.deps import require_admin
 from app.database import get_session
-from app.models.core import Utilisateur
-from app.schemas_communs import CorpsRecu
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
+from app.models.core import Utilisateur
 
 router = APIRouter(prefix="/config", tags=["config"])
 
@@ -73,7 +72,7 @@ async def llm_test(
         raise HTTPException(400, str(exc))
 
 
-class DemandeTarif(CorpsRecu):
+class DemandeTarif(BaseModel):
     #: L'usage dont on cherche le tarif du modèle.
     usage: str = Field(min_length=1, max_length=80)
     #: Le modèle AFFICHÉ par le bloc : refusé s'il n'est pas celui enregistré.

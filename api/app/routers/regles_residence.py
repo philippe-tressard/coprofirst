@@ -1,5 +1,6 @@
 """Router règles & recommandations de la résidence."""
 
+from app.utils import horloge
 from datetime import datetime
 from typing import Optional
 
@@ -10,21 +11,19 @@ from sqlmodel import Session, select
 from app.auth.deps import get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import RegleResidence, Utilisateur
-from app.schemas_communs import CorpsRecu, Ligne
-from app.utils import horloge
 from app.utils.annexes import supprimer_annexes
 from app.utils.recuperer import ou_404
 
 router = APIRouter(prefix="/regles-residence", tags=["règles-résidence"])
 
 
-class RegleCreate(CorpsRecu):
-    titre: Ligne
+class RegleCreate(BaseModel):
+    titre: str
     contenu: str = ""
 
 
-class RegleUpdate(CorpsRecu):
-    titre: Optional[Ligne] = None
+class RegleUpdate(BaseModel):
+    titre: Optional[str] = None
     contenu: Optional[str] = None
     ordre: Optional[int] = None
 

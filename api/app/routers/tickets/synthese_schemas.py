@@ -10,7 +10,6 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-from app.schemas_communs import CorpsRecu
 from app.schemas_synthese import SyntheseLue
 
 
@@ -25,7 +24,7 @@ class SyntheseEtat(BaseModel):
     en_attente: bool = False
 
 
-class SyntheseModification(CorpsRecu):
+class SyntheseModification(BaseModel):
     """« Modifier » : les trois textes, tout facultatif (PATCH partiel)."""
 
     synthese: Optional[str] = Field(default=None, max_length=20_000)
@@ -33,7 +32,7 @@ class SyntheseModification(CorpsRecu):
     amelioration: Optional[str] = Field(default=None, max_length=20_000)
 
 
-class SyntheseRelance(CorpsRecu):
+class SyntheseRelance(BaseModel):
     """« Relancer » : un complément ajouté au prompt de l'usage."""
 
     prompt_complement: str = Field(min_length=1, max_length=1_000)

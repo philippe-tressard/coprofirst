@@ -14,7 +14,6 @@ from typing import Optional
 from pydantic import BaseModel, computed_field, field_validator
 
 from app.models.core import TypePrestataire
-from app.schemas_communs import CorpsRecu, Ligne
 from app.schemas_nom_servi import NomServi
 from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, AssisteIASortie
 from app.utils.equipements import AUTRE
@@ -22,12 +21,12 @@ from app.utils.perimetres.arbre import parse_json_perimetres
 from app.utils.telephones import telephones_de
 
 
-class PrestataireContact(CorpsRecu):
-    telephone: Optional[Ligne] = None
-    prenom: Optional[Ligne] = None
-    nom: Optional[Ligne] = None
-    fonction: Optional[Ligne] = None
-    email: Optional[Ligne] = None
+class PrestataireContact(BaseModel):
+    telephone: Optional[str] = None
+    prenom: Optional[str] = None
+    nom: Optional[str] = None
+    fonction: Optional[str] = None
+    email: Optional[str] = None
 
 
 class PrestataireContactLu(PrestataireContact, NomServi):
@@ -36,27 +35,27 @@ class PrestataireContactLu(PrestataireContact, NomServi):
 
 
 class PrestataireCreate(AssisteIAEntree):
-    nom: Ligne
-    specialite: Ligne
+    nom: str
+    specialite: str
     type_prestataire: TypePrestataire = TypePrestataire.maintenance_depannage
-    telephone: Optional[Ligne] = None
-    email: Optional[Ligne] = None
+    telephone: Optional[str] = None
+    email: Optional[str] = None
     #  🔴 FACULTATIFS depuis le 25/09/2026 (#1327) — revirement arbitré à l'écran :
     #  « le contact ne doit pas être obligatoire ». #1229 exigeait la veille un
     #  contact joignable à la création ; la règle et son validateur sont retirés.
     contacts: Optional[list[PrestataireContact]] = None
-    adresse: Optional[Ligne] = None
+    adresse: Optional[str] = None
     description: Optional[str] = None
 
 
 class PrestataireUpdate(AssisteIACorrection):
-    nom: Optional[Ligne] = None
-    specialite: Optional[Ligne] = None
+    nom: Optional[str] = None
+    specialite: Optional[str] = None
     type_prestataire: Optional[TypePrestataire] = None
-    telephone: Optional[Ligne] = None
-    email: Optional[Ligne] = None
+    telephone: Optional[str] = None
+    email: Optional[str] = None
     contacts: Optional[list[PrestataireContact]] = None
-    adresse: Optional[Ligne] = None
+    adresse: Optional[str] = None
     description: Optional[str] = None
 
 

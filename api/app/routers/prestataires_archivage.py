@@ -22,6 +22,7 @@ Même préfixe : l'URL dit l'objet, le fichier dit le geste — comme `compteurs
 """
 
 from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
@@ -29,14 +30,13 @@ from app.database import get_session
 from app.models.core import ContratEntretien, Prestataire, Utilisateur
 from app.routers.prestataires import ContratRead, lister_contrats, lister_prestataires
 from app.routers.prestataires_schemas import PrestataireRead
-from app.schemas_communs import CorpsRecu
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
 
 router = APIRouter(prefix="/prestataires", tags=["prestataires"])
 
 
-class Archivage(CorpsRecu):
+class Archivage(BaseModel):
     """`true` range l'objet dans les Archives, `false` l'en ressort."""
 
     archivee: bool

@@ -23,7 +23,7 @@ en ont besoin, et un routeur qui en importe un autre n'est plus un routeur.
 from datetime import datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from pydantic import field_validator
+from pydantic import BaseModel, field_validator
 from sqlmodel import Session, select
 
 from app.auth.deps import get_current_user
@@ -35,17 +35,17 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas import UserRead
-from app.schemas_communs import CorpsRecu, Ligne, nom_en_majuscules
-from app.utils import langue
+from app.schemas_communs import nom_en_majuscules
 from app.utils.alerte_etage import alerter_divergence_etage
-from app.utils.demandes_profil import DemandeModifRead, lire_demande
-from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
-from app.utils.lecture_utilisateur import construire_user_read
 from app.utils.limiter import (
     LIMITE_LECTURE_AUTHENTIFIEE,
     LIMITE_PREFERENCE,
     limiter,
 )
+from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
+from app.utils.demandes_profil import DemandeModifRead, lire_demande
+from app.utils.lecture_utilisateur import construire_user_read
+from app.utils import langue
 from app.utils.saisie_affaire import choix_a_enregistrer
 from app.utils.verification_adresse import demander_changement_adresse
 
@@ -62,16 +62,16 @@ def me(
     return construire_user_read(user, session, request)
 
 
-class MeUpdate(CorpsRecu):
-    prenom: Ligne | None = None
-    nom: Ligne | None = None
+class MeUpdate(BaseModel):
+    prenom: str | None = None
+    nom: str | None = None
     #  Une adresse DIFFÉRENTE n'est qu'une demande : elle exige le mot de passe
     #  actuel, et ne remplace l'ancienne qu'une fois confirmée (#1549).
-    email: Ligne | None = None
+    email: str | None = None
     mot_de_passe_actuel: str | None = None
-    telephone: Ligne | None = None
-    societe: Ligne | None = None
-    fonction: Ligne | None = None
+    telephone: str | None = None
+    societe: str | None = None
+    fonction: str | None = None
     #  L'étage où la personne HABITE — modifiable depuis le profil depuis le
     #  08/09/2026. Distinct de `Lot.etage`, qui décrit un BIEN : un bailleur a un
     #  lot au 4ᵉ et habite ailleurs.
@@ -190,7 +190,7 @@ def update_me(
 # ── Demandes de modification de profil (statut / bâtiment) ───────────────────
 
 
-class DemandeModifCreate(CorpsRecu):
+class DemandeModifCreate(BaseModel):
     statut_souhaite: str | None = None
     batiment_id_souhaite: int | None = None
     motif: str | None = None

@@ -1,12 +1,12 @@
 import json
-from datetime import date, datetime
-from typing import List, Optional
-
+from datetime import datetime, date
+from typing import Optional, List
 from pydantic import BaseModel, computed_field, field_validator
 
-from app.models.core import RoleUtilisateur, StatutTicket, StatutUtilisateur
+from app.models.core import StatutTicket, StatutUtilisateur, RoleUtilisateur
 from app.models.tickets import CategorieTicket
-from app.schemas_affaire_servie import AffaireServie
+from app.utils.perimetres import perimetre_defaut_liste
+
 
 #  `liste_depuis_json` et `ListeJson` vivent dans `schemas_communs.py` depuis le
 #  19/08/2026 : `schemas_tickets` en a besoin et ne peut pas importer ce
@@ -17,20 +17,19 @@ from app.schemas_communs import (
     ChampsIntervenantEntree,
     ChoixConciliation,
     ContratDeLAffaire,
-    Ligne,
     PrestataireDeLAffaire,
+    ListeJson as ListeJson,
+    liste_depuis_json as liste_depuis_json,
 )
-from app.schemas_communs import ListeJson as ListeJson
-from app.schemas_communs import liste_depuis_json as liste_depuis_json
-from app.schemas_nom_servi import NomServi
-from app.utils import noms
 
 #  Les trois champs « Saisi pour » sont HÉRITÉS, plus recopiés : la notion, ses
 #  deux règles subtiles et son mixin vivent dans `utils/saisi_pour` depuis
 #  qu'elle s'applique aussi aux actualités et aux événements (15/09/2026).
 from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, AssisteIASortie
-from app.utils.perimetres import perimetre_defaut_liste
 from app.utils.saisi_pour import SaisiPourEntree, SaisiPourSortie
+from app.schemas_affaire_servie import AffaireServie
+from app.schemas_nom_servi import NomServi
+from app.utils import noms
 
 #  Ne vivent ici que les schémas PARTAGÉS par plusieurs routeurs. Un schéma propre
 #  à un seul routeur est déclaré à côté de lui (`<routeur>_schemas.py`) — #1566.
@@ -182,7 +181,7 @@ class TicketCreate(SaisiPourEntree, AssisteIAEntree, ChampsIntervenantEntree):
     #  Section « Quand » (#1092) : quand ça se passe — le calendrier.
     debut: Optional[datetime] = None
     fin: Optional[datetime] = None
-    titre: Ligne
+    titre: str
     description: str
     #  🔴 AUCUN défaut, et c'est le pendant serveur de la décision d'écran du
     #  21/09/2026 : « Panne » n'est plus présélectionnée dans le formulaire.
@@ -227,7 +226,7 @@ class TicketCreate(SaisiPourEntree, AssisteIAEntree, ChampsIntervenantEntree):
     #  écrite à la main, donc rien qui puisse en diverger) et retombe sur
     #  « ouvert » au lieu de refuser. Un type refuserait la création entière
     #  pour un champ accessoire.
-    statut: Optional[Ligne] = None
+    statut: Optional[str] = None
     lot_id: Optional[int] = None
     batiment_id: Optional[int] = None
     perimetre_cible: Optional[List[str]] = None
@@ -243,7 +242,7 @@ class TicketCreate(SaisiPourEntree, AssisteIAEntree, ChampsIntervenantEntree):
     #  Comme `destinataire_*`, c'est une intention d'envoi et non un état du
     #  ticket : rien n'est stocké sur le modèle.
     partager_whatsapp: bool = False
-    email_externe: Optional[Ligne] = None  # adresse libre, CS/Admin uniquement
+    email_externe: Optional[str] = None  # adresse libre, CS/Admin uniquement
     # Pièces jointes déjà téléversées via POST /uploads/fichier — photos et
     # documents. Les fournir DÈS la création, et non après, est ce qui permet à
     # l'e-mail syndic/CS de partir avec : il est construit dans la foulée.
@@ -383,10 +382,10 @@ class TicketUpdate(SaisiPourEntree, AssisteIACorrection, ChampsIntervenantEntree
     fusionner: Optional[List[int]] = None
     #  Les fusions refusées pour fuite de lecture que le conseil a conciliées.
     conciliations: Optional[List[ChoixConciliation]] = None
-    priorite: Optional[Ligne] = None
-    titre: Optional[Ligne] = None
+    priorite: Optional[str] = None
+    titre: Optional[str] = None
     description: Optional[str] = None
-    categorie: Optional[Ligne] = None
+    categorie: Optional[str] = None
     perimetre_cible: Optional[List[str]] = None
     public_cible: Optional[List[str]] = None
     reserve_perimetre: Optional[bool] = None
@@ -423,18 +422,23 @@ class TicketUpdate(SaisiPourEntree, AssisteIACorrection, ChampsIntervenantEntree
 #  Les schémas du fil d’un ticket vivent dans `schemas_tickets.py` depuis le
 #  19/08/2026 (modularité, rang 1). Ré-exportés : les routeurs appelants ne
 #  changent pas d’import.
-#  Les réponses de la Communauté (#2506) — idées, annonces, sondages.
-from app.schemas_communaute import MessageRead as MessageRead  # noqa: E402
-from app.schemas_communaute import ReponseCommunauteRead as ReponseCommunauteRead  # noqa: E402
-from app.schemas_synthese import EtapeMoyenne as EtapeMoyenne  # noqa: E402
-from app.schemas_synthese import ExerciceLu as ExerciceLu  # noqa: E402
-from app.schemas_synthese import ResumeAffaires as ResumeAffaires  # noqa: E402
+from app.schemas_tickets import (  # noqa: E402
+    TicketEvolutionCreate as TicketEvolutionCreate,
+    TicketEvolutionRead as TicketEvolutionRead,
+    TicketEvolutionUpdate as TicketEvolutionUpdate,
+)
+
 
 #  Les schémas des PUBLICATIONS (`schemas_publications.py`) ont été retirés le
 #  23/09/2026 avec leur routeur : une actualité est une affaire de catégorie
 #  « Actualité » (#1091, lot 4), elle se lit et s'écrit par `schemas_tickets`.
+
 #  La synthèse d'une affaire close (#1643) — fiche de l'affaire et carnet.
 from app.schemas_synthese import SyntheseLue as SyntheseLue  # noqa: E402
-from app.schemas_tickets import TicketEvolutionCreate as TicketEvolutionCreate  # noqa: E402
-from app.schemas_tickets import TicketEvolutionRead as TicketEvolutionRead
-from app.schemas_tickets import TicketEvolutionUpdate as TicketEvolutionUpdate
+from app.schemas_synthese import EtapeMoyenne as EtapeMoyenne  # noqa: E402
+from app.schemas_synthese import ExerciceLu as ExerciceLu  # noqa: E402
+from app.schemas_synthese import ResumeAffaires as ResumeAffaires  # noqa: E402
+
+#  Les réponses de la Communauté (#2506) — idées, annonces, sondages.
+from app.schemas_communaute import MessageRead as MessageRead  # noqa: E402
+from app.schemas_communaute import ReponseCommunauteRead as ReponseCommunauteRead  # noqa: E402

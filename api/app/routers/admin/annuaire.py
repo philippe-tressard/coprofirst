@@ -20,7 +20,6 @@ from app.models.core import (
     SyndicInfo,
     Utilisateur,
 )
-from app.schemas_communs import CorpsRecu, Ligne
 from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.annuaire import (
     exiger_un_telephone,
@@ -228,24 +227,24 @@ def rapprocher_un_nom(
     ).dans_la_langue(langue_de_la_requete(request))
 
 
-class MembreCSIn(CorpsRecu):
+class MembreCSIn(BaseModel):
     #  🔴 L'IDENTIFIANT, ajouté le 31/08/2026. Le front le renvoyait DÉJÀ — il
     #  repasse la liste telle que le GET la lui a donnée — et ce schéma le jetait
     #  en silence. Sans lui, le PUT ne peut pas savoir qui est qui, et il ne lui
     #  reste qu'à tout supprimer puis tout recréer. Voir `put_composition_cs`.
     id: Optional[int] = None
-    genre: Ligne
-    prenom: Ligne
-    nom: Ligne
+    genre: str
+    prenom: str
+    nom: str
     batiment_id: Optional[int] = None
     etage: Optional[int] = None
     est_president: bool = False
     user_id: Optional[int] = None
 
 
-class CompositionCSIn(CorpsRecu):
+class CompositionCSIn(BaseModel):
     ag_annee: Optional[int] = None
-    ag_date: Optional[Ligne] = None  # ISO "YYYY-MM-DD" ou None
+    ag_date: Optional[str] = None  # ISO "YYYY-MM-DD" ou None
     whatsapp_url: Optional[str] = None
     membres: list[MembreCSIn] = []
 
@@ -321,24 +320,24 @@ def put_composition_cs(
 # ── Annuaire Syndic — gestion (CS + admin) ──────────────────────────────────
 
 
-class MembreSyndicIn(CorpsRecu):
+class MembreSyndicIn(BaseModel):
     #  L'identifiant, comme `MembreCSIn` : sans lui le PUT ne sait pas qui est
     #  qui et recrée tout le monde (09/10/2026, voir `reconcilier_membres`).
     id: Optional[int] = None
-    genre: Ligne
-    prenom: Ligne
-    nom: Ligne
-    fonction: Optional[Ligne] = None
-    email: Optional[Ligne] = None
-    telephone: Optional[Ligne] = None
+    genre: str
+    prenom: str
+    nom: str
+    fonction: Optional[str] = None
+    email: Optional[str] = None
+    telephone: Optional[str] = None
     est_principal: bool = False
     user_id: Optional[int] = None
 
 
-class SyndicIn(CorpsRecu):
-    nom_syndic: Ligne = ""
-    adresse: Ligne = ""
-    site_web: Optional[Ligne] = None
+class SyndicIn(BaseModel):
+    nom_syndic: str = ""
+    adresse: str = ""
+    site_web: Optional[str] = None
     membres: list[MembreSyndicIn] = []
 
 

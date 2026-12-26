@@ -23,7 +23,6 @@ from app.auth.deps import require_admin
 from app.database import get_session
 from app.models.core import Document, Utilisateur
 from app.models.reglement import TranscriptionPV
-from app.schemas_communs import CorpsRecu
 from app.utils import llm_limites
 from app.utils.lecture import lire_objet
 from app.utils.question_reglement import transcription as tr
@@ -61,7 +60,7 @@ class EtatTranscriptions(BaseModel):
     pvs: list[PvTranscrit]
 
 
-class ValidationTranscription(CorpsRecu):
+class ValidationTranscription(BaseModel):
     contenu: str = Field(min_length=tr.MIN_CARACTERES, max_length=tr.MAX_CARACTERES)
 
 

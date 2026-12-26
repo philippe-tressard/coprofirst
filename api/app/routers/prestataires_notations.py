@@ -17,7 +17,6 @@ from app.database import get_session
 from app.models.core import Prestataire, Ticket, Utilisateur
 from app.models.prestataires import NotationPrestataire
 from app.models.tickets import TicketEvolution
-from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 from app.utils.noms import nom_auteur
 from app.utils.notes_prestataires import ETATS, NOTE_DE_ETAT, etat_de_note
@@ -41,7 +40,7 @@ router = APIRouter(
 # ── Notations prestataires ─────────────────────────────────────────────────
 
 
-class NotationCreate(CorpsRecu):
+class NotationCreate(BaseModel):
     #  ⚠️ `devis_id` a disparu avec la prestation ponctuelle (#603). La COLONNE,
     #  elle, reste en base : les notations deja posees sur un devis gardent leur
     #  rattachement, et un retour arriere du code doit les retrouver. Le schema
@@ -193,7 +192,7 @@ def create_notation(
     return _lire(session, n, user, mois_debut_exercice(session))
 
 
-class NotationUpdate(CorpsRecu):
+class NotationUpdate(BaseModel):
     etat: Optional[Literal["mauvais", "neutre", "excellent"]] = None
     commentaire: Optional[str] = None
     ticket_id: Optional[int] = None
