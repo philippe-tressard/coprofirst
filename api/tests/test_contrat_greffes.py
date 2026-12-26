@@ -259,6 +259,25 @@ def test_une_reponse_ou_un_jeton_faux_est_refuse():
     ]
 
 
+def test_une_greffe_se_juge_sur_le_plancher_augmente_des_precedentes():
+    """L'iOS greffe une route à une release, et relit plus tard un champ que la suivante y
+    ajoute : sans la première, la seconde serait refusée, et le champ protégé par rien."""
+    avant, apres = _openapi(avec_neuf=False), _openapi()
+    route, _ = gr.extraire(
+        gr.Greffe("v9.9.8", ("/greffee",)), _plancher(), inv.inventaire(avant), None
+    )
+    socle, reference = gr.promis(_plancher(), [route]), inv.inventaire(apres)
+    relu = gr.Greffe("v9.9.9", reponses=("GET /greffee → $.neuf",))
+    fige, refus = gr.extraire(relu, socle, reference, None)
+    assert (refus, fige["reponses"]) == ([], {"GET /greffee": {"$.neuf": "string?"}})
+    assert gr.verifier(relu, fige, socle, reference) == []
+    assert gr.verifier(relu, fige, _plancher(), reference) == [
+        "réponse GET /greffee → $.neuf : l'opération n'est pas au plancher"
+    ]
+    promis = gr.promis(_plancher(), [route, fige])
+    assert promis["GET /greffee"]["reponse"]["$.neuf"] == "string?"
+
+
 # ── La CI relit le figé sans l'openapi.json de la release (purgée) ────────────
 
 

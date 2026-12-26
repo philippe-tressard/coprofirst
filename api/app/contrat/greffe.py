@@ -35,6 +35,11 @@ Ce qu'une greffe fige, pris à la release `au_dessus` :
 Les autres nouveautés de la release sur ces opérations n'en sont pas : l'app ne les a pas
 compilées.
 
+Une version peut porter PLUSIEURS greffes (l'iOS, une par porte), de la plus ancienne à la
+plus récente : chacune se juge sur le plancher augmenté des précédentes (`promis`), que
+`plancher` désigne alors. Un champ ajouté plus tard à une route déjà greffée se fige ainsi
+comme sur une route du plancher.
+
 Refusé à la déclaration (`extraire`) : ce qui est absent de `au_dessus`, ce qui est déjà
 au plancher, un champ REQUIS (une installation plus ancienne ne le sert pas : l'app le
 lit à son défaut) — sauf déclaré `facultatifs`, que l'app lit ainsi malgré la release

@@ -163,12 +163,13 @@ def greffes_fausses() -> list[str]:
         if len(figees) != len(v.greffes):
             ecarts.append(f"{v.nom} : {v.fichier_greffes.name} ne porte pas chaque greffe déclarée")
             continue
-        for g, fige in zip(v.greffes, figees, strict=True):
+        for i, (g, fige) in enumerate(zip(v.greffes, figees, strict=True)):
             reference = reference_au_plancher(g.au_dessus)["operations"]
+            socle = gr.promis(plancher, figees[:i])
             ecarts += [
                 f"{v.nom} : greffe {g.au_dessus}, {m} — python scripts/"
                 "check_versions_en_circulation.py --figer-greffes"
-                for m in gr.verifier(g, fige, plancher, reference)
+                for m in gr.verifier(g, fige, socle, reference)
             ]
     return ecarts
 
@@ -245,7 +246,8 @@ def figer_greffes() -> int:
         figees, refus = [], []
         for g in v.greffes:
             reference = reference_au_plancher(g.au_dessus)["operations"]
-            fige, r = gr.refiger(g, existants, plancher, reference, lambda g=g: _openapi(g))
+            socle = gr.promis(plancher, figees)
+            fige, r = gr.refiger(g, existants, socle, reference, lambda g=g: _openapi(g))
             figees.append(fige)
             refus += [f"{v.nom} : greffe {g.au_dessus}, {m}" for m in r]
         if refus:
