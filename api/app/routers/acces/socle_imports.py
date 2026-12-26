@@ -69,7 +69,7 @@ from app.utils.acces_bail import rendre_au_bailleur
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
 from app.utils.lot_des_imports import trouveur_de_lot
-from app.utils.porteurs_acces import locataires_par_lot
+from app.utils.lots_rattaches import est_au_lot
 from app.utils.rapprochement_noms import _matches_user, _user_keys
 from app.utils.recuperer import ou_404, ou_rien
 from app.utils.resolution_acces import (
@@ -267,7 +267,7 @@ def patch(
         remise_dite = body.model_fields_set & {"chez_locataire", "user_locataire_id"}
         locataire = imp.user_locataire_id if imp.chez_locataire else None
         if imp.lot_id != avant[0] and not remise_dite and locataire:
-            imp.chez_locataire = locataire in locataires_par_lot(session).get(imp.lot_id, set())
+            imp.chez_locataire = est_au_lot(session, locataire, imp.lot_id)
         if _place(imp) != avant:
             _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id)
     else:

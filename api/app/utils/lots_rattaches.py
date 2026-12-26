@@ -42,19 +42,29 @@ def lien_compte_lot(session: Session, user_id: int, lot_id: int) -> UserLot | No
     ).first()
 
 
-def a_quitte_le_lot(
+def est_au_lot(
     session: Session, user_id: int | None, lot_id: int | None, titre: TypeLien = TypeLien.locataire
 ) -> bool:
-    """Ce compte a été rattaché à ce lot et ne l'est plus : son lien est éteint, et aucun bail en
-    place ne l'y a ramené comme locataire — le créer ne rallume pas le lien. Jamais rattaché, il
-    ne l'a pas quitté."""
-    lien = lien_compte_lot(session, user_id, lot_id) if user_id and lot_id else None
-    if lien is None or lien.actif:
+    """Ce compte est à ce lot aujourd'hui : un lien actif ou, comme locataire, un bail en place —
+    le créer ne rallume pas le lien."""
+    if not user_id or not lot_id:
         return False
+    lien = lien_compte_lot(session, user_id, lot_id)
+    if lien and lien.actif:
+        return True
     bail = select(LocationBail.id).where(
         LocationBail.locataire_id == user_id, LocationBail.lot_id == lot_id, clause_en_place()
     )
-    return titre != TypeLien.locataire or session.exec(bail).first() is None
+    return titre == TypeLien.locataire and session.exec(bail).first() is not None
+
+
+def a_quitte_le_lot(
+    session: Session, user_id: int | None, lot_id: int | None, titre: TypeLien = TypeLien.locataire
+) -> bool:
+    """Ce compte a été rattaché à ce lot et n'y est plus. Jamais rattaché, il ne l'a pas quitté."""
+    if not user_id or not lot_id or lien_compte_lot(session, user_id, lot_id) is None:
+        return False
+    return not est_au_lot(session, user_id, lot_id, titre)
 
 
 def occupants_de(ligne: LotImport) -> list[dict]:
