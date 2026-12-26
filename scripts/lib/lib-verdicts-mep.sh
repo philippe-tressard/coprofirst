@@ -135,47 +135,31 @@ verdict_clone() {          # $1 = commits de retard, $2 = upstream sans apport (
 }
 
 
-verdict_bumps() {          # $1 = nombre de commits `chore(version)` du lot
+verdict_bumps() {          # $1 = nombre de commits `chore(version)` du train
                            # $2 = version dans origin/main · $3 = version dans HEAD
-  #  Un lot porte UN bump, et un seul, posé en DERNIER.
+                           # $4 = version de package-lock.json dans HEAD
+  #  Un train porte UN bump au plus, entier : OK (posé) · A_POSER (pas encore) · FAIL · INCONNU.
   #
   #  Le 11/08/2026, la PR #297 en portait deux : `bump v2.49.1` puis
-  #  `bump v2.50.0`. La v2.49.1 n'a JAMAIS été servie — j'avais bumpé en croyant
-  #  le lot fini, les retours ont continué, j'ai rebumpé par-dessus. L'historique
-  #  annonce donc une version qui n'a jamais existé en production : un commit qui
-  #  décrit un fait faux, comme la PR vide de la #294.
+  #  `bump v2.50.0`. La v2.49.1 n'a JAMAIS été servie : l'historique annonce une
+  #  version qui n'a jamais existé en production.
   #
-  #  La consigne « commit dédié » existait déjà et n'a pas suffi : elle ne disait
-  #  pas « un seul, et en dernier ». Quand le lot repart, la conduite est de
-  #  RÉÉCRIRE le bump (reset --soft puis push --force-with-lease), pas d'en
-  #  empiler un second — `dev` n'est pas protégée et le force-push y est déjà le
-  #  geste normal après chaque squash.
+  #  A_POSER : depuis #2631, `conduire-mep.sh` pose la version APRÈS le pré-check. Un train
+  #  sans bump est donc le cas ordinaire avant lui ; il se disait ÉCART, sur tous les trains
+  #  (n° 32, 25/12/2026, #4064). Un écart permanent finit par ne plus se lire.
   #
-  #  ZÉRO n'est pas un échec mais un ÉCART : un lot sans bump se déploie quand
-  #  même, et c'est P3 qui devient incapable de prouver que le déploiement a eu
-  #  lieu — la version servie serait identique avant et après. Visible, toléré.
-  #
-  #  ⚠️ $2 et $3 ajoutés le 11/08/2026 (#308). Compter les commits `chore(version)`
-  #  mesure le SYMPTÔME attendu — la forme du message — et non le FAIT : la
-  #  version qui sera servie. Un bump replié dans un commit fonctionnel faisait
-  #  donc répondre « aucun bump : la version servie sera identique », phrase
-  #  fausse alors que `front/package.json` passait bien de 2.52.1 à 2.52.2.
-  #  C'est la règle 3 de la skill `mep-precheck`, enfreinte par un point du
-  #  pré-check. La forme reste contrôlée — DEUX bumps restent un échec, c'est le
-  #  défaut d'origine — mais le zéro se juge désormais sur les versions elles-mêmes.
+  #  ⚠️ $2 et $3 ajoutés le 11/08/2026 (#308) : compter les commits `chore(version)` mesure
+  #  la forme du message, pas le FAIT, la version qui sera servie. Un bump replié dans un
+  #  commit fonctionnel est un bump. La forme reste contrôlée : deux restent un échec.
   [ -z "$1" ] && { echo INCONNU; return; }
   case "$1" in (*[!0-9]*) echo INCONNU; return ;; esac
-  #  Deux bumps ou plus : défaut de forme, tranché avant tout le reste.
   [ "$1" -ge 2 ] && { echo FAIL; return; }
   #  Versions non mesurables → INCONNU, jamais un vert par défaut.
-  { [ -z "$2" ] || [ -z "$3" ]; } && { echo INCONNU; return; }
-  #  Le FAIT : la version servie change-t-elle ? Si oui, P3 pourra le prouver,
-  #  que le bump ait eu son commit dédié ou non.
+  { [ -z "$2" ] || [ -z "$3" ] || [ -z "${4:-}" ]; } && { echo INCONNU; return; }
+  #  À moitié posé : un seul des deux fichiers, ou un bump annoncé qui ne change rien.
+  [ "$3" != "$4" ] && { echo FAIL; return; }
   [ "$2" != "$3" ] && { echo OK; return; }
-  #  Versions identiques : P3 ne pourra rien prouver. Y compris avec UN commit
-  #  `chore(version)` — un bump annoncé qui ne change pas la version est le même
-  #  mensonge que la PR vide de la #294, pas un vert.
-  echo ECART
+  [ "$1" -eq 0 ] && echo A_POSER || echo FAIL
 }
 
 verdict_brief() {          # $1 = commit du brief, $2 = HEAD, $3 = lignes de corps

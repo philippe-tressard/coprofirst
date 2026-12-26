@@ -7,10 +7,11 @@
 #  (`precheck-sans-noeud.sh`) nomme un par un les points qu'il ne mesure pas. `conduire-mep.sh --sans-noeud` reste le SEUL conducteur —
 #  version, PR vers `main`, `dev` recréée, PR ramenées ne se réécrivent pas ailleurs — et
 #  compense par trois règles, décidées ici :
-#    1. le train part SEUL : rien d'autre que le lot et sa version dans `dev`, et aucune PR
-#       `dev → main` ouverte par quelqu'un d'autre. Sans pré-check des nœuds, on n'emporte le travail
-#       de personne ;
-#    2. hors de la fenêtre de bascule, avec la marge d'un train entier ;
+#    1. le train part SEUL : rien d'autre que le lot et sa version dans `dev`, aucune PR
+#       `dev → main` ouverte par quelqu'un d'autre, aucune PR d'une personne prête ou dont la CI
+#       tourne : un conducteur au poste qui attend sa CI n'a pas d'autre trace visible d'ici
+#       (#4092). Sans pré-check des nœuds, on n'emporte le travail de personne ;
+#    2. hors de la fenêtre de bascule, avec la marge d'un déploiement, relue avant chaque fusion ;
 #    3. la preuve est la version ANNONCÉE par le site, puis `precheck-sans-noeud.sh
 #       --post-mep` : base, version, contrat, fichiers d'association des apps.
 #
@@ -19,45 +20,37 @@
 #  (`remontees_bug/etat_site.py`) ; `ETAT_DU_SITE` nomme le script qui rend cette annonce, et
 #  `valeur_publiee` l'y lit au lieu de `GET /config`.
 #
-#  Fonctions pures, sauf `version_publiee` (une lecture du site ou de son annonce), que le post-check
-#  emprunte aussi (`lib-precheck-post.sh`).
+#  Fonctions pures, sauf `exiger_seul` (une lecture de GitHub) et `version_publiee` (une lecture du
+#  site ou de son annonce), que le post-check emprunte aussi (`lib-precheck-post.sh`).
 #
 #  Lancer : bash scripts/lib/lib-mep-sans-noeud.sh --selftest
 # =============================================================================
 
-if ! declare -F dans_fenetre >/dev/null 2>&1; then
-  # shellcheck source=lib-mep-conduite.sh
-  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-mep-conduite.sh"
+#  `plage_du_train` (#4064) : les commits que `main` n'a pas déjà reçus.
+if ! declare -F plage_du_train >/dev/null 2>&1; then
+  # shellcheck source=lib-plage-train.sh
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-plage-train.sh"
 fi
 
-#: Un train prend une heure (CI de la PR vers `main`, images, déploiement) : parti après
-#: cette heure, il arriverait dans la fenêtre de bascule.
-DERNIER_DEPART="00:30"
+#: Le robot ne part plus après cette heure : la CI de la PR vers `main` (15 min au plus haut
+#: relevé, 25/12/2026) doit finir avant `DERNIERE_FUSION` (`lib-mep-nuit.sh`, #4092).
+DERNIER_DEPART="00:00"
 #: Le sujet du commit de version : le conducteur l'écrit, `verdict_train_seul` le reconnaît.
 SUJET_BUMP="chore(version): bump v"
 
-# depart_permis HH:MM → oui | non | inconnu
-depart_permis() {
-  case "$(dans_fenetre "${1:-}" "$DERNIER_DEPART" "$FENETRE_BASCULE_FIN")" in
-    non) echo oui ;;
-    oui) echo non ;;
-    *)   echo inconnu ;;
-  esac
-}
-
 # verdict_train_seul commits sha_du_lot auteur_pr_main auteur_du_lot pr_pretes
 #    → OK | REPORTER <raison>
-#  `commits` : `git log --format='%H %s' origin/main..origin/dev`. `sha_du_lot` : le commit
+#  `commits` : `git log --format='%H %s'` sur `plage_du_train`. `sha_du_lot` : le commit
 #  de sa fusion dans `dev`, vide tant qu'elle n'a pas eu lieu. `auteur_pr_main` : l'auteur de
 #  la PR `dev → main` ouverte, vide s'il n'y en a pas ; `?` (illisible) n'est l'auteur de
-#  personne, et fait reporter. `pr_pretes` : les PR d'une personne vers `dev` prêtes à
-#  partir (vertes, fusionnables) — un rang déjà pris dans la file des MEP ; `?` : illisible.
+#  personne, et fait reporter. `pr_pretes` : les PR que rend `filtre_pr_devant` — un rang
+#  déjà pris dans la file des MEP ; `?` : illisible.
 verdict_train_seul() {
   local sha sujet
   if [ -n "${3:-}" ] && [ "$3" != "${4:-}" ]; then
     echo "REPORTER une PR dev → main est déjà ouverte"; return
   fi
-  [ -z "${5:-}" ] || { echo "REPORTER PR prête à partir vers dev : $5"; return; }
+  [ -z "${5:-}" ] || { echo "REPORTER PR prête, ou en cours de CI, vers dev : $5"; return; }
   while read -r sha sujet; do
     [ -n "$sha" ] || continue
     [ -n "${2:-}" ] && [ "$sha" = "$2" ] && continue
@@ -65,6 +58,35 @@ verdict_train_seul() {
     echo "REPORTER dev porte autre chose que ce lot"; return
   done <<<"${1:-}"
   echo OK
+}
+
+# filtre_pr_devant n°_du_lot → le filtre jq qui rend les PR vers `dev` à laisser passer
+#  D'une personne, du dépôt même, hors brouillon : prête (`CLEAN` ; `UNKNOWN`, GitHub calcule
+#  encore), ou dont la CI tourne sans rouge. Un rouge ou un conflit ne tient pas le robot : cette
+#  PR ne part pas. Les checks se comptent par `COMPTES_CHECKS_JQ` (lib-depot.sh), comme partout.
+filtre_pr_devant() {
+  printf '%s' "[.[] | select(.number != $1 and (.isDraft or .author.is_bot or .isCrossRepository | not))
+    | . as \$p | [$COMPTES_CHECKS_JQ] as [\$nb, \$cours, \$rouges]
+    | select((\$p.mergeStateStatus | IN(\"CLEAN\", \"UNKNOWN\"))
+        or (\$p.mergeStateStatus != \"DIRTY\" and \$cours > 0 and \$rouges == 0))
+    | \$p.number] | map(tostring) | join(\" \")"
+}
+
+# exiger_seul [sha du lot dans dev] — le geste du conducteur, qui fournit `g`, `reporter`, `SANS_NOEUD`,
+#  `LOT` et `AUTEUR_LOT` : sans nœud, rien d'autre que le lot ne part. Avant la
+#  fusion du lot (pas de sha), une PR prête, ou dont la CI tourne, passe d'abord (#4092).
+exiger_seul() {
+  [ -n "$SANS_NOEUD" ] || return 0
+  local v pr_main commits plage pretes=""
+  #  Une lecture manquée n'est jamais « dev ne porte rien » : elle reporte.
+  timeout -k 5 60 git fetch -q origin --prune || reporter "dépôt distant muet"
+  # shellcheck disable=SC2086  # plusieurs révisions, voulu
+  plage=$(plage_du_train origin/main origin/dev) && commits=$(git log --format='%H %s' $plage) || reporter "dev ou main illisible"
+  pr_main=$(g pr list --base main --head dev --state open --json author --jq '.[0].author.login // ""') || pr_main="?"
+  [ -n "${1:-}" ] || pretes=$(g pr list --base dev --state open --limit 100 \
+    --json number,isDraft,isCrossRepository,mergeStateStatus,author,statusCheckRollup --jq "$(filtre_pr_devant "$LOT")") || pretes="?"
+  v=$(verdict_train_seul "$commits" "${1:-}" "$pr_main" "$AUTEUR_LOT" "$pretes")
+  [ "$v" = OK ] || reporter "${v#REPORTER }"
 }
 
 # version_publiee site → la version que l'API publie, ou « INCONNU: <raison> » — jamais vide
@@ -97,11 +119,6 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   ROBOT=app/robot; AUTRE_PR="REPORTER une PR dev → main est déjà ouverte"
   AUTRE_LOT="REPORTER dev porte autre chose que ce lot"
   BUMP="bbb ${SUJET_BUMP}4.33.1"
-  t "14:00 : on part"                          oui     depart_permis 14:00
-  t "00:29 : on part encore"                   oui     depart_permis 00:29
-  t "🔒 01:00 : le train arriverait à la bascule" non   depart_permis 01:00
-  t "04:30 : la fenêtre est passée"            oui     depart_permis 04:30
-  t "heure illisible : pas un oui"             inconnu depart_permis ""
   t "dev = main, aucune PR"                    OK      verdict_train_seul "" "" "" "$ROBOT"
   t "le lot fusionné, seul"                    OK      verdict_train_seul "aaa fix: x (#1)" aaa "" "$ROBOT"
   t "reprise : lot, version, sa propre PR"     OK      verdict_train_seul "$BUMP"$'\n'"aaa fix: x (#1)" aaa "$ROBOT" "$ROBOT"
@@ -109,8 +126,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "🔒 un autre lot est entré après le nôtre"  "$AUTRE_LOT" verdict_train_seul "ccc feat: y (#2)"$'\n'"aaa fix: x (#1)" aaa "" "$ROBOT"
   t "🔒 un humain conduit déjà un train"        "$AUTRE_PR"  verdict_train_seul "" "" editeur "$ROBOT"
   t "auteur de la PR illisible : reporter"     "$AUTRE_PR"  verdict_train_seul "" "" "?" "$ROBOT"
-  t "🔒 une PR prête à partir a son rang"       "REPORTER PR prête à partir vers dev : 12" verdict_train_seul "" "" "" "$ROBOT" 12
-  t "🔒 PR prêtes illisibles : reporter"        "REPORTER PR prête à partir vers dev : ?" verdict_train_seul "" "" "" "$ROBOT" "?"
+  t "🔒 une PR prête à partir a son rang"       "REPORTER PR prête, ou en cours de CI, vers dev : 12" verdict_train_seul "" "" "" "$ROBOT" 12
+  t "🔒 PR prêtes illisibles : reporter"        "REPORTER PR prête, ou en cours de CI, vers dev : ?" verdict_train_seul "" "" "" "$ROBOT" "?"
   t "auteur du lot illisible : reporter"       "$AUTRE_PR"  verdict_train_seul "" "" editeur ""
   curl() { printf '%s' "$REPONSE"; }
   REPONSE='{"version_logicielle": "4.33.1"}'

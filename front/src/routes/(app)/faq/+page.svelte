@@ -33,6 +33,7 @@
 	import { essayer } from '#lib/chargement.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	import { langue, t } from '#lib/i18n/index.ts';
+	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 
 	$: _pc = getPageConfig($configStore, 'faq', defautsDePage('faq'), $t);
 	$: _siteNom = $siteNomStore;
@@ -45,6 +46,9 @@
 
 	// ---- edition ----
 	let showForm = false;
+	//  Le guide en PDF : le sablier clignote pendant qu'il se compose (#4099).
+	const pdf = ouverturePdf();
+	$: adressePdf = manuel.pdfUrl($langue);
 	let editingItem: EntreeFaq | null = null;
 	let form: SaisieFaq = saisieFaqVide();
 	let saving = false;
@@ -375,10 +379,12 @@
 					rel: 'noopener',
 				},
 				pdf: {
-					href: manuel.pdfUrl($langue),
+					href: adressePdf,
 					texte: $t('en PDF'),
 					target: '_blank',
 					rel: 'noopener',
+					enCours: $pdf.has(adressePdf),
+					surClic: (e) => pdf.suivre(e, adressePdf),
 				},
 			}}
 		/>

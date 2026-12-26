@@ -91,6 +91,11 @@ dans `scripts/ci/licences_politique.py`.
   fichiers TTF de Google Fonts repris sans modification dans `api/app/utils/polices/` et
   embarqués dans la fiche d'accueil des arrivants. Licence SIL Open Font License 1.1,
   hors de l'AGPL : [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt).
+- **Logos de Google et d'Apple**, dans `front/src/lib/components/LogoFournisseur.svelte` — ils
+  désignent la connexion par ces services et restent des marques de leurs titulaires, Google LLC
+  et Apple Inc. Le « G » vient du bouton officiel de Google, sans modification :
+  [`LICENSES/LicenseRef-Google-Logo.txt`](LICENSES/LicenseRef-Google-Logo.txt). Le tracé d'Apple
+  vient de Simple Icons, sous CC0-1.0.
 
 L'attribution de ces fichiers est déclarée dans `REUSE.toml`, et contrôlée par
 `scripts/ci/contenus_tiers.py`.

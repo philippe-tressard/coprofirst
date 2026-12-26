@@ -88,7 +88,7 @@ export const EXCEPTIONS = {
 		"écran d'authentification — « Envoyer le lien » ne crée aucun objet",
 	'lib/components/AiguillageCopropriete.svelte':
 		"écran d'authentification de l'hôte commun (#1894) — « Continuer » n'enregistre rien, il renvoie à l'adresse de la copropriété",
-	'routes/auth/verifier-email/+page.svelte':
+	'lib/components/RenvoiVerification.svelte':
 		"écran d'authentification — « Renvoyer » relance un e-mail déjà parti",
 	//  🔴 Arbitré à l'écran le 18/08/2026 : « Créer et envoyer au CS me semble
 	//  bizarre : ça doit être plutôt Générer une affiche ». Cet écran ne crée pas un

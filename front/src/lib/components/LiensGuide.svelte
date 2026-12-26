@@ -28,8 +28,10 @@
 -->
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
+	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import { manuel } from '#lib/api/index.ts';
 	import { langue, t } from '#lib/i18n/index.ts';
+	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 
 	/** 18 px sur le côté, 20 px en plein écran. */
 	export let taille = 18;
@@ -37,6 +39,10 @@
 	    entrées côte à côte l'encombraient pour un document qu'on télécharge une
 	    fois. Le menu mobile, plus court, les garde toutes deux. */
 	export let avecPdf = true;
+
+	//  Une vingtaine de secondes à composer : le sablier clignote, puis il s'ouvre (#4099).
+	const pdf = ouverturePdf();
+	$: adressePdf = manuel.pdfUrl($langue);
 </script>
 
 <a href={manuel.adresse($langue)} target="_blank" rel="noopener" class="nav-guide">
@@ -46,8 +52,19 @@
 {#if avecPdf}
 	<!--  Le guide en PDF : il était enterré au bas du manuel (03/09/2026) — un
 	      document qu'on ne trouve pas n'existe pas. -->
-	<a href={manuel.pdfUrl($langue)} target="_blank" rel="noopener" class="nav-guide">
-		<span class="nav-icon"><Icon name="file-text" size={taille} /></span>
+	<a
+		href={adressePdf}
+		target="_blank"
+		rel="noopener"
+		class="nav-guide"
+		aria-busy={$pdf.has(adressePdf)}
+		on:click={(e) => pdf.suivre(e, adressePdf)}
+	>
+		<span class="nav-icon">
+			<IconeAttente enCours={$pdf.has(adressePdf)}>
+				<Icon name="file-text" size={taille} />
+			</IconeAttente>
+		</span>
 		<span>{$t('Guide PDF')}</span>
 	</a>
 {/if}

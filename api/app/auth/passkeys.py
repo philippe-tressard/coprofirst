@@ -159,7 +159,7 @@ def enregistrer(session: Session, user: Utilisateur, reponse: dict, nom: str) ->
     try:
         verifiee = verify_registration_response(
             credential=reponse,
-            expected_challenge=defi,
+            expected_challenge=defi.octets,
             expected_rp_id=rp_id,
             expected_origin=origines_admises(origine),
             require_user_verification=True,
@@ -184,13 +184,16 @@ def enregistrer(session: Session, user: Utilisateur, reponse: dict, nom: str) ->
     return passkey
 
 
-def options_de_connexion(session: Session) -> dict:
+def options_de_connexion(
+    session: Session, usage: str = passkeys_defis.CONNEXION, condense_app: str | None = None
+) -> dict:
     """Ce que le navigateur passe à `navigator.credentials.get` : un défi, et aucune
-    liste de passkeys — l'appareil propose celles qu'il garde pour ce site."""
+    liste de passkeys — l'appareil propose celles qu'il garde pour ce site. `usage` et
+    `condense_app` : la connexion de l'app par le navigateur (`auth/remise_app`)."""
     rp_id, _ = domaine()
     options = generate_authentication_options(
         rp_id=rp_id,
-        challenge=passkeys_defis.tirer(session, passkeys_defis.CONNEXION),
+        challenge=passkeys_defis.tirer(session, usage, condense_app=condense_app),
         user_verification=UserVerificationRequirement.REQUIRED,
     )
     return options_to_json_dict(options)
@@ -204,15 +207,24 @@ def _refuser(detail: str, cible_id: int | None = None) -> HTTPException:
 
 
 def compte_de_la_passkey(session: Session, reponse: dict) -> Utilisateur:
-    """Le compte que la passkey présentée désigne, sa signature vérifiée — 401 sinon.
+    """Le compte d'une connexion au site, ou depuis l'app par sa voie native (`eprouver`)."""
+    _, origine = domaine()
+    return eprouver(session, reponse, passkeys_defis.CONNEXION, origines_admises(origine))[0]
+
+
+def eprouver(
+    session: Session, reponse: dict, usage: str, origines: list[str]
+) -> tuple[Utilisateur, str | None]:
+    """Le compte que la passkey présentée désigne, sa signature vérifiée — 401 sinon — et
+    le condensé que son défi portait (`auth/remise_app` ; `None` ailleurs).
 
     Le défi est consommé AVANT toute autre lecture : une réponse rejouée est refusée
     même si tout le reste en est juste. L'appelant juge ensuite le compte comme le fait
     la connexion par mot de passe (`session_ouverte.exiger_compte_ouvert`) et ouvre la
     session. Ne valide pas la transaction.
     """
-    rp_id, origine = domaine()
-    defi = passkeys_defis.servir(session, reponse, passkeys_defis.CONNEXION)
+    rp_id, _ = domaine()
+    defi = passkeys_defis.servir(session, reponse, usage)
     presentee = reponse.get("id")
     passkey = (
         session.exec(select(Passkey).where(Passkey.identifiant == presentee)).first()
@@ -224,9 +236,9 @@ def compte_de_la_passkey(session: Session, reponse: dict) -> Utilisateur:
     try:
         verifiee = verify_authentication_response(
             credential=reponse,
-            expected_challenge=defi,
+            expected_challenge=defi.octets,
             expected_rp_id=rp_id,
-            expected_origin=origines_admises(origine),
+            expected_origin=origines,
             credential_public_key=depuis_base64url(passkey.cle_publique),
             credential_current_sign_count=passkey.compteur,
             require_user_verification=True,
@@ -239,7 +251,7 @@ def compte_de_la_passkey(session: Session, reponse: dict) -> Utilisateur:
     passkey.compteur = verifiee.new_sign_count
     passkey.utilisee_le = horloge.maintenant()
     session.add(passkey)
-    return user
+    return user, defi.condense_app
 
 
 def retirer(

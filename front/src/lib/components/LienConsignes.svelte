@@ -37,14 +37,19 @@
 <script lang="ts">
 	import Drapeau from '#lib/components/Drapeau.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import { admin as adminApi } from '#lib/api/index.ts';
 	import { LANGUES, LANGUES_AFFICHEES, langue, t } from '#lib/i18n/index.ts';
+	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 
 	export let forme: 'pastille' | 'bouton' = 'bouton';
 	/** Pastille seulement : habillée en avertissement. */
 	export let misEnAvant = false;
 	/** Bouton seulement : une fiche par langue, au choix de qui imprime (#3338). */
 	export let choixLangue = false;
+
+	//  La fiche se compose à la demande : le sablier clignote, puis elle s'ouvre (#4099).
+	const pdf = ouverturePdf();
 
 	//  L'adresse vient du client d'API : elle s'écrivait ici en dur (#1578). La fiche
 	//  suit la langue de l'écran.
@@ -62,34 +67,48 @@
 		rel="noopener"
 		class="consignes-pastille"
 		class:mis-en-avant={misEnAvant}
+		aria-busy={$pdf.has(adresse)}
+		on:click={(e) => pdf.suivre(e, adresse)}
 		aria-label={$t('{libelle} — {contenu} (nouvel onglet)', { libelle, contenu })}
 		title={contenu}
 	>
-		<Icon name="file-text" size={14} />
+		<IconeAttente enCours={$pdf.has(adresse)}><Icon name="file-text" size={14} /></IconeAttente>
 		{$t('Consignes')}
 	</a>
 {:else if choixLangue}
 	<div class="form-actions consignes-langues">
 		<span class="consignes-langues-libelle">📄 {libelle}</span>
 		{#each IMPRESSIONS as fiche (fiche.langue)}
+			{@const adresseFiche = adminApi.ficheArrivantUrl(fiche.langue)}
 			<a
-				href={adminApi.ficheArrivantUrl(fiche.langue)}
+				href={adresseFiche}
 				target="_blank"
 				rel="noopener"
 				hreflang={fiche.langue}
 				lang={fiche.langue}
 				class="btn btn-outline consignes-bouton"
+				aria-busy={$pdf.has(adresseFiche)}
+				on:click={(e) => pdf.suivre(e, adresseFiche)}
 				aria-label={$t('{libelle} — {contenu} (nouvel onglet)', { libelle, contenu: fiche.nom })}
 			>
-				<Drapeau pays={fiche.drapeau} />
+				<IconeAttente enCours={$pdf.has(adresseFiche)}>
+					<Drapeau pays={fiche.drapeau} />
+				</IconeAttente>
 				{fiche.nom}
 			</a>
 		{/each}
 	</div>
 {:else}
 	<div class="form-actions">
-		<a href={adresse} target="_blank" rel="noopener" class="btn btn-outline consignes-bouton">
-			<span aria-hidden="true">📄</span>
+		<a
+			href={adresse}
+			target="_blank"
+			rel="noopener"
+			class="btn btn-outline consignes-bouton"
+			aria-busy={$pdf.has(adresse)}
+			on:click={(e) => pdf.suivre(e, adresse)}
+		>
+			<IconeAttente enCours={$pdf.has(adresse)}><span aria-hidden="true">📄</span></IconeAttente>
 			{libelle}
 		</a>
 	</div>

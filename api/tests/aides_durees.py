@@ -1,0 +1,151 @@
+"""Juger une durée sans juger la machine (#4091).
+
+Une durée courte comparée à un seuil absolu juge aussi ce qui tourne à côté : le
+25/12/2026, une pause de 1,3 s du processus entier a fait dire « la boucle s'est arrêtée »
+à un test qui n'avait rien vu de tel. Deux mesures, qu'une machine lente ou en pause ne
+fait pas mentir :
+
+- **`boucle_ecoutee`** : combien de temps la boucle d'événements s'est tue PENDANT QUE le
+  processus avançait. Un fil témoin bat à côté d'elle ; quand il se tait aussi, c'est la
+  machine, ou le ramasse-miettes, et ce temps ne compte pas ;
+- **`croissance`**, **`exiger_lineaire`** : le coût d'une grande entrée rapporté à celui
+  d'une petite, en temps de calcul du fil. « En temps linéaire » se juge là, jamais en
+  secondes.
+
+🔒 `test_durees_absolues.py` refuse un test qui compare une durée à quelques secondes.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import sys
+import threading
+import time
+import traceback
+from collections.abc import AsyncIterator, Callable, Iterable
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from itertools import pairwise
+
+#: Le pas des deux battements.
+PAS = 0.01
+#: Ce qu'un silence du témoin compte au plus : au-delà, c'est tout le processus qui
+#: s'est arrêté. Dix pas : sur une machine chargée, un témoin en retard compte encore.
+SILENCE_COMPTE = 0.1
+#: À partir de quel silence de la boucle sa pile se relève, pour le message d'échec.
+SILENCE_A_DECRIRE = 0.2
+#: Les cadres de cette pile : ceux du pool et de la session cachent l'appelant qui attend.
+CADRES = 20
+
+
+def arret_net(debut: float, fin: float, temoin: Iterable[float]) -> float:
+    """PURE : ce que la boucle, muette de `debut` à `fin`, a laissé passer de temps UTILE.
+
+    Le temps entre deux battements du témoin compte pour `SILENCE_COMPTE` au plus. Une
+    pause du processus HORS de la fenêtre n'excuse donc rien.
+    """
+    bornes = [debut, *(t for t in temoin if debut < t < fin), fin]
+    return sum(min(apres - avant, SILENCE_COMPTE) for avant, apres in pairwise(bornes))
+
+
+@dataclass
+class Arret:
+    utile: float
+    brut: float
+    pile: str
+
+    def __str__(self) -> str:
+        return (
+            f"boucle muette {self.brut:.2f} s, dont {self.utile:.2f} s pendant que le processus "
+            f"avançait. Dernière pile relevée dans son fil :\n{self.pile or '  (aucune)'}"
+        )
+
+
+@dataclass
+class Ecoute:
+    """Les instants où la boucle, et le témoin, ont battu."""
+
+    boucle: list[float] = field(default_factory=list)
+    temoin: list[float] = field(default_factory=list)
+    pile: str = ""
+
+    def pire_arret(self) -> Arret:
+        """Le plus long arrêt NET. Un témoin muet ne vaut pas « aucun arrêt » : il échoue."""
+        assert len(self.temoin) > 1, "le fil témoin n'a pas battu : rien n'a été mesuré"
+        net, brut = max(
+            (arret_net(avant, apres, self.temoin), apres - avant)
+            for avant, apres in pairwise(self.boucle)
+        )
+        return Arret(net, brut, self.pile)
+
+
+@asynccontextmanager
+async def boucle_ecoutee() -> AsyncIterator[Ecoute]:
+    """Écoute la boucle courante le temps du bloc."""
+    ecoute = Ecoute()
+    fil_de_la_boucle, fini = threading.get_ident(), threading.Event()
+
+    async def battre() -> None:
+        while True:
+            await asyncio.sleep(PAS)
+            ecoute.boucle.append(time.monotonic())
+
+    def temoigner() -> None:
+        a_decrire = SILENCE_A_DECRIRE
+        fin = False
+        while not fin:
+            fin = fini.wait(PAS)  # un dernier battement à la sortie : il a tenu jusqu'au bout
+            maintenant = time.monotonic()
+            ecoute.temoin.append(maintenant)
+            silence = maintenant - ecoute.boucle[-1] if ecoute.boucle else 0.0
+            if silence >= a_decrire:
+                cadre = sys._current_frames().get(fil_de_la_boucle)
+                ecoute.pile = "".join(traceback.format_stack(cadre)[-CADRES:])
+                a_decrire = 2 * silence  # la pile du plus long, sans la relever à chaque pas
+
+    temoin = threading.Thread(target=temoigner, name="temoin-de-la-boucle", daemon=True)
+    temoin.start()
+    while not ecoute.temoin:  # rien ne se mesure avant son premier battement
+        await asyncio.sleep(PAS)
+    ecoute.boucle.append(time.monotonic())
+    battement = asyncio.create_task(battre())
+    try:
+        yield ecoute
+    finally:
+        ecoute.boucle.append(time.monotonic())  # un arrêt en cours à la sortie compte
+        battement.cancel()
+        fini.set()
+        temoin.join()
+
+
+#: Un coût linéaire quadruple avec la taille, un coût quadratique fait seize fois plus.
+FACTEUR_LINEAIRE = 4
+CROISSANCE_ADMISE = 8
+
+
+def croissance(geste: Callable[[int], object], petite: int, grande: int) -> float:
+    """Combien de fois `geste(grande)` coûte `geste(petite)`, en temps de calcul du fil.
+
+    Le temps de CALCUL (`thread_time`) ne compte ni l'attente d'un cœur ni les autres
+    processus ; le moindre des essais écarte ce qui reste (un ramasse-miettes, un cache
+    froid). Vingt essais, ou trois quand le geste est lent : le défaut ne dure pas.
+    """
+
+    def cout(taille: int) -> float:
+        mesures: list[float] = []
+        while len(mesures) < 3 or (len(mesures) < 20 and sum(mesures) < 0.2):
+            debut = time.thread_time()
+            geste(taille)
+            mesures.append(time.thread_time() - debut)
+        return min(mesures)
+
+    return cout(grande) / max(cout(petite), 1e-6)
+
+
+def exiger_lineaire(geste: Callable[[int], object], petite: int) -> None:
+    """`geste(n)` se lit en temps linéaire : quatre fois plus long, pas seize."""
+    facteur = croissance(geste, petite, FACTEUR_LINEAIRE * petite)
+    assert facteur < CROISSANCE_ADMISE, (
+        f"une entrée {FACTEUR_LINEAIRE} fois plus longue coûte {facteur:.0f} fois plus : "
+        "le temps n'est pas linéaire"
+    )

@@ -34,6 +34,21 @@ export function fmtDate(d: string | null | undefined): string {
 	});
 }
 
+/**
+ * "2 avr. 26" — `fmtDate`, l'année sur deux chiffres : la date d'une colonne
+ * étroite qui doit tenir sur UNE ligne (la gouttière d'une carte, 25/12/2026).
+ * La date entière se donne à côté, au survol (`fmtDate`).
+ */
+export function fmtDateCompacte(d: string | null | undefined): string {
+	if (!d) return '—';
+	return new Date(d).toLocaleDateString(localeCourante(), {
+		day: 'numeric',
+		month: 'short',
+		year: '2-digit',
+		timeZone: TZ,
+	});
+}
+
 /** "2 avril 2026" */
 export function fmtDateLong(d: string | null | undefined): string {
 	if (!d) return '—';
@@ -121,13 +136,12 @@ export function fmtMoisCourt(mois: number): string {
 
 /**
  * La date de `fmtDate` en TROIS morceaux — « 2 », « avr. », « 2026 » — pour une
- * mise en page qui les pose sur des lignes différentes : la gouttière d'une carte
- * d'affaire (maquette B, 10/10/2026), où le jour se lit en grand.
+ * mise en page qui les pose à des places différentes : le médaillon du prochain
+ * rendez-vous (`RaccourcisRapides`), où le jour se lit en grand.
  *
  * Les morceaux viennent de `formatToParts`, avec le fuseau et la locale de tout
- * ce module : les recoller doit redonner `fmtDate`, et `e2e/gouttiere-nature`
- * le vérifie. `null` pour une date absente : la gouttière se tait
- * plutôt que d'afficher « — » sur trois lignes.
+ * ce module. `null` pour une date absente : le médaillon se tait plutôt que
+ * d'afficher « — » trois fois.
  */
 export function partiesDate(
 	d: string | null | undefined,

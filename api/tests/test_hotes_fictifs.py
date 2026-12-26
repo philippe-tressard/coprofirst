@@ -79,6 +79,9 @@ _PAR_RAISON: dict[str, tuple[str, ...]] = {
         "chat.whatsapp.com",
         "apps.apple.com",
         "api.push.apple.com",
+        "accounts.google.com",  # la connexion par Google (#3775)
+        "appleid.apple.com",  # la connexion par Apple (#3775)
+        "account.apple.com",  # où retirer ce site de son compte Apple (#3905)
         "api.sandbox.push.apple.com",
         "auth.docker.io",  # l'empreinte que Docker Hub annonce (miroir-docker-hub.sh, #3652)
         "registry-1.docker.io",
