@@ -315,7 +315,7 @@ def maintenance_purges(
     """Les purges hebdomadaires, exécutées DANS ce process (#1232).
 
     `maintenance.sh` les demande ici chaque dimanche, et reçoit les comptes pour
-    son rapport. Ne rend que des nombres et des messages d'erreur techniques —
+    son rapport ; la tâche quotidienne (`purges_quotidiennes`) n'y passe pas. Ne rend que des nombres et des messages d'erreur techniques —
     aucune donnée de copropriétaire, la portée de ce canal.
     """
     exiger_cle_maintenance(x_maintenance_key)

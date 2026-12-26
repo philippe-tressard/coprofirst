@@ -31,12 +31,14 @@ from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.utils import conservation_donnees as conservation
 from app.utils import horloge, maintenance, purges_quotidiennes, rattrapage, taches
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
+from app.utils.llm_journal import limite_conservation
 from app.utils.maintenance import CONSERVATION_COURRIELS_JOURS, FAMILLES
 from app.utils.purges_quotidiennes import (
     DE_COTE,
     FAMILLES_DU_JOUR,
     ID_TACHE,
     SILENCE,
+    TABLES_DE_COTE,
     dernier_passage_reussi,
     pendant_la_bascule,
     problemes_purges,
@@ -186,6 +188,72 @@ def test_ce_que_la_politique_n_annonce_pas_reste_meme_tres_vieux(moteur):
             assert len(s.exec(select(modele)).all()) == n, modele.__name__
         anciennes = select(HistoriqueMaintenance).where(HistoriqueMaintenance.cree_le == vieux)
         assert len(s.exec(anciennes).all()) == 1
+
+
+#: Les familles de la maintenance entière, réécrites par paquets avec ce lot : la borne de
+#: chacune, l'instant exact où une ligne devient trop vieille.
+DU_DIMANCHE = [
+    (
+        "historique",
+        MAINTENANT - timedelta(days=365),
+        lambda d: HistoriqueMaintenance(tache="maintenance", cree_le=d),
+        HistoriqueMaintenance,
+    ),
+    (
+        "ia",
+        limite_conservation(MAINTENANT),
+        lambda d: AppelIA(cree_le=d, usage="description", fournisseur="essai", modele="essai"),
+        AppelIA,
+    ),
+    (
+        "prt",
+        MAINTENANT,
+        lambda d: PasswordResetToken(user_id=1, token=str(d), expires_at=d),
+        PasswordResetToken,
+    ),
+    (
+        "verifications",
+        MAINTENANT,
+        lambda d: EmailVerificationToken(user_id=1, token=str(d), expires_at=d),
+        EmailVerificationToken,
+    ),
+]
+
+
+@pytest.mark.parametrize("cle, limite, ligne, modele", DU_DIMANCHE, ids=[s[0] for s in DU_DIMANCHE])
+def test_la_maintenance_entiere_garde_les_memes_bornes(moteur, cle, limite, ligne, modele):
+    with Session(moteur) as s:
+        jeune, a_la_borne, vieille = ligne(limite + UN_JOUR), ligne(limite), ligne(limite - UN_JOUR)
+        s.add_all([jeune, a_la_borne, vieille])
+        s.commit()
+        attendues = {jeune.id, a_la_borne.id}
+    comptes, erreurs = maintenance.purger()
+    assert erreurs == [] and comptes[cle] == 1
+    with Session(moteur) as s:
+        assert {x.id for x in s.exec(select(modele))} == attendues
+
+
+@pytest.mark.parametrize("modele", [PasswordResetToken, EmailVerificationToken])
+def test_un_lien_utilise_part_avant_son_echeance(moteur, modele):
+    demain = MAINTENANT + UN_JOUR
+    _ecrire(
+        moteur,
+        modele(user_id=1, token="utilise", expires_at=demain, used=True),
+        modele(user_id=1, token="valide", expires_at=demain),
+    )
+    maintenance.purger()
+    with Session(moteur) as s:
+        assert [j.token for j in s.exec(select(modele))] == ["valide"]
+
+
+def test_la_maintenance_garde_les_six_derniers_envois_whatsapp(moteur):
+    _ecrire(
+        moteur,
+        *(WhatsAppLog(message=str(i), envoye_le=MAINTENANT - i * UN_JOUR) for i in range(8)),
+    )
+    assert maintenance.purger()[0]["whatsapp"] == 2
+    with Session(moteur) as s:
+        assert {w.message for w in s.exec(select(WhatsAppLog))} == set("012345")
 
 
 # ── Un premier passage en retard : des paquets bornés, un compte juste ───────
@@ -352,6 +420,13 @@ def test_chaque_famille_est_jouee_chaque_jour_ou_dit_pourquoi_non():
         assert set(famille.cles) <= FAMILLES_DU_JOUR or not set(famille.cles) & FAMILLES_DU_JOUR, (
             f"{famille.libelle} : une étape se joue en entier"
         )
+
+
+def test_les_tables_ephemeres_sont_de_cote_et_existent():
+    from sqlmodel import SQLModel
+
+    assert set(TABLES_DE_COTE) <= set(SQLModel.metadata.tables), "une table renommée se redéclare"
+    assert all(TABLES_DE_COTE.values())
 
 
 def test_chaque_famille_du_jour_est_annoncee_par_la_politique():

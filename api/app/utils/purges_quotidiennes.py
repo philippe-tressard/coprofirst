@@ -73,6 +73,15 @@ DE_COTE: dict[str, str] = {
     "whatsapp": _NON_ANNONCEE,
 }
 
+#: Les tables éphémères que leur module vide au geste SUIVANT : sans nouveau geste, la dernière
+#: ligne échue reste. Aucune durée n'en est annoncée ; chacune entre dans `maintenance.FAMILLES`
+#: avec la phrase qui la dit, dans la même version (#4108 pour le code de l'app).
+TABLES_DE_COTE: dict[str, str] = {
+    "code_connexion_app": "sa phrase attend l'accord sur #4108 (`auth/remise_app`)",
+    "tentative_externe": _NON_ANNONCEE + " (`auth/identites_externes`)",
+    "defi_passkey": _NON_ANNONCEE + " (`auth/passkeys_defis`)",
+}
+
 
 def pendant_la_bascule(maintenant: datetime) -> bool:
     """`maintenant` : un instant UTC naïf, comme `horloge.maintenant()`."""
@@ -167,6 +176,7 @@ __all__ = [
     "FENETRE_BASCULE",
     "ID_TACHE",
     "SILENCE",
+    "TABLES_DE_COTE",
     "dernier_passage_reussi",
     "enregistrer",
     "pendant_la_bascule",
