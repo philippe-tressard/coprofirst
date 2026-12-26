@@ -6,7 +6,8 @@ une installation cliente servait le même texte et ne purgeait jamais. Cette tâ
 planificateur l'appelle chaque jour, pour chaque copropriété.
 
 - **Aucune règle n'est écrite ici** : durées et exclusions sont celles de `maintenance.FAMILLES`.
-- **Rien ne s'efface chaque jour que la politique servie n'annonce** (`FAMILLES_DU_JOUR`) ; les
+- **Rien ne s'efface chaque jour que la politique servie n'annonce** (`FAMILLES_DU_JOUR`), hors
+  des lignes échues et sans usage que leur module efface déjà (`ECHUES_SANS_USAGE`) ; les
   autres familles gardent leur passage du dimanche ou du bouton, avec leur raison (`DE_COTE`).
 - **Jamais pendant la bascule** (`FENETRE_BASCULE`) : les deux nœuds changent de rôle, et l'API
   qui redémarre alors rattraperait un passage au plus mauvais moment. Le passage de 04:52 suit.
@@ -44,7 +45,12 @@ FENETRE_BASCULE = (time(0, 45), time(4, 30))
 #: Au-delà, la purge ne tourne plus : un jour, et la marge d'un redémarrage.
 SILENCE = timedelta(hours=30)
 
-#: Les clés de `maintenance.FAMILLES` dont la politique servie annonce la durée.
+#: Des lignes échues, sans usage possible, que leur propre module efface déjà au geste suivant :
+#: la purge applique la même règle à la même borne, et n'abrège aucune conservation.
+ECHUES_SANS_USAGE = frozenset({"tentatives", "defis"})
+
+#: Les clés de `maintenance.FAMILLES` jouées chaque jour : celles dont la politique servie
+#: annonce la durée, et les lignes échues ci-dessus.
 FAMILLES_DU_JOUR = frozenset(
     {
         "tokens",
@@ -58,6 +64,7 @@ FAMILLES_DU_JOUR = frozenset(
         "emails",
         "releves",
         "a_classer",
+        *ECHUES_SANS_USAGE,
     }
 )
 
@@ -73,13 +80,10 @@ DE_COTE: dict[str, str] = {
     "whatsapp": _NON_ANNONCEE,
 }
 
-#: Les tables éphémères que leur module vide au geste SUIVANT : sans nouveau geste, la dernière
-#: ligne échue reste. Aucune durée n'en est annoncée ; chacune entre dans `maintenance.FAMILLES`
-#: avec la phrase qui la dit, dans la même version (#4108 pour le code de l'app).
+#: La table éphémère que son module ne vide qu'au geste SUIVANT, et que la purge n'emporte pas
+#: encore : elle entre dans `maintenance.FAMILLES` avec la phrase qui en dit la durée.
 TABLES_DE_COTE: dict[str, str] = {
     "code_connexion_app": "sa phrase attend l'accord sur #4108 (`auth/remise_app`)",
-    "tentative_externe": _NON_ANNONCEE + " (`auth/identites_externes`)",
-    "defi_passkey": _NON_ANNONCEE + " (`auth/passkeys_defis`)",
 }
 
 
@@ -172,6 +176,7 @@ def enregistrer(planificateur) -> None:
 
 __all__ = [
     "DE_COTE",
+    "ECHUES_SANS_USAGE",
     "FAMILLES_DU_JOUR",
     "FENETRE_BASCULE",
     "ID_TACHE",

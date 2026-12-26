@@ -13,8 +13,10 @@ from sqlmodel import select
 from app.utils import horloge
 
 from app.auth.appairage_ecran import purger_demandes
+from app.auth.identites_externes import purger_tentatives
 from app.auth.jetons_appareil import purger_echus as purger_appareils_appaires
 from app.auth.jetons_rafraichissement import purger as purger_jetons
+from app.auth.passkeys_defis import purger_echus as purger_defis
 from app.utils.noeud import noeud_courant
 from app.utils.push.appareils import purger_abandonnes as purger_appareils
 from app.utils.purge_notifications import purger_notifications_lues
@@ -89,6 +91,20 @@ def _appareils(_maintenant: datetime) -> int:
     return n
 
 
+def _tentatives(maintenant: datetime) -> int:
+    with contexte.nouvelle_session() as s:
+        n = purger_tentatives(s, maintenant)
+        s.commit()
+    return n
+
+
+def _defis(maintenant: datetime) -> int:
+    with contexte.nouvelle_session() as s:
+        n = purger_defis(s, maintenant)
+        s.commit()
+    return n
+
+
 def _conservation(maintenant: datetime) -> dict[str, int]:
     with contexte.nouvelle_session() as s:
         comptes = purger_conservation(s, maintenant, horloge.aujourd_hui())
@@ -120,6 +136,10 @@ class Famille(NamedTuple):
 #: l'est pas.
 FAMILLES: tuple[Famille, ...] = (
     Famille(("tokens",), "purge tokens", _tokens),
+    #  Le dernier aller-retour Google ou Apple abandonné, le dernier défi de passkey : échus,
+    #  sans usage possible, que leur module n'efface qu'au geste suivant (#4107).
+    Famille(("tentatives",), "purge des tentatives externes", _tentatives),
+    Famille(("defis",), "purge des défis de passkey", _defis),
     #  Les appareils muets depuis 60 jours (#2493) : la règle vit avec eux.
     Famille(("appareils",), "purge appareils", _appareils),
     #  Les notifications lues (#3800) : la règle vit avec elles, à la durée que la politique

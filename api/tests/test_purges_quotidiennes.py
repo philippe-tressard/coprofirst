@@ -27,6 +27,8 @@ from app.models.courriel import (
 from app.models.delegations import Delegation, StatutDelegation
 from app.models.ia import AppelIA
 from app.models.jetons import EmailVerificationToken, PasswordResetToken, RefreshToken
+from app.models.identites import TentativeExterne
+from app.models.passkeys import DefiPasskey
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.utils import conservation_donnees as conservation
 from app.utils import horloge, maintenance, purges_quotidiennes, rattrapage, taches
@@ -35,6 +37,7 @@ from app.utils.llm_journal import limite_conservation
 from app.utils.maintenance import CONSERVATION_COURRIELS_JOURS, FAMILLES
 from app.utils.purges_quotidiennes import (
     DE_COTE,
+    ECHUES_SANS_USAGE,
     FAMILLES_DU_JOUR,
     ID_TACHE,
     SILENCE,
@@ -118,6 +121,15 @@ SUPPRIMEES = [
         lambda d: RelanceCourriel(jeton=str(d), cree_le=d),
         RelanceCourriel,
     ),
+    (
+        "tentatives",
+        0,
+        lambda d: TentativeExterne(
+            demande=str(d), navigateur="n", expire_le=d, fournisseur="google", usage="connexion"
+        ),
+        TentativeExterne,
+    ),
+    ("defis", 0, lambda d: DefiPasskey(defi=str(d), usage="connexion", expire_le=d), DefiPasskey),
     ("delegations", conservation.CONSERVATION_DELEGATIONS_JOURS, _delegation, Delegation),
 ]
 
@@ -422,7 +434,7 @@ def test_chaque_famille_est_jouee_chaque_jour_ou_dit_pourquoi_non():
         )
 
 
-def test_les_tables_ephemeres_sont_de_cote_et_existent():
+def test_la_table_ephemere_de_cote_existe():
     from sqlmodel import SQLModel
 
     assert set(TABLES_DE_COTE) <= set(SQLModel.metadata.tables), "une table renommée se redéclare"
@@ -432,5 +444,5 @@ def test_les_tables_ephemeres_sont_de_cote_et_existent():
 def test_chaque_famille_du_jour_est_annoncee_par_la_politique():
     texte = re.sub(r"<[^>]+>", " ", DEFAULT_LEGAL["politique_confidentialite"])
     texte = re.sub(r"\s+", " ", texte).replace("’", "'")
-    assert set(ANNONCES) == FAMILLES_DU_JOUR
+    assert set(ANNONCES) == FAMILLES_DU_JOUR - ECHUES_SANS_USAGE
     assert [c for c, passage in ANNONCES.items() if passage not in texte] == []
