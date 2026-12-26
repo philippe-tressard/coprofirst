@@ -115,7 +115,8 @@ def membres_cs_notifiables(
 def autres_batiments_a_un_effet(session: Session, user_id: Optional[int]) -> bool:
     """La case « Des autres bâtiments » change-t-elle un COURRIEL pour ce compte (#4133) ?
 
-    Un seul courriel la lit : le nouveau dossier, envoyé à `membres_cs_notifiables`. Il faut
+    Un seul courriel lui obéit : le nouveau dossier, envoyé à `membres_cs_notifiables`
+    (l'actualité dit aussi son bâtiment, mais à des destinataires désignés). Il faut
     donc une fiche au conseil — le gestionnaire du site compris, qui n'y est joint que par
     elle. Le syndic n'en est pas : la Diffusion le désigne, quel que soit son profil (#2006).
     La cloche, elle, lit sa case pour tous (`utils/alerte_actualite`).

@@ -13,12 +13,14 @@ d'un autre bâtiment, qu'il reçoit. Trois choses sont tenues ici :
 from __future__ import annotations
 
 import ast
+import asyncio
 import json
 
 import pytest
 from fastapi import BackgroundTasks
 from sqlmodel import select
 
+import app.utils.email as module_email
 from app.models.core import (
     CategorieDocument,
     Document,
@@ -31,7 +33,6 @@ from app.models.core import (
 from app.routers.documents_publication import notifier_document_publie
 from app.utils.destinataires import autres_batiments_a_un_effet, membres_cs_notifiables
 from app.utils.lecture_utilisateur import construire_user_read
-from app.utils.preferences_mail import mail_autorise
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
 from tests.conftest import poser_quatre_batiments
@@ -55,7 +56,21 @@ LECTEURS = {
 }
 
 
-def _publier(session, batiments, lecteur, reglage) -> tuple[bool, bool]:
+@pytest.fixture()
+def remis(monkeypatch) -> list[str]:
+    """Les adresses que l'envoi unitaire remet au transport — rien ne part vraiment."""
+    adresses: list[str] = []
+
+    async def _transport(code, context, session, *, to, **_):
+        adresses.extend(to)
+        return True
+
+    monkeypatch.setattr(module_email, "envoi_actif", lambda _s: True)
+    monkeypatch.setattr(module_email, "_envoyer_modele", _transport)
+    return adresses
+
+
+def _publier(session, batiments, remis, lecteur, reglage) -> tuple[bool, bool]:
     """(courriel, cloche) — un document du bâtiment 2 publié, son lecteur habitant le 1."""
     profil = ProfilAccesDocument(
         code="essai_4133",
@@ -97,14 +112,16 @@ def _publier(session, batiments, lecteur, reglage) -> tuple[bool, bool]:
             Notification.destinataire_id == lui.id, Notification.type == "document"
         )
     ).first()
-    return mail_autorise(lui, envois[0].get("batiments_concernes")), sonnee is not None
+    #  La vraie fonction d'envoi, avec les arguments du routeur : c'est elle qui décide.
+    asyncio.run(module_email.send_email(**{**envois[0], "session": session}))
+    return remis == [lui.email], sonnee is not None
 
 
 @pytest.mark.parametrize("autres", [True, False])
 @pytest.mark.parametrize("mien", [True, False])
 @pytest.mark.parametrize("profil", LECTEURS)
 def test_le_document_d_un_autre_batiment_suit_la_premiere_case(
-    session, batiments, profil, mien, autres
+    session, batiments, remis, profil, mien, autres
 ):
     """Personne ne cesse ni ne commence à le recevoir : changer cela serait un choix."""
     reglage = {
@@ -113,12 +130,12 @@ def test_le_document_d_un_autre_batiment_suit_la_premiere_case(
         "mon_batiment_app": mien,
         "autres_batiments_app": autres,
     }
-    assert _publier(session, batiments, LECTEURS[profil], reglage) == (mien, mien)
+    assert _publier(session, batiments, remis, LECTEURS[profil], reglage) == (mien, mien)
 
 
 @pytest.mark.parametrize("profil", LECTEURS)
-def test_au_reglage_par_defaut_il_est_recu(session, batiments, profil):
-    assert _publier(session, batiments, LECTEURS[profil], {}) == (True, True)
+def test_au_reglage_par_defaut_il_est_recu(session, batiments, remis, profil):
+    assert _publier(session, batiments, remis, LECTEURS[profil], {}) == (True, True)
 
 
 # ── 2. Le compte où la case a un effet ────────────────────────────────────────
@@ -173,6 +190,17 @@ SANS_BATIMENT: dict[tuple[str, str], str] = {
     ("routers/tickets/relance.py", "envoyer_relance_syndic"): "désignés : le syndic, le conseil",
 }
 
+#: Les envois qui DISENT leur bâtiment, donc où la seconde case pourrait compter — et pourquoi
+#: elle reste sans effet hors du conseil (`destinataires.autres_batiments_a_un_effet`).
+AVEC_BATIMENT: dict[tuple[str, str], str] = {
+    ("routers/tickets/arrivee.py", "_envoyer_email_cs_creation"): (
+        "le nouveau dossier, à `membres_cs_notifiables` : LE courriel que la case règle"
+    ),
+    ("routers/tickets/actualite.py", "_ecrire_au_syndic_et_au_cs"): (
+        "syndic et conseil DÉSIGNÉS (#2006), ou la copie à une adresse sans compte"
+    ),
+}
+
 ENVOIS = {"send_email", "_send_email", "send_email_group"}
 
 
@@ -203,7 +231,11 @@ def test_chaque_envoi_soumis_au_profil_dit_son_batiment_ou_sa_raison():
             continue
         for fonction, dit in _envois_au_profil(m.arbre):
             (disent if dit else muets).add((m.rel, fonction))
-    assert disent, "aucun envoi ne dit son bâtiment : le relevé ne lit plus rien"
+    assert disent == set(AVEC_BATIMENT), (
+        "un envoi de plus dit son bâtiment : s'il part à un résident, la case « Des autres "
+        "bâtiments » a un effet pour lui — étendre `destinataires.autres_batiments_a_un_effet`, "
+        "puis déclarer l'envoi dans AVEC_BATIMENT"
+    )
     assert muets == set(SANS_BATIMENT), (
         "un envoi au profil d'un compte passe `batiments_concernes`, ou s'ajoute à "
         "SANS_BATIMENT avec sa raison (et une entrée qui ne sert plus se retire)"
