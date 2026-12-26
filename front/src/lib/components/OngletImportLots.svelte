@@ -216,6 +216,7 @@
 			[
 				imp.nom_coproprietaire,
 				imp.no_coproprietaire,
+				imp.fichier_anterieur ? $t('Fichier antérieur à la vente') : '',
 				imp.batiment_nom ?? imp.batiment_id,
 				imp.numero,
 				imp.type_raw,
@@ -309,7 +310,14 @@
 						class:imp-row-resolu={imp.statut === 'resolu'}
 						class:imp-row-ignore={imp.statut === 'ignore'}
 					>
-						<td class="nom-copro">{imp.nom_coproprietaire ?? '—'}</td>
+						<td class="nom-copro">
+							{imp.nom_coproprietaire ?? '—'}
+							{#if imp.fichier_anterieur}
+								<div class="text-muted-sm fichier-anterieur">
+									{$t('Fichier antérieur à la vente')}
+								</div>
+							{/if}
+						</td>
 						<td class="text-muted-sm">{imp.no_coproprietaire ?? '—'}</td>
 						<td class="batiment-import">{imp.batiment_nom ?? imp.batiment_id}</td>
 						<td class="numero-lot">{imp.numero}</td>
@@ -442,6 +450,9 @@
 	}
 	.nom-copro {
 		font-weight: 600;
+	}
+	.fichier-anterieur {
+		font-weight: 400;
 	}
 	.batiment-import {
 		font-size: var(--fs-sm);
