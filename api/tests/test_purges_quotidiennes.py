@@ -17,6 +17,7 @@ from sqlmodel import Session, select
 
 from app.models.acces import VigikImport
 from app.models.appareils import Appareil
+from app.auth.remise_app import DUREE, GARDE
 from app.models.connexion_app import CodeConnexionApp
 from app.models.core import HistoriqueEmail, HistoriqueMaintenance, WhatsAppLog
 from app.models.courriel import (
@@ -161,6 +162,22 @@ def test_un_jour_trop_jeune_reste_un_jour_trop_vieux_part(moteur, cle, jours, li
     assert comptes is not None and comptes[cle] == 1
     with Session(moteur) as s:
         assert [x.id for x in s.exec(select(modele))] == [attendue]
+
+
+def test_un_code_d_app_echu_reste_le_temps_de_reconnaitre_un_rejeu(moteur):
+    """Gardé `GARDE` à compter de sa remise, soit neuf minutes après son échéance : effacé
+    plus tôt, un code volé présenté une seconde fois ne fermerait plus la session."""
+    ligne = next(s[2] for s in SUPPRIMEES if s[0] == "codes_app")
+    borne = MAINTENANT + DUREE - GARDE
+    with Session(moteur) as s:
+        s.add(ligne(borne + timedelta(minutes=1)))
+        s.add(ligne(borne - timedelta(minutes=1)))
+        s.commit()
+    purger_chaque_jour()
+    with Session(moteur) as s:
+        assert [c.expire_le for c in s.exec(select(CodeConnexionApp))] == [
+            borne + timedelta(minutes=1)
+        ]
 
 
 def test_les_noms_s_effacent_a_leur_jour_et_la_ligne_reste(moteur):
