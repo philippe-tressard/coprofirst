@@ -35,7 +35,7 @@ from sqlmodel import Session, select
 from app.utils.batiments import libelle_batiment
 from app.utils.libelles_lot import libelle_type_lot
 from app.utils.langue import langue_de_la_requete
-from app.utils.noms import nom_affiche
+from app.utils.noms import cle_de_classement, nom_affiche
 from app.auth.deps import require_cs_or_admin
 from app.contrat import REPONSE_FICHIER
 from app.database import get_session
@@ -48,6 +48,7 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
+from app.utils.coproprietaires_exportes import SEPARATEUR_NOMS, noms_de_fichier
 from app.utils.export_imports import xlsx_des_lots
 from app.utils.export_xlsx import nom_date, reponse_classeur
 from app.utils.resolution_lots import (
@@ -60,6 +61,7 @@ from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
 from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
+from app.utils.vente_depuis_fichier import comptes_coproprietaires, est_perimee
 
 router = APIRouter()
 
@@ -133,7 +135,11 @@ def upload_import_lots(
     }
 
 
-def _imp_row(imp: LotImport, session: Session, langue: str) -> dict:
+def _imp_row(imp: LotImport, session: Session, langue: str, comptes: dict) -> dict:
+    """`comptes` : `comptes_coproprietaires`, lus une fois pour la liste."""
+    #  Vendu depuis ce fichier : l'écran nomme les copropriétaires d'aujourd'hui (#4128).
+    actuels = comptes.get(imp.lot_id, [])
+    vendu = est_perimee(imp, actuels)
     lot = session.get(Lot, imp.lot_id) if imp.lot_id else None
     bat = session.get(Batiment, imp.batiment_id) if imp.batiment_id else None
 
@@ -175,8 +181,11 @@ def _imp_row(imp: LotImport, session: Session, langue: str) -> dict:
         "numero": imp.numero,
         "type_raw": imp.type_raw,
         "etage_raw": imp.etage_raw,
-        "no_coproprietaire": imp.no_coproprietaire,
-        "nom_coproprietaire": imp.nom_coproprietaire,
+        "no_coproprietaire": None if vendu else imp.no_coproprietaire,
+        "nom_coproprietaire": (
+            SEPARATEUR_NOMS.join(noms_de_fichier(actuels)) if vendu else imp.nom_coproprietaire
+        ),
+        "fichier_anterieur": vendu,
         "statut": valeur(imp.statut),
         "lot_id": imp.lot_id,
         "lot_label": (
@@ -207,16 +216,19 @@ def list_imports(
         stmt = stmt.order_by(LotImport.batiment_id, LotImport.numero)
     elif tri == "numero":
         stmt = stmt.order_by(LotImport.numero)
-    else:  # copro (défaut)
+    else:  # copro (défaut) — le NOM se classe plus bas : celui que l'écran montre
         stmt = stmt.order_by(
-            LotImport.nom_coproprietaire,
             LotImport.no_coproprietaire,
             LotImport.batiment_id,
             LotImport.numero,
         )
     imports = session.exec(stmt).all()
     langue = langue_de_la_requete(request)
-    return [_imp_row(imp, session, langue) for imp in imports]
+    comptes = comptes_coproprietaires(session)
+    lignes = [_imp_row(imp, session, langue, comptes) for imp in imports]
+    if tri not in ("batiment", "numero"):
+        lignes.sort(key=lambda ligne: cle_de_classement(None, ligne["nom_coproprietaire"]))
+    return lignes
 
 
 @router.get(
@@ -298,7 +310,7 @@ def patch_import(
     session.add(imp)
     session.commit()
     session.refresh(imp)
-    return _imp_row(imp, session, langue_de_la_requete(request))
+    return _imp_row(imp, session, langue_de_la_requete(request), comptes_coproprietaires(session))
 
 
 @router.post("/admin/imports/{imp_id}/resoudre", status_code=200)

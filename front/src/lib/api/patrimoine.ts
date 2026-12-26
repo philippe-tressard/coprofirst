@@ -94,6 +94,8 @@ export interface LigneImportLot {
 	etage_raw: string | null;
 	no_coproprietaire: string | null;
 	nom_coproprietaire: string | null;
+	/** Lot vendu depuis ce fichier : le nom servi est celui des copropriétaires actuels (#4128). */
+	fichier_anterieur: boolean;
 	statut: StatutLigneImportLot;
 	lot_id: number | null;
 	lot_label: string | null;
