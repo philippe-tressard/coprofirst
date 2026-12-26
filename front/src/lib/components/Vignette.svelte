@@ -18,7 +18,8 @@
 </script>
 
 <div class="vignette" class:vignette-empty={!src} style="--vignette-size:{size}px" {title}>
-	{#if src}<img {src} {alt} />{/if}
+	<!-- Différé : un fichier protégé se retélécharge à chaque affichage (standards/15 §6). -->
+	{#if src}<img {src} {alt} loading="lazy" decoding="async" />{/if}
 	<slot />
 </div>
 

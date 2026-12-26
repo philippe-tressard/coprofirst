@@ -305,7 +305,13 @@
 					      relevé ne se déplie pas. -->
 					<div class="carte-corps releve-corps">
 						<a href={r.photo_url} target="_blank" rel="noopener">
-							<img src={r.photo_url} alt={$t('Relevé de compteur')} class="releve-photo-thumb" />
+							<img
+								src={r.photo_url}
+								alt={$t('Relevé de compteur')}
+								class="releve-photo-thumb"
+								loading="lazy"
+								decoding="async"
+							/>
 						</a>
 					</div>
 				{/if}
