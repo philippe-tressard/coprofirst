@@ -46,7 +46,7 @@ DUREES_ANNONCEES_EN = (
     "<li>Links sent by e-mail to choose a new password or confirm an address: they work only "
     f"once, within {_h(VALIDITE_LIEN_MOT_DE_PASSE)}\xa0hour for the password and "
     f"{_h(VALIDITE_VERIFICATION_EMAIL)}\xa0hours for the address. The site keeps only a "
-    "fingerprint of them, linked to your account, and the new address if you are changing it. "
+    "digital fingerprint (hash) of them, linked to your account, and the new address if you are changing it. "
     "Everything is erased no later than the day after they are used or expire.</li>"
     "<li>Messages sent to the residence's group: the site keeps the title, the text, the date "
     f"and the sending result of the {ENVOIS_GARDES}\xa0most recent. A scheduled message stays for "

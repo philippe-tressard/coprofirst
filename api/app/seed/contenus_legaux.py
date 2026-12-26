@@ -38,7 +38,7 @@ changement de la purge (#2959).
 """
 
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
-from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
+from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION, APRES_EMAILS_TRANSACTIONNELS
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
 from app.seed.contenus_legaux_connexion_externe import CONNEXION_EXTERNE, FIN_DES_TIERS
 from app.seed.contenus_legaux_cookies import COOKIES
@@ -65,7 +65,7 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  La phrase du point 6 sur ce qu'un compte fait depuis son profil (#2699) : elle
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
-from app.seed.contenus_legaux_bases import BASES_LEGALES
+from app.seed.contenus_legaux_bases import BASES_LEGALES, OPPOSITION
 from app.seed.contenus_legaux_notifications import (
     CONSERVATION_NOTIFICATIONS_SERVIE,
     NOTIFICATIONS_PUSH_SERVIES,
@@ -390,8 +390,7 @@ DEFAULT_LEGAL = {
         + PERSONNES_EXTERIEURES
         + "</ul><h2>3. Finalités et bases légales</h2><ul>"
         + "".join(neuve for _, neuve in BASES_LEGALES)
-        + "<li><strong>E-mails transactionnels</strong> —"
-        " base\xa0: intérêt légitime / consentement.</li>"
+        + APRES_EMAILS_TRANSACTIONNELS
         + AVIS_SITE_PRESENTATION
         + TELEMETRIE_BASE_LEGALE
         + "</ul>"
@@ -455,7 +454,9 @@ DEFAULT_LEGAL = {
         "écrivez à l'adresse indiquée au point 1 — cette voie doit rester ouverte même sans compte, y"
         " compris après sa suppression. "
         + DROITS_DEPUIS_LE_PROFIL
-        + " En cas de litige\xa0: <strong>CNIL</strong> — www.cnil.fr.</p><h2>7. Cookies</h2><p>"
+        + " En cas de litige\xa0: <strong>CNIL</strong> — www.cnil.fr.</p>"
+        + OPPOSITION
+        + "<h2>7. Cookies</h2><p>"
         + COOKIES
         + " Aucun cookie publicitaire ou de traçage.</p>"
     ),

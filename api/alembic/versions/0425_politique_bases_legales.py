@@ -1,6 +1,7 @@
 """La politique nomme l'intérêt légitime poursuivi, y compris pour les échanges (#3303).
 
-Trois lignes du point 3, chacune remplacée si elle est restée identique — un texte que
+Trois lignes du point 3, chacune remplacée si elle est restée identique, et le droit
+d'opposition en paragraphe à la fin du point 6, sous l'ancre exacte — un texte que
 l'administrateur a réécrit ne change pas. Données seules : l'image précédente lit la même clé
 (#1757).
 
@@ -10,8 +11,13 @@ Revises: 0424
 
 from alembic import op
 
-from app.seed.contenus_legaux_bases import BASES_LEGALES
-from app.utils.textes_livres import lire_texte, remplacer_passage, selon_forme_servie
+from app.seed.contenus_legaux_bases import BASES_LEGALES, FIN_DES_DROITS, OPPOSITION
+from app.utils.textes_livres import (
+    inserer_apres,
+    lire_texte,
+    remplacer_passage,
+    selon_forme_servie,
+)
 
 revision = "0425"
 down_revision = "0424"
@@ -22,19 +28,21 @@ TABLE, COLONNE = "config_site", "valeur"  # identifiants : constantes du fichier
 CLE = {"cle": "politique_confidentialite"}
 
 
-def _poser(paires) -> None:
-    conn = op.get_bind()
-    texte = lire_texte(conn, TABLE, CLE, COLONNE)
-    if not texte:
-        return  # rien en base : le gabarit est servi, et il porte déjà la rédaction
-    for avant, apres in paires:
-        formes = (selon_forme_servie(texte, p) for p in (avant, apres))
-        remplacer_passage(conn, TABLE, CLE, COLONNE, *formes)
+def _formes(conn, *passages: str) -> list[str]:
+    texte = lire_texte(conn, TABLE, CLE, COLONNE) or ""
+    return [selon_forme_servie(texte, p) for p in passages]
 
 
 def upgrade() -> None:
-    _poser(BASES_LEGALES)
+    conn = op.get_bind()
+    for avant, apres in BASES_LEGALES:
+        remplacer_passage(conn, TABLE, CLE, COLONNE, *_formes(conn, avant, apres))
+    inserer_apres(conn, TABLE, CLE, COLONNE, *_formes(conn, FIN_DES_DROITS, OPPOSITION))
 
 
 def downgrade() -> None:
-    _poser((apres, avant) for avant, apres in BASES_LEGALES)
+    conn = op.get_bind()
+    ancre, ajout = _formes(conn, FIN_DES_DROITS, OPPOSITION)
+    remplacer_passage(conn, TABLE, CLE, COLONNE, ancre + ajout, ancre)
+    for avant, apres in BASES_LEGALES:
+        remplacer_passage(conn, TABLE, CLE, COLONNE, *_formes(conn, apres, avant))

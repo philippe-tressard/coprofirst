@@ -20,7 +20,7 @@ from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
-from app.seed.contenus_legaux_bases import BASES_LEGALES_EN
+from app.seed.contenus_legaux_bases import BASES_LEGALES_EN, OPPOSITION_EN
 from app.seed.contenus_legaux_cookies import COOKIES_EN
 from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_EN,
@@ -226,7 +226,7 @@ _DESTINATAIRES = (
     "reads.</li></ul><p>Outside these cases, your e-mail address and your telephone number are "
     "shown "
     "to no other resident. The operator named in point 1 and the hosting provider have only technical "
-    "access to them, solely to run the service. The data is neither given or sold to third "
+    "access to them, solely to run the service. The data is neither given nor sold to third "
     "parties, nor commercially exploited, nor used for advertising purposes.</p>"
     "<p>This sentence refers to <strong>giving or selling</strong> data and to its "
     "<strong>commercial exploitation</strong>: there is none. It does not mean that no data "
@@ -254,7 +254,7 @@ _ASSISTANT = (
     "uploaded by the administrator — which may name the parties to notarial deeds — are "
     "sent, never the name of the person asking or of the person it concerns. The question "
     "and its answer remain in the application with the name of their author, readable only "
-    "by them, the co-owners' council and the administrator; they enter the FAQ only once "
+    "by that author, the co-owners' council and the administrator; they enter the FAQ only once "
     "reviewed by the co-owners' council, without an author, and, when their author's account is "
     "deleted, they are kept without a name. To protect the people named in the deeds, the "
     "administrator may "
@@ -442,7 +442,7 @@ _DROITS_ET_COOKIES = (
     "<strong>request the deletion of their account</strong> there, which the residence's "
     f"administration handles within {_jours(DELAI_TRAITEMENT_DEMANDE_JOURS)} at most. In "
     "the event of a dispute: the <strong>CNIL</strong> (the French data protection authority) — "
-    "www.cnil.fr.</p>" + COOKIES_EN
+    "www.cnil.fr.</p>" + OPPOSITION_EN + COOKIES_EN
 )
 
 _POLITIQUE = (

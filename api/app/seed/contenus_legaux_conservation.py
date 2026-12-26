@@ -85,7 +85,7 @@ CODE_CONNEXION_APP = (
 )
 CODE_CONNEXION_APP_EN = (
     "<li>Code that signs the app in from the browser: it works only once, within one minute. The "
-    "site does not keep the code itself, only fingerprints and dates linked to your account, to "
+    "site does not keep the code itself, only digital fingerprints (hashes) and dates linked to your account, to "
     "recognise a stolen code. They are erased by the next day at the latest, or with your "
     "account.</li>"
 )

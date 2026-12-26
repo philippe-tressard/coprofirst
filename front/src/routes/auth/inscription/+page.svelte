@@ -338,8 +338,10 @@
 					<p class="rgpd-info" lang="fr">
 						<strong>Responsable du traitement :</strong> l’administrateur de {_siteNom} (CS de la copropriété).<br
 						/>
-						<strong>Finalité :</strong> Gestion de la copropriété et échanges entre ses résidents,
-						sur la base de l’intérêt légitime (art. 6-1-f du RGPD).<br />
+						<strong>Finalités :</strong> gestion de la copropriété, échanges entre les résidents et
+						avec le conseil syndical, sécurité du site.<br />
+						<strong>Base légale :</strong> intérêt légitime (art. 6-1-f du RGPD), détaillé dans la
+						politique avec votre droit d’opposition.<br />
 						<strong>Conservation :</strong> Durée de résidence + 3 ans.<br />
 						<a href="/politique-de-confidentialite" target="_blank" rel="noopener">
 							Voir la politique complète

@@ -196,7 +196,7 @@ NOTIFICATIONS_PUSH_EN = (
     "labels (for example the urgency, the place or the category) and the beginning of the text "
     "—, the application reads it itself from this site, without going through Apple, Google or "
     f"{NOM_PLATEFORME}, using an access specific to your phone that only opens the latest "
-    f"alert. The site keeps a fingerprint of this access, {SECONDE_EMPREINTE_EN}, and the dates "
+    f"alert. The site keeps a digital fingerprint (hash) of this access, {SECONDE_EMPREINTE_EN}, and the dates "
     "of its creation and end. Depending on your phone's preview settings, this detail may "
     "appear on the lock screen. A watch paired with the phone may repeat the alert as the phone "
     "shows it, with its detail if it is there. You can turn these notifications off in the phone's settings.</li>"

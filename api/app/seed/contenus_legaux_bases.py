@@ -1,11 +1,11 @@
-"""Les trois premières lignes du point 3 de la politique : la base légale, et l'intérêt NOMMÉ (#3303).
+"""La base légale des trois premières lignes du point 3, et le droit de s'y opposer (#3303).
 
 « Communication résidents/CS » invoquait l'exécution du contrat (art. 6-1-b). Cette base
 suppose un contrat avec la personne elle-même : un locataire n'est pas partie au règlement de
 copropriété, et le responsable du traitement n'a de contrat avec aucun résident. L'intérêt
-légitime (6-1-f) vaut pour tous ; il se nomme (art. 13-1-d), et il s'accompagne du droit
-d'opposition (art. 21), dit ici avec l'adresse où l'exercer. Rien de plus n'est promis : le
-site n'a pas de bouton pour s'opposer, hors la mesure d'audience.
+légitime (6-1-f) vaut pour tous ; il se nomme (art. 13-1-d). Le droit d'opposition qui
+l'accompagne se présente À PART (art. 21-4) : un paragraphe du point 6, avec l'adresse où
+l'exercer. Le site n'a pas de bouton pour cela, hors la mesure d'audience.
 
 Une obligation légale (6-1-c) ne fonde aucune des trois : carnet d'entretien, liste des
 copropriétaires et archives pèsent sur le syndic, pas sur qui édite ce site.
@@ -23,7 +23,8 @@ GESTION_ANCIEN = (
 GESTION = (
     "<li><strong>Gestion de la copropriété</strong> — base\xa0: "
     "intérêt légitime (art.\xa06-1-f) à organiser la vie de la résidence, à suivre l'entretien "
-    "de l'immeuble et à savoir qui occupe les lots et détient les accès.</li>"
+    "de l'immeuble, et à connaître les occupants des lots et les détenteurs de badges et de "
+    "télécommandes.</li>"
 )
 
 SECURITE_ANCIEN = (
@@ -43,9 +44,17 @@ COMMUNICATION_ANCIEN = (
 COMMUNICATION = (
     "<li><strong>Communication entre les résidents et avec le conseil syndical</strong> — "
     "base\xa0: intérêt légitime (art.\xa06-1-f) à ce que chacun, copropriétaire ou locataire, "
-    "puisse signaler, suivre et discuter ce qui touche à la résidence. Vous pouvez vous opposer "
-    "à ces trois traitements pour une raison tenant à votre situation (art.\xa021)\xa0: écrivez à "
-    "l'adresse indiquée au point\xa01.</li>"
+    "puisse signaler, suivre et discuter ce qui touche à la résidence.</li>"
+)
+
+#: Le paragraphe posé à la fin du point 6, sous l'ancre `FIN_DES_DROITS`.
+FIN_DES_DROITS = "<strong>CNIL</strong> — www.cnil.fr.</p>"
+OPPOSITION = (
+    "<p><strong>Droit d'opposition.</strong> Vous pouvez à tout moment, pour une raison tenant à "
+    "votre situation particulière, vous opposer à un traitement fondé sur l'intérêt légitime "
+    "(art.\xa021)\xa0: écrivez à l'adresse indiquée au point\xa01. Le traitement de vos données cesse "
+    "alors, sauf motif légitime et impérieux ou besoin de défendre un droit en justice. La "
+    "mesure d'audience se refuse depuis votre profil, sans raison à donner.</p>"
 )
 
 #: (avant, après), dans l'ordre du texte.
@@ -59,15 +68,22 @@ BASES_LEGALES = (
 BASES_LEGALES_EN = (
     "<li><strong>Management of the co-owned building</strong> — basis: legitimate interest "
     "(Article\xa06(1)(f)) in organising life in the residence, monitoring the maintenance of the "
-    "building and knowing who occupies the units and who holds the means of access.</li>"
+    "building, and knowing who occupies the units and who holds the access fobs and car park "
+    "remote controls.</li>"
     "<li><strong>Authentication and security</strong> — basis: legitimate interest "
     "(Article\xa06(1)(f)) in restricting the site to authorised persons and protecting the data "
     "against intrusion and loss.</li>"
     "<li><strong>Communication between residents and with the co-owners' council</strong> — "
     "basis: legitimate interest (Article\xa06(1)(f)) in enabling everyone, co-owner or tenant, to "
-    "report an issue, and to follow and discuss matters concerning the residence. You can object to these three "
-    "processing activities on grounds relating to your particular situation (Article\xa021): "
-    "write to the address given in point\xa01.</li>"
+    "report an issue, and to follow and discuss matters concerning the residence.</li>"
 )
 
-__all__ = ["BASES_LEGALES", "BASES_LEGALES_EN"]
+OPPOSITION_EN = (
+    "<p><strong>Right to object.</strong> You can object at any time, on grounds relating to your "
+    "particular situation, to processing based on legitimate interest (Article\xa021): write to "
+    "the address given in point\xa01. The processing of your data then stops, unless there are "
+    "compelling legitimate grounds or a legal claim to defend. Audience measurement can be "
+    "refused from your profile, without giving a reason.</p>"
+)
+
+__all__ = ["BASES_LEGALES", "BASES_LEGALES_EN", "FIN_DES_DROITS", "OPPOSITION", "OPPOSITION_EN"]

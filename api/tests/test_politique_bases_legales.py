@@ -12,7 +12,7 @@ import re
 import pytest
 
 from app.seed.contenus_legaux import DEFAULT_LEGAL
-from app.seed.contenus_legaux_bases import BASES_LEGALES
+from app.seed.contenus_legaux_bases import BASES_LEGALES, FIN_DES_DROITS, OPPOSITION
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
 from tests.aides_compose import RACINE
 from tests.aides_migrations import (
@@ -63,7 +63,8 @@ def _avant(forme) -> str:
     for ancien, neuf in BASES_LEGALES:
         assert texte.count(neuf) == 1
         texte = texte.replace(neuf, ancien)
-    return forme(texte)
+    assert texte.count(FIN_DES_DROITS + OPPOSITION) == 1  # à part (art. 21-4)
+    return forme(texte.replace(OPPOSITION, ""))
 
 
 @pytest.mark.parametrize("forme", [str, forme_de_l_editeur], ids=["gabarit", "editeur"])
