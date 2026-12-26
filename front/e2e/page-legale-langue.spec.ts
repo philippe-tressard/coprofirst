@@ -63,7 +63,7 @@ test('une traduction publiée : le lien vers le français, qui part avec ?langue
 					langue: 'en',
 					langue_interface: 'en',
 					html: '<p>A legal text.</p>',
-					avis: 'This is a courtesy translation: the French version is the authoritative one.',
+					avis: 'This courtesy translation is provided for information only: the French version is the authoritative one.',
 					lien_version_qui_fait_foi: 'Read the French version',
 				});
 	});
