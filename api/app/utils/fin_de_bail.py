@@ -36,6 +36,7 @@ from app.utils.acces_passation import (
     passer_au_suivant,
     rendre_a_la_fin,
 )
+from app.utils.baux_en_cours import entres_apres_attente
 from app.utils.baux_en_cours import suivants as baux_suivants
 from app.utils.historique_bail import (
     Parole,
@@ -80,7 +81,7 @@ def mettre_fin(
     else:
         suivants = _remplacants_entres(session, [bail])
         _finir(session, [(bail, date_sortie)], suivants, acteur, parole)
-        _faire_entrer(session, suivants)
+        _faire_entrer(session)
 
 
 def remplacer(
@@ -223,12 +224,13 @@ def _remplacants_entres(
     }
 
 
-def _faire_entrer(session: Session, suivants: dict[int, LocationBail]) -> None:
+def _faire_entrer(session: Session) -> None:
     """Inscrit pendant qu'il attendait, il n'avait que son bail (`rattacher_lots_declares`) :
-    le lot est à lui, donc ce qui se lit par le lot aussi."""
-    for lot_id, bail in suivants.items():
+    à son jour d'entrée le lot est à lui, donc ce qui se lit par le lot aussi — que l'ancien
+    parte ce jour-là, plus tôt, ou ne soit pas encore éteint."""
+    for bail in entres_apres_attente(session):
         if bail.locataire_id:
-            poser_le_lien(session, bail.locataire_id, [lot_id])
+            poser_le_lien(session, bail.locataire_id, [bail.lot_id])
 
 
 def _finir(
@@ -271,8 +273,9 @@ def _finir(
 def eteindre_les_baux_echus(session: Optional[Session] = None) -> int:
     """La tâche permanente : chaque bail dont le jour de sortie est PASSÉ se termine.
 
-    `<` : le jour de la sortie est compris, et un passage manqué se rattrape au suivant. Rend le nombre de baux
-    terminés. ⚠️ Ne lève jamais — mais l'échec s'écrit en ERREUR : des accès restent ouverts."""
+    `<` : le jour de la sortie est compris, et un passage manqué se rattrape au suivant. Elle
+    donne aussi son lot à l'arrivant dont le jour est venu. Rend le nombre de baux terminés.
+    ⚠️ Ne lève jamais — mais l'échec s'écrit en ERREUR : des accès restent ouverts."""
     from app import contexte
 
     propre = session is None
@@ -290,7 +293,7 @@ def eteindre_les_baux_echus(session: Optional[Session] = None) -> int:
         if echus:
             suivants = _remplacants_entres(session, echus)
             _finir(session, [(b, b.date_sortie_reelle) for b in echus], suivants, None)
-            _faire_entrer(session, suivants)
+        _faire_entrer(session)
         ids = ",".join(str(b.id) for b in echus)
         session.commit()
         if echus:

@@ -33,8 +33,8 @@ from app.utils import horloge
 from app.utils.dates_fr import date_courte
 
 
-def clause_en_attente():
-    """Ce bail en cours attend d'entrer, à la suite d'un locataire dont la sortie est écrite."""
+def _suit_un_depart():
+    """Ce bail en cours a été saisi à la suite d'un locataire dont la sortie est écrite."""
     ancien = aliased(LocationBail)
     parti_depuis = and_(
         #  Parti APRÈS la saisie de l'arrivant : c'est bien lui qu'on attendait.
@@ -59,9 +59,24 @@ def clause_en_attente():
         #  Sans date d'entrée, le locataire est là — dit à part : une comparaison à NULL rendrait
         #  NULL, et `clause_en_place` l'écarterait en silence.
         col(LocationBail.date_entree).is_not(None),
-        col(LocationBail.date_entree) > horloge.aujourd_hui(),
         remplace,
     )
+
+
+def clause_en_attente():
+    """Ce bail en cours attend d'entrer, à la suite d'un locataire dont la sortie est écrite."""
+    return and_(_suit_un_depart(), col(LocationBail.date_entree) > horloge.aujourd_hui())
+
+
+def entres_apres_attente(session: Session) -> Sequence[LocationBail]:
+    """Les baux en cours qui ont attendu, et dont le jour d'entrée est venu."""
+    return session.exec(
+        select(LocationBail).where(
+            _suit_un_depart(),
+            col(LocationBail.date_entree) <= horloge.aujourd_hui(),
+            col(LocationBail.date_entree) > cast(col(LocationBail.cree_le), Date),
+        )
+    ).all()
 
 
 def clause_en_place():

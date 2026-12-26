@@ -289,6 +289,35 @@ def test_declarer_un_lot_ou_l_on_est_attendu_ne_le_donne_pas(session, le, loue):
     assert [lien.lot_id for lien in liens_actifs_de(session, inscrit.id)] == [loue.lot.id]
 
 
+@pytest.mark.parametrize(
+    ("depart", "entree"),
+    [
+        (DEPART, DEPART),  # ils se croisent
+        (AUJOURD_HUI + timedelta(days=5), DEPART),  # l'ancien parti plus tôt
+        (DEPART, DEPART + timedelta(days=7)),  # le lot vide une semaine
+    ],
+)
+def test_inscrit_pendant_l_attente_il_a_le_lot_des_son_jour_d_entree(
+    session, le, loue, depart, entree
+):
+    """Son lien au lot — ce qui se lit PAR le lot — ne dépend pas du jour où l'ancien s'éteint."""
+    saisie = ArrivantCreate(lot_ids=[loue.lot.id], locataire_nom="Nouveau", date_entree=entree)
+    enregistrer_arrivant(REQUETE, saisie, loue.cs, session)
+    terminer_le_bail(session, loue, depart)
+    inscrit = locataire_inscrit(session, "Nouveau")
+    rattacher_lots_declares(inscrit, [loue.lot], session)
+    session.commit()
+
+    def ses_lots(jour):
+        le(jour)
+        fin_de_bail.eteindre_les_baux_echus(session)
+        return [lien.lot_id for lien in liens_actifs_de(session, inscrit.id)]
+
+    assert ses_lots(entree - timedelta(days=1)) == []
+    assert ses_lots(entree) == [loue.lot.id]
+    assert ses_lots(entree + timedelta(days=1)) == [loue.lot.id]
+
+
 def test_un_remplacement_d_avant_reste_comme_il_est(session, le, loue):
     """L'ancien geste terminait tout de suite, à une date à venir, et donnait tout à l'arrivant :
     le déploiement ne le lui reprend pas."""
