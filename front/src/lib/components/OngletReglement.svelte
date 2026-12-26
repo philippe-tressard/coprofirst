@@ -198,11 +198,13 @@
 					<span>{$t('Question')}<EtoileRequis vide={!question.trim()} /></span><textarea
 						rows="3"
 						maxlength="2000"
+						aria-describedby="avertissement-question"
 						bind:value={question}
 						placeholder={$t(
 							'Ex. : Un copropriétaire peut-il installer une climatisation sur son balcon ?',
 						)}></textarea>
 				</label>
+				<p class="aide" id="avertissement-question">{etat.avertissement_question}</p>
 				{#if !etat.disponible}
 					<EncartAvertissement compact>
 						{#if $estModerateur}
