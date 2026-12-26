@@ -22,7 +22,8 @@ nocturne efface la base et les fichiers.
     routes restent ouvertes en démo.
 
   Leurs mots de passe sont **fixes** si `.env` pose `DEMO_ADMIN_MOT_DE_PASSE` et
-  `DEMO_OPERATEUR_MOT_DE_PASSE` ; sinon ils changent à chaque remise à zéro et ne
+  `DEMO_OPERATEUR_MOT_DE_PASSE` (celui de l'opérateur, secret, ne doit pas être un mot
+  courant : le chargement s'arrêterait sur une base intacte) ; sinon ils changent à chaque remise à zéro et ne
   s'écrivent que dans le **journal de la remise à zéro** — le jeu se charge dans
   un conteneur ponctuel, et l'API est recréée après : ses journaux ne les ont jamais.
   ```bash

@@ -29,7 +29,6 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.utils.batiments import libelle_batiment
@@ -48,6 +47,7 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
+from app.schemas_communs import CorpsRecu
 from app.utils.coproprietaires_exportes import SEPARATEUR_NOMS, noms_de_fichier
 from app.utils.export_imports import xlsx_des_lots
 from app.utils.export_xlsx import nom_date, reponse_classeur
@@ -259,12 +259,12 @@ def stats_imports(
     }
 
 
-class UserLienItem(BaseModel):
+class UserLienItem(CorpsRecu):
     user_id: int
     type_lien: str = "propriétaire"  # propriétaire | locataire
 
 
-class PatchImport(BaseModel):
+class PatchImport(CorpsRecu):
     lot_id: Optional[int] = None
     utilisateurs: Optional[list[UserLienItem]] = None  # remplace l'ancien user_id unique
     notes_admin: Optional[str] = None

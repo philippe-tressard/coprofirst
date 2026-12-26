@@ -272,6 +272,9 @@
 		'copropriétaire et son n°, bâtiment, lot, type, étage, statut et comptes rattachés',
 	)}
 	compte={affiches.length}
+	note={$t(
+		"Après une vente, seul l'acheteur est rattaché d'office au lot vendu. Un autre copropriétaire que le fichier nomme se lie par le crayon de la ligne.",
+	)}
 	on:importer={(e) => uploadExcel(e.detail.fichier, e.detail.remplacer)}
 	on:filtrer={reload}
 >
@@ -284,11 +287,6 @@
 		</button>
 	</svelte:fragment>
 </BarreImport>
-<p class="text-muted-sm">
-	{$t(
-		"Après une vente, seul l'acheteur est rattaché d'office au lot vendu. Un autre copropriétaire que le fichier nomme se lie par le crayon de la ligne.",
-	)}
-</p>
 
 <!-- ── Table ─────────────────────────────────────────────────────────────── -->
 {#if loading}

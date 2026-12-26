@@ -12,8 +12,10 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.schemas_communs import CorpsRecu
 
-class AcheteurSaisi(BaseModel):
+
+class AcheteurSaisi(CorpsRecu):
     """Un compte choisi, ou un nom. Une société n'a pas de prénom."""
 
     compte_id: Optional[int] = None
@@ -39,12 +41,12 @@ class Devenir(str, Enum):
     garde = "garde"  # son compte ne change pas pour l'instant
 
 
-class DevenirVendeur(BaseModel):
+class DevenirVendeur(CorpsRecu):
     compte_id: int
     devenir: Devenir
 
 
-class ReponseBadge(BaseModel):
+class ReponseBadge(CorpsRecu):
     """Un badge que le vendeur a en main et qui n'est pas celui des lots vendus."""
 
     type_acces: Literal["vigik", "telecommande"]
@@ -52,14 +54,14 @@ class ReponseBadge(BaseModel):
     rendu: bool
 
 
-class ReponseAcces(BaseModel):
+class ReponseAcces(CorpsRecu):
     """Pour qui gère ou aide ce compte sur le lot ? Pour le vendeur : son accès prend fin."""
 
     lien_id: int
     fin: bool
 
 
-class VenteSaisie(BaseModel):
+class VenteSaisie(CorpsRecu):
     lot_ids: list[int] = Field(min_length=1, max_length=50)
     date_vente: date
     #: Vide : le lot n'a pas de copropriétaire inscrit.

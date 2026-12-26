@@ -11,19 +11,20 @@ from sqlmodel import Session, select
 from app.auth.deps import get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import RegleResidence, Utilisateur
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.annexes import supprimer_annexes
 from app.utils.recuperer import ou_404
 
 router = APIRouter(prefix="/regles-residence", tags=["règles-résidence"])
 
 
-class RegleCreate(BaseModel):
-    titre: str
+class RegleCreate(CorpsRecu):
+    titre: TexteCourt
     contenu: str = ""
 
 
-class RegleUpdate(BaseModel):
-    titre: Optional[str] = None
+class RegleUpdate(CorpsRecu):
+    titre: Optional[TexteCourt] = None
     contenu: Optional[str] = None
     ordre: Optional[int] = None
 

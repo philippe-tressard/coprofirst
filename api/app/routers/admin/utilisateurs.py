@@ -39,7 +39,7 @@ from app.utils.communaute import notification_de_ban
 from app.utils.recuperer import ou_404
 from app.utils.noms import cle_de_classement
 from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
-from app.schemas_communs import NomMajuscules
+from app.schemas_communs import CorpsRecu, NomMajuscules, TexteCourt
 from app.utils.cloche import sonner_systeme
 from app.utils.verification_adresse import demander_changement_adresse
 
@@ -119,7 +119,7 @@ def list_utilisateurs(
     return result
 
 
-class RoleAction(BaseModel):
+class RoleAction(CorpsRecu):
     role: str  # résident | conseil_syndical | admin | operateur
 
 
@@ -246,12 +246,12 @@ def retirer_role(
     return UserRead.from_orm_with_roles(user)
 
 
-class AdminUserUpdate(BaseModel):
+class AdminUserUpdate(CorpsRecu):
     nom: NomMajuscules = None
-    prenom: Optional[str] = None
-    email: Optional[str] = None
-    telephone: Optional[str] = None
-    societe: Optional[str] = None
+    prenom: Optional[TexteCourt] = None
+    email: Optional[TexteCourt] = None
+    telephone: Optional[TexteCourt] = None
+    societe: Optional[TexteCourt] = None
     statut: Optional[StatutUtilisateur] = None
     batiment_id: Optional[int] = None
     actif: Optional[bool] = None
@@ -370,7 +370,7 @@ def supprimer_utilisateur(
 #  code mort — c'est du code qui n'est plus corrigé quand la règle bouge.
 
 
-class BanCommunauteBody(BaseModel):
+class BanCommunauteBody(CorpsRecu):
     interdit: bool
 
 

@@ -18,6 +18,7 @@ from app.database import get_session
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.models.ventes import Vente
+from app.schemas_communs import CorpsRecu
 from app.schemas_ventes import (
     ApercuVente,
     LotAVendre,
@@ -45,11 +46,11 @@ class VenteEnregistree(BaseModel):
     id: int
 
 
-class ConfirmationAcheteur(BaseModel):
+class ConfirmationAcheteur(CorpsRecu):
     compte_id: int
 
 
-class NomAcheteur(BaseModel):
+class NomAcheteur(CorpsRecu):
     """`nom` vide : le nom s'efface."""
 
     nom: Optional[str] = Field(default=None, max_length=120)

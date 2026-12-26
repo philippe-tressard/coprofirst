@@ -8,7 +8,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel
 
-from app.schemas_communs import ListeJson
+from app.schemas_communs import CorpsRecu, ListeJson, TexteCourt
 from app.utils.assiste_ia import AssisteIAEntree
 
 
@@ -16,10 +16,10 @@ class MessageCreate(AssisteIAEntree):
     contenu: str
     interne: bool = False
     fichiers_urls: List[str] = []
-    email_externe: Optional[str] = None  # adresse libre, CS/Admin uniquement
+    email_externe: Optional[TexteCourt] = None  # adresse libre, CS/Admin uniquement
 
 
-class MessageUpdate(BaseModel):
+class MessageUpdate(CorpsRecu):
     """Corriger son message (#2722) : le texte, et les pièces si on les renvoie."""
 
     contenu: str

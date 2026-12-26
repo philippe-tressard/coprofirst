@@ -323,9 +323,9 @@ def test_une_ligne_deja_rapprochee_du_vendeur_attend_le_conseil(session, bat):
 
 def test_deux_ans_apres_un_fichier_plus_recent_est_cru_de_nouveau(session, bat):
     demain = horloge.maintenant() + HIER
-    lot, _ = _au_fichier(session, bat, "12", "SUIVANT Ève", importe_le=demain)
+    lot, _ = _au_fichier(session, bat, "12", "DURAND Luc", importe_le=demain)
     vendre(session, [lot], [], [("Nouveau", "Zoé")])
-    suivante = _personne(session, "Suivant", "Ève")
+    suivante = _personne(session, "Durand", "Luc")
     _auto_match_lots(suivante, session)
     assert _liens(session, lot) == set(), "la vente dit encore que le lot est à une autre"
     effacer_les_ventes_echues(session, horloge.maintenant() + timedelta(days=2 * 365))

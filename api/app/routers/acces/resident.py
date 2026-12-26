@@ -17,7 +17,6 @@ from fastapi import (
     HTTPException,
     Request,
 )
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_acces_du_porteur
@@ -38,6 +37,7 @@ from app.routers.acces.resident_schemas import (
     DeclarerBadgeBody,
 )
 from app.routers.acces.vues import AccesPorteur
+from app.schemas_communs import CorpsRecu
 from app.utils.acces_gestes import etat_avant, noter_si_modifie
 from app.utils.cloche import sonner
 from app.utils.destinataires import membres_cs_notifiables
@@ -301,7 +301,7 @@ def creer_commande(
     return cmd
 
 
-class SignalerPerduBody(BaseModel):
+class SignalerPerduBody(CorpsRecu):
     raison: str = ""
 
 

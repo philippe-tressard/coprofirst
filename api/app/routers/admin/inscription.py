@@ -24,6 +24,7 @@ from app.inscription.depot import Contact
 from app.models.core import Utilisateur
 from app.schemas_nom_servi import NomServi
 from app.registre import conditions
+from app.schemas_communs import CorpsRecu
 from app.utils.lecture import lire_objet
 from app.utils.services import SERVICES
 
@@ -72,7 +73,7 @@ class ConditionsVue(BaseModel):
     texte: str
 
 
-class DemandeInscriptionAdmin(BaseModel):
+class DemandeInscriptionAdmin(CorpsRecu):
     prenom: str = Field(min_length=1, max_length=80)
     nom: str = Field(min_length=1, max_length=80)
     courriel: EmailStr

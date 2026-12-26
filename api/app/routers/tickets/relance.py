@@ -11,7 +11,6 @@ import json
 from app.utils import horloge
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.deps import require_cs_or_admin
@@ -29,6 +28,7 @@ from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
 from app.utils.dates_fr import date_courte, formule_anciennete, mois_ecoules
 from app.models.courriel import RelanceCourriel
+from app.schemas_communs import CorpsRecu
 from app.utils.courriel_entrant import nouveau_jeton
 from app.utils.destinataires import formule_appel, interlocuteurs_syndic
 from app.utils.perimetres import perimetre_label_json
@@ -52,7 +52,7 @@ from app.utils.evolutions import fil_de
 router = APIRouter()
 
 
-class RelanceSyndicRequest(BaseModel):
+class RelanceSyndicRequest(CorpsRecu):
     ticket_ids: list[int]
 
 

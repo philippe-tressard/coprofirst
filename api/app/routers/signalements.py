@@ -12,12 +12,12 @@ bannissement restent gérés par les contrôles existants).
 from app.utils import horloge
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.deps import get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import Signalement, Utilisateur
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.communaute import exiger_acces
 from app.utils.noms import nom_affiche, nom_auteur
 from app.utils.destinataires import membres_cs_ou_admin
@@ -28,7 +28,7 @@ from app.utils.cloche import sonner_systeme
 router = APIRouter(prefix="/signalements", tags=["signalements"])
 
 
-class SignalementCreate(BaseModel):
+class SignalementCreate(CorpsRecu):
     cible_type: str
     cible_id: int
     motif: str
@@ -145,8 +145,8 @@ def compter_en_attente(
     return {"en_attente": n}
 
 
-class SignalementResolve(BaseModel):
-    statut: str  # traite | rejete
+class SignalementResolve(CorpsRecu):
+    statut: TexteCourt  # traite | rejete
 
 
 @router.patch("/{sig_id}")

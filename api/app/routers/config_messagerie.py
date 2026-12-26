@@ -9,12 +9,13 @@ from html import escape
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, EmailStr
+from pydantic import EmailStr
 from sqlmodel import Session
 
 from app.auth.deps import require_admin
 from app.database import get_session
 from app.models.core import Utilisateur
+from app.schemas_communs import CorpsRecu
 from app.utils import demo
 from app.utils.config_site import config_site
 from app.utils.liens import nom_site
@@ -23,7 +24,7 @@ from app.utils.services import SERVICE_REPONSES_COURRIEL, service_actif
 router = APIRouter(prefix="/config", tags=["config"])
 
 
-class SmtpTestPayload(BaseModel):
+class SmtpTestPayload(CorpsRecu):
     email: EmailStr
 
 

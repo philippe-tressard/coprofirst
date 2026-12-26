@@ -133,7 +133,7 @@ def test_la_ligne_corrigee_ne_laisse_pas_le_badge_a_qui_ne_l_a_plus(session, ven
     """Déplacé vers le lot vendu, il n'est pas au voisin ; repris au locataire, pas au locataire."""
     lot, vendeur, acheteur = vendu
     ligne = _ligne_de_badge(session, lot, vendeur)
-    autre = compte(session, nom="Voisin", prenom="Ève")
+    autre = compte(session, nom="Martin", prenom="Luc")
     avant = lot_neuf(session, "5") if correction == "autre lot" else lot
     ligne.lot_id = avant.id
     if correction == "autre lot":

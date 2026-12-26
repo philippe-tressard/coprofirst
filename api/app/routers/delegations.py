@@ -24,6 +24,7 @@ from app.auth.appartenance import (
     peut_accepter_la_delegation,
     peut_revoquer_la_delegation,
 )
+from app.schemas_communs import CorpsRecu
 
 router = APIRouter(prefix="/delegations", tags=["délégations-aidant"])
 
@@ -31,7 +32,7 @@ router = APIRouter(prefix="/delegations", tags=["délégations-aidant"])
 # ── Schemas ─────────────────────────────────────────────────────────────────
 
 
-class DelegationCreate(BaseModel):
+class DelegationCreate(CorpsRecu):
     mandant_id: int
     aidant_id: int
     motif: str = ""
