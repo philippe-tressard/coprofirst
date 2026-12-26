@@ -58,11 +58,24 @@ export function declarations({ lire, valeur }) {
 			},
 		},
 		{
+			fichier: 'lib/components/CorrectionImportAcces.svelte',
+			raison:
+				'le modèle d’un import d’accès — en-tête de la colonne clé et cases ' +
+				'(`IMPORT_TELECOMMANDES`, `IMPORT_VIGIK`, #lib/imports-acces)',
+			cles: () => [...importsAcces().matchAll(/(?:entete|libelle):\s*'([^']+)'/g)].map((m) => m[1]),
+		},
+
+		{
 			fichier: 'lib/components/OngletImportLots.svelte',
 			raison:
 				'le statut d’une ligne d’import (table locale `parAttribut`) et le lien d’un occupant ' +
 				'(`typeLienAbrege`, #lib/liens-lot)',
 			cles: () => [...statutsLots(), ...liens().map((l) => l.abrege)],
+		},
+		{
+			fichier: 'lib/components/OccupantsImportLot.svelte',
+			raison: 'le lien d’un occupant à son lot (`typeLienAbrege`, #lib/liens-lot)',
+			cles: () => liens().map((l) => l.abrege),
 		},
 		{
 			fichier: 'lib/components/OngletAuditLots.svelte',

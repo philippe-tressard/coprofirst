@@ -9,7 +9,7 @@
  *  tous les mots, sans accents ni casse ; le bilan et « Effacer la recherche » ;
  *  le compteur de la pastille retenue ; aucun défilement horizontal de la page.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { LigneImportLot } from '../src/lib/api';
 import { MEMBRE_CS, attendreHydratation, expect, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
@@ -43,7 +43,8 @@ const VIGIK = [7, 8].map((id) => ({
 	id,
 	statut: 'en_attente',
 	user_proprietaire_id: null,
-	user_locataire_id: null,
+	//  Nommé par le fichier, sans que le badge lui soit remis.
+	user_locataire_id: 40,
 	lot_id: null,
 	chez_locataire: false,
 	refuse_par_locataire: false,
@@ -59,7 +60,7 @@ const VIGIK = [7, 8].map((id) => ({
 	locataire: null,
 	lot_label: null,
 	lot_porteurs: null,
-	rattachable: false,
+	rattachable: id === 8,
 }));
 
 async function ouvrir(page: Page, source: string) {
@@ -69,6 +70,8 @@ async function ouvrir(page: Page, source: string) {
 		if (chemin === '/api/lots/admin/imports/stats') return {};
 		if (chemin === '/api/acces/admin/imports-vigik') return VIGIK;
 		if (chemin === '/api/acces/admin/imports-vigik/stats') return { total: 2 };
+		if (chemin === '/api/acces/admin/imports-vigik/8/resoudre')
+			return { vigik: {}, import_id: 8, deja_partis: ['Paul MARTIN'] };
 	});
 	await page.goto(`/admin?onglet=imports&source=${source}`);
 	await attendreHydratation(page);
@@ -120,4 +123,48 @@ test('Vigik : la recherche lit le code et le nom, et dit quand rien ne correspon
 	);
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);
+});
+
+test('rattacher un badge dit quand le locataire de la ligne a déjà quitté le lot', async ({
+	page,
+}) => {
+	await ouvrir(page, 'vigik');
+	await page.getByRole('button', { name: 'Rattacher', exact: true }).click();
+	await expect(page.locator('.toast-success')).toContainText(
+		'Déjà parti du lot, donc badge non remis : Paul MARTIN.',
+	);
+});
+
+/** Corrige la première ligne de badge, et rend ce que l'écran envoie. */
+async function corriger(page: Page, saisir: (formulaire: Locator) => Promise<unknown>) {
+	await ouvrir(page, 'vigik');
+	await page.getByRole('button', { name: 'Préciser la ligne' }).first().click();
+	const formulaire = page.locator('.imp-edit-form');
+	await saisir(formulaire);
+	const envoi = page.waitForRequest((r) => r.method() === 'PATCH');
+	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+	return (await envoi).postDataJSON();
+}
+
+test('corriger une ligne de badge n’envoie que ce qui a changé', async ({ page }) => {
+	const envoye = await corriger(page, (f) => f.locator('#imp-notes').fill('vu'));
+	expect(envoye).toEqual({ notes_admin: 'vu' });
+});
+
+test('remis à un locataire sans compte : l’ancien, que la ligne nomme, ne le reçoit pas', async ({
+	page,
+}) => {
+	const envoye = await corriger(page, async (f) => {
+		await f.getByRole('checkbox', { name: 'Remis au locataire' }).check();
+		await f.locator('#imp-locataire').selectOption({ label: '— sans compte —' });
+	});
+	expect(envoye).toEqual({ chez_locataire: true, user_locataire_id: null });
+});
+
+test('une recherche ne ferme pas la correction en cours', async ({ page }) => {
+	await ouvrir(page, 'vigik');
+	await page.getByRole('button', { name: 'Préciser la ligne' }).first().click();
+	await page.locator('#imp-notes').fill('à garder');
+	await page.getByRole('searchbox', { name: 'Recherche' }).fill('vk-7788');
+	await expect(page.locator('#imp-notes')).toHaveValue('à garder');
 });

@@ -62,14 +62,22 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
+from app.models.bailleur import LocationBail
 from app.models.core import StatutImport, Utilisateur
 from app.schemas_communs import CorpsRecu, TexteCourt
+from app.utils.acces_bail import rendre_au_bailleur
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
 from app.utils.lot_des_imports import trouveur_de_lot
 from app.utils.rapprochement_noms import _matches_user, _user_keys
-from app.utils.recuperer import ou_404
-from app.utils.resolution_acces import detenteur_actuel, rattacher, reprendre_resolues_sans_lot
+from app.utils.recuperer import ou_404, ou_rien
+from app.utils.resolution_acces import (
+    aligner_sur_le_badge,
+    detenteur_actuel,
+    locataire_parti,
+    rattacher,
+    reprendre_resolues_sans_lot,
+)
 from app.utils.types_acces import TypeAcces
 
 
@@ -169,14 +177,53 @@ def _charger(type_import: TypeAcces, import_id: int, session: Session):
     return imp
 
 
+def _place(imp) -> tuple:
+    """Où la ligne met le badge — un locataire nommé sans remise ne compte pas."""
+    locataire = imp.user_locataire_id if imp.chez_locataire else None
+    return imp.lot_id, imp.user_proprietaire_id, bool(imp.chez_locataire), locataire
+
+
+def _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id) -> None:
+    """Une ligne résolue corrigée : son badge va où elle le met désormais. Sans `commit`."""
+    meme_lot = objet.lot_id == imp.lot_id
+    le_garde = (
+        objet.chez_locataire and imp.chez_locataire and objet.user_id == imp.user_locataire_id
+    )
+    if meme_lot and le_garde:
+        return
+    en_main = objet.user_id if meme_lot and not objet.chez_locataire else None
+    bail = ou_rien(session, LocationBail, objet.bail_id)
+    if bail:
+        #  Le bail qui l'avait remis ne le compte plus, et sa trace le dit.
+        rendre_au_bailleur(session, bail, {type_import.cle: [objet.id]}, acteur_id)
+    #  Le lot de l'import EST celui du badge (#1194) : le délier ici délie le badge, et le
+    #  détenteur est celui que la ligne nomme. `chez_locataire` est reporté depuis le 08/09/2026 :
+    #  c'est l'objet que lit le transfert de bail.
+    objet.lot_id = imp.lot_id
+    objet.user_id = detenteur_actuel(session, imp, en_main)
+    objet.chez_locataire = chez_le_locataire(imp)
+    session.add(objet)
+
+
 def patch(
     type_import: TypeAcces,
     import_id: int,
     body: PatchImportBody,
     session: Session,
+    acteur_id: int | None = None,
 ):
-    """Met à jour les liaisons d'un import, résolu ou non."""
+    """Met à jour les liaisons d'un import, résolu ou non.
+
+    Résolue, la ligne se lit sur son badge avant la correction : le parc fait foi, et le badge a pu
+    changer de main. Il ne bouge donc que si ce geste change sa place.
+    """
     imp = _charger(type_import, import_id, session)
+    objet = None
+    if imp.statut == StatutImport.resolu:
+        objet = ou_rien(session, type_import.modele, getattr(imp, type_import.colonne_import))
+    if objet:
+        aligner_sur_le_badge(imp, objet)
+    avant = _place(imp)
 
     for champ in ("user_proprietaire_id", "user_locataire_id", "lot_id"):
         #  🔴 `null` DÉLIE (#1194) : le serveur l'ignorait, et une liaison posée
@@ -189,12 +236,14 @@ def patch(
 
     if body.chez_locataire is not None:
         imp.chez_locataire = body.chez_locataire
+        if body.chez_locataire and "refuse_par_locataire" in type(imp).model_fields:
+            imp.refuse_par_locataire = False  # il l'a pris : le refus d'avant ne vaut plus
     if body.refuse_par_locataire is not None:
         imp.refuse_par_locataire = body.refuse_par_locataire
         if body.refuse_par_locataire:
             imp.chez_locataire = False  # refus → retour chez le propriétaire
     if body.notes_admin is not None:
-        imp.notes_admin = body.notes_admin
+        imp.notes_admin = body.notes_admin or None
 
     #  🔴 Les noms importés (#1152). `strip()` d'abord : un nom collé à un
     #  espace insécable n'appariera pas davantage que la faute qu'on corrige.
@@ -212,20 +261,9 @@ def patch(
         #  (le propriétaire occupe son lot), et `None` le dit mieux que « ».
         imp.nom_locataire = body.nom_locataire.strip() or None
 
-    objet_id = getattr(imp, type_import.colonne_import)
-    if imp.statut == StatutImport.resolu and objet_id:
-        objet = session.get(type_import.modele, objet_id)
-        if objet:
-            #  Le lot de l'import EST celui du badge (#1194) : le délier ici
-            #  délie le badge, et le détenteur est celui que la ligne nomme.
-            en_main = objet.user_id if objet.lot_id == imp.lot_id else None
-            objet.lot_id = imp.lot_id
-            objet.user_id = detenteur_actuel(session, imp, en_main)
-            #  🔴 Reporté depuis le 08/09/2026 : sans cette ligne, corriger
-            #  « chez le locataire » sur l'import laissait l'objet en dire le
-            #  contraire, et c'est l'objet que lit le transfert de bail.
-            objet.chez_locataire = chez_le_locataire(imp)
-            session.add(objet)
+    if objet:
+        if _place(imp) != avant:
+            _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id)
     else:
         imp.statut = (
             StatutImport.proprietaire_lie if imp.user_proprietaire_id else StatutImport.en_attente
@@ -240,12 +278,17 @@ def patch(
 def resoudre(type_import: TypeAcces, import_id: int, session: Session) -> dict:
     """Rattache le badge d'une ligne à son lot — la règle : `utils/resolution_acces`."""
     imp = _charger(type_import, import_id, session)
+    parti = locataire_parti(session, imp)
     objet = rattacher(type_import, imp, session)
     session.commit()
     session.refresh(objet)
     #  La clé de sortie garde le nom de l'objet : le front lit `telecommande` ou
     #  `vigik`, et un renommage « uniformisant » casserait deux écrans.
-    return {type_import.modele.__tablename__: objet, "import_id": imp.id}
+    return {
+        type_import.modele.__tablename__: objet,
+        "import_id": imp.id,
+        "deja_partis": [parti] if parti else [],
+    }
 
 
 __all__ = [

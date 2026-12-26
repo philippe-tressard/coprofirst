@@ -22,8 +22,7 @@
 	import { t, tn } from '#lib/i18n/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
-	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
-	import { champDe, fmtNombre, nombreOuNull } from '#lib/utils.ts';
+	import { champDe, fmtNombre } from '#lib/utils.ts';
 	import { onMount } from 'svelte';
 	import {
 		acces as accesApi,
@@ -40,16 +39,16 @@
 	import {
 		STATUT_BADGE,
 		STATUT_LABEL,
-		libelleLotPourBadge,
 		lotsPourBadge,
+		messageAppariement,
+		avecDejaPartis,
 		type LigneImport,
 		type ModeleImportAcces,
 	} from '#lib/imports-acces.ts';
 	import BarreImport from '#lib/components/BarreImport.svelte';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
-	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
-	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import CorrectionImportAcces from '#lib/components/CorrectionImportAcces.svelte';
 
 	export let modele: ModeleImportAcces;
 
@@ -93,16 +92,10 @@
 				}),
 		);
 
-	//  `reprises` : des lignes « résolues » sans lot, rendues au rapprochement (#1338).
-	const rechercher = () =>
-		geste(
-			modele.api.autoMatch,
-			(r) =>
-				$t('{n} ligne(s) complétée(s)', { n: r.matches }) +
-				(r.reprises
-					? ` — ${$t('dont {n} résolue(s) sans lot, reprise(s)', { n: r.reprises })}`
-					: ''),
-		);
+	const rechercher = () => geste(modele.api.autoMatch, (r) => messageAppariement(r, $t));
+
+	const rattache = (fait: string, r: { deja_partis: string[] }) =>
+		avecDejaPartis(fait, r.deja_partis, $t);
 
 	async function rattacherTout() {
 		const n = stats?.a_rattacher ?? 0;
@@ -115,13 +108,15 @@
 			))
 		)
 			return;
-		await geste(modele.api.rattacher, (r) => $t('{n} ligne(s) rattachée(s)', { n: r.rattachees }));
+		await geste(modele.api.rattacher, (r) =>
+			rattache($t('{n} ligne(s) rattachée(s)', { n: r.rattachees }), r),
+		);
 	}
 
 	const rattacher = (id: number) =>
 		geste(
 			() => modele.api.resoudre(id),
-			() => $t('Rattaché : {objet} est sur son lot', { objet: $t(modele.objet) }),
+			(r) => rattache($t('Rattaché : {objet} est sur son lot', { objet: $t(modele.objet) }), r),
 		);
 
 	async function ignorer(id: number) {
@@ -153,39 +148,10 @@
 
 	// ── Préciser une ligne : le lot, et la possession ───────────────────────────
 	let editId: number | null = null;
-	let editLot = '';
-	let editChezLoc = false;
-	let editLocataire = '';
-	let editNotes = '';
-	//  Les cases propres à un type (« Locataire a refusé ») : le modèle les déclare.
-	let editBooleens: Record<string, boolean> = {};
 
-	function ouvrirEdition(imp: LigneImport) {
-		editId = imp.id;
-		editLot = String(imp.lot_id ?? '');
-		editChezLoc = imp.chez_locataire;
-		editLocataire = String(imp.user_locataire_id ?? '');
-		editNotes = imp.notes_admin ?? '';
-		editBooleens = Object.fromEntries(
-			modele.champsBooleens.map((c) => [c.cle, champDe(imp, c.cle) === true]),
-		);
-	}
-
-	async function enregistrer() {
-		if (editId === null) return;
-		const id = editId;
+	async function enregistrer(id: number, change: Record<string, unknown>) {
 		await geste(
-			//  `lot_id: null` DÉLIE : le serveur distingue un champ absent d'un
-			//  champ vidé depuis #1194.
-			() =>
-				modele.api.patch(id, {
-					lot_id: nombreOuNull(editLot),
-					chez_locataire: editChezLoc,
-					//  Le locataire qui l'a en main : il en devient porteur (#1194).
-					user_locataire_id: editChezLoc ? nombreOuNull(editLocataire) : null,
-					notes_admin: editNotes || null,
-					...editBooleens,
-				}),
+			() => modele.api.patch(id, change),
 			() => $t('Ligne mise à jour'),
 		);
 		editId = null;
@@ -219,19 +185,21 @@
 	$: nbColonnes = modele.colonnes.length + 5;
 
 	//  Ce que la ligne MONTRE — les colonnes du modèle, les indices du fichier,
-	//  la clé, le lot, le statut — et rien d'autre.
-	$: affiches = imports.filter((imp) =>
-		contientTousLesMots(
-			[
-				...modele.colonnes.map((c) => String(champDe(imp, c.cle) ?? '')),
-				imp.nom_proprietaire,
-				imp.nom_locataire,
-				String(champDe(imp, modele.colonneCle.cle) ?? ''),
-				imp.lot_label,
-				$t(STATUT_LABEL[imp.statut] ?? imp.statut),
-			],
-			recherche,
-		),
+	//  la clé, le lot, le statut — et rien d'autre. La ligne en correction reste, avec sa saisie.
+	$: affiches = imports.filter(
+		(imp) =>
+			imp.id === editId ||
+			contientTousLesMots(
+				[
+					...modele.colonnes.map((c) => String(champDe(imp, c.cle) ?? '')),
+					imp.nom_proprietaire,
+					imp.nom_locataire,
+					String(champDe(imp, modele.colonneCle.cle) ?? ''),
+					imp.lot_label,
+					$t(STATUT_LABEL[imp.statut] ?? imp.statut),
+				],
+				recherche,
+			),
 	);
 </script>
 
@@ -360,7 +328,7 @@
 												{$t('Rattacher')}
 											</button>
 										{:else if imp.statut !== 'resolu' && !imp.lot_id}
-											<button class="btn btn-sm btn-outline" on:click={() => ouvrirEdition(imp)}>
+											<button class="btn btn-sm btn-outline" on:click={() => (editId = imp.id)}>
 												{$t('Choisir le lot')}
 											</button>
 										{/if}
@@ -369,7 +337,7 @@
 											aria-label={$t('Préciser la ligne')}
 											title={$t('Préciser la ligne')}
 											aria-pressed={editId === imp.id}
-											on:click={() => ouvrirEdition(imp)}
+											on:click={() => (editId = imp.id)}
 										>
 											<IconeAction icone="pencil" />
 										</button>
@@ -403,75 +371,15 @@
 						{#if editId === imp.id}
 							<tr class="imp-edit-row">
 								<td colspan={nbColonnes}>
-									<div class="imp-edit-form card form-correction">
-										<p class="aide">
-											<PhraseBalisee
-												phrase={$t('Indices du fichier : {proprietaire}')}
-												gras={{ proprietaire: imp.nom_proprietaire || '—' }}
-											/>{imp.nom_locataire
-												? `${SEPARATEUR.point}${$t('locataire {nom}', { nom: imp.nom_locataire })}`
-												: ''}{SEPARATEUR.point}{$t(modele.colonneCle.entete).toLowerCase()}
-											<code>{champDe(imp, modele.colonneCle.cle) ?? '—'}</code>
-										</p>
-										<div class="imp-edit-grid">
-											<div class="field champ-large">
-												<label for="imp-lot">{$t('Lot')}<EtoileRequis vide={!editLot} /></label>
-												<select id="imp-lot" bind:value={editLot}>
-													<option value="">{$t('— Aucun lot (délier) —')}</option>
-													<!--  Le copropriétaire est celui du FICHIER DES LOTS : c'est le
-												      seul nom qu'un lot sans compte possède (#1154, #1194). -->
-													{#each lotsTries as l (l.id)}
-														<option value={String(l.id)}>{libelleLotPourBadge(l)}</option>
-													{/each}
-												</select>
-											</div>
-											<div class="field imp-field-checkbox">
-												<label>
-													<input type="checkbox" bind:checked={editChezLoc} />
-													{$t('Remis au locataire')}
-												</label>
-												<p class="aide sous-case">
-													{$t('Sinon, il est chez les copropriétaires du lot.')}
-												</p>
-											</div>
-											{#if editChezLoc}
-												<!--  Retour du 23/09/2026 : « on ne peut pas rattacher le
-											      locataire ». Son compte, s'il en a un, le rend porteur. -->
-												<div class="field">
-													<label for="imp-locataire">{$t('Locataire')}</label>
-													<select id="imp-locataire" bind:value={editLocataire}>
-														<option value="">{$t('— sans compte —')}</option>
-														{#each comptes as u (u.id)}
-															<option value={String(u.id)}>{u.nom_affiche}</option>
-														{/each}
-													</select>
-												</div>
-											{/if}
-											{#each modele.champsBooleens as c (c.cle)}
-												<div class="field imp-field-checkbox">
-													<label>
-														<input type="checkbox" bind:checked={editBooleens[c.cle]} />
-														{$t(c.libelle)}
-													</label>
-												</div>
-											{/each}
-											<div class="field champ-large">
-												<label for="imp-notes">{$t('Notes admin')}</label>
-												<input
-													id="imp-notes"
-													type="text"
-													bind:value={editNotes}
-													placeholder={$t('Note interne…')}
-												/>
-											</div>
-										</div>
-										<PiedFormulaire
-											{enCours}
-											soumission={false}
-											on:annule={() => (editId = null)}
-											on:enregistre={enregistrer}
-										/>
-									</div>
+									<CorrectionImportAcces
+										{imp}
+										{modele}
+										lots={lotsTries}
+										{comptes}
+										{enCours}
+										on:annule={() => (editId = null)}
+										on:enregistre={(e) => enregistrer(imp.id, e.detail)}
+									/>
 								</td>
 							</tr>
 						{/if}
@@ -493,8 +401,5 @@
 	}
 	.icone-diff {
 		margin-left: 0.25rem;
-	}
-	.form-correction {
-		margin: 0.5rem 0;
 	}
 </style>
