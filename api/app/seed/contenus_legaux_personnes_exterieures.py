@@ -6,7 +6,7 @@ deux fois : ce qui est collecté (« 2. Données collectées », après les pers
 compte) et combien de temps (« 5. Durée de conservation », après les baux) — la durée
 étant celle que le code applique : la fiche s'efface avec la remise.
 
-L'anglais suit le français ; il n'est servi que relu par un juriste
+L'anglais suit le français ; il n'est servi que relu
 (`utils/textes_legaux/traductions`).
 """
 

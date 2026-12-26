@@ -1,8 +1,8 @@
-"""Les textes légaux en deux langues : l'anglais n'est servi que relu par un juriste (#3303).
+"""Les textes légaux en deux langues : l'anglais n'est servi que relu (#3303).
 
 Décision de Philippe du 09/12/2026 (#3291) : la version française fait foi, et l'interface
-anglaise le dit ; les traductions sont relues par un juriste avant publication, et d'ici
-là les textes restent servis en français. Ce qu'une copropriété réécrit reste dans sa
+anglaise le dit ; les traductions sont relues avant publication — jamais dites relues par un
+juriste (26/12/2026) —, et d'ici là les textes restent servis en français. Ce qu'une copropriété réécrit reste dans sa
 langue.
 
 ## Ce qu'il tient
@@ -107,8 +107,8 @@ def test_la_page_ne_se_garde_dans_aucun_cache_partage():
 
 
 def test_aucune_traduction_n_est_inscrite_relue_a_la_livraison():
-    """Ouvrir la publication anglaise est le geste de Philippe, après la relecture d'un
-    juriste (#3303). Le lot qui inscrit la première relecture retire ce test, et le dit."""
+    """Ouvrir la publication anglaise attend l'accord de Philippe sur le texte relu
+    (#3303). Le lot qui inscrit la première relecture retire ce test, et le dit."""
     assert traductions.TRADUCTIONS_RELUES == {}
 
 
@@ -266,9 +266,35 @@ def test_le_brouillon_anglais_porte_les_memes_champs_balises_et_nombres(cle):
     assert set(DEFAULT_LEGAL_EN) == set(DEFAULT_LEGAL)
 
 
+#: Un bloc anglais nettement plus court ou plus long que son français : une phrase manque, ou
+#: reste d'une rédaction passée (les baux et leur historique, #3303 : 0,29 et 0,72, avec les
+#: mêmes balises et les mêmes nombres). En mots, sur les blocs d'une phrase au moins. Un
+#: membre de phrase oublié dans un long bloc lui échappe : la relecture le porte.
+RAPPORT_DE_LONGUEUR = (0.78, 1.4)
+MOTS_D_UNE_PHRASE = 12
+
+
+def _mots_par_bloc(html: str) -> list[int]:
+    blocs = re.split(r"</?(?:h[1-6]|p|li|ul)\b[^>]*>", html)
+    return [len(re.findall(r"\w+", _lisible(b))) for b in blocs if b.strip()]
+
+
+@pytest.mark.parametrize("cle", CLES)
+def test_chaque_bloc_anglais_dit_tout_ce_que_dit_son_francais(cle):
+    francais, anglais = _mots_par_bloc(DEFAULT_LEGAL[cle]), _mots_par_bloc(DEFAULT_LEGAL_EN[cle])
+    assert len(anglais) == len(francais)
+    mini, maxi = RAPPORT_DE_LONGUEUR
+    ecarts = [
+        f"bloc {i} : {fr} mots en français, {en} en anglais"
+        for i, (fr, en) in enumerate(zip(francais, anglais, strict=True))
+        if fr >= MOTS_D_UNE_PHRASE and not mini <= en / fr <= maxi
+    ]
+    assert not ecarts, f"{cle} : " + " ; ".join(ecarts)
+
+
 @pytest.mark.parametrize("cle", CLES)
 def test_le_brouillon_anglais_n_emploie_aucune_forme_retiree_du_glossaire(cle):
-    """Le juriste relit le terme que l'interface emploie, jamais un synonyme (#3566)."""
+    """On relit le terme que l'interface emploie, jamais un synonyme (#3566)."""
     assert not aides_glossaire.formes_retirees(DEFAULT_LEGAL_EN[cle]), cle
 
 
@@ -289,7 +315,7 @@ def _lisible(html: str) -> str:
 
 @pytest.mark.parametrize("cle", CLES)
 def test_le_brouillon_anglais_traduit_chaque_terme_par_le_glossaire(cle):
-    """Le juriste relit les mots de l'interface : chaque terme de copropriété du français a
+    """On relit les mots de l'interface : chaque terme de copropriété du français a
     sa traduction du glossaire dans le brouillon anglais (#3579)."""
     francais = _lisible(DEFAULT_LEGAL[cle])
     for cle_hors, fr in HORS_NOTION:

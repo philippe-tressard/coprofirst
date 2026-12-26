@@ -6,7 +6,7 @@ l'adresse d'un versement de courriel, les délégations terminées, le contact d
 présents à un point du conseil, les noms des tableaux importés. Chaque durée se
 compose de la constante qui l'applique (`utils/conservation_donnees`), jamais en clair.
 
-L'anglais suit le français ; il n'est servi que relu par un juriste
+L'anglais suit le français ; il n'est servi que relu
 (`utils/textes_legaux/traductions`). Termes : `utils/glossaire`.
 """
 
@@ -51,15 +51,15 @@ CONSERVATION_DONNEES_EN = (
     "and text of the reply): read by the co-owners' council under the reminder that "
     f"prompted them, kept <strong>{_duree(CONSERVATION_RELANCES_JOURS, 'en')}</strong> after the "
     "reminder was sent, then <strong>deleted automatically</strong> with it.</li>"
-    "<li>Forwarded emails filed in a case: the name and address of their first author, "
-    "kept so that the filing can be undone, are erased as soon as it is confirmed, and at "
+    "<li>Forwarded e-mails filed in a case: the name and address of their first author, "
+    "kept as long as the filing can be undone, are erased as soon as it is confirmed, and at "
     f"the latest <strong>{_duree(CONSERVATION_VERSEMENTS_JOURS, 'en')}</strong> after it.</li>"
     "<li>Delegations to a carer: the reason is erased as soon as the delegation ends "
     "(revoked, or end date passed); the delegation is <strong>deleted automatically "
     f"{_duree(CONSERVATION_DELEGATIONS_JOURS, 'en')}</strong> after its end.</li>"
     "<li>People present at a meeting between the co-owners' council and the managing agent "
-    "(telephone and email): they serve only to send the link that confirms the minutes, and "
-    "are <strong>erased as soon as they are confirmed</strong>. The name, company and role "
+    "(telephone and e-mail): they serve only to send the link that confirms the minutes, and "
+    "are <strong>erased as soon as they are confirmed</strong>. The name, company and position "
     "remain in the minutes.</li>"
     "<li>Names in the spreadsheets imported by the administrator (units, access fobs, car "
     "park remotes): they serve to link each row to the account of the person who signs up, "

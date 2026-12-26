@@ -16,7 +16,7 @@ de se croire :
 refusée : déclarer relu ce qui dit encore « À RENSEIGNER » ferait mentir le constat.
 
 **Par langue** (#3303) : une traduction que la copropriété sert (`traductions`, relue
-par un juriste) se relit à part, sous la clé `<texte>:<langue>` ; le français garde la
+face au français) se relit à part, sous la clé `<texte>:<langue>` ; le français garde la
 clé du texte, l'ancien format stocké se relit donc tel quel. Tant qu'aucune traduction
 n'est publiée, le constat ne porte que le français.
 

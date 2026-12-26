@@ -25,7 +25,7 @@ from app.utils.textes_legaux.traductions import LANGUE_QUI_FAIT_FOI, traduction_
 
 #: Ce que la page dit de sa langue, aux clés françaises (`standards/11` §8). À verser au
 #: catalogue des messages de l'API quand il existera (#3297).
-_AVIS_TRADUCTION = "Cette traduction est donnée pour information : la version française fait foi."
+_AVIS_TRADUCTION = "Ceci est une traduction de courtoisie : la version française fait foi."
 _AVIS_FRANCAIS = (
     "Ce texte est affiché en français, la version qui fait foi : sa traduction n'est pas "
     "encore publiée."
@@ -33,8 +33,7 @@ _AVIS_FRANCAIS = (
 _LIEN_FRANCAIS = "Lire la version française"
 CATALOGUE = {
     _AVIS_TRADUCTION: {
-        "en": "This translation is provided for information only: the French version is "
-        "the authoritative one."
+        "en": "This is a courtesy translation: the French version is the authoritative one."
     },
     _AVIS_FRANCAIS: {
         "en": "This text is shown in French, the authoritative version: its English "

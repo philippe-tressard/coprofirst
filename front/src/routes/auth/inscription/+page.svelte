@@ -333,7 +333,7 @@
 
 				<div class="rgpd-box">
 					<!--  L’information RGPD est un texte JURIDIQUE : il reste en français, qui fait foi,
-					      jusqu’à la traduction relue par un juriste (#3291, décision 3 ; lot 8, #3303).
+					      jusqu’à la traduction relue (#3291, décision 3 ; lot 8, #3303).
 					      `lang="fr"` le dit au lecteur d’écran et à `lint:catalogue`. -->
 					<p class="rgpd-info" lang="fr">
 						<strong>Responsable du traitement :</strong> l’administrateur de {_siteNom} (CS de la copropriété).<br

@@ -1,8 +1,9 @@
 """Mentions légales et politique de confidentialité — BROUILLON ANGLAIS du gabarit (#3303).
 
-🔴 **Jamais servi tant qu'un juriste ne l'a pas relu** (décision de Philippe, 09/12/2026,
-#3291) : la porte est `utils/textes_legaux/traductions.TRADUCTIONS_RELUES`, vide à la
-livraison. La version française (`contenus_legaux.py`) fait foi.
+🔴 **Jamais servi tant qu'il n'est pas relu et accepté par Philippe** (#3303) : la porte est
+`utils/textes_legaux/traductions.TRADUCTIONS_RELUES`, vide à la livraison. C'est une
+traduction de COURTOISIE : la version française (`contenus_legaux.py`) fait foi, et rien ne
+dit jamais qu'un juriste a relu celle-ci.
 
 Il traduit le gabarit français tel qu'il est composé, et se compose des mêmes constantes :
 une durée, un délai ou un nom de licence recopié en clair divergerait au premier
@@ -19,6 +20,11 @@ from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
+from app.seed.contenus_legaux_destinataires import (
+    CONSERVATION_BAUX_EN,
+    CONSERVATION_HISTORIQUE_LOCATIONS_EN,
+    PERSONNES_SANS_COMPTE_EN,
+)
 from app.seed.contenus_legaux_durees import DUREES_ANNONCEES_EN
 from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_EN
 from app.seed.contenus_legaux_sauvegardes import (
@@ -86,10 +92,10 @@ _MENTIONS = (
     _MARQUE_MODELE + "<h2>Publisher of the service</h2>"
     f"<p>This site is published by {_SYNDICAT}, represented by its managing agent (syndic), "
     "[[syndic]] ([[adresse_syndic]]).</p>"
-    "<h2>Director of publication</h2>"
+    "<h2>Publication director (directeur de la publication)</h2>"
     "<p>The managing agent, [[syndic]], as the legal representative of the co-owners' "
     "legal entity.</p>"
-    "<h2>Host</h2>"
+    "<h2>Hosting provider</h2>"
     "<p>[[hebergeur]] — country where the data is stored: [[pays_donnees]].</p>"
     "<p>The service is operated, on behalf of the legal entity, by [[operateur]] "
     "([[adresse_operateur]], [[contact_operateur]]), its processor within the meaning of the "
@@ -117,8 +123,8 @@ _COLLECTE = (
     "<h2>2. Data collected</h2><ul>"
     "<li><strong>Identification data:</strong> surname, first name, e-mail address, telephone "
     "(optional).</li>"
-    "<li><strong>Residence data:</strong> associated unit(s), block, share of common "
-    "parts (tantièmes).</li>"
+    "<li><strong>Residence data:</strong> associated unit(s) (lots), block, co-ownership "
+    "shares (tantièmes).</li>"
     "<li><strong>Usage data:</strong> tickets submitted, messages exchanged, documents "
     "downloaded.</li>"
     "<li><strong>Technical data:</strong> authentication tokens (HttpOnly cookies), login "
@@ -129,8 +135,8 @@ _COLLECTE = (
     + "<li><strong>Photos and attachments:</strong> images and documents you upload to a "
     "ticket, a news item, a classified ad or a contract. Shooting metadata (EXIF, including "
     "geolocation) is <strong>removed</strong> on upload.</li>"
-    "<li><strong>Photos of the basements:</strong> the co-owners' council may upload photos of "
-    "the basements and of their spaces to the unit plan. Only the co-owners' council and the "
+    "<li><strong>Photos of the basements:</strong> the co-owners' council (conseil syndical) may "
+    "upload photos of the basements and of their parking spaces to the unit plan. Only the co-owners' council and the "
     "administrators see them. They are taken so as to avoid number plates and people, but are "
     "not blurred. They are kept until the co-owners' council removes them, which deletes the "
     "file. You can ask for the removal of a photo showing your vehicle or yourself by writing "
@@ -172,16 +178,9 @@ _COLLECTE = (
     "<li><strong>Security log:</strong> refused logins, changes of password, address or "
     "role, bans and decisions on an account, with the <strong>identifier</strong> of the "
     "account concerned — never its address or a password. It is used to trace the origin "
-    "of suspicious access. It is written in the server's technical logs, which are renewed "
+    "of suspicious access. It is written in the server's technical logs, which are rotated "
     "by size and at each update of the application.</li>"
-    "<li><strong>People without an account:</strong> a landlord co-owner may record the "
-    "identity of their tenant (surname, first name, e-mail address, telephone) for a lease, "
-    "whether or not that tenant has an account; the legal entity's administration keeps the "
-    "contact details of the managing agent's staff and of the contractors' contacts, and the "
-    "co-owners' council those of the <strong>outside participants</strong> present at a "
-    "co-owners' council / managing agent meeting (first name, surname, company, position "
-    "and, if given, telephone and e-mail address). "
-    "These people have the same rights as account holders (point\xa06).</li>"
+    + PERSONNES_SANS_COMPTE_EN
     + PERSONNES_EXTERIEURES_EN
     + "</ul>"
 )
@@ -189,23 +188,23 @@ _COLLECTE = (
 _FINALITES = (
     "<h2>3. Purposes and legal bases</h2><ul>"
     "<li><strong>Management of the co-owned building</strong> — basis: legitimate interest "
-    "(Art.\xa06-1-f).</li>"
+    "(Article\xa06(1)(f)).</li>"
     "<li><strong>Authentication and security</strong> — basis: legitimate interest "
-    "(Art.\xa06-1-f).</li>"
+    "(Article\xa06(1)(f)).</li>"
     "<li><strong>Communication between residents and the co-owners' council</strong> — basis: "
-    "performance of a contract (Art.\xa06-1-b).</li>"
+    "performance of a contract (Article\xa06(1)(b)).</li>"
     "<li><strong>Transactional e-mails</strong> — basis: legitimate interest / consent.</li>"
     "<li><strong>Reviews of the application</strong> — a review (rating, title, text) can be "
-    "read by its author and by the co-owners' council (conseil syndical). If it has at least 4 "
+    "read by its author and by the co-owners' council. If it has at least 4 "
     "stars and its author <strong>expressly</strong> agrees — Yes or No, with no default "
     "answer —, it can also be read by every account of the co-owned building and may appear on "
     "the <strong>software's presentation website</strong>, once selected by the website "
     "administrator, with the first name, the initial of the surname and the role of its author, "
-    "and nothing else — basis: consent (Art.\xa06-1-a), which can be withdrawn at any time "
+    "and nothing else — basis: consent (Article\xa06(1)(a)), which can be withdrawn at any time "
     "from the Reviews tab. The review leaves with its author's account.</li>"
     "<li><strong>Internal audience measurement</strong> — basis: legitimate interest "
-    "(Art.\xa06-1-f) in knowing which screens are used and by whom; you can object to it "
-    "and erase your history from your profile (Art.\xa017 and\xa021).</li></ul>"
+    "(Article\xa06(1)(f)) in knowing which screens are used and by whom; you can object to it "
+    "and erase your history from your profile (Articles\xa017 and\xa021).</li></ul>"
 )
 
 _DESTINATAIRES = (
@@ -224,14 +223,14 @@ _DESTINATAIRES = (
     "photo) and that of the managing agent, with its contact details;</li>"
     "<li><strong>your tenant</strong> reads your name, your e-mail address and your "
     "telephone; a co-owner who records a lease can find a tenant's account by name or by "
-    "address, of which they only see a masked form;</li>"
+    "address, the address being shown to them only in masked form;</li>"
     "<li><strong>a delegation</strong> lets the carer read what the person they help "
     "reads.</li></ul><p>Outside these cases, your e-mail address and your telephone are shown "
     "to no other resident. The operator named in point 1 and the host have only technical "
-    "access to them, solely to run the service. The data is neither sold to third parties, "
-    "nor marketed, nor used for advertising purposes.</p>"
-    "<p>This sentence refers to <strong>sale</strong> and <strong>marketing</strong>: there "
-    "is none. It does not mean that no data leaves the application — the <strong>technical "
+    "access to them, solely to run the service. The data is neither given or sold to third "
+    "parties, nor commercially exploited, nor used for advertising purposes.</p>"
+    "<p>This sentence refers to <strong>giving or selling</strong> data and to its "
+    "<strong>commercial exploitation</strong>: there is none. It does not mean that no data leaves the application — the <strong>technical "
     "processors</strong> named below receive some, solely to run the service.</p>"
     "<p><strong>Hosting and routing.</strong> The data is stored by [[hebergeur]] — country "
     f"where the data is stored: [[pays_donnees]]. {_A_RENSEIGNER} if a technical "
@@ -249,7 +248,7 @@ _ASSISTANT = (
     "and, for a contract, the <strong>content of the attached documents</strong> — is sent "
     f"to the configured language model service. {_A_RENSEIGNER}: which one, and from which "
     "country it operates. When a <strong>question about the co-ownership "
-    "rules</strong> is asked — by a member of the co-owners' council, or by a co-owner if "
+    "rules</strong> (règlement de copropriété) is asked — by a member of the co-owners' council, or by a co-owner if "
     "the administrator allows it —, the question and the full text of the co-ownership rules "
     "uploaded by the administrator — which may name the parties to notarial deeds — are "
     "sent, never the name of the person asking or of the person it concerns. The question "
@@ -261,16 +260,16 @@ _ASSISTANT = (
     "co-ownership rules shows these names to the administration only. This list is readable "
     "by the administration only, is sent to no service, and is kept, like the text of the "
     "co-ownership rules, until the administrator changes or clears it. "
-    "The <strong>general meeting decisions</strong> validated by the "
+    "The <strong>general meeting decisions</strong> (assemblée générale) validated by the "
     "administrator — the resolutions alone, without the attendance sheet or the names of "
     "the voters — are sent with the co-ownership rules. To obtain them, the administrator may have "
-    "the assistant <strong>transcribe the minutes of a meeting</strong>, automatically for "
+    "the assistant <strong>transcribe the minutes of a general meeting</strong> (procès-verbal), automatically for "
     "recent minutes: the minutes are then sent in full, names included if they contain any, "
-    "and their transcription is read by the questions only once reviewed and validated by "
+    "and their transcription is used to answer questions only once reviewed and validated by "
     "the administrator. The same text of the co-ownership rules is sent when the co-owners' council "
-    "or the administrator asks the assistant to <strong>read the division schedule (état "
+    "or the administrator asks the assistant to <strong>read the schedule of units (état "
     "descriptif de division)</strong> to fill in the units workshop — without the name of "
-    "the person asking; the resulting table (units, type, level, shares) enters the "
+    "the person asking; the resulting table (units, type, level, co-ownership shares) enters the "
     "property records only once reviewed and applied by them. When the co-owners' council or "
     "the administrator asks the assistant to <strong>summarise the open cases</strong>, or to "
     "propose the title and description of a <strong>merger of related cases</strong>, each "
@@ -288,12 +287,12 @@ _ASSISTANT = (
     "<strong>forwarded e-mails</strong> sent by a member of the co-owners' council to the "
     "cases address: each message of the thread is sent separately, then filed with its "
     "author's name, address and date in a case reserved for the co-owners' council. The second: "
-    "the <strong>summary of a closed case</strong> in the maintenance log — once the case "
+    "the <strong>summary of a closed case</strong> in the maintenance log (carnet d'entretien) — once the case "
     "is resolved or cancelled, its title, description, dated follow-ups and reminders and "
     "its messages not reserved for the co-owners' council, without attachments or internal "
     "notes, people referred to by their role — and, when the equipment has already been the "
     "subject of at least two other cases resolved on the same scope within 24 months, their "
-    "number and closing date, never their content —, are sent to draft a report, which the "
+    "numbers and closing dates, never their content —, are sent to draft a report, which the "
     "co-owners' council reviews and validates before the case's other readers see it. The "
     "third: the <strong>images attached to a “Bug” case</strong> or to a reply from its "
     "author, when bug reports to the publisher are enabled, are sent as they are — with what "
@@ -322,7 +321,7 @@ _TIERS = (
     f"rules. {_A_RENSEIGNER}: which one.</li>"
     + NOTIFICATIONS_PUSH_EN
     + "<li><strong>Bug reports to the publisher</strong> — a service off by default, which the "
-    "administrator can enable. When a case in the “Bug” category is created, its title and "
+    "administration can enable. When a case in the “Bug” category is created, its title and "
     "description, the name of the residence, the software version, the <strong>role</strong> "
     "of its author (resident, co-owners' council…), its date, its link and the number of its "
     "attachments are sent to the <strong>publisher of the CoproFirst software</strong>, which "
@@ -364,21 +363,21 @@ _CONSERVATION = (
     f"<strong>{DELAI_ATTENTE_MOIS} months</strong> after the request — without a warning by "
     "e-mail, since none of these accounts can log in. Deleting an account, automatically or "
     "on request, does not delete what it contributed to community life — cases and their "
-    "follow-up, documents, rules, polls and votes, ideas, Community answers, contractor "
-    "ratings: they remain with the co-owned building, its name replaced by “Former "
-    "resident”. Its classified ads, delegations and requests leave with it. The texts are "
+    "follow-up, documents, rules, polls and votes, ideas, Community replies, contractor "
+    "ratings: these remain with the co-owned building, the person's name being replaced by "
+    "“Previous resident”. Their classified ads, delegations and requests go with the account. The texts are "
     "not rewritten; to have a passage that identifies you removed, write to the address "
     "given in point\xa01.</li>"
-    "<li>Refresh tokens: "
+    "<li>Refresh tokens: rolling "
     + duree_conservation(Settings.model_fields["refresh_token_expire_days"].default, " ", "en")
-    + " rolling.</li>"
+    + ".</li>"
     + CODE_CONNEXION_APP_EN
     + "<li>Backups: a copy of the database and of the uploaded files is made every day, and "
     f"each server keeps the <strong>{VERSIONS_SAUVEGARDE}\xa0most recent</strong> — a number "
     "the administration can set —, then replaces them. Full exports of the co-owned "
     "building, made at the administration's request, keep only the "
     f"<strong>{EXPORTS_GARDES}\xa0most recent</strong>, and the off-site copy that the "
-    "site's manager takes of the backups, the "
+    "person in charge of the site takes of the backups, the "
     f"<strong>{COPIES_HORS_SITE_GARDEES}\xa0most recent</strong> by default. Data deleted "
     "from the application remains in these copies until they are replaced.</li>"
     + SERVEUR_DE_SECOURS_EN
@@ -394,7 +393,7 @@ _CONSERVATION = (
     "spot accounts that no longer visit; erased after "
     f"<strong>{duree_conservation(RETENTION_DAILY_JOURS, ' ', 'en')}</strong> without a "
     "visit. It is not kept if you refuse audience measurement, and erasure requested from "
-    "your profile also prevails.</li>"
+    "your profile removes it too.</li>"
     "<li>History of e-mails sent: kept "
     f"<strong>{_duree(CONSERVATION_COURRIELS_JOURS)}</strong> to follow up notifications, "
     "then <strong>deleted automatically</strong>. Earlier erasure can be obtained on request "
@@ -403,7 +402,7 @@ _CONSERVATION = (
     + "<li>Log of replies received by e-mail: sender's address, subject, date and outcome — "
     "added to the case, refused, set aside or to be filed —, <strong>never the text of the "
     "message</strong>, except for an authenticated message from a known correspondent that "
-    "no case designates: it is kept in full, attachments included, until the co-owners' council "
+    "cannot be matched to any case: it is kept in full, attachments included, until the co-owners' council "
     "files it — in a case or aside —, then erased. Kept "
     f"<strong>{CONSERVATION_RELEVES_JOURS} days</strong> to check that a reply was indeed "
     "received, then <strong>deleted automatically</strong>.</li>"
@@ -415,30 +414,23 @@ _CONSERVATION = (
     "application renewing it. The access that lets the phone read the latest alert is erased "
     f"with this registration; it stops working no later than {_jours(ABANDON_JOURS)} after it "
     "was created, and is then erased.</li>"
-    "<li>Leases recorded by a landlord, with the tenant's identity entered in them: kept as "
-    "long as the landlord's account exists, and deleted with it.</li>"
-    "<li>Lease history: each action on a lease (creation, correction, end, deletion, items "
-    "and access fobs handed over or returned) is kept with its author and date, as evidence "
-    "in case of a dispute. The name, e-mail address, telephone and notes entered are not "
-    "copied into it. The landlord, the co-owners' council and the tenant of the lease may "
-    "read it. It is deleted three years after the end of the lease or its deletion, or after "
-    "the last action recorded if later; deleting the lease or the landlord's account does not "
-    "erase it earlier. An author's name disappears from it with their account.</li>"
+    + CONSERVATION_BAUX_EN
+    + CONSERVATION_HISTORIQUE_LOCATIONS_EN
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"
 )
 
 _DROITS_ET_COOKIES = (
-    "<h2>6. Your rights</h2><p>Under the GDPR you have the rights of access (Art.\xa015), "
-    "rectification (Art.\xa016), erasure (Art.\xa017), portability (Art.\xa020), objection "
-    "(Art.\xa021) and withdrawal of consent (Art.\xa07-3). To exercise them, write to the "
+    "<h2>6. Your rights</h2><p>Under the GDPR you have the rights of access (Article\xa015), "
+    "rectification (Article\xa016), erasure (Article\xa017), portability (Article\xa020), objection "
+    "(Article\xa021) and withdrawal of consent (Article\xa07(3)). To exercise them, write to the "
     "address given in point 1 — this channel must remain open even without an account, "
     "including after its deletion. Account holders may also use the application's "
     "messaging, export and erase their data from their profile, and "
     "<strong>request the deletion of their account</strong> there, which the residence's "
     f"administration handles within {_jours(DELAI_TRAITEMENT_DEMANDE_JOURS)} at most. In "
-    "the event of a dispute: <strong>CNIL</strong> (French data protection authority) — "
+    "the event of a dispute: the <strong>CNIL</strong> (the French data protection authority) — "
     "www.cnil.fr.</p>"
     "<h2>7. Cookies</h2><p>The application uses only technical cookies: the authentication "
     "cookies (<code>access_token</code>, <code>refresh_token</code>), set as "
@@ -457,7 +449,7 @@ _POLITIQUE = (
     "after the account has been deleted.</p>"
     "<p><strong>Processor.</strong> The application is hosted and maintained on behalf of "
     "the legal entity by [[operateur]] ([[adresse_operateur]]), under a data processing "
-    "agreement (Art.\xa028 of the GDPR). The operator processes the data only on the "
+    "agreement (Article\xa028 of the GDPR). The operator processes the data only on the "
     "legal entity's instructions and to run the service — backup, security, updates, "
     "restoration —, accesses it only when one of these operations requires it, and passes "
     "on to the legal entity any request from a data subject that reaches it.</p>"

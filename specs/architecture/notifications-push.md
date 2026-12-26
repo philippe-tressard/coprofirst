@@ -284,7 +284,7 @@ détail auprès de l'installation.
 Les consignes d'Apple et de Google relues ce jour-là, et ce qu'elles interdisent aux apps
 (pas de second son, aucun canal recréé, un texte neutre quand les aperçus sont masqués),
 sont dans le ticket. La politique de confidentialité le dit (migration 0412), par un texte
-accepté par Philippe le 25/12/2026 ; sa version anglaise attend un juriste (#3303).
+accepté par Philippe le 25/12/2026 ; sa version anglaise attend sa relecture (#3303).
 
 ## 7. Conformité
 

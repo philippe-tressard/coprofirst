@@ -1,8 +1,8 @@
 /*
  *  **Une page légale dit dans quelle langue elle se sert (#3303).**
  *
- *  Le texte vient de `GET /config/legal/{cle}` : traduit seulement si un juriste a
- *  relu la traduction, sinon en français, la version qui fait foi. L'avis et le
+ *  Le texte vient de `GET /config/legal/{cle}` : traduit seulement si la
+ *  traduction est relue, sinon en français, la version qui fait foi. L'avis et le
  *  libellé du lien sont SERVIS dans la langue de l'interface ; la page les rend
  *  tels quels, et marque chaque bloc de sa langue (`lang`), pour qu'un lecteur
  *  d'écran prononce le français en français dans une interface anglaise.
@@ -63,7 +63,7 @@ test('une traduction publiée : le lien vers le français, qui part avec ?langue
 					langue: 'en',
 					langue_interface: 'en',
 					html: '<p>A legal text.</p>',
-					avis: 'This translation is provided for information only.',
+					avis: 'This is a courtesy translation: the French version is the authoritative one.',
 					lien_version_qui_fait_foi: 'Read the French version',
 				});
 	});

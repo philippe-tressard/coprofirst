@@ -28,7 +28,7 @@
 <section class="card carte-droits">
 	<h2 class="titre-droits">{$t('Vos droits (RGPD)')}</h2>
 	<!--  L’information sur les droits est un texte JURIDIQUE : elle reste en français, qui fait
-	      foi, jusqu’à la traduction relue par un juriste (#3291, décision 3 ; lot 8, #3303),
+	      foi, jusqu’à la traduction relue (#3291, décision 3 ; lot 8, #3303),
 	      comme l’information RGPD de l’inscription. `lang="fr"` le dit au lecteur d’écran et à
 	      `lint:catalogue`. -->
 	<p class="texte-droits" lang="fr">

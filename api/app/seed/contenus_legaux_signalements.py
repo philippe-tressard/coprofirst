@@ -17,7 +17,7 @@ dialogue, pour la migration 0374 ; `SIGNALEMENTS_EDITEUR_V414`, sans les images 
 par l'assistant (#3735), pour la migration qui les annonce. Une seule rédaction en cours, lue par
 `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par les migrations 0370, 0371, 0374, celle de #3799
 et celle des images. La version anglaise vit dans
-`contenus_legaux_en`, qui n'est servie que relue par un juriste (#3303).
+`contenus_legaux_en`, qui n'est servie que relue (#3303).
 """
 
 from app.utils.dates_fr import duree_conservation

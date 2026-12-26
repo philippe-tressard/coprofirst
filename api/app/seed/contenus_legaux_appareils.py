@@ -6,7 +6,7 @@ confronte par `tests/test_politique_appareils_relies.py`.
 
 Une seule rédaction, lue par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la
 migration 0419 (texte servi). La version anglaise, lue par `contenus_legaux_en`, n'est
-servie que relue par un juriste (#3303).
+servie que relue (#3303).
 """
 
 from app.auth.jetons_appareil import PORTEES
@@ -18,7 +18,9 @@ DUREE_TELEVISION_JOURS = PORTEES["tv"].duree.days
 #: clé du serveur (`auth/jwt.empreinte_secret`). La même formule partout où elle se garde, ici
 #: et sur le site du produit (coprofirst-site#329, #330). Une télévision n'en a pas.
 SECONDE_EMPREINTE = "une autre qui change avec votre mot de passe sans permettre de le retrouver"
-SECONDE_EMPREINTE_EN = "another that changes with your password without revealing it"
+SECONDE_EMPREINTE_EN = (
+    "another that changes with your password but does not allow it to be recovered"
+)
 
 #: Ce qui efface tous les accès du compte (`jetons_rafraichissement.revoquer_sessions`) : un
 #: mot de passe posé, une passkey ou un compte externe retiré, un jeton échangé qui revient.
@@ -57,9 +59,9 @@ APPAREILS_RELIES_EN = (
     "For a watch, the site keeps its "
     f"type, a fingerprint of this access, {SECONDE_EMPREINTE_EN}, and the dates of its creation "
     "and end. For a television, it keeps the name you give it, a fingerprint of this access, "
-    "and the dates of its creation, its end and its last reading, which your profile shows. A "
+    "and the dates of its creation, its end and its last read access, which your profile shows. A "
     f"watch's access ends after {DUREE_MONTRE_JOURS}\xa0days if your phone does not renew it, a "
-    f"television's after {DUREE_TELEVISION_JOURS}\xa0days without reading; it is then erased. It "
+    f"television's after {DUREE_TELEVISION_JOURS}\xa0days without any read access; it is then erased. It "
     f"is also erased {SESSIONS_FERMEES_EN} and when your account is deleted. The "
     "application removes the watch's access when you log out of the phone; the television "
     "stays linked: you remove it from your profile.</li>"
