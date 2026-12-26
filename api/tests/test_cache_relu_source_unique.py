@@ -26,6 +26,10 @@ SESSION = frozenset({"nouvelle_session", "moteur"})
 #: Les modules qui gardent un état et ouvrent une session sans passer par la porte.
 DECLARES = {
     "utils/cache_relu.py": "la porte elle-même",
+    "utils/nettoyage_images.py": (
+        "l'état du dernier passage (#4159) : rien n'y est relu en base — la session sert "
+        "la tâche de fond qui réécrit les images, hors de la boucle"
+    ),
     "installation_commune/bases_pretes.py": (
         "« cette base est-elle prête ? » se garde et se relit par son propre moteur, à "
         "l'entrée de la requête, dans un fil, avant toute connexion tenue (`base_prete`) ; "

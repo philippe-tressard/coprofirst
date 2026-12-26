@@ -63,7 +63,7 @@ from sqlalchemy import (
 )
 from sqlmodel import Session
 
-from app.utils.backup import REFUS_SANS_SAUVEGARDE, sauvegarde_recente
+from app.utils.backup import SauvegardeRequise, sauvegarde_recente
 from app.utils.conservation_archive import empreinte_de
 from app.utils.fichiers_sans_porteur import fichiers_du_volume
 from app.utils.journal_securite import journaliser_securite
@@ -123,10 +123,6 @@ def _a_un_jumeau(fichier: Path, prives: dict[int, list[Path]]) -> bool:
     return any(empreinte_de(p) == empreinte for p in memes)
 
 
-class SauvegardeRequise(Exception):
-    """`appliquer` sans sauvegarde récente : refusé avant d'avoir rien lu."""
-
-
 def ranger_la_racine(
     session: Session, *, appliquer: bool = False, acteur_id: int | None = None
 ) -> dict:
@@ -134,7 +130,7 @@ def ranger_la_racine(
 
     Le SEUL chemin, donc la garde de sauvegarde vit ici et pas chez un appelant."""
     if appliquer and not sauvegarde_recente(session):
-        raise SauvegardeRequise(REFUS_SANS_SAUVEGARDE)
+        raise SauvegardeRequise
     racine = stockage().racine
     fichiers = [f for f in sorted(racine.iterdir()) if f.is_file() and not f.is_symlink()]
     citees, illisibles = citations(session)
