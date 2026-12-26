@@ -12,7 +12,7 @@ Une vente annulée n'est lue nulle part.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import NamedTuple, Optional
@@ -116,6 +116,11 @@ def derniere_vente(session: Session, lot_id: int) -> Optional[Vente]:
     return next(iter(ventes_en_vigueur(session, lot_id)), None)
 
 
+def parties_de(session: Session, vente_id: int) -> Sequence[VentePartie]:
+    """Qui a vendu et qui a acheté. Vide : la vente a plus de deux ans."""
+    return session.exec(select(VentePartie).where(VentePartie.vente_id == vente_id)).all()
+
+
 def lu_depuis(
     session: Session, compte_id: Optional[int], lot_id: int
 ) -> tuple[Optional[datetime], Optional[datetime]]:
@@ -126,7 +131,7 @@ def lu_depuis(
     """
     rien, siens = None, None
     for vente in ventes_en_vigueur(session, lot_id):  # la plus récente d'abord
-        parties = session.exec(select(VentePartie).where(VentePartie.vente_id == vente.id)).all()
+        parties = parties_de(session, vente.id)
         if not parties:
             siens = siens or vente.enregistree_le
             continue
@@ -278,6 +283,7 @@ __all__ = [
     "lu_depuis",
     "derniere_vente",
     "poser_lien_coproprietaire",
+    "parties_de",
     "purger_ventes",
     "ventes_en_vigueur",
     "ventes_par_lot",

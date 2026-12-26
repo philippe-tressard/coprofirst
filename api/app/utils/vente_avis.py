@@ -12,7 +12,7 @@ from sqlmodel import Session, col, select
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import Lot
 from app.models.core import TypeLien, UserLot, Utilisateur
-from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
+from app.models.ventes import RoleVente, Vente, VenteLot
 from app.schemas_ventes import Devenir
 from app.utils.cloche import sonner_systeme
 from app.utils.dates_fr import date_longue
@@ -21,6 +21,7 @@ from app.utils.langue import LANGUE_PAR_DEFAUT, langue_des_envois
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.types_acces import libelle_type_acces
 from app.utils.vente_preparation import Plan
+from app.utils.ventes import parties_de
 
 VENDEUR, ACHETEUR, LOCATAIRE = "vendeur", "acheteur", "locataire"
 #: Le vendeur resté dans le lot.
@@ -69,7 +70,7 @@ def destinataires(session: Session, plan: Plan) -> list[tuple[Utilisateur, str]]
 
 def destinataires_de_l_annulation(session: Session, vente: Vente) -> list[tuple[Utilisateur, str]]:
     """Les mêmes, relus de la vente : à lire AVANT de l'annuler, le locataire compris."""
-    parties = session.exec(select(VentePartie).where(VentePartie.vente_id == vente.id)).all()
+    parties = parties_de(session, vente.id)
     comptes = {
         role: [p.compte_id for p in parties if p.role == role.value and p.compte_id is not None]
         for role in RoleVente

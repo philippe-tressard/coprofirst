@@ -30,7 +30,7 @@ from app.utils.roles_du_statut import changer_statut, rendre_roles
 from app.utils.statuts_lus import invalider_cache as invalider_statuts_lus
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
-from app.utils.ventes import INACTIF
+from app.utils.ventes import INACTIF, parties_de
 
 DEJA = "Cette vente est déjà annulée."
 ANCIENNE = "Cette vente est trop ancienne : ce qu'elle avait changé n'est plus gardé."
@@ -143,7 +143,7 @@ def motif_de_refus(session: Session, vente: Vente) -> Optional[str]:
     """Pourquoi cette vente ne s'annule plus, ou `None`."""
     if vente.annulee_le is not None:
         return DEJA
-    if not session.exec(select(VentePartie.id).where(VentePartie.vente_id == vente.id)).first():
+    if not parties_de(session, vente.id):
         return ANCIENNE
     lots = _lots(session, vente.id)
     if session.exec(
@@ -236,7 +236,7 @@ def annuler(session: Session, vente: Vente, acteur: Utilisateur) -> None:
         session.delete(effet)
         session.flush()
         _rendre_le_compte(session, effet, cible, acteur, le)
-    for partie in session.exec(select(VentePartie).where(VentePartie.vente_id == vente.id)).all():
+    for partie in parties_de(session, vente.id):
         partie.nom = partie.prenom = None
         session.add(partie)
     journaliser_securite("vente_annulee", acteur_id=acteur.id, detail=f"vente {vente.id}")
