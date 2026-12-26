@@ -135,6 +135,10 @@
 		/*  `font-family` et non `font: inherit` : le raccourci réinitialisait la
 		    taille et la graisse d'un `.badge` posé dedans (#1308). */
 		font-family: inherit;
+		/*  La taille s'hérite à part : sans elle, un texte nu garde les 13,33 px du
+		    navigateur, plus petit que son voisin sans bulle. Un `.badge` du slot
+		    garde la sienne. */
+		font-size: inherit;
 		line-height: inherit;
 	}
 	/*  La bulle reste dans la carte : ancrée sous le déclencheur, bornée à la
