@@ -29,6 +29,7 @@ import {
 	type LigneRecherche,
 	type MonLot,
 } from '#lib/api/index.ts';
+import { fmtDateShort } from '#lib/date.ts';
 import { SEPARATEUR } from '#lib/separateurs.ts';
 import { toast } from '#lib/components/Toast.svelte';
 import { messageErreur } from '#lib/erreurs.ts';
@@ -164,6 +165,48 @@ export const BADGE_STATUT_BAIL: Record<string, string> = ETAT.badge;
  */
 export function bailEnCours(bail: { statut?: string | null } | null | undefined): boolean {
 	return bail?.statut === 'actif' || bail?.statut === 'en_cours_sortie';
+}
+
+/**
+ *  Le bail de qui EST sur ce lot, parmi les baux en cours (#4132).
+ *
+ *  Un lot en a deux quand l'arrivant est enregistré avant le départ de l'ancien : celui dont
+ *  la sortie est enregistrée court encore, l'autre attend.
+ */
+export function bailEnPlace<B extends { lot_id: number; date_sortie_reelle?: string | null }>(
+	enCours: B[],
+	lotId: number,
+): B | undefined {
+	const duLot = enCours.filter((b) => b.lot_id === lotId);
+	return duLot.find((b) => b.date_sortie_reelle) ?? duLot[0];
+}
+
+/**
+ *  Ce que la suppression d'un arrivant attendu a fait à la sortie de l'occupant (#4132), à dire
+ *  à l'écran — `null` s'il n'y avait personne à remplacer. Le serveur en juge : la sortie que
+ *  l'arrivée avait écrite s'annule, celle d'avant reste.
+ */
+export function suiteDeLaSuppression<
+	B extends {
+		id: number;
+		lot_id: number;
+		date_sortie_reelle?: string | null;
+		statut?: string | null;
+		locataire_nom_affiche?: string | null;
+	},
+>(supprime: B, avant: B[], apres: B[], t: Traduire): string | null {
+	const occupant = avant.find(
+		(b) => b.id !== supprime.id && b.lot_id === supprime.lot_id && bailEnCours(b),
+	);
+	if (!bailEnCours(supprime) || !occupant?.date_sortie_reelle) return null;
+	const nom = nomLocataire(occupant, t);
+	const sortie = apres.find((b) => b.id === occupant.id)?.date_sortie_reelle;
+	return sortie
+		? t('La sortie de {nom} reste enregistrée, jusqu’au {date} inclus', {
+				nom,
+				date: fmtDateShort(sortie),
+			})
+		: t('La sortie de {nom}, écrite par cette arrivée, est annulée', { nom });
 }
 
 /**
@@ -318,18 +361,24 @@ export async function lotsDuConseil(t: Traduire): Promise<LotsDuConseil> {
  */
 export function lotsACocher(
 	lots: MonLot[],
-	bauxActifs: { lot_id: number; locataire_nom_affiche?: string | null }[],
+	bauxActifs: {
+		lot_id: number;
+		locataire_nom_affiche?: string | null;
+		date_sortie_reelle?: string | null;
+	}[],
 	conseil: boolean,
 	t: Traduire,
 	nommes: LigneRecherche[] = [],
 ): LotACocher[] {
 	const coches: LotACocher[] = lots.map((l) => {
-		const bail = bauxActifs.find((b) => b.lot_id === l.id);
+		const bail = bailEnPlace(bauxActifs, l.id);
+		//  Une sortie enregistrée laisse préparer le bail suivant ; le serveur juge la date.
+		const occupe = bauxActifs.some((b) => b.lot_id === l.id && !b.date_sortie_reelle);
 		const remplace =
 			conseil && bail
 				? `${SEPARATEUR.tiret}${t('remplace {nom}', { nom: nomLocataire(bail, t) })}`
 				: '';
-		return { id: l.id, libelle: `${lotLabel(l)}${remplace}`, occupe: !conseil && !!bail };
+		return { id: l.id, libelle: `${lotLabel(l)}${remplace}`, occupe: !conseil && occupe };
 	});
 	if (!nommes.length) return coches;
 	const APRES = Number.MAX_SAFE_INTEGER;
@@ -376,6 +425,7 @@ export function gestesBail(conseil: boolean) {
 				creer: bailApi.enregistrerArrivant,
 				corriger: bailApi.corrigerArrivant,
 				terminer: bailApi.terminerArrivant,
+				annulerSortie: bailApi.annulerSortieArrivant,
 				historique: bailApi.historiqueArrivant,
 				supprimes: bailApi.bauxSupprimesDuConseil,
 				commenter: bailApi.commenterArrivant,
@@ -385,6 +435,7 @@ export function gestesBail(conseil: boolean) {
 				creer: bailApi.creerBailMulti,
 				corriger: bailApi.updateBail,
 				terminer: bailApi.terminerBail,
+				annulerSortie: bailApi.annulerSortieBail,
 				historique: bailApi.historiqueBail,
 				supprimes: bailApi.bauxSupprimes,
 				commenter: bailApi.commenterBail,

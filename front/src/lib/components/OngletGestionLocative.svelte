@@ -43,6 +43,7 @@
 	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
 	import {
 		accueillie,
+		bailEnCours,
 		champsLocataire,
 		gestesBail,
 		lotsACocher,
@@ -50,11 +51,13 @@
 		nomLocataire,
 		parPersonne,
 		refusBailNeuf,
+		suiteDeLaSuppression,
 		type LotsDuConseil,
 	} from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
-	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import { messageErreur, relireApresEcriture, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
+	import { fmtDateShort, jourIso } from '#lib/date.ts';
 
 	//  Les routes viennent de la TABLE, jamais écrites ici (`lint:pages`).
 	//  Les sous-onglets de l'écran qui l'accueille : l'Espace CS ou Mes lots.
@@ -151,8 +154,23 @@
 			});
 			baux = remplacerParId(baux, updated);
 			bailATerminer = null;
-		}, $t('Bail terminé'));
+			//  Une date à venir n'éteint rien aujourd'hui (#4132) : on ne dit pas « terminé ».
+			toast(
+				'success',
+				bailEnCours(updated)
+					? $t('Sortie enregistrée : accès gardés jusqu’au {date} inclus', {
+							date: fmtDateShort(updated.date_sortie_reelle),
+						})
+					: $t('Bail terminé'),
+			);
+		});
 	}
+
+	/**  Le locataire reste (#4132) : rien n'avait bougé, le bail reprend tel quel. */
+	const annulerSortie = (bail: Bail) =>
+		tenter(async () => {
+			baux = remplacerParId(baux, await routes.annulerSortie(bail.id));
+		}, $t('Sortie annulée'));
 
 	/**  Supprimer un bail (conseil syndical) — confirmé par `SUPPRESSION`, comme
 	 *   toute suppression définitive (`lint:suppression-confirmee`). La modale
@@ -165,7 +183,13 @@
 			$t('Bail supprimé'),
 			async () => {
 				await bailApi.supprimerBail(bail.id);
-				baux = baux.filter((b) => b.id !== bail.id);
+				const avant = baux;
+				baux = avant.filter((b) => b.id !== bail.id);
+				await relireApresEcriture(async () => {
+					baux = (await lireBaux()) ?? baux;
+					const suite = suiteDeLaSuppression(bail, avant, baux, $t);
+					if (suite) toast('info', suite);
+				});
 			},
 		);
 	}
@@ -313,6 +337,11 @@
 										🪄 {$t('Auto')}
 									</button>
 								{/if}
+								{#if (bail.date_sortie_reelle ?? '') > jourIso()}
+									<button class="btn btn-xs btn-outline" on:click={() => annulerSortie(bail)}>
+										{$t('Annuler la sortie')}
+									</button>
+								{/if}
 								<!--  Le MODE se lit sur le bouton qui l'a ouvert
 								      (`aria-pressed`, `ux-patterns` §13 bis). -->
 								<button
@@ -353,6 +382,13 @@
 										{$t('Date de sortie réelle')}
 										<input type="date" bind:value={dateSortie} />
 									</label>
+									{#if dateSortie > jourIso()}
+										<p class="text-muted-sm">
+											{$t('Le locataire garde son lot et ses badges jusqu’au {date} inclus.', {
+												date: fmtDateShort(dateSortie),
+											})}
+										</p>
+									{/if}
 								</GesteEnPlace>
 							{/if}
 						{/snippet}
