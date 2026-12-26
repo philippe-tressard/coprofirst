@@ -137,11 +137,11 @@ def patch_import_vigik(
     import_id: int,
     body: PatchImportBody,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_admin),
+    admin: Utilisateur = Depends(require_admin),
 ):
     """Met à jour les liaisons d'un import vigik.
     Fonctionne même si l'import est déjà résolu (correction après coup)."""
-    return socle_imports.patch(VIGIK, import_id, body, session)
+    return socle_imports.patch(VIGIK, import_id, body, session, admin.id)
 
 
 @router.post("/admin/imports-vigik/{import_id}/resoudre")

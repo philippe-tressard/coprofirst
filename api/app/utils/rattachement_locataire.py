@@ -60,7 +60,7 @@ from app.utils.noms import nom_affiche
 from app.utils.rattachement_bailleur import deja_rattache, prevenir_gestionnaire
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
-from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import lien_compte_lot, retirer_des_lignes, type_lien_de
 from app.utils.acces_bail import baux_en_cours_du_locataire
 from app.utils.baux_en_cours import en_attente
 
@@ -195,6 +195,7 @@ def delier_locataire(session: Session, user_id: int, lot_id: int) -> None:
     ).all():
         lien.actif = False
         session.add(lien)
+        retirer_des_lignes(session, user_id, lot_id, locataire=True)
     invalider_cache(user_id)
 
 
@@ -350,6 +351,14 @@ def rendre_acces_declares(session: Session, user_id: int, lot_id: int) -> None:
             session.add(objet)
 
 
+def supprimer_lien(session: Session, lien: UserLot) -> None:
+    """Le conseil défait un lien posé à tort. Un locataire rend les badges qu'il s'était remis :
+    sans cela, ils resteraient « chez le locataire » d'un lot qui n'en a plus. Ne committe pas."""
+    if type_lien_de(valeur(lien.type_lien)) == TypeLien.locataire:
+        rendre_acces_declares(session, lien.user_id, lien.lot_id)
+    session.delete(lien)
+
+
 __all__ = [
     "NATURES",
     "acces_des_lots",
@@ -360,4 +369,5 @@ __all__ = [
     "rattacher_lots_declares",
     "remettre_badges_manquants",
     "rendre_acces_declares",
+    "supprimer_lien",
 ]

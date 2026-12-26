@@ -33,7 +33,7 @@ export const NON_PHRASES = {
 		n: 1,
 		raison: 'une liste d’exemples de mise en forme (`*gras*`, `~barré~`), pas une phrase',
 	},
-	'lib/components/OngletImportAcces.svelte': {
+	'lib/components/CorrectionImportAcces.svelte': {
 		n: 1,
 		raison:
 			'« Indices du fichier » : une liste séparée par des points, dont l’intitulé de la colonne clé suivi de sa valeur en `<code>` (#3499)',

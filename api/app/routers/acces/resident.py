@@ -27,6 +27,7 @@ from app.models.core import (
     Lot,
     StatutAcces,
     StatutImport,
+    TypeLien,
     Utilisateur,
 )
 from app.routers.acces.resident_schemas import (
@@ -169,9 +170,12 @@ def _declarer_acces(
             "le conseil syndical peut le corriger",
         )
     if ligne and ligne.lot_id:
-        #  Le fichier nomme encore le vendeur : le badge est à qui le déclare (#4129).
         nomme = ligne.user_proprietaire_id
-        if nomme is None or sorti_par_une_vente(session, nomme, ligne.lot_id):
+        if est_rattache_au_lot(user, ligne.lot_id, comme=[TypeLien.locataire.value]):
+            #  Il l'a en main, quoi que le fichier dise du locataire d'avant.
+            ligne.user_locataire_id, ligne.chez_locataire = user.id, True
+        #  Le fichier nomme encore le vendeur : le badge est à qui le déclare (#4129).
+        elif nomme is None or sorti_par_une_vente(session, nomme, ligne.lot_id):
             ligne.user_proprietaire_id = user.id
         objet = rattacher(type_acces, ligne, session)
     else:

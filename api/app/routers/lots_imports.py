@@ -56,35 +56,45 @@ from app.utils.resolution_lots import (
     rapprocher_imports,
     resoudre_imports,
 )
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, ou_rien
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
-from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
+from app.utils.lots_rattaches import (
+    a_quitte_le_lot,
+    lien_compte_lot,
+    occupants_de,
+    titre_sur_la_ligne,
+    type_lien_de,
+)
+from app.utils.rattachement_locataire import supprimer_lien
 from app.utils.vente_depuis_fichier import comptes_coproprietaires, lecteur_des_perimees
 
 router = APIRouter()
 
 
-#  Ces deux lecteurs venaient de `lots.py` et sont VENUS AVEC l'atelier : ils n'y
-#  servaient qu'à lui. Une extraction qui laisse une copie derrière elle n'a rien
-#  extrait — elle a dupliqué (`standards/02` §5).
+def _restes(session: Session, occupants: list[dict], lot_id: int) -> list[dict]:
+    """Les occupants de la ligne, sans ceux qui ont déjà quitté ce lot."""
+    qui = [titre_sur_la_ligne(o) for o in occupants]
+    return [
+        o
+        for o, (user_id, titre) in zip(occupants, qui)
+        if not a_quitte_le_lot(session, user_id, lot_id, titre)
+    ]
 
 
-def _parse_users(utilisateurs_json: str) -> list[dict]:
-    """Retourne la liste [{user_id, type_lien}] ou [] en cas d'erreur."""
-    try:
-        val = json.loads(utilisateurs_json or "[]")
-        return val if isinstance(val, list) else []
-    except (json.JSONDecodeError, TypeError):
-        return []
+def _identites(occupants: list[dict]) -> set[int]:
+    return {o["user_id"] for o in occupants if o.get("user_id")}
 
 
-def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> None:
+def _lier_utilisateurs(
+    session: Session, entrees: list[dict], lot_id: int, *, choisis: bool = False
+) -> None:
     """Crée le `UserLot` de chaque utilisateur lié qui n'en a pas encore sur ce lot.
 
     Écrit deux fois (résolution d'une ligne, puis resynchronisation d'une ligne
     déjà résolue) jusqu'au 02/10/2026 (#1564). Une entrée sans `user_id` est
-    ignorée, un lien déjà présent n'est jamais dupliqué ni modifié.
+    ignorée, un lien déjà présent n'est jamais dupliqué ; éteint, il ne se rétablit que pour une
+    personne que le conseil vient de choisir (`choisis`).
     """
     for entree in entrees:
         uid = entree.get("user_id")
@@ -101,6 +111,9 @@ def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> No
         existant = lien_compte_lot(session, uid, lot_id)
         if not existant:
             session.add(UserLot(user_id=uid, lot_id=lot_id, type_lien=type_lien, actif=True))
+        elif choisis and not existant.actif:
+            existant.type_lien, existant.actif = type_lien, True
+            session.add(existant)
 
 
 #  Import staging  endpoints
@@ -134,8 +147,19 @@ def upload_import_lots(
     }
 
 
-def _imp_row(imp: LotImport, session: Session, langue: str, comptes: dict, perimee) -> dict:
-    """`comptes`, `perimee` : `comptes_coproprietaires` et `lecteur_des_perimees`, lus une fois."""
+def _liens_actifs(session: Session) -> set[tuple[int, int]]:
+    lignes = session.exec(select(UserLot.user_id, UserLot.lot_id).where(UserLot.actif == True))  # noqa: E712
+    return set(lignes.all())
+
+
+def _lecteurs(session: Session) -> tuple:
+    """Ce que chaque ligne lit autour d'elle, lu une fois pour la liste."""
+    return comptes_coproprietaires(session), lecteur_des_perimees(session), _liens_actifs(session)
+
+
+def _imp_row(imp: LotImport, session: Session, langue: str, lecteurs: tuple) -> dict:
+    """`lecteurs` : ceux de `_lecteurs`."""
+    comptes, perimee, liens = lecteurs
     #  Vendu depuis ce fichier : l'écran nomme les copropriétaires d'aujourd'hui (#4128).
     actuels = comptes.get(imp.lot_id, [])
     vendu = perimee(imp)
@@ -152,7 +176,7 @@ def _imp_row(imp: LotImport, session: Session, langue: str, comptes: dict, perim
 
     # Résoudre chaque utilisateur depuis DB
     utilisateurs_out = []
-    for entry in _parse_users(imp.utilisateurs_json):
+    for entry in occupants_de(imp):
         uid = entry.get("user_id")
         tl = entry.get("type_lien", "propriétaire")
         u = session.get(Utilisateur, uid) if uid else None
@@ -160,6 +184,8 @@ def _imp_row(imp: LotImport, session: Session, langue: str, comptes: dict, perim
             {
                 "user_id": uid,
                 "type_lien": tl,
+                #  Cité par la ligne résolue sans lien actif : l'écran le dit.
+                "rattache": imp.statut != StatutLotImport.resolu or (uid, imp.lot_id) in liens,
                 "utilisateur": (
                     {
                         "id": u.id,
@@ -223,8 +249,8 @@ def list_imports(
         )
     imports = session.exec(stmt).all()
     langue = langue_de_la_requete(request)
-    comptes, perimee = comptes_coproprietaires(session), lecteur_des_perimees(session)
-    lignes = [_imp_row(imp, session, langue, comptes, perimee) for imp in imports]
+    lecteurs = _lecteurs(session)
+    lignes = [_imp_row(imp, session, langue, lecteurs) for imp in imports]
     if tri not in ("batiment", "numero"):
         lignes.sort(key=lambda ligne: cle_de_classement(None, ligne["nom_coproprietaire"]))
     return lignes
@@ -254,13 +280,16 @@ def stats_imports(
         "lot_lie": sum(1 for x in all_imps if x.statut == StatutLotImport.lot_lie),
         "resolu": sum(1 for x in all_imps if x.statut == StatutLotImport.resolu),
         "ignore": sum(1 for x in all_imps if x.statut == StatutLotImport.ignore),
-        "avec_user": sum(1 for x in all_imps if _parse_users(x.utilisateurs_json)),
+        "avec_user": sum(1 for x in all_imps if occupants_de(x)),
     }
 
 
 class UserLienItem(CorpsRecu):
     user_id: int
     type_lien: str = "propriétaire"  # propriétaire | locataire
+    #  Ajouté dans ce formulaire, fût-il déjà sur la ligne : retiré puis remis, il se rattache.
+    #  Sans réponse, un compte que la ligne ne nommait pas est un ajout.
+    rattacher: Optional[bool] = None
 
 
 class PatchImport(CorpsRecu):
@@ -278,12 +307,11 @@ def patch_import(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     imp = ou_404(session, LotImport, imp_id, "Import")
+    lot_avant = imp.lot_id
+    autre_lot = body.lot_id is not None and (body.lot_id or None) != lot_avant
     if body.lot_id is not None:
         imp.lot_id = body.lot_id or None
-    # Capturer les anciens user_ids AVANT mise à jour (pour diff UserLot si résolu)
-    old_user_ids: set[int] = {
-        e["user_id"] for e in _parse_users(imp.utilisateurs_json) if e.get("user_id")
-    }
+    avant = occupants_de(imp)
     if body.utilisateurs is not None:
         imp.utilisateurs_json = json.dumps(
             [{"user_id": u.user_id, "type_lien": u.type_lien} for u in body.utilisateurs],
@@ -294,23 +322,31 @@ def patch_import(
     # Recalculer le statut
     if imp.statut not in (StatutLotImport.resolu, StatutLotImport.ignore):
         imp.statut = StatutLotImport.lot_lie if imp.lot_id else StatutLotImport.en_attente
-    # Si l'import est déjà résolu et qu'un lot est connu, synchroniser les UserLot :
-    # - créer les nouveaux liens
-    # - supprimer les liens retirés par l'admin
+    #  Ligne résolue : les personnes retirées perdent leur lien, les personnes ajoutées le reçoivent.
     if imp.statut == StatutLotImport.resolu and imp.lot_id and body.utilisateurs is not None:
-        new_entries = _parse_users(imp.utilisateurs_json)
-        new_user_ids: set[int] = {e["user_id"] for e in new_entries if e.get("user_id")}
-        # Supprimer les UserLot retirés
-        for uid_removed in old_user_ids - new_user_ids:
-            ul = lien_compte_lot(session, uid_removed, imp.lot_id)
-            if ul:
-                session.delete(ul)
-        _lier_utilisateurs(session, new_entries, imp.lot_id)
+        occupants = occupants_de(imp)
+        nommes = _identites(avant)
+        for uid_retire in nommes - _identites(occupants):
+            ul = lien_compte_lot(session, uid_retire, lot_avant) if lot_avant else None
+            #  Éteint, il n'ouvre rien et garde la trace du départ, que l'annulation d'une vente relit.
+            if ul and ul.actif:
+                supprimer_lien(session, ul)
+        #  L'écran renvoie TOUS les occupants, même pour changer la seule note : seuls ceux que ce
+        #  geste ajoute se lient, et la liste dit qui ne l'est pas. Sur un autre lot, la ligne se
+        #  résout comme une neuve.
+        choisis = {
+            titre_sur_la_ligne(u.model_dump())
+            for u in body.utilisateurs
+            if (u.user_id not in nommes if u.rattacher is None else u.rattacher)
+        }
+        if autre_lot:
+            _lier_utilisateurs(session, _restes(session, occupants, imp.lot_id), imp.lot_id)
+        ajoutes = [o for o in occupants if titre_sur_la_ligne(o) in choisis]
+        _lier_utilisateurs(session, ajoutes, imp.lot_id, choisis=True)
     session.add(imp)
     session.commit()
     session.refresh(imp)
-    comptes, perimee = comptes_coproprietaires(session), lecteur_des_perimees(session)
-    return _imp_row(imp, session, langue_de_la_requete(request), comptes, perimee)
+    return _imp_row(imp, session, langue_de_la_requete(request), _lecteurs(session))
 
 
 @router.post("/admin/imports/{imp_id}/resoudre", status_code=200)
@@ -328,14 +364,24 @@ def resoudre_import(
     imp.lot_id = lot.id
 
     # 2. Créer les UserLot pour chaque utilisateur lié
-    _lier_utilisateurs(session, _parse_users(imp.utilisateurs_json), lot.id)
+    occupants = occupants_de(imp)
+    restes = _restes(session, occupants, lot.id)
+    _lier_utilisateurs(session, restes, lot.id)
+    #  Retirés de la ligne : s'ils reviennent, les y ajouter les rattache. L'écran le dit.
+    partis = [ou_rien(session, Utilisateur, o["user_id"]) for o in occupants if o not in restes]
+    imp.utilisateurs_json = json.dumps(restes, ensure_ascii=False)
     session.flush()
 
     imp.statut = StatutLotImport.resolu
     imp.resolu_le = horloge.maintenant()
     session.add(imp)
     session.commit()
-    return {"ok": True, "lot_id": lot.id, "nb_liens": len(_parse_users(imp.utilisateurs_json))}
+    return {
+        "ok": True,
+        "lot_id": lot.id,
+        "nb_liens": len(restes),
+        "deja_partis": [nom_affiche(u.prenom, u.nom) for u in partis if u],
+    }
 
 
 @router.post("/admin/imports/{imp_id}/ignorer", status_code=200)

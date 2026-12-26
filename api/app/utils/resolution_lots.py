@@ -45,7 +45,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
-from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import lien_compte_lot, occupants_de
 from app.utils.recuperer import ou_rien
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
@@ -69,15 +69,6 @@ def _lien(valeur: str):
         return TypeLien(valeur)
     except ValueError:
         return TypeLien.propriétaire
-
-
-def _occupants(imp) -> list[dict]:
-    """Les occupants d'une ligne d'import, ou `[]` si le JSON est illisible."""
-    try:
-        valeur = json.loads(imp.utilisateurs_json or "[]")
-    except (ValueError, TypeError):
-        return []
-    return valeur if isinstance(valeur, list) else []
 
 
 def index_des_lots(session: Session) -> dict:
@@ -226,7 +217,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
         return not perimee(imp) and any(c and perimee(imp, c) for c in comptes)
 
     for imp in imports:
-        occupants = _occupants(imp)
+        occupants = occupants_de(imp)
         if not occupants:
             stats["sans_occupant"] += 1
             continue
@@ -320,7 +311,7 @@ def rapprocher_imports(session: Session) -> int:
                 change = True
         #  Les occupants ne sont cherchés que si la ligne n'en porte aucun : un
         #  rapprochement déjà fait — ou corrigé à la main — ne se réécrit pas.
-        if not _occupants(imp) and imp.nom_coproprietaire and not perimee(imp):
+        if not occupants_de(imp) and imp.nom_coproprietaire and not perimee(imp):
             trouves: list[dict] = []
             vus: set[int] = set()
             for nom in _split_name_candidates(imp.nom_coproprietaire):
@@ -336,7 +327,7 @@ def rapprocher_imports(session: Session) -> int:
         if change:
             if imp.lot_id:
                 imp.statut = StatutLotImport.lot_lie
-            elif _occupants(imp):
+            elif occupants_de(imp):
                 imp.statut = StatutLotImport.utilisateur_lie
             else:
                 imp.statut = StatutLotImport.en_attente
