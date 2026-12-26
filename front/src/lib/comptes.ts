@@ -21,9 +21,10 @@
  * 🔴 `standards/02` §4 bis : quand deux implémentations coexistent, on retient
  * **la plus disante**. C'est elle qui est ici, et les deux écrans l'obtiennent.
  */
-import { admin as adminApi, type Annonce, type User } from '#lib/api/index.ts';
+import { admin as adminApi, arrivees, type Annonce, type User } from '#lib/api/index.ts';
 import { t as traduction } from '#lib/i18n/index.ts';
 import { get } from 'svelte/store';
+import { messageErreur } from '#lib/erreurs.ts';
 
 //  🔴 `annonceValidation` et `annonceLocataire` ont QUITTÉ ce module le 05/11/2026
 //  (#2522) : la phrase que rend une validation — « 3 lot(s) résolu(s)
@@ -43,6 +44,8 @@ export interface ValidationDemandee {
 	nouvelArrivant: boolean;
 	batiment: string;
 	ancienResident: string;
+	/** Les lignes du fichier que le conseil dit être à la société de ce compte (#4130). */
+	lignesDeSociete?: Iterable<number>;
 }
 
 /**
@@ -60,6 +63,8 @@ export async function validerCompte(
 ): Promise<Annonce[]> {
 	const reponse = await adminApi.traiterCompte(utilisateur.id, { action: 'valider' });
 	const annonces: Annonce[] = reponse.annonce ? [reponse.annonce] : [];
+	const lignes = [...(demande.lignesDeSociete ?? [])];
+	if (lignes.length) annonces.push(await rattacherLaSociete(utilisateur.id, lignes));
 	if (demande.nouvelArrivant) {
 		await adminApi.accueilArrivant(utilisateur.id, {
 			batiment: demande.batiment || null,
@@ -70,6 +75,23 @@ export async function validerCompte(
 		annonces.push({ ton: 'success', texte: t(ANNONCE_ACCUEIL) });
 	}
 	return annonces;
+}
+
+/**  Après la validation, jamais avant : le serveur refuse un compte en attente. Un échec ne la
+ *   défait pas — il se dit, et le geste reste sur la fiche de la personne. */
+async function rattacherLaSociete(id: number, lignes: number[]): Promise<Annonce> {
+	const t = get(traduction);
+	try {
+		await arrivees.confirmerSociete(id, lignes);
+		return { ton: 'success', texte: t('Lots de la société rattachés à ce compte.') };
+	} catch (e) {
+		return {
+			ton: 'warning',
+			texte: t('Les lots de la société ne sont pas rattachés : {erreur}', {
+				erreur: messageErreur(e),
+			}),
+		};
+	}
 }
 
 //  🔴 `messageErreur` a été RETIRÉE d'ici le 12/09/2026 : elle existait AUSSI

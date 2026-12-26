@@ -2,6 +2,7 @@
  *  Ce que l'API simulée rend sans qu'un spec le demande — `simulerApi` (`e2e/aides.ts`).
  *  Sorti d'`aides.ts`, qui atteignait 500 lignes (#4043).
  */
+import type { ArriveeDuConseil } from '../src/lib/api';
 import { REFERENTIELS_TEMOINS } from './referentiels-temoins';
 
 /**
@@ -247,4 +248,20 @@ export const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
 		},
 		whatsapp_url: null,
 	},
+};
+
+/** Personne n'a rien dit de son arrivée ni de son achat (#4130) : le compte lui-même, et le conseil. */
+export const ARRIVEE_NON_DITE: ArriveeDuConseil = {
+	renseignee: false,
+	traitee: false,
+	emmenage: null,
+	achat: null,
+	date_arrivee: null,
+	ancien_coproprietaire: null,
+	ancien_inutile: false,
+	achat_a_plusieurs: null,
+	nom_interphone: null,
+	societe: null,
+	biens: [],
+	lignes_de_la_societe: [],
 };

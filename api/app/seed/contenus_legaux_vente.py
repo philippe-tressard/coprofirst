@@ -21,9 +21,13 @@ from app.utils.ventes import CONSERVATION_VENTES_JOURS
 _EN_LETTRES = {"fr": {"2": "deux"}, "en": {"2": "two"}}
 
 
-def _duree(langue: str) -> str:
-    nombre, unite = duree_conservation(CONSERVATION_VENTES_JOURS, langue=langue).split(" ")
+def duree_en_lettres(jours: int, langue: str) -> str:
+    nombre, unite = duree_conservation(jours, langue=langue).split(" ")
     return f"{_EN_LETTRES[langue].get(nombre, nombre)} {unite}"
+
+
+def _duree(langue: str) -> str:
+    return duree_en_lettres(CONSERVATION_VENTES_JOURS, langue)
 
 
 #: « 2. Données collectées », après les personnes extérieures.
@@ -178,4 +182,5 @@ __all__ = [
     "PERSONNES_SANS_COMPTE_VENTE",
     "VENTE_D_UN_LOT",
     "VENTE_D_UN_LOT_EN",
+    "duree_en_lettres",
 ]

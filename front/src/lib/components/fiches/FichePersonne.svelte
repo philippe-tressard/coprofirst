@@ -26,9 +26,11 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import { questionsDe } from '#lib/arrivee-declaree.ts';
 	import CadreFiche from './CadreFiche.svelte';
 	import ChampsFiche from './ChampsFiche.svelte';
 	import PersonneFiche from './PersonneFiche.svelte';
+	import SectionArrivee from './SectionArrivee.svelte';
 	import SectionFiche from './SectionFiche.svelte';
 	import SectionsLotsEtBaux from './SectionsLotsEtBaux.svelte';
 	import TableAccesFiche from './TableAccesFiche.svelte';
@@ -45,9 +47,12 @@
 	$: delegations = fiche.delegations;
 	$: c = fiche.compte;
 	$: p = fiche.participation;
+	//  Ce qu'elle a déclaré se lit du conseil seul ; elle-même l'a dans son profil (#4130).
+	$: avecArrivee = !soi && !questionsDe(c.statut).aucune;
 	let sections: SectionDeFiche[];
 	$: sections = [
 		...sectionsDeLaPersonne(fiche, $t),
+		...(avecArrivee ? [{ code: 'arrivee', titre: $t('Arrivée ou achat') }] : []),
 		{
 			code: 'mandats',
 			titre: $t('Mandats et délégations'),
@@ -111,6 +116,12 @@
 	</SectionFiche>
 
 	<SectionsLotsEtBaux {fiche} {sections} {soi} />
+
+	{#if avecArrivee}
+		<SectionFiche {sections} code="arrivee">
+			{#key c.id}<SectionArrivee compteId={c.id} statut={c.statut} actif={c.actif} />{/key}
+		</SectionFiche>
+	{/if}
 
 	<SectionFiche {sections} code="mandats">
 		<TableMandatsFiche mandats={fiche.mandats} {soi} />

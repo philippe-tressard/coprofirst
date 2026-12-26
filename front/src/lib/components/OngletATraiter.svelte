@@ -110,6 +110,7 @@
 	let cvNewArrivant = false;
 	let cvBatiment = '';
 	let cvAncienResident = '';
+	let cvLignesDeSociete = new Set<number>();
 	let cvSubmitting = false;
 
 	function openCompteValidation(item: CompteEnAttenteEnrichi) {
@@ -118,6 +119,7 @@
 		cvNewArrivant = false;
 		cvBatiment = u.batiment_id ? (batimentsMap[u.batiment_id] ?? '') : '';
 		cvAncienResident = '';
+		cvLignesDeSociete = new Set();
 	}
 
 	//  🔴 Le compte rendu de la validation vit dans `#lib/comptes` depuis le
@@ -133,6 +135,7 @@
 				nouvelArrivant: cvNewArrivant,
 				batiment: cvBatiment,
 				ancienResident: cvAncienResident,
+				lignesDeSociete: cvLignesDeSociete,
 			});
 			comptes = comptes.filter((c) => c.user.id !== u.id);
 			for (const a of annonces) toast(a.ton, a.texte);
@@ -276,6 +279,7 @@
 												bind:nouvelArrivant={cvNewArrivant}
 												bind:batiment={cvBatiment}
 												bind:ancienResident={cvAncienResident}
+												bind:lignesDeSociete={cvLignesDeSociete}
 												onAnnuler={() => (cvModal = null)}
 												onValider={confirmerCompteValidation}
 											/>

@@ -18,7 +18,7 @@ La société propriétaire n'est pas ici : elle reste au compte (`Utilisateur.so
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from fastapi import HTTPException

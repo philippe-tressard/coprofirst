@@ -15,9 +15,11 @@
 
 	export let lotId: number;
 	export let ventes: VenteFiche[];
+	/** Le compte qui dit avoir acheté ce lot (#4130) : la vente s'ouvre avec ses réponses. */
+	export let acheteurId: number | null = null;
 
 	const dispatch = createEventDispatcher<{ change: void }>();
-	let saisie = false;
+	let saisie = acheteurId !== null;
 
 	const annuler = (v: VenteFiche) =>
 		confirmerPuis(
@@ -78,7 +80,12 @@
 {/each}
 
 {#if saisie}
-	<FormulaireVente {lotId} on:annuler={() => (saisie = false)} on:enregistree={enregistree} />
+	<FormulaireVente
+		{lotId}
+		{acheteurId}
+		on:annuler={() => (saisie = false)}
+		on:enregistree={enregistree}
+	/>
 {:else}
 	<button type="button" class="btn btn-sm btn-primary geste" on:click={() => (saisie = true)}>
 		{$t('Enregistrer une vente')}

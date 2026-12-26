@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date
 
 import pytest
@@ -12,20 +11,15 @@ from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
 from app.utils import vente_information
 from tests import aides_textes_vente as acceptes
+from tests.aides_politique import puces_lues
 
 CLE = "politique_confidentialite"
 POLITIQUES = {"fr": DEFAULT_LEGAL[CLE], "en": DEFAULT_LEGAL_EN[CLE]}
 
 
-def _puces(html: str) -> list[str]:
-    """Le texte de chaque puce et de chaque paragraphe, comme il se lit."""
-    blocs = re.split(r"</?(?:li|p|ul|h2)[^>]*>", html)
-    return [re.sub(r"<[^>]+>", "", b).replace("\xa0", " ").strip() for b in blocs]
-
-
 @pytest.mark.parametrize("langue", ["fr", "en"])
 def test_la_politique_sert_les_textes_acceptes(langue):
-    puces = _puces(POLITIQUES[langue])
+    puces = puces_lues(POLITIQUES[langue])
     #  Deux puces entières, et trois passages posés dans une phrase publiée.
     for accepte in (acceptes.COLLECTE, acceptes.CONSERVATION):
         assert puces.count(accepte[langue]) == 1

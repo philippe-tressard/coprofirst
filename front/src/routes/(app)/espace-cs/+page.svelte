@@ -118,6 +118,7 @@
 	let cvNewArrivant = false;
 	let cvBatiment = '';
 	let cvAncienResident = '';
+	let cvLignesDeSociete = new Set<number>();
 	let cvSubmitting = false;
 
 	function openCSValidation(user: User) {
@@ -128,6 +129,7 @@
 		const numero = user.batiment_id ? numerosBatiment[user.batiment_id] : undefined;
 		cvBatiment = numero ? `Bât. ${numero}` : '';
 		cvAncienResident = '';
+		cvLignesDeSociete = new Set();
 	}
 
 	//  🔴 Le geste vit dans `#lib/comptes` (12/09/2026). Cet écran en portait sa
@@ -144,6 +146,7 @@
 				nouvelArrivant: cvNewArrivant,
 				batiment: cvBatiment,
 				ancienResident: cvAncienResident,
+				lignesDeSociete: cvLignesDeSociete,
 			});
 			comptesEnAttente = comptesEnAttente.filter((x) => x.id !== u.id);
 			for (const a of annonces) toast(a.ton, a.texte);
@@ -279,6 +282,7 @@
 										bind:nouvelArrivant={cvNewArrivant}
 										bind:batiment={cvBatiment}
 										bind:ancienResident={cvAncienResident}
+										bind:lignesDeSociete={cvLignesDeSociete}
 										onAnnuler={() => (cvModal = null)}
 										onValider={confirmerCSValidation}
 									/>
