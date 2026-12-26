@@ -70,6 +70,10 @@ export interface VenteFiche {
 	a_reprendre: string[];
 	annulable: boolean;
 	motif: string | null;
+	/** Les acheteurs notés par leur nom, dont le compte n'est pas reconnu. */
+	sans_compte: { id: number; nom: string }[];
+	/** Ce que le conseil leur remet. `null` avec `sans_compte` : l'adresse de contact manque. */
+	a_remettre: { fr: string; en: string } | null;
 }
 
 export const ventes = {
@@ -79,5 +83,8 @@ export const ventes = {
 	apercu: (saisie: SaisieVente) => api.post<ApercuVente>('/admin/ventes/apercu', saisie),
 	enregistrer: (saisie: SaisieVente, empreinte: string) =>
 		api.post<{ id: number }>('/admin/ventes', { ...saisie, empreinte }),
+	/** Ce compte est l'acheteur noté : il reçoit ses lots, le nom s'efface. */
+	confirmerAcheteur: (id: number, partieId: number, compteId: number) =>
+		api.post<void>(`/admin/ventes/${id}/acheteurs/${partieId}`, { compte_id: compteId }),
 	annuler: (id: number) => api.post<void>(`/admin/ventes/${id}/annuler`, {}),
 };

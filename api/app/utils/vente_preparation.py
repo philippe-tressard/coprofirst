@@ -47,6 +47,8 @@ _ACHETEURS_ADMIS = (
     StatutUtilisateur.locataire,
 )
 
+ACHETEUR_LOCATAIRE = "L'acheteur est le locataire de ce lot : terminez d'abord son bail."
+
 
 @dataclass
 class Vendeur:
@@ -159,6 +161,18 @@ def _vendeurs(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
         plan.vendeurs.append(Vendeur(compte, vendus, autres, devenir))
 
 
+def compte_refuse(compte: Utilisateur) -> Optional[str]:
+    """Pourquoi ce compte ne peut pas acheter, ou `None`."""
+    if not compte.actif or est_compte_technique(compte):
+        return "Le compte de l'acheteur n'est pas ouvert : validez-le d'abord."
+    if compte.statut not in _ACHETEURS_ADMIS:
+        return (
+            "Le profil de l'acheteur n'est ni copropriétaire ni locataire : "
+            "corrigez d'abord son compte."
+        )
+    return None
+
+
 def _acheteurs(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
     vus: set[int] = set()
     for saisi in saisie.acheteurs:
@@ -170,13 +184,8 @@ def _acheteurs(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
             raise HTTPException(422, "Le même acheteur est saisi deux fois")
         vus.add(compte.id)
         plan.acheteurs.append((saisi, compte))
-        if not compte.actif or est_compte_technique(compte):
-            plan.blocages.append("Le compte de l'acheteur n'est pas ouvert : validez-le d'abord.")
-        elif compte.statut not in _ACHETEURS_ADMIS:
-            plan.blocages.append(
-                "Le profil de l'acheteur n'est ni copropriétaire ni locataire : "
-                "corrigez d'abord son compte."
-            )
+        if motif := compte_refuse(compte):
+            plan.blocages.append(motif)
         if compte.id in {v.compte.id for v in plan.vendeurs}:
             plan.blocages.append("La même personne ne peut pas vendre et acheter.")
     plan.bailleur = 0 if len(plan.acheteurs) == 1 else saisie.bailleur
@@ -232,9 +241,7 @@ def _baux(session: Session, plan: Plan, vendeurs: set[int]) -> None:
     ).all():
         sans_bailleur = bail.bailleur_id is None and bail.lot_id not in restes
         if bail.locataire_id and bail.locataire_id in {c.id for _, c in plan.acheteurs if c}:
-            plan.blocages.append(
-                "L'acheteur est le locataire de ce lot : terminez d'abord son bail."
-            )
+            plan.blocages.append(ACHETEUR_LOCATAIRE)
         change = bail.bailleur_id in vendeurs or sans_bailleur
         (plan.baux if change else plan.baux_gardes).append(bail)
     if plan.baux:

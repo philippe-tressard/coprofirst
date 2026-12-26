@@ -9,6 +9,7 @@
 	import { confirmerPuis } from '#lib/confirmation.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import AcheteurAttendu from './AcheteurAttendu.svelte';
 	import FormulaireVente from './FormulaireVente.svelte';
 	import TableFiche from './TableFiche.svelte';
 
@@ -72,6 +73,9 @@
 		</tr>
 	{/each}
 </TableFiche>
+{#each ventes.filter((v) => v.sans_compte.length) as v (v.id)}
+	<AcheteurAttendu vente={v} on:change />
+{/each}
 
 {#if saisie}
 	<FormulaireVente {lotId} on:annuler={() => (saisie = false)} on:enregistree={enregistree} />

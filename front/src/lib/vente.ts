@@ -2,7 +2,17 @@
  * La saisie d'une vente de lots (#4129) : ce que l'écran tient, et ce qui part au serveur.
  * Aucune règle ici : le serveur dit ce que la vente change et ce qui l'empêche.
  */
-import type { DevenirVendeur, LotAVendre, SaisieVente } from '#lib/api/index.ts';
+import {
+	fiches,
+	type DevenirVendeur,
+	type LigneRecherche,
+	type LotAVendre,
+	type SaisieVente,
+} from '#lib/api/index.ts';
+
+/** Les comptes parmi lesquels se choisit un acheteur : la recherche des Fiches. */
+export const comptesDuSite = async (): Promise<LigneRecherche[]> =>
+	(await fiches.rechercher({ objet: 'personnes' })).lignes.filter((l) => !l.sans_compte);
 
 /** Un acheteur en cours de saisie. `cle` le suit quand la liste change. */
 export interface AcheteurEnSaisie {

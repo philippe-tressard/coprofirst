@@ -24,11 +24,10 @@ from app.utils.journal_securite import journaliser_securite
 from app.utils.mes_batiments import invalider_cache
 from app.utils.resolution_acces import changer_de_main
 from app.utils.revocation_delegation import revoquer
-from app.utils.roles_du_statut import changer_statut
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.vente_preparation import Plan, Vendeur, preparer
-from app.utils.ventes import poser_lien_coproprietaire
+from app.utils.ventes import changer_de_profil, poser_lien_coproprietaire
 
 MOTIF_COMMANDE = "Le lot a été vendu."
 
@@ -78,15 +77,7 @@ class _Ecriture:
         )
 
     def statut(self, compte: Utilisateur, statut: StatutUtilisateur) -> None:
-        self.effet(
-            NatureEffet.compte,
-            compte.id,
-            avant=valeur(compte.statut),
-            apres=statut.value,
-            roles_avant=compte.roles_json,
-        )
-        changer_statut(compte, statut, acteur_id=self.acteur.id)
-        self.session.add(compte)
+        changer_de_profil(self.session, compte, statut, self.vente.id, self.acteur.id)
 
     def vendeur(self, vendeur: Vendeur) -> None:
         loues = {b.lot_id for b in (*self.plan.baux, *self.plan.baux_gardes)}

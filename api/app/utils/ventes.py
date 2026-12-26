@@ -5,7 +5,7 @@ si l'acheteur n'a pas de compte. Trois règles s'en servent :
 
 - le nom du vendeur, dans une ligne importée, ne vaut plus (`utils/vente_depuis_fichier`) ;
 - le nouveau bailleur ne lit pas l'historique du bail d'avant elle (`historique_bail`) ;
-- l'acheteur noté sans compte est rattaché à ses lots à son inscription (`rattacher_acheteurs`).
+- l'acheteur noté sans compte est rattaché à ses lots à son inscription (`vente_acheteurs`).
 
 Une vente annulée n'est lue nulle part.
 """
@@ -20,15 +20,11 @@ from typing import NamedTuple, Optional
 from sqlalchemy import delete, update
 from sqlmodel import Session, col, select
 
-from app.models.bailleur import LocationBail, NatureGeste, StatutBail
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
-from app.utils.comptes import est_compte_technique
-from app.utils.historique_bail import tracer
-from app.utils.journal_securite import journaliser_securite
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.mes_batiments import invalider_cache
-from app.utils.rapprochement_noms import _cle_de_nom
+from app.utils.roles_du_statut import changer_statut
 from app.utils.valeurs import valeur
 
 #: Qui a vendu et qui a acheté — la durée des noms des tableaux importés.
@@ -136,6 +132,25 @@ def a_vendu(session: Session, compte_id: int, lot_id: int) -> bool:
     )
 
 
+def changer_de_profil(
+    session: Session, compte: Utilisateur, statut: StatutUtilisateur, vente_id: int, acteur_id: int
+) -> None:
+    """Le profil que la vente donne à ce compte. Celui d'avant est gardé, rôles compris, pour
+    l'annulation. Ne committe pas."""
+    session.add(
+        VenteEffet(
+            vente_id=vente_id,
+            nature=NatureEffet.compte.value,
+            compte_id=compte.id,
+            avant=valeur(compte.statut),
+            apres=statut.value,
+            roles_avant=compte.roles_json,
+        )
+    )
+    changer_statut(compte, statut, acteur_id=acteur_id)
+    session.add(compte)
+
+
 def poser_lien_coproprietaire(
     session: Session, compte: Utilisateur, lot_id: int, vente_id: int
 ) -> None:
@@ -166,86 +181,6 @@ def poser_lien_coproprietaire(
     invalider_cache(compte.id)
 
 
-def _est_l_acheteur(compte: Utilisateur, partie: VentePartie, vente: Vente) -> bool:
-    """Le lien ouvre des accès : il faut le nom ET le prénom, et un compte créé APRÈS la vente.
-
-    Un compte d'avant était là quand le conseil a noté « sans compte » : c'est un homonyme. Une
-    société, déclarée librement à l'inscription, se rattache par le conseil (#4130).
-    """
-    nom, prenom = _cle_de_nom(partie.nom), _cle_de_nom(partie.prenom)
-    return bool(
-        nom
-        and prenom
-        and compte.cree_le > vente.enregistree_le
-        and (nom, prenom) == (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
-    )
-
-
-def _reprendre_les_baux(session: Session, bailleur_id: int, lot_ids: list[int]) -> None:
-    """Le conseil l'a désigné parmi plusieurs acheteurs : `adopter_baux_sans_bailleur` n'aurait
-    choisi personne."""
-    for bail in session.exec(
-        select(LocationBail).where(
-            col(LocationBail.lot_id).in_(lot_ids),
-            col(LocationBail.bailleur_id).is_(None),
-            LocationBail.statut != StatutBail.termine,
-        )
-    ).all():
-        bail.bailleur_id = bailleur_id
-        session.add(bail)
-        tracer(session, bail, NatureGeste.bailleur_inscrit, bailleur_id)
-
-
-def rattacher_acheteurs(session: Session) -> int:
-    """L'acheteur noté sans compte, inscrit depuis, reçoit ses lots ; son nom s'efface.
-
-    Deux comptes au même nom : personne n'est choisi, le conseil rattache. Un balayage, rejouable
-    sans effet. Rend le nombre d'acheteurs rattachés. Ne committe pas.
-    """
-    attendus = session.exec(
-        select(VentePartie, Vente)
-        .join(Vente, col(Vente.id) == VentePartie.vente_id)
-        .where(
-            VentePartie.role == RoleVente.acheteur.value,
-            col(VentePartie.compte_id).is_(None),
-            col(VentePartie.nom).is_not(None),
-            col(Vente.annulee_le).is_(None),
-        )
-    ).all()
-    if not attendus:
-        return 0
-    ouverts = [
-        c
-        for c in session.exec(select(Utilisateur).where(col(Utilisateur.actif).is_(True))).all()
-        if not est_compte_technique(c)
-    ]
-    rattaches = 0
-    for partie, vente in attendus:
-        candidats = [c for c in ouverts if _est_l_acheteur(c, partie, vente)]
-        if len(candidats) != 1:
-            continue
-        (acheteur,) = candidats
-        lots = session.exec(
-            select(VenteLot.lot_id).where(VenteLot.vente_id == partie.vente_id)
-        ).all()
-        #  Revendu depuis : ce n'est plus son lot.
-        siens = [i for i in lots if derniere_vente(session, i).id == partie.vente_id]
-        for lot_id in siens:
-            poser_lien_coproprietaire(session, acheteur, lot_id, partie.vente_id)
-        if partie.bailleur:
-            _reprendre_les_baux(session, acheteur.id, siens)
-        partie.compte_id, partie.nom, partie.prenom = acheteur.id, None, None
-        session.add(partie)
-        #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
-        journaliser_securite(
-            "acheteur_rattache",
-            cible_id=acheteur.id,
-            detail=f"vente {partie.vente_id} lots " + ",".join(str(i) for i in lots),
-        )
-        rattaches += 1
-    return rattaches
-
-
 def purger_ventes(session: Session, maintenant: datetime) -> int:
     """Au bout de deux ans, plus personne n'est lié à la vente : restent sa date et ses lots.
     Ce qu'elle avait changé s'efface avec, notes du vendeur comprises : elle ne s'annule plus.
@@ -274,11 +209,11 @@ __all__ = [
     "INACTIF",
     "Identite",
     "a_vendu",
+    "changer_de_profil",
     "dernieres_ventes",
     "derniere_vente",
     "poser_lien_coproprietaire",
     "purger_ventes",
-    "rattacher_acheteurs",
     "ventes_en_vigueur",
     "ventes_par_lot",
 ]

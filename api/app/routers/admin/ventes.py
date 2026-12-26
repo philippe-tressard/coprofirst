@@ -24,6 +24,7 @@ from app.schemas_ventes import (
 )
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
+from app.utils.vente_acheteurs import confirmer_l_acheteur
 from app.utils.vente_annulation import annuler
 from app.utils.vente_apercu import dire
 from app.utils.vente_avis import (
@@ -40,6 +41,10 @@ router = APIRouter(prefix="/ventes", tags=["ventes"])
 
 class VenteEnregistree(BaseModel):
     id: int
+
+
+class ConfirmationAcheteur(BaseModel):
+    compte_id: int
 
 
 @router.get("/lots/{lot_id}", response_model=list[LotAVendre])
@@ -77,6 +82,21 @@ def enregistrer_une_vente(
     annoncer_la_vente(session, background_tasks, vente, plan)
     session.commit()
     return VenteEnregistree(id=vente.id)
+
+
+@router.post("/{vente_id}/acheteurs/{partie_id}", status_code=204)
+def confirmer_un_acheteur(
+    vente_id: int,
+    partie_id: int,
+    corps: ConfirmationAcheteur,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_cs_or_admin),
+):
+    """Ce compte est l'acheteur noté par son nom : il reçoit ses lots, et le nom s'efface."""
+    vente = ou_404(session, Vente, vente_id, "Vente")
+    compte = ou_404(session, Utilisateur, corps.compte_id, "Acheteur")
+    confirmer_l_acheteur(session, vente, partie_id, compte, user)
+    session.commit()
 
 
 @router.post("/{vente_id}/annuler", status_code=204)

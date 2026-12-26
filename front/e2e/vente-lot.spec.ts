@@ -38,6 +38,8 @@ const VENTE: VenteFiche = {
 	a_reprendre: ['Badge Vigik V-0042, en main de Claire MERCIER'],
 	annulable: true,
 	motif: null,
+	sans_compte: [],
+	a_remettre: null,
 };
 
 /** Le serveur, en plus simple : il lui faut la réponse au badge pour être prêt. */
@@ -100,6 +102,31 @@ async function ouvrir(page: Page, ventes: VenteFiche[] = []) {
 	return { envois, section: page.getByRole('region', { name: /Ventes/ }) };
 }
 
+/** La recherche des Fiches : un seul compte. */
+async function servirLesComptes(page: Page) {
+	await page.route(/\/api\/admin\/fiches\/recherche/, (route) =>
+		route.fulfill({
+			json: {
+				lignes: [
+					{
+						type: 'personne',
+						id: 21,
+						titre: 'Zoé NOUVEAU',
+						sous_titre: 'Copropriétaire résident',
+						liens: [],
+						sans_compte: false,
+						fiche_sans_compte: null,
+						nb_a_verifier: 0,
+						rang_coproprietaire: null,
+						coproprietaire: '',
+					},
+				],
+				filtres: { batiments: [], etages: [], natures: [] },
+			},
+		}),
+	);
+}
+
 test('la vente part telle que le récapitulatif l’a montrée, puis s’annule', async ({ page }) => {
 	const { envois, section } = await ouvrir(page);
 	await expect(section).toContainText('Aucune vente enregistrée.');
@@ -147,27 +174,7 @@ test('la vente part telle que le récapitulatif l’a montrée, puis s’annule'
 
 test('un acheteur inscrit se choisit, et le bail se confie à l’un des deux', async ({ page }) => {
 	const { envois, section } = await ouvrir(page);
-	await page.route(/\/api\/admin\/fiches\/recherche/, (route) =>
-		route.fulfill({
-			json: {
-				lignes: [
-					{
-						type: 'personne',
-						id: 21,
-						titre: 'Zoé NOUVEAU',
-						sous_titre: 'Copropriétaire résident',
-						liens: [],
-						sans_compte: false,
-						fiche_sans_compte: null,
-						nb_a_verifier: 0,
-						rang_coproprietaire: null,
-						coproprietaire: '',
-					},
-				],
-				filtres: { batiments: [], etages: [], natures: [] },
-			},
-		}),
-	);
+	await servirLesComptes(page);
 	await section.getByRole('button', { name: 'Enregistrer une vente' }).click();
 	await section.getByRole('searchbox').fill('nouv');
 	await section.getByRole('button', { name: /Zoé NOUVEAU/ }).click();
@@ -201,8 +208,43 @@ test('une vente suivie d’un autre changement dit pourquoi elle ne s’annule p
 	await expect(section.getByRole('button', { name: 'Annuler la vente' })).toHaveCount(0);
 });
 
+test('le conseil reconnaît l’acheteur noté sans compte, et copie ce qu’il lui remet', async ({
+	page,
+}) => {
+	const attendue: VenteFiche = {
+		...VENTE,
+		acheteurs: ['SCI LES TILLEULS'],
+		sans_compte: [{ id: 31, nom: 'SCI LES TILLEULS' }],
+		a_remettre: { fr: 'Ce que le site sait de vous', en: 'What the website knows about you' },
+	};
+	const { section } = await ouvrir(page, [attendue]);
+	await servirLesComptes(page);
+	const confirmations: unknown[] = [];
+	await page.route('**/api/admin/ventes/5/acheteurs/31', (route) => {
+		confirmations.push(route.request().postDataJSON());
+		return route.fulfill({ status: 204 });
+	});
+	await section.getByRole('button', { name: 'Copier le texte français' }).click();
+	await expect(page.getByText(/Texte copié|Copie impossible/)).toBeVisible();
+
+	await section.getByRole('button', { name: 'Choisir son compte' }).click();
+	await section.getByRole('searchbox').fill('nouv');
+	await section.getByRole('button', { name: /Zoé NOUVEAU/ }).click();
+	const question = page.getByRole('dialog');
+	await expect(question).toContainText('Zoé NOUVEAU est bien l’acheteur noté « SCI LES TILLEULS »');
+	expect(confirmations).toEqual([]);
+	await question.getByRole('button', { name: 'C’est l’acheteur' }).click();
+	await expect.poll(() => confirmations).toEqual([{ compte_id: 21 }]);
+});
+
 test('le formulaire et la liste tiennent dans la largeur @mise-en-page', async ({ page }) => {
-	const { section } = await ouvrir(page, [VENTE]);
+	const { section } = await ouvrir(page, [
+		{
+			...VENTE,
+			sans_compte: [{ id: 31, nom: 'SCI LES TILLEULS' }],
+			a_remettre: { fr: 'a', en: 'b' },
+		},
+	]);
 	await section.getByRole('button', { name: 'Enregistrer une vente' }).click();
 	await section.getByLabel('Nom ou société').fill('Nouveau');
 	await expect(section).toContainText('Les tantièmes du lot ne changent pas.');

@@ -125,6 +125,20 @@ class ApercuVente(BaseModel):
     empreinte: str
 
 
+class AcheteurSansCompte(BaseModel):
+    """Noté par son nom : le conseil peut dire quel compte est le sien."""
+
+    id: int
+    nom: str
+
+
+class TexteARemettre(BaseModel):
+    """L'information due à un acheteur que le site ne peut pas joindre, dans les deux langues."""
+
+    fr: str
+    en: str
+
+
 class VenteFiche(BaseModel):
     """Une vente sur la fiche d'un lot."""
 
@@ -138,3 +152,6 @@ class VenteFiche(BaseModel):
     annulable: bool = False
     #: Pourquoi elle ne s'annule pas.
     motif: Optional[str] = None
+    sans_compte: list[AcheteurSansCompte] = []
+    #: Vide avec `sans_compte` rempli : l'adresse où exercer ses droits n'est pas renseignée.
+    a_remettre: Optional[TexteARemettre] = None

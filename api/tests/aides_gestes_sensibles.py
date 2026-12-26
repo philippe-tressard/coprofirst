@@ -152,8 +152,9 @@ GESTES_SENSIBLES = {
     ("utils/vente_geste.py", "enregistrer"): "la vente d'un lot (#4129) : le vendeur perd ses "
     "accès, l'acheteur les reçoit, un compte peut changer de profil",
     ("utils/vente_annulation.py", "annuler"): "la vente annulée : les mêmes accès reviennent",
-    ("utils/ventes.py", "rattacher_acheteurs"): "l'acheteur que le conseil a noté sans "
-    "compte (#4129) devient copropriétaire de ses lots à son inscription : il en a les accès",
+    ("utils/vente_acheteurs.py", "_donner_les_lots"): "l'acheteur que le conseil a noté sans "
+    "compte (#4129) devient copropriétaire de ses lots, reconnu à son inscription ou confirmé "
+    "par le conseil : il en a les accès",
     ("utils/locataire_du_bail.py", "rattacher_aux_baux_saisis"): "un locataire inscrit "
     "rattaché au bail que le conseil a saisi à son nom (#3778) : il en garde les badges",
     ("utils/rattachement_bailleur.py", "rattacher_au_bailleur"): "un locataire rattaché "

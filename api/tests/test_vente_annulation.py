@@ -17,7 +17,8 @@ from app.utils.conservation_donnees import purger
 from app.utils.suppression_compte import supprimer_compte
 from app.utils.vente_annulation import annuler, motif_de_refus, oublier_les_notes
 from app.utils.vente_geste import MOTIF_COMMANDE
-from app.utils.ventes import purger_ventes, rattacher_acheteurs
+from app.utils.vente_acheteurs import rattacher_acheteurs
+from app.utils.ventes import purger_ventes
 from tests.aides_location import (
     arrivant_saisi,
     conseil,

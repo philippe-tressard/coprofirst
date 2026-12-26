@@ -54,4 +54,19 @@ export const CONSEIL_VENTES: Record<string, string> = {
 	'Prévenus par courriel et dans l’application': 'Notified by email and in the app',
 	Récapitulatif: 'Recap',
 	'Récapitulatif indisponible': 'Recap unavailable',
+	'Confirmer l’acheteur': 'Confirm the buyer',
+	'{compte} est bien l’acheteur noté « {nom} » ? Ce compte devient copropriétaire des lots de la vente, et le nom noté est effacé.':
+		'Is {compte} the buyer noted as “{nom}”? This account becomes co-owner of the units sold, and the noted name is erased.',
+	'C’est l’acheteur': 'This is the buyer',
+	'Acheteur reconnu': 'Buyer recognised',
+	'Texte copié': 'Text copied',
+	'{nom} n’a pas de compte reconnu.': '{nom} has no recognised account.',
+	'Choisir son compte': 'Choose their account',
+	'Les comptes n’ont pas pu être lus.': 'The accounts could not be read.',
+	'Le site ne peut pas lui écrire. Remettez-lui ce texte dans le mois, avec les documents d’arrivée.':
+		'The website cannot write to them. Give them this text within a month, with the arrival documents.',
+	'Copier le texte français': 'Copy the French text',
+	'Copier le texte anglais': 'Copy the English text',
+	'Le texte à lui remettre a besoin de l’adresse où exercer ses droits. L’administrateur la renseigne dans Admin › Légal.':
+		'The text to give them needs the address for exercising their rights. The administrator enters it in Admin › Legal.',
 };

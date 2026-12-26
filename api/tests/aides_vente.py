@@ -7,7 +7,8 @@ from datetime import datetime
 
 from sqlmodel import SQLModel, select
 
-from app.models.core import StatutUtilisateur, UserLot
+from app.models.bailleur import LocationBail
+from app.models.core import StatutUtilisateur, TypeLien, UserLot
 from app.models.roles import role_principal
 from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
 from app.schemas_ventes import VenteEnregistrement, VenteSaisie
@@ -15,9 +16,7 @@ from app.utils import horloge
 from app.utils.vente_geste import enregistrer
 from app.utils.vente_preparation import preparer
 from tests.aides_base import compte
-from tests.aides_location import (
-    conseil,
-)
+from tests.aides_location import arrivant_saisi, conseil, rattacher_au_lot
 
 
 def vente_enregistree(
@@ -82,6 +81,16 @@ def vendre(session, lots, vendeurs, acheteurs, *, acteur=None, **champs) -> Vent
     session.commit()
     session.expire_all()
     return vente
+
+
+def lot_loue(session, lot, bailleur) -> LocationBail:
+    """Ce lot est à ce bailleur, et loué à un arrivant."""
+    rattacher_au_lot(session, bailleur, lot, TypeLien.bailleur)
+    bail = session.get(LocationBail, arrivant_saisi(session, bailleur, lot).id)
+    bail.bailleur_id = bailleur.id
+    session.add(bail)
+    session.commit()
+    return bail
 
 
 def liens_du_lot(session, lot) -> set[tuple]:

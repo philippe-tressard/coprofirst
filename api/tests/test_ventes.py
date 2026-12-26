@@ -28,7 +28,8 @@ from app.utils.lots_rattaches import lots_du_compte
 from app.utils.resolution_lots import resoudre_imports
 from app.utils.suppression_compte import supprimer_compte
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
-from app.utils.ventes import CONSERVATION_VENTES_JOURS, rattacher_acheteurs
+from app.utils.vente_acheteurs import rattacher_acheteurs
+from app.utils.ventes import CONSERVATION_VENTES_JOURS
 from tests.aides_base import compte
 from tests.aides_location import (
     arrivant_saisi,

@@ -8,14 +8,16 @@ from app.models.acces import Telecommande, Vigik
 from app.models.copropriete import Lot
 from app.models.core import UserLot, Utilisateur
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VentePartie
-from app.schemas_ventes import Coproprietaire, LotAVendre, VenteFiche
+from app.schemas_ventes import AcheteurSansCompte, Coproprietaire, LotAVendre, VenteFiche
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.messages_api import formuler, traduire
 from app.utils.noms import nom_affiche
+from app.utils.vente_acheteurs import acheteurs_sans_compte
 from app.utils.vente_annulation import motif_de_refus
 from app.utils.vente_apercu import SECTION, libelle_badge, nom_de
 from app.utils.vente_avis import lots_de_la_vente
+from app.utils.vente_information import texte_a_remettre
 from app.utils.vente_preparation import COPROPRIETAIRES
 from app.utils.ventes import ventes_en_vigueur
 
@@ -97,6 +99,7 @@ def ventes_du_lot(
     fiches = []
     for vente in ventes_en_vigueur(session, lot_id):
         motif = motif_de_refus(session, vente)
+        attendus = acheteurs_sans_compte(session, vente.id)
         fiches.append(
             VenteFiche(
                 id=vente.id,
@@ -107,6 +110,10 @@ def ventes_du_lot(
                 a_reprendre=_a_reprendre(session, vente, langue),
                 annulable=motif is None,
                 motif=traduire(motif, langue, SECTION)[0] if motif else None,
+                sans_compte=[
+                    AcheteurSansCompte(id=p.id, nom=nom_affiche(p.prenom, p.nom)) for p in attendus
+                ],
+                a_remettre=texte_a_remettre(session, vente) if attendus else None,
             )
         )
     return fiches

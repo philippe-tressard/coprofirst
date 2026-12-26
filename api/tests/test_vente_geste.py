@@ -21,7 +21,7 @@ from app.utils.vente_annulation import annuler, motif_de_refus
 from app.utils.vente_avis import destinataires
 from app.utils.vente_geste import enregistrer
 from app.utils.vente_preparation import preparer
-from app.utils.ventes import rattacher_acheteurs
+from app.utils.vente_acheteurs import rattacher_acheteurs
 from tests.aides_location import (
     arrivant_saisi,
     conseil,
@@ -36,6 +36,7 @@ from tests.aides_vente import (
     RESIDENT,
     compte_de,
     liens_du_lot,
+    lot_loue,
     saisie_de,
     vendre,
 )
@@ -119,12 +120,7 @@ def test_l_acheteur_ne_lit_pas_qui_a_remis_les_badges_avant_la_vente(session, es
 def test_acheteur_sans_compte_le_bail_attend_puis_revient_a_celui_que_le_conseil_a_designe(session):
     lot = lot_neuf(session, "12")
     vendeur = compte_de(session, "Ancien", BAILLEUR)
-    rattacher_au_lot(session, vendeur, lot, TypeLien.bailleur)
-    servi = arrivant_saisi(session, vendeur, lot)
-    bail = session.get(LocationBail, servi.id)
-    bail.bailleur_id = vendeur.id
-    session.add(bail)
-    session.commit()
+    bail = lot_loue(session, lot, vendeur)
     acheteurs = [("Nouveau", "Zoé"), ("Martin", "Alix")]
     vente = vendre(session, [lot], [vendeur], acheteurs, bailleur=1)
     assert bail.bailleur_id is None
