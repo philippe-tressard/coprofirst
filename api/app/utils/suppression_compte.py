@@ -104,6 +104,7 @@ CONTENUS_PERSONNELS: dict[tuple[str, str], str] = {
     ("jeton_montre", "utilisateur_id"): "une montre qui lit la cloche de la personne (#2771)",
     ("television", "utilisateur_id"): "une TV qui lit ce que voit la personne (#3182)",
     ("passkey", "utilisateur_id"): "une passkey de la personne (#3775)",
+    ("code_connexion_app", "utilisateur_id"): "un code de connexion à l'app (#3905)",
     ("identite_externe", "utilisateur_id"): "le lien de la personne à Google ou Apple (#3775)",
     ("commande_acces", "user_id"): "une demande de badge de la personne",
     ("demande_modification_profil", "utilisateur_id"): "une demande sur son propre profil",

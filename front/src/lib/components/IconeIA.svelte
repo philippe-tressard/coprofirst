@@ -18,11 +18,10 @@
 
   ## Ce que le composant porte, et ce qu'il laisse au bouton
 
-  - le dessin, **au trait** comme toute action du site (`IconeAction`,
-    `ux-patterns` §3) : `sparkles` au repos, `hourglass` pendant l'appel ;
-  - le **clignotement** et la couleur Bleu Seine pendant l'appel — gris, un
-    sablier de 16 px ne se remarquait pas ;
-  - `prefers-reduced-motion` : le sablier reste, coloré, mais immobile.
+  - ✨ (`sparkles`), **au trait** comme toute action du site (`IconeAction`,
+    `ux-patterns` §3), qui ne se dit que de l'assistant ;
+  - ⏳, son clignotement et sa couleur viennent d'`IconeAttente` : la même attente
+    que celle d'un PDF en préparation (#4099).
 
   Le bouton garde ce qui est à lui : son libellé, `aria-busy={enCours}` (que
   `npm run lint:geste-ia` exige) et son `disabled`. ✨ hors bouton — la MARQUE
@@ -30,48 +29,24 @@
 -->
 <script lang="ts">
 	import IconeAction from '#lib/components/IconeAction.svelte';
+	import IconeAttente from '#lib/components/IconeAttente.svelte';
 
 	/** Vrai pendant l'appel à l'assistant : ✨ devient ⏳, qui clignote. */
 	export let enCours: boolean;
 </script>
 
-<span class="icone-ia" class:en-cours={enCours}>
-	<IconeAction icone={enCours ? 'hourglass' : 'sparkles'} />
+<span class="icone-ia">
+	<IconeAttente {enCours}><IconeAction icone="sparkles" /></IconeAttente>
 </span>
 
 <style>
 	.icone-ia {
 		display: inline-flex;
 	}
-	/*  Le sablier prend la couleur de l'action, même sur un bouton désactivé : il
-	    dit que le clic A été pris, pas que le bouton est indisponible. */
-	.en-cours :global(.icone-action) {
-		color: var(--color-primary);
-	}
 	/*  Dans un bouton qui PARLE (`.btn` : « Relancer », « Poser la question »),
 	    l'icône prend la couleur de son texte — le gris d'`IconeAction` est fait
-	    pour l'icône seule, et le Bleu Seine disparaîtrait sur `.btn-primary`. */
-	:global(.btn) .icone-ia :global(.icone-action),
-	:global(.btn) .en-cours :global(.icone-action) {
+	    pour l'icône seule. */
+	:global(.btn) .icone-ia :global(.icone-action) {
 		color: inherit;
-	}
-	/*  L'attente se voit : le seul mouvement sans fin du produit qui dit « ça
-	    travaille » pour l'assistant (`lint:animations-infinies`, ATTENTES). */
-	.en-cours {
-		animation: clignote-ia 1s ease-in-out infinite;
-	}
-	@keyframes clignote-ia {
-		0%,
-		100% {
-			opacity: 1;
-		}
-		50% {
-			opacity: 0.2;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.en-cours {
-			animation: none;
-		}
 	}
 </style>

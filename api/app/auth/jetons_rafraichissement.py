@@ -78,6 +78,7 @@ from app.auth.empreinte_jeton import empreinte
 from app.auth.appareils_du_compte import retirer_du_compte
 from app.models.ecrans import Television
 from app.models.appareils import Appareil
+from app.models.connexion_app import CodeConnexionApp
 from app.models.core import Utilisateur
 from app.models.jetons import JetonMontre, RefreshToken
 from app.utils import horloge
@@ -143,20 +144,30 @@ def fermer_session(session: Session, jeton_brut: str) -> Optional[tuple[int, int
     ).first()
     if presente is None:
         return None
-    if presente.session_id is None:
-        jetons = [presente] if not presente.revoked else []
+    if presente.session_id is not None:
+        fermes = fermer_session_designee(session, presente.user_id, presente.session_id)
     else:
-        jetons = session.exec(
-            select(RefreshToken).where(
-                RefreshToken.user_id == presente.user_id,
-                RefreshToken.session_id == presente.session_id,
-                RefreshToken.revoked == False,  # noqa: E712
-            )
-        ).all()
+        fermes = 0 if presente.revoked else 1
+        presente.revoked = True
+        session.add(presente)
+    return (presente.user_id, fermes) if fermes else None
+
+
+def fermer_session_designee(session: Session, user_id: int, session_id: str) -> int:
+    """Révoque les jetons d'UNE session du compte, désignée par son identifiant ; rend leur
+    nombre. La déconnexion la lit sur le cookie ; un code d'app rejoué, sur sa ligne
+    (`auth/remise_app`). Ne valide pas la transaction."""
+    jetons = session.exec(
+        select(RefreshToken).where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.session_id == session_id,
+            RefreshToken.revoked == False,  # noqa: E712
+        )
+    ).all()
     for jeton in jetons:
         jeton.revoked = True
         session.add(jeton)
-    return (presente.user_id, len(jetons)) if jetons else None
+    return len(jetons)
 
 
 def est_rejoue(jeton: RefreshToken, maintenant: datetime) -> bool:
@@ -181,9 +192,18 @@ def revoquer_sessions(session: Session, user_id: int, sauf: Optional[str] = None
     Et TOUTES ses TV (#3182) : une TV appairée par qui avait pris le compte ne survit pas
     à sa reprise. La déconnexion, elle, ne passe pas ici (`fermer_session`) : elle laisse
     la TV, décision du 29/11/2026.
+    Et les codes d'app EN ATTENTE (#3905) : tiré juste avant, l'un d'eux rouvrirait une session
+    juste après. Un code servi reste, pour dénoncer son rejeu.
 
     Ne valide pas la transaction : c'est l'appelant qui décide quand elle se termine.
     """
+    #  EN PREMIER : un échange en cours tient sa ligne. L'attendre ici fait lire ensuite, avec
+    #  les autres, le jeton qu'il vient d'émettre.
+    session.exec(
+        delete(CodeConnexionApp).where(
+            CodeConnexionApp.utilisateur_id == user_id, CodeConnexionApp.servi_le.is_(None)
+        )
+    )
     for appareils in (Appareil, JetonMontre, Television):
         retirer_du_compte(session, appareils, user_id)
     actifs = session.exec(

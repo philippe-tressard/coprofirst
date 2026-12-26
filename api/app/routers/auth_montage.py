@@ -1,7 +1,7 @@
 """Les routeurs du préfixe `/auth`, montés ensemble (#3775).
 
 `routers/auth.py` s'est découpé par notion au fil de l'eau — mot de passe, profil,
-télémétrie, passkeys, Google et Apple — sans changer une URL : chaque module porte le même préfixe, et
+télémétrie, passkeys, Google et Apple, connexion de l'app — sans changer une URL : chaque module porte le même préfixe, et
 FastAPI additionne les routeurs. Leur montage tenait en cinq lignes de `main.py`, une par
 découpe ; il vit ici, et un module de plus sous `/auth` s'ajoute à `ROUTEURS`.
 
@@ -13,6 +13,7 @@ from fastapi import FastAPI
 
 from app.routers import (
     auth,
+    auth_app,
     auth_identites,
     auth_mot_de_passe,
     auth_passkeys,
@@ -30,6 +31,7 @@ ROUTEURS = (
     auth_passkeys,
     auth_identites,
     identites_retour,
+    auth_app,
     auth_profil,
     auth_telemetrie,
 )

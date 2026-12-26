@@ -68,6 +68,10 @@
       "fr": "Ce prestataire est archivé : le ressortir avant de lui remettre un badge",
       "en": "This contractor is archived: restore it before giving it an access fob"
     },
+    "cette_connexion_a_expire_recommencez_depuis_l_app": {
+      "fr": "Cette connexion a expiré. Recommencez depuis l’app.",
+      "en": "This sign-in has expired. Start again from the app."
+    },
     "cette_passkey_n_a_pas_pu_etre_enregistree_recommencez_l_ajout": {
       "fr": "Cette passkey n’a pas pu être enregistrée. Recommencez l’ajout.",
       "en": "This passkey could not be saved. Start adding it again."
@@ -537,6 +541,10 @@
     "deja_resolu": {
       "fr": "Déjà résolu",
       "en": "Already resolved"
+    },
+    "import_lot_place_ambigue": {
+      "fr": "Plusieurs places portent ce numéro : choisissez le lot d'abord",
+      "en": "Several parking spaces have this number: choose the unit first"
     },
     "delegation_deja_terminee": {
       "fr": "Délégation déjà terminée",

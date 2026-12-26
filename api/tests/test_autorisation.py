@@ -117,6 +117,12 @@ _PUBLICS_ASSUMES = {
     ("routers/auth_identites.py", "lister_les_fournisseurs"),
     ("routers/auth_identites.py", "partir_pour_entrer"),
     ("routers/auth_identites.py", "entrer_par_un_fournisseur"),
+    #  L'app qui se connecte par le navigateur (#3905) : la même pré-authentification. La page
+    #  n'obtient un code que d'une passkey présentée ; l'app ne l'échange qu'avec le secret dont
+    #  il porte le condensé (`auth/remise_app`).
+    ("routers/auth_app.py", "demander_un_defi_pour_l_app"),
+    ("routers/auth_app.py", "remettre_un_code_a_l_app"),
+    ("routers/auth_app.py", "ouvrir_la_session_de_l_app"),
     #  L'adresse de retour de l'installation : un renvoi vers le site que l'état nomme, lu dans
     #  le registre ; aucune base, aucun cookie.
     ("routers/identites_retour.py", "retour"),

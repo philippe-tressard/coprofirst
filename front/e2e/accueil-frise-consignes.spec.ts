@@ -91,7 +91,7 @@ test('la carte du fil a la gouttière du site : l’heure, puis la rubrique', as
 			.locator('.gouttiere')
 			.evaluate(
 				(g) =>
-					g.querySelector('.g-jour')!.getBoundingClientRect().right >
+					g.querySelector('.g-date')!.getBoundingClientRect().right >
 					g.getBoundingClientRect().right - 2,
 			);
 		expect(deborde, 'l’heure sort de la gouttière').toBe(false);
@@ -118,8 +118,8 @@ test('l’épinglé a son bandeau, sans intitulé de jour, et sa gouttière dit 
 	await expect(bandeau.getByText('Règles du local vélos')).toBeVisible();
 	await expect(bandeau.locator('.flux-day-label')).toHaveCount(0);
 	const date = await page.evaluate(async (iso) => {
-		const { fmtDate } = await import('/src/lib/date.ts');
-		return fmtDate(iso);
+		const { fmtDateCompacte } = await import('/src/lib/date.ts');
+		return fmtDateCompacte(iso);
 	}, ITEMS[1].date);
 	const gouttiere = await bandeau
 		.locator('.gouttiere time')

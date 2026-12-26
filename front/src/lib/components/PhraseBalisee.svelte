@@ -11,9 +11,11 @@
   et garder son clic pour lui (`arreterPropagation`, le lien dans le libellé d'une case à
   cocher : sans lui, le clic coche la case) ; `langues` donne sa langue à une valeur qui
   reste en français dans une phrase traduite (`langues={{ chemin: 'fr' }}`, un chemin
-  d'adresse du site).
+  d'adresse du site). Un lien vers un PDF composé à la demande le dit pendant l'attente
+  (`enCours`) et confie son clic à l'écran (`surClic`, `#lib/ouverture-pdf`, #4099).
 -->
 <script lang="ts">
+	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import { decouperPhrase } from '#lib/i18n/phrase.ts';
 
 	type Valeur = string | number;
@@ -23,6 +25,8 @@
 		target?: string;
 		rel?: string;
 		arreterPropagation?: boolean;
+		enCours?: boolean;
+		surClic?: (e: MouseEvent) => void;
 	};
 	export let phrase: string;
 	export let gras: Record<string, Valeur> = {};
@@ -35,6 +39,7 @@
 
 	function cliquer(lien: Lien, e: MouseEvent) {
 		if (lien.arreterPropagation) e.stopPropagation();
+		lien.surClic?.(e);
 	}
 </script>
 
@@ -51,7 +56,8 @@
 			target={liens[m.nom].target}
 			rel={liens[m.nom].rel}
 			lang={langues[m.nom]}
+			aria-busy={liens[m.nom].enCours}
 			on:click={(e) => cliquer(liens[m.nom], e)}
 		>
-			{liens[m.nom].texte}
+			{liens[m.nom].texte}{#if liens[m.nom].enCours}&nbsp;<IconeAttente enCours />{/if}
 		</a>{/if}{/each}

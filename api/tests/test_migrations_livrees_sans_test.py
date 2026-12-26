@@ -15,7 +15,9 @@ Ce retrait se juge AVANT de publier (#3983) : la dernière étiquette devient l'
 dès que le train pose la sienne. Le point 0i du pré-check joue donc la même règle au rang 0
 (`verdict_precheck`, par `scripts/poste/verifier_tests_migrations.py`). Le 23/12/2026, le
 test de la 0403, livrée en v4.29.0, était vert au rejeu et sur la PR ; `main` a rougi à la
-publication de la v4.30.0.
+publication de la v4.30.0. Et le post-check la joue sur `origin/main` (`verdict_post_mep`),
+dès la mise en ligne : le train n° 31 s'est encore arrêté au dernier moment sur le test de la
+0412 (25/12/2026, #4064).
 
 Fermé par défaut : un argument que l'AST ne résout pas en numéro, ou un dossier hors
 des deux chaînes, se déclare dans `EXCEPTIONS` avec sa raison ; une exception qui ne
@@ -26,14 +28,14 @@ sert plus fait échouer. Les gardes génériques (`test_migration_de_tete.py`,
 from __future__ import annotations
 
 import ast
-import pathlib
 import re
 import subprocess
 import sys
 
-from tests.aides_migrations import migrations_livrees
+from tests.aides_migrations import RACINE_DEPOT, migrations_livrees
 from tests.aides_sources import sources_api
 
+SCRIPT = "scripts/poste/verifier_tests_migrations.py"
 FONCTIONS = frozenset({"charger_migration", "chemin_migration"})
 
 #: (fichier, appel tel qu'`ast.unparse` l'écrit) → pourquoi il n'est pas jugé.
@@ -101,16 +103,16 @@ def ecarts(sources, livrees, exceptions) -> tuple[list[str], set]:
     return refuses, servies
 
 
-def juger(rang: int) -> tuple[str, list[str], set]:
-    """L'étiquette de ce rang, les tests qui rejouent une de ses migrations, et les
-    exceptions qui ont servi. Rang 1 : la suite ; rang 0 : le pré-check."""
-    etiquette, livrees = migrations_livrees(rang)
+def juger(livrees: frozenset[tuple[str, str]]) -> tuple[list[str], set]:
+    """Les tests du dépôt qui rejouent une de ces migrations, et les exceptions qui ont
+    servi. L'avant-dernière étiquette : la suite ; la dernière : le pré-check ;
+    `origin/main` : le post-check."""
     sources = [
         (chemin.name, texte)
         for chemin, texte in sources_api("tests", minimum=400)
         if chemin.name not in ("aides_migrations.py", "test_migrations_livrees_sans_test.py")
     ]
-    return etiquette, *ecarts(sources, livrees, EXCEPTIONS)
+    return ecarts(sources, livrees, EXCEPTIONS)
 
 
 def verdict_precheck(etiquette: str, version_main: str, refuses: list[str]) -> str:
@@ -131,8 +133,21 @@ def verdict_precheck(etiquette: str, version_main: str, refuses: list[str]) -> s
     return f"OK|aucun test ne rejoue une migration que {etiquette} a livrée"
 
 
+def verdict_post_mep(refuses: list[str]) -> str:
+    """`VERDICT|détail` du point 0i au post-check. PURE.
+
+    ÉCART, jamais FAIL : la mise en ligne est bonne, et le test de ce train est encore là
+    par construction. Le détail nomme ce que le train suivant doit retirer."""
+    if refuses:
+        return f"ECART|{len(refuses)} test(s) à retirer avant le prochain train : " + " ; ".join(
+            refuses
+        )
+    return "OK|aucun test ne rejoue une migration en ligne"
+
+
 def test_aucun_test_ne_rejoue_une_migration_livree():
-    etiquette, refuses, servies = juger(rang=1)
+    etiquette, livrees = migrations_livrees(rang=1)
+    refuses, servies = juger(livrees)
     assert not refuses, (
         f"Ces tests rejouent une migration que l'étiquette {etiquette} a déjà livrée : "
         "elle ne se rejoue plus en production, retirer le test (#3439).\n" + "\n".join(refuses)
@@ -181,15 +196,38 @@ def test_le_precheck_refuse_avant_la_publication():
     assert verdict_precheck("v4.29.0", "", []).startswith("INCONNU|")
 
 
-def test_le_precheck_joue_cette_regle_au_rang_0():
-    """Le script du point 0i rend un verdict lisible, et le pré-check le lance."""
-    racine = pathlib.Path(__file__).resolve().parents[2]
-    script = "scripts/poste/verifier_tests_migrations.py"
-    rendu = subprocess.run(
-        [sys.executable, str(racine / script), "--version-main", "0.0.0"],
+def test_le_post_check_signale_sans_echouer():
+    """Le cas du train n° 31, sans git : la 0412 vient d'être mise en ligne (#4064)."""
+    refuses, _ = ecarts(
+        [("test_politique.py", "_m = charger_migration('0412')\n")],
+        frozenset({("copropriete", "0412")}),
+        {},
+    )
+    rendu = verdict_post_mep(refuses)
+    assert rendu.startswith("ECART|1 test") and "test_politique.py" in rendu
+    assert verdict_post_mep([]).startswith("OK|")
+
+
+def _verdict_du_script(*args: str) -> str:
+    return subprocess.run(
+        [sys.executable, str(RACINE_DEPOT / SCRIPT), *args],
         capture_output=True,
         text=True,
         check=True,
     ).stdout
+
+
+def test_le_post_check_joue_cette_regle_sur_ce_qui_est_en_ligne():
+    """Sur une révision lisible, un verdict ; sur une qui ne l'est pas, INCONNU."""
+    assert re.match(r"(OK|ECART)\|", _verdict_du_script("--en-ligne", "HEAD"))
+    assert _verdict_du_script("--en-ligne", "revision-absente").startswith("INCONNU|")
+    post = (RACINE_DEPOT / "scripts/lib/lib-precheck-post.sh").read_text(encoding="utf-8")
+    assert f"{SCRIPT} --en-ligne origin/main" in post
+
+
+def test_le_precheck_joue_cette_regle_au_rang_0():
+    """Le script du point 0i rend un verdict lisible, et le pré-check le lance."""
+    rendu = _verdict_du_script("--version-main", "0.0.0")
     assert re.match(r"INCONNU\|dernière étiquette v\d", rendu), rendu
-    assert script in (racine / "scripts/lib/lib-precheck-lot.sh").read_text(encoding="utf-8")
+    lot = (RACINE_DEPOT / "scripts/lib/lib-precheck-lot.sh").read_text(encoding="utf-8")
+    assert SCRIPT in lot

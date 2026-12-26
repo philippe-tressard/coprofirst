@@ -57,8 +57,9 @@ refus. Aucun routeur ne décide ; une route ne lit un jeton d'appareil que par
 
 - **Empreinte** (`auth/empreinte_jeton`, #1389) : le brut n'est rendu qu'une fois, à
   l'émission ou au renouvellement, et ne vit ensuite que sur l'appareil.
-- **Échéance** (`echeance`) et **lecture** (`noter_lecture` : `vu_le`, et l'échéance
-  repoussée pour une portée glissante).
+- **Échéance** (`echeance`) ; **lecture** (`noter_lecture` : `vu_le`, et l'échéance
+  repoussée) pour la seule portée glissante, la TV — la seule dont un écran montre la date
+  de lecture. Une date que personne ne lit ne se garde pas (#4072, #4073).
 - **Rotation** (`renouveler`) : un brut neuf, l'ancien cesse aussitôt de servir.
 - **Révocation** : supprimer la ligne. Le jeton d'une montre tombe aussi quand le compte
   change d'empreinte (`_sujet_montre`) ; celui d'un téléphone, de même, et avec son
@@ -98,9 +99,10 @@ class Portee:
     routes: frozenset[tuple[str, str]]
     #: La durée de vie d'un jeton, à l'émission comme à chaque repoussée.
     duree: timedelta
-    #: Vrai : chaque lecture repousse l'échéance (un écran qui lit reste appairé).
+    #: Vrai : chaque lecture est notée (`vu_le`) et repousse l'échéance (un écran qui lit
+    #: reste appairé). Faux : une lecture n'écrit rien, et la table n'a pas de `vu_le`.
     glissante: bool
-    #: La table qui porte l'empreinte, l'échéance et la dernière lecture.
+    #: La table qui porte l'empreinte et l'échéance.
     modele: type
     #: Le sujet d'une ligne valide, ou `None` si elle ne doit plus rien ouvrir.
     sujet: Callable[[Session, Any], Any]
@@ -358,13 +360,14 @@ ECART_ENTRE_DEUX_NOTES = timedelta(minutes=1)
 
 
 def noter_lecture(session: Session, lu: JetonLu, maintenant: datetime) -> None:
-    """La dernière lecture (`vu_le`) ; l'échéance repoussée si la portée est glissante. Au
+    """Pour une portée glissante, la dernière lecture (`vu_le`) et l'échéance repoussée. Au
     plus une écriture par `ECART_ENTRE_DEUX_NOTES` : `vu_le` dit la minute, pas la seconde."""
+    if not PORTEES[lu.portee].glissante:
+        return
     if lu.ligne.vu_le is not None and maintenant - lu.ligne.vu_le < ECART_ENTRE_DEUX_NOTES:
         return
     lu.ligne.vu_le = maintenant
-    if PORTEES[lu.portee].glissante:
-        lu.ligne.expire_le = echeance(lu.portee, maintenant)
+    lu.ligne.expire_le = echeance(lu.portee, maintenant)
     session.add(lu.ligne)
     session.commit()
 

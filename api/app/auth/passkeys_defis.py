@@ -10,7 +10,8 @@ et la même réponse présentée deux fois est refusée la seconde.
 ## Les règles
 
 - **Un usage par défi** (`USAGES`) : un défi tiré pour enregistrer ne vaut pas pour se
-  connecter, et un défi d'enregistrement ne vaut que pour le compte qui l'a demandé.
+  connecter, et un défi d'enregistrement ne vaut que pour le compte qui l'a demandé. Celui
+  d'une connexion de l'app par le navigateur (#3905) porte le condensé de son secret.
 - **Cinq minutes** (`DUREE`) : le temps de toucher le capteur, pas davantage.
 - **Aucune tâche de purge** : chaque tirage emporte les défis échus. La table ne
   grandit donc qu'à la cadence des tirages, que la limite de débit borne
@@ -27,6 +28,7 @@ import binascii
 import json
 import secrets
 from datetime import timedelta
+from typing import NamedTuple
 
 from sqlalchemy import delete
 from sqlmodel import Session, select
@@ -36,7 +38,8 @@ from app.utils import horloge
 
 ENREGISTREMENT = "enregistrement"
 CONNEXION = "connexion"
-USAGES = frozenset({ENREGISTREMENT, CONNEXION})
+CONNEXION_APP = "connexion_app"
+USAGES = frozenset({ENREGISTREMENT, CONNEXION, CONNEXION_APP})
 
 DUREE = timedelta(minutes=5)
 
@@ -54,7 +57,19 @@ def depuis_base64url(texte: str) -> bytes:
         raise ValueError("base64url illisible") from erreur
 
 
-def tirer(session: Session, usage: str, utilisateur_id: int | None = None) -> bytes:
+class DefiServi(NamedTuple):
+    """Ce qu'une ligne servie, donc supprimée, laisse à l'appelant."""
+
+    octets: bytes
+    condense_app: str | None
+
+
+def tirer(
+    session: Session,
+    usage: str,
+    utilisateur_id: int | None = None,
+    condense_app: str | None = None,
+) -> bytes:
     """Tire un défi, l'écrit (sans committer) et emporte les défis échus."""
     if usage not in USAGES:
         raise ValueError(f"usage de défi inconnu : {usage}")
@@ -66,6 +81,7 @@ def tirer(session: Session, usage: str, utilisateur_id: int | None = None) -> by
             defi=en_base64url(defi),
             usage=usage,
             utilisateur_id=utilisateur_id,
+            condense_app=condense_app,
             expire_le=maintenant + DUREE,
         )
     )
@@ -86,7 +102,7 @@ def defi_signe(reponse: dict) -> str | None:
 
 def servir(
     session: Session, reponse: dict, usage: str, utilisateur_id: int | None = None
-) -> bytes | None:
+) -> DefiServi | None:
     """Rend le défi attendu pour cette réponse et le SUPPRIME, ou `None` s'il n'existe
     pas, a déjà servi, a expiré, ou a été tiré pour un autre usage ou un autre compte."""
     presente = defi_signe(reponse)
@@ -103,4 +119,4 @@ def servir(
         or ligne.expire_le < horloge.maintenant()
     ):
         return None
-    return depuis_base64url(ligne.defi)
+    return DefiServi(depuis_base64url(ligne.defi), ligne.condense_app)
