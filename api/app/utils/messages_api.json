@@ -2345,6 +2345,14 @@
     "rangement_interrompu_a_relancer": {
       "fr": "Rangement interrompu : à relancer.",
       "en": "Clean-up interrupted: run it again."
+    },
+    "texte_trop_long_maximum": {
+      "fr": "Texte trop long : {maximum} caractères au maximum.",
+      "en": "Text too long: {maximum} characters at most."
+    },
+    "mot_de_passe_trop_courant": {
+      "fr": "Ce mot de passe est trop courant : choisissez-en un que personne ne devinerait.",
+      "en": "This password is too common: choose one that nobody would guess."
     }
   },
   "textes": {

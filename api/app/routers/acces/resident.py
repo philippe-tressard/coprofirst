@@ -17,7 +17,6 @@ from fastapi import (
     HTTPException,
     Request,
 )
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.deps import est_rattache_au_lot, get_current_user
@@ -43,6 +42,7 @@ from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK, l
 from app.utils.destinataires import membres_cs_notifiables
 from app.utils.noms import contexte_personne, nom_affiche
 from app.auth.appartenance import exiger_acces_du_porteur
+from app.schemas_communs import CorpsRecu
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
 from app.utils.resolution_acces import exiger_code_libre, rattacher
 from app.utils.cloche import sonner
@@ -297,7 +297,7 @@ def creer_commande(
     return cmd
 
 
-class SignalerPerduBody(BaseModel):
+class SignalerPerduBody(CorpsRecu):
     raison: str = ""
 
 

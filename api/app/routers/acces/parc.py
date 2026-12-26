@@ -38,7 +38,7 @@ pour voir et corriger, `require_admin` pour supprimer définitivement.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlmodel import Session, select
 
 from app.auth.deps import require_admin, require_cs_or_admin
@@ -52,6 +52,7 @@ from app.models.core import (
 )
 from app.models.acces import COMMENTAIRE_MAX
 from app.routers.acces.vues import AccesAdminOut, acces_admin_out
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.acces_choix import completer_objet, valider_acces
 from app.utils.acces_passation import (
     confier_au_locataire,
@@ -102,7 +103,7 @@ def type_acces_demande(type_cle: str) -> TypeAcces:
     return type_acces
 
 
-class AccesAdminBody(BaseModel):
+class AccesAdminBody(CorpsRecu):
     """Ce que le conseil syndical saisit — à la création comme à la correction.
 
     ⚠️ **Tous les champs sont optionnels**, y compris à la création : c'est un
@@ -111,7 +112,7 @@ class AccesAdminBody(BaseModel):
     rendrait `code` obligatoire empêcherait de s'en servir pour la correction.
     """
 
-    code: Optional[str] = None
+    code: Optional[TexteCourt] = None
     #: Le copropriétaire pour qui l'accès est enregistré — le « saisi pour » des
     #: tickets, appliqué à un objet physique. `None` = ne pas changer ; `0` = personne de connu.
     porteur_id: Optional[int] = None
@@ -134,7 +135,7 @@ class AccesAdminBody(BaseModel):
     #: **vérifié** : un numéro inconnu refuse la saisie plutôt que d'enregistrer
     #: le badge sans le lien. Un rattachement silencieusement perdu est pire
     #: qu'une erreur affichée.
-    ticket_numero: Optional[str] = None
+    ticket_numero: Optional[TexteCourt] = None
     #: Une exception décidée par le conseil : l'objet s'écarte exprès de la règle
     #: (`Vigik.exception_cs`). `None` = ne pas changer.
     exception_cs: Optional[bool] = None

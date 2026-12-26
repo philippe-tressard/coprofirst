@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user
 from app.models.core import Utilisateur
+from app.schemas_communs import CorpsRecu
 from app.utils.noms import nom_affiche
 
 router = APIRouter(prefix="/noms", tags=["noms"])
@@ -28,7 +29,7 @@ router = APIRouter(prefix="/noms", tags=["noms"])
 _LONGUEUR_MAX = 120
 
 
-class NomSaisi(BaseModel):
+class NomSaisi(CorpsRecu):
     """Ce que la saisie dit de la personne."""
 
     prenom: Optional[str] = Field(default=None, max_length=_LONGUEUR_MAX)

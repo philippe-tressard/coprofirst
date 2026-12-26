@@ -13,7 +13,7 @@ derrière la lecture de l'affaire (`ticket_visible`, comme `GET /tickets/{id}`).
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from sqlmodel import Session
 
 from app.auth.appartenance import exiger_objet_autorise
@@ -21,6 +21,7 @@ from app.auth.deps import get_current_user
 from app.database import get_session
 from app.models.core import Ticket, Utilisateur
 from app.schemas import TicketRead
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import present_ou_404
@@ -41,7 +42,7 @@ router = APIRouter()
 SANS_PROPOSITION = "Aucun reclassement n'est proposé pour ce dossier"
 
 
-class DecisionReclassement(BaseModel):
+class DecisionReclassement(CorpsRecu):
     """`accepter` : vrai reclasse le dossier, faux le garde privé et le clôt."""
 
     model_config = ConfigDict(extra="forbid")

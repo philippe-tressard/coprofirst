@@ -17,9 +17,10 @@ from app.schemas_communs import (
     ChampsIntervenantEntree,
     ChoixConciliation,
     ContratDeLAffaire,
-    PrestataireDeLAffaire,
-    ListeJson as ListeJson,
     liste_depuis_json as liste_depuis_json,
+    ListeJson as ListeJson,
+    PrestataireDeLAffaire,
+    TexteCourt,
 )
 
 #  Les trois champs « Saisi pour » sont HÉRITÉS, plus recopiés : la notion, ses
@@ -181,7 +182,7 @@ class TicketCreate(SaisiPourEntree, AssisteIAEntree, ChampsIntervenantEntree):
     #  Section « Quand » (#1092) : quand ça se passe — le calendrier.
     debut: Optional[datetime] = None
     fin: Optional[datetime] = None
-    titre: str
+    titre: TexteCourt
     description: str
     #  🔴 AUCUN défaut, et c'est le pendant serveur de la décision d'écran du
     #  21/09/2026 : « Panne » n'est plus présélectionnée dans le formulaire.
@@ -226,7 +227,7 @@ class TicketCreate(SaisiPourEntree, AssisteIAEntree, ChampsIntervenantEntree):
     #  écrite à la main, donc rien qui puisse en diverger) et retombe sur
     #  « ouvert » au lieu de refuser. Un type refuserait la création entière
     #  pour un champ accessoire.
-    statut: Optional[str] = None
+    statut: Optional[TexteCourt] = None
     lot_id: Optional[int] = None
     batiment_id: Optional[int] = None
     perimetre_cible: Optional[List[str]] = None
@@ -242,7 +243,7 @@ class TicketCreate(SaisiPourEntree, AssisteIAEntree, ChampsIntervenantEntree):
     #  Comme `destinataire_*`, c'est une intention d'envoi et non un état du
     #  ticket : rien n'est stocké sur le modèle.
     partager_whatsapp: bool = False
-    email_externe: Optional[str] = None  # adresse libre, CS/Admin uniquement
+    email_externe: Optional[TexteCourt] = None  # adresse libre, CS/Admin uniquement
     # Pièces jointes déjà téléversées via POST /uploads/fichier — photos et
     # documents. Les fournir DÈS la création, et non après, est ce qui permet à
     # l'e-mail syndic/CS de partir avec : il est construit dans la foulée.
@@ -382,10 +383,10 @@ class TicketUpdate(SaisiPourEntree, AssisteIACorrection, ChampsIntervenantEntree
     fusionner: Optional[List[int]] = None
     #  Les fusions refusées pour fuite de lecture que le conseil a conciliées.
     conciliations: Optional[List[ChoixConciliation]] = None
-    priorite: Optional[str] = None
-    titre: Optional[str] = None
+    priorite: Optional[TexteCourt] = None
+    titre: Optional[TexteCourt] = None
     description: Optional[str] = None
-    categorie: Optional[str] = None
+    categorie: Optional[TexteCourt] = None
     perimetre_cible: Optional[List[str]] = None
     public_cible: Optional[List[str]] = None
     reserve_perimetre: Optional[bool] = None
