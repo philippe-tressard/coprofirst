@@ -20,6 +20,7 @@ from app.database import get_session
 from app.models.core import Lot, Batiment, Utilisateur, StatutAcces
 from pydantic import BaseModel
 from app.auth.appartenance import exiger_bail_du_bailleur
+from app.schemas_communs import CorpsRecu
 from app.utils.acces_bail import (
     baux_en_cours_du_bailleur,
     historique,
@@ -92,7 +93,7 @@ class AccesOut(BaseModel):
         from_attributes = True
 
 
-class TransfertAccesIn(BaseModel):
+class TransfertAccesIn(CorpsRecu):
     vigik_ids: List[int] = []
     tc_ids: List[int] = []
 

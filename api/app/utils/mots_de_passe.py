@@ -13,6 +13,8 @@ import re
 
 from fastapi import HTTPException
 
+from app.utils.mots_de_passe_courants import est_courant
+
 #: Publiée aux apps (`contrat/constantes_clients`, #2755) : elles disent ce qui manque
 #: avant l'envoi. Le site en tient une copie, `front/src/lib/mots-de-passe.ts`, comparée
 #: à celle-ci par `tests/test_longueur_mot_de_passe_front.py` (#2763).
@@ -26,9 +28,16 @@ MOT_DE_PASSE_INCORRECT = "Mot de passe actuel incorrect."
 #: demande du lien de secours d'une passkey (#3775) : rien ne dit lequel des deux est faux.
 IDENTIFIANTS_INCORRECTS = "Email ou mot de passe incorrect."
 
+#: Le refus d'un mot de passe qui remplit les critères et qu'on essaierait pourtant en
+#: premier (`mots_de_passe_courants`). Il ne cite jamais le mot de passe.
+MOT_DE_PASSE_COURANT = (
+    "Ce mot de passe est trop courant : choisissez-en un que personne ne devinerait."
+)
+
 
 def verifier_robustesse(password: str) -> None:
-    """Vérifie la complexité du mot de passe. Lève HTTPException 400 si les critères ne sont pas satisfaits."""
+    """Le mot de passe remplit les critères, et n'est pas de ceux qu'on essaie en premier ;
+    sinon, HTTPException 400. À la POSE seulement : un compte existant se connecte toujours."""
     errors = []
     if len(password) < LONGUEUR_MIN_MOT_DE_PASSE:
         errors.append(f"au moins {LONGUEUR_MIN_MOT_DE_PASSE} caractères")
@@ -40,6 +49,8 @@ def verifier_robustesse(password: str) -> None:
         errors.append("un caractère spécial (@$!%*?&#._-+)")
     if errors:
         raise HTTPException(400, f"Le mot de passe doit contenir : {', '.join(errors)}.")
+    if est_courant(password):
+        raise HTTPException(400, MOT_DE_PASSE_COURANT)
 
 
 def _est_le_mot_de_passe(saisi: str, condense: str | None) -> bool:

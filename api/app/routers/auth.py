@@ -15,7 +15,6 @@ URL publiques sont donc rigoureusement inchangées.
 from app.utils import horloge
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, Cookie, Request
-from pydantic import BaseModel
 from urllib.parse import unquote, urlsplit
 from sqlmodel import Session, select
 
@@ -51,6 +50,7 @@ from app.models.core import (
 )
 from app.routers.auth_schemas import BatimentPublic, LoginRequest, UserCreate
 from app.schemas import UserRead
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils.limiter import (
     LIMITE_CONTROLE_FICHIER,
@@ -365,8 +365,8 @@ def verifier_acces(
     return Response(status_code=204)
 
 
-class RenvoiVerificationRequest(BaseModel):
-    email: str
+class RenvoiVerificationRequest(CorpsRecu):
+    email: TexteCourt
 
 
 @router.get("/verifier-email", status_code=200)

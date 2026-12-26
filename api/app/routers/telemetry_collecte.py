@@ -43,12 +43,13 @@ le tableau de bord les compterait comme des pages vues.
 """
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field, model_validator
 from sqlmodel import Session
 
 from app.auth.deps import utilisateur_ou_anonyme
 from app.database import get_session
 from app.models.core import TelemetryEvent, Utilisateur
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 from app.utils.canaux_audience import CANAL_PAR_DEFAUT, Canal, appareil_admis
 from app.utils.erreurs_navigateur import ACTION_ERREUR, enregistrer_erreur
@@ -79,13 +80,13 @@ TRAITEMENTS_A_PART = {
 EVENEMENTS_PAR_LOT = 20
 
 
-class EvenementAudience(BaseModel):
+class EvenementAudience(CorpsRecu):
     page: str = Field(min_length=1, max_length=200)  # chemin, sans requête
     action: str = Field(default="view", max_length=20)
     detail: str | None = Field(default=None, max_length=100)
 
 
-class LotAudience(BaseModel):
+class LotAudience(CorpsRecu):
     events: list[EvenementAudience] = Field(max_length=EVENEMENTS_PAR_LOT)
     #: Le canal d'accès du client qui poste (`utils/canaux_audience`) : le site s'il
     #: ne le dit pas — c'est le cas du front, seul client avant le 14/11/2026.

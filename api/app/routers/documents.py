@@ -16,7 +16,6 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
@@ -32,6 +31,7 @@ from app.models.core import (
 )
 from app.routers.documents_publication import notifier_document_publie
 from app.routers.documents_schemas import DocumentRead, lire_document
+from app.schemas_communs import TEXTE_COURT_MAX, TEXTE_MAX, CorpsRecu, TexteCourt
 from app.utils.annexes import (
     PORTEURS,
     porteurs_demandes,
@@ -143,7 +143,7 @@ def download_document(
     )
 
 
-class DocumentUpdate(BaseModel):
+class DocumentUpdate(CorpsRecu):
     #  🔴 TROIS champs ajoutés le 08/09/2026 (#852). Signalé à l'écran :
     #  *« très peu de champs sont éditables »* — on ne pouvait corriger qu'un
     #  titre, une année et une date d'AG.
@@ -153,7 +153,7 @@ class DocumentUpdate(BaseModel):
     #  champs qui ne font rien — pire qu'absents, parce qu'ils promettent
     #  quelque chose (`ux-patterns` §0 : « avant de rouvrir un champ dans
     #  l'interface, vérifier que le serveur le CONSOMME »).
-    titre: Optional[str] = None
+    titre: Optional[TexteCourt] = None
     description: Optional[str] = None
     #  Le périmètre en CODES, comme partout ailleurs (#470). L'ancien
     #  `batiment_id` reste déprécié : on ne le rouvre pas.
@@ -243,10 +243,10 @@ def retirer_fichier_document(
 
 @router.post("", response_model=DocumentRead, status_code=201)
 def upload_document(
-    titre: str = Form(...),
+    titre: str = Form(..., max_length=TEXTE_COURT_MAX),
     #  Section 6 du cadre — ce que le document couvre, d'où il vient, ce qu'il
     #  ne dit pas (#852). Vide par défaut : elle n'est jamais requise.
-    description: str = Form(""),
+    description: str = Form("", max_length=TEXTE_MAX),
     categorie_id: int | None = Form(None),
     contrat_id: int | None = Form(None),
     ticket_id: int | None = Form(None),
@@ -255,15 +255,15 @@ def upload_document(
     document_parent_id: int | None = Form(None),
     diagnostic_rapport_id: int | None = Form(None),
     regle_residence_id: int | None = Form(None),
-    perimetre: str = Form("résidence"),
+    perimetre: str = Form("résidence", max_length=TEXTE_COURT_MAX),
     batiment_id: int | None = Form(None),
     lot_id: int | None = Form(None),
     annee: int | None = Form(None),
-    date_ag: str | None = Form(None),
-    date_document: str | None = Form(None),
-    batiments_ids_json: str | None = Form(None),
+    date_ag: str | None = Form(None, max_length=TEXTE_COURT_MAX),
+    date_document: str | None = Form(None, max_length=TEXTE_COURT_MAX),
+    batiments_ids_json: str | None = Form(None, max_length=TEXTE_MAX),
     #  Codes de périmètre, ce que l'écran envoie depuis `PerimetrePicker` (#470).
-    perimetre_cible: str | None = Form(None),
+    perimetre_cible: str | None = Form(None, max_length=TEXTE_MAX),
     file: UploadFile = File(...),
     background_tasks: BackgroundTasks = None,
     session: Session = Depends(get_session),

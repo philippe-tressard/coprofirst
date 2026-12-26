@@ -26,12 +26,13 @@ droits, il ne verra rien »* — pour TOUT objet qui porte un 🔗.
 import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from pydantic import BaseModel, EmailStr
+from pydantic import EmailStr
 from sqlmodel import Session
 
 from app.auth.deps import get_current_user
 from app.database import get_session
 from app.models.core import Ticket, Utilisateur
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.config_site import config_site, contexte_site
 from app.utils.limiter import LIMITE_PARTAGE_COURRIEL, limiter
 from app.utils.email.langue_envoi import selon_langue
@@ -45,9 +46,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/partage", tags=["partage"])
 
 
-class PartageCourriel(BaseModel):
+class PartageCourriel(CorpsRecu):
     #  `ticket`, ou une clé de `OBJETS_TRANSMISSIBLES`.
-    objet: str
+    objet: TexteCourt
     id: int
     email: EmailStr
 

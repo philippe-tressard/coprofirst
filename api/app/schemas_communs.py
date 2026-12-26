@@ -14,7 +14,46 @@ import json
 from datetime import datetime
 from typing import Annotated, List, Literal, Optional
 
-from pydantic import BaseModel, BeforeValidator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic_core import PydanticKnownError
+
+#: Le plus long texte qu'une requête puisse porter dans UN champ. Une limite contre l'abus,
+#: pas une règle de rédaction : le plus long texte saisi en production en compte 29 523
+#: (mesuré le 26/12/2026 — un texte légal). Le règlement, bien plus long, entre par un fichier.
+TEXTE_MAX = 100_000
+
+#: Ce qui tient sur une ligne : nom, titre, libellé, adresse, numéro. Le plus long écrit en
+#: production compte 164 caractères ; l'écran n'en laisse jamais saisir plus de 300.
+TEXTE_COURT_MAX = 500
+
+#: Un champ d'une ligne, dans un schéma reçu. ⚠️ Pas sur un `Form(…)` : FastAPI y laisse tomber
+#: la borne en silence — elle s'écrit dedans, `Form(…, max_length=TEXTE_COURT_MAX)`.
+TexteCourt = Annotated[str, Field(max_length=TEXTE_COURT_MAX)]
+#: Un texte hors d'un `CorpsRecu` : la valeur d'un dictionnaire reçu tel quel.
+TexteLong = Annotated[str, Field(max_length=TEXTE_MAX)]
+
+
+class CorpsRecu(BaseModel):
+    """Le corps d'une requête : aucun de ses textes ne dépasse `TEXTE_MAX`.
+
+    La base de TOUT schéma reçu, imbriqué compris : la configuration vaut pour les listes et
+    les dictionnaires de textes du modèle, pas pour un modèle imbriqué, qui hérite d'ici
+    lui-même. Un champ qui porte sa propre borne la garde. Jamais un schéma de LECTURE : une
+    ligne ancienne plus longue rendrait 500.
+    🔒 `tests/test_textes_recus_bornes.py`, sur chaque corps des routes montées.
+    """
+
+    model_config = ConfigDict(str_max_length=TEXTE_MAX)
+
+
+def _textes_bornes(corps: dict) -> dict:
+    if any(isinstance(v, str) and len(v) > TEXTE_MAX for v in corps.values()):
+        raise PydanticKnownError("string_too_long", {"max_length": TEXTE_MAX})
+    return corps
+
+
+#: Un corps sans schéma, filtré par sa route : ses textes sont bornés comme les autres.
+CorpsLibre = Annotated[dict, AfterValidator(_textes_bornes)]
 
 
 def liste_depuis_json(v):
@@ -90,7 +129,7 @@ class AffaireLieeLue(BaseModel):
     fusionnee: bool = False
 
 
-class ChoixConciliation(BaseModel):
+class ChoixConciliation(CorpsRecu):
     """Ce que le conseil a décidé pour UNE affaire dont la fusion était refusée
     pour fuite de lecture (`utils/fusion_conciliation`).
 

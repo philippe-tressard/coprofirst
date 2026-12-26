@@ -141,6 +141,12 @@ git grep -nE "bcrypt|passlib|sha256|md5|hashlib|plaintext" -- 'api/app/*.py'
 ```
 **Attendu** : bcrypt uniquement (via `passlib` ou `bcrypt` direct).
 
+#### Un mot de passe qu'on essaie en premier est refusé (26/12/2026)
+
+`utils/mots_de_passe.verifier_robustesse`, seule porte, refuse aussi ce que `mots_de_passe_courants`
+reconnaît : la RACINE (`P@ssw0rd2026!` → `password`), comparée à une liste écrite à la main — aucun
+appel extérieur. À la pose seulement, jamais à la connexion. 🔒 `test_mots_de_passe_courants.py`.
+
 #### Poser un mot de passe = fermer les sessions qu'il ouvrait
 
 🔴 Les deux routes qui posent un mot de passe ont **divergé** jusqu'au 19/09/2026 : une seule
@@ -246,6 +252,14 @@ git grep -nE 'secret_key.*=.*"|password.*=.*"|api_key.*=.*"' -- 'api/app/*.py'  
 grep -n '\.env' .gitignore && cat .env.example                                     # .env ignoré, exemple sans valeur
 ```
 
+#### Aucun secret dans le dépôt : le hook, puis la CI (26/12/2026)
+
+`scripts/ci/secrets_versionnes.py`, une règle pour deux lieux : l'index avant le commit
+(`.githooks/pre-commit`), le dépôt entier en CI (🔒 `test_secrets_versionnes.py`). Il n'affiche jamais
+la valeur ; un faux positif se déclare dans `ADMIS`, par son empreinte et sa raison. **Un réglage secret
+neuf** se déclare dans `reglages_environnement.json` et prend sa ligne dans `docs/remplacer-une-cle.md`
+(même test) — la page à ouvrir quand une clé a fuité.
+
 #### Un secret s'écrit une fois, et jamais dans une URL (#1596, #1598)
 
 - **La clé du bridge WhatsApp** : `.env` seulement (`WHATSAPP_API_KEY`), lue par
@@ -328,6 +342,12 @@ Les deux portes que la CI joue, chacune avec ses exceptions déclarées (`audit-
 **Dans l'annexe [`PORTES-UNIQUES.md`](PORTES-UNIQUES.md)**, à ouvrir avant de toucher à l'une
 d'elles : réglages, jetons, journal de sécurité, appareils, connexion de l'app, leurres, conteneurs,
 fichiers servis, et la portée des routes que `test_autorisation.py` lit. La skill passait 500 lignes.
+
+- **Un texte reçu a une longueur maximale** (26/12/2026) : tout schéma reçu hérite de `schemas_communs.CorpsRecu`
+  (`TEXTE_MAX`, assez large pour le plus long texte réel ; `TexteCourt` pour une ligne) ; un `dict` reçu
+  tel quel se type `CorpsLibre` ; un champ de formulaire s'écrit `Form(…, max_length=…)` — FastAPI y ignore
+  la borne d'une annotation. Un schéma de LECTURE n'est jamais borné : un texte déjà en base rendrait 500.
+  🔒 `test_textes_recus_bornes.py` (relevé sur l'OpenAPI, donc sur toute route neuve).
 
 ## Rapport d'audit
 
