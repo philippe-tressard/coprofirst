@@ -29,6 +29,7 @@ from app.models.ia import AppelIA
 from app.models.jetons import EmailVerificationToken, PasswordResetToken, RefreshToken
 from app.models.identites import TentativeExterne
 from app.models.passkeys import DefiPasskey
+from app.models.whatsapp import WhatsAppScheduled
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.utils import conservation_donnees as conservation
 from app.utils import horloge, maintenance, purges_quotidiennes, rattrapage, taches
@@ -266,6 +267,24 @@ def test_la_maintenance_garde_les_six_derniers_envois_whatsapp(moteur):
     assert maintenance.purger()[0]["whatsapp"] == 2
     with Session(moteur) as s:
         assert {w.message for w in s.exec(select(WhatsAppLog))} == set("012345")
+
+
+def test_la_maintenance_garde_le_message_programme_de_moins_de_24_heures(moteur):
+    """La maintenance recopiait la règle sans le verrou du jour : après son passage, un
+    message programmé pouvait repartir dans le groupe."""
+    _ecrire(moteur, WhatsAppScheduled(id=1, label="Essai", message="m", cron_rule="3eme_samedi"))
+    _ecrire(
+        moteur,
+        *(WhatsAppLog(message=f"récent {i}", envoye_le=MAINTENANT) for i in range(6)),
+        *(
+            WhatsAppLog(message=nom, scheduled_id=prevu, envoye_le=MAINTENANT - timedelta(hours=h))
+            for nom, prevu, h in (("23 h", 1, 23), ("25 h", 1, 25), ("non programmé", None, 23))
+        ),
+    )
+    assert maintenance.purger()[0]["whatsapp"] == 2
+    with Session(moteur) as s:
+        restants = {w.message for w in s.exec(select(WhatsAppLog))}
+    assert restants == {*(f"récent {i}" for i in range(6)), "23 h"}
 
 
 # ── Un premier passage en retard : des paquets bornés, un compte juste ───────
