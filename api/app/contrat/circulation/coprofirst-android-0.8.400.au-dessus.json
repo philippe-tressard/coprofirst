@@ -1,0 +1,320 @@
+{
+ "greffes": [
+  {
+   "au_dessus": "v4.45.0",
+   "jetons": [],
+   "operations": {
+    "GET /appareils/avertissement": {
+     "deprecie": false,
+     "entree": [],
+     "jeton_appareil": true,
+     "reponse": {
+      "$": "objet",
+      "$.etiquettes": "liste",
+      "$.etiquettes[]": "objet",
+      "$.etiquettes[].teinte": "string",
+      "$.etiquettes[].texte": "string",
+      "$.extrait": "string",
+      "$.lien": "string?",
+      "$.notification_id": "integer",
+      "$.titre": "string",
+      "$.urgente": "boolean"
+     }
+    },
+    "GET /bailleur/locataires-sans-bail": {
+     "deprecie": false,
+     "entree": [],
+     "reponse": {
+      "$": "liste",
+      "$[]": "objet",
+      "$[].locataire_id": "integer",
+      "$[].locataire_nom_affiche": "string",
+      "$[].lot_id": "integer",
+      "$[].lot_nom": "string"
+     }
+    },
+    "GET /bailleur/lots-rendus": {
+     "deprecie": false,
+     "entree": [],
+     "reponse": {
+      "$": "liste",
+      "$[]": "objet",
+      "$[].cle": "string",
+      "$[].historique": "liste",
+      "$[].historique[]": "objet",
+      "$[].historique[].auteur": "string?",
+      "$[].historique[].commentaire": "string?",
+      "$[].historique[].le": "string(date-time)",
+      "$[].historique[].precisions": "liste?",
+      "$[].historique[].precisions[]": "string",
+      "$[].historique[].texte": "string",
+      "$[].le": "string(date-time)",
+      "$[].locataire": "string?",
+      "$[].lot_id": "integer",
+      "$[].lot_nom": "string"
+     }
+    },
+    "GET /bailleur/lots-rendus-du-conseil": {
+     "deprecie": false,
+     "entree": [],
+     "reponse": {
+      "$": "liste",
+      "$[]": "objet",
+      "$[].cle": "string",
+      "$[].historique": "liste",
+      "$[].historique[]": "objet",
+      "$[].historique[].auteur": "string?",
+      "$[].historique[].commentaire": "string?",
+      "$[].historique[].le": "string(date-time)",
+      "$[].historique[].precisions": "liste?",
+      "$[].historique[].precisions[]": "string",
+      "$[].historique[].texte": "string",
+      "$[].le": "string(date-time)",
+      "$[].locataire": "string?",
+      "$[].lot_id": "integer",
+      "$[].lot_nom": "string"
+     }
+    },
+    "GET /bailleur/mes-lots-a-rendre": {
+     "deprecie": false,
+     "entree": [],
+     "reponse": {
+      "$": "liste",
+      "$[]": "objet",
+      "$[].bail_id": "integer?",
+      "$[].lot_id": "integer",
+      "$[].peut_rendre": "boolean",
+      "$[].refus": "string?"
+     }
+    },
+    "GET /bailleur/mes-lots-rendus": {
+     "deprecie": false,
+     "entree": [],
+     "reponse": {
+      "$": "liste",
+      "$[]": "objet",
+      "$[].cle": "string",
+      "$[].historique": "liste",
+      "$[].historique[]": "objet",
+      "$[].historique[].auteur": "string?",
+      "$[].historique[].commentaire": "string?",
+      "$[].historique[].le": "string(date-time)",
+      "$[].historique[].precisions": "liste?",
+      "$[].historique[].precisions[]": "string",
+      "$[].historique[].texte": "string",
+      "$[].le": "string(date-time)",
+      "$[].locataire": "string?",
+      "$[].lot_id": "integer",
+      "$[].lot_nom": "string"
+     }
+    },
+    "POST /appareils/{abonnement}/jeton-lecture": {
+     "deprecie": false,
+     "entree": [
+      "path:abonnement"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.expire_le": "string(date-time)",
+      "$.jeton": "string"
+     }
+    },
+    "POST /auth/app/session": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "corps.code",
+      "corps.code_verifier"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.acces_menu": "liste?",
+      "$.acces_menu[]": "string",
+      "$.actif": "boolean",
+      "$.batiment_id": "integer?",
+      "$.batiment_nom": "string?",
+      "$.communaute_ban_count": "integer?",
+      "$.communaute_ban_jusqu_au": "string(date-time)?",
+      "$.communaute_banni": "boolean?",
+      "$.communaute_interdit": "boolean?",
+      "$.communaute_motif_refus": "string?",
+      "$.cree_le": "string(date-time)",
+      "$.decor_fetes": "boolean?",
+      "$.delegations_aidant": "liste?",
+      "$.delegations_aidant[]": "objet",
+      "$.delegations_aidant[].delegation_id": "integer",
+      "$.delegations_aidant[].mandant_id": "integer",
+      "$.delegations_aidant[].mandant_nom": "string",
+      "$.demarche_arrivant": "string?",
+      "$.derniere_connexion": "string(date-time)?",
+      "$.email": "string",
+      "$.email_verifie": "boolean?",
+      "$.est_moderateur": "boolean?",
+      "$.etage": "integer?",
+      "$.fonction": "string?",
+      "$.id": "integer",
+      "$.langue": "string?",
+      "$.last_seen_actualites": "string(date-time)?",
+      "$.libelle_logement": "string?",
+      "$.mot_de_passe_a_changer": "boolean?",
+      "$.nom": "string",
+      "$.nom_affiche": "string",
+      "$.nom_aide": "string?",
+      "$.nom_aide_affiche": "string",
+      "$.nom_proprietaire": "string?",
+      "$.onboarding_complete": "boolean",
+      "$.onboarding_etape": "integer",
+      "$.opt_out_telemetrie": "boolean?",
+      "$.passkey_a_enregistrer": "boolean?",
+      "$.passkey_exigee": "boolean?",
+      "$.photo_url": "string?",
+      "$.preferences_notifications": "string",
+      "$.prenom": "string",
+      "$.prenom_aide": "string?",
+      "$.purge_avertie_le": "string(date-time)?",
+      "$.restreindre_a_mes_batiments": "boolean?",
+      "$.role": "string",
+      "$.roles": "liste?",
+      "$.roles[]": "string",
+      "$.saisie_affaire": "string?",
+      "$.saisie_affaire_effective": "string?",
+      "$.sans_mot_de_passe": "boolean?",
+      "$.societe": "string?",
+      "$.statut": "string",
+      "$.telephone": "string?"
+     }
+    },
+    "POST /bailleur/arrivants/{bail_id}/commentaires": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "corps.commentaire",
+      "path:bail_id"
+     ],
+     "reponse": {}
+    },
+    "POST /bailleur/baux/{bail_id}/commentaires": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "corps.commentaire",
+      "path:bail_id"
+     ],
+     "reponse": {}
+    },
+    "POST /bailleur/lots/{lot_id}/locataires/{locataire_id}/retirer": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "path:locataire_id",
+      "path:lot_id"
+     ],
+     "reponse": {}
+    },
+    "POST /bailleur/mes-locations/{bail_id}/commentaires": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "corps.commentaire",
+      "path:bail_id"
+     ],
+     "reponse": {}
+    },
+    "POST /bailleur/mes-lots-loues/{lot_id}/rendre": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "corps.motif",
+      "path:lot_id"
+     ],
+     "reponse": {}
+    }
+   },
+   "reponses": {
+    "GET /admin/comptes-en-attente": {
+     "$[].sans_mot_de_passe": "boolean?"
+    },
+    "GET /admin/comptes-en-attente/enrichis": {
+     "$[].user.sans_mot_de_passe": "boolean?"
+    },
+    "GET /auth/me": {
+     "$.sans_mot_de_passe": "boolean?"
+    },
+    "GET /bailleur/arrivants/{bail_id}/historique": {
+     "$[].commentaire": "string?"
+    },
+    "GET /bailleur/baux-supprimes": {
+     "$[].historique[].commentaire": "string?"
+    },
+    "GET /bailleur/baux-supprimes-du-conseil": {
+     "$[].historique[].commentaire": "string?"
+    },
+    "GET /bailleur/baux/{bail_id}/historique": {
+     "$[].commentaire": "string?"
+    },
+    "GET /bailleur/mes-locations-supprimees": {
+     "$[].historique[].commentaire": "string?"
+    },
+    "GET /bailleur/mes-locations/{bail_id}/historique": {
+     "$[].commentaire": "string?"
+    },
+    "GET /notifications": {
+     "$[].etiquettes": "liste?",
+     "$[].etiquettes[]": "objet",
+     "$[].etiquettes[].teinte": "string",
+     "$[].etiquettes[].texte": "string"
+    },
+    "GET /tickets": {
+     "$[].a_la_main": "string",
+     "$[].prestataires_en_main": "string?"
+    },
+    "GET /tickets/{ticket_id}": {
+     "$.a_la_main": "string",
+     "$.prestataires_en_main": "string?"
+    },
+    "PATCH /admin/utilisateurs/{user_id}": {
+     "$.sans_mot_de_passe": "boolean?"
+    },
+    "PATCH /admin/utilisateurs/{user_id}/ban-communaute": {
+     "$.sans_mot_de_passe": "boolean?"
+    },
+    "PATCH /auth/me": {
+     "$.sans_mot_de_passe": "boolean?"
+    },
+    "PATCH /notifications/{notif_id}/lue": {
+     "$.etiquettes": "liste?",
+     "$.etiquettes[]": "objet",
+     "$.etiquettes[].teinte": "string",
+     "$.etiquettes[].texte": "string"
+    },
+    "PATCH /tickets/{ticket_id}": {
+     "$.a_la_main": "string",
+     "$.prestataires_en_main": "string?"
+    },
+    "POST /admin/comptes/{user_id}/traiter": {
+     "$.user.sans_mot_de_passe": "boolean?"
+    },
+    "POST /admin/utilisateurs/{user_id}/ajouter-role": {
+     "$.sans_mot_de_passe": "boolean?"
+    },
+    "POST /admin/utilisateurs/{user_id}/retirer-role": {
+     "$.sans_mot_de_passe": "boolean?"
+    },
+    "POST /auth/passkeys/connexion": {
+     "$.sans_mot_de_passe": "boolean?"
+    },
+    "POST /auth/register": {
+     "$.sans_mot_de_passe": "boolean?"
+    },
+    "POST /tickets": {
+     "$.a_la_main": "string",
+     "$.prestataires_en_main": "string?"
+    },
+    "POST /tickets/{ticket_id}/reclassement": {
+     "$.a_la_main": "string",
+     "$.prestataires_en_main": "string?"
+    }
+   }
+  }
+ ]
+}
