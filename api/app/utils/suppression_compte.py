@@ -18,8 +18,9 @@ une référence obligatoire part avec le compte, une facultative est déliée.
 ✅ **Les affaires restent, sans nom** (arbitrage du 10/10/2026, #1688, qui
 inverse celui du 28/08) : une affaire, son fil et ses messages sont la mémoire
 de la copropriété. Leur `auteur_id` est facultatif, donc délié, et l'écran dit
-« Ancien résident » (`utils/noms.nom_auteur`). Ce qui n'appartient qu'à la
-personne part toujours avec elle. 🔒 `test_suppression_compte_anonymise.py`.
+« Ancien résident » (`utils/noms.nom_auteur`), comme la ligne « Mail reçu de … » d'un
+courriel versé (`utils/entete_compte_supprime`). Ce qui n'appartient qu'à la personne
+part toujours avec elle. 🔒 `test_suppression_compte_anonymise.py`.
 
 ## Ce qu'elle ne fait pas
 
@@ -52,10 +53,12 @@ from app.models.core import (
 from app.models.bailleur import NatureGeste
 from app.models.communaute import PetiteAnnonce
 from app.utils.acces_bail import objets_remis
+from app.utils.entete_compte_supprime import retirer_le_nom
 from app.utils.historique_bail import tracer
 from app.utils.fichiers_sans_porteur import effacer_apres_validation
 from app.utils.photos import parse_photos
 from app.utils.purge_referentielle import purger
+from app.utils.saisi_pour import CHAMPS
 from app.utils.telemetrie_compte import effacer_telemetrie
 from app.utils.types_acces import TYPES_ACCES
 
@@ -174,6 +177,12 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
     # 0. Télémétrie (RGPD art. 17) — évènements, présence et dernière visite (#1629)
     effacer_telemetrie(session, user_id)
 
+    # 0 bis. Son nom en tête des courriels versés aux dossiers (#4137) : il vit dans le
+    #  TEXTE. Avant tout le reste : l'auteur et « Saisi pour », déliés plus bas, disent
+    #  quelles lignes sont les siennes.
+    if (compte := session.get(Utilisateur, user_id)) is not None:
+        retirer_le_nom(session, compte)
+
     # 1. Tokens d'authentification
     for t in session.exec(select(RefreshToken).where(RefreshToken.user_id == user_id)).all():
         session.delete(t)
@@ -276,6 +285,7 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
     # 12. Les colonnes SANS clé étrangère qui désignent le compte (#3805) : `purger`
     #  ne les voit pas. Le fait qu'elles portaient (une dérogation, une validation en
     #  l'état) vit dans sa propre colonne : seul l'identifiant part.
+    _effacer_son_nom_saisi(session, user_id)
     _delier_sans_cle(session, user_id)
 
     # 13. Ses fichiers — photo de profil, photos de ses petites annonces —, relevés
@@ -294,6 +304,17 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
     #  passé. `purger` LIT les métadonnées au lieu de les réciter.
     session.flush()
     return purger(session, "utilisateur", user_id)
+
+
+def _effacer_son_nom_saisi(session: Session, user_id: int) -> None:
+    """« Saisi pour » un compte peut garder AUSSI son nom et son adresse en clair (le dossier
+    « Démarches d'emménagement », `ticket_arrivant`) : `copie_auteur.proprietaire` s'y replierait
+    et signerait encore de son nom (#3303). Une personne extérieure n'a pas de compte : la
+    sienne reste. Joué AVANT de délier, qui efface l'identifiant lu ici."""
+    compte, *en_clair = CHAMPS
+    for t in SQLModel.metadata.tables.values():
+        if compte in t.c:
+            session.execute(update(t).where(t.c[compte] == user_id).values(dict.fromkeys(en_clair)))
 
 
 def _delier_sans_cle(session: Session, user_id: int) -> None:
