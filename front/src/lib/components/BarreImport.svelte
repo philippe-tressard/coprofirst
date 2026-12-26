@@ -86,6 +86,8 @@
 	export let exempleRecherche: string | undefined = undefined;
 	/** Ce que la recherche fouille — la phrase d'aide de `ChampRecherche` le dit. */
 	export let rechercheDans: string;
+	/** Ce que ces lignes ne font pas seules, dit une fois au-dessus du tableau. */
+	export let note = '';
 	/** Le nombre de lignes que le tableau AFFICHE, recherche et statut appliqués. */
 	export let compte = 0;
 	/** Unique sur l'écran : relie le libellé « Recherche » à son champ. */
@@ -193,6 +195,7 @@
 <div class="imp-actions">
 	<slot name="actions" />
 </div>
+{#if note}<p class="text-muted-sm">{note}</p>{/if}
 
 <style>
 	/*  Le style voyage avec le balisage : ces règles vivaient en ligne dans les

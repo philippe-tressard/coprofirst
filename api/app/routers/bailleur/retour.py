@@ -26,6 +26,7 @@ from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.utils.fin_de_bail import mettre_fin
 from app.routers.bailleur.historique import GesteBailOut, servir_lignes
+from app.schemas_communs import CorpsRecu
 from app.utils import noms
 from app.utils.historique_bail import Parole, lignes, tracer
 from app.utils.langue import langue_de_la_requete
@@ -49,16 +50,16 @@ router = APIRouter()
 Commentaire = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 
 
-class RetourLot(BaseModel):
+class RetourLot(CorpsRecu):
     motif: MotifRetour
     commentaire: Optional[Commentaire] = None
 
 
-class RetraitLot(BaseModel):
+class RetraitLot(CorpsRecu):
     commentaire: Optional[Commentaire] = None
 
 
-class CommentaireBail(BaseModel):
+class CommentaireBail(CorpsRecu):
     commentaire: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
     ]
@@ -265,7 +266,7 @@ def lots_rendus_au_bailleur(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Bailleur : les retours et retraits de ses lots loués sans bail."""
-    faits = gestes_sans_bail(session, lot_ids=_ses_lots(session, user))
+    faits = gestes_sans_bail(session, lot_ids=_ses_lots(session, user), lecteur_id=user.id)
     return _servir_sans_bail(session, faits, langue_de_la_requete(request), nommer=True)
 
 

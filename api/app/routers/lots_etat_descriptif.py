@@ -25,6 +25,7 @@ from app.contrat import REPONSE_FICHIER
 from app.database import get_session
 from app.models.copropriete import Batiment
 from app.models.core import Utilisateur
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.batiments import libelle_batiment
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.constats import Constat, applicable
@@ -103,13 +104,13 @@ class EtatDescriptifLu(BaseModel):
     erreur_ia: Optional[str] = None
 
 
-class Correspondance(BaseModel):
+class Correspondance(CorpsRecu):
     batiment_id: int
     #: Vide efface la lettre.
-    lettre_rcp: Optional[str] = None
+    lettre_rcp: Optional[TexteCourt] = None
 
 
-class Correspondances(BaseModel):
+class Correspondances(CorpsRecu):
     correspondances: list[Correspondance]
 
 

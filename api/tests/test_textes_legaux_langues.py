@@ -280,6 +280,7 @@ HORS_NOTION: dict[tuple[str, str], str] = {
         "l'objet d'un courriel, « fait l'objet de », « Objets d'accès » : jamais l'objet "
         "remis au locataire (le glossaire le prévoit)"
     ),
+    ("politique_confidentialite", "pouvoir"): "« pour pouvoir annuler » : le verbe",
 }
 
 

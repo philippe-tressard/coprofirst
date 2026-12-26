@@ -25,6 +25,7 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge, messages_api
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404, precharger
@@ -114,7 +115,7 @@ def list_commandes_acces(
     return result
 
 
-class CommandeAction(BaseModel):
+class CommandeAction(CorpsRecu):
     action: str  # accepter | refuser
     motif_refus: str | None = None
     #: Les codes des badges remis, s'ils sont connus à l'acceptation (#1194).

@@ -20,6 +20,7 @@ from app.models.core import (
     SyndicInfo,
     Utilisateur,
 )
+from app.schemas_communs import CorpsRecu, TexteCourt
 
 #  Importé sous un autre nom : plusieurs de ces fonctions affectent une variable
 #  LOCALE `site_manager_user_id`, et l'import serait alors masqué. C'est la raison
@@ -61,9 +62,9 @@ TITRE_BIENVENUE = "Bienvenue dans la résidence !"
 router = APIRouter()
 
 
-class AccueilArrivantBody(BaseModel):
-    batiment: Optional[str] = None
-    ancien_resident: Optional[str] = None
+class AccueilArrivantBody(CorpsRecu):
+    batiment: Optional[TexteCourt] = None
+    ancien_resident: Optional[TexteCourt] = None
     ancien_resident_inconnu: bool = False
 
 
@@ -456,7 +457,7 @@ def get_fiche_arrivant(
 # ── Les consignes de la fiche, éditables par le conseil syndical (#1727) ────
 
 
-class _ConsignesSaisies(BaseModel):
+class _ConsignesSaisies(CorpsRecu):
     """Le corps de l'enregistrement : les rubriques, rien d'autre."""
 
     consignes: list[Consigne] = Field(min_length=1, max_length=12)

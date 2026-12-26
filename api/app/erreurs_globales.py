@@ -122,19 +122,33 @@ async def erreur_http(request: Request, exc: StarletteHTTPException):
 #: Le préfixe que Pydantic pose devant le message d'un `ValueError` levé par un validateur.
 PREFIXE_VALEUR = "Value error, "
 
+#: Le refus d'un texte plus long que sa borne (`schemas_communs.CorpsRecu`, `TexteCourt`).
+TEXTE_TROP_LONG = "Texte trop long : {maximum} caractères au maximum."
+
+
+def _texte_trop_long(erreur: dict, langue_: str) -> dict:
+    """La phrase que lit la personne, au lieu de celle de Pydantic, qui est en anglais — et
+    sans le texte refusé, que le 422 lui renverrait en entier."""
+    maximum = (erreur.get("ctx") or {}).get("max_length")
+    phrase, _ = messages_api.traduire(TEXTE_TROP_LONG.format(maximum=maximum), langue_)
+    return {**{c: v for c, v in erreur.items() if c != "input"}, "msg": phrase}
+
 
 def erreurs_traduites(erreurs: list[dict], langue_: str) -> list[dict]:
     """PURE. Les erreurs d'un 422, le message de chaque `ValueError` dans la langue (#3307).
 
     Seuls les messages des validateurs du code se traduisent — ceux que le catalogue
-    connaît ; ceux de Pydantic (`missing`, `string_too_long`…) passent tels quels.
+    connaît ; ceux de Pydantic (`missing`, `int_parsing`…) passent tels quels, sauf le
+    texte trop long, que la personne a écrit et peut raccourcir.
     Un `assert` dans un validateur (`assertion_error`) n'est pas traduit : aucun n'en
     porte, et un message s'y lève par `ValueError`.
     """
     rendues = []
     for erreur in erreurs:
         message = erreur.get("msg")
-        if erreur.get("type") == "value_error" and isinstance(message, str):
+        if erreur.get("type") == "string_too_long":
+            erreur = _texte_trop_long(erreur, langue_)
+        elif erreur.get("type") == "value_error" and isinstance(message, str):
             if message.startswith(PREFIXE_VALEUR):
                 phrase, _ = messages_api.traduire(message.removeprefix(PREFIXE_VALEUR), langue_)
                 erreur = {**erreur, "msg": PREFIXE_VALEUR + phrase}
@@ -170,8 +184,8 @@ async def _refus_des_dependances(request: Request) -> StarletteHTTPException | N
 async def erreur_validation(request: Request, exc: RequestValidationError):
     """Un refus de validation (422), ses messages dans la langue de la réponse (#3307).
 
-    En français, c'est le gestionnaire de FastAPI, à l'octet ; ailleurs, la même forme
-    (`{"detail": [...]}`), chaque message de validateur traduit. Un corps illisible
+    En français, c'est le gestionnaire de FastAPI, à l'octet, sauf un texte trop long ;
+    ailleurs, la même forme (`{"detail": [...]}`), chaque message de validateur traduit. Un corps illisible
     (`json_invalid`) cède d'abord au refus des dépendances de la route (#3559).
     """
     if any(e.get("type") == "json_invalid" for e in exc.errors()):
@@ -179,7 +193,8 @@ async def erreur_validation(request: Request, exc: RequestValidationError):
         if refus is not None:
             return await erreur_http(request, refus)
     langue_ = langue.langue_de_la_requete(request)
-    if langue_ == langue.LANGUE_PAR_DEFAUT:
+    trop_long = any(e.get("type") == "string_too_long" for e in exc.errors())
+    if langue_ == langue.LANGUE_PAR_DEFAUT and not trop_long:
         return await request_validation_exception_handler(request, exc)
     return JSONResponse(
         status_code=422,

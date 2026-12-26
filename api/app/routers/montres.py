@@ -25,6 +25,7 @@ from app.auth.jetons_montre import emettre, suivre_le_compte
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.jetons import JetonMontre
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_PREFERENCE, limiter
@@ -33,7 +34,7 @@ from app.utils.recuperer import present_ou_404
 router = APIRouter(prefix="/montres", tags=["montres"])
 
 
-class MontreDemandee(BaseModel):
+class MontreDemandee(CorpsRecu):
     """Ce que le téléphone envoie — rien d'autre n'est admis."""
 
     model_config = ConfigDict(extra="forbid")

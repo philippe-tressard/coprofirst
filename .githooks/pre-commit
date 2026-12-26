@@ -40,6 +40,19 @@ if [ -z "$ALLOW_MARQUEURS" ] && command -v bash >/dev/null 2>&1; then
     esac
 fi
 
+# ── Secrets : le dépôt est PUBLIC, et l'historique garde tout ──
+#  GitHub ne reconnaît que les clés au format connu ; celles du projet sont des chaînes au
+#  hasard (26/12/2026). Même règle que la CI, jouée ici parce qu'après il est trop tard.
+#  Verdicts : 0 rien · 1 un secret (refus) · autre = INCONNU (dit, ne bloque pas).
+#  Pas de dérogation par variable : un faux positif se déclare dans le script, avec sa raison.
+if command -v python3 >/dev/null 2>&1; then py=python3; else py=python; fi
+"$py" "$(git rev-parse --show-toplevel)/scripts/ci/secrets_versionnes.py" --index
+case $? in
+    0) ;;
+    1) exit 1 ;;
+    *) echo "⚠ pre-commit : secrets NON cherchés (INCONNU) — voir ci-dessus." >&2 ;;
+esac
+
 # ── Retard sur origin/dev ───────────────────────────────────────────────────
 #  Après les contrôles ci-dessus : un marqueur de conflit ou une fin de ligne se refuse même sous
 #  ALLOW_STALE. `dev` est réalignée sur `main` à chaque fusion en squash : BRANCHE_PRODUCTION=main fait
