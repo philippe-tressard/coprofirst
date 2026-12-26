@@ -217,6 +217,8 @@ export const LOTS: Record<string, string> = {
 	'Sortie prévue :': 'Planned move-out:',
 	'Sortie réelle :': 'Actual move-out:',
 	'Sortie enregistrée :': 'Recorded move-out:',
+	'Annuler la sortie': 'Cancel the move-out',
+	'Sortie annulée': 'Move-out cancelled',
 	'Sortie enregistrée pour le {date}': 'Move-out recorded for {date}',
 	'Impossible de lire les lots de votre propriétaire': "Could not read your landlord's units",
 	'{n} badge Vigik': '{n} Vigik access fob',

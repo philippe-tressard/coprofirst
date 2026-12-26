@@ -10,6 +10,7 @@ recevait avant d'être entré.
 - **Une date à venir** : elle s'enregistre, et c'est tout. Le bail court encore, `en_cours_sortie`,
   avec sa sortie dans `date_sortie_reelle` ; le locataire garde lot, badges et coordonnées.
   `eteindre_les_baux_echus`, dès minuit passé, le termine le jour dit.
+- **Avant ce jour, elle s'annule** (`annuler_sortie`) : le bail reprend tel quel.
 - `date_sortie_prevue` n'est qu'une indication : elle n'éteint rien.
 
 Le remplaçant d'un départ à venir ATTEND (`utils/baux_en_cours`). Les badges de l'ancien lui
@@ -23,6 +24,7 @@ from collections.abc import Collection, Iterable
 from datetime import date
 from typing import Optional
 
+from fastapi import HTTPException
 from sqlmodel import Session, col, select
 
 from app.models.bailleur import LocationBail, NatureGeste, StatutBail
@@ -104,6 +106,35 @@ def _enregistrer_sortie(
     session.add(bail)
     sortie = changement("date_sortie_reelle", avant, jour)
     tracer(session, bail, NatureGeste.corrige, acteur.id, [sortie])
+
+
+def annuler_sortie(session: Session, bail: LocationBail, acteur: Utilisateur) -> None:
+    """Le locataire reste : la sortie enregistrée s'efface, le bail reprend tel quel — 409 sinon.
+
+    Rien n'avait bougé, il n'y a donc que la date à reprendre. Un arrivant attendu sur ce lot
+    attendrait un départ qui n'aura pas lieu : son bail se retire d'abord. Le locataire n'est
+    pas averti : « Terminer » ne l'avertit pas non plus. Ne committe pas."""
+    if bail.statut == StatutBail.termine or not _a_venir(bail.date_sortie_reelle):
+        raise HTTPException(409, "Aucune sortie à venir n'est enregistrée sur ce bail")
+    if session.exec(
+        select(LocationBail.id).where(LocationBail.lot_id == bail.lot_id, clause_en_attente())
+    ).first():
+        raise HTTPException(
+            409,
+            "Un autre locataire est déjà attendu sur ce lot : "
+            "terminez ou supprimez d'abord son bail",
+        )
+    avant, bail.date_sortie_reelle = bail.date_sortie_reelle, None
+    bail.statut = StatutBail.actif
+    bail.mis_a_jour_le = horloge.maintenant()
+    session.add(bail)
+    tracer(
+        session,
+        bail,
+        NatureGeste.corrige,
+        acteur.id,
+        [changement("date_sortie_reelle", avant, None)],
+    )
 
 
 def _terminer(
@@ -263,4 +294,11 @@ def enregistrer(planificateur) -> None:
     )
 
 
-__all__ = ["ID_TACHE", "enregistrer", "eteindre_les_baux_echus", "mettre_fin", "remplacer"]
+__all__ = [
+    "ID_TACHE",
+    "annuler_sortie",
+    "enregistrer",
+    "eteindre_les_baux_echus",
+    "mettre_fin",
+    "remplacer",
+]

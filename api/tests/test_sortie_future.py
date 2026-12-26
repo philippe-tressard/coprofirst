@@ -21,11 +21,17 @@ from sqlmodel import select
 from app.models.bailleur import GesteBail, LocationBail, MotifRetour, StatutBail
 from app.routers.bailleur.arrivants import (
     ArrivantCreate,
+    annuler_sortie_d_arrivant,
     corriger_arrivant,
     enregistrer_arrivant,
     terminer_arrivant,
 )
-from app.routers.bailleur.baux import creer_bail_multi, get_bail
+from app.routers.bailleur.baux import (
+    annuler_sortie_du_bail,
+    creer_bail_multi,
+    get_bail,
+    supprimer_bail,
+)
 from app.routers.bailleur.commun import BailCreateMulti, BailTerminer, BailUpdate
 from app.routers.bailleur.retour import RetourLot, rendre_un_lot
 from app.utils import fin_de_bail
@@ -33,6 +39,7 @@ from app.utils.historique_bail import lignes
 from app.utils.historique_bail_phrases import precisions, titre
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.retour_lot import lots_loues
+from tests.aides_base import compte
 from tests.aides_location import (
     conseil,
     en_main,
@@ -208,3 +215,70 @@ def test_un_bail_en_cours_de_sortie_se_lit_par_la_route_des_apps(session, loue):
     terminer_le_bail(session, loue, DEPART)
     servi = get_bail(loue.bail.id, loue.bailleur, session).model_dump(mode="json")
     assert (servi["statut"], servi["date_sortie_reelle"]) == ("en_cours_sortie", "2027-03-31")
+
+
+# ── Annuler la sortie ───────────────────────────────────────────────────────
+
+
+def _annuler(session, s, par="bailleur"):
+    if par == "bailleur":
+        return annuler_sortie_du_bail(s.bail.id, s.bailleur, session)
+    return annuler_sortie_d_arrivant(s.bail.id, s.cs, session)
+
+
+@pytest.mark.parametrize("par", ["bailleur", "conseil"])
+def test_annulee_avant_le_jour_la_sortie_n_eteint_plus_rien(session, le, loue, par):
+    terminer_le_bail(session, loue, DEPART, par)
+    le(DEPART - timedelta(days=1))
+    servi = _annuler(session, loue, par)
+    assert (servi.statut, servi.date_sortie_reelle) == (StatutBail.actif, None)
+    le(DEPART + timedelta(days=1))
+    assert fin_de_bail.eteindre_les_baux_echus(session) == 0
+    assert a_tout(session, loue.ancien, loue.lot, loue.badge)
+    trace = session.exec(select(GesteBail).order_by(GesteBail.id.desc())).first()
+    assert precisions(lignes([trace], [])[0], "fr") == ["Date de sortie : 31/03/2027 → —"]
+    assert trace.acteur_id == (loue.bailleur if par == "bailleur" else loue.cs).id
+
+
+def test_rien_a_annuler_sans_sortie_a_venir(session, le, loue):
+    """Ni sans sortie enregistrée, ni le jour venu — même si la tâche n'est pas encore passée —,
+    ni sur un bail terminé."""
+
+    def refuse():
+        with pytest.raises(HTTPException) as refus:
+            _annuler(session, loue)
+        assert refus.value.status_code == 409
+
+    refuse()
+    terminer_le_bail(session, loue, DEPART)
+    le(DEPART)
+    refuse()
+    fin_de_bail.eteindre_les_baux_echus(session)
+    refuse()
+
+
+def test_un_autre_bailleur_n_annule_pas(session, loue):
+    terminer_le_bail(session, loue, DEPART)
+    etranger = compte(session, nom="Durand", statut="copropriétaire_bailleur")
+    with pytest.raises(HTTPException) as refus:
+        annuler_sortie_du_bail(loue.bail.id, etranger, session)
+    assert refus.value.status_code in (403, 404)
+    session.refresh(loue.bail)
+    assert loue.bail.date_sortie_reelle == DEPART
+
+
+def test_un_arrivant_attendu_se_retire_avant_d_annuler(session, le, loue):
+    """Saisi par erreur : son bail supprimé, la sortie s'annule et l'occupant garde tout."""
+    suivant = locataire_inscrit(session, "Nouveau")
+    (attendu,) = saisir_arrivant(session, loue.cs, [loue.lot], suivant, DEPART)
+    with pytest.raises(HTTPException) as refus:
+        _annuler(session, loue)
+    assert refus.value.status_code == 409
+    session.refresh(loue.bail)
+    assert loue.bail.date_sortie_reelle == DEPART
+
+    supprimer_bail(attendu.id, loue.cs, session)
+    _annuler(session, loue)
+    le(DEPART)
+    assert fin_de_bail.eteindre_les_baux_echus(session) == 0
+    assert a_tout(session, loue.ancien, loue.lot, loue.badge)

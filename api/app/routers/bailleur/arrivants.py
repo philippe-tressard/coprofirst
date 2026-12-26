@@ -43,7 +43,7 @@ from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils import horloge
 from app.utils.baux_en_cours import clause_en_attente
 from app.utils.bailleur_du_lot import bailleur_du_lot
-from app.utils.fin_de_bail import mettre_fin, remplacer
+from app.utils.fin_de_bail import annuler_sortie, mettre_fin, remplacer
 from app.utils.historique_bail import tracer_creation
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
@@ -195,6 +195,20 @@ def terminer_arrivant(
     """Conseil / admin : terminer un bail, qu'il ait un bailleur ou non."""
     bail = ou_404(session, LocationBail, bail_id, "Bail")
     mettre_fin(session, bail, data.date_sortie_reelle, user)
+    session.commit()
+    session.refresh(bail)
+    return lire_baux(session, [bail], BailArrivantOut)[0]
+
+
+@router.post("/arrivants/{bail_id}/annuler-sortie", response_model=BailArrivantOut)
+def annuler_sortie_d_arrivant(
+    bail_id: int,
+    user: Utilisateur = Depends(require_cs_or_admin),
+    session: Session = Depends(get_session),
+):
+    """Conseil / admin : annuler une sortie enregistrée d'avance (#4132)."""
+    bail = ou_404(session, LocationBail, bail_id, "Bail")
+    annuler_sortie(session, bail, user)
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail], BailArrivantOut)[0]

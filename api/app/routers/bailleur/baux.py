@@ -26,7 +26,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils.baux_en_cours import libre_au
-from app.utils.fin_de_bail import mettre_fin
+from app.utils.fin_de_bail import annuler_sortie, mettre_fin
 from app.utils.historique_bail import (
     etat,
     tracer,
@@ -299,6 +299,20 @@ def terminer_bail(
 ):
     bail = bail_avec_bailleur(session, bail_id, user)
     mettre_fin(session, bail, data.date_sortie_reelle, user)
+    session.commit()
+    session.refresh(bail)
+    return lire_baux(session, [bail])[0]
+
+
+@router.post("/baux/{bail_id}/annuler-sortie", response_model=BailOut)
+def annuler_sortie_du_bail(
+    bail_id: int,
+    user: Utilisateur = Depends(require_proprietaire),
+    session: Session = Depends(get_session),
+):
+    """Le locataire reste : la sortie enregistrée d'avance s'annule (#4132)."""
+    bail = bail_avec_bailleur(session, bail_id, user)
+    annuler_sortie(session, bail, user)
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail])[0]

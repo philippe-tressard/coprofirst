@@ -41,6 +41,7 @@ async function ouvrir(page: Page, adresse: string, baux: object[], rendu: object
 		if (chemin === '/api/lots/mes-lots') return [LOT];
 		if (chemin === '/api/bailleur/mes-baux') return baux;
 		if (chemin === '/api/bailleur/baux/7/terminer') return rendu;
+		if (chemin === '/api/bailleur/baux/7/annuler-sortie') return EN_COURS;
 	});
 	await page.goto(adresse);
 	await attendreHydratation(page);
@@ -74,6 +75,34 @@ test('un bail en cours dit sa sortie enregistrée, jamais une sortie réelle', a
 	const dates = page.locator('.dates-bail');
 	await expect(dates).toContainText('Sortie enregistrée : 31/03/2099');
 	await expect(dates).not.toContainText('Sortie réelle');
+});
+
+test('annuler la sortie rend le bail tel qu’il était', async ({ page }) => {
+	await ouvrir(page, '/mon-lot/location', [PROGRAMME]);
+	const annuler = page.getByRole('button', { name: 'Annuler la sortie' });
+	const [requete] = await Promise.all([
+		page.waitForRequest((r) => r.url().endsWith('/api/bailleur/baux/7/annuler-sortie')),
+		annuler.click(),
+	]);
+	expect(requete.method()).toBe('POST');
+	await expect(page.getByText('Sortie annulée', { exact: true })).toBeVisible();
+	await expect(page.locator('.dates-bail')).not.toContainText('Sortie enregistrée');
+	await expect(annuler).toHaveCount(0);
+});
+
+test('un refus dit qu’un autre locataire est attendu, et la sortie reste', async ({ page }) => {
+	await ouvrir(page, '/mon-lot/location', [PROGRAMME, ATTENDU]);
+	const refus = 'Un autre locataire est déjà attendu sur ce lot';
+	await page.route('**/api/bailleur/baux/7/annuler-sortie', (route) =>
+		route.fulfill({
+			status: 409,
+			contentType: 'application/json',
+			body: JSON.stringify({ detail: refus }),
+		}),
+	);
+	await page.getByRole('button', { name: 'Annuler la sortie' }).click();
+	await expect(page.getByText(refus)).toBeVisible();
+	await expect(page.locator('.dates-bail').first()).toContainText('Sortie enregistrée');
 });
 
 test('la carte du lot nomme qui est là, pas l’arrivant qui attend', async ({ page }) => {
