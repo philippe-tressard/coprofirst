@@ -107,6 +107,28 @@ def derniere_vente(session: Session, lot_id: int) -> Optional[Vente]:
     ).first()
 
 
+def a_vendu(session: Session, compte_id: int, lot_id: int) -> bool:
+    """Ce compte a vendu ce lot et n'y a plus aucun lien : une ligne importée avant la vente ne
+    le remet pas en possession d'un badge."""
+    lien = lien_compte_lot(session, compte_id, lot_id)
+    if lien and lien.actif:
+        return False
+    return (
+        session.exec(
+            select(VentePartie.id)
+            .join(Vente, col(Vente.id) == VentePartie.vente_id)
+            .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
+            .where(
+                VenteLot.lot_id == lot_id,
+                VentePartie.compte_id == compte_id,
+                VentePartie.role == RoleVente.vendeur.value,
+                col(Vente.annulee_le).is_(None),
+            )
+        ).first()
+        is not None
+    )
+
+
 def poser_lien_coproprietaire(
     session: Session, compte: Utilisateur, lot_id: int, vente_id: int
 ) -> None:
@@ -244,6 +266,7 @@ __all__ = [
     "DerniereVente",
     "INACTIF",
     "Identite",
+    "a_vendu",
     "dernieres_ventes",
     "derniere_vente",
     "poser_lien_coproprietaire",

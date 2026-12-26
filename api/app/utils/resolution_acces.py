@@ -33,6 +33,7 @@ from sqlmodel import Session, or_, select
 
 from app.models.core import StatutAcces, StatutImport
 from app.utils.acces_possession import chez_le_locataire, possesseur
+from app.utils.ventes import a_vendu
 
 
 def exiger_code_libre(session: Session, type_acces, code: str, sauf_id: int | None = None) -> None:
@@ -104,7 +105,10 @@ def rattacher(type_acces, imp, session: Session):
     if objet is None:
         objet = modele(code=code, statut=StatutAcces.actif)
     objet.lot_id = imp.lot_id
-    objet.user_id = possesseur(imp) or objet.user_id
+    detenteur = possesseur(imp)
+    if detenteur and objet.lot_id and a_vendu(session, detenteur, objet.lot_id):
+        detenteur = None
+    objet.user_id = detenteur or objet.user_id
     objet.chez_locataire = chez_le_locataire(imp)
     #  🔴 Ce que le badge OUVRE, déduit de son lot comme partout ailleurs : le
     #  rattachement ne le posait pas, et la colonne « Accès » restait vide sur
