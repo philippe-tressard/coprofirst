@@ -9,7 +9,6 @@ from __future__ import annotations
 import ast
 import json
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 from sqlmodel import select
@@ -25,9 +24,9 @@ from app.utils.lot_des_imports import lots_du_nom, nom_du_fichier_par_lot
 from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 from tests.aides_badges import _compte, _lier, lot_seme
+from tests.aides_sources import modules_app
 from tests.conftest import poser_quatre_batiments
 
-APP = Path(__file__).resolve().parents[1] / "app"
 HIER = timedelta(days=1)
 
 
@@ -262,11 +261,7 @@ def _pose_la_regle(source: str) -> bool:
 
 
 def test_aucun_module_ne_lit_le_nom_du_fichier_sans_la_regle():
-    lecteurs = {
-        chemin.relative_to(APP).as_posix(): chemin.read_text(encoding="utf-8")
-        for chemin in APP.rglob("*.py")
-        if _lit_le_nom(chemin.read_text(encoding="utf-8"))
-    }
+    lecteurs = {m.rel: m.source for m in modules_app() if _lit_le_nom(m.source)}
     assert len(lecteurs) >= 8, "le relevé ne lit plus rien"
     fautifs = {c for c, source in lecteurs.items() if not _pose_la_regle(source)}
     declares = set(SANS_LA_REGLE)
