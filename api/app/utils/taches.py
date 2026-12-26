@@ -77,6 +77,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "purge_historique_bail": "l'effacement, trois ans après la fin d'un bail, de l'historique "
     "de ses gestes et de ses badges (#3974) — la durée de conservation annoncée par la "
     "politique de confidentialité redevient fictive",
+    "purges_quotidiennes": "l'effacement quotidien des courriels, relèves, jetons, appareils, "
+    "relances, délégations et noms importés échus (#4107) — hors de la référence, plus rien "
+    "n'efface : les durées annoncées par la politique de confidentialité redeviennent fictives",
     "sante_plateforme": "le contrôle du disque à partir de la deuxième copropriété "
     "(#1814) — un disque plein n'est plus signalé par l'application ; seule "
     "l'infrastructure le voit encore (`check-reliability.sh`) — et celui de la copie "
@@ -156,6 +159,7 @@ TACHES_DE_LA_PLATEFORME: dict[str, str] = {
 #: le bail du registre — internes, ou voulus par la démo (M11).
 TACHES_HORS_DEMO: dict[str, str] = {
     "purge_comptes_inactifs": "supprime des comptes ; la remise à zéro nocturne la remplace",
+    "purges_quotidiennes": "efface des données d'exemple ; la remise à zéro nocturne la remplace",
     "backup": "rien à sauvegarder : la démo se régénère chaque nuit",
     "courriel_reponses": "relève IMAP : un appel sortant",
     "synthese_affaires": "appel à l'IA et courriel au conseil",

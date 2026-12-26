@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.74.0",
+  "version": "1.75.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -3789,6 +3789,7 @@
         "Points de vigilance": "Points to watch",
         "Pour information": "For information",
         "Purges": "Purges",
+        "Purges quotidiennes": "Daily purges",
         "Purges et VACUUM, sur ce nœud uniquement. Ne remplace pas le script hebdomadaire, qui fait en plus l'hygiène du nœud en veille.": "Purges and VACUUM, on this node only. Does not replace the weekly script, which also does the standby node’s housekeeping.",
         "QR code WhatsApp": "WhatsApp QR code",
         "Rafraîchir": "Refresh",
@@ -5639,7 +5640,8 @@
         "conservation_affaires": "Conservation des dossiers",
         "correctifs_systeme": "Correctifs du système",
         "audit_securite": "Audit de sécurité nocturne",
-        "canari_ia": "Canari de l'assistant IA"
+        "canari_ia": "Canari de l'assistant IA",
+        "purges_quotidiennes": "Purges quotidiennes"
       }
     },
     "modesSuivi": {

@@ -12,8 +12,8 @@ Cinq données personnelles n'avaient ni durée ni purge (`standards/14` §1 : un
 | téléphone et courriel d'un présent à un point du conseil | effacés à la **validation** du compte rendu ; le jeton reste ; un PDF déjà rangé qui les imprime se refait d'abord (`points_conseil_regeneration`) |
 
 Le geste efface ce qu'il peut au moment où il a lieu : `versement_transfert.valider`,
-la révocation d'une délégation, `points_conseil_validation.valider_point`. Cette purge, lancée chaque semaine par
-`maintenance.purger`, couvre le reste : les durées échues, les délégations arrivées
+la révocation d'une délégation, `points_conseil_validation.valider_point`. Cette purge, une étape de
+`maintenance.purger` jouée chaque jour (`purges_quotidiennes`, #4107), couvre le reste : les durées échues, les délégations arrivées
 à leur date de fin sans geste, et les lignes d'avant ce lot.
 
 Les phrases de la politique de confidentialité se composent de ces constantes

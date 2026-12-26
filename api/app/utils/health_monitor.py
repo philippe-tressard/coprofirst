@@ -354,6 +354,7 @@ from app.utils.sante_mise_a_jour import problemes_mise_a_jour
 from app.utils.sante_correctifs import problemes_correctifs
 from app.utils.llm_journal import problemes_ia
 from app.utils.canari_ia import problemes_canari
+from app.utils.purges_quotidiennes import problemes_purges
 from app.utils.conservation_copie import archives_en_retard
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.sante_plateforme import disque_par_la_plateforme, probleme_disque
@@ -467,7 +468,7 @@ def collecter_problemes(session: Session) -> list[str]:
     problemes += controler_modeles_email(session)
     #  Un usage de l'assistant IA refusé par sa limite d'appels du mois depuis 24 h
     #  (#1383) ; le canari de la nuit, s'il a vu le modèle obéir ou rien mesuré (#2369).
-    problemes += problemes_ia(session) + problemes_canari(session)
+    problemes += problemes_ia(session) + problemes_canari(session) + problemes_purges(session)
     return problemes
 
 
