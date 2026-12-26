@@ -33,10 +33,11 @@ def _texte(vente: Vente, contact: str, langue: str) -> str:
             ),
             formuler(
                 "Le conseil syndical a enregistré la vente du {date} sur le site de la "
-                "résidence, {site}. Il y a noté votre nom et votre prénom, ou le nom de votre "
-                "société, avec la date et les lots achetés. Si un lot est loué, il y a noté "
-                "aussi qui en devient le bailleur. Ces informations lui ont été données lors "
-                "de la vente, par le syndic, le vendeur, le notaire ou vous-même.",
+                "résidence, {site}. Il y a noté votre nom, votre prénom s'il est connu, ou le "
+                "nom de votre société, avec la date et les lots achetés. Si un lot est loué, "
+                "il y a noté aussi qui en devient le bailleur, si cela a été précisé. Le "
+                "conseil syndical a reçu ces informations lors de la vente, par le syndic, le "
+                "vendeur, le notaire ou vous-même.",
                 langue,
                 "ventes",
                 date=date_longue(vente.date_vente, langue),
@@ -55,9 +56,9 @@ def _texte(vente: Vente, contact: str, langue: str) -> str:
                 "effacé quand le site reconnaît votre compte, quand le conseil syndical "
                 "confirme que ce compte est le vôtre, ou si la vente est annulée. Une fois "
                 "reconnu, votre compte reste lié à la vente, et la fiche du lot montre alors "
-                "votre nom. Le nom noté et ce lien sont effacés au plus tard {ans} ans après "
-                "l'enregistrement de la vente. Une copie de sauvegarde peut les garder "
-                "jusqu'à son remplacement.",
+                "votre nom comme acheteur. Le nom noté et ce lien sont effacés au plus tard "
+                "{ans} ans après l'enregistrement de la vente. Une copie de sauvegarde peut "
+                "les garder jusqu'à son remplacement.",
                 langue,
                 "ventes",
                 ans=str(CONSERVATION_VENTES_JOURS // 365),
