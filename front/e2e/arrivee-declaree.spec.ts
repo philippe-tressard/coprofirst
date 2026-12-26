@@ -299,9 +299,8 @@ test('à la validation : « non précisé », nouvel arrivant repris, société 
 /** Un autre écran par un lien de l'application, puis « Précédent ». */
 async function partirEtRevenir(page: Page) {
 	const depart = page.url();
-	const menu = page.locator('button.hamburger');
-	if (await menu.isVisible()) await menu.click();
-	await page.locator('a[href^="/profil"]:visible').first().click();
+	//  Au téléphone, le menu qui porte ce lien est replié.
+	await page.locator('a[href^="/profil"]').first().dispatchEvent('click');
 	await expect(page).toHaveURL(/\/profil/);
 	await page.goBack();
 	await expect(page).toHaveURL(depart);
