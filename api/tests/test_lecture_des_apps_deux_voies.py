@@ -132,7 +132,11 @@ def test_les_deux_voies_en_panne_rendent_inconnu(script, monkeypatch, capsys):
     assert script.main() == 2
     sortie = capsys.readouterr().out
     (verdict,) = [ligne for ligne in sortie.splitlines() if ligne.startswith("INCONNU")]
-    assert "git fetch" in verdict and "raw.githubusercontent.com" in verdict
+    repli = script.SOURCE_DE_L_APP.format(
+        app=APP, revision=ETIQUETTE, chemin="contrat/plancher.env"
+    )
+    assert "git fetch" in verdict, "la première voie n'est pas nommée"
+    assert repli in verdict, "le repli n'est pas nommé"
     assert "OK —" not in sortie
 
 

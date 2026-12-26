@@ -114,6 +114,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   joue son geste par `au_fil_de_la_boucle(geste)`. `test_rien_sur_la_boucle.py` (le
   garde-fou voit le défaut remis, vingt requêtes d'un coup sur le vrai pool),
   `test_reserve_bornee.py`, `test_cache_relu.py`.
+- **Un hôte ne se cherche pas dans une chaîne** (#4118) : `assert "hote.exemple.test" in texte` lève
+  l'alerte CodeQL « Incomplete URL substring sanitization », et « CodeQL avant dev » refuse la PR,
+  même dans un test. Comparer à l'adresse entière, construite depuis la constante du code, ou à
+  l'hôte lu par `urlsplit`.
 - **Une durée ne se compare pas à quelques secondes** (#4091) : le ramasse-miettes d'une suite
   entière arrête le processus près d'une seconde, davantage sur un runner. `tests/aides_durees`
   porte les deux mesures qui n'accusent pas la machine : `boucle_ecoutee()` (l'arrêt NET de la
