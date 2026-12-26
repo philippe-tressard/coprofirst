@@ -51,8 +51,8 @@ NOUVEAU_BAIL = "Un bail a été enregistré sur un de ces lots depuis la vente."
 
 #: Nature → la colonne de sa cible, et son modèle. Un badge en a deux.
 _CIBLES: dict[NatureEffet, tuple[tuple[str, type], ...]] = {
-    NatureEffet.lien_vendeur: (("user_lot_id", UserLot),),
-    NatureEffet.lien_acheteur: (("user_lot_id", UserLot),),
+    NatureEffet.lien_vendeur: (("lien_id", UserLot),),
+    NatureEffet.lien_acheteur: (("lien_id", UserLot),),
     NatureEffet.bail: (("bail_id", LocationBail),),
     NatureEffet.objet: (("objet_id", RemiseObjet),),
     NatureEffet.badge: (("vigik_id", Vigik), ("telecommande_id", Telecommande)),

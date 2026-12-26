@@ -87,7 +87,7 @@ class _Ecriture:
             self.effet(
                 NatureEffet.lien_vendeur,
                 vendeur.compte.id,
-                user_lot_id=lien.id,
+                lien_id=lien.id,
                 avant=valeur(lien.type_lien),
                 apres=valeur(apres),
             )
@@ -146,7 +146,7 @@ class _Ecriture:
             self.effet(
                 NatureEffet.lien_vendeur,
                 lien.user_id,
-                user_lot_id=lien.id,
+                lien_id=lien.id,
                 avant=type_lien,
                 apres=type_lien,
             )

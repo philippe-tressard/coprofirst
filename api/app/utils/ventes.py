@@ -172,7 +172,7 @@ def poser_lien_coproprietaire(
         VenteEffet(
             vente_id=vente_id,
             nature=NatureEffet.lien_acheteur.value,
-            user_lot_id=lien.id,
+            lien_id=lien.id,
             compte_id=compte.id,
             avant=avant,
             apres=nature.value,

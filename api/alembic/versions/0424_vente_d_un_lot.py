@@ -23,7 +23,7 @@ INDEXEES = {
     "vente_partie": ("vente_id", "compte_id"),
     "vente_effet": (
         "vente_id",
-        "user_lot_id",
+        "lien_id",
         "bail_id",
         "objet_id",
         "vigik_id",
@@ -37,7 +37,7 @@ INDEXEES = {
 
 #: Ce que la vente a changé : la cible, supprimée depuis, se vide.
 CIBLES = {
-    "user_lot_id": "user_lot.id",
+    "lien_id": "user_lot.id",
     "bail_id": "location_bail.id",
     "objet_id": "remise_objet.id",
     "vigik_id": "vigik.id",

@@ -98,7 +98,7 @@ class VenteEffet(SQLModel, table=True):
     vente_id: int = Field(foreign_key="vente.id", index=True)
     #: La valeur de `NatureEffet` : elle dit laquelle des cibles est remplie.
     nature: str = Field(max_length=20)
-    user_lot_id: Optional[int] = _cible("user_lot.id")
+    lien_id: Optional[int] = _cible("user_lot.id")
     bail_id: Optional[int] = _cible("location_bail.id")
     objet_id: Optional[int] = _cible("remise_objet.id")
     vigik_id: Optional[int] = _cible("vigik.id")
