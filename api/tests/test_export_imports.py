@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import io
 import re
+from datetime import datetime
 from pathlib import Path
 
 import openpyxl
@@ -36,7 +37,9 @@ from app.models.core import (
 )
 from app.models.prestataires import Prestataire
 from app.utils import export_imports as X
+from app.utils import horloge
 from app.utils import import_lots, import_telecommandes, import_vigiks
+from app.utils.export_xlsx import nom_d_export, nom_date
 from app.utils.import_xlsx import (
     etage_de_lot,
     lignes_du_classeur,
@@ -434,3 +437,11 @@ def test_l_export_du_conseil_garde_un_autre_nom():
     assert len(set(noms.values())) == len(ROUTES) + len(parc), noms
     for chemin, cle in parc.items():
         assert re.search(rf"\W{cle}-\d{{4}}-\d\d-\d\d\.xlsx\b", noms[chemin]), noms[chemin]
+
+
+@pytest.mark.parametrize("mois", [1, 7])
+def test_le_nom_d_un_export_porte_le_jour_de_paris(monkeypatch, mois):
+    """Exporté juste après minuit, un fichier portait la date de la veille : celle d'UTC."""
+    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, mois, 14, 23, 30))
+    assert nom_date("vigik", "csv") == f"vigik-2026-0{mois}-15.csv"
+    assert nom_d_export("lots") == f"export-lots-2026-0{mois}-15.xlsx"

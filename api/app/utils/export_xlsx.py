@@ -83,8 +83,9 @@ def classeur(*feuilles: Feuille) -> bytes:
 
 
 def nom_date(radical: str, extension: str = "xlsx") -> str:
-    """`vigik-2026-12-22.xlsx` : ce que l'on relit six mois plus tard dans ses téléchargements."""
-    return f"{radical}-{horloge.maintenant().strftime('%Y-%m-%d')}.{extension}"
+    """`vigik-2026-12-22.xlsx` : ce que l'on relit six mois plus tard dans ses téléchargements.
+    Le jour de Paris : celui de qui télécharge, même juste après minuit."""
+    return f"{radical}-{horloge.aujourd_hui().isoformat()}.{extension}"
 
 
 def nom_d_export(source: str) -> str:
