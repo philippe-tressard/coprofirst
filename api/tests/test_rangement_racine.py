@@ -16,18 +16,16 @@ import logging
 import pytest
 
 from app.auth.deps import get_current_user
-from app.config import get_settings
 from app.main import app
 from app.models.communaute import PetiteAnnonce
 from app.models.fichiers_recus import FichierRecu
 from app.models.core import RoleUtilisateur
 from app.utils.rangement_racine import ranger_la_racine
 from app.utils.stockage import stockage
-from tests.aides_base import client, compte, sauvegarde_reussie  # noqa: F401 — fixture
+from tests.aides_base import client, compte, entetes_cle, sauvegarde_reussie  # noqa: F401 — fixtures
 
 ROUTE = "/admin/maintenance/racine"
 ROUTE_CLE = "/admin/maintenance/compte-racine"
-CLE = "cle-de-test-du-compte-de-trente-deux-caracteres"
 
 #: Des noms comme en porte le volume : ils ne doivent paraître ni à la sortie ni au journal.
 DOUBLE, SEUL, PRESQUE = "plan-de-quelquun.pdf", "releve-seul.pdf", "bail-presque.pdf"
@@ -113,15 +111,14 @@ def test_un_resident_n_entre_pas(volume, session, client):
     assert client.post(ROUTE).status_code == 403
 
 
-def test_la_cle_de_maintenance_compte_et_n_efface_rien(volume, session, client, monkeypatch):
-    monkeypatch.setattr(get_settings(), "maintenance_key", CLE)
+def test_la_cle_de_maintenance_compte_et_n_efface_rien(volume, session, client, entetes_cle):
     sauvegarde_reussie(session)
     avant = _volume()
     assert client.post(ROUTE_CLE).status_code in (401, 403)
-    r = client.post(f"{ROUTE_CLE}?appliquer=true", headers={"x-maintenance-key": CLE})
+    r = client.post(f"{ROUTE_CLE}?appliquer=true", headers=entetes_cle)
     assert r.json() == {"comptes": {"fichiers": 3, "retirables": 1}, "erreurs": []}
     assert _volume() == avant
-    assert client.post(ROUTE, headers={"x-maintenance-key": CLE}).status_code in (401, 403)
+    assert client.post(ROUTE, headers=entetes_cle).status_code in (401, 403)
 
 
 @pytest.mark.parametrize(
