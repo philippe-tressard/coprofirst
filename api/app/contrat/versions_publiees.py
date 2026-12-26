@@ -175,8 +175,8 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "coprofirst-ios",
         "1.5",
         "v4.5.0",
-        "`scripts/generateurs/_plancher.py` au commit 880d1b06 de coprofirst-ios, que "
-        'l\'étiquette v1.5.0 désignera (`VERSION = "v4.5.0"`, contrat 3.16.0) ; build 8, '
+        "`scripts/generateurs/_plancher.py` au commit ae1f3031 de coprofirst-ios, que "
+        'l\'étiquette v1.5.0 désignera (`VERSION = "v4.5.0"`, contrat 3.16.0) ; build 9, '
         "iPhone, iPad et Apple Watch, sans l'Apple TV ; déclarée avant sa soumission à "
         "l'App Store (coprofirst-ios#829, `annonces.py`)",
         "v1.5.0",

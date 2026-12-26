@@ -19,7 +19,7 @@ _BAUX = ("GET /bailleur/mes-baux", "GET /bailleur/tous-les-baux", "GET /bailleur
 
 #: Ses portes (`AU_DESSUS_DU_PLANCHER` de `scripts/generateurs/contrat.py`), les schémas du
 #: plancher que ses types générés complètent (`SCHEMAS_COMPLETES`, en `champs`), et ce qu'elle
-#: relit hors du client (`Relecture.auDessusDuPlancher`, en `reponses`), au commit 880d1b06. Tout
+#: relit hors du client (`Relecture.auDessusDuPlancher`, en `reponses`), au commit ae1f3031. Tout
 #: champ DÉCODÉ y est, même sans écran : un type qui change rendrait la liste entière illisible.
 IOS_1_5 = (
     Greffe("v4.6.0", ("/tickets/{ticket_id}/reclassement",)),
