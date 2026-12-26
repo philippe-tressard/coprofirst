@@ -261,6 +261,7 @@ export const ARRIVEE_NON_DITE: ArriveeDuConseil = {
 	ancien_inutile: false,
 	achat_a_plusieurs: null,
 	nom_interphone: null,
+	interphone_inutile: false,
 	societe: null,
 	biens: [],
 	lignes_de_la_societe: [],

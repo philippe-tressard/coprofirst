@@ -71,6 +71,8 @@ class ArriveeLue(BaseModel):
     ancien_inutile: bool = False
     achat_a_plusieurs: Optional[bool] = None
     nom_interphone: Optional[str] = None
+    #: La démarche d'arrivée est envoyée : le nom est dans son dossier, un autre ne partirait pas.
+    interphone_inutile: bool = False
     societe: Optional[str] = None
     biens: list[BienLu] = []
 

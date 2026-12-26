@@ -37,7 +37,7 @@
 		faire(() => arrivees.traiter(compteId, bienId), $t('Noté comme traité'));
 </script>
 
-<ArriveeDuCompte {compteId} {statut} bind:arrivee />
+<ArriveeDuCompte {compteId} {statut} modifiable={actif} bind:arrivee />
 
 {#if restants.length}
 	<ul class="biens">

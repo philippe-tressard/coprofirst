@@ -13,6 +13,7 @@
 	import { bauxParEtat, type ArrivantDeclare } from '#lib/bail.ts';
 	import { entierDe } from '#lib/fiches.ts';
 	import { lieu } from '#lib/lieu.svelte.ts';
+	import { retirerDeLAdresse } from '#lib/parametres-adresse.ts';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -30,6 +31,12 @@
 	let bailAcces: Bail | null = null;
 	/** Le locataire qui a déclaré son arrivée (#4130), depuis sa fiche : `?locataire=34&lot=12`. */
 	let declare: ArrivantDeclare | null = null;
+	let repris = false;
+	//  Enregistré ou annulé : recharger la page ne rouvre pas la même saisie.
+	$: if (repris && !declare) {
+		repris = false;
+		retirerDeLAdresse('locataire', 'lot');
+	}
 
 	$: ({ actifs: bauxActifs, termines: bauxTermines } = bauxParEtat(baux));
 
@@ -55,6 +62,7 @@
 				dateEntree: dite.date_arrivee ?? '',
 				lotId,
 			};
+			repris = true;
 		});
 </script>
 
@@ -68,7 +76,7 @@
 	{bailTab}
 	bind:showNewBail
 	bind:newBailLotIds
-	{declare}
+	bind:declare
 	ouvrirEditionLocataire={(bail) => (bailEdite = bail)}
 	ouvrirAccesBail={(bail) => (bailAcces = bail)}
 	{lireBaux}

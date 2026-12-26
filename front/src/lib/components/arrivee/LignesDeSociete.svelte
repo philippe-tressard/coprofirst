@@ -11,6 +11,13 @@
 
 	export let lignes: LigneDeSociete[];
 	export let retenues: Set<number>;
+
+	//  La société corrigée propose d'autres lots : une case qui ne se voit plus ne part pas.
+	$: garderLesProposees(lignes);
+	function garderLesProposees(proposees: LigneDeSociete[]) {
+		const vues = proposees.map((l) => l.import_id).filter((id) => retenues.has(id));
+		if (vues.length !== retenues.size) retenues = new Set(vues);
+	}
 </script>
 
 {#if lignes.length}

@@ -17,6 +17,8 @@
 	export let compteId: number;
 	export let statut: string;
 	export let arrivee: ArriveeDuConseil | null = null;
+	/** Faux pour un compte fermé : le serveur refuse d'y ajouter une réponse. */
+	export let modifiable = true;
 
 	let chargement = true;
 	let erreur = '';
@@ -56,6 +58,7 @@
 			{statut}
 			bind:saisie
 			ancienInutile={arrivee.ancien_inutile}
+			interphoneInutile={arrivee.interphone_inutile}
 			parLeConseil
 		/>
 		<PiedFormulaire
@@ -66,9 +69,11 @@
 		/>
 	{:else if arrivee}
 		<RecapArrivee {arrivee} {statut} avecVides />
-		<button type="button" class="btn btn-xs btn-outline completer" on:click={completer}>
-			{$t('Compléter')}
-		</button>
+		{#if modifiable}
+			<button type="button" class="btn btn-xs btn-outline completer" on:click={completer}>
+				{$t('Compléter')}
+			</button>
+		{/if}
 	{/if}
 </EtatListe>
 

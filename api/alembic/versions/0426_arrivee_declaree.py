@@ -24,7 +24,10 @@ def upgrade() -> None:
             "arrivee_declaree",
             sa.Column("id", sa.Integer(), primary_key=True),
             sa.Column(
-                "utilisateur_id", sa.Integer(), sa.ForeignKey("utilisateur.id"), nullable=False
+                "utilisateur_id",
+                sa.Integer(),
+                sa.ForeignKey("utilisateur.id", ondelete="CASCADE"),
+                nullable=False,
             ),
             sa.Column("donnee_le", sa.DateTime(), nullable=False),
             sa.Column("emmenage", sa.Boolean(), nullable=True),
@@ -46,7 +49,10 @@ def upgrade() -> None:
             "arrivee_bien",
             sa.Column("id", sa.Integer(), primary_key=True),
             sa.Column(
-                "arrivee_id", sa.Integer(), sa.ForeignKey("arrivee_declaree.id"), nullable=False
+                "arrivee_id",
+                sa.Integer(),
+                sa.ForeignKey("arrivee_declaree.id", ondelete="CASCADE"),
+                nullable=False,
             ),
             sa.Column("nature", sa.String(length=20), nullable=False),
             sa.Column("numero", sa.String(length=20), nullable=True),

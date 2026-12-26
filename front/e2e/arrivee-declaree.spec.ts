@@ -183,6 +183,32 @@ test('au profil : répondre plus tard, relire, corriger', async ({ page }) => {
 	await expect(carte.getByLabel('Cave')).toBeChecked();
 });
 
+test('au profil : effacer ses réponses envoie une déclaration vide, après confirmation', async ({
+	page,
+}) => {
+	const { etat, envois, carte } = await ouvrirProfil(page, ACHAT);
+	await carte.getByRole('button', { name: 'Effacer mes réponses' }).click();
+	etat.dite = ARRIVEE_NON_DITE;
+	await page.getByRole('dialog').getByRole('button', { name: 'Effacer mes réponses' }).click();
+	await expect(carte.getByRole('button', { name: 'Répondre' })).toBeVisible();
+	expect(envois).toHaveLength(1);
+	const { biens, ...reponses } = envois[0];
+	expect(biens).toEqual([]);
+	expect(Object.values(reponses).every((v) => v === null)).toBe(true);
+	expect(envois[0]).not.toHaveProperty('societe');
+});
+
+test('la démarche est envoyée : le nom pour l’interphone ne se demande plus', async ({ page }) => {
+	const { carte } = await ouvrirProfil(page, {
+		...ACHAT,
+		emmenage: true,
+		interphone_inutile: true,
+	});
+	await carte.getByRole('button', { name: 'Modifier' }).click();
+	await expect(carte.getByLabel('Date de l’achat')).toBeVisible();
+	await expect(carte.getByLabel(/interphone et la boîte/)).toHaveCount(0);
+});
+
 test('un lot est déjà rattaché : l’ancien copropriétaire ne se demande plus', async ({ page }) => {
 	const { carte } = await ouvrirProfil(page, {
 		...ACHAT,
@@ -313,6 +339,9 @@ test('un achat à venir : la vente s’ouvre sans date', async ({ page }) => {
 	const vente = page.getByRole('region', { name: /Ventes/ });
 	await expect(vente).toContainText('✓ Zoé NOUVEAU');
 	await expect(vente.getByLabel('Date de la vente')).toHaveValue('');
+	//  Refermée, elle ne se rouvre pas au rechargement.
+	await vente.getByRole('button', { name: 'Annuler', exact: true }).click();
+	await expect(page).toHaveURL(/fiches\?lot=12$/);
 });
 
 test('un locataire : le bail s’ouvre avec lui, sa date et son lot', async ({ page }) => {
@@ -332,6 +361,7 @@ test('un locataire : le bail s’ouvre avec lui, sa date et son lot', async ({ p
 		locataire_id: 7,
 		date_entree: '2026-12-01',
 	});
+	await expect(page).toHaveURL(/\/espace-cs\/baux$/);
 });
 
 test('le bloc et la fiche tiennent dans la largeur @mise-en-page', async ({ page }) => {

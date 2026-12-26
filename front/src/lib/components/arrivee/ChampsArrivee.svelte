@@ -22,6 +22,8 @@
 	export let avecSociete = true;
 	/** Un lot est déjà rattaché : l'ancien copropriétaire ne se demande plus. */
 	export let ancienInutile = false;
+	/** La démarche d'arrivée est envoyée : le nom de l'interphone est dans son dossier. */
+	export let interphoneInutile = false;
 	/** Le conseil répond à la place de la personne. */
 	export let parLeConseil = false;
 
@@ -126,7 +128,7 @@
 	{/if}
 {/if}
 
-{#if q.emmenage && saisie.emmenage === 'oui'}
+{#if q.emmenage && saisie.emmenage === 'oui' && !interphoneInutile}
 	<div class="field">
 		<label for="{uid}-interphone">{$t('Nom pour l’interphone et la boîte aux lettres')}</label>
 		<input id="{uid}-interphone" type="text" maxlength="120" bind:value={saisie.interphone} />

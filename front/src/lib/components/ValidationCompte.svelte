@@ -50,12 +50,13 @@
 	export let onAnnuler: () => void = () => {};
 	export let onValider: () => void = () => {};
 
-	//  « J'emménage », dit à l'inscription, coche la case — une fois : le conseil reste libre.
+	//  « J'emménage » coche la case quand la réponse arrive ou
+	//  change : le conseil reste libre de la décocher.
 	let arrivee: ArriveeDuConseil | null = null;
-	let repris = false;
-	$: if (arrivee && !repris) {
-		repris = true;
-		if (arrivee.emmenage) demande.nouvelArrivant = true;
+	let emmenage: boolean | null = null;
+	$: if (arrivee && arrivee.emmenage !== emmenage) {
+		emmenage = arrivee.emmenage;
+		if (emmenage) demande.nouvelArrivant = true;
 	}
 </script>
 

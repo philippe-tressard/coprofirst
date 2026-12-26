@@ -45,8 +45,8 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
-from app.utils.lots_rattaches import lien_compte_lot
-from app.utils.recuperer import ou_rien
+from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
+from app.utils.recuperer import ou_404, ou_rien
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
 #: Les liens qui donnent droit à une résolution automatique.
@@ -115,6 +115,32 @@ def _place_existe(session: Session, imp) -> bool:
 
     places = select(Lot.id).where(Lot.type == TypeLot.parking, Lot.numero == imp.numero)
     return session.exec(places).first() is not None
+
+
+def lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> None:
+    """Crée le `UserLot` de chaque utilisateur lié qui n'en a pas encore sur ce lot.
+
+    Écrit deux fois (résolution d'une ligne, puis resynchronisation d'une ligne
+    déjà résolue) jusqu'au 02/10/2026 (#1564). Une entrée sans `user_id` est
+    ignorée, un lien déjà présent n'est jamais dupliqué ni modifié.
+    """
+    from app.models.core import Lot, TypeLien, UserLot
+
+    for entree in entrees:
+        uid = entree.get("user_id")
+        type_lien = type_lien_de(entree.get("type_lien", "propriétaire"))
+        if not uid:
+            continue
+        if type_lien == TypeLien.locataire:
+            #  Le lien ET les badges du lot : la seule porte (#2267). Rattaché
+            #  ici, un locataire avait son lot sans ses Vigik ni ses télécommandes.
+            from app.utils.rattachement_locataire import lier_locataire
+
+            lier_locataire(session, uid, [ou_404(session, Lot, lot_id, "Lot")])
+            continue
+        existant = lien_compte_lot(session, uid, lot_id)
+        if not existant:
+            session.add(UserLot(user_id=uid, lot_id=lot_id, type_lien=type_lien, actif=True))
 
 
 def lot_de_import_ou_409(session: Session, imp):
@@ -346,6 +372,7 @@ def rapprocher_imports(session: Session) -> int:
 
 
 __all__ = [
+    "lier_utilisateurs",
     "PlaceAmbigue",
     "lot_de_import_ou_409",
     "TYPES_COPROPRIETAIRES",

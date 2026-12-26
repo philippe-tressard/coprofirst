@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field
 from sqlmodel import Session
 
@@ -13,7 +13,8 @@ from app.schemas_arrivee import ArriveeDuConseil, ArriveeSaisie
 from app.schemas_communs import CorpsRecu
 from app.utils import arrivee_declaree
 from app.utils.arrivee_lecture import lire_pour_le_conseil
-from app.utils.arrivee_societe import confirmer
+from app.utils.arrivee_societe import confirmer, recevoir
+from app.utils.comptes import est_en_attente
 from app.utils.journal_securite import journaliser_securite
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404, present_ou_404
@@ -56,7 +57,9 @@ def completer_arrivee(
 ):
     """Le conseil complète ou corrige ce que la personne a répondu."""
     compte = ou_404(session, Utilisateur, user_id, "Utilisateur")
-    arrivee_declaree.enregistrer(session, compte, body)
+    if not compte.actif and not est_en_attente(compte):
+        raise HTTPException(409, "Ce compte est fermé : ses réponses ne se complètent plus")
+    recevoir(session, compte, body, par_le_conseil=True)
     session.commit()
     return _lire(session, user_id, request)
 
@@ -90,10 +93,11 @@ def confirmer_societe(
     compte = ou_404(session, Utilisateur, user_id, "Utilisateur")
     lots = confirmer(session, compte, body.import_ids)
     session.commit()
-    journaliser_securite(
-        "rattachement_societe",
-        acteur_id=conseil.id,
-        cible_id=user_id,
-        detail="lots " + ",".join(str(i) for i in lots),
-    )
+    if lots:
+        journaliser_securite(
+            "rattachement_societe",
+            acteur_id=conseil.id,
+            cible_id=user_id,
+            detail="lots " + ",".join(str(i) for i in lots),
+        )
     return _lire(session, user_id, request)

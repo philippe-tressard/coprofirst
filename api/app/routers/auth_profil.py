@@ -48,6 +48,7 @@ from app.utils.lecture_utilisateur import construire_user_read
 from app.utils import langue
 from app.utils.saisie_affaire import choix_a_enregistrer
 from app.utils.verification_adresse import demander_changement_adresse
+from app.utils.societe_du_compte import changer_societe
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -130,7 +131,7 @@ def update_me(
     if body.telephone is not None:
         user.telephone = body.telephone
     if body.societe is not None:
-        user.societe = body.societe
+        changer_societe(session, user, body.societe)
     if body.fonction is not None:
         user.fonction = body.fonction
     if body.etage is not None:

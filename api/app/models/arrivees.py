@@ -28,7 +28,9 @@ class ArriveeDeclaree(SQLModel, table=True):
     __tablename__ = "arrivee_declaree"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    utilisateur_id: int = Field(foreign_key="utilisateur.id", unique=True, index=True)
+    utilisateur_id: int = Field(
+        foreign_key="utilisateur.id", unique=True, index=True, ondelete="CASCADE"
+    )
     donnee_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     emmenage: Optional[bool] = None
     achat: Optional[bool] = None
@@ -47,7 +49,7 @@ class ArriveeBien(SQLModel, table=True):
     __tablename__ = "arrivee_bien"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    arrivee_id: int = Field(foreign_key="arrivee_declaree.id", index=True)
+    arrivee_id: int = Field(foreign_key="arrivee_declaree.id", index=True, ondelete="CASCADE")
     #: La valeur de `NatureBien`.
     nature: str = Field(max_length=20)
     numero: Optional[str] = Field(default=None, max_length=20)

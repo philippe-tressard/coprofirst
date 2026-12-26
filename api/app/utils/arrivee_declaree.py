@@ -11,9 +11,10 @@ La politique de confidentialité promet QUAND chaque réponse part. Une réponse
 
 Le rattachement d'un lot s'écrit en sept endroits, un bail en deux : `_avant_flush` les voit tous,
 aucun n'a à y penser. Un bail ou une vente traite le bien qu'il concerne ; un simple rattachement
-non : la vente reste à enregistrer.
+non : la vente reste à enregistrer. Une vente annulée ou un bail supprimé rouvre ce qu'il avait
+réglé ; un changement de profil ne garde que les réponses du nouveau.
 
-La société propriétaire n'est pas ici : elle reste au compte (`Utilisateur.societe`).
+La société propriétaire n'est pas ici : elle reste au compte (`utils/societe_du_compte`).
 """
 
 from __future__ import annotations
@@ -27,7 +28,9 @@ from sqlalchemy.orm import Session as SessionOrm
 from sqlmodel import Session, col, delete, select, update
 
 from app.models.arrivees import ArriveeBien, ArriveeDeclaree
+from app.models.bailleur import StatutBail
 from app.models.core import LocationBail, Lot, StatutUtilisateur, UserLot, Utilisateur
+from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
 from app.schemas_arrivee import ArriveeSaisie
 from app.utils import horloge
 from app.utils.designation_lot import nature_du_lot
@@ -45,6 +48,9 @@ COPRO = frozenset(
 )
 #: Qui peut dire « je viens d'emménager » ; un bailleur achète sans emménager.
 RESIDENTS = frozenset({StatutUtilisateur.copropriétaire_résident, StatutUtilisateur.locataire})
+
+#: `Utilisateur.demarche_arrivant` : la démarche est envoyée, le nom d'interphone est au dossier.
+DEMARCHE_ENVOYEE = "nouvel_arrivant"
 
 _PREMIERE_ANNEE = 1950
 _ANNEES_D_AVANCE = 2
@@ -108,18 +114,38 @@ def _ecrire_biens(session: Session, arrivee: ArriveeDeclaree, saisis: list) -> N
         session.add(ArriveeBien(arrivee_id=arrivee.id, nature=nature, numero=numero))
 
 
-def enregistrer(session: Session, compte: Utilisateur, saisie: ArriveeSaisie) -> bool:
+def _a_traiter(arrivee: ArriveeDeclaree, retenu: dict[str, Any], biens: list) -> bool:
+    """Une déclaration traitée se rouvre pour du neuf, pas pour les mêmes « oui » réenregistrés."""
+    suite = ("date_arrivee", "ancien_coproprietaire", "achat_a_plusieurs")
+    return (
+        bool(biens)
+        or any(retenu[c] is not None for c in suite)
+        or any(retenu[c] and not getattr(arrivee, c) for c in ("achat", "emmenage"))
+    )
+
+
+def enregistrer(
+    session: Session,
+    compte: Utilisateur,
+    saisie: ArriveeSaisie,
+    *,
+    par_le_conseil: bool = False,
+) -> bool:
     """Remplace les réponses de ce compte. Vrai : le conseil a quelque chose de neuf à traiter.
 
     « Non » à l'emménagement vaut « déjà résident » : le profil ne repose pas la question.
-    « Oui » ne vaut pas la démarche, que quelqu'un doit encore envoyer. Ne committe pas.
+    « Oui » ne vaut pas la démarche, que quelqu'un doit encore envoyer. Ce que le conseil
+    complète ne repousse pas les deux ans : ils courent depuis la réponse de la personne.
+    La société se pose par `arrivee_societe.recevoir`. Ne committe pas.
     """
     refuser_date_absurde(saisie)
-    if saisie.societe is not None and compte.statut in COPRO:
-        compte.societe = saisie.societe.strip() or None
+    #  Deux envois à la fois : le second attend, et corrige la déclaration du premier.
+    session.exec(select(Utilisateur.id).where(Utilisateur.id == compte.id).with_for_update())
     retenu = _retenu(compte.statut, saisie)
     if a_deja_un_lot(session, compte.id):
         retenu["ancien_coproprietaire"] = None
+    if compte.demarche_arrivant == DEMARCHE_ENVOYEE:
+        retenu["nom_interphone"] = None
     if retenu["emmenage"] is False and compte.demarche_arrivant is None:
         compte.demarche_arrivant = "deja_resident"
     elif retenu["emmenage"] and compte.demarche_arrivant == "deja_resident":
@@ -133,28 +159,63 @@ def enregistrer(session: Session, compte: Utilisateur, saisie: ArriveeSaisie) ->
             _supprimer(session, arrivee)
         return False
     #  Une déclaration traitée n'a plus que ses « oui » et ses « non » : la suite en ouvre une autre.
-    neuve = arrivee is None or arrivee.traitee_le is not None
+    premiere = arrivee is None
     arrivee = arrivee or ArriveeDeclaree(utilisateur_id=compte.id)
+    neuve = premiere or bool(arrivee.traitee_le and _a_traiter(arrivee, retenu, biens))
     if neuve:
-        arrivee.donnee_le, arrivee.traitee_le = horloge.maintenant(), None
+        arrivee.traitee_le = None
+        if premiere or not par_le_conseil:
+            arrivee.donnee_le = horloge.maintenant()
     for champ, v in retenu.items():
         setattr(arrivee, champ, v)
     session.add(arrivee)
     session.flush()
     _ecrire_biens(session, arrivee, biens)
     session.flush()
+    if retenu["achat"] or retenu["emmenage"]:
+        _regler_ce_qui_l_est(session, compte, arrivee)
     _clore_si_tout_est_traite(session, arrivee)
-    return neuve and bool(retenu["achat"] or retenu["emmenage"])
+    return neuve and arrivee.traitee_le is None and bool(retenu["achat"] or retenu["emmenage"])
+
+
+def _regler_ce_qui_l_est(session: Session, compte: Utilisateur, arrivee: ArriveeDeclaree) -> None:
+    """Le bail ou la vente était enregistré AVANT la réponse : le conseil n'a pas à le refaire.
+
+    À la même date, il règle la déclaration comme s'il la suivait ; à une autre, seulement le bien
+    dont le numéro désigne ce lot — on peut déménager ou acheter deux fois dans la résidence.
+    """
+    if compte.statut == StatutUtilisateur.locataire:
+        faits = session.exec(
+            select(LocationBail.lot_id, LocationBail.date_entree).where(
+                LocationBail.locataire_id == compte.id, LocationBail.statut != StatutBail.termine
+            )
+        ).all()
+    else:
+        faits = session.exec(
+            select(VenteLot.lot_id, Vente.date_vente)
+            .join(Vente, col(Vente.id) == VenteLot.vente_id)
+            .join(VentePartie, col(VentePartie.vente_id) == Vente.id)
+            .where(
+                VentePartie.compte_id == compte.id,
+                VentePartie.role == RoleVente.acheteur.value,
+                col(Vente.annulee_le).is_(None),
+            )
+        ).all()
+    dite = arrivee.date_arrivee
+    for lot_id, le in faits:
+        lot = session.get(Lot, lot_id)
+        designe_par = any(designe(b, lot) for b in biens_de(session, arrivee)) if lot else False
+        if designe_par or dite == le or (dite is None and compte.statut not in COPRO):
+            lot_regle(session, compte.id, lot_id)
 
 
 # ── Ce qui efface ─────────────────────────────────────────────────────────────
 
 
 def _supprimer(session: Session, arrivee: ArriveeDeclaree) -> None:
-    for bien in biens_de(session, arrivee):
-        session.delete(bien)
-    session.flush()
-    session.delete(arrivee)
+    #  En instructions : appelable pendant un `flush`, où `session.flush()` est interdit.
+    session.execute(delete(ArriveeBien).where(col(ArriveeBien.arrivee_id) == arrivee.id))
+    session.execute(delete(ArriveeDeclaree).where(col(ArriveeDeclaree.id) == arrivee.id))
 
 
 def effacer_tout(session: Session, utilisateur_id: int) -> None:
@@ -204,12 +265,15 @@ def designe(bien: ArriveeBien, lot: Lot) -> bool:
 
 
 def _bien_du_lot(biens: list[ArriveeBien], lot: Lot) -> Optional[ArriveeBien]:
+    return _bien_de_ce_lot([b for b in biens if b.traite_le is None], lot)
+
+
+def _bien_de_ce_lot(biens: list[ArriveeBien], lot: Lot) -> Optional[ArriveeBien]:
     """Celui que son numéro désigne, sinon le premier de cette nature, sans numéro."""
-    restants = [b for b in biens if b.traite_le is None]
     nature = valeur(nature_du_lot(lot))
     return next(
-        (b for b in restants if designe(b, lot)),
-        next((b for b in restants if b.nature == nature and not b.numero), None),
+        (b for b in biens if designe(b, lot)),
+        next((b for b in biens if b.nature == nature and not b.numero), None),
     )
 
 
@@ -227,6 +291,26 @@ def lot_regle(session: Session, utilisateur_id: Optional[int], lot_id: int) -> N
         session.add(bien)
         if all(b.traite_le for b in biens):
             _clore(session, arrivee, biens)
+
+
+def lot_a_refaire(session: Session, utilisateur_id: Optional[int], lot_id: int) -> None:
+    """La vente est annulée, ou le bail supprimé : ce qu'il avait réglé redevient à traiter.
+
+    Ce qui s'est effacé ne revient pas : une déclaration close se rouvre avec ses seuls « oui ».
+    Ne committe pas.
+    """
+    if utilisateur_id is None or (arrivee := arrivee_de(session, utilisateur_id)) is None:
+        return
+    if arrivee.traitee_le is not None:
+        if arrivee.achat or arrivee.emmenage:
+            arrivee.traitee_le = None
+            session.add(arrivee)
+        return
+    lot = session.get(Lot, lot_id)
+    traites = [b for b in biens_de(session, arrivee) if b.traite_le is not None]
+    if lot is not None and (bien := _bien_de_ce_lot(traites, lot)) is not None:
+        bien.traite_le = None
+        session.add(bien)
 
 
 def vente_enregistree(session: Session, utilisateur_id: int, lot_id: int) -> None:
@@ -277,7 +361,26 @@ def purger(session: Session, maintenant: datetime) -> int:
     ).rowcount
 
 
-# ── Tous les chemins qui rattachent un lot ou posent un bail ──────────────────
+def _suivre_le_profil(session: Session, compte: Utilisateur) -> None:
+    """Le profil change : une date de bail n'est pas une date d'achat, et un syndic n'a plus rien
+    à dire de son arrivée. Seules restent les réponses que le nouveau profil donnerait."""
+    if (arrivee := arrivee_de(session, compte.id)) is None:
+        return
+    statut = compte.statut
+    d_un_achat = arrivee.achat is not None
+    if statut in COPRO and not d_un_achat or statut not in COPRO and d_un_achat:
+        arrivee.date_arrivee = arrivee.ancien_coproprietaire = None
+        arrivee.achat = arrivee.achat_a_plusieurs = None
+        session.execute(delete(ArriveeBien).where(col(ArriveeBien.arrivee_id) == arrivee.id))
+    if statut not in RESIDENTS:
+        arrivee.emmenage = arrivee.nom_interphone = None
+    if arrivee.achat is None and arrivee.emmenage is None:
+        _supprimer(session, arrivee)
+    else:
+        session.add(arrivee)
+
+
+# ── Tous les chemins qui rattachent un lot, posent un bail ou changent un profil ──
 
 
 def _a_bouge(objet, *champs: str) -> bool:
@@ -301,9 +404,19 @@ def _avant_flush(session, _contexte_flush, _instances) -> None:
         for o in objets
         if isinstance(o, LocationBail) and o.locataire_id and _a_bouge(o, "locataire_id")
     ]
-    if not rattaches and not baux:
+    supprimes = [o for o in session.deleted if isinstance(o, LocationBail) and o.locataire_id]
+    profils = [
+        o
+        for o in session.dirty
+        if isinstance(o, Utilisateur) and inspect(o).attrs["statut"].history.has_changes()
+    ]
+    if not (rattaches or baux or supprimes or profils):
         return
     with session.no_autoflush:
+        for compte in profils:
+            _suivre_le_profil(session, compte)
+        for bail in supprimes:
+            lot_a_refaire(session, bail.locataire_id, bail.lot_id)
         if rattaches:
             oublier_l_ancien(session, rattaches)
         for bail in baux:
@@ -322,8 +435,10 @@ __all__ = [
     "biens_de",
     "demarche_envoyee",
     "designe",
+    "DEMARCHE_ENVOYEE",
     "effacer_tout",
     "enregistrer",
+    "lot_a_refaire",
     "lot_regle",
     "nom_a_inscrire",
     "purger",

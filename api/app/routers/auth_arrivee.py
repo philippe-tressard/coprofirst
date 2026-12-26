@@ -10,9 +10,9 @@ from app.auth.deps import get_current_user
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.schemas_arrivee import ArriveeLue, ArriveeSaisie
-from app.utils import arrivee_declaree
 from app.utils.arrivee_avis import avertir_le_conseil
 from app.utils.arrivee_lecture import lire_la_mienne
+from app.utils.arrivee_societe import recevoir
 from app.utils.limiter import LIMITE_LECTURE_AUTHENTIFIEE, LIMITE_PREFERENCE, limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -37,7 +37,7 @@ def enregistrer_mon_arrivee(
     user: Utilisateur = Depends(get_current_user),
 ):
     """Remplace mes réponses. Rien n'est transféré : le conseil syndical vérifie."""
-    if arrivee_declaree.enregistrer(session, user, body):
+    if recevoir(session, user, body):
         avertir_le_conseil(session, user)
     session.commit()
     session.refresh(user)

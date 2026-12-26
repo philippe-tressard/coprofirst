@@ -21,14 +21,34 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
-from app.schemas_arrivee import LigneDeSociete
+from app.schemas_arrivee import ArriveeSaisie, LigneDeSociete
 from app.utils import horloge
-from app.utils.arrivee_declaree import COPRO
+from app.utils.arrivee_declaree import COPRO, enregistrer, refuser_date_absurde
+from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.rapprochement_noms import _cle_de_nom
-from app.utils.resolution_lots import lot_de_import_ou_409
+from app.utils.resolution_lots import lier_utilisateurs, lot_de_import_ou_409
+from app.utils.societe_du_compte import changer_societe
 from app.utils.valeurs import valeur
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
+
+
+#: Ces mots seuls ne nomment aucune société : ils proposeraient toutes les lignes d'une SCI.
+_FORMES = frozenset(
+    {"sci", "sccv", "scpi", "sarl", "sas", "sasu", "eurl", "sa", "snc", "societe", "civile"}
+    | {"immobiliere", "indivision"}
+)
+
+
+def recevoir(
+    session: Session, compte: Utilisateur, saisie: ArriveeSaisie, *, par_le_conseil: bool = False
+) -> bool:
+    """Toutes les réponses d'un envoi : la société va au compte, le reste à la déclaration.
+    Rend ce que rend `enregistrer`. Ne committe pas."""
+    refuser_date_absurde(saisie)
+    if saisie.societe is not None and compte.statut in COPRO:
+        changer_societe(session, compte, saisie.societe)
+    return enregistrer(session, compte, saisie, par_le_conseil=par_le_conseil)
 
 
 def _deja_rattachee(session: Session, ligne: LotImport, compte: Utilisateur) -> bool:
@@ -39,7 +59,7 @@ def _deja_rattachee(session: Session, ligne: LotImport, compte: Utilisateur) -> 
 def lignes_de_la_societe(session: Session, compte: Utilisateur) -> list[LotImport]:
     """Les lignes du fichier au nom de cette société, que ce compte n'a pas encore."""
     societe = _cle_de_nom(compte.societe)
-    if not societe or compte.statut not in COPRO:
+    if set(societe.split()) <= _FORMES or compte.statut not in COPRO:
         return []
     perimee = lecteur_des_perimees(session)
     lignes = session.exec(
@@ -85,6 +105,8 @@ def _rattacher(session: Session, compte: Utilisateur, ligne: LotImport) -> int:
     occupants = [
         o for o in json.loads(ligne.utilisateurs_json or "[]") if o.get("user_id") != compte.id
     ]
+    #  La ligne sera résolue : qui l'attendait déjà reçoit son lien aussi, comme à la main.
+    lier_utilisateurs(session, occupants, lot.id)
     occupants.append({"user_id": compte.id, "type_lien": valeur(nature)})
     ligne.utilisateurs_json = json.dumps(occupants, ensure_ascii=False)
     ligne.lot_id, ligne.statut = lot.id, StatutLotImport.resolu
@@ -98,13 +120,20 @@ def confirmer(session: Session, compte: Utilisateur, import_ids: list[int]) -> l
     if not compte.actif:
         raise HTTPException(409, "Validez d'abord ce compte : ses lots se rattachent ensuite")
     proposees = {ligne.id: ligne for ligne in lignes_de_la_societe(session, compte)}
-    if not set(import_ids) <= proposees.keys():
-        raise HTTPException(409, "Ces lots ne sont plus proposés pour cette société : relisez-les")
-    lots = [
-        _rattacher(session, compte, proposees[import_id]) for import_id in dict.fromkeys(import_ids)
+    #  Rattachée entre-temps par le nom, à la validation : c'est fait, pas un refus.
+    restantes = [
+        import_id
+        for import_id in dict.fromkeys(import_ids)
+        if import_id in proposees
+        or not (ligne := session.get(LotImport, import_id))
+        or not _deja_rattachee(session, ligne, compte)
     ]
+    if not set(restantes) <= proposees.keys():
+        raise HTTPException(409, "Ces lots ne sont plus proposés pour cette société : relisez-les")
+    lots = [_rattacher(session, compte, proposees[import_id]) for import_id in restantes]
     session.flush()
+    adopter_baux_sans_bailleur(session)
     return lots
 
 
-__all__ = ["confirmer", "lignes_de_la_societe", "proposer"]
+__all__ = ["confirmer", "lignes_de_la_societe", "proposer", "recevoir"]

@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { arrivees, type ArriveeDeclaree } from '#lib/api/index.ts';
 	import { arriveeAEnvoyer, questionsDe, saisieDepuis } from '#lib/arrivee-declaree.ts';
+	import { confirmerPuis } from '#lib/confirmation.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -35,6 +36,23 @@
 		enCours = false;
 		if (fait) ouvert = false;
 	}
+
+	/** Un envoi vide efface tout ; la société, elle, reste avec les informations personnelles. */
+	const effacer = () =>
+		confirmerPuis(
+			{
+				titre: $t('Effacer mes réponses'),
+				message: $t('Le conseil syndical ne les lira plus. Vous pourrez répondre à nouveau.'),
+				libelleConfirmer: $t('Effacer mes réponses'),
+				danger: true,
+			},
+			$t('Réponses effacées'),
+			async () => {
+				arrivee = await arrivees.enregistrerLaMienne(
+					arriveeAEnvoyer(saisieDepuis(), statut, { avecSociete: false }),
+				);
+			},
+		);
 </script>
 
 {#if arrivee && !questionsDe(statut).aucune}
@@ -47,6 +65,7 @@
 				bind:saisie
 				avecSociete={false}
 				ancienInutile={arrivee.ancien_inutile}
+				interphoneInutile={arrivee.interphone_inutile}
 			/>
 			<PiedFormulaire
 				{enCours}
@@ -70,6 +89,11 @@
 			<button type="button" class="btn btn-outline btn-sm" on:click={ouvrir}>
 				{arrivee.renseignee ? $t('Modifier') : $t('Répondre')}
 			</button>
+			{#if arrivee.renseignee}
+				<button type="button" class="btn btn-outline btn-sm" on:click={effacer}>
+					{$t('Effacer mes réponses')}
+				</button>
+			{/if}
 		{/if}
 	</section>
 {/if}

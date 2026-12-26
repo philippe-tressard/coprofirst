@@ -6,7 +6,13 @@ from sqlmodel import Session, select
 
 from app.models.core import Lot, Utilisateur
 from app.schemas_arrivee import ArriveeDuConseil, ArriveeLue, BienATraiter, BienLu, LotSuggere
-from app.utils.arrivee_declaree import a_deja_un_lot, arrivee_de, biens_de, designe
+from app.utils.arrivee_declaree import (
+    DEMARCHE_ENVOYEE,
+    a_deja_un_lot,
+    arrivee_de,
+    biens_de,
+    designe,
+)
 from app.utils.arrivee_societe import proposer
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import nom_du_lot
@@ -27,6 +33,7 @@ def _reponses(session: Session, compte: Utilisateur, arrivee) -> dict:
         "traitee": bool(arrivee and arrivee.traitee_le),
         "societe": compte.societe or None,
         "ancien_inutile": a_deja_un_lot(session, compte.id),
+        "interphone_inutile": compte.demarche_arrivant == DEMARCHE_ENVOYEE,
         **{c: getattr(arrivee, c, None) for c in _REPONSES},
     }
 

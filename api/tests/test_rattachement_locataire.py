@@ -266,16 +266,16 @@ def test_un_lot_deja_loue_a_un_autre_n_est_pas_pris(session, parc):
 
 
 def test_la_resolution_d_un_import_remet_les_badges_au_locataire(session, parc):
-    from app.routers.lots_imports import _lier_utilisateurs
+    from app.utils.resolution_lots import lier_utilisateurs
 
     lots, badges = parc
     loc = _locataire(session)
-    _lier_utilisateurs(session, [{"user_id": loc.id, "type_lien": "locataire"}], lots["appart"].id)
+    lier_utilisateurs(session, [{"user_id": loc.id, "type_lien": "locataire"}], lots["appart"].id)
     session.commit()
     session.refresh(badges["vigik"])
     assert (badges["vigik"].chez_locataire, badges["vigik"].user_id) == (True, loc.id)
     #  Rejouée, elle ne duplique rien.
-    _lier_utilisateurs(session, [{"user_id": loc.id, "type_lien": "locataire"}], lots["appart"].id)
+    lier_utilisateurs(session, [{"user_id": loc.id, "type_lien": "locataire"}], lots["appart"].id)
     session.commit()
     assert len(session.exec(select(UserLot).where(UserLot.user_id == loc.id)).all()) == 1
 

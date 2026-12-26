@@ -122,6 +122,23 @@ def test_repondre_plus_tard_previent_le_conseil_une_fois_sans_rien_recopier(mote
         assert not any(mot in avis.titre + avis.corps for mot in ("Ancien Luc", "Martin", "12"))
 
 
+def test_un_compte_ferme_ne_recoit_plus_de_reponse(moteur):
+    from app.utils.comptes import REFUS, marquer_decide
+
+    with Session(moteur) as s:
+        ferme = compte(
+            s, nom="Durand", statut=StatutUtilisateur.copropriétaire_résident, actif=False
+        )
+        marquer_decide(ferme, REFUS)
+        s.add(ferme)
+        s.commit()
+        identifiant = ferme.id
+    conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    adresse = f"/admin/utilisateurs/{identifiant}/arrivee"
+    assert conseil.put(adresse, json=REPONSES).status_code == 409
+    assert conseil.get(adresse).json()["renseignee"] is False
+
+
 # ── La société déclarée ───────────────────────────────────────────────────────
 
 

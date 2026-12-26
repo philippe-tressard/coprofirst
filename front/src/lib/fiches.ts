@@ -38,7 +38,7 @@ export const sectionsDeLaPersonne = (
 
 const TYPES: readonly TypeFiche[] = ['personne', 'lot', 'sans-compte'];
 /** Le compte qui dit avoir acheté ce lot : la vente s'ouvre, ses réponses reprises (#4130). */
-const ACHETEUR = 'acheteur';
+export const ACHETEUR = 'acheteur';
 
 /** Ce qu'on lit d'une adresse — celle de `$lieu.url` est en lecture seule. */
 type Adresse = Pick<URL, 'pathname' | 'search'>;

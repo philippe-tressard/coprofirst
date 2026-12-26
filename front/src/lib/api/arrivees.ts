@@ -39,6 +39,8 @@ export interface ArriveeDeclaree {
 	ancien_inutile: boolean;
 	achat_a_plusieurs: boolean | null;
 	nom_interphone: string | null;
+	/** La démarche d'arrivée est envoyée : ce nom est dans son dossier et ne se demande plus. */
+	interphone_inutile: boolean;
 	societe: string | null;
 	biens: BienDeclare[];
 }

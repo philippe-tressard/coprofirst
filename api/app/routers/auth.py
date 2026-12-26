@@ -13,6 +13,8 @@ URL publiques sont donc rigoureusement inchangées.
 """
 
 from app.utils import arrivee_declaree, horloge
+from app.utils.arrivee_societe import recevoir
+from app.utils.societe_du_compte import SOCIETE_EXIGEE, SOCIETE_OBLIGATOIRE
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, Cookie, Request
 from urllib.parse import unquote, urlsplit
@@ -101,12 +103,8 @@ def register(
     session: Session = Depends(get_session),
 ):
     """Créer un compte. Pour les profils syndic et mandataire, société et fonction sont obligatoires."""
-    if body.statut in (StatutUtilisateur.syndic, StatutUtilisateur.mandataire):
-        if not body.societe or not body.fonction:
-            raise HTTPException(
-                400,
-                "Pour un profil syndic ou mandataire, la société et la fonction sont obligatoires.",
-            )
+    if body.statut in SOCIETE_EXIGEE and not (body.societe and body.fonction):
+        raise HTTPException(400, SOCIETE_OBLIGATOIRE)
     if body.statut == StatutUtilisateur.locataire:
         if not body.nom_proprietaire or not body.nom_proprietaire.strip():
             raise HTTPException(400, "Le nom du propriétaire est obligatoire pour un locataire.")
@@ -165,7 +163,7 @@ def register(
     if prouvee or body.arrivee:
         session.flush()  # le lien et les réponses se posent avec le compte, ou rien
     if body.arrivee:
-        arrivee_declaree.enregistrer(session, user, body.arrivee)
+        recevoir(session, user, body.arrivee)
     if prouvee:
         identites_externes.lier(session, user, *prouvee)
     session.commit()

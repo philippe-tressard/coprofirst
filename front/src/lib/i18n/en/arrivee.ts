@@ -37,6 +37,10 @@ export const ARRIVEE: Record<string, string> = {
 	'Nom pour l’interphone': 'Name for the intercom',
 	'non précisé': 'not stated',
 	'Réponses enregistrées': 'Answers saved',
+	'Effacer mes réponses': 'Delete my answers',
+	'Réponses effacées': 'Answers deleted',
+	'Le conseil syndical ne les lira plus. Vous pourrez répondre à nouveau.':
+		"The co-owners' council will no longer see them. You can answer again.",
 	'Le conseil syndical a traité vos réponses.':
 		"The co-owners' council has dealt with your answers.",
 	'Vous venez d’emménager ou d’acheter ? Dites-le au conseil syndical : il mettra vos lots et vos accès à jour plus facilement. Tout est facultatif.':

@@ -65,7 +65,7 @@ CONSEQUENCES: tuple[str, ...] = (
     "Votre compte et vos données personnelles sont effacés : profil, liens à vos lots, "
     "demandes de badge et de modification, notifications, sessions et appareils, "
     "petites annonces, avis, délégations et mandats, baux de vos lots, signalements et "
-    "masques, historique de navigation.",
+    "masques, réponses sur votre arrivée ou votre achat, historique de navigation.",
     "Les badges d'accès restent attachés à leur lot : seul le lien à votre nom est retiré.",
     "Ce que vous avez écrit ou publié dans la vie collective de la résidence — dossiers "
     "et leurs messages, consultations et votes, idées et soutiens, réponses dans les échanges, documents "
