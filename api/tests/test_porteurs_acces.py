@@ -215,15 +215,55 @@ def test_un_code_deja_porte_par_un_AUTRE_badge_est_refuse(session, type_acces):
 # ── 6. Retrouver le lot sans compte ─────────────────────────────────────────
 
 
-def test_le_vigik_retrouve_son_lot_par_batiment_et_appartement(session):
-    bat = Batiment(numero="2", copropriete_id=1)
+def _batiment(session, numero="2") -> Batiment:
+    bat = Batiment(numero=numero, copropriete_id=1)
     session.add(bat)
     session.commit()
+    return bat
+
+
+def test_le_vigik_retrouve_son_lot_par_batiment_et_appartement(session):
+    bat = _batiment(session)
     lot = _lot(session, VIGIK, "312", batiment_id=bat.id)
     ligne = _ligne(session, VIGIK, batiment_raw="2", appartement_raw="312")
 
     assert trouveur_de_lot(VIGIK, session)(ligne) is True
     assert ligne.lot_id == lot.id
+
+
+@pytest.mark.parametrize("appartement_en_premier", [True, False])
+def test_le_vigik_prefere_l_appartement_a_l_annexe_du_meme_numero(session, appartement_en_premier):
+    """#4090 : l'index gardait le dernier lot LU, donc parfois l'annexe."""
+    bat = _batiment(session)
+    ordre = [VIGIK, TELECOMMANDE] if appartement_en_premier else [TELECOMMANDE, VIGIK]
+    lots = {t.cle: _lot(session, t, "12", batiment_id=bat.id) for t in ordre}
+    ligne = _ligne(session, VIGIK, batiment_raw="2", appartement_raw="12")
+
+    assert trouveur_de_lot(VIGIK, session)(ligne) is True
+    assert ligne.lot_id == lots[VIGIK.cle].id
+
+
+@pytest.mark.parametrize("type_du_lot", TYPES)
+def test_un_numero_porte_deux_fois_ne_rattache_aucun_vigik(session, type_du_lot):
+    """#4090 : à égalité, la ligne reste à préciser — à l'import comme à l'appariement."""
+    from app.utils import import_vigiks
+
+    bat = _batiment(session)
+    for _ in range(2):
+        _lot(session, type_du_lot, "12", batiment_id=bat.id)
+    seul = _lot(session, VIGIK, "13", batiment_id=bat.id)
+    import_vigiks._traiter_rows(
+        [["Bât"], ["2", "12", "DUPONT Jean", None, "V1"], ["2", "13", "DUPONT Jean", None, "V2"]],
+        session,
+        False,
+    )
+    session.flush()
+    lignes = {li.code: li for li in session.exec(select(VIGIK.modele_import)).all()}
+    assert (lignes["V1"].lot_id, lignes["V2"].lot_id) == (None, seul.id)
+    assert lignes["V1"].statut == StatutImport.en_attente
+    assert "Plusieurs lots portent ce numéro" in lignes["V1"].notes_admin
+    assert lignes["V2"].notes_admin is None
+    assert trouveur_de_lot(VIGIK, session)(lignes["V1"]) is False
 
 
 def test_la_telecommande_retrouve_le_parking_de_son_coproprietaire(session):
