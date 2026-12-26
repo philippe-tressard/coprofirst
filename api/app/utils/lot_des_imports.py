@@ -48,6 +48,7 @@ from app.utils.rapprochement_noms import _cle_de_nom
 from app.utils.import_xlsx import normaliser
 from app.utils.tri_naturel import cle_naturelle
 from app.utils.valeurs import valeur
+from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
 #: Les mots d'un nom qui ne désignent personne en particulier. Sans eux,
 #: « Madame X » et « Madame Y » seraient le même copropriétaire.
@@ -106,10 +107,12 @@ def imports_situes(session: Session) -> list[LotImport]:
 
 def nom_du_fichier_par_lot(session: Session) -> dict[int, str]:
     """Le nom du copropriétaire de chaque lot, tel que le fichier des lots l'écrit — la
-    première ligne qui en donne un (#3432). Ce nom ne regarde que le conseil syndical."""
+    première ligne qui en donne un (#3432), sauf périmé par une vente (#4128). Ce nom ne
+    regarde que le conseil syndical."""
     noms: dict[int, str] = {}
+    perimee = lecteur_des_perimees(session)
     for li in imports_situes(session):
-        if li.nom_coproprietaire:
+        if li.nom_coproprietaire and not perimee(li):
             noms.setdefault(li.lot_id, li.nom_coproprietaire)
     return noms
 
@@ -117,7 +120,8 @@ def nom_du_fichier_par_lot(session: Session) -> dict[int, str]:
 def lots_du_nom(session: Session) -> Callable[[str | None], set[int]]:
     """Un nom → TOUS les lots du copropriétaire qu'il désigne au fichier des lots.
 
-    Ensemble vide si le nom ne désigne personne, ou plusieurs copropriétaires.
+    Ensemble vide si le nom ne désigne personne, ou plusieurs copropriétaires. Un lot vendu
+    depuis le fichier n'est plus à celui qu'il nomme (#4128).
     Sert la télécommande (son premier parking, ci-dessous) et le locataire qui
     nomme son propriétaire (`utils/rattachement_locataire`) : deux règles pour
     « ce nom est-il ce copropriétaire ? » divergeraient au premier homonyme.
@@ -126,7 +130,10 @@ def lots_du_nom(session: Session) -> Callable[[str | None], set[int]]:
     mots_de: dict[str, set[str]] = {}
     famille_de: dict[str, str] = {}
     nom_de: dict[str, str] = {}
+    perimee = lecteur_des_perimees(session)
     for li in imports_situes(session):
+        if perimee(li):
+            continue
         copro = li.no_coproprietaire or li.nom_coproprietaire
         if not copro:
             continue

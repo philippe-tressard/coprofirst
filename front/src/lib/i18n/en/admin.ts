@@ -266,6 +266,7 @@ export const ADMIN: Record<string, string> = {
 	'Niv.': 'Lvl',
 	Niveau: 'Level',
 	'Nom copropriétaire': 'Co-owner name',
+	'Fichier antérieur à la vente': 'File predates the sale',
 	'nom du compte, porte ou place, n° de lot et bâtiment':
 		'account name, door or space, unit no. and block',
 	'Nom, lot ou bâtiment…': 'Name, unit or block…',
