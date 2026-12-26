@@ -29,7 +29,8 @@ sources se lisent alors au commit annoncé, et la sortie dit « déclarée, pas 
 
 🔴 Un dépôt ou un commit illisible, une étiquette du serveur introuvable rendent
 **INCONNU** et sortent en **2** — jamais OK (`standards/04` §1). Les écarts déjà trouvés
-s'écrivent quand même. Une panne de GitHub se réessaie d'abord (`scripts/ci/reessai.py`, #4064).
+s'écrivent quand même. Une panne de GitHub se réessaie d'abord (`scripts/ci/reessai.py`, #4064),
+et les fichiers des apps ont une seconde voie (`SourcesDeLApp`, #4118).
 
 Usage (depuis `api/`, dans la CI : job « Tests Python ») :
     python scripts/check_versions_en_circulation.py
@@ -43,8 +44,10 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -65,12 +68,22 @@ OPENAPI_DE_LA_RELEASE = (
     "https://github.com/philippe-tressard/coprofirst/releases/download/{etiquette}/openapi.json"
 )
 #: Un fichier du dépôt d'une app, où elle déclare plancher et greffes — lu à l'étiquette, ou
-#: au commit annoncé tant qu'elle n'est pas posée.
+#: au commit annoncé tant qu'elle n'est pas posée. La voie de repli de `SourcesDeLApp`.
 SOURCE_DE_L_APP = "https://raw.githubusercontent.com/philippe-tressard/{app}/{revision}/{chemin}"
+
+
+#: Un fichier plus lourd ne se rapatrie pas : ceux qu'on lit pèsent quelques dizaines de Ko.
+POIDS_LU = "blob:limit=1m"
+#: Ce que git écrit quand GitHub a RÉPONDU que l'étiquette ou le commit n'existe pas.
+ABSENTS = ("couldn't find remote ref", "not our ref")
 
 
 class Inconnu(Exception):
     pass
+
+
+class Panne(Inconnu):
+    """GitHub n'a pas répondu : une autre voie peut le dire. Une réponse n'en est pas une."""
 
 
 #: Ce qui empêche de juger : un INCONNU, jamais un OK.
@@ -86,12 +99,14 @@ def _git(*args: str) -> str:
 
 def _git_distant(*args: str) -> str:
     """Un git qui lit GitHub. Une étiquette absente est une réponse : elle ne se réessaie pas."""
+
+    def panne(e: Exception) -> bool:
+        return not any(absent in str(e) for absent in ABSENTS)
+
     try:
-        return avec_reessais(
-            lambda: _git(*args), panne=lambda e: "couldn't find remote ref" not in str(e)
-        )
+        return avec_reessais(lambda: _git(*args), panne=panne)
     except (Inconnu, subprocess.TimeoutExpired) as e:
-        raise Inconnu(f"GitHub, par {e}") from e
+        raise (Panne if panne(e) else Inconnu)(f"GitHub, par {e}") from e
 
 
 def etiquettes(app: str) -> dict[str, str]:
@@ -158,26 +173,67 @@ def greffes_fausses() -> list[str]:
     return ecarts
 
 
-def _source(app: str, revision: str, chemin: str) -> str:
-    return _lire(SOURCE_DE_L_APP.format(app=app, revision=revision, chemin=chemin))
+class SourcesDeLApp:
+    """Les fichiers d'une app à ses étiquettes ou à ses commits annoncés, par deux voies (#4118).
+
+    1. Un seul `git fetch` les rapatrie tous, dans un dépôt jetable : github.com, dont
+       `etiquettes` dépend déjà.
+    2. Git en panne : raw.githubusercontent.com, un fichier à la fois.
+
+    `raw` était seul, seize lectures par exécution : ses 503 ont rougi trois PR le 26/12/2026,
+    malgré les essais. Seule une PANNE mène au repli : une étiquette, un commit ou un fichier
+    absent est une réponse, qui ne se cherche pas ailleurs jusqu'au vert.
+    """
+
+    def __init__(self, app: str, revisions: list[str], depot: Path) -> None:
+        self.app, self.git_dir, self.panne = app, f"--git-dir={depot}", None
+        _git("init", "--quiet", "--bare", str(depot))
+        voulues = [
+            r if re.fullmatch("[0-9a-f]{40}", r) else f"refs/tags/{r}:refs/tags/{r}"
+            for r in dict.fromkeys(revisions)
+        ]
+        options = ("--quiet", "--no-tags", "--depth=1", f"--filter={POIDS_LU}")
+        try:
+            _git_distant(self.git_dir, "fetch", *options, DEPOT_DES_APPS.format(app=app), *voulues)
+        except Panne as e:
+            self.panne = e
+
+    def lire(self, revision: str, chemin: str) -> str:
+        if self.panne is None:
+            return _git(self.git_dir, "show", f"{revision}:{chemin}")
+        try:
+            return _lire(SOURCE_DE_L_APP.format(app=self.app, revision=revision, chemin=chemin))
+        except Inconnu as e:
+            raise Inconnu(f"{self.panne} — puis {e}") from e
 
 
 def greffes_hors_depot(attendues: tuple[an.Annonce, ...] = ()) -> list[str]:
     """`attendues` : les annonces sans étiquette, lues à leur commit."""
-    ecarts = []
     commits = {a.cle: a.commit for a in attendues}
+    par_app: dict[str, list[tuple[circ.VersionPubliee, str]]] = {}
     for v in circ.EN_CIRCULATION:
         revision = commits.get((v.app, v.etiquette), v.etiquette)
-        if v.app == "coprofirst-android":
-            valeurs = gr.lire_plancher_env(_source(v.app, revision, "contrat/plancher.env"))
-            ecarts += gr.ecarts_au_depot(v.nom, revision, v.plancher, v.greffes, valeurs)
-        elif v.app == "coprofirst-ios":
-            plancher_lu, portes = gr.lire_depot_ios(
-                _source(v.app, revision, "scripts/generateurs/_plancher.py"),
-                _source(v.app, revision, "scripts/generateurs/contrat.py"),
-            )
-            ecarts += gr.ecarts_au_depot_ios(v.nom, v.plancher, v.greffes, plancher_lu, portes)
+        par_app.setdefault(v.app, []).append((v, revision))
+    ecarts = []
+    with tempfile.TemporaryDirectory() as dossier:
+        for app, versions in par_app.items():
+            sources = SourcesDeLApp(app, [r for _, r in versions], Path(dossier) / app)
+            for v, revision in versions:
+                ecarts += _greffes_au_depot(v, revision, sources)
     return ecarts
+
+
+def _greffes_au_depot(v: circ.VersionPubliee, revision: str, sources: SourcesDeLApp) -> list[str]:
+    if v.app == "coprofirst-android":
+        valeurs = gr.lire_plancher_env(sources.lire(revision, "contrat/plancher.env"))
+        return gr.ecarts_au_depot(v.nom, revision, v.plancher, v.greffes, valeurs)
+    if v.app == "coprofirst-ios":
+        plancher_lu, portes = gr.lire_depot_ios(
+            sources.lire(revision, "scripts/generateurs/_plancher.py"),
+            sources.lire(revision, "scripts/generateurs/contrat.py"),
+        )
+        return gr.ecarts_au_depot_ios(v.nom, v.plancher, v.greffes, plancher_lu, portes)
+    return []
 
 
 def figer_greffes() -> int:
