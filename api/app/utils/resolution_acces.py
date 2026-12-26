@@ -88,15 +88,16 @@ def peut_se_rattacher(type_acces, imp) -> bool:
     )
 
 
-def detenteur_actuel(session: Session, imp) -> int | None:
+def detenteur_actuel(session: Session, imp, en_main: int | None = None) -> int | None:
     """Qui détient le badge de cette ligne — jamais celui qu'une vente en a sorti depuis (#4129).
 
     La seule porte pour écrire le détenteur d'après une ligne : `possesseur` ne connaît que
-    le fichier, qui nomme encore le vendeur.
+    le fichier, qui nomme encore le vendeur. `en_main` : qui a le badge aujourd'hui, et le garde
+    quand la ligne ne vaut plus.
     """
     detenteur = possesseur(imp)
     if detenteur and imp.lot_id and sorti_par_une_vente(session, detenteur, imp.lot_id):
-        return None
+        return en_main if en_main != detenteur else None
     return detenteur
 
 
@@ -117,7 +118,7 @@ def rattacher(type_acces, imp, session: Session):
     if objet is None:
         objet = modele(code=code, statut=StatutAcces.actif)
     objet.lot_id = imp.lot_id
-    objet.user_id = detenteur_actuel(session, imp) or objet.user_id
+    objet.user_id = detenteur_actuel(session, imp, objet.user_id) or objet.user_id
     objet.chez_locataire = chez_le_locataire(imp)
     #  🔴 Ce que le badge OUVRE, déduit de son lot comme partout ailleurs : le
     #  rattachement ne le posait pas, et la colonne « Accès » restait vide sur

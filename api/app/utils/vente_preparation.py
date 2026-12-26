@@ -112,6 +112,11 @@ class Plan:
         return [a for a in self.acces_changes if not a.suit]
 
     @property
+    def acces_gardes(self) -> set[tuple[int, int]]:
+        """`(compte, lot)` de qui gère pour quelqu'un qui reste — un vendeur compris."""
+        return {(a.compte.id, a.lien.lot_id) for a in self.acces if a.fin is False}
+
+    @property
     def loues(self) -> set[int]:
         return {b.lot_id for b in (*self.baux, *self.baux_gardes)}
 
@@ -172,6 +177,7 @@ class Plan:
             sorted((*cle, rendu) for cle, rendu in self.reponses.items()),
             sorted(m.id for m in self.mandats),
             sorted((a.lien.id, a.fin is True, a.suit) for a in self.acces),
+            sorted((lot_id, *sorted(c.id for c in r)) for lot_id, r in self.restes.items()),
             sorted((cle, o.id, o.personne_exterieure_id) for cle, o in self.badges_confies),
             sorted(c.id for c in self.commandes),
             sorted(d.id for d in self.delegations),
@@ -284,6 +290,8 @@ def _badges(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
             select(modele).where(col(modele.user_id).in_(par_id)).order_by(modele.id)
         ).all():
             vendeur = par_id[objet.user_id]
+            if (objet.user_id, objet.lot_id) in plan.acces_gardes:
+                continue
             if objet.lot_id in plan.lot_ids:
                 #  Resté locataire du lot, il garde ses badges en main.
                 if objet.user_id not in restent.get(objet.lot_id, ()):
@@ -345,7 +353,8 @@ def _gestion(session: Session, plan: Plan, vendeurs: set[int]) -> None:
                 CommandeAcces.statut == StatutCommande.en_attente,
             )
         ).all()
-        if c.user_id in partis or (c.user_id, c.lot_id) in finis
+        if (c.user_id in partis or (c.user_id, c.lot_id) in finis)
+        and (c.user_id, c.lot_id) not in plan.acces_gardes
     ]
 
 

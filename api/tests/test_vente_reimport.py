@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 
 import pytest
 
@@ -10,6 +11,8 @@ from app.models.acces import Telecommande, TelecommandeImport
 from app.models.core import LotImport, StatutLotImport, StatutUtilisateur, TypeLien
 from app.routers.acces.resident import _declarer_acces
 from app.routers.acces.socle_imports import PatchImportBody, patch
+from app.utils import horloge
+from app.utils.purge_ventes import effacer_les_ventes_echues
 from app.utils.resolution_acces import rattacher
 from app.utils.resolution_lots import resoudre_imports
 from app.utils.types_acces import TYPES_ACCES
@@ -103,3 +106,22 @@ def test_l_acheteur_qui_declare_le_badge_en_devient_le_porteur(session, vendu):
     assert declare.import_resolu
     assert session.get(Telecommande, declare.id).user_id == acheteur.id
     assert ligne.user_proprietaire_id == acheteur.id
+
+
+@pytest.mark.parametrize("ans", [0, 2])
+def test_corriger_la_ligne_laisse_le_badge_a_l_acheteur_qui_l_a_en_main(session, vendu, ans):
+    """Deux ans après, la vente ne sait plus qui a vendu : le lien éteint du vendeur le dit."""
+    lot, vendeur, acheteur = vendu
+    ligne = _ligne_de_badge(session, lot, vendeur)
+    badge = rattacher(TYPES_ACCES["telecommande"], ligne, session)
+    session.commit()
+    assert badge.user_id == vendeur.id
+    vendre(session, [lot], [vendeur], [acheteur])
+    badge.user_id = acheteur.id
+    session.add(badge)
+    session.commit()
+    if ans:
+        effacer_les_ventes_echues(session, horloge.maintenant() + timedelta(days=ans * 365))
+    patch(TYPES_ACCES["telecommande"], ligne.id, PatchImportBody(notes_admin="x"), session)
+    session.expire_all()
+    assert badge.user_id == acheteur.id

@@ -155,26 +155,25 @@ def _etait_la(session: Session, lien: Optional[UserLot], vente: Vente) -> bool:
 
 
 def sorti_par_une_vente(session: Session, compte_id: int, lot_id: int) -> bool:
-    """Ce compte a vendu ce lot, ou y gérait pour le vendeur, et n'y a plus aucun lien : une
-    ligne importée avant la vente ne le remet pas en possession d'un badge."""
+    """Ce compte n'a plus de lien actif avec ce lot, vendu depuis : une ligne importée ne le remet
+    pas en possession d'un badge.
+
+    Son lien éteint le dit, même quand la vente ne sait plus qui a vendu (deux ans). Ce lien
+    supprimé, reste la vente. Jamais vu sur ce lot, il n'en est pas sorti.
+    """
     lien = lien_compte_lot(session, compte_id, lot_id)
-    if lien and lien.actif:
-        return False
-    a_vendu = select(VentePartie.vente_id).where(
-        VentePartie.compte_id == compte_id, VentePartie.role == RoleVente.vendeur.value
-    )
-    eteint = select(VenteEffet.vente_id).where(
-        VenteEffet.nature == NatureEffet.lien_vendeur.value,
-        VenteEffet.lien_id == (lien.id if lien else None),
-    )
+    if lien:
+        return not lien.actif and derniere_vente(session, lot_id) is not None
     return (
         session.exec(
-            select(Vente.id)
+            select(VentePartie.id)
+            .join(Vente, col(Vente.id) == VentePartie.vente_id)
             .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
             .where(
                 VenteLot.lot_id == lot_id,
+                VentePartie.compte_id == compte_id,
+                VentePartie.role == RoleVente.vendeur.value,
                 col(Vente.annulee_le).is_(None),
-                or_(col(Vente.id).in_(a_vendu), col(Vente.id).in_(eteint)),
             )
         ).first()
         is not None

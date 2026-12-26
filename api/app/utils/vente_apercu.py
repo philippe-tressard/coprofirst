@@ -327,15 +327,21 @@ def _inchange(r: _Recit) -> list[str]:
 
 
 def _avertissements(r: _Recit) -> list[str]:
+    achetent = {c.id for _, c in r.plan.acheteurs if c}
+    restent = {
+        lot.id: [nom_de(c) for c in r.plan.restes[lot.id] if c.id not in achetent]
+        for lot in r.plan.sans_vendeur
+    }
     phrases = [
         formuler(
             "Aucun vendeur coché pour {lot} : {noms} en garde une part, à côté de l'acheteur.",
             r.langue,
             "ventes",
-            lot=r.noms_des_lots[lot.id],
-            noms=r.liste(nom_de(c) for c in r.plan.restes[lot.id]),
+            lot=r.noms_des_lots[lot_id],
+            noms=r.liste(noms),
         )
-        for lot in r.plan.sans_vendeur
+        for lot_id, noms in restent.items()
+        if noms
     ]
     for v in r.plan.vendeurs:
         if not v.sans_lot:

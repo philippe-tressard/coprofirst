@@ -298,7 +298,9 @@ def rapprocher_imports(session: Session) -> int:
             vus: set[int] = set()
             for nom in _split_name_candidates(imp.nom_coproprietaire):
                 for compte in comptes:
-                    if compte.id not in vus and _matches_user(nom, cles_par_compte[compte.id]):
+                    if compte.id in vus or perimee(imp, compte):
+                        continue
+                    if _matches_user(nom, cles_par_compte[compte.id]):
                         trouves.append({"user_id": compte.id, "type_lien": "propriétaire"})
                         vus.add(compte.id)
             if trouves:

@@ -25,6 +25,7 @@ from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 from tests.aides_badges import _compte, _lier, lot_seme
 from tests.aides_sources import modules_app
+from tests.aides_vente import liens_du_lot, vendre
 from tests.conftest import poser_quatre_batiments
 
 HIER = timedelta(days=1)
@@ -269,3 +270,27 @@ def test_aucun_module_ne_lit_le_nom_du_fichier_sans_la_regle():
         "le nom du fichier des lots se lit par `vente_depuis_fichier` : périmé après une vente, "
         f"il rattacherait l'ancien copropriétaire — ou une dispense ne sert plus : {fautifs ^ declares}"
     )
+
+
+@pytest.mark.parametrize(
+    ("a_un_tiers", "importe_apres"), [(False, False), (True, False), (True, True)]
+)
+def test_le_vendeur_d_une_part_inscrit_apres_la_vente_ne_reprend_pas_le_lot(
+    session, bat, a_un_tiers, importe_apres
+):
+    """La ligne nomme les deux époux, et la vente n'a pas pu nommer le vendeur : il n'était pas
+    inscrit. Elle vaut encore pour celle qui reste ; elle ne rattache plus personne d'autre."""
+    quand = horloge.maintenant() + (HIER if importe_apres else -HIER)
+    lot, ligne = _au_fichier(session, bat, "12", "DUPOND Paul et DUPOND Marie", importe_le=quand)
+    marie = _personne(session, "Dupond", "Marie")
+    marie.actif = True
+    _lier(session, marie, lot)
+    session.commit()
+    vendre(session, [lot], [], [("Nouveau", "Zoé")] if a_un_tiers else [marie])
+    assert not lecteur_des_perimees(session)(ligne), "elle nomme encore celle qui reste"
+    paul = _personne(session, "Dupond", "Paul")
+    session.commit()
+    assert count_lots_for_user("Dupond", "Paul", session) == 0
+    _auto_match_lots(paul, session)
+    session.commit()
+    assert {compte for compte, _, _ in liens_du_lot(session, lot)} == {marie.id}

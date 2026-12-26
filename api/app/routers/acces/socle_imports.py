@@ -219,7 +219,7 @@ def patch(
             #  Le lot de l'import EST celui du badge (#1194) : le délier ici
             #  délie le badge, et le détenteur est celui que la ligne nomme.
             objet.lot_id = imp.lot_id
-            objet.user_id = detenteur_actuel(session, imp)
+            objet.user_id = detenteur_actuel(session, imp, objet.user_id)
             #  🔴 Reporté depuis le 08/09/2026 : sans cette ligne, corriger
             #  « chez le locataire » sur l'import laissait l'objet en dire le
             #  contraire, et c'est l'objet que lit le transfert de bail.

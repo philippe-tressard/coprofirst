@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import pytest
 from sqlmodel import SQLModel, select
 
 from app.models.bailleur import LocationBail
@@ -16,7 +17,7 @@ from app.utils import horloge
 from app.utils.vente_geste import enregistrer
 from app.utils.vente_preparation import preparer
 from tests.aides_base import compte
-from tests.aides_location import arrivant_saisi, conseil, rattacher_au_lot
+from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au_lot
 
 
 def vente_enregistree(
@@ -117,3 +118,16 @@ def releve_de_la_base(session) -> dict:
         for nom, table in SQLModel.metadata.tables.items()
         if nom not in _MEMOIRE
     }
+
+
+@pytest.fixture(name="lot")
+def lot_fixture(session):
+    return lot_neuf(session, "12")
+
+
+@pytest.fixture(name="vendeur")
+def vendeur_fixture(session, lot):
+    """Le copropriétaire bailleur de ce lot."""
+    compte = compte_de(session, "Ancien", BAILLEUR)
+    rattacher_au_lot(session, compte, lot, TypeLien.bailleur)
+    return compte
