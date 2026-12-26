@@ -13,10 +13,12 @@ Revises: 0424
 from alembic import op
 
 from app.seed.contenus_legaux_assistant import (
+    DEUXIEME,
     NOM_JAMAIS_TRANSMIS,
     PV_AUTOMATIQUE,
     QUATRE_AUTOMATIQUES,
     QUESTION_TELLE_QUELLE,
+    SECONDE,
     TROIS_AUTOMATIQUES,
 )
 from app.seed.contenus_legaux_avis import APRES_EMAILS_TRANSACTIONNELS
@@ -27,6 +29,8 @@ from app.seed.contenus_legaux_bases import (
     LISTE_DES_DROITS,
     LISTE_DES_DROITS_ANCIEN,
     OPPOSITION,
+    SERT_A,
+    SERT_A_ANCIEN,
     TELEMETRIE_USAGE,
     TELEMETRIE_USAGE_ANCIEN,
 )
@@ -46,13 +50,15 @@ PASSAGES = (
     *BASES_LEGALES,
     (APRES_EMAILS_TRANSACTIONNELS, COURRIELS),
     (TELEMETRIE_USAGE_ANCIEN, TELEMETRIE_USAGE),
+    (SERT_A_ANCIEN, SERT_A),
     (NOM_JAMAIS_TRANSMIS, QUESTION_TELLE_QUELLE),
     (LISTE_DES_DROITS_ANCIEN, LISTE_DES_DROITS),
     (FIN_DES_DROITS, FIN_DES_DROITS + OPPOSITION),
 )
-#: (avant, après) — les deux ensemble, ou aucun.
+#: (avant, après) — tous ensemble, ou aucun.
 QUATRIEME = (
     (TROIS_AUTOMATIQUES, QUATRE_AUTOMATIQUES),
+    (SECONDE, DEUXIEME),
     (CAPTURES_BUG, CAPTURES_BUG + PV_AUTOMATIQUE),
 )
 

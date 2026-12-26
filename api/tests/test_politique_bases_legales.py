@@ -25,8 +25,8 @@ from app.seed.contenus_legaux_bases import (
     TELEMETRIE_USAGE_ANCIEN,
 )
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
-from app.utils import preferences_mail
 from app.utils.llm_usages import USAGES
+from app.utils.question_reglement import transcription
 from app.utils.question_reglement.format import construire_message
 from tests.aides_compose import RACINE
 from tests.aides_migrations import (
@@ -87,10 +87,10 @@ def test_la_question_part_telle_quelle_et_la_politique_le_dit():
     assert NOM_JAMAIS_TRANSMIS not in DEFAULT_LEGAL[CLE]
 
 
-def test_le_consentement_aux_autres_batiments_est_un_choix():
-    """La base « consentement » suppose une case DÉCOCHÉE d'office."""
-    assert preferences_mail.DEFAUTS[preferences_mail.AUTRES_BATIMENTS] is False
-    assert preferences_mail.DEFAUTS[preferences_mail.MON_BATIMENT] is True
+def test_un_pv_se_transcrit_d_office_dans_le_delai_annonce():
+    jours = transcription.AGE_MAX_AUTO.days
+    assert f"depuis moins de {jours}\xa0jours" in PV_AUTOMATIQUE
+    assert f"less than {jours} days ago" in DEFAULT_LEGAL_EN[CLE]
 
 
 # ── La migration — se retire après la MEP ────────────────────────────────────

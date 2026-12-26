@@ -22,6 +22,8 @@
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	let responsable: string | null = null;
+	/** Le paragraphe servi commence déjà par ces mots : l'intitulé les répéterait. */
+	$: annonce = /^le responsable du traitement/i.test(responsable ?? '');
 	onMount(async () => {
 		const [politique] = await essayer(
 			configApi.texteLegal('politique_confidentialite', 'fr'),
@@ -32,22 +34,24 @@
 </script>
 
 <p class="rgpd-info" lang="fr">
-	<strong>Responsable du traitement :</strong>
-	{responsable ?? 'son nom et son adresse sont au point 1 de la politique de confidentialité.'}<br
-	/>
+	{#if !annonce}<strong>Responsable du traitement :</strong>&nbsp;{/if}{responsable ??
+		'son nom et son adresse sont au point 1 de la politique de confidentialité.'}<br />
 	<strong>Finalités :</strong> gestion de la copropriété, échanges entre les résidents et avec le
 	conseil syndical, sécurité du site, mesure de son audience.<br />
 	<strong>Base légale :</strong> intérêt légitime (art. 6-1-f du RGPD), détaillé dans la politique ;
-	consentement pour les seuls envois et publications que vous choisissez.<br />
+	votre consentement, seulement pour publier votre avis sur l’application.<br />
 	<strong>Droit d’opposition :</strong> vous pouvez à tout moment vous opposer aux traitements
 	fondés sur l’intérêt légitime, pour une raison tenant à votre situation particulière ; la
 	politique dit comment. La mesure d’audience se refuse depuis votre profil, sans raison à donner.<br
 	/>
+	<strong>Vos autres droits :</strong> accès, rectification, effacement, limitation, portabilité,
+	retrait du consentement, réclamation auprès de la CNIL. La politique dit comment les exercer, et
+	qui lit vos données.<br />
 	<strong>Conservation :</strong> un compte resté {INACTIVITE_ANS} ans sans connexion reçoit un avertissement
 	par courriel, puis il est supprimé {DELAI_AVANT_SUPPRESSION_JOURS} jours plus tard s’il ne s’est pas
 	reconnecté. Une inscription restée sans réponse est supprimée {DELAI_ATTENTE_MOIS} mois après la demande,
-	un compte refusé {DELAI_REFUS_JOURS} jours après le refus. La politique dit ce qui reste à la copropriété,
-	sans votre nom.<br />
+	un compte refusé {DELAI_REFUS_JOURS} jours après le refus. Ce que vous avez apporté à la vie commune
+	reste à la copropriété, sans votre nom d’auteur ; la politique dit ce qui reste.<br />
 	<a href="/politique-de-confidentialite" target="_blank" rel="noopener">
 		Voir la politique complète
 	</a>{SEPARATEUR.point}<a href="/mentions-legales" target="_blank" rel="noopener">

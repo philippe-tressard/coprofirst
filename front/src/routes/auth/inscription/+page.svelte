@@ -73,7 +73,7 @@
 
 	async function submit() {
 		if (!consentement_rgpd) {
-			error = $t('Vous devez accepter la politique de confidentialité pour continuer.');
+			error = $t('Vous devez confirmer avoir lu la politique de confidentialité pour continuer.');
 			return;
 		}
 		error = '';
@@ -337,7 +337,7 @@
 					<label class="checkbox-field">
 						<input type="checkbox" bind:checked={consentement_rgpd} required />
 						<PhraseBalisee
-							phrase={$t("J'ai lu et j'accepte la {politique}")}
+							phrase={$t("J'ai lu la {politique}")}
 							liens={{
 								politique: {
 									href: '/politique-de-confidentialite',

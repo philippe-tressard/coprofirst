@@ -852,8 +852,8 @@
       "en": "The co-owners' council can comment and move the follow-up forward, but only the author (or an administrator) edits the content"
     },
     "le_consentement_rgpd_est_obligatoire": {
-      "fr": "Le consentement RGPD est obligatoire.",
-      "en": "GDPR consent is required."
+      "fr": "Vous devez confirmer avoir lu la politique de confidentialité.",
+      "en": "You must confirm that you have read the privacy policy."
     },
     "le_contrat_remplacant_doit_etre_celui_de_la": {
       "fr": "Le contrat remplaçant doit être celui de la même copropriété.",

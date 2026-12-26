@@ -12,6 +12,8 @@ La 0425 les remplace dans le texte servi.
 ⚠️ **Projet, à faire relire**, comme les autres rubriques (`standards/14`).
 """
 
+from app.utils.question_reglement.transcription import AGE_MAX_AUTO
+
 #: La marque à compléter reste en français : elle s'adresse à l'administrateur (#3303).
 A_RENSEIGNER_EN = "<strong>À RENSEIGNER</strong>"
 
@@ -23,13 +25,18 @@ QUESTION_TELLE_QUELLE = (
     "exactement comme elle est écrite\xa0: n'y mettez ni nom ni autre donnée personnelle."
 )
 
+#: « La seconde » n'en suppose que deux.
+SECONDE = " La seconde\xa0: la <strong>synthèse"
+DEUXIEME = " La deuxième\xa0: la <strong>synthèse"
+
 TROIS_AUTOMATIQUES = "Trois transmissions sont automatiques"
 QUATRE_AUTOMATIQUES = "Quatre transmissions sont automatiques"
 
 #: La suite de `CAPTURES_BUG`, dans la même entrée.
 PV_AUTOMATIQUE = (
     " La quatrième\xa0: un <strong>procès-verbal d'assemblée générale</strong> déposé "
-    "récemment et pas encore transcrit est transmis en entier, noms compris s'il en porte, pour "
+    f"depuis moins de {AGE_MAX_AUTO.days}\xa0jours et pas encore transcrit est transmis "
+    "en entier, noms compris s'il en porte, pour "
     "en transcrire les résolutions."
 )
 
@@ -96,7 +103,8 @@ ASSISTANT_EN = (
     "they show, names included if any — to draft a description of them (screen, message "
     "displayed), with the instruction not to copy any name or contact details into it; only "
     "this description goes to the publisher, the images stay in the case. The fourth: the "
-    "<strong>minutes of a general meeting</strong> (procès-verbal) uploaded recently and not "
+    f"<strong>minutes of a general meeting</strong> (procès-verbal) uploaded less than "
+    f"{AGE_MAX_AUTO.days} days ago and not "
     "yet transcribed are sent in full, names included if they contain any, so that the "
     "resolutions can be transcribed.</li>"
 )

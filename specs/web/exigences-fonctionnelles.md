@@ -16,7 +16,7 @@
   - Le champ **NOM est automatiquement converti en majuscules** lors de la saisie (transformation visuelle en temps réel + valeur stockée en majuscules).
   - Les champs obligatoires sont clairement signalés (*) ; les facultatifs sont explicitement indiqués comme tels (Art. 13.2.e RGPD).
   - Un lien vers la **politique de confidentialité** est affiché sur le formulaire avant la soumission (Art. 13 RGPD).
-  - Une **case à cocher non pré-cochée** « J'ai lu et j'accepte la politique de confidentialité » est obligatoire pour valider le formulaire (Art. 7 RGPD — consentement libre, éclairé, univoque).
+  - Une **case à cocher non pré-cochée** « J'ai lu la politique de confidentialité » est obligatoire pour valider le formulaire : elle atteste l'information (Art. 13 RGPD), pas un consentement — l'inscription repose sur l'intérêt légitime (#3303).
   - Une **case à cocher séparée, non pré-cochée** et optionnelle permet d'accepter les communications d'actualités (consentement distinct par finalité, Art. 7 RGPD).
   - Un encadré résumé indique : responsable de traitement (syndicat des copropriétaires), finalité (gestion de la copropriété), durée de conservation, droits de la personne et contact CNIL.
   - Un utilisateur déclarant avoir moins de **15 ans** est bloqué à l'inscription (Art. 8 RGPD + Loi n° 2018-493 du 20 juin 2018).

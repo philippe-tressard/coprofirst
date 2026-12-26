@@ -39,10 +39,12 @@ changement de la purge (#2959).
 
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_assistant import (
+    DEUXIEME,
     NOM_JAMAIS_TRANSMIS,
     PV_AUTOMATIQUE,
     QUATRE_AUTOMATIQUES,
     QUESTION_TELLE_QUELLE,
+    SECONDE,
     TROIS_AUTOMATIQUES,
 )
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
@@ -252,8 +254,8 @@ COURRIELS_TRANSFERES = (
 #: exportable et effaçable depuis le profil.
 TELEMETRIE_COLLECTE = (
     "<li><strong>Mesure d'audience interne (télémétrie) :</strong> pages consultées et "
-    "actions effectuées, rattachées à votre compte. Elle sert à savoir quels écrans servent, "
-    "et à rien d'autre : elle n'alimente aucune publicité et ne quitte pas l'application. "
+    "actions effectuées, rattachées à votre compte. Elle sert à savoir quels écrans servent "
+    "et à qui, et quels comptes ne viennent plus, et à rien d'autre : elle n'alimente aucune publicité et ne quitte pas l'application. "
     "Vous pouvez la <strong>refuser</strong> et <strong>effacer</strong> votre historique "
     "depuis <em>Mon profil</em>, rubrique <em>Vos droits (RGPD)</em>.</li>"
 )
@@ -431,7 +433,7 @@ DEFAULT_LEGAL = {
         + RESUME_ET_FUSION
         + ASSISTANT_TROIS_AUTOMATIQUES.replace(TROIS_AUTOMATIQUES, QUATRE_AUTOMATIQUES)
         + COURRIELS_TRANSFERES
-        + SYNTHESE_AFFAIRE_CLOSE
+        + SYNTHESE_AFFAIRE_CLOSE.replace(SECONDE, DEUXIEME)
         + CAPTURES_BUG
         + PV_AUTOMATIQUE
         + "</li>"

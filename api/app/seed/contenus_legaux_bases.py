@@ -10,8 +10,9 @@ l'exercer. Le site n'a pas de bouton pour cela, hors la mesure d'audience.
 Une obligation légale (6-1-c) ne fonde aucune des trois : carnet d'entretien, liste des
 copropriétaires et archives pèsent sur le syndic, pas sur qui édite ce site.
 
-Les courriels ont une base par nature d'envoi : ce que `utils/preferences_mail` fait partir
-d'office, laisse couper, ou n'envoie qu'à qui a coché la case. La portabilité (art. 20) ne vaut
+Les courriels ont un intérêt par nature d'envoi : le compte, et la vie de la résidence. La case
+« Des autres bâtiments » n'est PAS un consentement (6-1-a) : `document_publie` part sans dire son
+bâtiment, donc sans elle. La portabilité (art. 20) ne vaut
 que pour un traitement fondé sur le consentement ou un contrat : le consentement seul, ici.
 
 Les `*_ANCIEN` sont les lignes d'avant, FIGÉES : la migration 0425 les remplace exactement
@@ -53,16 +54,15 @@ COMMUNICATION = (
 
 #: L'ancienne ligne des courriels est `contenus_legaux_avis.APRES_EMAILS_TRANSACTIONNELS`.
 COURRIELS = (
-    "<li><strong>E-mails transactionnels</strong> — ceux qui concernent votre compte (adresse à "
-    "confirmer, mot de passe, sécurité, inscription, suppression) partent toujours — base\xa0: "
-    "intérêt légitime (art.\xa06-1-f) à vérifier qui accède au site et à prévenir chacun de ce "
-    "qui touche son compte. Ceux qui portent sur la vie de la résidence, sur vos dossiers et "
-    "sur vos demandes se coupent depuis votre profil, sauf ceux qu'une personne vous adresse "
-    "nommément ou que vous recevez au titre du conseil syndical ou du syndic — base\xa0: "
-    "intérêt légitime (art.\xa06-1-f) à tenir chacun informé de ce qui le concerne dans la "
-    "résidence. Ceux qui ne concernent que d'autres bâtiments que le vôtre ne partent que si "
-    "vous cochez la case dans votre profil — base\xa0: consentement (art.\xa06-1-a), que vous "
-    "retirez en la décochant.</li>"
+    "<li><strong>Courriels envoyés par le site</strong> — ceux qui concernent votre compte "
+    "(adresse à confirmer, mot de passe, sécurité, inscription, suppression) partent quels que "
+    "soient vos réglages — base\xa0: intérêt légitime (art.\xa06-1-f) à vérifier qui accède au "
+    "site et à prévenir chacun de ce qui touche son compte. La plupart de ceux qui portent sur "
+    "la vie de la résidence, sur vos dossiers et sur vos demandes se coupent depuis votre "
+    "profil. Partent quand même ceux dont l'expéditeur vous a choisi comme destinataire, et "
+    "certains envois liés à une fonction\xa0: conseil syndical, syndic, gestionnaire du site — "
+    "base\xa0: intérêt légitime (art.\xa06-1-f) à tenir chacun informé de ce qui le concerne dans "
+    "la résidence.</li>"
 )
 
 #: 5hostachy.fr ne porte pas la ligne du gabarit (`TELEMETRIE_BASE_LEGALE`), mais celle-ci.
@@ -73,7 +73,13 @@ TELEMETRIE_USAGE_ANCIEN = (
 TELEMETRIE_USAGE = (
     "<li><strong>Télémétrie d'usage</strong> — base\xa0: intérêt légitime (art.\xa06-1-f) à "
     "savoir quels écrans servent et à qui. "
-    "Droit d'opposition exerçable via le profil utilisateur (opt-out).</li>"
+    "Vous pouvez la refuser depuis votre profil, sans raison à donner.</li>"
+)
+
+#: Dans `TELEMETRIE_COLLECTE` : l'administration lit aussi qui vient et qui ne vient plus.
+SERT_A_ANCIEN = "savoir quels écrans servent, et à rien d'autre"
+SERT_A = (
+    "savoir quels écrans servent et à qui, et quels comptes ne viennent plus, et à rien d'autre"
 )
 
 #: Dans la phrase qui énumère les droits, au point 6.
@@ -92,8 +98,8 @@ OPPOSITION = (
     "<p><strong>Droit d'opposition.</strong> Vous pouvez à tout moment, pour une raison tenant à "
     "votre situation particulière, vous opposer à un traitement fondé sur l'intérêt légitime "
     "(art.\xa021)\xa0: écrivez à l'adresse indiquée au point\xa01. Ce traitement cesse alors pour "
-    "vous, sauf motif légitime et impérieux que le responsable vous explique, ou si vos données "
-    "servent à constater, exercer ou défendre un droit en justice. "
+    "vous, sauf si le responsable vous démontre un motif légitime et impérieux qui l'emporte sur "
+    "vos intérêts, vos droits et vos libertés, ou si vos données servent à constater, exercer ou défendre un droit en justice. "
     "La mesure d'audience se refuse depuis votre profil, sans raison à donner.</p>"
 )
 
@@ -121,23 +127,22 @@ BASES_LEGALES_EN = (
 OPPOSITION_EN = (
     "<p><strong>Right to object.</strong> You can object at any time, on grounds relating to your "
     "particular situation, to processing based on legitimate interest (Article\xa021): write to "
-    "the address given in point\xa01. That processing then stops for you, unless there are "
-    "compelling legitimate grounds, which the controller explains to you, or your data is used "
-    "to establish, exercise or defend legal claims. Audience measurement can be refused from your "
+    "the address given in point\xa01. That processing then stops for you, unless the "
+    "controller demonstrates to you compelling legitimate grounds that override your interests, "
+    "rights and freedoms, or your data is used to establish, exercise or defend legal claims. Audience measurement can be refused from your "
     "profile, without giving a reason.</p>"
 )
 
 COURRIELS_EN = (
-    "<li><strong>Transactional e-mails</strong> — those about your account (address to confirm, "
-    "password, security, registration, deletion) are always sent — basis: legitimate interest "
-    "(Article\xa06(1)(f)) in verifying who accesses the site and in informing everyone of what "
-    "affects their account. Those about life in the residence, your cases and your requests can "
-    "be turned off from your profile, except those that someone addresses to you personally or "
-    "that you receive as a member of the co-owners' council or as managing agent — basis: "
-    "legitimate interest (Article\xa06(1)(f)) in keeping everyone informed of what concerns them "
-    "in the residence. Those that concern only buildings other than yours are sent only if you "
-    "tick the box in your profile — basis: consent (Article\xa06(1)(a)), which you withdraw by "
-    "unticking it.</li>"
+    "<li><strong>E-mails sent by the site</strong> — those about your account (address to "
+    "confirm, password, security, registration, deletion) are sent whatever your settings — "
+    "basis: legitimate interest (Article\xa06(1)(f)) in verifying who accesses the site and in "
+    "informing everyone of what affects their account. Most of those about life in the "
+    "residence, your cases and your requests can be turned off from your profile. The following "
+    "are still sent: those whose sender chose you as a recipient, and some of those linked to a "
+    "role: co-owners' council, managing agent, website administrator — basis: legitimate "
+    "interest (Article\xa06(1)(f)) in keeping everyone informed of what concerns them in the "
+    "residence.</li>"
 )
 
 LISTE_DES_DROITS_EN = (
@@ -157,6 +162,8 @@ __all__ = [
     "LISTE_DES_DROITS_EN",
     "OPPOSITION",
     "OPPOSITION_EN",
+    "SERT_A",
+    "SERT_A_ANCIEN",
     "TELEMETRIE_USAGE",
     "TELEMETRIE_USAGE_ANCIEN",
 ]

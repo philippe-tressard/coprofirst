@@ -32,10 +32,12 @@
 	      comme l’information RGPD de l’inscription. `lang="fr"` le dit au lecteur d’écran et à
 	      `lint:catalogue`. -->
 	<p class="texte-droits" lang="fr">
-		Conformément au RGPD, vous pouvez exercer vos droits d'accès, rectification, effacement,
-		limitation, portabilité et opposition en contactant le responsable de traitement à l'adresse
-		indiquée dans la
+		Conformément au RGPD, vous pouvez exercer vos droits d'accès, de rectification, d'effacement, de
+		limitation et d'opposition, et votre droit à la portabilité des données traitées avec votre
+		consentement, en écrivant au responsable du traitement à l'adresse indiquée dans la
 		<a href="/politique-de-confidentialite" class="lien-politique">politique de confidentialité</a>.
+		Votre accord pour publier un avis se retire à tout moment depuis l'onglet Avis. En cas de
+		litige, vous pouvez saisir la CNIL.
 	</p>
 
 	<TelemetrieRGPD />

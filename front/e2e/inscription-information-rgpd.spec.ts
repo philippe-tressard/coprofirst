@@ -21,7 +21,7 @@ test('le responsable est celui du point 1 de la politique', async ({ page }) => 
 				fait_foi: 'fr',
 				html:
 					'<p>Avis.</p><h2>1. Responsable du traitement</h2>' +
-					'<p>Le responsable est <strong>la résidence Exemple</strong> : contact@exemple.test.</p>' +
+					'<p>Le responsable du traitement est <strong>la résidence Exemple</strong> : contact@exemple.test.</p>' +
 					'<p>Sous-traitant.</p><h2>2. Données</h2><p>Autre.</p>',
 				avis: null,
 				lien_version_qui_fait_foi: null,
@@ -31,8 +31,8 @@ test('le responsable est celui du point 1 de la politique', async ({ page }) => 
 	await page.goto('/auth/inscription');
 	await attendreHydratation(page);
 	const bloc = page.locator(information);
-	await expect(bloc).toContainText(
-		'Responsable du traitement : Le responsable est la résidence Exemple : contact@exemple.test.',
+	await expect(bloc).toHaveText(
+		/^\s*Le responsable du traitement est la résidence Exemple : contact@exemple\.test\./,
 	);
 	await expect(bloc).not.toContainText('Sous-traitant');
 	await expect(bloc).toContainText('2 ans sans connexion');
