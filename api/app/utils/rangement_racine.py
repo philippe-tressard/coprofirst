@@ -4,13 +4,15 @@ La racine garde des doubles de fichiers rangés au privé, que plus rien ne dés
 une copie du passage au dossier privé, sans retrait de l'original. La règle d'accès la refuse à tous (`visibility/fichiers`), et
 aucune tâche ne l'efface.
 
-```bash
-docker compose exec -T -u app api python -m app.utils.rangement_racine
-docker compose exec -T -u app api python -m app.utils.rangement_racine --appliquer
-```
+Il se lance DANS le processus de l'API — un interpréteur entré dans le conteneur n'ouvre pas la
+base d'une application qui sert (`standards/06` §1) :
 
-Installation commune : ajouter `--copropriete <identifiant>`. `--appliquer` ne se lance que sur
-l'accord écrit de l'administrateur de la copropriété : ce qui part ne revient que d'une sauvegarde.
+- `POST /admin/maintenance/racine` (administrateur de la copropriété) : à blanc, ou `?appliquer=true` ;
+- `POST /admin/maintenance/compte-racine` (clé de maintenance) : à blanc seulement, pour le
+  rapport hebdomadaire de `maintenance.sh`.
+
+`appliquer` ne se demande que sur l'accord écrit de l'administrateur de la copropriété : ce qui
+part ne revient que d'une sauvegarde.
 
 ## Ce qui protège un fichier — au moindre doute, il reste
 
@@ -21,7 +23,7 @@ l'accord écrit de l'administrateur de la copropriété : ce qui part ne revient
   l'envoi (`fichier_recu.cle`) comprise. Les tables sont relues dans la base elle-même.
 - **Une valeur illisible en base garde tout** : ce qu'elle cite, on ne le sait pas.
 - **Une sauvegarde réussie** depuis moins de `SAUVEGARDE_MAX_HEURES` — elle porte le volume
-  entier —, sans quoi `--appliquer` refuse avant d'avoir rien lu.
+  entier —, sans quoi `appliquer` est refusé avant d'avoir rien lu.
 
 Seuls les fichiers posés DIRECTEMENT à la racine sont jugés ; un lien symbolique est sauté.
 
@@ -34,16 +36,14 @@ active suivante, avant qu'il recopie vers le premier** ; recompter jusqu'à zér
 
 Les sauvegardes déjà faites gardent ces fichiers jusqu'à leur rotation.
 
-Sortie et journal de sécurité : des nombres et des noms de colonnes, jamais un nom de fichier.
-Code de sortie : 0 quand rien ne reste à la racine, ou que tout y est retirable à blanc ;
-1 quand un fichier est gardé ou résiste ; 2 pour un usage refusé. 🔒 `test_rangement_racine.py`.
+Compte rendu et journal de sécurité : des nombres et des noms de colonnes, jamais un nom de
+fichier. 🔒 `test_rangement_racine.py`.
 """
 
 from __future__ import annotations
 
 import collections
 import json
-import sys
 from pathlib import Path
 from urllib.parse import quote
 
@@ -61,7 +61,6 @@ from sqlalchemy import (
     or_,
     select,
 )
-from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
 from app.utils.backup import REFUS_SANS_SAUVEGARDE, sauvegarde_recente
@@ -124,8 +123,18 @@ def _a_un_jumeau(fichier: Path, prives: dict[int, list[Path]]) -> bool:
     return any(empreinte_de(p) == empreinte for p in memes)
 
 
-def ranger_la_racine(session: Session, *, appliquer: bool = False) -> dict:
-    """Juge — et, si `appliquer`, retire — les fichiers de la racine. Rend des nombres."""
+class SauvegardeRequise(Exception):
+    """`appliquer` sans sauvegarde récente : refusé avant d'avoir rien lu."""
+
+
+def ranger_la_racine(
+    session: Session, *, appliquer: bool = False, acteur_id: int | None = None
+) -> dict:
+    """Juge — et, si `appliquer`, retire — les fichiers de la racine. Rend des nombres.
+
+    Le SEUL chemin, donc la garde de sauvegarde vit ici et pas chez un appelant."""
+    if appliquer and not sauvegarde_recente(session):
+        raise SauvegardeRequise(REFUS_SANS_SAUVEGARDE)
     racine = stockage().racine
     fichiers = [f for f in sorted(racine.iterdir()) if f.is_file() and not f.is_symlink()]
     citees, illisibles = citations(session)
@@ -159,7 +168,7 @@ def ranger_la_racine(session: Session, *, appliquer: bool = False) -> dict:
                 rendu["en_echec"] += 1
     finally:
         #  Toujours écrit, même interrompu : la ligne date ce qui a été retiré.
-        journaliser_securite("racine_rangee", detail=_en_clair(rendu))
+        journaliser_securite("racine_rangee", acteur_id=acteur_id, detail=_en_clair(rendu))
     return rendu
 
 
@@ -171,34 +180,3 @@ def _en_clair(r: dict) -> str:
         f"{sum(r['cites'].values())} cité(s){f' ({ou})' if ou else ''}, "
         f"{r['en_echec']} en échec, {r['valeurs_illisibles']} valeur(s) illisible(s)"
     )
-
-
-def _principal(arguments: list[str]) -> int:
-    if any(a != "--appliquer" for a in arguments):
-        print(f"usage : python -m {__spec__.name} [--appliquer]", file=sys.stderr)
-        return 2
-    appliquer = bool(arguments)
-    from app import contexte
-
-    with contexte.nouvelle_session() as session:
-        if appliquer and not sauvegarde_recente(session):
-            print(REFUS_SANS_SAUVEGARDE, file=sys.stderr)
-            return 2
-        try:
-            rendu = ranger_la_racine(session, appliquer=appliquer)
-        except (OSError, SQLAlchemyError) as exc:  # le message porte un chemin : son type suffit
-            print(f"INTERROMPU ({type(exc).__name__}) : à relancer.", file=sys.stderr)
-            return 1
-    print("Appliqué." if appliquer else "À blanc : rien n'est effacé.")
-    print(_en_clair(rendu))
-    restent = rendu["fichiers"] - rendu["retires" if appliquer else "retirables"]
-    if restent:
-        print(f"PARTIEL : {restent} fichier(s) restent à la racine.", file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    from app.utils import commande
-
-    sys.exit(commande.lancer(_principal))
