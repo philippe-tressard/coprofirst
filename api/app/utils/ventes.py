@@ -20,16 +20,23 @@ from typing import NamedTuple, Optional
 from sqlalchemy import delete, update
 from sqlmodel import Session, col, select
 
+from app.models.bailleur import LocationBail, NatureGeste, StatutBail
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
-from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
+from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
 from app.utils.comptes import est_compte_technique
+from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.mes_batiments import invalider_cache
 from app.utils.rapprochement_noms import _cle_de_nom
+from app.utils.valeurs import valeur
 
 #: Qui a vendu et qui a acheté — la durée des noms des tableaux importés.
 CONSERVATION_VENTES_JOURS = 2 * 365
+
+
+#: Le suffixe d'un lien gardé (`VenteEffet.avant`) qui ne valait déjà plus.
+INACTIF = ":inactif"
 
 
 class Identite(NamedTuple):
@@ -100,17 +107,33 @@ def derniere_vente(session: Session, lot_id: int) -> Optional[Vente]:
     ).first()
 
 
-def poser_lien_coproprietaire(session: Session, compte: Utilisateur, lot_id: int) -> None:
-    """Ce compte devient copropriétaire de ce lot. Le locataire qui achète le devient aussi :
-    un seul lien par compte et par lot. Ne committe pas."""
+def poser_lien_coproprietaire(
+    session: Session, compte: Utilisateur, lot_id: int, vente_id: int
+) -> None:
+    """Cette vente fait de ce compte un copropriétaire de ce lot. Le locataire qui achète le
+    devient aussi : un seul lien par compte et par lot. Le lien d'avant est gardé, pour
+    l'annulation. Ne committe pas."""
     nature = (
         TypeLien.bailleur
         if compte.statut == StatutUtilisateur.copropriétaire_bailleur
         else TypeLien.propriétaire
     )
-    lien = lien_compte_lot(session, compte.id, lot_id) or UserLot(user_id=compte.id, lot_id=lot_id)
+    lien = lien_compte_lot(session, compte.id, lot_id)
+    avant = f"{valeur(lien.type_lien)}{'' if lien.actif else INACTIF}" if lien else None
+    lien = lien or UserLot(user_id=compte.id, lot_id=lot_id)
     lien.type_lien, lien.actif = nature, True
     session.add(lien)
+    session.flush()
+    session.add(
+        VenteEffet(
+            vente_id=vente_id,
+            nature=NatureEffet.lien_acheteur.value,
+            user_lot_id=lien.id,
+            compte_id=compte.id,
+            avant=avant,
+            apres=nature.value,
+        )
+    )
     invalider_cache(compte.id)
 
 
@@ -127,6 +150,21 @@ def _est_l_acheteur(compte: Utilisateur, partie: VentePartie, vente: Vente) -> b
         and compte.cree_le > vente.enregistree_le
         and (nom, prenom) == (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
     )
+
+
+def _reprendre_les_baux(session: Session, bailleur_id: int, lot_ids: list[int]) -> None:
+    """Le conseil l'a désigné parmi plusieurs acheteurs : `adopter_baux_sans_bailleur` n'aurait
+    choisi personne."""
+    for bail in session.exec(
+        select(LocationBail).where(
+            col(LocationBail.lot_id).in_(lot_ids),
+            col(LocationBail.bailleur_id).is_(None),
+            LocationBail.statut != StatutBail.termine,
+        )
+    ).all():
+        bail.bailleur_id = bailleur_id
+        session.add(bail)
+        tracer(session, bail, NatureGeste.bailleur_inscrit, bailleur_id)
 
 
 def rattacher_acheteurs(session: Session) -> int:
@@ -161,10 +199,12 @@ def rattacher_acheteurs(session: Session) -> int:
         lots = session.exec(
             select(VenteLot.lot_id).where(VenteLot.vente_id == partie.vente_id)
         ).all()
-        for lot_id in lots:
-            #  Revendu depuis : ce n'est plus son lot.
-            if derniere_vente(session, lot_id).id == partie.vente_id:
-                poser_lien_coproprietaire(session, acheteur, lot_id)
+        #  Revendu depuis : ce n'est plus son lot.
+        siens = [i for i in lots if derniere_vente(session, i).id == partie.vente_id]
+        for lot_id in siens:
+            poser_lien_coproprietaire(session, acheteur, lot_id, partie.vente_id)
+        if partie.bailleur:
+            _reprendre_les_baux(session, acheteur.id, siens)
         partie.compte_id, partie.nom, partie.prenom = acheteur.id, None, None
         session.add(partie)
         #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
@@ -179,11 +219,13 @@ def rattacher_acheteurs(session: Session) -> int:
 
 def purger_ventes(session: Session, maintenant: datetime) -> int:
     """Au bout de deux ans, plus personne n'est lié à la vente : restent sa date et ses lots.
+    Ce qu'elle avait changé s'efface avec, notes du vendeur comprises : elle ne s'annule plus.
 
     Une vente annulée part entière. Rend le nombre de lignes effacées. Ne committe pas."""
     limite = maintenant - timedelta(days=CONSERVATION_VENTES_JOURS)
     anciennes = select(Vente.id).where(col(Vente.enregistree_le) < limite)
     annulees = anciennes.where(col(Vente.annulee_le).is_not(None))
+    session.execute(delete(VenteEffet).where(col(VenteEffet.vente_id).in_(anciennes)))
     parties = session.execute(
         delete(VentePartie).where(col(VentePartie.vente_id).in_(anciennes))
     ).rowcount
@@ -200,6 +242,7 @@ def purger_ventes(session: Session, maintenant: datetime) -> int:
 __all__ = [
     "CONSERVATION_VENTES_JOURS",
     "DerniereVente",
+    "INACTIF",
     "Identite",
     "dernieres_ventes",
     "derniere_vente",

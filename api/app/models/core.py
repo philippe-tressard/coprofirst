@@ -490,6 +490,7 @@ from app.models.synthese import TentativeSynthese as TentativeSynthese  # noqa: 
 
 #  Le règlement de copropriété et les questions qu'on lui pose — vu par Alembic ici.
 from app.models.ventes import Vente as Vente  # noqa: E402
+from app.models.ventes import VenteEffet as VenteEffet  # noqa: E402
 from app.models.ventes import VenteLot as VenteLot  # noqa: E402
 from app.models.ventes import VentePartie as VentePartie  # noqa: E402
 from app.models.reglement import QuestionReglement as QuestionReglement  # noqa: E402

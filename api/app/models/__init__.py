@@ -82,5 +82,6 @@ from app.models.connexion_app import CodeConnexionApp as CodeConnexionApp
 from app.models.passkeys import DefiPasskey as DefiPasskey
 from app.models.passkeys import Passkey as Passkey
 from app.models.ventes import Vente as Vente
+from app.models.ventes import VenteEffet as VenteEffet
 from app.models.ventes import VenteLot as VenteLot
 from app.models.ventes import VentePartie as VentePartie

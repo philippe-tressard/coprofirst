@@ -37,6 +37,7 @@ from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
 from app.models.bailleur import GesteBail, LocationBail, MotifRetour, NatureGeste, RemiseObjet
+from app.utils import horloge
 from app.utils.valeurs import valeur
 
 #: Les champs d'un bail que sa correction peut toucher, dans l'ordre où on les lit.
@@ -133,11 +134,13 @@ def tracer(
     changements: Iterable[dict] = (),
     objet: Optional[str] = None,
     parole: Parole = Parole(),
+    le: Optional[datetime] = None,
 ) -> None:
     """Le geste, son auteur et son heure — la seule écriture. Ne committe pas.
 
     `acteur_id` vide : personne ne l'a fait à la main (le copropriétaire qui s'inscrit
     reprend son bail, un compte supprimé emporte le sien). Le bail doit être en base.
+    `le` : l'instant du geste entier quand il écrit ailleurs aussi (`utils/vente_geste`).
     """
     dits = list(changements)
     session.add(
@@ -152,6 +155,7 @@ def tracer(
             acteur_id=acteur_id,
             bailleur_id=bail.bailleur_id,
             locataire_id=bail.locataire_id,
+            le=le or horloge.maintenant(),
         )
     )
 

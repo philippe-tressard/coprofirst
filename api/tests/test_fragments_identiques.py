@@ -78,8 +78,10 @@ from app.seed import EMAIL_TEMPLATES
 #: et son numéro — migration **0405**. Seul ce corps diffère.
 #: ⬇️ Mise à jour le 25/12/2026 (#3775, lot 2) : un modèle AJOUTÉ,
 #: `identite_externe_ajoutee_avis`, posé par le seed. Les autres corps sont inchangés.
-EMPREINTE = "558d660f172bb8fa5b4edf77f9b7aa1fcd02d8d30e0ffc21893f09c8310cc466"
-NOMBRE_ATTENDU = 41  # + identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
+#: ⬇️ Mise à jour le 26/12/2026 (#4129) : un modèle AJOUTÉ, `vente_lot`, posé par le seed.
+#: Les autres corps sont inchangés.
+EMPREINTE = "2b03a84745a913aa143d1fe445b44031776d8fc20abe8b77a088cbb0813839a8"
+NOMBRE_ATTENDU = 42  # + vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
 #  point_conseil_valide (#2082), suppression_compte_demandee et
