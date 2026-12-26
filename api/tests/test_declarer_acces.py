@@ -28,6 +28,7 @@ from app.models.core import (
     StatutImport,
     VigikImport,
 )
+from app.utils.porteurs_acces import porteurs
 from app.utils.types_acces import TYPES_ACCES
 from tests.aides_badges import TYPES, _lier, _lot
 from tests.aides_base import compte
@@ -91,6 +92,34 @@ def test_le_lot_de_l_import_est_repris_sur_l_objet(session, porteur, type_acces)
     assert ligne.statut == StatutImport.resolu
     assert getattr(ligne, type_acces.colonne_import) == resultat.id
     assert isinstance(ligne.resolu_le, datetime)
+
+
+@pytest.mark.parametrize("type_acces", TYPES)
+@pytest.mark.parametrize("dit_chez_le_locataire", [True, False])
+def test_le_locataire_en_place_qui_declare_son_badge_le_porte(
+    session, porteur, type_acces, dit_chez_le_locataire
+):
+    """La ligne nomme encore le propriétaire et l'ancien locataire, parti."""
+    from app.routers.acces.resident import _declarer_acces
+    from app.utils.rattachement_locataire import delier_locataire, lier_locataire
+
+    proprietaire, ancien = (compte(session, prefixe=p, nom=p) for p in ("durand", "ancien"))
+    lot = _lot(session, type_acces, numero="7")
+    _lier(session, proprietaire, lot)
+    lier_locataire(session, ancien.id, [lot])
+    delier_locataire(session, ancien.id, lot.id)
+    lier_locataire(session, porteur.id, [lot])
+    ligne = _ligne_import(type_acces, "A-42", lot_id=lot.id)
+    ligne.user_proprietaire_id, ligne.user_locataire_id = proprietaire.id, ancien.id
+    ligne.chez_locataire, ligne.statut = dit_chez_le_locataire, StatutImport.proprietaire_lie
+    session.add(ligne)
+    session.commit()
+    session.expire_all()
+
+    objet = session.get(type_acces.modele, _declarer_acces(session, type_acces, "A-42", porteur).id)
+    assert (objet.user_id, objet.chez_locataire, objet.lot_id) == (porteur.id, True, lot.id)
+    assert porteurs(session, objet) == {porteur.id, proprietaire.id}
+    assert ligne.user_proprietaire_id == proprietaire.id
 
 
 @pytest.mark.parametrize("type_acces", TYPES)

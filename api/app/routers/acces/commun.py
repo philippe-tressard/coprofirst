@@ -32,7 +32,7 @@ from app.models.core import StatutImport, Utilisateur, Lot
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.porteurs_acces import copros_par_lot
 from app.utils.recuperer import ou_404
-from app.utils.resolution_acces import peut_se_rattacher
+from app.utils.resolution_acces import lue_sur_le_badge, peut_se_rattacher
 
 
 def _stats_socle(type_acces, session: Session) -> tuple[list, dict]:
@@ -61,20 +61,24 @@ def _lister_imports(type_acces, statut, session: Session, langue: str):
     q = q.order_by(modele.nom_proprietaire)
     items = session.exec(q).all()
     copros = copros_par_lot(session)
+    badges = {b.id: b for b in session.exec(select(type_acces.modele)).all()}
     result = []
     for item in items:
         d = item.model_dump()
+        badge = badges.get(getattr(item, type_acces.colonne_import))
+        if badge and item.statut == StatutImport.resolu:
+            d |= {c: v for c, v in lue_sur_le_badge(badge).items() if c in d}
         for cle, uid in (
-            ("proprietaire", item.user_proprietaire_id),
-            ("locataire", item.user_locataire_id),
+            ("proprietaire", d["user_proprietaire_id"]),
+            ("locataire", d["user_locataire_id"]),
         ):
             u = session.get(Utilisateur, uid) if uid else None
             d[cle] = {"id": u.id, "nom": u.nom, "prenom": u.prenom} if u else None
-        lot = session.get(Lot, item.lot_id) if item.lot_id else None
+        lot = session.get(Lot, d["lot_id"]) if d["lot_id"] else None
         d["lot_label"] = nom_du_lot(lot, langue) if lot else None
         #  Combien de comptes porteront le badge une fois rattaché — « sans
         #  compte » est un cas normal, que l'écran dit plutôt que de le taire.
-        d["lot_porteurs"] = len(copros.get(item.lot_id, ())) if lot else None
+        d["lot_porteurs"] = len(copros.get(d["lot_id"], ())) if lot else None
         d["rattachable"] = peut_se_rattacher(type_acces, item)
         result.append(d)
     return result

@@ -99,11 +99,11 @@ def patch_import(
     import_id: int,
     body: PatchImportBody,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_admin),
+    admin: Utilisateur = Depends(require_admin),
 ):
     """Met à jour les liaisons d'un import (utilisateurs, lot, possession).
     Fonctionne même si l'import est déjà résolu (correction après coup)."""
-    return socle_imports.patch(TELECOMMANDE, import_id, body, session)
+    return socle_imports.patch(TELECOMMANDE, import_id, body, session, admin.id)
 
 
 @router.post("/admin/imports/{import_id}/resoudre")
@@ -152,7 +152,7 @@ def remettre_en_attente_import(
 def refuser_telecommande_locataire(
     import_id: int,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_admin),
+    admin: Utilisateur = Depends(require_admin),
 ):
     """Le locataire a refusé la télécommande — elle reste/revient chez le propriétaire.
 
@@ -166,7 +166,7 @@ def refuser_telecommande_locataire(
     elle, garde sa forme d'origine — c'est un contrat, pas un détail.
     """
     socle_imports.patch(
-        TELECOMMANDE, import_id, PatchImportBody(refuse_par_locataire=True), session
+        TELECOMMANDE, import_id, PatchImportBody(refuse_par_locataire=True), session, admin.id
     )
     return {"refuse_par_locataire": True, "chez_locataire": False}
 
