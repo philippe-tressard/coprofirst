@@ -15,9 +15,11 @@ où il devait l'être (`standards/06` §3).
 from __future__ import annotations
 
 import io
+import itertools
 import logging
 import os
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image, PngImagePlugin
@@ -25,6 +27,7 @@ from sqlmodel import Session
 
 from app import contexte
 from app.auth.deps import get_current_user
+from app.config import get_settings
 from app.main import app
 from app.models.core import RoleUtilisateur
 from app.models.documents import Document
@@ -43,6 +46,8 @@ from app.utils.stockage import StockageDisque, stockage
 from tests.aides_base import client, compte, sauvegarde_reussie  # noqa: F401 — fixture
 
 ROUTE = "/admin/maintenance/images"
+ROUTE_CLE = "/admin/maintenance/compte-images"
+CLE = "cle-de-test-du-compte-de-trente-deux-caracteres"
 
 #: Un nom comme en porte le volume : il ne doit paraître ni à la sortie ni au journal.
 NOM = "plan-de-quelquun"
@@ -349,3 +354,77 @@ def test_un_gamma_perdu_est_un_affichage_change():
         img.save(sortie, format="PNG", pnginfo=blocs)
         rendus.append(sortie.getvalue())
     assert meme_affichage(*rendus) is False
+
+
+#  ── Le compte sans décodage, à clé, de la maintenance (#4159) ──────────────
+
+
+@pytest.fixture
+def cle(monkeypatch):
+    monkeypatch.setattr(get_settings(), "maintenance_key", CLE)
+    return {"x-maintenance-key": CLE}
+
+
+def _interdit(*_a, **_k):
+    raise AssertionError("ce geste n'a pas lieu dans un compte")
+
+
+def test_le_compte_a_cle_ne_decode_rien_et_rend_un_maximum(volume, client, cle, monkeypatch):
+    monkeypatch.setattr(nettoyage_images, "meme_affichage", _interdit)
+    r = client.post(ROUTE_CLE, headers=cle)
+    assert r.json() == {
+        "comptes": {"images_lues": 4, "images_a_nettoyer_au_plus": 3, "images_illisibles": 0},
+        "erreurs": [],
+    }
+
+
+def test_la_route_a_cle_ne_peut_pas_appliquer(
+    volume, session, sauvegarde, client, cle, monkeypatch
+):
+    monkeypatch.setattr(nettoyage_images, "_remplacer", _interdit)
+    avant = _etat(volume)
+    r = client.post(
+        f"{ROUTE_CLE}?appliquer=true&dossiers=prive", headers=cle, json={"appliquer": True}
+    )
+    assert r.status_code == 200 and r.json()["comptes"]["images_a_nettoyer_au_plus"] == 3
+    assert _etat(volume) == avant and _taille(session) == 1
+    #  Et la clé n'ouvre pas la route qui, elle, sait appliquer.
+    r = client.post(f"{ROUTE}?appliquer=true&dossiers=prive", headers=cle)
+    assert r.status_code in (401, 403) and _etat(volume) == avant
+
+
+@pytest.mark.parametrize("entetes", [{}, {"x-maintenance-key": "une-autre"}])
+def test_sans_la_cle_le_compte_ne_lit_rien(volume, client, cle, monkeypatch, entetes):
+    monkeypatch.setattr(nettoyage_images, "images_du_volume", _interdit)
+    assert client.post(ROUTE_CLE, headers=entetes).status_code in (401, 403)
+
+
+def test_le_compte_ne_dit_aucun_nom_de_fichier(volume, client, cle, monkeypatch, caplog):
+    stockage().ecrire(f"prive/{NOM}-casse.png", _image("PNG")[:20])
+    with caplog.at_level(logging.INFO):
+        r = client.post(ROUTE_CLE, headers=cle)
+    assert r.json()["comptes"]["images_illisibles"] == 1
+    assert NOM not in r.text + caplog.text
+
+    def casse(*_a):
+        raise OSError(f"/volume/prive/{NOM}.jpg")
+
+    monkeypatch.setattr(nettoyage_images, "images_du_volume", casse)
+    with caplog.at_level(logging.INFO):
+        r = client.post(ROUTE_CLE, headers=cle)
+    assert r.json() == {"comptes": {"images_lues": 0}, "erreurs": []}
+    assert NOM not in r.text + caplog.text
+
+
+def test_la_limite_de_duree_atteinte_ne_rend_aucun_total(volume, client, cle, monkeypatch):
+    #  L'horloge avance de 40 s à chaque lecture : la troisième image passe la limite.
+    heures = itertools.count(0, 40)
+    monkeypatch.setattr(nettoyage_images, "time", SimpleNamespace(monotonic=lambda: next(heures)))
+    r = client.post(ROUTE_CLE, headers=cle)
+    assert r.json() == {"comptes": {"images_lues": 2}, "erreurs": []}
+
+
+def test_un_dossier_ferme_ne_rend_aucun_total(volume, client, cle, monkeypatch):
+    monkeypatch.setattr(nettoyage_images, "dossiers_illisibles", lambda: 1)
+    r = client.post(ROUTE_CLE, headers=cle)
+    assert r.json() == {"comptes": {"images_lues": 4}, "erreurs": []}
