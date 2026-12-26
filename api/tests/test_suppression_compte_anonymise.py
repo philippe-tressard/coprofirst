@@ -14,6 +14,7 @@ purge au lieu d'emporter la ligne. Le test le vérifie par le geste réel.
 
 from __future__ import annotations
 
+import pytest
 from sqlmodel import select
 
 from app.models.core import RoleUtilisateur, Ticket, TicketEvolution, Utilisateur
@@ -83,19 +84,33 @@ def test_le_nom_saisi_pour_un_compte_part_avec_lui(session):
     assert (autre.saisi_pour_nom, autre.saisi_pour_email) == ("Mme Exemple", "m@exemple.test")
 
 
-def test_le_nom_saisi_avant_son_inscription_part_a_son_adresse(session):
-    """Un courriel transféré avant l'inscription pose nom et adresse, sans compte (#3303)."""
+@pytest.mark.parametrize(
+    ("saisi", "reste"),
+    [
+        ("Mme MORIN-LEGRAND Zoé", None),
+        ("morin-legrand", None),  # le nom de famille seul
+        (None, None),
+        ("M. et Mme Morin-Légrand", "M. et Mme Morin-Légrand"),  # un couple, une adresse
+        ("Paul Morin-Légrand", "Paul Morin-Légrand"),
+    ],
+)
+def test_saisi_avant_son_inscription_l_adresse_part_et_le_nom_s_il_est_le_sien(
+    session, saisi, reste
+):
+    """Un courriel transféré avant l'inscription pose nom et adresse, sans compte (#3303) :
+    l'adresse est la sienne ; le nom peut être celui d'une autre personne qui la partage."""
     resident, conseil = _compte(session), _compte(session, role=RoleUtilisateur.conseil_syndical)
+    resident.prenom, resident.nom = "Zoé", "Morin-Légrand"
     affaire = session.get(Ticket, _creer(session, conseil, categorie="panne").id)
-    affaire.saisi_pour_nom, affaire.saisi_pour_email = "Mme Exemple", f" {resident.email.upper()}"
-    session.add(affaire)
+    affaire.saisi_pour_nom, affaire.saisi_pour_email = saisi, f" {resident.email.upper()}"
+    session.add_all([affaire, resident])
     session.commit()
 
     supprimer_compte(session, resident.id)
     session.commit()
     session.refresh(affaire)
 
-    assert (affaire.saisi_pour_nom, affaire.saisi_pour_email) == (None, None)
+    assert (affaire.saisi_pour_nom, affaire.saisi_pour_email) == (reste, None)
 
 
 def test_l_affaire_anonyme_avance_encore(session):
