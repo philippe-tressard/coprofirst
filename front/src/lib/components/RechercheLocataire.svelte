@@ -41,6 +41,8 @@
 
 	import { ApiError, bailleur as bailApi, type LocataireTrouve } from '#lib/api/index.ts';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
+	import CompteRetenu from '#lib/components/CompteRetenu.svelte';
+	import ComptesTrouves from '#lib/components/ComptesTrouves.svelte';
 	import { DELAI_FRAPPE_MS, dernierAppel } from '#lib/dernier-appel.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -114,6 +116,18 @@
 		nom = l.nom;
 		prenom = l.prenom;
 		resultats = [];
+	}
+
+	const enCompte = (l: LocataireTrouve) => ({
+		id: l.id,
+		nom: l.nom_affiche,
+		detail: l.email_masque,
+		inactif: !l.actif,
+	});
+
+	function retenir(parmi: LocataireTrouve[], id: number, adresse = '') {
+		const choisi = parmi.find((l) => l.id === id);
+		if (choisi) selectionner(choisi, adresse);
 	}
 
 	function reinitialiser() {
@@ -193,38 +207,22 @@
 		<span class="optional-hint">{$t('(optionnel)')}</span>
 	</legend>
 	{#if trouve}
-		<div class="locataire-selected">
-			<div class="locataire-selected-info">
-				<span class="locataire-selected-name">✓ {trouve.nom_affiche}</span>
-				<span class="locataire-selected-email">{trouve.email_masque}</span>
-				{#if !trouve.actif}
-					<span class="badge badge-yellow en-attente">{$t("En attente d'activation")}</span>
-				{/if}
-			</div>
-			<button
-				class="btn btn-xs btn-outline"
-				on:click={reinitialiser}
-				title={$t('Changer de locataire')}
-			>
-				✕ {$t('Changer')}
-			</button>
-		</div>
+		<CompteRetenu
+			nom={trouve.nom_affiche}
+			detail={trouve.email_masque}
+			inactif={!trouve.actif}
+			titreChanger={$t('Changer de locataire')}
+			on:changer={reinitialiser}
+		/>
 	{:else}
 		{#if suggestionsChargees && suggestions.length > 0}
 			<p class="suggestion-intro">{$t('Locataires ayant déclaré votre nom :')}</p>
-			<ul class="locataire-resultats suggestion-liste">
-				{#each suggestions as sug (sug.id)}
-					<li>
-						<button class="locataire-resultat-btn" on:click={() => selectionner(sug)}>
-							<span class="lr-name">{sug.nom_affiche}</span>
-							<span class="lr-email">{sug.email_masque}</span>
-							{#if !sug.actif}<span class="badge badge-yellow en-attente">
-									{$t('En attente')}
-								</span>{/if}
-						</button>
-					</li>
-				{/each}
-			</ul>
+			<div class="suggestion-liste">
+				<ComptesTrouves
+					comptes={suggestions.map(enCompte)}
+					on:choisir={(e) => retenir(suggestions, e.detail)}
+				/>
+			</div>
 			<p class="suggestion-intro">{$t('Ou recherchez un autre compte :')}</p>
 		{/if}
 		<!--  Le champ standard (#2308). La règle est au SERVEUR (`search-locataire`) :
@@ -253,22 +251,10 @@
 				)}
 			</p>
 		{:else if resultats.length > 0}
-			<ul class="locataire-resultats">
-				{#each resultats as r (r.id)}
-					<li>
-						<button
-							class="locataire-resultat-btn"
-							on:click={() => selectionner(r, adresseCherchee)}
-						>
-							<span class="lr-name">{r.nom_affiche}</span>
-							<span class="lr-email">{r.email_masque}</span>
-							{#if !r.actif}<span class="badge badge-yellow en-attente">
-									{$t('En attente')}
-								</span>{/if}
-						</button>
-					</li>
-				{/each}
-			</ul>
+			<ComptesTrouves
+				comptes={resultats.map(enCompte)}
+				on:choisir={(e) => retenir(resultats, e.detail, adresseCherchee)}
+			/>
 		{/if}
 	{/if}
 </fieldset>
@@ -309,70 +295,5 @@
 		font-size: var(--fs-md);
 		color: var(--color-danger);
 		margin-top: 0.45rem;
-	}
-	.locataire-resultats {
-		list-style: none;
-		margin: 0.5rem 0 0;
-		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		overflow: hidden;
-	}
-	.locataire-resultats li + li {
-		border-top: 1px solid var(--color-border);
-	}
-	.locataire-resultat-btn {
-		width: 100%;
-		text-align: left;
-		background: var(--color-bg);
-		border: none;
-		padding: 0.5rem 0.75rem;
-		cursor: pointer;
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		transition: background var(--duree-geste);
-	}
-	@media (hover: hover) and (pointer: fine) {
-		.locataire-resultat-btn:hover {
-			background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg));
-		}
-	}
-	.lr-name {
-		font-weight: 600;
-		font-size: var(--fs-base);
-	}
-	.lr-email {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
-	}
-	.locataire-selected {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-		margin-top: 0.4rem;
-		padding: 0.45rem 0.6rem;
-		background: color-mix(in srgb, var(--color-success) 8%, var(--color-bg));
-		border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
-		border-radius: var(--radius);
-	}
-	.locataire-selected-info {
-		display: flex;
-		flex-direction: column;
-		gap: 0.1rem;
-	}
-	.locataire-selected-name {
-		font-weight: 600;
-		font-size: var(--fs-base);
-	}
-	.locataire-selected-email {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
-	}
-	.en-attente {
-		font-size: var(--fs-2xs);
 	}
 </style>

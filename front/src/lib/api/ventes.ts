@@ -1,0 +1,83 @@
+//  Le domaine **Ventes de lots** (#4129) : le conseil enregistre une vente depuis la fiche du
+//  lot, et l'annule — `routers/admin/ventes.py`. Le récapitulatif arrive en phrases, dans la
+//  langue du lecteur : l'écran ne redit aucune règle, il montre ce que le serveur fera.
+import { api } from './client';
+
+/** Un compte choisi, ou un nom. Une société n'a pas de prénom. */
+export interface AcheteurSaisi {
+	compte_id: number | null;
+	nom: string | null;
+	prenom: string | null;
+}
+
+/** Ce que devient un vendeur qui n'a plus de lot. */
+export type DevenirVendeur = 'parti' | 'locataire' | 'garde';
+
+export interface SaisieVente {
+	lot_ids: number[];
+	date_vente: string;
+	vendeur_ids: number[];
+	acheteurs: AcheteurSaisi[];
+	/** Le rang, dans `acheteurs`, de celui qui reprend les baux. */
+	bailleur: number | null;
+	devenirs: { compte_id: number; devenir: DevenirVendeur }[];
+	badges: { type_acces: 'vigik' | 'telecommande'; objet_id: number; rendu: boolean }[];
+}
+
+/** Un lot que la même vente peut emporter, et qui le possède. */
+export interface LotAVendre {
+	id: number;
+	nom_du_lot: string;
+	coproprietaires: { compte_id: number; nom: string }[];
+}
+
+/** Ce que la vente va faire. `pret` : tout est répondu, et rien ne l'empêche. */
+export interface ApercuVente {
+	blocages: string[];
+	avertissements: string[];
+	vendeurs: {
+		compte_id: number;
+		nom: string;
+		autres_lots: string[];
+		sans_lot: boolean;
+		devenir: DevenirVendeur;
+	}[];
+	demander_bailleur: boolean;
+	/** Des badges du vendeur qui ne sont pas ceux des lots vendus : les a-t-il rendus ? */
+	badges_ailleurs: {
+		type_acces: 'vigik' | 'telecommande';
+		objet_id: number;
+		libelle: string;
+		vendeur: string;
+		rendu: boolean | null;
+	}[];
+	changements: string[];
+	inchange: string[];
+	a_reprendre: string[];
+	prevenus: string[];
+	pret: boolean;
+	/** Renvoyée à l'enregistrement : si le lot a changé depuis, rien n'est écrit. */
+	empreinte: string;
+}
+
+/** Une vente, sur la fiche d'un lot. Les noms s'effacent au bout de deux ans. */
+export interface VenteFiche {
+	id: number;
+	date_vente: string;
+	lots: string[];
+	vendeurs: string[];
+	acheteurs: string[];
+	a_reprendre: string[];
+	annulable: boolean;
+	motif: string | null;
+}
+
+export const ventes = {
+	/** Ce lot, puis les autres lots de ses copropriétaires. */
+	lots: (lotId: number) => api.get<LotAVendre[]>(`/admin/ventes/lots/${lotId}`),
+	/** Tout ce que la vente changerait — n'écrit rien. */
+	apercu: (saisie: SaisieVente) => api.post<ApercuVente>('/admin/ventes/apercu', saisie),
+	enregistrer: (saisie: SaisieVente, empreinte: string) =>
+		api.post<{ id: number }>('/admin/ventes', { ...saisie, empreinte }),
+	annuler: (id: number) => api.post<void>(`/admin/ventes/${id}/annuler`, {}),
+};
