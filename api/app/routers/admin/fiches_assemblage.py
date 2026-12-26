@@ -80,6 +80,7 @@ from app.utils.roles_libelles import libelle_role, libelle_statut
 from app.utils.types_acces import libelle_type_acces
 from app.utils.valeurs import valeur
 from app.utils.vente_fiche import ventes_du_lot
+from app.utils.ventes import dernieres_ventes
 from app.utils.visibility import document_visible
 
 
@@ -186,8 +187,9 @@ def _coproprietaires(nommeur: Nommeur, lot_ids: list[int]) -> dict[int, list[Per
     }
     if sans_compte := [lot_id for lot_id in lot_ids if lot_id not in resultat]:
         fichier = nom_du_fichier_par_lot(session)
+        vendus = dernieres_ventes(session) if nommeur.de_soi else {}
         for lot_id in sans_compte:
-            if cellule := fichier.get(lot_id):
+            if lot_id not in vendus and (cellule := fichier.get(lot_id)):
                 resultat[lot_id] = [
                     nommeur.sans_compte(
                         nom_du_fichier_affiche(cellule),
@@ -333,7 +335,7 @@ def fiche_personne(
 def fiche_de_soi(session: Session, compte: Utilisateur, langue: str) -> MaFiche:
     """Le même dossier, lu par la personne elle-même (#4026) : `MaFiche` ne retient que ses
     champs, donc ni ce que le conseil se dit, ni les coordonnées des autres."""
-    nommeur = Nommeur(session, langue, compte)
+    nommeur = Nommeur(session, langue, compte, de_soi=True)
     rattachements = rattachements_du_compte(session, compte.id)
     lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: False, langue)
     complete = FichePersonne(

@@ -14,6 +14,7 @@ après une vente enregistrée, où le conseil le rattache lui-même : il a peut-
 |---|---|
 | une vente enregistrée APRÈS l'import, dont l'acheteur n'est pas nommé (#4129) | périmée |
 | elle nomme un vendeur de la dernière vente, pas l'acheteur | périmée, même importée depuis : le fichier du syndic suit avec retard |
+| elle ne nomme pas l'acheteur, et la vente ne sait pas qui a vendu (il n'était pas inscrit) | périmée de même, tant que la vente connaît l'acheteur |
 | pas de compte copropriétaire | vaut |
 | un compte au moins y est nommé (nom, nom composé, société) | vaut |
 | aucun ne l'est | périmée |
@@ -67,6 +68,9 @@ def _dementie_par_la_vente(ligne: LotImport, vente: Optional[DerniereVente]) -> 
         return False
     if ligne.importe_le is None or ligne.importe_le <= vente.enregistree_le:
         return True
+    if not vente.vendeurs:
+        #  Vendeur non inscrit : rien ne dit que ce nom, qui n'est pas l'acheteur, n'est pas le sien.
+        return bool(vente.acheteurs)
     return any(est_nomme(ligne.nom_coproprietaire, v) for v in vente.vendeurs)
 
 

@@ -273,7 +273,7 @@
 	)}
 	compte={affiches.length}
 	note={$t(
-		"Après une vente, seul l'acheteur est rattaché d'office au lot vendu. Un autre copropriétaire que le fichier nomme se lie par le crayon de la ligne.",
+		"Après une vente, seul l'acheteur est rattaché d'office au lot vendu. Un autre copropriétaire que le fichier nomme se lie par le crayon de la ligne, puis « Valider » si elle n'est pas résolue.",
 	)}
 	on:importer={(e) => uploadExcel(e.detail.fichier, e.detail.remplacer)}
 	on:filtrer={reload}

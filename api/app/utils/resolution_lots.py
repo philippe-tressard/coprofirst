@@ -205,8 +205,13 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     perimee = lecteur_des_perimees(session)
 
     def a_la_main(imp, occupants: list[dict]) -> bool:
-        """Après une vente, elle nomme un compte neuf qui n'est pas l'acheteur (#4129)."""
-        comptes = [ou_rien(session, Utilisateur, o.get("user_id")) for o in occupants]
+        """Après une vente, elle rattacherait un compte neuf qui n'est pas l'acheteur (#4129)."""
+        comptes = [
+            ou_rien(session, Utilisateur, o.get("user_id"))
+            for o in occupants
+            if o.get("type_lien", "propriétaire") in TYPES_COPROPRIETAIRES
+            and not (o.get("user_id") and lien_compte_lot(session, o["user_id"], imp.lot_id))
+        ]
         return not perimee(imp) and any(c and perimee(imp, c) for c in comptes)
 
     for imp in imports:

@@ -14,8 +14,9 @@ import pytest
 from sqlmodel import select
 
 from app.models.copropriete import TypeLot
-from app.models.core import LotImport, StatutLotImport, StatutUtilisateur, UserLot
+from app.models.core import LotImport, StatutLotImport, StatutUtilisateur, TypeLien, UserLot
 from app.routers.acces.imports_vigik import lots_a_choisir
+from app.routers.admin.fiches_assemblage import fiche_de_soi
 from app.routers.lots_imports import list_imports
 from app.utils import horloge
 from app.utils.annuaire import rapprochement
@@ -306,9 +307,15 @@ def test_une_ligne_deja_rapprochee_du_vendeur_attend_le_conseil(session, bat):
     marie, paul = _personne(session, "Dupond", "Marie"), _personne(session, "Dupond", "Paul")
     _lier(session, marie, lot)
 
+    locataire = _personne(session, "Durand", "Zoé", statut=StatutUtilisateur.locataire)
+
     def rapprochee_de(*comptes):
-        occupants = [{"user_id": c.id, "type_lien": "propriétaire"} for c in comptes]
-        ligne.utilisateurs_json = json.dumps(occupants)
+        ligne.utilisateurs_json = json.dumps(
+            [
+                {"user_id": c.id, "type_lien": "locataire" if c is locataire else "propriétaire"}
+                for c in comptes
+            ]
+        )
         session.add(ligne)
         session.commit()
 
@@ -316,7 +323,7 @@ def test_une_ligne_deja_rapprochee_du_vendeur_attend_le_conseil(session, bat):
     rapprochee_de(marie, paul)
     assert resoudre_imports(session)["hors_perimetre"] == 1
     assert _liens(session, lot) == {marie.id}
-    rapprochee_de(marie)
+    rapprochee_de(marie, locataire)
     assert resoudre_imports(session)["resolus"] == 1
     assert _liens(session, lot) == {marie.id}
 
@@ -332,3 +339,26 @@ def test_deux_ans_apres_un_fichier_plus_recent_est_cru_de_nouveau(session, bat):
     _auto_match_lots(suivante, session)
     session.commit()
     assert _liens(session, lot) == {suivante.id}
+
+
+@pytest.mark.parametrize("cellule", ["ANCIEN Luc", "ANCIEN Luc et NOUVEAU Zoé"])
+@pytest.mark.parametrize("importe_apres", [False, True])
+def test_le_locataire_ne_lit_pas_le_nom_de_l_ancien_proprietaire(
+    session, bat, importe_apres, cellule
+):
+    """Ni le vendeur ni l'acheteuse n'ont de compte : la fiche du locataire nommerait celui du
+    fichier. Importé en retard, après la vente, il ne vaut pas mieux qu'avant — ni quand la même
+    ligne nomme aussi l'acheteuse : ce nom-là, le conseil seul le lit encore."""
+    quand = horloge.maintenant() + (HIER if importe_apres else -HIER)
+    lot, _ = _au_fichier(session, bat, "12", cellule, importe_le=quand)
+    locataire = _personne(session, "Durand", "Zoé", statut=StatutUtilisateur.locataire)
+    session.add(UserLot(user_id=locataire.id, lot_id=lot.id, type_lien=TypeLien.locataire))
+    session.commit()
+
+    def nommes():
+        (sien,) = fiche_de_soi(session, locataire, "fr").lots
+        return [p.nom for p in sien.coproprietaires]
+
+    assert "ANCIEN" in nommes()[0]
+    vendre(session, [lot], [], [("Nouveau", "Zoé")])
+    assert not any("ANCIEN" in nom for nom in nommes())
