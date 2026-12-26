@@ -124,6 +124,34 @@ test('Badges & TC : la date « Modifié » dit qui, au toucher comme au clic (18
 	await expect(page.locator('td.bc-date')).toContainText('par Jean-Baptiste MARTIN-LEROY');
 });
 
+//  La date dont l'auteur est connu vit dans le bouton d'`Infobulle` : sans taille
+//  héritée, il gardait celle du navigateur (13,33 px), et deux dates de la même
+//  colonne se lisaient en deux tailles (26/12/2026).
+test('Badges & TC : la date « Modifié » a la même taille, auteur connu ou non @mise-en-page', async ({
+	page,
+}) => {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/admin/vigiks')
+			return [BADGE, { ...BADGE, id: 9, code: 'V-0009', modifie_par_nom: null }];
+	});
+	await page.setViewportSize({ width: 1100, height: 900 });
+	await page.goto('/espace-cs/badges');
+	await attendreHydratation(page);
+
+	const dates = page.locator('td.bc-date time');
+	await expect(dates).toHaveCount(2);
+	await expect(page.locator('td.bc-date button time')).toHaveCount(1);
+	await expect
+		.poll(() =>
+			dates.evaluateAll((liste) =>
+				liste.map(
+					(d) => getComputedStyle(d).fontSize === getComputedStyle(d.closest('td')!).fontSize,
+				),
+			),
+		)
+		.toEqual([true, true]);
+});
+
 test('Mes lots & accès : la cellule « Signaler perdu » a la hauteur de sa ligne', async ({
 	page,
 }) => {
