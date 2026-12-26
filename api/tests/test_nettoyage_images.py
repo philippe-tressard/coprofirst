@@ -25,11 +25,13 @@ from sqlmodel import Session
 
 from app import contexte
 from app.models.documents import Document
-from app.models.sauvegarde import HistoriqueSauvegarde, StatutSauvegarde
-from app.utils import commentaires_photos, horloge, nettoyage_images
+from app.models.sauvegarde import StatutSauvegarde
+from app.utils import commentaires_photos, nettoyage_images
 from app.utils.images import meme_affichage
-from app.utils.nettoyage_images import SAUVEGARDE_MAX_HEURES, _principal, nettoyer_le_volume
+from app.utils.backup import SAUVEGARDE_MAX_HEURES
+from app.utils.nettoyage_images import _principal, nettoyer_le_volume
 from app.utils.stockage import StockageDisque, stockage
+from tests.aides_base import sauvegarde_reussie
 
 #: Un nom comme en porte le volume : il ne doit paraître ni à la sortie ni au journal.
 NOM = "plan-de-quelquun"
@@ -68,12 +70,7 @@ def volume(disque_jetable, session, monkeypatch):
 
 @pytest.fixture
 def sauvegarde(session):
-    ligne = HistoriqueSauvegarde(
-        statut=StatutSauvegarde.reussie, terminee_le=horloge.maintenant() - timedelta(hours=1)
-    )
-    session.add(ligne)
-    session.commit()
-    return ligne
+    return sauvegarde_reussie(session)
 
 
 def _etat(volume) -> dict:
