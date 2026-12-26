@@ -83,6 +83,8 @@ _NIVEAUX: dict[str, int] = {
     "bail_repris": logging.WARNING,
     #  L'acheteur noté sans compte, inscrit depuis, reçoit ses lots (#4129).
     "acheteur_rattache": logging.WARNING,
+    #  Le nom qu'on a noté pour lui, corrigé ou effacé à sa demande.
+    "acheteur_renomme": logging.WARNING,
     "vente_enregistree": logging.WARNING,
     "vente_annulee": logging.WARNING,
     "rattachement_bail_saisi": logging.WARNING,

@@ -165,11 +165,31 @@ def test_seul_le_conseil_confirme_un_acheteur(moteur, vendu):
         assert (partie.compte_id, partie.nom) == (vendu["gerant"], None)
 
 
+def test_le_nom_note_se_corrige_ou_s_efface_a_la_demande(moteur, vendu):
+    route = f"/admin/ventes/{vendu['vente']}/acheteurs/{vendu['partie']}"
+    resident, _ = client_http(moteur, RoleUtilisateur.résident)
+    assert resident.patch(route, json={"nom": "Autre"}).status_code == 403
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    assert http.patch(route, json={"nom": " Martin ", "prenom": "Alix"}).status_code == 204
+    fiche = f"/admin/fiches/lots/{vendu['lot']}"
+    (vente,) = http.get(fiche).json()["ventes"]
+    assert vente["acheteurs"] == ["Alix MARTIN"]
+    #  Effacé : la vente reste, sans personne à attendre ni à informer.
+    assert http.patch(route, json={"nom": "", "prenom": "Alix"}).status_code == 204
+    (vente,) = http.get(fiche).json()["ventes"]
+    assert (vente["acheteurs"], vente["sans_compte"], vente["a_remettre"]) == ([], [], None)
+    with Session(moteur) as s:
+        partie = s.get(VentePartie, vendu["partie"])
+        assert (partie.nom, partie.prenom) == (None, None)
+    assert http.patch(route, json={"nom": "Martin"}).status_code == 404
+
+
 def test_le_texte_a_remettre_informe_ou_ne_se_propose_pas(moteur, vendu):
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     route = f"/admin/fiches/lots/{vendu['lot']}"
     (vente,) = http.get(route).json()["ventes"]
-    assert vente["sans_compte"] == [{"id": vendu["partie"], "nom": "SCI LES TILLEULS"}]
+    (attendu,) = vente["sans_compte"]
+    assert (attendu["id"], attendu["nom"]) == (vendu["partie"], "SCI LES TILLEULS")
     #  Sans adresse où exercer ses droits, il n'informe pas.
     assert vente["a_remettre"] is None
     with Session(moteur) as s:

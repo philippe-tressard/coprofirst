@@ -29,7 +29,7 @@ from app.utils.resolution_lots import resoudre_imports
 from app.utils.suppression_compte import supprimer_compte
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 from app.utils.vente_acheteurs import rattacher_acheteurs
-from app.utils.ventes import CONSERVATION_VENTES_JOURS
+from app.utils.ventes import CADENCE_PURGE_JOURS, CONSERVATION_VENTES_JOURS
 from tests.aides_base import compte
 from tests.aides_location import (
     arrivant_saisi,
@@ -274,7 +274,8 @@ def test_une_seconde_vente_ne_rouvre_pas_au_premier_acheteur_ce_qui_precede_la_s
 def test_au_bout_de_deux_ans_il_ne_reste_que_la_date_et_les_lots(session):
     lot, cs = lot_neuf(session, "12"), conseil(session)
     maintenant = horloge.maintenant()
-    limite = maintenant - timedelta(days=CONSERVATION_VENTES_JOURS)
+    #  La purge est hebdomadaire : ce qu'elle laisse n'aura pas deux ans à son passage suivant.
+    limite = maintenant - timedelta(days=CONSERVATION_VENTES_JOURS - CADENCE_PURGE_JOURS)
     vieille, recente, annulee = (
         vente_enregistree(session, [lot], vendeurs=[cs], sans_compte=[("Nouveau", "Zoé")], le=le)
         for le in (limite - JOUR, limite + JOUR, limite - JOUR)

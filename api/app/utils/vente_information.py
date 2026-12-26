@@ -3,7 +3,7 @@
 Le site ne peut pas lui écrire, et le RGPD (art. 14) veut qu'on l'informe dans le mois : le
 conseil ou le syndic joint ce texte aux documents d'arrivée. Il se compose ici, dans les deux
 langues, parce qu'on ignore celle de l'acheteur. L'adresse et la durée viennent de leur source ;
-le responsable n'est pas nommé, la politique servie le nomme.
+le responsable et les entreprises par lesquelles passent les données se lisent dans la politique servie.
 """
 
 from __future__ import annotations
@@ -27,42 +27,53 @@ def _texte(vente: Vente, contact: str, langue: str) -> str:
     return "\n\n".join(
         (
             formuler(
-                "Achat de votre lot : ce que le site de la résidence sait de vous", langue, "ventes"
+                "Achat de votre lot : ce que le site de la résidence note sur vous",
+                langue,
+                "ventes",
             ),
             formuler(
-                "Le conseil syndical a enregistré la vente du {date} sur le site de la résidence, "
-                "{site}, et y a noté votre nom. Il le tient du syndic, du vendeur ou de vous-même.",
+                "Le conseil syndical a enregistré la vente du {date} sur le site de la "
+                "résidence, {site}. Il y a noté votre nom et votre prénom, ou le nom de votre "
+                "société, avec la date et les lots achetés. Si un lot est loué, il y a noté "
+                "aussi qui en devient le bailleur. Ces informations lui ont été données lors "
+                "de la vente, par le syndic, le vendeur, le notaire ou vous-même.",
                 langue,
                 "ventes",
                 date=date_longue(vente.date_vente, langue),
                 site=site,
             ),
             formuler(
-                "Votre nom sert à vous rattacher votre lot quand vous aurez un compte, et à ne plus "
-                "tenir compte du nom de l'ancien copropriétaire. La base légale est l'intérêt "
-                "légitime à tenir à jour qui possède chaque lot et qui a accès à la résidence.",
+                "Votre nom sert à vous rattacher votre lot quand vous aurez un compte, et à "
+                "ne plus tenir compte du nom de l'ancien copropriétaire. La base légale est "
+                "l'intérêt légitime (article 6-1-f du RGPD) à tenir à jour qui possède chaque "
+                "lot et qui a accès à la résidence.",
                 langue,
                 "ventes",
             ),
             formuler(
-                "Seuls le conseil syndical et l'administrateur du site le lisent. Il est effacé dès "
-                "que le site ou le conseil syndical a reconnu votre compte, ou si la vente est "
-                "annulée, et au plus tard {ans} ans après l'enregistrement de la vente.",
+                "Seuls le conseil syndical et l'administrateur du site lisent ce nom. Il est "
+                "effacé quand le site reconnaît votre compte, quand le conseil syndical "
+                "confirme que ce compte est le vôtre, ou si la vente est annulée. Une fois "
+                "reconnu, votre compte reste lié à la vente, et la fiche du lot montre alors "
+                "votre nom. Le nom noté et ce lien sont effacés au plus tard {ans} ans après "
+                "l'enregistrement de la vente. Une copie de sauvegarde peut les garder "
+                "jusqu'à son remplacement.",
                 langue,
                 "ventes",
                 ans=str(CONSERVATION_VENTES_JOURS // 365),
             ),
             formuler(
-                "Vous pouvez demander à lire votre nom, à le corriger, à l'effacer ou à en limiter "
-                "l'usage, et vous opposer à ce qu'il soit gardé : écrivez à {contact}. Vous pouvez "
-                "aussi adresser une réclamation à la CNIL, www.cnil.fr.",
+                "Vous pouvez demander à lire ces informations, à les faire corriger ou "
+                "effacer, ou à en limiter l'usage, et vous opposer à ce qu'elles soient "
+                "gardées : écrivez à {contact}. Vous pouvez aussi adresser une réclamation à "
+                "la CNIL, l'autorité française de protection des données : www.cnil.fr.",
                 langue,
                 "ventes",
                 contact=contact,
             ),
             formuler(
-                "Le responsable de ces données et les entreprises qui hébergent ou transportent "
-                "les données du site sont nommés dans la politique de confidentialité : {lien}",
+                "La politique de confidentialité dit qui est responsable de ces données, par "
+                "quelles entreprises elles passent et dans quels pays : {lien}",
                 langue,
                 "ventes",
                 lien=f"{site}/politique-de-confidentialite",

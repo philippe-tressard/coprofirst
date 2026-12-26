@@ -77,6 +77,13 @@ function apercuDe(saisie: SaisieVente): ApercuVente {
 	};
 }
 
+const ATTENDU = {
+	id: 31,
+	nom: 'SCI LES TILLEULS',
+	nom_note: 'SCI LES TILLEULS',
+	prenom_note: null,
+};
+
 async function ouvrir(page: Page, ventes: VenteFiche[] = []) {
 	const etat = { ventes };
 	const envois: { chemin: string; corps: SaisieVente & { empreinte: string } }[] = [];
@@ -214,7 +221,7 @@ test('le conseil reconnaît l’acheteur noté sans compte, et copie ce qu’il 
 	const attendue: VenteFiche = {
 		...VENTE,
 		acheteurs: ['SCI LES TILLEULS'],
-		sans_compte: [{ id: 31, nom: 'SCI LES TILLEULS' }],
+		sans_compte: [ATTENDU],
 		a_remettre: { fr: 'Ce que le site sait de vous', en: 'What the website knows about you' },
 	};
 	const { section } = await ouvrir(page, [attendue]);
@@ -237,11 +244,41 @@ test('le conseil reconnaît l’acheteur noté sans compte, et copie ce qu’il 
 	await expect.poll(() => confirmations).toEqual([{ compte_id: 21 }]);
 });
 
+test('le nom noté se corrige ou s’efface à la demande de l’acheteur', async ({ page }) => {
+	const { section } = await ouvrir(page, [
+		{ ...VENTE, sans_compte: [ATTENDU], a_remettre: { fr: 'a', en: 'b' } },
+	]);
+	const envois: unknown[] = [];
+	await page.route('**/api/admin/ventes/5/acheteurs/31', (route) => {
+		expect(route.request().method()).toBe('PATCH');
+		envois.push(route.request().postDataJSON());
+		return route.fulfill({ status: 204 });
+	});
+	const ouvrirLeNom = () =>
+		section.getByRole('button', { name: 'Corriger ou effacer le nom' }).click();
+	await ouvrirLeNom();
+	const nom = section.getByLabel('Nom ou société');
+	await expect(nom).toHaveValue('SCI LES TILLEULS');
+	await nom.fill('');
+	await expect(section.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+	await nom.fill('SCI LES TILLEULS 2');
+	await section.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	await expect.poll(() => envois).toEqual([{ nom: 'SCI LES TILLEULS 2', prenom: '' }]);
+
+	await ouvrirLeNom();
+	await section.getByRole('button', { name: 'Effacer le nom' }).click();
+	const question = page.getByRole('dialog');
+	await expect(question).toContainText('ne pourra plus reconnaître l’acheteur');
+	expect(envois).toHaveLength(1);
+	await question.getByRole('button', { name: 'Effacer le nom' }).click();
+	await expect.poll(() => envois.at(-1)).toEqual({ nom: null, prenom: null });
+});
+
 test('le formulaire et la liste tiennent dans la largeur @mise-en-page', async ({ page }) => {
 	const { section } = await ouvrir(page, [
 		{
 			...VENTE,
-			sans_compte: [{ id: 31, nom: 'SCI LES TILLEULS' }],
+			sans_compte: [ATTENDU],
 			a_remettre: { fr: 'a', en: 'b' },
 		},
 	]);

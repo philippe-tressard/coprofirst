@@ -158,6 +158,33 @@ def _exiger_un_acheteur_possible(session: Session, vente: Vente, compte: Utilisa
         raise HTTPException(409, ACHETEUR_LOCATAIRE)
 
 
+def _attendu(session: Session, vente: Vente, partie_id: int) -> VentePartie:
+    return present_ou_404(
+        next((p for p in acheteurs_sans_compte(session, vente.id) if p.id == partie_id), None),
+        "Acheteur introuvable",
+    )
+
+
+def corriger_le_nom(
+    session: Session,
+    vente: Vente,
+    partie_id: int,
+    nom: Optional[str],
+    prenom: Optional[str],
+    acteur: Utilisateur,
+) -> None:
+    """Le droit de l'acheteur sans compte à faire corriger son nom, ou à le faire effacer (`nom`
+    vide) : la vente reste, et plus personne n'est attendu. Ne committe pas."""
+    partie = _attendu(session, vente, partie_id)
+    partie.nom, partie.prenom = nom, prenom if nom else None
+    session.add(partie)
+    journaliser_securite(
+        "acheteur_renomme",
+        acteur_id=acteur.id,
+        detail=f"vente {vente.id} {'corrigé' if nom else 'effacé'}",
+    )
+
+
 def confirmer_l_acheteur(
     session: Session, vente: Vente, partie_id: int, compte: Utilisateur, acteur: Utilisateur
 ) -> None:
@@ -166,10 +193,7 @@ def confirmer_l_acheteur(
     Annulée, la vente n'a plus de nom à confirmer. Le compte passe par les mêmes refus qu'un acheteur choisi à l'enregistrement, et en reçoit
     les mêmes effets, que l'annulation rend. Ne committe pas.
     """
-    partie = present_ou_404(
-        next((p for p in acheteurs_sans_compte(session, vente.id) if p.id == partie_id), None),
-        "Acheteur introuvable",
-    )
+    partie = _attendu(session, vente, partie_id)
     _exiger_un_acheteur_possible(session, vente, compte)
     if compte.statut == StatutUtilisateur.locataire and _lots_encore_siens(session, vente.id):
         changer_de_profil(
@@ -178,4 +202,9 @@ def confirmer_l_acheteur(
     _donner_les_lots(session, partie, compte, acteur.id)
 
 
-__all__ = ["acheteurs_sans_compte", "confirmer_l_acheteur", "rattacher_acheteurs"]
+__all__ = [
+    "acheteurs_sans_compte",
+    "confirmer_l_acheteur",
+    "corriger_le_nom",
+    "rattacher_acheteurs",
+]

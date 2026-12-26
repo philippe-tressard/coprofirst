@@ -4792,28 +4792,28 @@
       "en": "A lease has been recorded on one of these units since the sale."
     },
     "vente_a_remettre_1": {
-      "fr": "Achat de votre lot : ce que le site de la résidence sait de vous",
-      "en": "Buying your unit: what the residence's website knows about you"
+      "fr": "Achat de votre lot : ce que le site de la résidence note sur vous",
+      "en": "Buying your unit: what the residence's website notes about you"
     },
     "vente_a_remettre_2": {
-      "fr": "Le conseil syndical a enregistré la vente du {date} sur le site de la résidence, {site}, et y a noté votre nom. Il le tient du syndic, du vendeur ou de vous-même.",
-      "en": "The co-owners' council has recorded the sale of {date} on the residence's website, {site}, and noted your name there. It obtained it from the managing agent, from the seller or from you."
+      "fr": "Le conseil syndical a enregistré la vente du {date} sur le site de la résidence, {site}. Il y a noté votre nom et votre prénom, ou le nom de votre société, avec la date et les lots achetés. Si un lot est loué, il y a noté aussi qui en devient le bailleur. Ces informations lui ont été données lors de la vente, par le syndic, le vendeur, le notaire ou vous-même.",
+      "en": "The co-owners' council has recorded the sale of {date} on the residence's website, {site}. It noted your surname and first name, or your company's name, with the date and the units bought. If a unit is let, it also noted who becomes its landlord. This information was given to the co-owners' council at the time of the sale, by the managing agent, the seller, the notary or yourself."
     },
     "vente_a_remettre_3": {
-      "fr": "Votre nom sert à vous rattacher votre lot quand vous aurez un compte, et à ne plus tenir compte du nom de l'ancien copropriétaire. La base légale est l'intérêt légitime à tenir à jour qui possède chaque lot et qui a accès à la résidence.",
-      "en": "Your name is used to link your unit to you once you have an account, and to no longer rely on the previous co-owner's name. The legal basis is the legitimate interest in keeping up to date who owns each unit and who has access to the residence."
+      "fr": "Votre nom sert à vous rattacher votre lot quand vous aurez un compte, et à ne plus tenir compte du nom de l'ancien copropriétaire. La base légale est l'intérêt légitime (article 6-1-f du RGPD) à tenir à jour qui possède chaque lot et qui a accès à la résidence.",
+      "en": "Your name is used to link your unit to you once you have an account, and to no longer rely on the previous co-owner's name. The legal basis is the legitimate interest (Article 6(1)(f) GDPR) in keeping up to date who owns each unit and who has access to the residence."
     },
     "vente_a_remettre_4": {
-      "fr": "Seuls le conseil syndical et l'administrateur du site le lisent. Il est effacé dès que le site ou le conseil syndical a reconnu votre compte, ou si la vente est annulée, et au plus tard {ans} ans après l'enregistrement de la vente.",
-      "en": "Only the co-owners' council and the site administrator read it. It is erased as soon as the site or the co-owners' council has recognised your account, or if the sale is cancelled, and at the latest {ans} years after the sale is recorded."
+      "fr": "Seuls le conseil syndical et l'administrateur du site lisent ce nom. Il est effacé quand le site reconnaît votre compte, quand le conseil syndical confirme que ce compte est le vôtre, ou si la vente est annulée. Une fois reconnu, votre compte reste lié à la vente, et la fiche du lot montre alors votre nom. Le nom noté et ce lien sont effacés au plus tard {ans} ans après l'enregistrement de la vente. Une copie de sauvegarde peut les garder jusqu'à son remplacement.",
+      "en": "Only the co-owners' council and the site administrator read this name. It is erased when the site recognises your account, when the co-owners' council confirms that this account is yours, or if the sale is cancelled. Once recognised, your account stays linked to the sale, and the unit's record then shows your name. The name noted and this link are erased at the latest {ans} years after the sale is recorded. A backup copy may keep them until it is replaced."
     },
     "vente_a_remettre_5": {
-      "fr": "Vous pouvez demander à lire votre nom, à le corriger, à l'effacer ou à en limiter l'usage, et vous opposer à ce qu'il soit gardé : écrivez à {contact}. Vous pouvez aussi adresser une réclamation à la CNIL, www.cnil.fr.",
-      "en": "You may ask to read your name, to have it corrected or erased or its use restricted, and object to it being kept: write to {contact}. You may also lodge a complaint with the CNIL, the French data protection authority, www.cnil.fr."
+      "fr": "Vous pouvez demander à lire ces informations, à les faire corriger ou effacer, ou à en limiter l'usage, et vous opposer à ce qu'elles soient gardées : écrivez à {contact}. Vous pouvez aussi adresser une réclamation à la CNIL, l'autorité française de protection des données : www.cnil.fr.",
+      "en": "You may ask to read this information, to have it corrected or erased, or to have its use restricted, and object to it being kept: write to {contact}. You may also lodge a complaint with the CNIL, the French data protection authority: www.cnil.fr."
     },
     "vente_a_remettre_6": {
-      "fr": "Le responsable de ces données et les entreprises qui hébergent ou transportent les données du site sont nommés dans la politique de confidentialité : {lien}",
-      "en": "The controller of these data and the companies that host or carry the site's data are named in the privacy policy: {lien}"
+      "fr": "La politique de confidentialité dit qui est responsable de ces données, par quelles entreprises elles passent et dans quels pays : {lien}",
+      "en": "The privacy policy says who is responsible for these data, which companies they pass through and in which countries: {lien}"
     }
   }
 }

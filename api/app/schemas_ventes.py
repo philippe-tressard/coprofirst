@@ -126,10 +126,13 @@ class ApercuVente(BaseModel):
 
 
 class AcheteurSansCompte(BaseModel):
-    """Noté par son nom : le conseil peut dire quel compte est le sien."""
+    """Noté par son nom : le conseil peut dire quel compte est le sien, ou corriger ce nom.
+    `nom` s'affiche ; les deux autres sont tels que saisis."""
 
     id: int
     nom: str
+    nom_note: str
+    prenom_note: Optional[str] = None
 
 
 class TexteARemettre(BaseModel):

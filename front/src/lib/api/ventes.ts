@@ -61,6 +61,14 @@ export interface ApercuVente {
 }
 
 /** Une vente, sur la fiche d'un lot. Les noms s'effacent au bout de deux ans. */
+/** Noté par son nom, tel qu'affiché et tel que saisi. */
+export interface AcheteurSansCompte {
+	id: number;
+	nom: string;
+	nom_note: string;
+	prenom_note: string | null;
+}
+
 export interface VenteFiche {
 	id: number;
 	date_vente: string;
@@ -71,7 +79,7 @@ export interface VenteFiche {
 	annulable: boolean;
 	motif: string | null;
 	/** Les acheteurs notés par leur nom, dont le compte n'est pas reconnu. */
-	sans_compte: { id: number; nom: string }[];
+	sans_compte: AcheteurSansCompte[];
 	/** Ce que le conseil leur remet. `null` avec `sans_compte` : l'adresse de contact manque. */
 	a_remettre: { fr: string; en: string } | null;
 }
@@ -86,5 +94,11 @@ export const ventes = {
 	/** Ce compte est l'acheteur noté : il reçoit ses lots, le nom s'efface. */
 	confirmerAcheteur: (id: number, partieId: number, compteId: number) =>
 		api.post<void>(`/admin/ventes/${id}/acheteurs/${partieId}`, { compte_id: compteId }),
+	/** Son nom, corrigé ou effacé (`null`) à sa demande. */
+	corrigerNomAcheteur: (
+		id: number,
+		partieId: number,
+		nom: { nom: string | null; prenom: string | null },
+	) => api.patch<void>(`/admin/ventes/${id}/acheteurs/${partieId}`, nom),
 	annuler: (id: number) => api.post<void>(`/admin/ventes/${id}/annuler`, {}),
 };

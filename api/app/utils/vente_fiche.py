@@ -111,7 +111,13 @@ def ventes_du_lot(
                 annulable=motif is None,
                 motif=traduire(motif, langue, SECTION)[0] if motif else None,
                 sans_compte=[
-                    AcheteurSansCompte(id=p.id, nom=nom_affiche(p.prenom, p.nom)) for p in attendus
+                    AcheteurSansCompte(
+                        id=p.id,
+                        nom=nom_affiche(p.prenom, p.nom),
+                        nom_note=p.nom,
+                        prenom_note=p.prenom,
+                    )
+                    for p in attendus
                 ],
                 a_remettre=texte_a_remettre(session, vente) if attendus else None,
             )

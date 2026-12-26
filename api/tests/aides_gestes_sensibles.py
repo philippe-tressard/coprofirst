@@ -152,6 +152,8 @@ GESTES_SENSIBLES = {
     ("utils/vente_geste.py", "enregistrer"): "la vente d'un lot (#4129) : le vendeur perd ses "
     "accès, l'acheteur les reçoit, un compte peut changer de profil",
     ("utils/vente_annulation.py", "annuler"): "la vente annulée : les mêmes accès reviennent",
+    ("utils/vente_acheteurs.py", "corriger_le_nom"): "le nom d'un acheteur sans compte (#4129), "
+    "corrigé ou effacé à sa demande : la ligne prouve que son droit a été exercé",
     ("utils/vente_acheteurs.py", "_donner_les_lots"): "l'acheteur que le conseil a noté sans "
     "compte (#4129) devient copropriétaire de ses lots, reconnu à son inscription ou confirmé "
     "par le conseil : il en a les accès",

@@ -12,6 +12,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { acheteurVide, comptesDuSite, estRempli, type AcheteurEnSaisie } from '#lib/vente.ts';
+	import ChampsNom from './ChampsNom.svelte';
 	import ChoixCompte from './ChoixCompte.svelte';
 
 	export let uid: string;
@@ -65,26 +66,7 @@
 				on:choisir={(e) => retenir(a.cle, e.detail)}
 			/>
 			<p class="muted">{$t('Pas encore inscrit ? Saisissez son nom.')}</p>
-			<div class="form-grid form-grid-2">
-				<label class="field">
-					{$t('Prénom')}
-					<input
-						type="text"
-						maxlength="120"
-						value={a.prenom}
-						on:input={(e) => changer(a.cle, { prenom: e.currentTarget.value })}
-					/>
-				</label>
-				<label class="field">
-					{$t('Nom ou société')}
-					<input
-						type="text"
-						maxlength="120"
-						value={a.nom}
-						on:input={(e) => changer(a.cle, { nom: e.currentTarget.value })}
-					/>
-				</label>
-			</div>
+			<ChampsNom nom={a.nom} prenom={a.prenom} onSaisie={(champs) => changer(a.cle, champs)} />
 		{/if}
 		{#if acheteurs.length > 1}
 			<button

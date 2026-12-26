@@ -15,11 +15,13 @@
 	import { copierTexte } from '#lib/presse-papiers.ts';
 	import { comptesDuSite } from '#lib/vente.ts';
 	import ChoixCompte from './ChoixCompte.svelte';
+	import CorrigerNomAttendu from './CorrigerNomAttendu.svelte';
 
 	export let vente: VenteFiche;
 
 	const dispatch = createEventDispatcher<{ change: void }>();
 	let ouvert: number | null = null;
+	let corrige: number | null = null;
 	let comptes: LigneRecherche[] = [];
 	let erreur = '';
 
@@ -68,10 +70,25 @@
 				{comptes}
 				on:choisir={(e) => proposer(partie, e.detail)}
 			/>
+		{:else if corrige === partie.id}
+			<CorrigerNomAttendu
+				venteId={vente.id}
+				{partie}
+				on:annule={() => (corrige = null)}
+				on:change={() => {
+					corrige = null;
+					dispatch('change');
+				}}
+			/>
 		{:else}
-			<button type="button" class="btn btn-xs btn-outline" on:click={() => chercher(partie.id)}>
-				{$t('Choisir son compte')}
-			</button>
+			<div class="gestes">
+				<button type="button" class="btn btn-xs btn-outline" on:click={() => chercher(partie.id)}>
+					{$t('Choisir son compte')}
+				</button>
+				<button type="button" class="btn btn-xs btn-outline" on:click={() => (corrige = partie.id)}>
+					{$t('Corriger ou effacer le nom')}
+				</button>
+			</div>
 		{/if}
 	{/each}
 	{#if vente.a_remettre}

@@ -7,8 +7,10 @@ relit est ce qui se fait.
 
 from __future__ import annotations
 
+from typing import Optional
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
@@ -24,7 +26,7 @@ from app.schemas_ventes import (
 )
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
-from app.utils.vente_acheteurs import confirmer_l_acheteur
+from app.utils.vente_acheteurs import confirmer_l_acheteur, corriger_le_nom
 from app.utils.vente_annulation import annuler
 from app.utils.vente_apercu import dire
 from app.utils.vente_avis import (
@@ -45,6 +47,18 @@ class VenteEnregistree(BaseModel):
 
 class ConfirmationAcheteur(BaseModel):
     compte_id: int
+
+
+class NomAcheteur(BaseModel):
+    """`nom` vide : le nom s'efface."""
+
+    nom: Optional[str] = Field(default=None, max_length=120)
+    prenom: Optional[str] = Field(default=None, max_length=120)
+
+    @field_validator("nom", "prenom")
+    @classmethod
+    def _sans_espaces(cls, v: Optional[str]) -> Optional[str]:
+        return (v or "").strip() or None
 
 
 @router.get("/lots/{lot_id}", response_model=list[LotAVendre])
@@ -96,6 +110,20 @@ def confirmer_un_acheteur(
     vente = ou_404(session, Vente, vente_id, "Vente")
     compte = ou_404(session, Utilisateur, corps.compte_id, "Acheteur")
     confirmer_l_acheteur(session, vente, partie_id, compte, user)
+    session.commit()
+
+
+@router.patch("/{vente_id}/acheteurs/{partie_id}", status_code=204)
+def corriger_un_acheteur(
+    vente_id: int,
+    partie_id: int,
+    corps: NomAcheteur,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_cs_or_admin),
+):
+    """Le nom d'un acheteur sans compte, corrigé ou effacé à sa demande."""
+    vente = ou_404(session, Vente, vente_id, "Vente")
+    corriger_le_nom(session, vente, partie_id, corps.nom, corps.prenom, user)
     session.commit()
 
 
