@@ -11,14 +11,11 @@ n'empêchait d'en écrire de nouvelles. Ce contrôle est le garde-fou
 DISPARAÎT sans que le plafond baisse — sinon la marge libérée servirait à en
 réintroduire un autre.
 
-## Ce qui reste (5 au 05/11/2026) — des jumeaux légitimes, pas de la dette
+## Ce qui reste (3 au 26/12/2026) — des jumeaux légitimes, pas de la dette
 
 Rien de ce qui reste n'est une règle écrite deux fois : ce sont des **déclarations**
 que le langage force à répéter — le bloc d'imports d'un routeur voisin
-(`admin/arrivants` ↔ `admin/comptes`,
-`calendrier` ↔ `publications`), l'en-tête d'un module jumeau
-(`import_telecommandes` ↔ `import_vigiks`) et
-deux signatures de fonctions qui doivent rester identiques
+(`calendrier` ↔ `publications`) et deux signatures de fonctions qui doivent rester identiques
 (`utils/whatsapp.py`, `utils/llm_fournisseurs.py`). Les factoriser ferait une
 indirection de plus pour rien (`standards/02` §4 quater).
 
@@ -77,7 +74,9 @@ import tempfile
 #: (relevé de clôture de la carte #1571, 30/10/2026 — aucune dette à solder).
 #: 6 → 5 le 05/11/2026 (#2522) : le bloc d'imports `admin/annuaire` ↔ `admin/profils`
 #: a cessé d'être identique quand l'annuaire a pris ses règles de saisie.
-PLAFOND_CLONES = 4
+#: 4 → 3 le 26/12/2026 (#4090) : l'en-tête d'`import_vigiks` a cessé d'être identique à
+#: celui d'`import_telecommandes` quand il a pris la note d'un numéro ambigu.
+PLAFOND_CLONES = 3
 
 #: Le plafond de chaque dossier, mesuré séparément, chemin depuis la racine du dépôt.
 #: `api/tests` : 37, `front/scripts` : 150, `front/e2e` : 62, le 13/12/2026 ; `front/scripts` : 149
