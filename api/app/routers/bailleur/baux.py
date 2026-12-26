@@ -14,7 +14,7 @@ from typing import Collection, List, Optional
 from app.utils import horloge
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlmodel import Session, select
+from sqlmodel import Session, col, func, or_, select
 
 from app.auth.adresse_compte import adresse_masquee, compte_par_adresse
 from app.auth.deps import require_cs_or_admin, require_proprietaire
@@ -411,6 +411,11 @@ def locataires_suggeres(
     ]
 
 
+#: En dessous, un MORCEAU de nom ne montre personne : seul un nom ou un prénom entier
+#: répond (« Li », « Bo »). L'écran n'interroge pendant la frappe qu'à partir de là.
+LETTRES_MINIMUM_PARTIEL = 3
+
+
 @router.get("/search-locataire", response_model=List[LocataireInfo])
 @limiter.limit(LIMITE_RECHERCHE_DE_PERSONNES)
 def search_locataire(
@@ -423,7 +428,9 @@ def search_locataire(
 
     🔴 Ni l'annuaire de la résidence, ni ses adresses (#2153) : seuls les comptes
     locataires sont cherchés, et leur adresse revient masquée. Jamais un compte
-    technique (#1985) : il n'est le locataire de personne.
+    technique (#1985) : il n'est le locataire de personne. Sous
+    `LETTRES_MINIMUM_PARTIEL`, il faut le nom ou le prénom ENTIER ; les caractères
+    saisis sont pris à la lettre.
     """
     q = q.strip()
     if not q:
@@ -434,11 +441,15 @@ def search_locataire(
         ok = trouve is not None and est_locataire_designable(session, trouve.id)
         results = [trouve] if ok else []
     else:
-        # Recherche partielle insensible à la casse par nom ou prénom
-        pattern = f"%{q.lower()}%"
+        # Par nom ou prénom, sans les majuscules : un morceau, ou l'entier s'il est court
+        colonnes = (col(Utilisateur.nom), col(Utilisateur.prenom))
+        if len(q) < LETTRES_MINIMUM_PARTIEL:
+            conditions = [func.lower(c) == func.lower(q) for c in colonnes]
+        else:
+            conditions = [c.icontains(q, autoescape=True) for c in colonnes]
         results = session.exec(
             select(Utilisateur)
-            .where((Utilisateur.nom.ilike(pattern)) | (Utilisateur.prenom.ilike(pattern)))
+            .where(or_(*conditions))
             .where(clause_locataire_designable())
             .limit(10)
         ).all()
