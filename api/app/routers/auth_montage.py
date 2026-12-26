@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from app.routers import (
     auth,
     auth_app,
+    auth_arrivee,
     auth_identites,
     auth_mot_de_passe,
     auth_passkeys,
@@ -33,6 +34,7 @@ ROUTEURS = (
     identites_retour,
     auth_app,
     auth_profil,
+    auth_arrivee,
     auth_telemetrie,
 )
 

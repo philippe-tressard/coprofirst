@@ -48,6 +48,8 @@ from app.utils.annonce_arrivee import creer_annonce_arrivee
 from app.utils.courriel_arrivee import FICHE_CONSIGNES, destinataires_arrivee
 from app.utils.courriel_arrivee import envoyer as envoyer_message_arrivee
 from app.utils.ticket_arrivant import creer_ticket_arrivant, ticket_arrivant_existant
+from app.utils.arrivee_declaree import demarche_envoyee
+from app.utils.nom_interphone import demander_au_conseil, nom_demande
 from app.utils.recuperer import ou_404
 from app.utils.cloche import redactions, sonner_systeme
 from app.utils.config_site import config_site
@@ -66,6 +68,9 @@ class AccueilArrivantBody(CorpsRecu):
     batiment: Optional[TexteCourt] = None
     ancien_resident: Optional[TexteCourt] = None
     ancien_resident_inconnu: bool = False
+    #: Le nom pour l'interphone et la boîte aux lettres, s'il diffère de celui du compte. Absent :
+    #: celui que la personne a déclaré (#4130).
+    nom_interphone: Optional[str] = Field(default=None, max_length=120)
 
 
 class AccueilArrivantResultat(BaseModel):
@@ -125,6 +130,7 @@ def _declencher_accueil_arrivant(
     nom_complet = nom_affiche(user.prenom, user.nom)
     bat = body.batiment or ""
     ancien = body.ancien_resident or ""
+    inscrire = nom_demande(session, user, body.nom_interphone)
     bat_str = f", {bat}" if bat else ""
     ancien_str = f" (ancien résident : {ancien})" if ancien else ""
     nb_notifs = 0
@@ -204,19 +210,9 @@ def _declencher_accueil_arrivant(
     nb_notifs += 1
 
     # ── B. Notification interphone → CS du bâtiment + gestionnaire du site ─────
-    for mc in cs_unique:
-        sonner_systeme(
-            session,
-            "tache_du_conseil",
-            destinataire_id=mc.user_id,
-            type="system",
-            titre="Accueil — Demande d'ajout sur l'interphone",
-            corps=(
-                f"Merci d'ajouter le nom **{nom_complet}**{bat_str}{ancien_str} "
-                "sur l'interphone du bâtiment concerné."
-            ),
-        )
-        nb_notifs += 1
+    membres = [mc.user_id for mc in cs_unique]
+    demander_au_conseil(session, membres, nom_complet, bat_str, ancien_str, bool(inscrire))
+    nb_notifs += len(membres)
 
     # ── C. LE MESSAGE D'ARRIVÉE → syndic, arrivant, ET conseil du bâtiment ────
     #  Un seul modèle — `nouvel_arrivant_bal` — adapté à ses trois publics par
@@ -241,6 +237,7 @@ def _declencher_accueil_arrivant(
         nom_complet=nom_complet,
         batiment=bat,
         ancien_resident=ancien,
+        a_inscrire=inscrire,
     )
 
     # ── D. LE TICKET DE SUIVI ────────────────────────────────────────────────
@@ -264,6 +261,7 @@ def _declencher_accueil_arrivant(
         demarches=demarches,
         vers_syndic=bool(syndic_principal) and not consignes_transmises,
         vers_cs=bool(cs_unique) and not consignes_transmises,
+        a_inscrire=inscrire,
     )
 
     # ── E. L'ANNONCE AUX VOISINS ─────────────────────────────────────────────
@@ -279,6 +277,7 @@ def _declencher_accueil_arrivant(
 
     # ── Persister le choix en base ───────────────────────────────────────────
     user.demarche_arrivant = "nouvel_arrivant"
+    demarche_envoyee(session, user.id)
 
     session.commit()
     return {

@@ -83,6 +83,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "purge_ventes": "l'effacement, deux ans après une vente, de qui a vendu et acheté, et des notes "
     "du vendeur dès qu'elle ne s'annule plus (#4129) — les durées annoncées par la politique de "
     "confidentialité redeviennent fictives",
+    "purge_arrivees": "l'effacement, deux ans après la réponse, de l'arrivée ou de l'achat déclaré "
+    "et du nom de l'ancien copropriétaire (#4130) — la durée annoncée par la politique de "
+    "confidentialité redevient fictive",
     "sante_plateforme": "le contrôle du disque à partir de la deuxième copropriété "
     "(#1814) — un disque plein n'est plus signalé par l'application ; seule "
     "l'infrastructure le voit encore (`check-reliability.sh`) — et celui de la copie "

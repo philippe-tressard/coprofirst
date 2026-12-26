@@ -1,0 +1,98 @@
+"""L'arrivée ou l'achat déclaré par la personne : ce qui se saisit, ce qui se lit (#4130).
+
+Tout est facultatif. Ces réponses ne sont pas dans `UserRead`, que lisent d'autres que le conseil :
+seuls la personne, le conseil syndical et l'administrateur les reçoivent, par ces schémas.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Optional
+
+from pydantic import BaseModel, BeforeValidator, Field
+
+from app.models.arrivees import NatureBien
+from app.schemas_communs import CorpsRecu, TexteCourt
+
+
+def _ou_rien(v):
+    """Un champ laissé vide n'a pas été répondu."""
+    return (v.strip() or None) if isinstance(v, str) else v
+
+
+_Nom = Annotated[Optional[str], BeforeValidator(_ou_rien), Field(max_length=120)]
+
+
+class BienSaisi(CorpsRecu):
+    nature: NatureBien
+    numero: Annotated[Optional[str], BeforeValidator(_ou_rien), Field(max_length=20)] = None
+
+
+class ArriveeSaisie(CorpsRecu):
+    emmenage: Optional[bool] = None
+    achat: Optional[bool] = None
+    date_arrivee: Annotated[Optional[date], BeforeValidator(_ou_rien)] = None
+    ancien_coproprietaire: _Nom = None
+    achat_a_plusieurs: Optional[bool] = None
+    nom_interphone: _Nom = None
+    biens: list[BienSaisi] = Field(default_factory=list, max_length=10)
+    #: La société propriétaire, gardée au compte. Absente : elle ne change pas ; vide : elle s'efface.
+    societe: Optional[TexteCourt] = None
+
+
+class LotSuggere(BaseModel):
+    id: int
+    nom_du_lot: str
+
+
+class BienLu(BaseModel):
+    id: int
+    nature: str
+    numero: Optional[str] = None
+    traite: bool
+
+
+class BienATraiter(BienLu):
+    #: Les lots que cette nature et ce numéro désignent. Vide sans numéro.
+    lots: list[LotSuggere] = []
+
+
+class ArriveeLue(BaseModel):
+    """Ce que la personne lit de ses propres réponses."""
+
+    #: Faux : rien n'a été répondu.
+    renseignee: bool = False
+    traitee: bool = False
+    emmenage: Optional[bool] = None
+    achat: Optional[bool] = None
+    date_arrivee: Optional[date] = None
+    ancien_coproprietaire: Optional[str] = None
+    #: Un lot est déjà rattaché au compte : le nom de l'ancien copropriétaire ne se garde plus.
+    ancien_inutile: bool = False
+    achat_a_plusieurs: Optional[bool] = None
+    nom_interphone: Optional[str] = None
+    societe: Optional[str] = None
+    biens: list[BienLu] = []
+
+
+class LigneDeSociete(BaseModel):
+    """Une ligne du fichier des lots au nom de la société déclarée : proposée, jamais appliquée."""
+
+    import_id: int
+    nom_du_fichier: str
+    nom_du_lot: str
+
+
+class ArriveeDuConseil(ArriveeLue):
+    biens: list[BienATraiter] = []
+    lignes_de_la_societe: list[LigneDeSociete] = []
+
+
+class BienTraite(CorpsRecu):
+    """`bien_id` vide : toute la déclaration, biens restants compris."""
+
+    bien_id: Optional[int] = None
+
+
+class SocieteConfirmee(CorpsRecu):
+    import_ids: list[int] = Field(min_length=1, max_length=100)

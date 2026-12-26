@@ -2358,6 +2358,22 @@
       "fr": "Ce lot a changé depuis le récapitulatif : relisez-le",
       "en": "This unit has changed since the summary: read it again"
     },
+    "cette_personne_n_a_rien_declare": {
+      "fr": "Cette personne n'a rien déclaré",
+      "en": "This person has not declared anything"
+    },
+    "cette_date_semble_fausse_verifiez_l_annee": {
+      "fr": "Cette date semble fausse : vérifiez l'année.",
+      "en": "This date looks wrong: check the year."
+    },
+    "validez_d_abord_ce_compte_ses_lots_se_rattachent_ensuite": {
+      "fr": "Validez d'abord ce compte : ses lots se rattachent ensuite",
+      "en": "Approve this account first: its units are linked afterwards"
+    },
+    "ces_lots_ne_sont_plus_proposes_pour_cette_societe_relisez_les": {
+      "fr": "Ces lots ne sont plus proposés pour cette société : relisez-les",
+      "en": "These units are no longer suggested for this company: read them again"
+    },
     "cette_vente_ne_s_annule_plus_la_fiche_du_lot_dit_pourquoi": {
       "fr": "Cette vente ne s'annule plus : la fiche du lot dit pourquoi",
       "en": "This sale can no longer be cancelled: the unit's page says why"
@@ -2859,6 +2875,18 @@
     "locataire_rattache_sur_sa_declaration": {
       "fr": "Locataire rattaché sur sa déclaration",
       "en": "Tenant linked on their own declaration"
+    },
+    "une_arrivee_a_verifier": {
+      "fr": "Une arrivée à vérifier",
+      "en": "An arrival to check"
+    },
+    "un_resident_a_repondu_aux_questions_sur_son_arrivee": {
+      "fr": "Un résident a répondu aux questions sur son arrivée ou son achat. Ses réponses se lisent sur sa fiche.",
+      "en": "A resident has answered the questions about their arrival or purchase. Their answers can be read on their record."
+    },
+    "merci_d_ajouter_le_nom_demande_par_nom_complet": {
+      "fr": "Merci d'ajouter sur l'interphone du bâtiment concerné le nom demandé par **{nom_complet}**{bat_str}{ancien_str}. Il est écrit dans son dossier « {dossier} ».",
+      "en": "Please add to the intercom of the block concerned the name requested by **{nom_complet}**{bat_str}{ancien_str}. It is written in their case “{dossier}”."
     },
     "merci_d_ajouter_le_nom_nom_complet_bat_str_ancien_str_sur_l": {
       "fr": "Merci d'ajouter le nom **{nom_complet}**{bat_str}{ancien_str} sur l'interphone du bâtiment concerné.",

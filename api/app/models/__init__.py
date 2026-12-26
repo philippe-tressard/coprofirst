@@ -81,6 +81,8 @@ from app.models.identites import TentativeExterne as TentativeExterne
 from app.models.connexion_app import CodeConnexionApp as CodeConnexionApp
 from app.models.passkeys import DefiPasskey as DefiPasskey
 from app.models.passkeys import Passkey as Passkey
+from app.models.arrivees import ArriveeBien as ArriveeBien
+from app.models.arrivees import ArriveeDeclaree as ArriveeDeclaree
 from app.models.ventes import Vente as Vente
 from app.models.ventes import VenteEffet as VenteEffet
 from app.models.ventes import VenteLot as VenteLot

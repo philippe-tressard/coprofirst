@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.auth.adresse_compte import normaliser_adresse
 from app.models.core import StatutUtilisateur
+from app.schemas_arrivee import ArriveeSaisie
 from app.schemas_communs import CorpsRecu, TexteCourt, nom_en_majuscules
 
 
@@ -39,6 +40,8 @@ class UserCreate(CorpsRecu):
     nom_proprietaire: Optional[TexteCourt] = None
     nom_aide: Optional[TexteCourt] = None
     prenom_aide: Optional[TexteCourt] = None
+    #: Le bloc facultatif d'un locataire ou d'un copropriétaire (#4130).
+    arrivee: Optional[ArriveeSaisie] = None
 
     @field_validator("email", mode="before")
     @classmethod

@@ -12,7 +12,7 @@ soi* reste ici, *décrire qui l'on est* s'en va. Le router garde le préfixe
 URL publiques sont donc rigoureusement inchangées.
 """
 
-from app.utils import horloge
+from app.utils import arrivee_declaree, horloge
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, Cookie, Request
 from urllib.parse import unquote, urlsplit
@@ -118,6 +118,7 @@ def register(
             or not body.prenom_aide.strip()
         ):
             raise HTTPException(400, "Le nom et prénom du copropriétaire aidé sont obligatoires.")
+    arrivee_declaree.refuser_date_absurde(body.arrivee)
     if not body.consentement_rgpd:
         raise HTTPException(400, "Le consentement RGPD est obligatoire.")
     #  Sans identité prouvée, le mot de passe est exigé : un compte sans mot de passe ne naît
@@ -161,8 +162,11 @@ def register(
     #  `statut`, que `profil_admet` lit (le syndic garde ses PV d'AG).
     poser_roles_du_statut(user, body.statut)
     session.add(user)
+    if prouvee or body.arrivee:
+        session.flush()  # le lien et les réponses se posent avec le compte, ou rien
+    if body.arrivee:
+        arrivee_declaree.enregistrer(session, user, body.arrivee)
     if prouvee:
-        session.flush()  # le lien se pose avec le compte, ou aucun des deux
         identites_externes.lier(session, user, *prouvee)
     session.commit()
     session.refresh(user)

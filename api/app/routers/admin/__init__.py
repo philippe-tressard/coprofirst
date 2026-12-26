@@ -59,6 +59,7 @@ from . import (
     acces,
     annuaire,
     arrivants,
+    arrivees,
     communications,
     comptes,
     conservation_affaires,
@@ -99,6 +100,7 @@ for _sous_router in (
     acces.router,
     fiches.router,
     ventes.router,
+    arrivees.router,
 ):
     router.include_router(_sous_router)
 

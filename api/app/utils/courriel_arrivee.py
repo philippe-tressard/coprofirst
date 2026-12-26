@@ -124,6 +124,7 @@ def envoyer(
     nom_complet: str,
     batiment: str,
     ancien_resident: str,
+    a_inscrire: str = "",
 ) -> bool:
     """Programme les envois et dit si les CONSIGNES sont bien sorties.
 
@@ -132,6 +133,9 @@ def envoyer(
     diffuser. Si l'un des deux n'a rien reçu — pas d'adresse, préférences
     coupées — la diffusion doit reprendre son rôle d'alerte, sinon le suivi
     n'aurait aucun destinataire.
+
+    `a_inscrire` : le nom demandé pour la boîte aux lettres, s'il diffère de celui du compte.
+    Le syndic, qui pose l'étiquette, ne reçoit que lui (#4130).
 
     ⚠️ La préférence « e-mails de mon bâtiment » est respectée sans que ce code
     la lise : `send_email` la consulte dès qu'un `destinataire_id` est fourni.
@@ -147,7 +151,7 @@ def envoyer(
             code=CODE_MODELE,
             to=dest_email,
             context={
-                "nom_complet": nom_complet,
+                "nom_complet": (a_inscrire if role == ROLE_SYNDIC else "") or nom_complet,
                 "batiment": batiment,
                 "ancien_resident": ancien_resident,
                 "role_destinataire": role,
