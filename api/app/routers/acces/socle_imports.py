@@ -60,18 +60,17 @@ copropriétaire dans le fichier des lots pour la télécommande).
 
 from __future__ import annotations
 
-from app.utils.recuperer import ou_404
-
 from sqlmodel import Session, select
 
 from app.models.core import StatutImport, Utilisateur
 from app.schemas_communs import CorpsRecu, TexteCourt
-from app.utils.acces_possession import chez_le_locataire, possesseur
-from app.utils.lot_des_imports import trouveur_de_lot
-from app.utils.resolution_acces import rattacher, reprendre_resolues_sans_lot
-from app.utils.types_acces import TypeAcces
+from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
+from app.utils.lot_des_imports import trouveur_de_lot
 from app.utils.rapprochement_noms import _matches_user, _user_keys
+from app.utils.recuperer import ou_404
+from app.utils.resolution_acces import detenteur_actuel, rattacher, reprendre_resolues_sans_lot
+from app.utils.types_acces import TypeAcces
 
 
 class PatchImportBody(CorpsRecu):
@@ -219,8 +218,9 @@ def patch(
         if objet:
             #  Le lot de l'import EST celui du badge (#1194) : le délier ici
             #  délie le badge, et le détenteur est celui que la ligne nomme.
+            en_main = objet.user_id if objet.lot_id == imp.lot_id else None
             objet.lot_id = imp.lot_id
-            objet.user_id = possesseur(imp)
+            objet.user_id = detenteur_actuel(session, imp, en_main)
             #  🔴 Reporté depuis le 08/09/2026 : sans cette ligne, corriger
             #  « chez le locataire » sur l'import laissait l'objet en dire le
             #  contraire, et c'est l'objet que lit le transfert de bail.
@@ -252,6 +252,5 @@ __all__ = [
     "PatchImportBody",
     "auto_match",
     "patch",
-    "possesseur",
     "resoudre",
 ]

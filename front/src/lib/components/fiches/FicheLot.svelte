@@ -2,8 +2,9 @@
   **La fiche d'un lot**, telle que le conseil syndical la lit (#3780, maquette A) : le bien
   selon le règlement, puis tout ce qui s'y rattache — les personnes (comptes, et celles que
   seuls un bail ou le fichier des lots nomment), les baux, les mandats, les badges, les
-  dossiers, les documents — et ce qui est « À vérifier ». Rendu PUR : la fiche arrive
-  assemblée par le serveur (`routers/admin/fiches_assemblage.fiche_lot`).
+  dossiers, les documents — et ce qui est « À vérifier ». La fiche arrive assemblée par le
+  serveur (`routers/admin/fiches_assemblage.fiche_lot`). Un seul geste : enregistrer une
+  vente ou l'annuler (`VentesFiche`, #4129) ; `change` fait relire la fiche.
 -->
 <script lang="ts">
 	import { fiches, type FicheLot } from '#lib/api/index.ts';
@@ -22,6 +23,7 @@
 	import TableAffairesFiche from './TableAffairesFiche.svelte';
 	import TableBauxFiche from './TableBauxFiche.svelte';
 	import TableMandatsFiche from './TableMandatsFiche.svelte';
+	import VentesFiche from './VentesFiche.svelte';
 
 	export let fiche: FicheLot;
 
@@ -32,6 +34,7 @@
 		{ code: 'personnes', titre: $t('Personnes liées'), compte: fiche.personnes.length },
 		{ code: 'baux', titre: $t('Baux'), compte: fiche.baux.length },
 		{ code: 'mandats', titre: $t('Mandats de gestion'), compte: fiche.mandats.length },
+		{ code: 'ventes', titre: $t('Ventes'), compte: fiche.ventes.length },
 		{ code: 'acces', titre: $t('Badges et télécommandes'), compte: fiche.acces.length },
 		{ code: 'dossiers', titre: $t('Dossiers'), compte: fiche.affaires.length },
 		{ code: 'documents', titre: $t('Documents'), compte: fiche.documents.length },
@@ -113,6 +116,10 @@
 
 	<SectionFiche {sections} code="mandats">
 		<TableMandatsFiche mandats={fiche.mandats} sansLot />
+	</SectionFiche>
+
+	<SectionFiche {sections} code="ventes">
+		{#key lot.id}<VentesFiche lotId={lot.id} ventes={fiche.ventes} on:change />{/key}
 	</SectionFiche>
 
 	<SectionFiche {sections} code="acces">

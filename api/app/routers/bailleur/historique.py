@@ -16,7 +16,12 @@ from pydantic import BaseModel
 from sqlmodel import Session
 
 from app.auth.appartenance import exiger_bail_du_bailleur, exiger_bail_du_locataire
-from app.auth.deps import get_current_user, require_cs_or_admin, require_proprietaire
+from app.auth.deps import (
+    est_moderateur,
+    get_current_user,
+    require_cs_or_admin,
+    require_proprietaire,
+)
 from app.database import get_session
 from app.models.bailleur import GesteBail, LocationBail
 from app.models.copropriete import Lot
@@ -27,6 +32,7 @@ from app.utils.historique_bail import (
     baux_supprimes,
     gestes,
     lignes,
+    part_du_bailleur,
     part_du_locataire,
     remises,
 )
@@ -34,6 +40,7 @@ from app.utils.historique_bail_phrases import precisions, titre
 from app.utils.langue import langue_de_la_requete
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.recuperer import ou_404, precharger
+from app.utils.ventes import ventes_par_lot
 
 router = APIRouter()
 
@@ -100,19 +107,23 @@ def _supprimes(
     session: Session,
     supprimes: List[GesteBail],
     langue: str,
+    *,
+    bailleur_id: Optional[int] = None,
     locataire_id: Optional[int] = None,
 ) -> List[BailSupprimeOut]:
     ids = [g.bail_id for g in supprimes]
     faits, badges = gestes(session, ids), remises(session, ids)
     lots = {lot.id: lot for lot in precharger(session, Lot, {g.lot_id for g in supprimes})}
+    ventes = ventes_par_lot(session, {g.lot_id for g in supprimes})
     servis = []
     for g in supprimes:
         du_bail, ses_badges = faits[g.bail_id], badges[g.bail_id]
-        lues = (
-            lignes(du_bail, ses_badges)
-            if locataire_id is None
-            else part_du_locataire(du_bail, ses_badges, locataire_id)
-        )
+        if locataire_id is not None:
+            lues = part_du_locataire(du_bail, ses_badges, locataire_id)
+        elif bailleur_id is not None:
+            lues = part_du_bailleur(du_bail, ses_badges, bailleur_id, ventes[g.lot_id])
+        else:
+            lues = lignes(du_bail, ses_badges)
         lot = lots.get(g.lot_id)
         servis.append(
             BailSupprimeOut(
@@ -132,9 +143,19 @@ def historique_du_bailleur(
     session: Session = Depends(get_session),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    """Bailleur : tout ce qui s'est fait sur ce bail, le conseil compris."""
+    """Bailleur : tout ce qui s'est fait sur ce bail, le conseil compris — depuis la vente du
+    lot s'il l'a acheté occupé (#4129)."""
     bail = exiger_bail_du_bailleur(session, bail_id, user)
-    return _historique(session, bail, langue_de_la_requete(request))
+    langue = langue_de_la_requete(request)
+    if est_moderateur(user):
+        return _historique(session, bail, langue)
+    lues = part_du_bailleur(
+        gestes(session, [bail.id])[bail.id],
+        remises(session, [bail.id])[bail.id],
+        user.id,
+        ventes_par_lot(session, [bail.lot_id])[bail.lot_id],
+    )
+    return servir_lignes(session, lues, langue)
 
 
 @router.get("/arrivants/{bail_id}/historique", response_model=List[GesteBailOut])
@@ -172,7 +193,10 @@ def mes_baux_supprimes(
 ):
     """Bailleur : ses baux qui n'existent plus, et leur historique."""
     return _supprimes(
-        session, baux_supprimes(session, bailleur_id=user.id), langue_de_la_requete(request)
+        session,
+        baux_supprimes(session, bailleur_id=user.id),
+        langue_de_la_requete(request),
+        bailleur_id=user.id,
     )
 
 

@@ -45,6 +45,7 @@ from sqlmodel import Session, select
 
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
 from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.recuperer import ou_rien
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
 #: Les liens qui donnent droit à une résolution automatique.
@@ -191,7 +192,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     ⚠️ **Ne committe pas.** L'appelant décide de la portée de sa transaction : la
     validation d'un compte enchaîne d'autres écritures dans la même.
     """
-    from app.models.core import LotImport, StatutLotImport
+    from app.models.core import LotImport, StatutLotImport, Utilisateur
 
     imports = session.exec(
         select(LotImport).where(
@@ -202,6 +203,17 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     stats: dict = {"resolus": 0, "sans_occupant": 0, "hors_perimetre": 0, "erreurs": []}
     index = index_des_lots(session)
     perimee = lecteur_des_perimees(session)
+
+    def a_la_main(imp, occupants: list[dict]) -> bool:
+        """Après une vente, elle rattacherait un compte neuf qui n'est pas l'acheteur (#4129)."""
+        comptes = [
+            ou_rien(session, Utilisateur, o.get("user_id"))
+            for o in occupants
+            if o.get("type_lien", "propriétaire") in TYPES_COPROPRIETAIRES
+            and not (o.get("user_id") and lien_compte_lot(session, o["user_id"], imp.lot_id))
+        ]
+        return not perimee(imp) and any(c and perimee(imp, c) for c in comptes)
+
     for imp in imports:
         occupants = _occupants(imp)
         if not occupants:
@@ -212,6 +224,10 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
             and o.get("type_lien", "propriétaire") in TYPES_COPROPRIETAIRES
             for o in occupants
         ):
+            stats["hors_perimetre"] += 1
+            continue
+        if a_la_main(imp, occupants):
+            #  Laissée au conseil, qui la valide : rien ne dit que ce compte n'a pas vendu.
             stats["hors_perimetre"] += 1
             continue
         try:
@@ -233,7 +249,12 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     #  Un copropriétaire vient peut-être d'être rattaché au lot d'un locataire
     #  arrivant que le conseil a saisi : il en reprend le bail (#3778).
     from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
+    from app.utils.vente_acheteurs import rattacher_acheteurs
 
+    session.flush()
+    #  L'acheteur d'une vente enregistrée s'est peut-être inscrit (#4129) : avant les baux,
+    #  dont il devient le bailleur.
+    stats["acheteurs_rattaches"] = rattacher_acheteurs(session)
     session.flush()
     stats["baux_repris"] = adopter_baux_sans_bailleur(session)
     return stats
@@ -293,7 +314,9 @@ def rapprocher_imports(session: Session) -> int:
             vus: set[int] = set()
             for nom in _split_name_candidates(imp.nom_coproprietaire):
                 for compte in comptes:
-                    if compte.id not in vus and _matches_user(nom, cles_par_compte[compte.id]):
+                    if compte.id in vus or perimee(imp, compte):
+                        continue
+                    if _matches_user(nom, cles_par_compte[compte.id]):
                         trouves.append({"user_id": compte.id, "type_lien": "propriétaire"})
                         vus.add(compte.id)
             if trouves:

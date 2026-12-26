@@ -31,7 +31,6 @@ from app.utils.noms import cle_de_classement
 from app.utils.vente_depuis_fichier import (
     comptes_coproprietaires,
     est_nomme,
-    est_perimee,
     lecteur_des_perimees,
 )
 
@@ -75,7 +74,7 @@ def coproprietaires_par_lot(
 
     `lignes` : `lignes_situees`. Un lot absent du résultat n'a pas de copropriétaire connu.
     """
-    comptes = comptes_coproprietaires(session)
+    comptes, perimee = comptes_coproprietaires(session), lecteur_des_perimees(session)
     sortie: dict[int, CoproprietaireExporte] = {}
     for lot_id in {*comptes, *lignes}:
         ligne = lignes.get(lot_id)
@@ -84,7 +83,7 @@ def coproprietaires_par_lot(
         du_lot = comptes.get(lot_id, [])
         noms = [au_fichier] if au_fichier else []
         absents = [u for u in du_lot if not au_fichier or not est_nomme(au_fichier, u)]
-        if ligne and est_perimee(ligne, du_lot):
+        if ligne and perimee(ligne):
             noms, numero = [], None
         noms += noms_de_fichier(absents)
         sortie[lot_id] = CoproprietaireExporte(SEPARATEUR_NOMS.join(noms) or None, numero)

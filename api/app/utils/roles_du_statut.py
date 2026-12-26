@@ -63,6 +63,18 @@ def poser_roles_du_statut(user: Utilisateur, statut: StatutUtilisateur) -> tuple
     return set(nouveaux) - set(avant), set(avant) - set(nouveaux)
 
 
+def rendre_roles(user: Utilisateur, avant: list[str]) -> None:
+    """Les rôles DÉRIVÉS redeviennent ceux d'`avant` ; un rôle donné ou retiré à la main depuis
+    (conseil, administration) reste comme il est. Après `changer_statut`, qui a journalisé."""
+    derives = {r.value for r in ROLES_DERIVES}
+    actuels = list(user.roles)
+    rendus = [r for r in avant if r in derives or r in actuels]
+    rendus += [r for r in actuels if r not in derives and r not in rendus]
+    if rendus:
+        user.roles_json = ",".join(rendus)
+        user.role = role_principal(rendus, defaut=rendus[0]) or user.role
+
+
 def changer_statut(user: Utilisateur, statut: StatutUtilisateur, *, acteur_id: int) -> None:
     """LE geste qui change le statut d'un compte existant : statut, rôles, journal.
 

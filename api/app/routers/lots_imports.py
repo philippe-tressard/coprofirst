@@ -61,7 +61,7 @@ from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
 from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
-from app.utils.vente_depuis_fichier import comptes_coproprietaires, est_perimee
+from app.utils.vente_depuis_fichier import comptes_coproprietaires, lecteur_des_perimees
 
 router = APIRouter()
 
@@ -135,11 +135,11 @@ def upload_import_lots(
     }
 
 
-def _imp_row(imp: LotImport, session: Session, langue: str, comptes: dict) -> dict:
-    """`comptes` : `comptes_coproprietaires`, lus une fois pour la liste."""
+def _imp_row(imp: LotImport, session: Session, langue: str, comptes: dict, perimee) -> dict:
+    """`comptes`, `perimee` : `comptes_coproprietaires` et `lecteur_des_perimees`, lus une fois."""
     #  Vendu depuis ce fichier : l'écran nomme les copropriétaires d'aujourd'hui (#4128).
     actuels = comptes.get(imp.lot_id, [])
-    vendu = est_perimee(imp, actuels)
+    vendu = perimee(imp)
     lot = session.get(Lot, imp.lot_id) if imp.lot_id else None
     bat = session.get(Batiment, imp.batiment_id) if imp.batiment_id else None
 
@@ -224,8 +224,8 @@ def list_imports(
         )
     imports = session.exec(stmt).all()
     langue = langue_de_la_requete(request)
-    comptes = comptes_coproprietaires(session)
-    lignes = [_imp_row(imp, session, langue, comptes) for imp in imports]
+    comptes, perimee = comptes_coproprietaires(session), lecteur_des_perimees(session)
+    lignes = [_imp_row(imp, session, langue, comptes, perimee) for imp in imports]
     if tri not in ("batiment", "numero"):
         lignes.sort(key=lambda ligne: cle_de_classement(None, ligne["nom_coproprietaire"]))
     return lignes
@@ -310,7 +310,8 @@ def patch_import(
     session.add(imp)
     session.commit()
     session.refresh(imp)
-    return _imp_row(imp, session, langue_de_la_requete(request), comptes_coproprietaires(session))
+    comptes, perimee = comptes_coproprietaires(session), lecteur_des_perimees(session)
+    return _imp_row(imp, session, langue_de_la_requete(request), comptes, perimee)
 
 
 @router.post("/admin/imports/{imp_id}/resoudre", status_code=200)

@@ -145,9 +145,10 @@ def poser_le_lien(session: Session, user_id: int, lot_ids: list[int]) -> None:
             session.add(
                 UserLot(user_id=user_id, lot_id=lot_id, type_lien=TypeLien.locataire, actif=True)
             )
-        elif not existant.actif and valeur(existant.type_lien) == TypeLien.locataire.value:
-            #  Parti puis revenu (`delier_locataire`) : son lien reprend.
-            existant.actif = True
+        elif not existant.actif:
+            #  Parti puis revenu (`delier_locataire`), ou vendeur devenu locataire (#4129) : son
+            #  lien reprend, comme locataire.
+            existant.type_lien, existant.actif = TypeLien.locataire, True
             session.add(existant)
     #  Ses bâtiments viennent de changer : ce qu'il lit en dépend (`mes_batiments`).
     invalider_cache(user_id)

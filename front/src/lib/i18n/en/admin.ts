@@ -267,6 +267,8 @@ export const ADMIN: Record<string, string> = {
 	Niveau: 'Level',
 	'Nom copropriétaire': 'Co-owner name',
 	'Fichier antérieur à la vente': 'File predates the sale',
+	"Après une vente, seul l'acheteur est rattaché d'office au lot vendu. Un autre copropriétaire que le fichier nomme se lie par le crayon de la ligne, puis « Valider » si elle n'est pas résolue.":
+		'After a sale, only the buyer is linked automatically to the unit sold. Another co-owner named in the file is linked with the pencil on the row, then “Confirm” if it is not resolved.',
 	'nom du compte, porte ou place, n° de lot et bâtiment':
 		'account name, door or space, unit no. and block',
 	'Nom, lot ou bâtiment…': 'Name, unit or block…',
