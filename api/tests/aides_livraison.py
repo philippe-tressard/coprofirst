@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import pathlib
 from datetime import datetime, timedelta
 
 from app.utils.remontees_bug import contrat
 from app.utils.remontees_bug import correctif as cf
 from app.utils.remontees_bug import livraison as lv
 
+CONDUCTEUR = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "poste" / "conduire-mep.sh"
+SANS_NOEUD = CONDUCTEUR.parents[1] / "lib" / "lib-mep-sans-noeud.sh"
 T0 = datetime(2026, 12, 20, 9, 0)
 SUITE = "suite"
 TETE, AUTRE_TETE = "a" * 40, "b" * 40
@@ -15,6 +18,14 @@ ROBOT = contrat.ROBOT_DE_TRI
 TEST = cf.Fichier(chemin="api/tests/test_x.py", ajoutees=["def test_x(): ..."], nature="cree")
 CODE = cf.Fichier(chemin="api/app/utils/x.py", ajoutees=["a = 2"], retirees=["a = 1"])
 ECRAN = cf.Fichier(chemin="front/src/routes/x.svelte", ajoutees=["<b/>"], retirees=["<i/>"])
+
+
+def fonctions_du_conducteur(*noms: str) -> str:
+    """Le texte de ces fonctions du conducteur, à jouer avec des commandes factices."""
+    source = CONDUCTEUR.read_text(encoding="utf-8") + SANS_NOEUD.read_text(encoding="utf-8")
+    return "".join(
+        source[(i := source.index(f"\n{nom}() {{")) : source.index("\n}\n", i) + 3] for nom in noms
+    )
 
 
 def commentaire(corps: str, minutes: int, auteur: str = "editeur", association: str = "OWNER"):
