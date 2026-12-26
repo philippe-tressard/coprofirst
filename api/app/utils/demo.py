@@ -160,6 +160,7 @@ GESTES_FERMES: tuple[Famille, ...] = (
             #  La lecture aussi : elle rend les comptes d'un geste que la démo ne fait pas.
             ("GET", "/admin/maintenance/images"),
             ("POST", "/admin/maintenance/compte-racine"),
+            ("POST", "/admin/maintenance/compte-images"),
             #  L'accusé de copie des archives d'affaires (#2014) : la démo n'en produit pas.
             ("POST", "/admin/maintenance/archives-affaires/copiees"),
             ("POST", "/admin/installations/{identifiant}/decisions"),

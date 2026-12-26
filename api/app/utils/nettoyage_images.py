@@ -13,6 +13,12 @@ demande que sur l'accord écrit de l'administrateur : ce qui part ne revient que
 Un seul nettoyage à la fois. Le lancement et le compte sont au journal de sécurité ; après un
 redémarrage, l'état se dit « inconnu » et une relance finit le travail.
 
+## Le compte de la maintenance
+
+`POST /admin/maintenance/compte-images` (clé de maintenance) : sans décoder ni rien écrire, donc
+un MAXIMUM — le nettoyage garde en plus les images dont il ne peut pas vérifier l'affichage. Pour
+le rapport de `maintenance.sh`, ou seul : `maintenance.sh --compte-images`.
+
 ## Ce qui protège une image
 
 - **L'affichage est comparé** : l'image d'avant et celle d'après sont décodées, dans un enfant
@@ -47,6 +53,7 @@ from __future__ import annotations
 import collections
 import logging
 import threading
+import time
 from collections.abc import Callable, Sequence
 from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
@@ -77,6 +84,9 @@ _RESTES = (_ILLISIBLE, _NON_VERIFIABLE, _CHANGE, _ECHEC)
 #: L'ordre dans lequel un compte se lit.
 _ORDRE = (_IMAGE, _NETTOYEE, _A_NETTOYER, _PROPRE, *_RESTES)
 
+#: Au-delà, le compte s'arrête : le script de maintenance attend la réponse 120 s (`lib-rapport.sh`).
+DUREE_MAX_COMPTE_S = 90
+
 
 def _noter_la_taille(session: Session, cle: str, taille: int) -> None:
     for modele in _PORTEURS_D_UNE_TAILLE:
@@ -97,8 +107,8 @@ def _remplacer(session: Session, cle: str, propre: bytes, taille_d_avant: int) -
     return _NETTOYEE
 
 
-def _juger(octets: bytes | None) -> tuple[str, bytes]:
-    """L'état d'une image, et ses octets propres quand elle est à nettoyer."""
+def _depouiller(octets: bytes | None) -> tuple[str, bytes]:
+    """Sans décoder : illisible, déjà propre, ou à nettoyer — avec alors ses octets propres."""
     if octets is None:
         return _ILLISIBLE, b""
     try:
@@ -107,10 +117,48 @@ def _juger(octets: bytes | None) -> tuple[str, bytes]:
         return _ILLISIBLE, b""
     if propre == octets:
         return _PROPRE, b""
+    return _A_NETTOYER, propre
+
+
+def _juger(octets: bytes | None) -> tuple[str, bytes]:
+    """L'état d'une image, et ses octets propres quand elle est à nettoyer."""
+    etat, propre = _depouiller(octets)
+    if etat != _A_NETTOYER:
+        return etat, propre
     meme = meme_affichage(octets, propre)
     if meme is None:
         return _NON_VERIFIABLE, b""
     return (_A_NETTOYER, propre) if meme else (_CHANGE, b"")
+
+
+def compter_sans_decoder() -> dict:
+    """Ce que le retrait toucherait AU PLUS : aucune image décodée, rien d'écrit.
+
+    Un fichier à la fois. Passé `DUREE_MAX_COMPTE_S`, devant un dossier fermé, un parcours
+    interrompu ou aucune image, il ne rend AUCUN total — les images lues et la cause : inconnu,
+    jamais zéro."""
+    fin = time.monotonic() + DUREE_MAX_COMPTE_S
+    vues: collections.Counter = collections.Counter()
+    cause = ""
+    try:
+        for _cle, octets in images_du_volume():
+            if time.monotonic() >= fin:
+                cause = "limite de durée atteinte"
+                break
+            vues[_depouiller(octets)[0]] += 1
+        else:
+            if dossiers_illisibles():
+                cause = "un dossier est fermé"
+            elif not vues:
+                cause = "aucune image lue"
+    except OSError as exc:  # le message porte un chemin : son type suffit
+        logger.error("compte des images interrompu : %s", type(exc).__name__)
+        cause = "parcours interrompu"
+    comptes = {"images_lues": sum(vues.values())}
+    if not cause:
+        comptes["images_a_nettoyer_au_plus"] = vues[_A_NETTOYER]
+        comptes["images_illisibles"] = vues[_ILLISIBLE]
+    return {"comptes": comptes, "erreurs": [cause] if cause else []}
 
 
 class DemandeRefusee(Exception):

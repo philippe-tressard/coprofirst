@@ -1,6 +1,6 @@
 {
-"version": "4.26.0",
-"empreinte": "ce45806fcc3bacba91761b871904986578d64389316b9ea6b0246d86976d5358",
+"version": "4.27.0",
+"empreinte": "22bb0506eba77d9c466a119cf2980842a59d8acddc29f6f1705cb2f7ece24108",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string", "$[].objets": "liste?", "$[].objets[]": "string"}},
@@ -98,6 +98,7 @@
   "POST /admin/maintenance/archives-affaires/copiees": {"deprecie": false, "entree": ["corps", "corps.copies"], "reponse": {"$": "libre"}},
   "POST /admin/maintenance/bail": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.canal": "string?", "$.etat": "string", "$.raison": "string", "$.version_cible": "string?"}},
   "POST /admin/maintenance/battement": {"deprecie": false, "entree": ["corps", "corps.noeud", "corps.tache"], "reponse": {"$": "libre"}},
+  "POST /admin/maintenance/compte-images": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "POST /admin/maintenance/compte-racine": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /admin/maintenance/dernier-rapport": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /admin/maintenance/historique": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
