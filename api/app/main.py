@@ -7,7 +7,7 @@ import logging as _logging
 import os as _os
 from contextlib import asynccontextmanager
 from datetime import timedelta
-from app.utils import horloge
+from app.utils import horloge, purges_quotidiennes
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -285,9 +285,9 @@ async def lifespan(app: FastAPI):
     from app.utils.purge_notifications import enregistrer as _purge_notifications
 
     _purge_notifications(scheduler)  # 04:38, les notifications lues de plus d'un an (#2535)
-    from app.utils.purges_quotidiennes import enregistrer as _purges_quotidiennes
-
-    _purges_quotidiennes(scheduler)  # 04:52, les durées annoncées par la politique (#4107)
+    purges_quotidiennes.enregistrer(
+        scheduler
+    )  # 04:52, les durées annoncées par la politique (#4107)
     from app.utils.effacements import enregistrer as _rejeu_effacements
 
     _rejeu_effacements(scheduler)  # 60 s après le démarrage : le pair qui prend la main (#3878)
