@@ -2,7 +2,7 @@
 
 Le conseil enregistre une vente : le site note l'acheteur, même sans compte, et garde de quoi
 l'annuler. Textes acceptés mot pour mot par Philippe le 26/12/2026 ; ils disent ce que le code
-fait (`utils/vente_*`, `utils/ventes.purger_ventes`) : changer l'un change l'autre. La durée se
+fait (`utils/vente_*`, `utils/purge_ventes`) : changer l'un change l'autre. La durée se
 compose de la constante que la purge applique.
 
 Lu par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la migration de la politique (texte

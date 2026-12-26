@@ -7,10 +7,12 @@ dans ce module : il dit le `Plan` de `vente_preparation`, que le geste applique.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any
 
 from sqlmodel import Session, col, select
 
 from app.auth.deps import est_moderateur
+from app.models.acces import PersonneExterieure
 from app.models.copropriete import Lot
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
 from app.schemas_ventes import ApercuVente, BadgeAilleurs, Devenir, VendeurApercu
@@ -193,6 +195,15 @@ def _les_vendeurs(r: _Recit) -> list[str]:
     return phrases
 
 
+def _confies(r: _Recit) -> list[tuple[str, Any, str]]:
+    """`(clé du type, badge, la personne extérieure qui l'a en main)`."""
+    confies = []
+    for cle, objet in r.plan.badges_confies:
+        personne = r.session.get(PersonneExterieure, objet.personne_exterieure_id)
+        confies.append((cle, objet, f"{personne.nom} ({personne.fonction})"))
+    return confies
+
+
 def _la_gestion(r: _Recit) -> list[str]:
     phrases = []
     for mandat in r.plan.mandats:
@@ -203,6 +214,28 @@ def _la_gestion(r: _Recit) -> list[str]:
                 r.langue,
                 "ventes",
                 nom=nom_de(gestionnaire),
+            )
+        )
+    dits = {m.mandataire_id for m in r.plan.mandats}
+    for compte_id in dict.fromkeys(lien.user_id for lien in r.plan.liens_pour_autrui):
+        if compte_id not in dits:
+            phrases.append(
+                formuler(
+                    "{nom} gérait ou aidait pour le vendeur : son accès au lot prend fin.",
+                    r.langue,
+                    "ventes",
+                    nom=nom_de(r.session.get(Utilisateur, compte_id)),
+                )
+            )
+    for cle, objet, nom in _confies(r):
+        phrases.append(
+            formuler(
+                "{badge} est repris à {nom} : ses coordonnées s'effacent, et ne reviennent pas si "
+                "la vente est annulée.",
+                r.langue,
+                "ventes",
+                badge=libelle_badge(cle, objet, r.langue),
+                nom=nom,
             )
         )
     par_id = {v.compte.id: v.compte for v in r.plan.vendeurs}
@@ -341,9 +374,12 @@ def dire(session: Session, plan: Plan, langue: str = LANGUE_PAR_DEFAUT) -> Aperc
                 langue,
                 "ventes",
                 badge=libelle_badge(cle, objet, langue),
-                nom=nom_de(vendeur),
+                nom=nom,
             )
-            for cle, objet, vendeur in plan.rendus
+            for cle, objet, nom in (
+                *((c, o, nom_de(vendeur)) for c, o, vendeur in plan.rendus),
+                *_confies(r),
+            )
         ],
         prevenus=[nom_de(compte) for compte, _ in destinataires(session, plan)],
         pret=plan.pret,

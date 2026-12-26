@@ -29,13 +29,16 @@ from app.utils.valeurs import valeur
 
 #: Qui a vendu et qui a acheté — la durée des noms des tableaux importés.
 CONSERVATION_VENTES_JOURS = 2 * 365
-#: La purge passe une fois par semaine : elle prend ce qui dépasserait avant son passage suivant,
-#: pour que « au plus tard deux ans » soit vrai.
-CADENCE_PURGE_JOURS = 7
+#: La purge (`purge_ventes`, chaque nuit) prend les ventes sept jours d'avance : « au plus tard
+#: deux ans » reste vrai si des nuits manquent.
+MARGE_PURGE_JOURS = 7
 
 
 #: Le suffixe d'un lien gardé (`VenteEffet.avant`) qui ne valait déjà plus.
 INACTIF = ":inactif"
+
+#: `VenteEffet.avant` d'un badge qu'une personne extérieure avait en main.
+CONFIE = "confié"
 
 
 class Identite(NamedTuple):
@@ -113,6 +116,20 @@ def derniere_vente(session: Session, lot_id: int) -> Optional[Vente]:
     return next(iter(ventes_en_vigueur(session, lot_id)), None)
 
 
+def a_achete(session: Session, compte_id: Optional[int], vente_id: int) -> bool:
+    """Ce compte est l'un des acheteurs de cette vente — tant qu'elle garde qui a acheté."""
+    return (
+        session.exec(
+            select(VentePartie.id).where(
+                VentePartie.vente_id == vente_id,
+                VentePartie.compte_id == compte_id,
+                VentePartie.role == RoleVente.acheteur.value,
+            )
+        ).first()
+        is not None
+    )
+
+
 def a_vendu(session: Session, compte_id: int, lot_id: int) -> bool:
     """Ce compte a vendu ce lot et n'y a plus aucun lien : une ligne importée avant la vente ne
     le remet pas en possession d'un badge."""
@@ -184,14 +201,33 @@ def poser_lien_coproprietaire(
     invalider_cache(compte.id)
 
 
+def _oublier_les_liens_d_aidant(session: Session, anciennes) -> None:
+    """Le lien éteint d'un aidant ne servait qu'à l'annulation : il part avec elle. Celui du
+    vendeur et de son gestionnaire reste jusqu'à la suppression de leur compte, comme annoncé."""
+    eteints = select(VenteEffet.lien_id).where(
+        col(VenteEffet.vente_id).in_(anciennes),
+        VenteEffet.nature == NatureEffet.lien_vendeur.value,
+        col(VenteEffet.lien_id).is_not(None),
+    )
+    aidants = select(Utilisateur.id).where(Utilisateur.statut == StatutUtilisateur.aidant)
+    session.execute(
+        delete(UserLot).where(
+            col(UserLot.id).in_(eteints),
+            col(UserLot.actif).is_(False),
+            col(UserLot.user_id).in_(aidants),
+        )
+    )
+
+
 def purger_ventes(session: Session, maintenant: datetime) -> int:
     """Avant deux ans révolus, plus personne n'est lié à la vente : restent sa date et ses lots.
     Ce qu'elle avait changé s'efface avec, notes du vendeur comprises : elle ne s'annule plus.
 
     Une vente annulée part entière. Rend le nombre de lignes effacées. Ne committe pas."""
-    limite = maintenant - timedelta(days=CONSERVATION_VENTES_JOURS - CADENCE_PURGE_JOURS)
+    limite = maintenant - timedelta(days=CONSERVATION_VENTES_JOURS - MARGE_PURGE_JOURS)
     anciennes = select(Vente.id).where(col(Vente.enregistree_le) < limite)
     annulees = anciennes.where(col(Vente.annulee_le).is_not(None))
+    _oublier_les_liens_d_aidant(session, anciennes)
     session.execute(delete(VenteEffet).where(col(VenteEffet.vente_id).in_(anciennes)))
     parties = session.execute(
         delete(VentePartie).where(col(VentePartie.vente_id).in_(anciennes))
@@ -207,11 +243,13 @@ def purger_ventes(session: Session, maintenant: datetime) -> int:
 
 
 __all__ = [
-    "CADENCE_PURGE_JOURS",
+    "CONFIE",
     "CONSERVATION_VENTES_JOURS",
     "DerniereVente",
     "INACTIF",
     "Identite",
+    "MARGE_PURGE_JOURS",
+    "a_achete",
     "a_vendu",
     "changer_de_profil",
     "dernieres_ventes",

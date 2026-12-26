@@ -296,7 +296,18 @@ def debut_du_bailleur(
     là : il garde tout. Sans aucun geste à son nom, seul ce qui suit la dernière vente.
     """
     premier: Optional[datetime] = None
+    annulees = 0
     for g in gestes_du_bail:  # du plus récent au plus ancien
+        if g.geste == NatureGeste.vente_annulee.value:
+            annulees += 1
+        elif g.geste == NatureGeste.vendu.value and annulees:
+            annulees -= 1  # cette vente n'a pas eu lieu
+            continue
+        elif g.geste == NatureGeste.vendu.value:
+            #  Le bail changeait de bailleur : ce qui précède est à un autre, même si l'acheteur
+            #  n'avait pas de compte (bailleur vide) et que ce lecteur l'avait vendu avant lui.
+            premier = g.le if g.bailleur_id == user_id else premier
+            break
         if g.bailleur_id == user_id:
             premier = g.le
         elif g.bailleur_id is not None:

@@ -18,21 +18,21 @@ from app.utils.vente_annulation import motif_de_refus
 from app.utils.vente_apercu import SECTION, libelle_badge, nom_de
 from app.utils.vente_avis import lots_de_la_vente
 from app.utils.vente_information import texte_a_remettre
-from app.utils.vente_preparation import COPROPRIETAIRES
-from app.utils.ventes import ventes_en_vigueur
+from app.utils.vente_liens import EST_COPROPRIETAIRE
+from app.utils.ventes import CONFIE, ventes_en_vigueur
 
 
 def lots_a_vendre(session: Session, lot: Lot, langue: str = LANGUE_PAR_DEFAUT) -> list[LotAVendre]:
     """Ce lot d'abord, puis les autres lots de ses copropriétaires inscrits."""
-    a_un_coproprietaire = (
-        col(UserLot.actif).is_(True),
-        col(UserLot.type_lien).in_(COPROPRIETAIRES),
+    siens = (
+        select(UserLot.user_id)
+        .join(Utilisateur, col(Utilisateur.id) == UserLot.user_id)
+        .where(UserLot.lot_id == lot.id, *EST_COPROPRIETAIRE)
     )
-    siens = select(UserLot.user_id).where(UserLot.lot_id == lot.id, *a_un_coproprietaire)
     lignes = session.exec(
         select(UserLot, Utilisateur)
         .join(Utilisateur, col(Utilisateur.id) == UserLot.user_id)
-        .where(col(UserLot.user_id).in_(siens), *a_un_coproprietaire)
+        .where(col(UserLot.user_id).in_(siens), *EST_COPROPRIETAIRE)
         .order_by(UserLot.id)
     ).all()
     autres = session.exec(
@@ -64,7 +64,19 @@ def _a_reprendre(session: Session, vente: Vente, langue: str) -> list[str]:
             else ("telecommande", session.get(Telecommande, effet.telecommande_id or 0))
         )
         vendeur = session.get(Utilisateur, effet.compte_id or 0)
-        if badge is None or vendeur is None or badge.modifie_le != vente.enregistree_le:
+        if badge is None or badge.modifie_le != vente.enregistree_le:
+            continue
+        if effet.avant == CONFIE:
+            phrases.append(
+                formuler(
+                    "{badge}, en main d'une personne extérieure",
+                    langue,
+                    "ventes",
+                    badge=libelle_badge(cle, badge, langue),
+                )
+            )
+            continue
+        if vendeur is None:
             continue
         phrases.append(
             formuler(

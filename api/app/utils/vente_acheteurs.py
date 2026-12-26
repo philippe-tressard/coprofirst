@@ -39,7 +39,9 @@ def _est_l_acheteur(compte: Utilisateur, partie: VentePartie, vente: Vente) -> b
     )
 
 
-def _reprendre_les_baux(session: Session, bailleur_id: int, lot_ids: list[int]) -> None:
+def _reprendre_les_baux(
+    session: Session, bailleur_id: int, lot_ids: list[int], acteur_id: int
+) -> None:
     """Le conseil l'a désigné parmi plusieurs acheteurs : `adopter_baux_sans_bailleur` n'aurait
     choisi personne."""
     for bail in session.exec(
@@ -51,7 +53,7 @@ def _reprendre_les_baux(session: Session, bailleur_id: int, lot_ids: list[int]) 
     ).all():
         bail.bailleur_id = bailleur_id
         session.add(bail)
-        tracer(session, bail, NatureGeste.bailleur_inscrit, bailleur_id)
+        tracer(session, bail, NatureGeste.bailleur_inscrit, acteur_id)
 
 
 def _lots_encore_siens(session: Session, vente_id: int) -> list[int]:
@@ -69,7 +71,7 @@ def _donner_les_lots(
     for lot_id in lots:
         poser_lien_coproprietaire(session, acheteur, lot_id, partie.vente_id)
     if partie.bailleur:
-        _reprendre_les_baux(session, acheteur.id, lots)
+        _reprendre_les_baux(session, acheteur.id, lots, acteur_id or acheteur.id)
     partie.compte_id, partie.nom, partie.prenom = acheteur.id, None, None
     session.add(partie)
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).

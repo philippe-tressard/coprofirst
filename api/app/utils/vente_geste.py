@@ -19,6 +19,7 @@ from app.models.validations import StatutCommande
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
 from app.schemas_ventes import Devenir, VenteEnregistrement
 from app.utils import horloge
+from app.utils.acces_personne_exterieure import reprendre
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.mes_batiments import invalider_cache
@@ -27,7 +28,7 @@ from app.utils.revocation_delegation import revoquer
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.vente_preparation import Plan, Vendeur, preparer
-from app.utils.ventes import changer_de_profil, poser_lien_coproprietaire
+from app.utils.ventes import CONFIE, changer_de_profil, poser_lien_coproprietaire
 
 MOTIF_COMMANDE = "Le lot a été vendu."
 
@@ -70,7 +71,7 @@ class _Ecriture:
                     compte_id=compte.id if compte else None,
                     nom=saisi.nom,
                     prenom=saisi.prenom,
-                    bailleur=rang == self.plan.bailleur,
+                    bailleur=bool(self.plan.baux) and rang == self.plan.bailleur,
                 )
                 for rang, (saisi, compte) in enumerate(self.plan.acheteurs)
             ]
@@ -130,6 +131,14 @@ class _Ecriture:
             changer_de_main(self.session, TYPES_ACCES[cle], objet, None, self.acteur)
             objet.modifie_le = self.le  # l'annulation y lit que personne n'y a touché depuis
             self.session.add(objet)
+        #  Sa fiche s'efface comme à toute reprise, et l'annulation ne la rend pas : la garder
+        #  deux ans démentirait la durée que la politique annonce pour elle.
+        for cle, objet in self.plan.badges_confies:
+            self.effet(NatureEffet.badge, avant=CONFIE, **{f"{cle}_id": objet.id})
+            reprendre(self.session, objet)
+            changer_de_main(self.session, TYPES_ACCES[cle], objet, None, self.acteur)
+            objet.modifie_le = self.le
+            self.session.add(objet)
 
     def gestion(self) -> None:
         for mandat in self.plan.mandats:
@@ -141,7 +150,7 @@ class _Ecriture:
             )
             mandat.actif, mandat.date_fin = False, self.plan.date_vente
             self.session.add(mandat)
-        for lien in self.plan.liens_mandataires:
+        for lien in self.plan.liens_pour_autrui:
             type_lien = valeur(lien.type_lien)
             self.effet(
                 NatureEffet.lien_vendeur,

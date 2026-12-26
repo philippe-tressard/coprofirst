@@ -80,6 +80,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "purge_historique_bail": "l'effacement, trois ans après la fin d'un bail, de l'historique "
     "de ses gestes et de ses badges (#3974) — la durée de conservation annoncée par la "
     "politique de confidentialité redevient fictive",
+    "purge_ventes": "l'effacement, deux ans après une vente, de qui a vendu et acheté, et des notes "
+    "du vendeur dès qu'elle ne s'annule plus (#4129) — les durées annoncées par la politique de "
+    "confidentialité redeviennent fictives",
     "sante_plateforme": "le contrôle du disque à partir de la deuxième copropriété "
     "(#1814) — un disque plein n'est plus signalé par l'application ; seule "
     "l'infrastructure le voit encore (`check-reliability.sh`) — et celui de la copie "

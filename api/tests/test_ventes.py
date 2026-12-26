@@ -23,13 +23,13 @@ from app.routers.bailleur.historique import (
     mes_baux_supprimes,
 )
 from app.utils import horloge
-from app.utils.conservation_donnees import purger
 from app.utils.lots_rattaches import lots_du_compte
+from app.utils.purge_ventes import effacer_les_ventes_echues
 from app.utils.resolution_lots import resoudre_imports
 from app.utils.suppression_compte import supprimer_compte
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 from app.utils.vente_acheteurs import rattacher_acheteurs
-from app.utils.ventes import CADENCE_PURGE_JOURS, CONSERVATION_VENTES_JOURS
+from app.utils.ventes import MARGE_PURGE_JOURS, CONSERVATION_VENTES_JOURS
 from tests.aides_base import compte
 from tests.aides_location import (
     arrivant_saisi,
@@ -274,8 +274,8 @@ def test_une_seconde_vente_ne_rouvre_pas_au_premier_acheteur_ce_qui_precede_la_s
 def test_au_bout_de_deux_ans_il_ne_reste_que_la_date_et_les_lots(session):
     lot, cs = lot_neuf(session, "12"), conseil(session)
     maintenant = horloge.maintenant()
-    #  La purge est hebdomadaire : ce qu'elle laisse n'aura pas deux ans à son passage suivant.
-    limite = maintenant - timedelta(days=CONSERVATION_VENTES_JOURS - CADENCE_PURGE_JOURS)
+    #  Des nuits peuvent manquer : ce qu'elle laisse n'aura pas deux ans dans la semaine.
+    limite = maintenant - timedelta(days=CONSERVATION_VENTES_JOURS - MARGE_PURGE_JOURS)
     vieille, recente, annulee = (
         vente_enregistree(session, [lot], vendeurs=[cs], sans_compte=[("Nouveau", "Zoé")], le=le)
         for le in (limite - JOUR, limite + JOUR, limite - JOUR)
@@ -287,8 +287,7 @@ def test_au_bout_de_deux_ans_il_ne_reste_que_la_date_et_les_lots(session):
     session.commit()
     ids = [vieille.id, recente.id]
 
-    assert purger(session, maintenant, maintenant.date())["ventes"] == 5
-    session.commit()
+    assert effacer_les_ventes_echues(session, maintenant) == 5
     session.expire_all()
     restent = session.exec(select(Vente).order_by(Vente.id)).all()
     assert [(v.id, v.enregistree_par_id) for v in restent] == [(ids[0], None), (ids[1], cs.id)]

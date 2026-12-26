@@ -4663,6 +4663,14 @@
       "fr": "Le mandat de gestion de {nom} sur ce lot prend fin.",
       "en": "{nom}'s management mandate for this unit ends."
     },
+    "vente_nom_gerait_ou_aidait_pour_le_vendeur_son_acces_au_lot_prend_fin": {
+      "fr": "{nom} gérait ou aidait pour le vendeur : son accès au lot prend fin.",
+      "en": "{nom} was managing or helping for the seller: their access to the unit ends."
+    },
+    "vente_badge_est_repris_a_nom": {
+      "fr": "{badge} est repris à {nom} : ses coordonnées s'effacent, et ne reviennent pas si la vente est annulée.",
+      "en": "{badge} is taken back from {nom}: their contact details are erased, and do not come back if the sale is cancelled."
+    },
     "vente_la_delegation_de_nom_a_un_proche_prend_fin": {
       "fr": "La délégation de {nom} à un proche prend fin.",
       "en": "{nom}'s delegation to a relative ends."
@@ -4698,6 +4706,10 @@
     "vente_nom_garde_son_role_au_conseil_syndical_ou_a_l_administration": {
       "fr": "{nom} garde son rôle au conseil syndical ou à l'administration.",
       "en": "{nom} keeps their role on the co-owners' council or in administration."
+    },
+    "vente_badge_en_main_d_une_personne_exterieure": {
+      "fr": "{badge}, en main d'une personne extérieure",
+      "en": "{badge}, held by an outside person"
     },
     "vente_badge_en_main_de_nom": {
       "fr": "{badge}, en main de {nom}",

@@ -25,7 +25,7 @@ class Vente(SQLModel, table=True):
     """Une vente : un ou plusieurs lots, le même jour, entre les mêmes personnes.
 
     Elle ne donne aucun droit : ce sont les liens du lot (`UserLot`) qui en donnent. Au bout
-    de deux ans il n'en reste que la date et les lots (`utils/ventes.purger_ventes`).
+    de deux ans il n'en reste que la date et les lots (`utils/purge_ventes`).
     """
 
     __tablename__ = "vente"
@@ -109,7 +109,7 @@ class VenteEffet(SQLModel, table=True):
     #: Le compte touché ; pour un bail ou un badge, celui qui l'avait avant (vide : personne).
     #: Son compte supprimé, le lien au lot l'est aussi : l'annulation s'arrête sur lui.
     compte_id: Optional[int] = _cible("utilisateur.id")
-    #: Le type du lien (vide : la vente l'a créé), ou le statut du compte.
+    #: Le type du lien (vide : la vente l'a créé), le statut du compte, ou `ventes.CONFIE`.
     avant: Optional[str] = Field(default=None, max_length=40)
     apres: Optional[str] = Field(default=None, max_length=40)
     #: Les rôles du compte avant la vente (`Utilisateur.roles_json`).
