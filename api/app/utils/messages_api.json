@@ -887,6 +887,14 @@
       "fr": "Un locataire est déjà attendu sur le lot {numero} : corrigez son bail, ou supprimez-le",
       "en": "A tenant is already expected in unit {numero}: edit their lease, or delete it"
     },
+    "aucune_sortie_a_venir_n_est_enregistree": {
+      "fr": "Aucune sortie à venir n'est enregistrée sur ce bail",
+      "en": "No upcoming move-out is recorded on this lease"
+    },
+    "un_autre_locataire_est_deja_attendu": {
+      "fr": "Un autre locataire est déjà attendu sur ce lot : terminez ou supprimez d'abord son bail",
+      "en": "Another tenant is already expected in this unit: end or delete their lease first"
+    },
     "un_autre_locataire_entre_sur_ce_lot": {
       "fr": "Un autre locataire entre sur ce lot avant cette date : corrigez d'abord sa date d'entrée",
       "en": "Another tenant moves into this unit before that date: change their move-in date first"

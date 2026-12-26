@@ -51,10 +51,11 @@
 		nomLocataire,
 		parPersonne,
 		refusBailNeuf,
+		suiteDeLaSuppression,
 		type LotsDuConseil,
 	} from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
-	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import { messageErreur, relireApresEcriture, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { fmtDateShort, jourIso } from '#lib/date.ts';
 
@@ -165,6 +166,12 @@
 		});
 	}
 
+	/**  Le locataire reste (#4132) : rien n'avait bougé, le bail reprend tel quel. */
+	const annulerSortie = (bail: Bail) =>
+		tenter(async () => {
+			baux = remplacerParId(baux, await routes.annulerSortie(bail.id));
+		}, $t('Sortie annulée'));
+
 	/**  Supprimer un bail (conseil syndical) — confirmé par `SUPPRESSION`, comme
 	 *   toute suppression définitive (`lint:suppression-confirmee`). La modale
 	 *   écrite ici à la main en était la dernière copie avec celle des comptes. */
@@ -176,7 +183,13 @@
 			$t('Bail supprimé'),
 			async () => {
 				await bailApi.supprimerBail(bail.id);
-				baux = baux.filter((b) => b.id !== bail.id);
+				const avant = baux;
+				baux = avant.filter((b) => b.id !== bail.id);
+				await relireApresEcriture(async () => {
+					baux = (await lireBaux()) ?? baux;
+					const suite = suiteDeLaSuppression(bail, avant, baux, $t);
+					if (suite) toast('info', suite);
+				});
 			},
 		);
 	}
@@ -322,6 +335,11 @@
 										title={$t('Affecter automatiquement les accès recommandés')}
 									>
 										🪄 {$t('Auto')}
+									</button>
+								{/if}
+								{#if (bail.date_sortie_reelle ?? '') > jourIso()}
+									<button class="btn btn-xs btn-outline" on:click={() => annulerSortie(bail)}>
+										{$t('Annuler la sortie')}
 									</button>
 								{/if}
 								<!--  Le MODE se lit sur le bouton qui l'a ouvert
