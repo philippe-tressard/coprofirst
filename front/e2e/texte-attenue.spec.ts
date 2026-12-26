@@ -42,6 +42,7 @@ const ligneLot = (id: number, statut: LigneImportLot['statut']): LigneImportLot 
 	etage_raw: '2',
 	no_coproprietaire: '12',
 	nom_coproprietaire: 'MARTIN Jeanne',
+	fichier_anterieur: false,
 	statut,
 	lot_id: null,
 	lot_label: null,

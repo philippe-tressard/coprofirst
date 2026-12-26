@@ -273,6 +273,7 @@ def rapprochement(session: Session, nom: Optional[str], *, localiser: bool = Tru
     from app.models.copropriete import Lot
     from app.utils.import_xlsx import etage_de_lot
     from app.utils.rapprochement_noms import _cle_de_nom
+    from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
     trouve: dict = {"user_id": None, "batiment_id": None, "batiment_nom": None, "etage": None}
     cle = _cle_de_nom(nom)
@@ -292,10 +293,11 @@ def rapprochement(session: Session, nom: Optional[str], *, localiser: bool = Tru
     if not localiser:
         return trouve
 
+    perimee = lecteur_des_perimees(session)
     lignes = [
         imp
         for imp in session.exec(select(LotImport).order_by(LotImport.id)).all()
-        if cle in _cle_de_nom(imp.nom_coproprietaire)
+        if cle in _cle_de_nom(imp.nom_coproprietaire) and not perimee(imp)
     ]
     lots = {imp.lot_id: session.get(Lot, imp.lot_id) for imp in lignes if imp.lot_id}
     logements = [imp for imp in lignes if not _hors_logement(imp, lots.get(imp.lot_id))]

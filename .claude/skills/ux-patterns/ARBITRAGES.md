@@ -274,7 +274,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Tenu par** : `api/tests/test_plan_niveaux.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-editeur.spec.ts`, `front/e2e/plan-mon-lot.spec.ts`, `front/e2e/fiches-conseil-plans.spec.ts`.
 
 ### n° 107 · en vigueur — Un découpage proposé est un aperçu, et dit ce qu'il remplace
-23/12/2026 · #3932 · l'utilisateur (proposer sans enregistrer, ne rien écraser sans le dire) ; Claude (la forme, à confirmer) · spec `plan-des-lots.md` §5
+23/12/2026 · #3932 · l'utilisateur (proposer sans enregistrer, ne rien écraser sans le dire) ; Claude (la forme, retenue telle quelle le 26/12/2026) · spec `plan-des-lots.md` §5
 - **Décidé** : dans l'éditeur du plan, « Découper par les tantièmes » montre son résultat sur le plan pendant qu'on range les lots de chaque côté du couloir ; les outils et l'enregistrement attendent. Le nombre de zones remplacées est écrit au-dessus du bouton, qui change de nom : « Garder ce découpage » ou « Remplacer par ce découpage ». Gardé, c'est un seul geste à annuler, et rien ne part avant « Enregistrer ». L'ordre se règle par des boutons, au clavier comme à la souris.
 - **Pourquoi** : une proposition est un premier jet ; on la juge dessinée, pas en chiffres.
 - **Écarté** : une boîte de confirmation (elle cacherait le plan qu'on doit juger) ; le glisser-déposer des lots (rien au clavier).

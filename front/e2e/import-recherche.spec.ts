@@ -26,6 +26,8 @@ const lot = (id: number, numero: string, batiment: string, nom: string) =>
 		etage_raw: '2',
 		no_coproprietaire: `C${id}`,
 		nom_coproprietaire: nom,
+		//  Le lot 14 s'est vendu depuis le fichier : son nom est celui de l'acquéreur (#4128).
+		fichier_anterieur: numero === '14',
 		statut: 'en_attente',
 		lot_id: null,
 		lot_label: null,
@@ -78,6 +80,8 @@ test('lots : tous les mots, sans accents ni casse, puis « Effacer la recherche 
 	await ouvrir(page, 'lots');
 	const lignes = page.locator('table tbody tr');
 	await expect(lignes).toHaveCount(2);
+	await expect(lignes.filter({ hasText: 'Fichier antérieur à la vente' })).toHaveCount(1);
+	await expect(lignes.filter({ hasText: 'MARTIN' })).toContainText('Fichier antérieur à la vente');
 
 	const champ = page.getByRole('searchbox', { name: 'Recherche' });
 	await champ.fill('bat 2 martin');

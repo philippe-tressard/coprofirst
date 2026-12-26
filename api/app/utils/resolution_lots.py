@@ -45,6 +45,7 @@ from sqlmodel import Session, select
 
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
 from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
 #: Les liens qui donnent droit à une résolution automatique.
 #:
@@ -200,6 +201,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
 
     stats: dict = {"resolus": 0, "sans_occupant": 0, "hors_perimetre": 0, "erreurs": []}
     index = index_des_lots(session)
+    perimee = lecteur_des_perimees(session)
     for imp in imports:
         occupants = _occupants(imp)
         if not occupants:
@@ -214,7 +216,9 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
             continue
         try:
             lot = lot_de_import(session, imp, index)
-            _poser_liens(session, imp, lot, occupants)
+            #  Le nom d'avant une vente ne juge plus un lien : ni posé, ni retiré (#4128).
+            if not perimee(imp):
+                _poser_liens(session, imp, lot, occupants)
         except Exception as exc:  # noqa: BLE001
             #  Une ligne fautive est rapportée, les autres passent : un import
             #  qui s'arrête à la première erreur oblige à recommencer autant de
@@ -273,6 +277,7 @@ def rapprocher_imports(session: Session) -> int:
     ).all()
 
     rapproches = 0
+    perimee = lecteur_des_perimees(session)
     for imp in attente:
         #  Une ligne qui a repris son lot (`reprise_import_lots`) est déjà rapprochée.
         change = bool(imp.lot_id)
@@ -283,7 +288,7 @@ def rapprocher_imports(session: Session) -> int:
                 change = True
         #  Les occupants ne sont cherchés que si la ligne n'en porte aucun : un
         #  rapprochement déjà fait — ou corrigé à la main — ne se réécrit pas.
-        if not _occupants(imp) and imp.nom_coproprietaire:
+        if not _occupants(imp) and imp.nom_coproprietaire and not perimee(imp):
             trouves: list[dict] = []
             vus: set[int] = set()
             for nom in _split_name_candidates(imp.nom_coproprietaire):
