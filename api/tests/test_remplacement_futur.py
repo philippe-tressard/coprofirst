@@ -331,6 +331,23 @@ def test_une_extinction_en_retard_fait_entrer_l_arrivant(session, le, loue, reta
     assert [lien.lot_id for lien in liens_actifs_de(session, nouveau.id)] == [loue.lot.id]
 
 
+@pytest.mark.parametrize("depart", [DEPART, AUJOURD_HUI + timedelta(days=5)])
+@pytest.mark.parametrize("apres", [0, 1, 9])
+def test_inscrit_a_son_entree_ou_apres_il_a_le_lot_aussitot(session, le, loue, depart, apres):
+    """Rien n'attend la tâche : il déclare son logement, le lot est à lui — même le jour du
+    croisement, où l'ancien n'est pas encore éteint."""
+    saisie = ArrivantCreate(lot_ids=[loue.lot.id], locataire_nom="Nouveau", date_entree=DEPART)
+    enregistrer_arrivant(REQUETE, saisie, loue.cs, session)
+    terminer_le_bail(session, loue, depart)
+    le(DEPART + timedelta(days=apres))
+    inscrit = locataire_inscrit(session, "Nouveau")
+    rattacher_lots_declares(inscrit, [loue.lot], session)
+    session.commit()
+    assert [lien.lot_id for lien in liens_actifs_de(session, inscrit.id)] == [loue.lot.id]
+    fin_de_bail.eteindre_les_baux_echus(session)
+    assert [lien.lot_id for lien in liens_actifs_de(session, inscrit.id)] == [loue.lot.id]
+
+
 def test_terminer_un_bail_ne_fait_entrer_personne_ailleurs(session, le, loue):
     """Le jour où un autre arrivant entre, terminer CE bail ne pose de lien que sur ce lot."""
     nouveau, _ = _remplacer(session, loue)

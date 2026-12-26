@@ -127,6 +127,8 @@ INTENTIONS_PAR_MODELE: dict[str, str] = {
     "idee_statut": "information",
     "vigik_accepte": "information",
     "vigik_refuse": "information",
+    #  Un lot vendu, ou la vente annulée (#4129) : un courriel par personne.
+    "vente_lot": "information",
     "calendrier_evenement_cree": "information",
     "calendrier_evenement_suivi": "information",
     "document_publie": "information",

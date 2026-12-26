@@ -15,6 +15,7 @@ from app.models.core import Delegation, StatutDelegation, Utilisateur
 from app.utils.noms import nom_affiche
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import ou_404
+from app.utils.revocation_delegation import revoquer
 from app.utils.valeurs import valeur
 from app.utils.journal_securite import journaliser_securite
 from app.auth.appartenance import (
@@ -230,20 +231,9 @@ def revoquer_delegation(
     if d.statut in TERMINEES:
         raise HTTPException(400, "Délégation déjà terminée")
 
-    d.statut = StatutDelegation.revoquee
-    d.revoque_le = horloge.maintenant()
-    d.revoque_par_id = user.id
-    #  Le motif peut révéler une situation de santé : il ne sert plus (#3803).
-    d.motif = ""
-    session.add(d)
+    revoquer(session, d, user.id, horloge.maintenant())
     session.commit()
-    invalider_statuts_lus(d.aidant_id)  # l'héritage cesse avec elle (#1303)
-    journaliser_securite(
-        "delegation_revoquee",
-        acteur_id=user.id,
-        cible_id=d.mandant_id,
-        detail=f"aidant={d.aidant_id}",
-    )
+    invalider_statuts_lus(d.aidant_id)  # relu entre-temps, il porterait encore l'ancien droit
     session.refresh(d)
     return lire_delegation(d, session, user)
 

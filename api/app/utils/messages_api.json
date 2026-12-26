@@ -2337,6 +2337,38 @@
     "lot_a_rendre_reattribue": {
       "fr": "Ce lot vous a été réattribué après que vous l'avez rendu : voyez avec votre propriétaire",
       "en": "This unit was assigned to you again after you returned it: speak to your landlord"
+    },
+    "un_vendeur_n_est_coproprietaire_d_aucun_de_ces_lots": {
+      "fr": "Un vendeur n'est copropriétaire d'aucun de ces lots",
+      "en": "A seller is not a co-owner of any of these units"
+    },
+    "le_meme_acheteur_est_saisi_deux_fois": {
+      "fr": "Le même acheteur est saisi deux fois",
+      "en": "The same buyer is entered twice"
+    },
+    "cette_vente_ne_peut_pas_s_enregistrer_relisez_le_recapitulatif": {
+      "fr": "Cette vente ne peut pas s'enregistrer : relisez le récapitulatif",
+      "en": "This sale cannot be recorded: read the summary again"
+    },
+    "dites_pour_chaque_badge_si_le_vendeur_l_a_rendu": {
+      "fr": "Dites pour chaque badge si le vendeur l'a rendu",
+      "en": "Say for each access fob whether the seller has returned it"
+    },
+    "ce_lot_a_change_depuis_le_recapitulatif_relisez_le": {
+      "fr": "Ce lot a changé depuis le récapitulatif : relisez-le",
+      "en": "This unit has changed since the summary: read it again"
+    },
+    "cette_vente_ne_s_annule_plus_la_fiche_du_lot_dit_pourquoi": {
+      "fr": "Cette vente ne s'annule plus : la fiche du lot dit pourquoi",
+      "en": "This sale can no longer be cancelled: the unit's page says why"
+    },
+    "renseignez_le_nom_de_l_acheteur_ou_choisissez_son_compte": {
+      "fr": "Renseignez le nom de l'acheteur, ou choisissez son compte",
+      "en": "Enter the buyer's name, or choose their account"
+    },
+    "le_bailleur_designe_n_est_pas_un_des_acheteurs": {
+      "fr": "Le bailleur désigné n'est pas un des acheteurs",
+      "en": "The landlord named is not one of the buyers"
     }
   },
   "textes": {
@@ -2345,6 +2377,7 @@
     "« {ligne} » : un domaine signe déjà pour lui-même": "“{ligne}”: a domain already signs for itself",
     "« {ligne} » : {signataire} signe pour une foule de comptes — l'admettre laisserait n'importe lequel écrire au nom de ce domaine. Indiquer le signataire propre à l'organisme (par exemple son abonnement)": "“{ligne}”: {signataire} signs for a crowd of accounts — accepting it would let any of them write on behalf of this domain. Enter the signer specific to the organisation (for example its subscription)",
     "Accès & accueil": "Access & reception",
+    "Acheteur": "Buyer",
     "Actualité": "News item",
     "Admin": "Admin",
     "Admin technique": "Technical admin",
@@ -2488,6 +2521,7 @@
     "Téléphone": "Phone",
     "Télévision": "Television",
     "Utilisateur": "User",
+    "Vendeur": "Seller",
     "Vigik": "Vigik access fob",
     "Voiture": "Car",
     "Web": "Web",
@@ -3021,6 +3055,34 @@
     "qui_a_rendu_le_lot_numero_sans_compte": {
       "fr": "{qui} a rendu le lot {numero}, badges compris ; son propriétaire n'a pas de compte. Le motif est dans l'historique.",
       "en": "{qui} has returned unit {numero}, access fobs included; its owner has no account. The reason is in the history."
+    },
+    "un_lot_a_ete_vendu": {
+      "fr": "Un lot a été vendu",
+      "en": "A unit has been sold"
+    },
+    "la_vente_d_un_lot_est_annulee": {
+      "fr": "La vente d'un lot est annulée",
+      "en": "The sale of a unit is cancelled"
+    },
+    "vous_etes_le_nouveau_coproprietaire_de_lots": {
+      "fr": "Vous êtes le nouveau copropriétaire de : {lots}.",
+      "en": "You are the new co-owner of: {lots}."
+    },
+    "votre_bailleur_a_change_rien_d_autre_ne_change_pour_lots": {
+      "fr": "Votre bailleur a changé. Rien d'autre ne change pour : {lots}.",
+      "en": "Your landlord has changed. Nothing else changes for: {lots}."
+    },
+    "vous_n_etes_plus_coproprietaire_et_restez_locataire_de_lots": {
+      "fr": "Vous n'êtes plus copropriétaire, et restez locataire de : {lots}.",
+      "en": "You are no longer a co-owner, and remain a tenant of: {lots}."
+    },
+    "vous_n_etes_plus_coproprietaire_de_lots": {
+      "fr": "Vous n'êtes plus copropriétaire de : {lots}.",
+      "en": "You are no longer a co-owner of: {lots}."
+    },
+    "le_conseil_syndical_a_annule_la_vente_enregistree_pour_lots": {
+      "fr": "Le conseil syndical a annulé la vente enregistrée pour : {noms}.",
+      "en": "The co-owners' council has cancelled the sale recorded for: {noms}."
     }
   },
   "courriels": {
@@ -3925,6 +3987,34 @@
     "fiche_plan_mention": {
       "fr": "Plan indicatif, dessiné d'après les contours du cadastre et de la BD TOPO de l'IGN. Il situe les lots ; il ne vaut ni mesurage, ni titre.",
       "en": "Indicative plan, drawn from the land-register and IGN BD TOPO outlines. It shows where the units are; it is neither an official measurement nor a title deed."
+    },
+    "fiche_vente_ventes": {
+      "fr": "Ventes",
+      "en": "Sales"
+    },
+    "fiche_vente_date_de_la_vente": {
+      "fr": "Date de la vente",
+      "en": "Date of sale"
+    },
+    "fiche_vente_lots": {
+      "fr": "Lots",
+      "en": "Units"
+    },
+    "fiche_vente_vendeur": {
+      "fr": "Vendeur",
+      "en": "Seller"
+    },
+    "fiche_vente_acheteur": {
+      "fr": "Acheteur",
+      "en": "Buyer"
+    },
+    "fiche_vente_a_recuperer": {
+      "fr": "À récupérer",
+      "en": "To collect"
+    },
+    "fiche_vente_aucune_vente_enregistree": {
+      "fr": "Aucune vente enregistrée.",
+      "en": "No sale recorded."
     }
   },
   "lectures": {
@@ -4498,6 +4588,192 @@
     "bail_motif_rendu": {
       "fr": "Motif : lot rendu au bailleur",
       "en": "Reason: unit returned to the landlord"
+    },
+    "bail_lot_vendu": {
+      "fr": "Lot vendu : le bail continue avec le nouveau copropriétaire",
+      "en": "Unit sold: the lease continues with the new co-owner"
+    },
+    "bail_vente_annulee": {
+      "fr": "Vente annulée : le bail revient au vendeur",
+      "en": "Sale cancelled: the lease goes back to the seller"
+    }
+  },
+  "ventes": {
+    "vente_lot_de_vendeurs_a_acheteurs": {
+      "fr": "{lot} : de {vendeurs} à {acheteurs}.",
+      "en": "{lot}: from {vendeurs} to {acheteurs}."
+    },
+    "vente_lot_a_acheteurs": {
+      "fr": "{lot} : à {acheteurs}.",
+      "en": "{lot}: to {acheteurs}."
+    },
+    "vente_nom_n_a_pas_de_compte_le_lot_lui_reviendra_a_son_inscription_sous_ce_m": {
+      "fr": "{nom} n'a pas de compte : le lot lui reviendra à son inscription, sous ce même nom et ce même prénom.",
+      "en": "{nom} has no account: the unit will be theirs once they sign up, under this same last name and first name."
+    },
+    "vente_nom_n_a_pas_de_compte_a_l_inscription_de_son_representant_rattachez_lu": {
+      "fr": "{nom} n'a pas de compte : à l'inscription de son représentant, rattachez-lui le lot vous-même.",
+      "en": "{nom} has no account: when its representative signs up, link the unit to them yourself."
+    },
+    "vente_nom_passe_de_locataire_a_coproprietaire": {
+      "fr": "{nom} passe de locataire à copropriétaire.",
+      "en": "{nom} goes from tenant to co-owner."
+    },
+    "vente_le_bail_de_locataire_lot_continue_sans_bailleur_designe": {
+      "fr": "Le bail de {locataire} ({lot}) continue, sans bailleur désigné.",
+      "en": "{locataire}'s lease ({lot}) continues, with no landlord named."
+    },
+    "vente_le_bail_de_locataire_lot_continue_bailleur_le_reprendra_a_son_inscript": {
+      "fr": "Le bail de {locataire} ({lot}) continue ; {bailleur} le reprendra à son inscription.",
+      "en": "{locataire}'s lease ({lot}) continues; {bailleur} will take it over on signing up."
+    },
+    "vente_le_bail_de_locataire_lot_continue_bailleur_en_devient_le_bailleur": {
+      "fr": "Le bail de {locataire} ({lot}) continue ; {bailleur} en devient le bailleur.",
+      "en": "{locataire}'s lease ({lot}) continues; {bailleur} becomes the landlord."
+    },
+    "vente_les_notes_du_vendeur_sur_le_bail_ne_sont_pas_montrees_a_l_acheteur": {
+      "fr": "Les notes du vendeur sur le bail ne sont pas montrées à l'acheteur.",
+      "en": "The seller's notes on the lease are not shown to the buyer."
+    },
+    "vente_nom_n_a_plus_de_lot_son_compte_perd_l_acces_reserve_aux_coproprietaire": {
+      "fr": "{nom} n'a plus de lot : son compte perd l'accès réservé aux copropriétaires.",
+      "en": "{nom} has no unit left: their account loses the access reserved for co-owners."
+    },
+    "vente_nom_reste_dans_le_lot_comme_locataire": {
+      "fr": "{nom} reste dans le lot comme locataire.",
+      "en": "{nom} stays in the unit as a tenant."
+    },
+    "vente_le_mandat_de_gestion_de_nom_sur_ce_lot_prend_fin": {
+      "fr": "Le mandat de gestion de {nom} sur ce lot prend fin.",
+      "en": "{nom}'s management mandate for this unit ends."
+    },
+    "vente_la_delegation_de_nom_a_un_proche_prend_fin": {
+      "fr": "La délégation de {nom} à un proche prend fin.",
+      "en": "{nom}'s delegation to a relative ends."
+    },
+    "vente_la_demande_de_badge_de_nom_en_attente_est_refusee": {
+      "fr": "La demande de badge de {nom}, en attente, est refusée.",
+      "en": "{nom}'s pending access fob request is refused."
+    },
+    "vente_les_badges_et_les_telecommandes_du_lot_restent_au_lot": {
+      "fr": "Les badges et les télécommandes du lot restent au lot.",
+      "en": "The unit's access fobs and remote controls stay with the unit."
+    },
+    "vente_les_tantiemes_du_lot_ne_changent_pas": {
+      "fr": "Les tantièmes du lot ne changent pas.",
+      "en": "The unit's co-ownership shares do not change."
+    },
+    "vente_nom_garde_lots": {
+      "fr": "{nom} garde : {lots}.",
+      "en": "{nom} keeps: {lots}."
+    },
+    "vente_le_bail_de_locataire_lot_garde_son_bailleur": {
+      "fr": "Le bail de {locataire} ({lot}) garde son bailleur.",
+      "en": "{locataire}'s lease ({lot}) keeps its landlord."
+    },
+    "vente_nom_reste_locataire_du_lot_sans_bail_enregistre": {
+      "fr": "{nom} reste locataire du lot, sans bail enregistré.",
+      "en": "{nom} remains a tenant of the unit, with no lease recorded."
+    },
+    "vente_nom_n_a_plus_de_lot_et_garde_l_acces_reserve_aux_coproprietaires": {
+      "fr": "{nom} n'a plus de lot et garde l'accès réservé aux copropriétaires.",
+      "en": "{nom} has no unit left and keeps the access reserved for co-owners."
+    },
+    "vente_nom_garde_son_role_au_conseil_syndical_ou_a_l_administration": {
+      "fr": "{nom} garde son rôle au conseil syndical ou à l'administration.",
+      "en": "{nom} keeps their role on the co-owners' council or in administration."
+    },
+    "vente_badge_en_main_de_nom": {
+      "fr": "{badge}, en main de {nom}",
+      "en": "{badge}, held by {nom}"
+    },
+    "vente_le_compte_de_l_acheteur_n_est_pas_ouvert_validez_le_d_abord": {
+      "fr": "Le compte de l'acheteur n'est pas ouvert : validez-le d'abord.",
+      "en": "The buyer's account is not open: approve it first."
+    },
+    "vente_le_profil_de_l_acheteur_n_est_ni_coproprietaire_ni_locataire_corrigez": {
+      "fr": "Le profil de l'acheteur n'est ni copropriétaire ni locataire : corrigez d'abord son compte.",
+      "en": "The buyer's profile is neither co-owner nor tenant: correct their account first."
+    },
+    "vente_la_meme_personne_ne_peut_pas_vendre_et_acheter": {
+      "fr": "La même personne ne peut pas vendre et acheter.",
+      "en": "The same person cannot sell and buy."
+    },
+    "vente_la_vente_s_enregistre_le_jour_de_la_signature_ou_apres": {
+      "fr": "La vente s'enregistre le jour de la signature, ou après.",
+      "en": "The sale is recorded on the day of signing, or later."
+    },
+    "vente_cochez_qui_vend_le_lot_numero": {
+      "fr": "Cochez qui vend le lot {numero}.",
+      "en": "Tick who is selling unit {numero}."
+    },
+    "vente_une_vente_du_date_est_deja_enregistree_sur_un_de_ces_lots": {
+      "fr": "Une vente du {date} est déjà enregistrée sur un de ces lots.",
+      "en": "A sale dated {date} is already recorded on one of these units."
+    },
+    "vente_le_document_titre_est_reserve_a_ce_lot_l_acheteur_le_lirait_retirez_le": {
+      "fr": "Le document « {titre} » est réservé à ce lot : l'acheteur le lirait. Retirez-le d'abord.",
+      "en": "The document “{titre}” is restricted to this unit: the buyer would be able to read it. Remove it first."
+    },
+    "vente_l_acheteur_est_le_locataire_de_ce_lot_terminez_d_abord_son_bail": {
+      "fr": "L'acheteur est le locataire de ce lot : terminez d'abord son bail.",
+      "en": "The buyer is this unit's tenant: end their lease first."
+    },
+    "vente_cette_vente_est_deja_annulee": {
+      "fr": "Cette vente est déjà annulée.",
+      "en": "This sale is already cancelled."
+    },
+    "vente_cette_vente_est_trop_ancienne_ce_qu_elle_avait_change_n_est_plus_garde": {
+      "fr": "Cette vente est trop ancienne : ce qu'elle avait changé n'est plus gardé.",
+      "en": "This sale is too old: what it changed is no longer kept."
+    },
+    "vente_un_de_ces_lots_a_ete_revendu_depuis": {
+      "fr": "Un de ces lots a été revendu depuis.",
+      "en": "One of these units has been sold again since."
+    },
+    "vente_un_element_que_la_vente_avait_change_a_ete_supprime_depuis": {
+      "fr": "Un élément que la vente avait changé a été supprimé depuis.",
+      "en": "Something the sale had changed has been deleted since."
+    },
+    "vente_un_vendeur_a_ete_rattache_de_nouveau_a_un_de_ces_lots": {
+      "fr": "Un vendeur a été rattaché de nouveau à un de ces lots.",
+      "en": "A seller has been linked again to one of these units."
+    },
+    "vente_un_acheteur_n_est_plus_rattache_a_un_de_ces_lots": {
+      "fr": "Un acheteur n'est plus rattaché à un de ces lots.",
+      "en": "A buyer is no longer linked to one of these units."
+    },
+    "vente_un_bail_de_ces_lots_a_change_depuis_la_vente": {
+      "fr": "Un bail de ces lots a changé depuis la vente.",
+      "en": "A lease on these units has changed since the sale."
+    },
+    "vente_un_objet_remis_au_locataire_a_change_depuis_la_vente": {
+      "fr": "Un objet remis au locataire a changé depuis la vente.",
+      "en": "A handover item of the tenant has changed since the sale."
+    },
+    "vente_un_badge_a_ete_remis_a_quelqu_un_depuis_la_vente": {
+      "fr": "Un badge a été remis à quelqu'un depuis la vente.",
+      "en": "An access fob has been handed to someone since the sale."
+    },
+    "vente_un_mandat_de_gestion_a_change_depuis_la_vente": {
+      "fr": "Un mandat de gestion a changé depuis la vente.",
+      "en": "A management mandate has changed since the sale."
+    },
+    "vente_la_delegation_d_un_vendeur_a_change_depuis_la_vente": {
+      "fr": "La délégation d'un vendeur a changé depuis la vente.",
+      "en": "A seller's delegation has changed since the sale."
+    },
+    "vente_une_demande_de_badge_a_ete_reprise_depuis_la_vente": {
+      "fr": "Une demande de badge a été reprise depuis la vente.",
+      "en": "An access fob request has been handled again since the sale."
+    },
+    "vente_le_profil_d_un_vendeur_ou_d_un_acheteur_a_change_depuis_la_vente": {
+      "fr": "Le profil d'un vendeur ou d'un acheteur a changé depuis la vente.",
+      "en": "A seller's or buyer's profile has changed since the sale."
+    },
+    "vente_un_bail_a_ete_enregistre_sur_un_de_ces_lots_depuis_la_vente": {
+      "fr": "Un bail a été enregistré sur un de ces lots depuis la vente.",
+      "en": "A lease has been recorded on one of these units since the sale."
     }
   }
 }

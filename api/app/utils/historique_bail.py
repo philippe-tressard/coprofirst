@@ -37,6 +37,7 @@ from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
 from app.models.bailleur import GesteBail, LocationBail, MotifRetour, NatureGeste, RemiseObjet
+from app.utils import horloge
 from app.utils.valeurs import valeur
 
 #: Les champs d'un bail que sa correction peut toucher, dans l'ordre où on les lit.
@@ -133,11 +134,13 @@ def tracer(
     changements: Iterable[dict] = (),
     objet: Optional[str] = None,
     parole: Parole = Parole(),
+    le: Optional[datetime] = None,
 ) -> None:
     """Le geste, son auteur et son heure — la seule écriture. Ne committe pas.
 
     `acteur_id` vide : personne ne l'a fait à la main (le copropriétaire qui s'inscrit
     reprend son bail, un compte supprimé emporte le sien). Le bail doit être en base.
+    `le` : l'instant du geste entier quand il écrit ailleurs aussi (`utils/vente_geste`).
     """
     dits = list(changements)
     session.add(
@@ -152,6 +155,7 @@ def tracer(
             acteur_id=acteur_id,
             bailleur_id=bail.bailleur_id,
             locataire_id=bail.locataire_id,
+            le=le or horloge.maintenant(),
         )
     )
 
@@ -280,6 +284,33 @@ def part_du_locataire(
     return lues
 
 
+def part_du_bailleur(
+    gestes_du_bail: list[GesteBail],
+    badges: list[RemiseAcces],
+    user_id: int,
+    ventes: list[datetime],
+) -> list[Ligne]:
+    """Ce que le bailleur du bail lit de l'historique : son temps à lui (#4129).
+
+    Le lot vendu, le même bail continue avec l'acheteur : il ne lit rien de ce qui précède SA
+    vente. `ventes` : l'instant où chacune du lot a été enregistrée. La sienne est la dernière
+    d'avant son premier geste au bail — chacun nomme le bailleur du moment, et le dit encore
+    quand la vente a perdu ses noms. Un copropriétaire resté à la vente d'une part était déjà
+    là : il garde tout. Sans aucun geste à son nom, seul ce qui suit la dernière vente.
+    """
+    premier: Optional[datetime] = None
+    for g in gestes_du_bail:  # du plus récent au plus ancien
+        if g.bailleur_id == user_id:
+            premier = g.le
+        elif g.bailleur_id is not None:
+            break
+    depuis = max((v for v in ventes if premier is None or v <= premier), default=None)
+    if depuis:
+        gestes_du_bail = [g for g in gestes_du_bail if g.le >= depuis]
+        badges = [r for r in badges if r.le >= depuis]
+    return lignes(gestes_du_bail, badges)
+
+
 def baux_supprimes(
     session: Session,
     *,
@@ -310,6 +341,7 @@ __all__ = [
     "etat",
     "gestes",
     "lignes",
+    "part_du_bailleur",
     "part_du_locataire",
     "remises",
     "tracer",

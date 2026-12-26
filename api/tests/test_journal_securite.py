@@ -66,6 +66,7 @@ APPELS_SIGNATURES = {
     "ajouter_role",
     "retirer_role",
     "poser_roles_du_statut",
+    "rendre_roles",
     "Delegation",
     "supprimer_compte",
 }
@@ -81,6 +82,8 @@ PORTES_D_ECRITURE = {
     "journalise `role_retire`",
     ("utils/roles_du_statut.py", "poser_roles_du_statut"): "la règle des rôles du statut "
     "— `changer_statut` journalise chaque rôle qui change ; l'inscription est déclarée plus bas",
+    ("utils/roles_du_statut.py", "rendre_roles"): "suit `changer_statut`, qui journalise ; "
+    "rend les rôles d'avant quand une vente s'annule (#4129)",
     ("utils/suppression_compte.py", "supprimer_compte"): "l'effacement par `purger` — "
     "ses appelants (administration, demande, purge) journalisent qui l'a voulu",
 }

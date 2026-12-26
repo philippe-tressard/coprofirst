@@ -1,0 +1,116 @@
+"""Les ventes d'un lot sur sa fiche, et les lots qu'une même vente peut emporter (#4129)."""
+
+from __future__ import annotations
+
+from sqlmodel import Session, col, select
+
+from app.models.acces import Telecommande, Vigik
+from app.models.copropriete import Lot
+from app.models.core import UserLot, Utilisateur
+from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
+from app.schemas_ventes import Coproprietaire, LotAVendre, VenteFiche
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.libelles_lot import nom_du_lot
+from app.utils.messages_api import formuler, traduire
+from app.utils.noms import nom_affiche
+from app.utils.vente_annulation import motif_de_refus
+from app.utils.vente_apercu import SECTION, libelle_badge, nom_de
+from app.utils.vente_avis import lots_de_la_vente
+from app.utils.vente_preparation import COPROPRIETAIRES
+
+
+def lots_a_vendre(session: Session, lot: Lot, langue: str = LANGUE_PAR_DEFAUT) -> list[LotAVendre]:
+    """Ce lot d'abord, puis les autres lots de ses copropriétaires inscrits."""
+    a_un_coproprietaire = (
+        col(UserLot.actif).is_(True),
+        col(UserLot.type_lien).in_(COPROPRIETAIRES),
+    )
+    siens = select(UserLot.user_id).where(UserLot.lot_id == lot.id, *a_un_coproprietaire)
+    lignes = session.exec(
+        select(UserLot, Lot, Utilisateur)
+        .join(Lot, col(Lot.id) == UserLot.lot_id)
+        .join(Utilisateur, col(Utilisateur.id) == UserLot.user_id)
+        .where(col(UserLot.user_id).in_(siens), *a_un_coproprietaire)
+        .order_by(Lot.numero, UserLot.id)
+    ).all()
+    lots = {lot.id: lot} | {autre.id: autre for _, autre, _ in lignes}
+    par_lot: dict[int, list[Coproprietaire]] = {i: [] for i in lots}
+    for lien, _, compte in lignes:
+        par_lot[lien.lot_id].append(Coproprietaire(compte_id=compte.id, nom=nom_de(compte)))
+    return [
+        LotAVendre(id=i, nom_du_lot=nom_du_lot(lots[i], langue=langue), coproprietaires=qui)
+        for i, qui in par_lot.items()
+    ]
+
+
+def _a_reprendre(session: Session, vente: Vente, langue: str) -> list[str]:
+    """Les badges que le vendeur avait en main, tant que personne ne les a repris."""
+    phrases = []
+    for effet in session.exec(
+        select(VenteEffet)
+        .where(VenteEffet.vente_id == vente.id, VenteEffet.nature == NatureEffet.badge.value)
+        .order_by(col(VenteEffet.id))
+    ).all():
+        cle, badge = (
+            ("vigik", session.get(Vigik, effet.vigik_id))
+            if effet.vigik_id
+            else ("telecommande", session.get(Telecommande, effet.telecommande_id or 0))
+        )
+        vendeur = session.get(Utilisateur, effet.compte_id or 0)
+        if badge is None or vendeur is None or badge.modifie_le != vente.enregistree_le:
+            continue
+        phrases.append(
+            formuler(
+                "{badge}, en main de {nom}",
+                langue,
+                "ventes",
+                badge=libelle_badge(cle, badge, langue),
+                nom=nom_de(vendeur),
+            )
+        )
+    return phrases
+
+
+def _parties(session: Session, vente_id: int, role: RoleVente) -> list[str]:
+    noms = []
+    for partie, compte in session.exec(
+        select(VentePartie, Utilisateur)
+        .join(Utilisateur, col(Utilisateur.id) == VentePartie.compte_id, isouter=True)
+        .where(VentePartie.vente_id == vente_id, VentePartie.role == role.value)
+        .order_by(col(VentePartie.id))
+    ).all():
+        nom = nom_de(compte) if compte else nom_affiche(partie.prenom, partie.nom)
+        if nom:
+            noms.append(nom)
+    return noms
+
+
+def ventes_du_lot(
+    session: Session, lot_id: int, langue: str = LANGUE_PAR_DEFAUT
+) -> list[VenteFiche]:
+    """Les ventes en vigueur, la plus récente d'abord. Une vente annulée n'a pas eu lieu."""
+    ventes = session.exec(
+        select(Vente)
+        .join(VenteLot, col(VenteLot.vente_id) == Vente.id)
+        .where(VenteLot.lot_id == lot_id, col(Vente.annulee_le).is_(None))
+        .order_by(col(Vente.id).desc())
+    ).all()
+    fiches = []
+    for vente in ventes:
+        motif = motif_de_refus(session, vente)
+        fiches.append(
+            VenteFiche(
+                id=vente.id,
+                date_vente=vente.date_vente,
+                lots=[nom_du_lot(x, langue=langue) for x in lots_de_la_vente(session, vente.id)],
+                vendeurs=_parties(session, vente.id, RoleVente.vendeur),
+                acheteurs=_parties(session, vente.id, RoleVente.acheteur),
+                a_reprendre=_a_reprendre(session, vente, langue),
+                annulable=motif is None,
+                motif=traduire(motif, langue, SECTION)[0] if motif else None,
+            )
+        )
+    return fiches
+
+
+__all__ = ["lots_a_vendre", "ventes_du_lot"]

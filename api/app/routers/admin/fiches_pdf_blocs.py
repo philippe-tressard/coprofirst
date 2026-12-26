@@ -35,6 +35,7 @@ from app.routers.admin.fiches_soi_schemas import (
     MandatDeMaFiche,
     PersonneNommee,
 )
+from app.schemas_ventes import VenteFiche
 from app.utils import horloge
 from app.utils.acces_personne_exterieure import PersonneExterieureOut
 from app.utils.constats import Constat
@@ -155,6 +156,23 @@ def _mandats(mandats: list[MandatFiche] | list[MandatDeMaFiche], t: Texte) -> st
             for m in mandats
         ],
         t("Aucun mandat de gestion."),
+    )
+
+
+def _ventes(ventes: list[VenteFiche], t: Texte) -> str:
+    return _table(
+        [t("Date de la vente"), t("Lots"), t("Vendeur"), t("Acheteur"), t("À récupérer")],
+        [
+            [
+                _jour(v.date_vente),
+                _e(", ".join(v.lots)),
+                _e(", ".join(v.vendeurs)),
+                _e(", ".join(v.acheteurs)),
+                _e(", ".join(v.a_reprendre)),
+            ]
+            for v in ventes
+        ],
+        t("Aucune vente enregistrée."),
     )
 
 

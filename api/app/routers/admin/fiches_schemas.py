@@ -29,6 +29,7 @@ from app.routers.bailleur.commun import BailArrivantOut
 from app.routers.delegations import DelegationRead
 from app.routers.lots import LotRead
 from app.schemas_nom_servi import NomServi
+from app.schemas_ventes import VenteFiche
 from app.utils import constats
 
 
@@ -258,6 +259,8 @@ class FicheLot(BaseModel):
     acces: list[AccesFiche] = []
     affaires: list[AffaireFiche] = []
     documents: list[DocumentFiche] = []
+    #: Les ventes enregistrées, la plus récente d'abord (#4129).
+    ventes: list[VenteFiche] = []
     a_verifier: list[constats.Constat] = []
 
 

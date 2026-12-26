@@ -79,6 +79,7 @@ from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.roles_libelles import libelle_role, libelle_statut
 from app.utils.types_acces import libelle_type_acces
 from app.utils.valeurs import valeur
+from app.utils.vente_fiche import ventes_du_lot
 from app.utils.visibility import document_visible
 
 
@@ -419,5 +420,6 @@ def fiche_lot(session: Session, lot: Lot, lecteur: Utilisateur, langue: str) -> 
         documents=[
             lire_objet(DocumentFiche, d) for d in documents if document_visible(lecteur, d, session)
         ],
+        ventes=ventes_du_lot(session, lot.id, langue=langue),
         a_verifier=verifications.du_lot(lot.id, designation.alertes),
     )
