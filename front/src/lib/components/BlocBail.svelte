@@ -14,6 +14,7 @@
 	import LignesHistoriqueBail from '#lib/components/LignesHistoriqueBail.svelte';
 	import type { GesteBail, ObjetRemis } from '#lib/api/index.ts';
 	import { bailEnCours, entreeDuBail } from '#lib/bail.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { fmtDateShort } from '#lib/date.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -70,11 +71,15 @@
 		</span>
 		{#if bail.date_sortie_reelle}
 			<span>
-				<!--  Sur un bail en cours, c'est un départ à venir (#4132). -->
-				<strong>
-					{bailEnCours(bail) ? $t('Sortie enregistrée :') : $t('Sortie réelle :')}
-				</strong>
-				{fmtDateShort(bail.date_sortie_reelle)}
+				<!--  Sur un bail en cours, c'est un départ à venir (#4132), ce jour compris. -->
+				{#if bailEnCours(bail)}
+					<PhraseBalisee
+						phrase={$t('{sortie} {date} inclus', { date: fmtDateShort(bail.date_sortie_reelle) })}
+						gras={{ sortie: $t('Sortie enregistrée :') }}
+					/>
+				{:else}
+					<strong>{$t('Sortie réelle :')}</strong> {fmtDateShort(bail.date_sortie_reelle)}
+				{/if}
 			</span>
 		{/if}
 	</div>

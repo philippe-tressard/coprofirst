@@ -42,6 +42,7 @@ from tests.aides_location import (
 from tests.aides_sortie_future import (
     AUJOURD_HUI,
     DEPART,
+    LENDEMAIN,
     REQUETE,
     a_tout,
     fixture_le,  # noqa: F401 — la fixture `le`
@@ -56,18 +57,18 @@ from tests.conftest import requete_de_test
 
 
 @pytest.mark.parametrize("par", ["bailleur", "conseil"])
-def test_la_veille_il_a_tout_le_jour_dit_plus_rien(session, le, loue, par):
+def test_le_jour_dit_il_a_encore_tout_le_lendemain_plus_rien(session, le, loue, par):
     servi = terminer_le_bail(session, loue, DEPART, par)
     #  Le contrat des apps publiées : la réponse est un bail en cours, sa sortie écrite.
     assert (servi.statut, servi.date_sortie_reelle) == (StatutBail.en_cours_sortie, DEPART)
 
-    for jour in (AUJOURD_HUI, DEPART - timedelta(days=1)):
+    for jour in (AUJOURD_HUI, DEPART):
         le(jour)
         assert fin_de_bail.eteindre_les_baux_echus(session) == 0
         assert a_tout(session, loue.ancien, loue.lot, loue.badge), jour
     assert en_main(session, loue.badge) == (True, loue.bail.id, loue.ancien.id)
 
-    le(DEPART)
+    le(LENDEMAIN)
     assert fin_de_bail.eteindre_les_baux_echus(session) == 1
     assert not a_tout(session, loue.ancien, loue.lot, loue.badge)
     assert liens_actifs_de(session, loue.ancien.id) == []
@@ -95,7 +96,7 @@ def test_les_coordonnees_restent_jusqu_au_depart(session, le):
     terminer_arrivant(servi.id, BailTerminer(date_sortie_reelle=DEPART), cs, session)
     bail = session.get(LocationBail, servi.id)
     assert bail.locataire_email == "odile@exemple.test"
-    le(DEPART)
+    le(LENDEMAIN)
     fin_de_bail.eteindre_les_baux_echus(session)
     session.refresh(bail)
     assert (bail.locataire_email, bail.locataire_telephone) == (None, None)
@@ -136,7 +137,7 @@ def test_la_date_se_change_et_le_depart_s_avance(session, le, loue):
 def test_l_historique_dit_qui_a_enregistre_la_sortie_et_quand_elle_a_eu_lieu(session, le, loue):
     terminer_le_bail(session, loue, DEPART)
     terminer_le_bail(session, loue, DEPART)  # la même : rien de plus
-    le(DEPART)
+    le(LENDEMAIN)
     fin_de_bail.eteindre_les_baux_echus(session)
     gestes = session.exec(
         select(GesteBail).where(GesteBail.bail_id == loue.bail.id).order_by(GesteBail.id)
@@ -190,7 +191,7 @@ def test_le_bailleur_prepare_le_bail_suivant_quand_la_sortie_est_enregistree(ses
     creer(DEPART)
     assert a_tout(session, loue.ancien, loue.lot, loue.badge)
     assert not a_tout(session, suivant, loue.lot, loue.badge)
-    le(DEPART)
+    le(LENDEMAIN)
     fin_de_bail.eteindre_les_baux_echus(session)
     assert a_tout(session, suivant, loue.lot, loue.badge)
 

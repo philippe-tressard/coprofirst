@@ -50,7 +50,7 @@ for (const { cas, rendu, dit, tu } of [
 	{
 		cas: 'à venir',
 		rendu: PROGRAMME,
-		dit: 'Sortie enregistrée pour le 31/03/2099',
+		dit: 'Sortie enregistrée : accès gardés jusqu’au 31/03/2099 inclus',
 		tu: 'Bail terminé',
 	},
 	{
@@ -69,10 +69,20 @@ for (const { cas, rendu, dit, tu } of [
 	});
 }
 
+test('une date à venir dit, avant d’enregistrer, ce que le locataire garde', async ({ page }) => {
+	await ouvrir(page, '/mon-lot/location', [EN_COURS]);
+	await page.locator('.bloc-bail button.btn-danger[aria-pressed]').click();
+	const aide = page.getByText('garde son lot et ses badges jusqu’au 31/03/2099 inclus');
+	await page.getByLabel('Date de sortie réelle').fill('2026-02-01');
+	await expect(aide).toHaveCount(0);
+	await page.getByLabel('Date de sortie réelle').fill('2099-03-31');
+	await expect(aide).toBeVisible();
+});
+
 test('un bail en cours dit sa sortie enregistrée, jamais une sortie réelle', async ({ page }) => {
 	await ouvrir(page, '/mon-lot/location', [PROGRAMME]);
 	const dates = page.locator('.dates-bail');
-	await expect(dates).toContainText('Sortie enregistrée : 31/03/2099');
+	await expect(dates).toContainText('Sortie enregistrée : 31/03/2099 inclus');
 	await expect(dates).not.toContainText('Sortie réelle');
 });
 

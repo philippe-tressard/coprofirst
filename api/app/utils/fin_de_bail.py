@@ -8,12 +8,12 @@ recevait avant d'être entré.
 
 - **Une date passée, ou celle du jour** : le bail se termine tout de suite.
 - **Une date à venir** : elle s'enregistre, et c'est tout. Le bail court encore, `en_cours_sortie`,
-  avec sa sortie dans `date_sortie_reelle` ; le locataire garde lot, badges et coordonnées.
-  `eteindre_les_baux_echus`, dès minuit passé, le termine le jour dit.
+  avec sa sortie dans `date_sortie_reelle` ; le locataire garde lot, badges et coordonnées, le
+  jour du déménagement COMPRIS. `eteindre_les_baux_echus` le termine la nuit suivante.
 - `date_sortie_prevue` n'est qu'une indication : elle n'éteint rien.
 
-Le remplaçant d'un départ à venir ATTEND (`utils/baux_en_cours`). Les badges de l'ancien lui
-passent au départ s'il est entré ce jour-là ; sinon ils reviennent au bailleur, qui les remettra.
+Le remplaçant d'un départ à venir ATTEND son entrée (`utils/baux_en_cours`). Les badges de l'ancien
+lui passent au départ s'il est entré ; sinon ils reviennent au bailleur, qui les remettra.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from collections.abc import Collection, Iterable
 from datetime import date
 from typing import Optional
 
+from fastapi import HTTPException
 from sqlmodel import Session, col, select
 
 from app.models.bailleur import LocationBail, NatureGeste, StatutBail
@@ -34,7 +35,7 @@ from app.utils.acces_passation import (
     passer_au_suivant,
     rendre_a_la_fin,
 )
-from app.utils.baux_en_cours import clause_en_attente
+from app.utils.baux_en_cours import suivants as baux_suivants
 from app.utils.historique_bail import Parole, changement, tracer
 from app.utils.locataire_du_bail import effacer_contact, meme_locataire
 from app.utils.rattachement_locataire import delier_locataire, poser_le_lien
@@ -62,6 +63,12 @@ def mettre_fin(
     if bail.statut == StatutBail.termine:
         _terminer(session, bail, date_sortie, acteur, parole=parole)
     elif _a_venir(date_sortie):
+        if any(b.date_entree < date_sortie for b in baux_suivants(session, bail)):
+            raise HTTPException(
+                409,
+                "Un autre locataire entre sur ce lot avant cette date : "
+                "corrigez d'abord sa date d'entrée",
+            )
         _enregistrer_sortie(session, bail, date_sortie, acteur)
     else:
         suivants = _remplacants_entres(session, [bail])
@@ -153,17 +160,13 @@ def _terminer(
 def _remplacants_entres(
     session: Session, partants: Collection[LocationBail]
 ) -> dict[int, LocationBail]:
-    """`{lot: le bail qui attendait ce départ}` — ceux dont le locataire est entré."""
-    attendaient = session.exec(
-        select(LocationBail)
-        .where(
-            col(LocationBail.lot_id).in_({b.lot_id for b in partants}),
-            col(LocationBail.id).not_in([b.id for b in partants]),
-            clause_en_attente(),
-        )
-        .order_by(col(LocationBail.id).desc())
-    ).all()
-    return {b.lot_id: b for b in attendaient if not _a_venir(b.date_entree)}
+    """`{lot: le bail qui suit ce départ}` — ceux dont le locataire est entré."""
+    return {
+        suivant.lot_id: suivant
+        for partant in partants
+        for suivant in reversed(baux_suivants(session, partant))
+        if suivant not in partants and not _a_venir(suivant.date_entree)
+    }
 
 
 def _faire_entrer(session: Session, suivants: dict[int, LocationBail]) -> None:
@@ -212,9 +215,9 @@ def _finir(
 
 
 def eteindre_les_baux_echus(session: Optional[Session] = None) -> int:
-    """La tâche permanente : chaque bail dont le jour de sortie est venu se termine.
+    """La tâche permanente : chaque bail dont le jour de sortie est PASSÉ se termine.
 
-    `<=` et non `==` : un passage manqué se rattrape au suivant. Rend le nombre de baux
+    `<` : le jour de la sortie est compris, et un passage manqué se rattrape au suivant. Rend le nombre de baux
     terminés. ⚠️ Ne lève jamais — mais l'échec s'écrit en ERREUR : des accès restent ouverts."""
     from app import contexte
 
@@ -225,7 +228,7 @@ def eteindre_les_baux_echus(session: Optional[Session] = None) -> int:
             select(LocationBail)
             .where(
                 LocationBail.statut != StatutBail.termine,
-                col(LocationBail.date_sortie_reelle) <= horloge.aujourd_hui(),
+                col(LocationBail.date_sortie_reelle) < horloge.aujourd_hui(),
             )
             .order_by(col(LocationBail.id))
             .with_for_update()

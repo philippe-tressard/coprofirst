@@ -56,7 +56,7 @@
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { fmtDateShort } from '#lib/date.ts';
+	import { fmtDateShort, jourIso } from '#lib/date.ts';
 
 	//  Les routes viennent de la TABLE, jamais écrites ici (`lint:pages`).
 	//  Les sous-onglets de l'écran qui l'accueille : l'Espace CS ou Mes lots.
@@ -157,7 +157,7 @@
 			toast(
 				'success',
 				bailEnCours(updated)
-					? $t('Sortie enregistrée pour le {date}', {
+					? $t('Sortie enregistrée : accès gardés jusqu’au {date} inclus', {
 							date: fmtDateShort(updated.date_sortie_reelle),
 						})
 					: $t('Bail terminé'),
@@ -364,6 +364,13 @@
 										{$t('Date de sortie réelle')}
 										<input type="date" bind:value={dateSortie} />
 									</label>
+									{#if dateSortie > jourIso()}
+										<p class="text-muted-sm">
+											{$t('Le locataire garde son lot et ses badges jusqu’au {date} inclus.', {
+												date: fmtDateShort(dateSortie),
+											})}
+										</p>
+									{/if}
 								</GesteEnPlace>
 							{/if}
 						{/snippet}

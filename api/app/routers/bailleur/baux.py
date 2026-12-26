@@ -25,7 +25,7 @@ from app.models.core import (
     StatutBail,
     Utilisateur,
 )
-from app.utils.baux_en_cours import libre_au
+from app.utils.baux_en_cours import exiger_apres_le_depart, libre_au
 from app.utils.fin_de_bail import mettre_fin
 from app.utils.historique_bail import (
     etat,
@@ -164,6 +164,8 @@ def modifier_bail(
     """
     avant = etat(bail)
     champs = data.model_dump(exclude_unset=True)
+    if "date_entree" in champs:
+        exiger_apres_le_depart(session, bail, champs["date_entree"])
     if "locataire_id" in champs:
         compte = champs.pop("locataire_id")
         if compte is None:
