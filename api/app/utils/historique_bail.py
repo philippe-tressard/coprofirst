@@ -202,6 +202,15 @@ def gestes(session: Session, bail_ids: Iterable[int]) -> dict[int, list[GesteBai
     return par_bail
 
 
+def dernier_changement(gestes_du_bail: list[GesteBail], champ: str) -> Optional[dict]:
+    """La dernière fois que ce champ a changé, dans des gestes rendus par `gestes`."""
+    for g in gestes_du_bail:
+        for c in json.loads(g.changements or "[]"):
+            if c["champ"] == champ:
+                return c
+    return None
+
+
 def remises(session: Session, bail_ids: Iterable[int]) -> dict[int, list[RemiseAcces]]:
     """Les badges remis et repris de ces baux, par bail — une requête."""
     ids = set(bail_ids)
@@ -296,6 +305,7 @@ __all__ = [
     "SansBail",
     "baux_supprimes",
     "changement",
+    "dernier_changement",
     "differences",
     "etat",
     "gestes",

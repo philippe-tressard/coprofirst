@@ -9,7 +9,7 @@ réponse, libres de diverger au premier champ ajouté.
 """
 
 import re
-from typing import Collection, List, Optional
+from typing import List, Optional
 
 from app.utils import horloge
 
@@ -25,9 +25,9 @@ from app.models.core import (
     StatutBail,
     Utilisateur,
 )
+from app.utils.baux_en_cours import exiger_apres_le_depart, libre_au
+from app.utils.fin_de_bail import annuler_sortie, defaire_l_arrivee, mettre_fin
 from app.utils.historique_bail import (
-    Parole,
-    changement,
     etat,
     tracer,
     tracer_correction,
@@ -44,13 +44,10 @@ from app.utils.bailleur_du_lot import bailleur_du_lot
 from app.utils.locataire_du_bail import (
     COORDONNEES_SAISIES,
     detacher_compte,
-    effacer_contact,
     rattacher_compte,
 )
-from app.utils.rattachement_locataire import delier_locataire
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.acces_bail import adopter_declares, objets_remis, rendre_au_bailleur
-from app.utils.acces_passation import laisser_a_son_autre_bail, rendre_a_la_fin
 from app.auth.appartenance import (
     clause_locataire_designable,
     est_locataire_designable,
@@ -108,6 +105,8 @@ def supprimer_bail(
     bail = ou_404(session, LocationBail, bail_id, "Bail")
     #  Libérer les accès confiés au locataire — la même règle qu'à la fin du bail.
     rendre_au_bailleur(session, bail, acteur_id=user.id)
+    #  Un arrivant saisi par erreur : la sortie que son arrivée avait écrite se défait (#4132).
+    defaire_l_arrivee(session, bail, user)
     #  L'historique survit au bail (#3974) : ce geste-ci en est la dernière ligne.
     tracer(session, bail, NatureGeste.supprime, user.id)
     # Supprimer les objets remis
@@ -167,6 +166,8 @@ def modifier_bail(
     """
     avant = etat(bail)
     champs = data.model_dump(exclude_unset=True)
+    if "date_entree" in champs:
+        exiger_apres_le_depart(session, bail, champs["date_entree"])
     if "locataire_id" in champs:
         compte = champs.pop("locataire_id")
         if compte is None:
@@ -182,44 +183,6 @@ def modifier_bail(
     tracer_correction(session, bail, avant, acteur.id)
     bail.mis_a_jour_le = horloge.maintenant()
     session.add(bail)
-
-
-def terminer(
-    session: Session,
-    bail: LocationBail,
-    date_sortie,
-    acteur: Utilisateur,
-    lots_remplaces: Collection[int] = (),
-    parole: Optional[Parole] = None,
-) -> list[tuple[str, object]]:
-    """Terminer un bail : ses badges reviennent au bailleur (`utils/acces_passation`), le courriel
-    et le téléphone du locataire s'effacent, son nom reste (`effacer_contact`). Rend les badges
-    revenus. Ne committe pas.
-
-    Le badge d'un AUTRE lot, que ce locataire loue encore, lui reste (#3968) — sauf si ce lot
-    est de `lots_remplaces`, loués à un autre dans la même saisie : il suivra leur bail.
-
-    `parole` : c'est le LOCATAIRE qui rend le lot, avec son motif (#4055). Parti, il n'est plus
-    « locataire du lot » : son lien s'éteint — au remplacement, `enregistrer_arrivant` en juge."""
-    rendus = rendre_a_la_fin(session, bail, acteur.id)
-    effacer_contact(bail)
-    bail.statut = StatutBail.termine
-    bail.date_sortie_reelle = date_sortie or horloge.aujourd_hui()
-    bail.mis_a_jour_le = horloge.maintenant()
-    session.add(bail)
-    tracer(
-        session,
-        bail,
-        NatureGeste.rendu_par_locataire if parole else NatureGeste.termine,
-        acteur.id,
-        [changement("date_sortie_reelle", None, bail.date_sortie_reelle)],
-        parole=parole or Parole(),
-    )
-    if bail.locataire_id and bail.lot_id not in lots_remplaces:
-        delier_locataire(session, bail.locataire_id, bail.lot_id)
-    ailleurs = [(cle, o) for cle, o in rendus if o.lot_id not in lots_remplaces]
-    laisser_a_son_autre_bail(session, ailleurs, bail, acteur)
-    return rendus
 
 
 def exiger_locataire(
@@ -265,13 +228,7 @@ def creer_bail_multi(
     created: List[LocationBail] = []
     now = horloge.maintenant()
     for lot in lots:
-        bail_actif = session.exec(
-            select(LocationBail).where(
-                LocationBail.lot_id == lot.id,
-                LocationBail.statut.in_([StatutBail.actif, StatutBail.en_cours_sortie]),
-            )
-        ).first()
-        if bail_actif:
+        if not libre_au(session, lot.id, data.date_entree):
             raise HTTPException(
                 status_code=409,
                 detail=f"Le lot {lot.numero} a déjà un bail en cours",
@@ -345,7 +302,21 @@ def terminer_bail(
     session: Session = Depends(get_session),
 ):
     bail = bail_avec_bailleur(session, bail_id, user)
-    terminer(session, bail, data.date_sortie_reelle, user)
+    mettre_fin(session, bail, data.date_sortie_reelle, user)
+    session.commit()
+    session.refresh(bail)
+    return lire_baux(session, [bail])[0]
+
+
+@router.post("/baux/{bail_id}/annuler-sortie", response_model=BailOut)
+def annuler_sortie_du_bail(
+    bail_id: int,
+    user: Utilisateur = Depends(require_proprietaire),
+    session: Session = Depends(get_session),
+):
+    """Le locataire reste : la sortie enregistrée d'avance s'annule (#4132)."""
+    bail = bail_avec_bailleur(session, bail_id, user)
+    annuler_sortie(session, bail, user)
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail])[0]

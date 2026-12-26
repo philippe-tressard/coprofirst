@@ -191,6 +191,7 @@ VALEURS_GARDEES: dict[str, str] = {
 #: Les noms qui, dans un gabarit, désignent une DONNÉE — ce que l'on a saisi, compté ou
 #: numéroté —, quand la lecture n'y voit aucun texte du code.
 NOMS_DE_DONNEES: dict[str, str] = {
+    "jour": "une date en chiffres (`date_courte`)",
     "numero": "un numéro d'affaire, de lot ou de bâtiment",
     "i": "un rang ou un identifiant",
     "id": "un identifiant",

@@ -58,6 +58,7 @@ from app.models.reglement import QuestionReglement
 from app.models.roles import RoleUtilisateur
 from app.routers.faq import FaqItemCreate, creer_entree
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.utils.messages_api import formuler
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
 from app.utils.lecture import lire_objet
 from app.utils.noms import nom_affiche
@@ -120,6 +121,9 @@ class EtatReglement(BaseModel):
     provenance: Optional[str] = None
     #: Pour l'administration seule : les noms qu'une citation ne montre qu'à elle.
     noms_proteges: Optional[list[str]] = None
+    #: Ce que le champ de la question doit dire, dans la langue du lecteur (#4131) — le
+    #: site et les apps l'affichent tel quel.
+    avertissement_question: str
 
 
 class ProvenanceUpdate(BaseModel):
@@ -276,6 +280,7 @@ def acces(
 def etat(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_questions_reglement),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """L'assistant est-il prêt, un texte est-il joint, où lire le règlement ?
     — rien de la configuration, et les fichiers à l'administration seule."""
@@ -290,6 +295,11 @@ def etat(
         categorie_ag_id=cat_ag.id if cat_ag else None,
         provenance=lire_provenance(session) if admin else None,
         noms_proteges=lire_noms_proteges(session) if admin else None,
+        avertissement_question=formuler(
+            "Votre question part telle quelle à l'assistant : n'y mettez ni nom ni autre donnée personnelle.",
+            langue_de_la_requete(request),
+            section="lectures",
+        ),
     )
 
 
@@ -298,11 +308,12 @@ def modifier_provenance(
     body: ProvenanceUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """La provenance du texte, que chaque avis cite (« d'après … ») — l'administration
     la saisit avec les fichiers qu'elle joint. Rend l'état de l'onglet relu."""
     enregistrer_provenance(session, body.provenance)
-    return etat(session, user)
+    return etat(session, user, request)
 
 
 @router.put("/noms-proteges", response_model=EtatReglement)
@@ -310,11 +321,12 @@ def modifier_noms_proteges(
     body: NomsProtegesUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les noms qu'une citation ne montre qu'à l'administration — elle les déclare avec
     les fichiers qu'elle joint. Rend l'état de l'onglet relu."""
     enregistrer_noms_proteges(session, body.noms)
-    return etat(session, user)
+    return etat(session, user, request)
 
 
 @router.get("/questions", response_model=list[QuestionReglementRead])
