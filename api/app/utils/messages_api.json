@@ -2385,6 +2385,14 @@
     "acheteur_locataire_de_ce_lot": {
       "fr": "L'acheteur est le locataire de ce lot : terminez d'abord son bail.",
       "en": "The buyer is the tenant of this unit: end their lease first."
+    },
+    "refus_aucune_sauvegarde_reussie_depuis_24_h_en": {
+      "fr": "REFUS : aucune sauvegarde réussie depuis 24 h. En lancer une, puis relancer.",
+      "en": "REFUSED: no successful backup in the last 24 h. Run one, then try again."
+    },
+    "rangement_interrompu_a_relancer": {
+      "fr": "Rangement interrompu : à relancer.",
+      "en": "Clean-up interrupted: run it again."
     }
   },
   "textes": {
