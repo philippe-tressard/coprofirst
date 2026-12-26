@@ -8,28 +8,12 @@ import pytest
 
 from app.models.acces import TelecommandeImport
 from app.models.core import LotImport, StatutLotImport, StatutUtilisateur, TypeLien
-from app.schemas_ventes import VenteEnregistrement, VenteSaisie
-from app.utils import horloge
 from app.utils.resolution_acces import rattacher
 from app.utils.resolution_lots import resoudre_imports
 from app.utils.types_acces import TYPES_ACCES
-from app.utils.vente_geste import enregistrer
-from app.utils.vente_preparation import preparer
 from tests.aides_base import compte
-from tests.aides_location import conseil, lot_neuf, rattacher_au_lot
-
-
-def _vendre(session, lot, vendeur, acheteur, **champs):
-    saisie = {
-        "lot_ids": [lot.id],
-        "date_vente": horloge.aujourd_hui(),
-        "vendeur_ids": [vendeur.id],
-        "acheteurs": [{"compte_id": acheteur.id}],
-        **champs,
-    }
-    empreinte = preparer(session, VenteSaisie(**saisie)).empreinte
-    enregistrer(session, VenteEnregistrement(**saisie, empreinte=empreinte), conseil(session))
-    session.commit()
+from tests.aides_location import lot_neuf, rattacher_au_lot
+from tests.aides_vente import vendre
 
 
 @pytest.fixture()
@@ -58,7 +42,7 @@ def test_la_ligne_du_lot_ne_ranime_pas_le_lien_du_vendeur(session, vendu):
         )
     )
     session.commit()
-    _vendre(session, lot, vendeur, acheteur)
+    vendre(session, [lot], [vendeur], [acheteur])
     assert resoudre_imports(session)["resolus"] == 1
     session.commit()
     session.expire_all()
@@ -79,8 +63,12 @@ def test_un_badge_encore_a_rattacher_n_est_pas_mis_en_main_du_vendeur(
     )
     session.add(ligne)
     session.commit()
-    _vendre(
-        session, lot, vendeur, acheteur, devenirs=[{"compte_id": vendeur.id, "devenir": devenir}]
+    vendre(
+        session,
+        [lot],
+        [vendeur],
+        [acheteur],
+        devenirs=[{"compte_id": vendeur.id, "devenir": devenir}],
     )
     objet = rattacher(TYPES_ACCES["telecommande"], ligne, session)
     assert (objet.lot_id, objet.user_id) == (lot.id, vendeur.id if garde else None)

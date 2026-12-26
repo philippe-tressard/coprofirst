@@ -1,11 +1,23 @@
-"""Une vente enregistrée, pour les tests (#4129) — sans le geste, qui vient avec son écran."""
+"""Une vente pour les tests (#4129) : ses lignes seules (`vente_enregistree`), ou le geste entier
+(`vendre`), et le relevé de la base qui juge son annulation."""
 
 from __future__ import annotations
 
 from datetime import datetime
 
+from sqlmodel import SQLModel, select
+
+from app.models.core import StatutUtilisateur, UserLot
+from app.models.roles import role_principal
 from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
+from app.schemas_ventes import VenteEnregistrement, VenteSaisie
 from app.utils import horloge
+from app.utils.vente_geste import enregistrer
+from app.utils.vente_preparation import preparer
+from tests.aides_base import compte
+from tests.aides_location import (
+    conseil,
+)
 
 
 def vente_enregistree(
@@ -30,3 +42,69 @@ def vente_enregistree(
     )
     session.commit()
     return vente
+
+
+RESIDENT = StatutUtilisateur.copropriétaire_résident
+BAILLEUR = StatutUtilisateur.copropriétaire_bailleur
+LOCATAIRE = StatutUtilisateur.locataire
+
+
+def compte_de(session, nom, statut=RESIDENT, **champs):
+    roles = {LOCATAIRE: "résident", BAILLEUR: "propriétaire"}.get(statut, "propriétaire,résident")
+    roles = champs.pop("roles", roles)
+    role = role_principal(roles.split(","), defaut="résident")
+    return compte(session, nom=nom, statut=statut, roles_json=roles, role=role, **champs)
+
+
+def saisie_de(lots, vendeurs, acheteurs, **champs) -> dict:
+    """`acheteurs` : des comptes, ou des couples (nom, prénom)."""
+    return {
+        "lot_ids": [lot.id for lot in lots],
+        "date_vente": horloge.aujourd_hui(),
+        "vendeur_ids": [v.id for v in vendeurs],
+        "acheteurs": [
+            {"nom": a[0], "prenom": a[1]} if isinstance(a, tuple) else {"compte_id": a.id}
+            for a in acheteurs
+        ],
+        **champs,
+    }
+
+
+def vendre(session, lots, vendeurs, acheteurs, *, acteur=None, **champs) -> Vente:
+    """Le récapitulatif, puis l'enregistrement — comme l'écran."""
+    saisie = saisie_de(lots, vendeurs, acheteurs, **champs)
+    plan = preparer(session, VenteSaisie(**saisie))
+    vente, _ = enregistrer(
+        session,
+        VenteEnregistrement(**saisie, empreinte=plan.empreinte),
+        acteur or conseil(session),
+    )
+    session.commit()
+    session.expire_all()
+    return vente
+
+
+def liens_du_lot(session, lot) -> set[tuple]:
+    return {
+        (ul.user_id, ul.type_lien.value, ul.actif)
+        for ul in session.exec(select(UserLot).where(UserLot.lot_id == lot.id))
+    }
+
+
+#: Ce qui garde la mémoire du geste : seul le reste doit revenir à l'identique.
+_MEMOIRE = {"vente", "vente_lot", "vente_partie", "vente_effet", "geste_bail"}
+#: L'heure et l'auteur du dernier geste sur un badge ; le motif d'une délégation, effacé.
+_NE_REVIENT_PAS = {"modifie_le", "modifie_par_id", "motif"}
+
+
+def releve_de_la_base(session) -> dict:
+    """Toute la base, hors ce qui garde la mémoire du geste."""
+    session.expire_all()
+    return {
+        nom: sorted(
+            str({k: v for k, v in ligne.items() if k not in _NE_REVIENT_PAS})
+            for ligne in session.execute(table.select()).mappings()
+        )
+        for nom, table in SQLModel.metadata.tables.items()
+        if nom not in _MEMOIRE
+    }

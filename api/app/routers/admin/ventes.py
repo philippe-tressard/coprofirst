@@ -8,6 +8,7 @@ relit est ce qui se fait.
 from __future__ import annotations
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from pydantic import BaseModel
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
@@ -18,7 +19,6 @@ from app.models.ventes import Vente
 from app.schemas_ventes import (
     ApercuVente,
     LotAVendre,
-    VenteEnregistree,
     VenteEnregistrement,
     VenteSaisie,
 )
@@ -36,6 +36,10 @@ from app.utils.vente_geste import enregistrer
 from app.utils.vente_preparation import preparer
 
 router = APIRouter(prefix="/ventes", tags=["ventes"])
+
+
+class VenteEnregistree(BaseModel):
+    id: int
 
 
 @router.get("/lots/{lot_id}", response_model=list[LotAVendre])

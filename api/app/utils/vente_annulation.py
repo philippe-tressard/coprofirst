@@ -183,7 +183,9 @@ def _rendre_le_lien(session: Session, effet: VenteEffet, lien: UserLot) -> None:
     invalider_cache(effet.compte_id)
 
 
-def _rendre(session: Session, effet: VenteEffet, cible: Any, acteur: Utilisateur, le) -> None:
+def _rendre_le_compte(
+    session: Session, effet: VenteEffet, cible: Any, acteur: Utilisateur, le
+) -> None:
     nature = NatureEffet(effet.nature)
     if nature in (NatureEffet.lien_vendeur, NatureEffet.lien_acheteur):
         _rendre_le_lien(session, effet, cible)
@@ -230,7 +232,7 @@ def annuler(session: Session, vente: Vente, acteur: Utilisateur) -> None:
         cible = _cible(session, effet)
         session.delete(effet)
         session.flush()
-        _rendre(session, effet, cible, acteur, le)
+        _rendre_le_compte(session, effet, cible, acteur, le)
     for partie in session.exec(select(VentePartie).where(VentePartie.vente_id == vente.id)).all():
         partie.nom = partie.prenom = None
         session.add(partie)

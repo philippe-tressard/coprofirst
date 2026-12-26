@@ -30,7 +30,7 @@ def ids(moteur) -> dict:
         bailleur = StatutUtilisateur.copropriétaire_bailleur
         vendeur = compte(s, nom="Ancien", prenom="Luc", statut=bailleur, roles_json="propriétaire")
         acheteur = compte(s, nom="Nouveau", prenom="Zoé", statut=bailleur, langue="en")
-        locataire = compte(s, nom="Durand", prenom="Lou", statut=StatutUtilisateur.locataire)
+        locataire = compte(s, nom="Durand", prenom="Alix", statut=StatutUtilisateur.locataire)
         logement, place = Lot(numero="12"), Lot(numero="112")
         s.add_all([logement, place])
         s.flush()
@@ -100,10 +100,10 @@ def test_le_recapitulatif_dit_tout_et_n_ecrit_rien(moteur, ids):
     apercu = http.post("/admin/ventes/apercu", json=_saisie(ids, "place", "logement")).json()
     dit = "\n".join(apercu["changements"])
     assert "de Luc ANCIEN à Zoé NOUVEAU" in dit
-    assert "Le bail de Lou DURAND" in dit and "Zoé NOUVEAU en devient le bailleur" in dit
+    assert "Le bail de Alix DURAND" in dit and "Zoé NOUVEAU en devient le bailleur" in dit
     assert "Luc ANCIEN n'a plus de lot" in dit and "La demande de badge de Luc ANCIEN" in dit
     assert apercu["a_reprendre"] == ["Vigik V-1, en main de Luc ANCIEN"]
-    assert apercu["prevenus"] == ["Luc ANCIEN", "Zoé NOUVEAU", "Lou DURAND"]
+    assert apercu["prevenus"] == ["Luc ANCIEN", "Zoé NOUVEAU", "Alix DURAND"]
     assert apercu["pret"] and apercu["vendeurs"][0]["sans_lot"]
     seule = http.post("/admin/ventes/apercu", json=_saisie(ids, "place")).json()
     assert any(p.startswith("Luc ANCIEN garde : ") for p in seule["inchange"])
@@ -168,7 +168,7 @@ def test_le_courriel_dit_a_chacun_ce_qui_le_concerne(role, annulee, dit, ne_dit_
         "residence": {"nom": "Les Tilleuls"},
         "reference_copro": "",
         "prefixe_copro": "",
-        "destinataire": {"prenom": "Lou", "nom": "Durand"},
+        "destinataire": {"prenom": "Alix", "nom": "Durand"},
         "role": role,
         "lots": "Logement 12",
         "date_vente": "26 décembre 2026",

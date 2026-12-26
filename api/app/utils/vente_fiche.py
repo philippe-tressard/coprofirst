@@ -27,15 +27,19 @@ def lots_a_vendre(session: Session, lot: Lot, langue: str = LANGUE_PAR_DEFAUT) -
     )
     siens = select(UserLot.user_id).where(UserLot.lot_id == lot.id, *a_un_coproprietaire)
     lignes = session.exec(
-        select(UserLot, Lot, Utilisateur)
-        .join(Lot, col(Lot.id) == UserLot.lot_id)
+        select(UserLot, Utilisateur)
         .join(Utilisateur, col(Utilisateur.id) == UserLot.user_id)
         .where(col(UserLot.user_id).in_(siens), *a_un_coproprietaire)
-        .order_by(Lot.numero, UserLot.id)
+        .order_by(UserLot.id)
     ).all()
-    lots = {lot.id: lot} | {autre.id: autre for _, autre, _ in lignes}
+    autres = session.exec(
+        select(Lot)
+        .where(col(Lot.id).in_({lien.lot_id for lien, _ in lignes} - {lot.id}))
+        .order_by(Lot.numero)
+    ).all()
+    lots = {lot.id: lot} | {autre.id: autre for autre in autres}
     par_lot: dict[int, list[Coproprietaire]] = {i: [] for i in lots}
-    for lien, _, compte in lignes:
+    for lien, compte in lignes:
         par_lot[lien.lot_id].append(Coproprietaire(compte_id=compte.id, nom=nom_de(compte)))
     return [
         LotAVendre(id=i, nom_du_lot=nom_du_lot(lots[i], langue=langue), coproprietaires=qui)

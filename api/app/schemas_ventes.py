@@ -125,10 +125,6 @@ class ApercuVente(BaseModel):
     empreinte: str
 
 
-class VenteEnregistree(BaseModel):
-    id: int
-
-
 class VenteFiche(BaseModel):
     """Une vente sur la fiche d'un lot."""
 
