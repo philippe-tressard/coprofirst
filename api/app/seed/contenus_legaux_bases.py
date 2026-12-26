@@ -52,9 +52,10 @@ FIN_DES_DROITS = "<strong>CNIL</strong> — www.cnil.fr.</p>"
 OPPOSITION = (
     "<p><strong>Droit d'opposition.</strong> Vous pouvez à tout moment, pour une raison tenant à "
     "votre situation particulière, vous opposer à un traitement fondé sur l'intérêt légitime "
-    "(art.\xa021)\xa0: écrivez à l'adresse indiquée au point\xa01. Le traitement de vos données cesse "
-    "alors, sauf motif légitime et impérieux ou besoin de défendre un droit en justice. La "
-    "mesure d'audience se refuse depuis votre profil, sans raison à donner.</p>"
+    "(art.\xa021)\xa0: écrivez à l'adresse indiquée au point\xa01. Ce traitement cesse alors pour "
+    "vos données, sauf si un motif légitime et impérieux l'emporte sur vos intérêts, vos droits "
+    "et vos libertés, ou si elles servent à constater, exercer ou défendre un droit en justice. "
+    "La mesure d'audience se refuse depuis votre profil, sans raison à donner.</p>"
 )
 
 #: (avant, après), dans l'ordre du texte.
@@ -81,9 +82,10 @@ BASES_LEGALES_EN = (
 OPPOSITION_EN = (
     "<p><strong>Right to object.</strong> You can object at any time, on grounds relating to your "
     "particular situation, to processing based on legitimate interest (Article\xa021): write to "
-    "the address given in point\xa01. The processing of your data then stops, unless there are "
-    "compelling legitimate grounds or a legal claim to defend. Audience measurement can be "
-    "refused from your profile, without giving a reason.</p>"
+    "the address given in point\xa01. That processing of your data then stops, unless compelling "
+    "legitimate grounds override your interests, rights and freedoms, or the data is used to "
+    "establish, exercise or defend legal claims. Audience measurement can be refused from your "
+    "profile, without giving a reason.</p>"
 )
 
 __all__ = ["BASES_LEGALES", "BASES_LEGALES_EN", "FIN_DES_DROITS", "OPPOSITION", "OPPOSITION_EN"]
