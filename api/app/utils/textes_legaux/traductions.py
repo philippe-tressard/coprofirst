@@ -6,10 +6,9 @@ Philippe, 09/12/2026 (#3291) : la version française fait foi, et l'interface an
 dit ; une traduction est relue avant publication, et d'ici là ces textes restent servis en
 français. Ce qu'une copropriété réécrit reste dans la langue où elle l'a écrit.
 
-La relecture était celle d'un juriste. Philippe, 26/12/2026 (#3303) : « pour le juriste
-c'est toi qui est plus pointu que moi je n'ai pas de juriste pour un truc perso ». Elle se
-fait donc deux fois, séparément, face au français, puis Philippe accepte le texte. La
-traduction se dit de COURTOISIE, et n'est **jamais** dite relue par un juriste.
+La relecture était celle d'un juriste ; elle ne l'est plus depuis le 26/12/2026 (Philippe,
+#3303). Elle se fait deux fois, séparément, face au français, puis Philippe accepte le
+texte. La traduction se dit de COURTOISIE, et n'est **jamais** dite relue par un juriste.
 
 ## La porte
 

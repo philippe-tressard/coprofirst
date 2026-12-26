@@ -229,7 +229,7 @@ _DESTINATAIRES = (
     "<li><strong>a delegation</strong> lets the carer read what the person they help "
     "reads.</li></ul><p>Outside these cases, your e-mail address and your telephone number are "
     "shown "
-    "to no other resident. The operator named in point 1 and the host have only technical "
+    "to no other resident. The operator named in point 1 and the hosting provider have only technical "
     "access to them, solely to run the service. The data is neither given or sold to third "
     "parties, nor commercially exploited, nor used for advertising purposes.</p>"
     "<p>This sentence refers to <strong>giving or selling</strong> data and to its "

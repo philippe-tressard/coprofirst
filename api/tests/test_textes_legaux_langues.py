@@ -261,6 +261,8 @@ def test_le_brouillon_anglais_porte_les_memes_champs_balises_et_nombres(cle):
     francais, anglais = DEFAULT_LEGAL[cle], DEFAULT_LEGAL_EN[cle]
     assert set(re.findall(r"\[\[(\w+)\]\]", anglais)) == set(re.findall(r"\[\[(\w+)\]\]", francais))
     assert not inconnus(anglais)
+    #  Une accolade servie : une insertion dont la chaîne a perdu son `f` (#3303).
+    assert not re.findall(r"[{}]", francais + anglais)
     assert _balises(anglais) == _balises(francais), "une section, une puce ou un lien diverge"
     assert _nombres(anglais) == _nombres(francais), "une durée, un article ou un délai diverge"
     assert set(DEFAULT_LEGAL_EN) == set(DEFAULT_LEGAL)
