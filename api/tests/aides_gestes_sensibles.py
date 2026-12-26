@@ -57,7 +57,9 @@ GESTES_SENSIBLES = {
     ("utils/effacements.py", "rejouer_effacements"): "le rejeu, sur le nœud qui prend la "
     "main, des fichiers effacés sur l'autre (#3878) — à blanc ou armé : la seule trace de "
     "ce qui a été effacé du volume du pair, et quand",
-    ("utils/nettoyage_images.py", "nettoyer_le_volume"): "le retrait des métadonnées des "
+    ("utils/nettoyage_images.py", "lancer_le_nettoyage"): "le départ d'un passage sur les "
+    "images stockées (#4159), à blanc ou appliqué : ce qui reste quand un redémarrage le coupe",
+    ("utils/nettoyage_images.py", "_traiter"): "le retrait des métadonnées des "
     "images stockées avant la v4.36.0 — à blanc ou appliqué : la seule trace de ce qui a été "
     "réécrit, et quand",
     ("utils/rangement_racine.py", "ranger_la_racine"): "le retrait des copies restées à la "
