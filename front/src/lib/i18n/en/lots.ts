@@ -253,6 +253,9 @@ export const LOTS: Record<string, string> = {
 		"exact email address, surname or first name of a tenant's account",
 	Chercher: 'Search',
 	'Aucun compte trouvé': 'No account found',
+	'Trop de recherches, réessayez dans une minute': 'Too many searches, try again in a minute',
+	'Moins de {n} lettres : Entrée cherche ce nom exact.':
+		'Under {n} letters: Enter searches for that exact name.',
 	'renseignez manuellement ci-dessous.': 'fill in the details below.',
 	'{n} suite': '{n} follow-up',
 	'{n} suites': '{n} follow-ups',

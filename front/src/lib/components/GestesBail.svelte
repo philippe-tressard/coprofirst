@@ -82,14 +82,18 @@
       (`FormulaireCreation` le fait venir sous les yeux). -->
 {#if bailEdite}
 	<FormulaireCreation titre={$t('Modifier les informations')} cle={bailEdite.id}>
-		<FormulaireBail
-			edition
-			intitule=""
-			bind:bail={editLocataire}
-			bind:locataireId={editLocataireId}
-			on:annuler={() => (bailEdite = null)}
-			on:enregistrer={sauvegarderLocataire}
-		/>
+		<!--  Un formulaire NEUF par bail : la recherche de compte garde un état, qui ne
+		      doit pas passer d'un bail à l'autre. -->
+		{#key bailEdite.id}
+			<FormulaireBail
+				edition
+				intitule=""
+				bind:bail={editLocataire}
+				bind:locataireId={editLocataireId}
+				on:annuler={() => (bailEdite = null)}
+				on:enregistrer={sauvegarderLocataire}
+			/>
+		{/key}
 	</FormulaireCreation>
 {/if}
 
