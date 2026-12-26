@@ -73,7 +73,6 @@ export const AFFAIRES: Record<string, string> = {
 		'{mode} today. In essential entry, the other sections are tucked into “More details”, with their default value. This choice applies to your account, on all your devices.',
 	'Comptes rendus indisponibles': 'Minutes unavailable',
 	'Modification impossible': 'Change not possible',
-	'PDF indisponible': 'PDF unavailable',
 	'Comptes rendus': 'Minutes',
 	'Dernier point CS / Syndic le {date}':
 		"Last co-owners' council / managing agent meeting on {date}",

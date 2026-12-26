@@ -106,6 +106,18 @@ class Settings(BaseSettings):
     # seulement. Vides → aucun iPhone n'est averti (le relais refuse, la cloche reste).
     apns_cle: str = ""
     apns_id_cle: str = ""
+    # La CONNEXION par Google et par Apple (#3775), pour toute installation : les identifiants
+    # de l'éditeur, posés dans le `.env` de l'installation — jamais dans le dépôt ni en base.
+    # Google : le client OAuth (« application Web ») et son secret. Apple : l'identifiant du
+    # service (Services ID), la clé `.p8` de « Sign in with Apple » en base64 sur une ligne,
+    # et l'identifiant de cette clé. Lus par `auth/oidc` et nulle part ailleurs. Un réglage
+    # manquant → le fournisseur n'est pas proposé. L'adresse de retour à déclarer chez eux :
+    # `<ORIGIN>/api/plateforme/identites/retour`.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    apple_client_id: str = ""
+    apple_id_cle: str = ""
+    apple_cle: str = ""
     # La GitHub App « CoproFirst Signalements » qui ouvre les tickets des bugs remontés
     # (spec `remontee-bugs.md`), chez la référence SEULE, dans le `.env` des deux nœuds :
     # son identifiant, celui de son installation sur le dépôt privé, et sa clé privée (le

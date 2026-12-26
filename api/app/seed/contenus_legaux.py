@@ -37,8 +37,10 @@ Chaque durée annoncée se compose de la constante qui l'applique, par
 changement de la purge (#2959).
 """
 
+from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
+from app.seed.contenus_legaux_connexion_externe import CONNEXION_EXTERNE, FIN_DES_TIERS
 from app.seed.contenus_legaux_cookies import COOKIES
 from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
 from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
@@ -303,7 +305,7 @@ JOURNAL_SECURITE = (
 #: la politique compare le mot au nombre d'éléments de la liste ; les migrations 0329
 #: et 0370 lisent la phrase. Six depuis la remontée des bugs à l'éditeur (#3736).
 FONCTIONS_TIERS = (
-    "Six fonctions font passer des informations par un service tiers lorsqu'elles sont activées"
+    "Sept fonctions font passer des informations par un service tiers lorsqu'elles sont activées"
 )
 ACHEMINEMENT_COURRIELS = (
     "<li><strong>Acheminement des courriels</strong> — les notifications partent par un "
@@ -369,6 +371,7 @@ DEFAULT_LEGAL = {
         "tantièmes.</li><li><strong>Données d'usage\xa0:</strong> tickets soumis, messages échangés, "
         "documents téléchargés.</li>"
         + DONNEES_TECHNIQUES
+        + APPAREILS_RELIES
         + PHOTOS_PIECES_JOINTES
         + PHOTOS_SOUS_SOLS
         + "<li><strong>Objets d'accès\xa0:</strong> "
@@ -423,7 +426,9 @@ DEFAULT_LEGAL = {
         + RECEPTION_COURRIELS
         + NOTIFICATIONS_PUSH_SERVIES
         + SIGNALEMENTS_EDITEUR
-        + "</ul><h2>5. Durée de conservation</h2><ul><li>"
+        + CONNEXION_EXTERNE
+        + FIN_DES_TIERS
+        + "<ul><li>"
         + CONSERVATION_COMPTES
         + ANONYMISATION_CONTENUS
         + "</li>"

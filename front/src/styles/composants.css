@@ -53,7 +53,7 @@ cascade. Le deplacer changerait le rendu sans changer une regle.
 }
 /*  Un bouton qui TRAVAILLE n'est pas indisponible (17/10/2026) : désactivé pour
     qu'on ne clique pas deux fois, il garde sa pleine couleur — à demi-teinte, le
-    ⏳ d'un appel à l'assistant (`IconeIA`) se lisait comme un geste refusé. */
+    ⏳ d'une attente (`IconeAttente`) se lisait comme un geste refusé. */
 .btn:disabled[aria-busy='true'],
 .btn-icon:disabled[aria-busy='true'],
 .btn-icon-edit:disabled[aria-busy='true'],

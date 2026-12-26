@@ -162,6 +162,49 @@
     }
     .topbar-lien:hover { border-color: #0d9488; }
 
+    /*  Le PDF du guide se compose en une vingtaine de secondes (#4099) : le sablier du
+        site clignote devant le lien, comme sur ses boutons (`IconeAttente.svelte`). */
+    a[aria-busy="true"] { cursor: progress; }
+    a[aria-busy="true"]::before {
+      content: '';
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      margin-right: .35em;
+      vertical-align: -.125em;
+      background: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14'/%3E%3Cpath d='M5 2h14'/%3E%3Cpath d='M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22'/%3E%3Cpath d='M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14'/%3E%3Cpath d='M5 2h14'/%3E%3Cpath d='M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22'/%3E%3Cpath d='M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/%3E%3C/svg%3E") center / contain no-repeat;
+      animation: clignote-attente 1s ease-in-out infinite;
+    }
+    @keyframes clignote-attente {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .2; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      a[aria-busy="true"]::before { animation: none; }
+    }
+    .pdf-pret {
+      margin: auto;
+      max-width: 22rem;
+      padding: 1.25rem;
+      border: none;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .pdf-pret::backdrop { background: rgba(15, 23, 42, .45); }
+    .pdf-pret p { margin: 0 0 1rem; }
+    .pdf-pret button {
+      padding: .7rem 1.1rem;
+      border: none;
+      border-radius: 999px;
+      background: #0f766e;
+      color: #ffffff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     /* ═══════════════════════════════════════════
        MAIN CONTENT
     ═══════════════════════════════════════════ */
@@ -1039,7 +1082,7 @@
             les mêmes ancres ; ce lien mène à la même page dans l'autre langue. -->
       <a class="topbar-lien" href="/manuel-utilisateur.html" hreflang="fr" lang="fr">Français</a>
       <a class="topbar-lien" href="/api/manuel/pdf?langue=en" target="_blank" rel="noopener">
-        &#x2B07; PDF
+        PDF
       </a>
     </div>
   </header>
@@ -1063,7 +1106,7 @@
               le trouvait pas (signalé le 03/09/2026). Un document qu'on ne
               trouve pas n'existe pas. -->
         <a class="hero-link secondary" href="/api/manuel/pdf?langue=en" target="_blank" rel="noopener">
-          Download as PDF
+          Open as PDF
         </a>
       </div>
       <div class="hero-cards">
@@ -1390,8 +1433,8 @@
         <div class="ecran-card" data-page="profil" data-acces="tous">
           <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
           <h3>My profile</h3>
-          <p>Your details, your password, the language, the theme and what you receive. You open it from <strong>your first name</strong>, at the bottom of the menu.</p>
-          <p>There you add a <a href="#passkey">passkey</a>, pair your Apple&nbsp;TV, and find the people you have hidden and your rights: view your data, refuse audience measurement, delete the account.</p>
+          <p>Your details, password, language, theme and notifications. You open it from <strong>your first name</strong>, at the bottom of the menu.</p>
+          <p>There you add a <a href="#passkey">passkey</a>, link Google or Apple if offered, pair your Apple&nbsp;TV, and find the people you have hidden and your rights: view your data, refuse audience measurement, delete the account.</p>
           <span class="ecran-acces ecran-acces-tous">Everyone</span>
         </div>
       </div>
@@ -1598,7 +1641,7 @@
             seconde rédaction. Voir `api/app/utils/manuel_pdf.py`. -->
       <p class="aide-pdf">
         Need to take it with you or put it up?
-        <a href="/api/manuel/pdf?langue=en" target="_blank" rel="noopener">Download this guide as a PDF</a>
+        <a href="/api/manuel/pdf?langue=en" target="_blank" rel="noopener">Open this guide as a PDF</a>
         — the essentials of each screen, with a cover page and a table of contents.
       </p>
     </div>
@@ -1715,6 +1758,59 @@
 
   sections.forEach(s => observer.observe(s));
 
+</script>
+
+<!-- Le PDF du guide : l'attente se voit, puis il s'ouvre (#4099) -->
+<script>
+  //  La règle est celle du site (`front/src/lib/ouverture-pdf.ts`), que ce fichier
+  //  statique ne peut pas importer : le lien clignote pendant la préparation, un second
+  //  clic ne relance rien, et le PDF s'ouvre. Un onglet demandé trop longtemps après le
+  //  clic serait refusé par le navigateur : une boîte l'ouvre alors d'un clic.
+  //  Les deux langues sont ici : ce script est le même dans les deux documents.
+  const textesPdf = {
+    fr: { pret: 'Votre PDF est prêt.', ouvrir: 'Ouvrir le PDF', echec: 'Le PDF n’a pas pu être préparé. Réessayez dans un instant.', fermer: 'Fermer' },
+    en: { pret: 'Your PDF is ready.', ouvrir: 'Open the PDF', echec: 'The PDF could not be prepared. Please try again in a moment.', fermer: 'Close' },
+  }[document.documentElement.lang === 'en' ? 'en' : 'fr'];
+
+  function boitePdf(message, libelle, geste) {
+    const boite = document.createElement('dialog');
+    boite.className = 'pdf-pret';
+    const texte = document.createElement('p');
+    texte.textContent = message;
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.textContent = libelle;
+    bouton.addEventListener('click', () => { boite.close(); geste(); });
+    boite.addEventListener('close', () => boite.remove());
+    boite.append(texte, bouton);
+    document.body.append(boite);
+    boite.showModal();
+  }
+
+  document.querySelectorAll('a[href^="/api/manuel/pdf"]').forEach((lien) => {
+    lien.addEventListener('click', async (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (lien.getAttribute('aria-busy') === 'true') return;
+      lien.setAttribute('aria-busy', 'true');
+      let adresse;
+      try {
+        const reponse = await fetch(lien.href, { credentials: 'same-origin' });
+        if (!reponse.ok) throw new Error(String(reponse.status));
+        adresse = URL.createObjectURL(await reponse.blob());
+      } catch {
+        boitePdf(textesPdf.echec, textesPdf.fermer, () => {});
+        return;
+      } finally {
+        lien.removeAttribute('aria-busy');
+      }
+      const permis = !navigator.userActivation || navigator.userActivation.isActive;
+      if (permis && window.open(adresse, '_blank')) return;
+      boitePdf(textesPdf.pret, textesPdf.ouvrir, () => {
+        if (!window.open(adresse, '_blank')) location.href = adresse;
+      });
+    });
+  });
 </script>
 
 </body>

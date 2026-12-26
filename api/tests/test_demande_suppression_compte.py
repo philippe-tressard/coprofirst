@@ -18,10 +18,13 @@ import logging
 import pytest
 from sqlmodel import Session, select
 
+from app.auth import oidc
 from app.auth.jwt import creer_jeton_acces, hash_password
 from app.config import get_settings
 from app.models.core import RoleUtilisateur, Utilisateur
+from app.models.identites import IdentiteExterne
 from app.models.validations import DemandeSuppressionCompte
+from app.utils.demande_suppression import CONSEQUENCES, RETRAIT_CHEZ_LE_FOURNISSEUR
 from app.utils.delais_rgpd import DELAI_TRAITEMENT_DEMANDE_JOURS
 from tests.aides_http import base_http, client_http
 
@@ -56,6 +59,19 @@ def test_sans_demande_l_etat_dit_le_delai_et_les_consequences(moteur):
     assert corps["demande"] is None
     assert corps["delai_annonce_jours"] == DELAI_TRAITEMENT_DEMANDE_JOURS
     assert corps["consequences"] and all(isinstance(c, str) for c in corps["consequences"])
+
+
+def test_un_compte_lie_lit_ou_retirer_l_autorisation_chez_le_fournisseur(moteur):
+    """Le serveur ne garde aucun jeton de Google ni d'Apple : il ne peut rien y révoquer, et
+    Apple demande alors de diriger la personne vers le retrait manuel (TN3194, #3905)."""
+    assert set(RETRAIT_CHEZ_LE_FOURNISSEUR) == oidc.CODES
+    http, ident = _resident(moteur)
+    assert http.get(ROUTE).json()["consequences"] == list(CONSEQUENCES)
+    with Session(moteur) as s:
+        s.add(IdentiteExterne(utilisateur_id=ident, fournisseur="apple", sujet="sujet-essai"))
+        s.commit()
+    attendu = [*CONSEQUENCES, RETRAIT_CHEZ_LE_FOURNISSEUR["apple"]]
+    assert http.get(ROUTE).json()["consequences"] == attendu
 
 
 def test_la_demande_se_cree_puis_se_relit(moteur):

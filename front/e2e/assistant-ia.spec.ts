@@ -308,14 +308,14 @@ test('Assistant IA : pendant l’appel, ✨ devient ⏳ qui clignote, et le bout
 	const bouton = bloc.getByRole('button', {
 		name: 'Chercher et enregistrer le tarif de ce modèle',
 	});
-	const icone = bouton.locator('.icone-ia');
-	await expect(icone).not.toHaveClass(/en-cours/);
+	const icone = bouton.locator('.icone-attente');
+	await expect(icone).toHaveCount(0);
 	await bouton.click();
 
 	await expect(bouton).toHaveAttribute('aria-busy', 'true');
-	await expect(icone).toHaveClass(/en-cours/);
+	await expect(icone).toBeVisible();
 	//  Svelte préfixe le nom de l'animation par la portée du composant.
-	await expect(icone).toHaveCSS('animation-name', /clignote-ia$/);
+	await expect(icone).toHaveCSS('animation-name', /clignote-attente$/);
 	//  Bleu Seine (`--color-primary`), pas le gris d'une action au repos.
 	await expect(icone.locator('.icone-action')).toHaveCSS('color', 'rgb(30, 58, 95)');
 	//  Désactivé pour qu'on ne clique pas deux fois, mais pas à demi-teinte.
@@ -327,7 +327,7 @@ test('Assistant IA : pendant l’appel, ✨ devient ⏳ qui clignote, et le bout
 
 	liberer();
 	await expect(bouton).toHaveAttribute('aria-busy', 'false');
-	await expect(icone).not.toHaveClass(/en-cours/);
+	await expect(icone).toHaveCount(0);
 });
 
 test('Assistant IA : mouvement réduit, le ⏳ reste mais ne clignote pas', async ({ page }) => {
@@ -351,7 +351,7 @@ test('Assistant IA : mouvement réduit, le ⏳ reste mais ne clignote pas', asyn
 	});
 	await bouton.click();
 
-	const icone = bouton.locator('.icone-ia');
-	await expect(icone).toHaveClass(/en-cours/);
+	const icone = bouton.locator('.icone-attente');
+	await expect(icone).toBeVisible();
 	await expect(icone).toHaveCSS('animation-name', 'none');
 });

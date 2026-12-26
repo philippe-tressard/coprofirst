@@ -138,10 +138,13 @@ bash scripts/poste/conduire-mep.sh … --a-blanc    # tout est mesuré et décid
 bash scripts/ci/relancer-annules.sh <n>           # un check requis ANNULÉ bloque sans un mot (#2225)
 ```
 
-Il fusionne le lot (checks verts **et** état `CLEAN` — jamais pendant `UNKNOWN`,
+Il fusionne le lot (checks de `ci.yml` présents et verts **et** état `CLEAN` — jamais pendant `UNKNOWN`,
 le défaut du 10/11), **pose la version** du train sur `dev`, ouvre ou retitre
-l'unique PR `dev → main`, la fusionne **hors de la fenêtre de bascule**
-(`FENETRE_BASCULE_*`, confrontée par son autotest à la crontab), recrée `dev`, y
+l'unique PR `dev → main`, la fusionne **hors de la nuit** (`scripts/lib/lib-mep-nuit.sh`,
+confrontée par son autotest à la crontab) — aucune fusion dans `main` de 00:45 à 04:30,
+l'heure relue juste avant : elle se déploierait pendant la bascule (#4092) ;
+`--urgence "<raison>"`, pour un correctif de sécurité ou une panne, lève la marge jusqu'à
+01:30, jamais la fenêtre, et s'écrit au journal —, recrée `dev`, y
 ramène les PR qui la visaient — reciblées, ou **rouvertes** si GitHub les a fermées
 (un brouillon l'est, #2619 ; une PR fermée **à la main** reste fermée, nommée au
 journal : `geste_pr_suivie`, #2688) —, attend `Déployé:` sur l'actif, joue `--post-mep`,
@@ -229,14 +232,15 @@ de travail :**
    garde l'écran, pas le texte du DOM (#2900).
 
 🔴 **Après la MEP : `bash scripts/poste/precheck-mep.sh --post-mep`** (#1282,
-25/09/2026). Il ne lance pas les points du LOT (0a à 0i, 15, 16), qui échouent
+25/09/2026). Il ne lance pas les points du LOT (0a à 0h, 15, 16), qui échouent
 par construction une fois le lot fusionné — version inchangée, brief d'un commit
 déjà parti, trace d'un autre commit — et il ajoute **P1** (la ligne `Déployé:` de
 l'actif porte le commit de `origin/main` — ou, pour un actif démarré par la
 bascule, qui n'écrit pas cette ligne : son marqueur d'images porte le commit et
 son conteneur API tourne sur le manifeste de l'image étiquetée — le fait du
 point 12, plus deux dates depuis #1684) et **P3** (la version servie est
-celle de `origin/main`). Il conclut « MEP VÉRIFIÉE » ou « MEP NON VÉRIFIÉE », et
+celle de `origin/main`). Il rejoue aussi **0i** sur ce qui vient d'être mis en ligne : ÉCART
+nomme les tests de migration à retirer **avant** le train suivant (#4064). Il conclut « MEP VÉRIFIÉE » ou « MEP NON VÉRIFIÉE », et
 n'écrit **jamais** la trace qui autorise un push.
 
 ### Ce que le script couvre

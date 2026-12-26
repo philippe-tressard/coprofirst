@@ -130,4 +130,10 @@ export const COMMUN: Record<string, string> = {
 	Valider: 'Confirm',
 	'Valider|approbation': 'Approve',
 	Fichier: 'File',
+	//  Un PDF composé à la demande, une fois prêt (`#lib/ouverture-pdf`, #4099).
+	'Export PDF impossible': 'Could not export the PDF',
+	'Votre PDF est prêt': 'Your PDF is ready',
+	'Sa préparation a pris un peu de temps : il ne reste qu’à l’ouvrir.':
+		'It took a little while to prepare: all that is left is to open it.',
+	'Ouvrir le PDF': 'Open the PDF',
 };

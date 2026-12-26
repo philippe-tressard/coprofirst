@@ -75,6 +75,8 @@ const DESSINS = {
 		'un niveau du plan des lots à l’échelle : des zones servies par l’API, pas un pictogramme (#3931)',
 	'src/lib/components/plan-lots/ToileEditeur.svelte':
 		'la toile où un niveau se dessine : des formes en mètres, pas un pictogramme (#3931)',
+	'src/lib/components/LogoFournisseur.svelte':
+		'les logos de Google et d’Apple, sur le bouton qui y mène : des marques, pas des pictogrammes (#3775)',
 	'src/lib/components/Drapeau.svelte':
 		'le drapeau d’une langue : des aplats en couleurs officielles, pas un pictogramme au trait (#3301)',
 };

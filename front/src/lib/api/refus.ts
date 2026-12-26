@@ -14,4 +14,6 @@ export const REFUS = {
 	adresseNonVerifiee: 'veuillez_verifier_votre_adresse_e_mail_consultez_votre',
 	/** Le mot de passe seul d'un administrateur qui entre par sa passkey (`auth/passkey_admin`). */
 	passkeyExigee: 'passkey_exigee_a_la_connexion',
+	/** L'identité Google ou Apple prouvée ne vaut plus pour s'inscrire (`auth/identites_externes`). */
+	inscriptionEchue: 'connexion_externe_inscription_echue',
 } as const;

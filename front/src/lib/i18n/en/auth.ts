@@ -10,6 +10,21 @@ export const AUTH: Record<string, string> = {
 	'Connexion…': 'Signing in…',
 	'Se connecter': 'Sign in',
 	'Se connecter avec une passkey': 'Sign in with a passkey',
+	//  Google et Apple (#3775).
+	'Continuer avec {nom}': 'Continue with {nom}',
+	'La connexion a été interrompue. Vous pouvez recommencer.':
+		'Sign-in was interrupted. You can try again.',
+	'Votre compte {nom} n’est encore lié à aucun compte de ce site.':
+		'Your {nom} account is not linked to any account on this site yet.',
+	'Créer un compte avec {nom}': 'Create an account with {nom}',
+	'Vous avez déjà un compte ici ? Connectez-vous comme d’habitude, puis liez {nom} depuis votre profil.':
+		'Already have an account here? Sign in as usual, then link {nom} from your profile.',
+	'J’ai déjà un compte': 'I already have an account',
+	'Retour au profil': 'Back to profile',
+	'{nom} est lié à votre compte.': '{nom} is linked to your account.',
+	'Vous vous connecterez avec {nom} : aucun mot de passe à choisir.':
+		'You will sign in with {nom}: no password to choose.',
+	'Choisir plutôt un mot de passe': 'Choose a password instead',
 	'Un lien vient de partir à votre adresse : il retire les passkeys de votre compte. Il est valable 30 minutes.':
 		'A link has just been sent to your address: it removes the passkeys from your account. It is valid for 30 minutes.',
 	'J’ai perdu l’appareil de ma passkey': 'I lost the device with my passkey',
@@ -23,6 +38,19 @@ export const AUTH: Record<string, string> = {
 		'Your account’s passkeys have been removed and its sessions closed. Sign in with your password: you will be asked for a new passkey.',
 	'Ce bouton retire toutes les passkeys de votre compte d’administrateur et ferme ses sessions ouvertes. Vous enregistrerez ensuite une nouvelle passkey sur l’appareil que vous avez en main.':
 		'This button removes all the passkeys from your administrator account and closes its open sessions. You will then register a new passkey on the device you have in hand.',
+	//  Se connecter à l'app par le navigateur (#3905).
+	'Connexion à l’app CoproFirst': 'Sign in to the CoproFirst app',
+	'Ne continuez que si vous venez de le demander dans l’app.':
+		'Only continue if you have just asked for this in the app.',
+	'Continuer avec ma passkey': 'Continue with my passkey',
+	'C’est fait. Revenez dans l’app pour continuer.': 'Done. Go back to the app to continue.',
+	'Revenir dans l’app': 'Back to the app',
+	'Cette page s’ouvre depuis l’app. Recommencez la connexion dans l’app.':
+		'This page opens from the app. Start signing in again from the app.',
+	'Ce navigateur ne sait pas présenter une passkey. Revenez dans l’app.':
+		'This browser cannot use a passkey. Go back to the app.',
+	'La demande a expiré. Recommencez la connexion dans l’app.':
+		'The request has expired. Start signing in again from the app.',
 	'Retrait…': 'Removing…',
 	'Retirer mes passkeys': 'Remove my passkeys',
 	'Un nouveau lien a été envoyé si un compte non vérifié existe pour cette adresse.':
@@ -150,12 +178,9 @@ export const AUTH: Record<string, string> = {
 		'Your address has been confirmed. Your account is now awaiting approval by the co-owners’ council.',
 	"Vous recevrez un e-mail dès qu'il sera activé.":
 		'You will receive an email as soon as it is activated.',
+	Renvoyer: 'Resend',
 	'Vous pouvez demander un nouveau lien de vérification :':
 		'You can request a new verification link:',
-	'Si un compte non vérifié existe pour cette adresse, un nouveau lien vous a été envoyé.':
-		'If an unverified account exists for this address, a new link has been sent to you.',
-	'Votre e-mail': 'Your email',
-	Renvoyer: 'Resend',
 	'Un e-mail de vérification vous a été envoyé à {email}.':
 		'A verification email has been sent to {email}.',
 	'Déjà un compte ? {connexion}': 'Already have an account? {connexion}',

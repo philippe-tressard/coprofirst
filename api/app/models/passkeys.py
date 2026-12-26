@@ -49,9 +49,12 @@ class DefiPasskey(SQLModel, table=True):
     __tablename__ = "defi_passkey"
     id: Optional[int] = Field(default=None, primary_key=True)
     defi: str = Field(unique=True, index=True)
-    #: `enregistrement` ou `connexion` (`auth/passkeys_defis.USAGES`) : un défi tiré
-    #: pour l'un ne vaut pas pour l'autre.
+    #: `enregistrement`, `connexion` ou `connexion_app` (`auth/passkeys_defis.USAGES`) : un
+    #: défi tiré pour l'un ne vaut pas pour l'autre.
     usage: str
+    #: Le condensé du secret de l'app qui se connecte par le navigateur (#3905) : la passkey
+    #: signe ainsi SA demande. `None` pour les autres usages.
+    condense_app: Optional[str] = None
     #: Le compte qui enregistre ; `None` pour une connexion, où il n'est pas encore connu.
     #: Sans clé étrangère, exprès : un défi vit cinq minutes et part de lui-même — il ne
     #: doit ni retenir un compte qu'on efface, ni se ranger parmi ses contenus.

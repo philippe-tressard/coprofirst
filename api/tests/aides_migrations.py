@@ -31,6 +31,8 @@ VERSIONS_PLATEFORME = VERSIONS.parent.parent / "alembic_plateforme" / "versions"
 #: hors de toute garde — ce qu'il était jusqu'au 23/11/2026.
 CHAINES = {"copropriete": VERSIONS, "plateforme": VERSIONS_PLATEFORME}
 
+RACINE_DEPOT = VERSIONS.parents[2]
+
 
 def sources_des_chaines() -> dict[str, str]:
     """`<chaîne>/<fichier>` → source, pour chaque migration des deux chaînes.
@@ -96,34 +98,37 @@ def texte_en_base(moteur, cle: str) -> str:
         return s.get(ConfigSite, cle).valeur
 
 
+def _git(*args: str) -> str:
+    import subprocess
+
+    return subprocess.run(
+        ["git", "-C", str(RACINE_DEPOT), *args], capture_output=True, text=True, check=True
+    ).stdout
+
+
 def migrations_livrees(rang: int = 1) -> tuple[str, frozenset[tuple[str, str]]]:
     """L'étiquette `v*` de rang `rang` (0 : la plus récente, par ordre de version) et les
     migrations qu'elle porte, en (chaîne, numéro) — lues dans git, pas sur le disque.
 
     Sans étiquette (clone partiel, archive sans `.git`) : échec INCONNU, jamais un
     ensemble vide qui laisserait tout passer (#3439)."""
-    import subprocess
-
-    racine = VERSIONS.parents[2]
-
-    def git(*args: str) -> str:
-        return subprocess.run(
-            ["git", "-C", str(racine), *args], capture_output=True, text=True, check=True
-        ).stdout
-
-    etiquettes = git("tag", "-l", "v*", "--sort=-v:refname").split()
+    etiquettes = _git("tag", "-l", "v*", "--sort=-v:refname").split()
     assert len(etiquettes) > rang, (
         f"INCONNU : {len(etiquettes)} étiquette(s) `v*` pour le rang {rang} — clone sans "
         "étiquettes ? Les migrations livrées ne sont pas mesurables : `git fetch --tags` au "
         "poste, `fetch-depth: 0` à l'`actions/checkout` du job en CI."
     )
-    etiquette = etiquettes[rang]
+    return etiquettes[rang], migrations_de(etiquettes[rang])
+
+
+def migrations_de(reference: str) -> frozenset[tuple[str, str]]:
+    """Les migrations que porte une révision git, en (chaîne, numéro)."""
     livrees = set()
     for nom, dossier in CHAINES.items():
-        relatif = dossier.relative_to(racine).as_posix()
-        for chemin in git("ls-tree", "--name-only", etiquette, f"{relatif}/").split():
+        relatif = dossier.relative_to(RACINE_DEPOT).as_posix()
+        for chemin in _git("ls-tree", "--name-only", reference, f"{relatif}/").split():
             fichier = chemin.rsplit("/", 1)[-1]
             if fichier[:4].isdigit():
                 livrees.add((nom, fichier[:4]))
-    assert livrees, f"INCONNU : l'étiquette {etiquette} ne porte aucune migration lisible"
-    return etiquette, frozenset(livrees)
+    assert livrees, f"INCONNU : {reference} ne porte aucune migration lisible"
+    return frozenset(livrees)
