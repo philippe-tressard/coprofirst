@@ -106,6 +106,17 @@ def test_sans_sauvegarde_recente_la_route_refuse(volume, session, client):
     assert r.status_code == 409 and "REFUS" in r.text and _volume() == avant
 
 
+def test_une_erreur_disque_ne_dit_aucun_chemin(volume, session, client, monkeypatch):
+    def casse(_session, **_):
+        raise OSError(13, "refusé", f"/app/uploads/{DOUBLE}")
+
+    monkeypatch.setattr("app.utils.rangement_racine.ranger_la_racine", casse)
+    _connecter(session, RoleUtilisateur.admin)
+    r = client.post(ROUTE)
+    assert r.status_code == 500 and "Rangement interrompu" in r.text
+    assert DOUBLE not in r.text and "uploads" not in r.text
+
+
 def test_un_resident_n_entre_pas(volume, session, client):
     _connecter(session, RoleUtilisateur.résident)
     assert client.post(ROUTE).status_code == 403
