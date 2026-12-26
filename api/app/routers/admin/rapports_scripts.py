@@ -35,6 +35,7 @@ from app.utils.conservation_copie import accuser_copies
 from app.utils.maintenance import purger
 from app.utils.recuperer import present_ou_404
 from app.utils.limiter import LIMITE_CLE_PARTAGEE, limiter
+from app.utils.rangement_racine import ranger_la_racine
 
 router = APIRouter()
 
@@ -321,6 +322,24 @@ def maintenance_purges(
     exiger_cle_maintenance(x_maintenance_key)
     comptes, erreurs = purger()
     return {"comptes": comptes, "erreurs": erreurs}
+
+
+@router.post("/maintenance/racine/compte")
+@limiter.limit(LIMITE_CLE_PARTAGEE)
+def maintenance_compte_racine(
+    request: Request,
+    x_maintenance_key: Optional[str] = Header(default=None, alias="x-maintenance-key"),
+    session: Session = Depends(get_session),
+):
+    """Les copies à la racine, COMPTÉES pour le rapport hebdomadaire (#4142).
+
+    Aucun paramètre : la clé partagée ne sait rien effacer."""
+    exiger_cle_maintenance(x_maintenance_key)
+    compte = ranger_la_racine(session)
+    return {
+        "comptes": {cle: compte[cle] for cle in ("fichiers", "retirables")},
+        "erreurs": [],
+    }
 
 
 @router.get("/emails/echecs-recents")

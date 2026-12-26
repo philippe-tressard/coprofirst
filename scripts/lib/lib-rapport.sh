@@ -187,15 +187,33 @@ rapport_battement() { # $1=url_base $2=clé $3=tâche $4=nœud [$5=details $6=er
     return 0
 }
 
-rapport_purges() { # $1=url_base $2=clé → corps JSON sur stdout, code 1 si ≠ 200
+#  Demander un travail à l'API, DANS son process (#1232) : la réponse est le compte rendu.
+rapport_demander() { # $1=url_base $2=clé $3=route sous /api/admin/maintenance → corps JSON sur stdout, code 1 si ≠ 200
     local base="${1:-}" cle="${2:-}" corps http
     [ -n "$base" ] && [ -n "$cle" ] || return 1
     corps=$(curl -s --max-time 120 -w '\n%{http_code}' \
-        -X POST "$base/api/admin/maintenance/purges" \
+        -X POST "$base/api/admin/maintenance/${3:-}" \
         -H "x-maintenance-key: $cle" 2>/dev/null) || return 1
     http="${corps##*$'\n'}"
     [ "$http" = "200" ] || { printf 'HTTP %s' "$http"; return 1; }
     printf '%s' "${corps%$'\n'*}"
+}
+
+rapport_purges() { rapport_demander "${1:-}" "${2:-}" purges; } # $1=url_base $2=clé
+
+#  Les copies restées à la racine des fichiers (#4142) : la route à clé COMPTE, et ne sait rien effacer.
+rapport_racine() { rapport_demander "${1:-}" "${2:-}" racine/compte; } # $1=url_base $2=clé
+
+# Fonction PURE : le fragment de « details » qui porte ce compte. $1=réponse de la route, vide si
+# l'appel a échoué. Un compte qu'on n'a pas lu se dit « inconnu », jamais 0.
+rapport_detail_racine() {
+    local fichiers retirables manque
+    manque=$(purges_lire "${1:-}" fichiers 2>&1 >/dev/null; purges_lire "${1:-}" retirables 2>&1 >/dev/null)
+    if [ -n "${1:-}" ] && [ -z "$manque" ]; then
+        fichiers=$(purges_lire "$1" fichiers) && retirables=$(purges_lire "$1" retirables) \
+            && { printf ',"fichiers_a_la_racine":%s,"dont_retirables":%s' "$fichiers" "$retirables"; return 0; }
+    fi
+    printf ',"fichiers_a_la_racine":"inconnu"'
 }
 
 # Fonction PURE : lit la réponse des purges. $1=json $2=clé de `comptes`, ou
@@ -339,6 +357,18 @@ puis \502')" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["de
         "$(purges_lire '{"comptes":{},"erreurs":["a","b"]}' erreurs 2>/dev/null)"
     check "purges : clé absente DITE"     'compte « notifications » absent de la réponse' \
         "$(purges_lire "$REP" notifications 2>&1 >/dev/null)"
+
+    # rapport_detail_racine — le compte à blanc des copies à la racine (#4142).
+    check "racine : compte lu"            ',"fichiers_a_la_racine":48,"dont_retirables":47' \
+        "$(rapport_detail_racine '{"comptes":{"fichiers":48,"retirables":47},"erreurs":[]}')"
+    check "racine : zéro réel"            ',"fichiers_a_la_racine":0,"dont_retirables":0' \
+        "$(rapport_detail_racine '{"comptes":{"fichiers":0,"retirables":0},"erreurs":[]}')"
+    check "racine : appel en échec → inconnu"  ',"fichiers_a_la_racine":"inconnu"' \
+        "$(rapport_detail_racine '')"
+    check "racine : clé absente → inconnu"     ',"fichiers_a_la_racine":"inconnu"' \
+        "$(rapport_detail_racine '{"comptes":{},"erreurs":[]}')"
+    check "racine : réponse illisible → inconnu" ',"fichiers_a_la_racine":"inconnu"' \
+        "$(rapport_detail_racine 'HTTP 500')"
 
     # rapport_entier_ou_null — la taille de la base, telle que psql la rend.
     check "taille : un entier"               '8421376' "$(rapport_entier_ou_null 8421376)"
