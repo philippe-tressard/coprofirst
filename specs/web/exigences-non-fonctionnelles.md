@@ -99,7 +99,7 @@ que la spec elle-même avait légitimée.
 ## Conformité RGPD (Règlement UE 2016/679 + Loi Informatique et Libertés)
 
 - Le **syndicat des copropriétaires** est responsable de traitement (Art. 4 RGPD), représenté par le président du conseil syndical.
-- Base légale principale : **exécution du contrat** de copropriété (Art. 6.1.b) pour la gestion du lot et des tickets ; **consentement** (Art. 6.1.a) pour les communications optionnelles.
+- Base légale principale : **intérêt légitime** (Art. 6.1.f), nommé dans la politique, pour la gestion de la copropriété et les échanges — un locataire n'est pas partie au règlement de copropriété (#3303) ; **consentement** (Art. 6.1.a) pour les communications optionnelles.
 - **Minimisation des données** (Art. 5.1.c) : seuls nom, prénom, email, téléphone, bâtiment, statut et lot(s) sont collectés à l'inscription.
 - Durées de conservation définies : compte actif (durée de résidence + 3 ans) ; documents de copropriété (10 ans) ; logs techniques (90 jours).
 - Aucun transfert de données hors UE sans clauses contractuelles types de la Commission européenne — inclut les fournisseurs OAuth (Apple, Google).

@@ -20,6 +20,7 @@ from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
+from app.seed.contenus_legaux_bases import BASES_LEGALES_EN
 from app.seed.contenus_legaux_cookies import COOKIES_EN
 from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_EN,
@@ -189,13 +190,8 @@ _COLLECTE = (
 
 _FINALITES = (
     "<h2>3. Purposes and legal bases</h2><ul>"
-    "<li><strong>Management of the co-owned building</strong> — basis: legitimate interest "
-    "(Article\xa06(1)(f)).</li>"
-    "<li><strong>Authentication and security</strong> — basis: legitimate interest "
-    "(Article\xa06(1)(f)).</li>"
-    "<li><strong>Communication between residents and the co-owners' council</strong> — basis: "
-    "performance of a contract (Article\xa06(1)(b)).</li>"
-    "<li><strong>Transactional e-mails</strong> — basis: legitimate interest / consent.</li>"
+    + BASES_LEGALES_EN
+    + "<li><strong>Transactional e-mails</strong> — basis: legitimate interest / consent.</li>"
     "<li><strong>Reviews of the application</strong> — a review (rating, title, text) can be "
     "read by its author and by the co-owners' council. If it has at least 4 "
     "stars and its author <strong>expressly</strong> agrees — Yes or No, with no default "

@@ -65,6 +65,7 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  La phrase du point 6 sur ce qu'un compte fait depuis son profil (#2699) : elle
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
+from app.seed.contenus_legaux_bases import BASES_LEGALES
 from app.seed.contenus_legaux_notifications import (
     CONSERVATION_NOTIFICATIONS_SERVIE,
     NOTIFICATIONS_PUSH_SERVIES,
@@ -387,10 +388,9 @@ DEFAULT_LEGAL = {
         + JOURNAL_SECURITE
         + PERSONNES_SANS_COMPTE_POINTS
         + PERSONNES_EXTERIEURES
-        + "</ul><h2>3. Finalités et bases légales</h2><ul><li><strong>Gestion de la copropriété</strong> — base\xa0: "
-        "intérêt légitime (art.\xa06-1-f).</li><li><strong>Authentification et sécurité</strong> — "
-        "base\xa0: intérêt légitime (art.\xa06-1-f).</li><li><strong>Communication résidents/CS</strong> — "
-        "base\xa0: exécution du contrat (art.\xa06-1-b).</li><li><strong>E-mails transactionnels</strong> —"
+        + "</ul><h2>3. Finalités et bases légales</h2><ul>"
+        + "".join(neuve for _, neuve in BASES_LEGALES)
+        + "<li><strong>E-mails transactionnels</strong> —"
         " base\xa0: intérêt légitime / consentement.</li>"
         + AVIS_SITE_PRESENTATION
         + TELEMETRIE_BASE_LEGALE

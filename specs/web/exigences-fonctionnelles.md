@@ -297,7 +297,7 @@
 - **Priorité :** Haute
 - **Description :** Une page de politique de confidentialité est accessible depuis le formulaire d'inscription, le pied de page et les paramètres du compte, conformément à l'Art. 13 RGPD (information lors de la collecte directe).
 - **Critères d'acceptance :**
-  - La page mentionne obligatoirement : identité et coordonnées du responsable de traitement (syndicat des copropriétaires, représenté par le président du conseil syndical), finalités et base légale de chaque traitement (exécution du contrat de copropriété Art. 6.1.b, intérêt légitime Art. 6.1.f, consentement Art. 6.1.a), durées de conservation (compte actif : durée de résidence + 3 ans ; documents de copropriété : 10 ans ; logs techniques : 90 jours), destinataires des données, droits des personnes, droit de réclamation auprès de la **CNIL** (www.cnil.fr).
+  - La page mentionne obligatoirement : identité et coordonnées du responsable de traitement (syndicat des copropriétaires, représenté par le président du conseil syndical), finalités et base légale de chaque traitement (intérêt légitime Art. 6.1.f, en nommant l'intérêt poursuivi ; consentement Art. 6.1.a), durées de conservation (compte actif : durée de résidence + 3 ans ; documents de copropriété : 10 ans ; logs techniques : 90 jours), destinataires des données, droits des personnes, droit de réclamation auprès de la **CNIL** (www.cnil.fr).
   - Accessible sans authentification.
   - La date de dernière mise à jour est affichée. En cas de modification impactant les traitements basés sur le consentement, les utilisateurs sont notifiés et doivent re-consentir.
   - Aucun transfert de données hors UE sans mécanisme conforme (clauses contractuelles types CE) — inclut les fournisseurs OAuth Apple et Google.
@@ -352,7 +352,7 @@
 - **Critères d'acceptance :**
   - Chaque email identifie clairement l'expéditeur : nom de la résidence + adresse email non masquée (pas de `noreply@` sans identité).
   - Les emails d'information non essentielle (actualités, sondages) incluent un **lien de désinscription** fonctionnel en un clic, conduisant à la mise à jour des préférences de notifications.
-  - Les emails transactionnels (changement de statut ticket, alerte urgence, validation de compte) sont exemptés du lien de désinscription car liés à l'exécution du contrat.
+  - Les emails transactionnels (changement de statut ticket, alerte urgence, validation de compte) sont exemptés du lien de désinscription car nécessaires au service (intérêt légitime, Art. 6.1.f).
   - Aucun email n'est envoyé à un utilisateur qui a révoqué son consentement aux communications d'information.
   - Les en-têtes SPF, DKIM et DMARC sont configurés sur le domaine d'envoi (recommandation ANSSI, obligatoire pour la délivrabilité).
 
