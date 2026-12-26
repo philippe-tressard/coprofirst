@@ -15,13 +15,12 @@
  */
 import { writable } from 'svelte/store';
 import { tickets as ticketsApi, type CorrespondanceAffaire, type Ticket } from '#lib/api/index.ts';
+import { dernierAppel } from '#lib/dernier-appel.ts';
 import { messageErreur } from '#lib/erreurs.ts';
 import { suiviCorrespond } from '#lib/tickets.ts';
 
 /** En dessous, une frappe n'est pas encore une recherche. */
 export const RECHERCHE_MIN = 2;
-/** Le temps de finir un mot avant d'interroger le serveur. */
-const DELAI_FRAPPE_MS = 250;
 
 /** « Trouvé dans … » — la fin de phrase, selon l'endroit rendu par le serveur. */
 export const TROUVE_DANS: Record<CorrespondanceAffaire['ou'], string> = {
@@ -55,33 +54,24 @@ export interface EtatRecherche {
 
 const REPOS: EtatRecherche = { terme: '', enCours: false, erreur: '', resultats: null };
 
-/**
- *  Une recherche qui attend la fin de la frappe, et n'écoute que sa DERNIÈRE
- *  réponse : une réponse lente à « fui » ne doit pas écraser celle de « fuite ».
- */
+/** La recherche des affaires ; l'attente et la dernière réponse : `dernier-appel`. */
 export function rechercheAffaires() {
 	const etat = writable<EtatRecherche>(REPOS);
-	let minuterie: ReturnType<typeof setTimeout> | undefined;
-	let derniere = 0;
+	const dernier = dernierAppel();
 
 	function chercher(texte: string) {
-		clearTimeout(minuterie);
+		dernier.annuler();
 		const terme = texte.trim();
-		const numero = ++derniere;
 		if (terme.length < RECHERCHE_MIN) {
 			etat.set(REPOS);
 			return;
 		}
 		etat.update((e) => ({ ...e, enCours: true }));
-		minuterie = setTimeout(async () => {
-			try {
-				const resultats = await ticketsApi.rechercher(terme);
-				if (numero === derniere) etat.set({ terme, enCours: false, erreur: '', resultats });
-			} catch (e) {
-				if (numero === derniere)
-					etat.set({ terme, enCours: false, erreur: messageErreur(e), resultats: null });
-			}
-		}, DELAI_FRAPPE_MS);
+		dernier.lancer(
+			() => ticketsApi.rechercher(terme),
+			(resultats) => etat.set({ terme, enCours: false, erreur: '', resultats }),
+			(e) => etat.set({ terme, enCours: false, erreur: messageErreur(e), resultats: null }),
+		);
 	}
 
 	return { subscribe: etat.subscribe, chercher };
