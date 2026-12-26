@@ -77,7 +77,7 @@ from app.seed.contenus_legaux_identite import (
     MENTIONS_IDENTITE,
     RESPONSABLE_TRAITEMENT,
 )
-from app.seed.contenus_legaux_conservation import JETONS_RAFRAICHISSEMENT
+from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP, JETONS_RAFRAICHISSEMENT
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app.utils.dates_fr import duree_conservation
 from app.utils.erreurs_navigateur import CONSERVATION_JOURS as CONSERVATION_MESURES_JOURS
@@ -433,6 +433,7 @@ DEFAULT_LEGAL = {
         + ANONYMISATION_CONTENUS
         + "</li>"
         + JETONS_RAFRAICHISSEMENT
+        + CODE_CONNEXION_APP
         + SAUVEGARDES
         + SERVEUR_DE_SECOURS
         + "</ul><ul>"

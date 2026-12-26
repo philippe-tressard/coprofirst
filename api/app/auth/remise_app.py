@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import hmac
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException, Response
 from sqlalchemy import delete, update
@@ -57,6 +57,18 @@ GARDE = timedelta(minutes=10)
 EXPIREE = "Cette connexion a expiré. Recommencez depuis l’app."
 
 
+def purger_echus(session: Session, maintenant: datetime) -> int:
+    """Supprime les codes dont la garde est passée. Ne valide pas la transaction. Appelée à
+    chaque remise, et chaque jour par `utils/maintenance` : la politique servie promet « au
+    plus tard le lendemain » (#4108)."""
+    return (
+        session.exec(
+            delete(CodeConnexionApp).where(CodeConnexionApp.expire_le < maintenant + DUREE - GARDE)
+        ).rowcount
+        or 0
+    )
+
+
 def options(session: Session, condense_app: str) -> dict:
     """Le défi que la page fait signer, lié au condensé que l'app a tiré."""
     return passkeys.options_de_connexion(session, passkeys_defis.CONNEXION_APP, condense_app)
@@ -77,9 +89,7 @@ def remettre(session: Session, reponse: dict) -> str:
     session.commit()
     exiger_compte_ouvert(user)
     maintenant = horloge.maintenant()
-    session.exec(
-        delete(CodeConnexionApp).where(CodeConnexionApp.expire_le < maintenant + DUREE - GARDE)
-    )
+    purger_echus(session, maintenant)
     code = secrets.token_urlsafe(32)
     session.add(
         CodeConnexionApp(

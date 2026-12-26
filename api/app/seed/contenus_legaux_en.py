@@ -17,6 +17,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 
 from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
+from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
 from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_EN
 from app.seed.contenus_legaux_sauvegardes import (
@@ -370,7 +371,8 @@ _CONSERVATION = (
     "<li>Refresh tokens: "
     + duree_conservation(Settings.model_fields["refresh_token_expire_days"].default, " ", "en")
     + " rolling.</li>"
-    "<li>Backups: a copy of the database and of the uploaded files is made every day, and "
+    + CODE_CONNEXION_APP_EN
+    + "<li>Backups: a copy of the database and of the uploaded files is made every day, and "
     f"each server keeps the <strong>{VERSIONS_SAUVEGARDE}\xa0most recent</strong> — a number "
     "the administration can set —, then replaces them. Full exports of the co-owned "
     "building, made at the administration's request, keep only the "

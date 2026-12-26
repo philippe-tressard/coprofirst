@@ -54,6 +54,7 @@ ECHUES_SANS_USAGE = frozenset({"tentatives", "defis"})
 FAMILLES_DU_JOUR = frozenset(
     {
         "tokens",
+        "codes_app",
         "appareils",
         "relances",
         "versements",
@@ -78,12 +79,6 @@ DE_COTE: dict[str, str] = {
     "historique": _NON_ANNONCEE,
     "ia": _NON_ANNONCEE,
     "whatsapp": _NON_ANNONCEE,
-}
-
-#: La table éphémère que son module ne vide qu'au geste SUIVANT, et que la purge n'emporte pas
-#: encore : elle entre dans `maintenance.FAMILLES` avec la phrase qui en dit la durée.
-TABLES_DE_COTE: dict[str, str] = {
-    "code_connexion_app": "sa phrase attend l'accord sur #4108 (`auth/remise_app`)",
 }
 
 
@@ -181,7 +176,6 @@ __all__ = [
     "FENETRE_BASCULE",
     "ID_TACHE",
     "SILENCE",
-    "TABLES_DE_COTE",
     "dernier_passage_reussi",
     "enregistrer",
     "pendant_la_bascule",

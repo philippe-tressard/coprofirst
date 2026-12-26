@@ -17,6 +17,7 @@ from sqlmodel import Session, select
 
 from app.models.acces import VigikImport
 from app.models.appareils import Appareil
+from app.models.connexion_app import CodeConnexionApp
 from app.models.core import HistoriqueEmail, HistoriqueMaintenance, WhatsAppLog
 from app.models.courriel import (
     CourrielAClasser,
@@ -41,7 +42,6 @@ from app.utils.purges_quotidiennes import (
     FAMILLES_DU_JOUR,
     ID_TACHE,
     SILENCE,
-    TABLES_DE_COTE,
     dernier_passage_reussi,
     pendant_la_bascule,
     problemes_purges,
@@ -128,6 +128,19 @@ SUPPRIMEES = [
             demande=str(d), navigateur="n", expire_le=d, fournisseur="google", usage="connexion"
         ),
         TentativeExterne,
+    ),
+    (
+        "codes_app",
+        0,
+        lambda d: CodeConnexionApp(
+            empreinte=str(d),
+            utilisateur_id=1,
+            condense_app="c",
+            empreinte_compte="e",
+            session_id="s",
+            expire_le=d,
+        ),
+        CodeConnexionApp,
     ),
     ("defis", 0, lambda d: DefiPasskey(defi=str(d), usage="connexion", expire_le=d), DefiPasskey),
     ("delegations", conservation.CONSERVATION_DELEGATIONS_JOURS, _delegation, Delegation),
@@ -410,6 +423,7 @@ def test_un_passage_manque_se_rattrape_au_demarrage():
 
 #: Chaque clé jouée chaque jour, et le passage du gabarit servi qui en annonce la durée.
 ANNONCES = {
+    "codes_app": "Code qui connecte l'application depuis le navigateur",
     "tokens": "Tokens de rafraîchissement",
     "appareils": "après 60 jours sans que l'application l'ait renouvelé",
     "relances": "Réponses du syndic aux relances",
@@ -432,13 +446,6 @@ def test_chaque_famille_est_jouee_chaque_jour_ou_dit_pourquoi_non():
         assert set(famille.cles) <= FAMILLES_DU_JOUR or not set(famille.cles) & FAMILLES_DU_JOUR, (
             f"{famille.libelle} : une étape se joue en entier"
         )
-
-
-def test_la_table_ephemere_de_cote_existe():
-    from sqlmodel import SQLModel
-
-    assert set(TABLES_DE_COTE) <= set(SQLModel.metadata.tables), "une table renommée se redéclare"
-    assert all(TABLES_DE_COTE.values())
 
 
 def test_chaque_famille_du_jour_est_annoncee_par_la_politique():
