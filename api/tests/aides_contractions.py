@@ -126,6 +126,14 @@ PREUVES_SANS_PERTE: dict[str, str] = {
         "20/12/2026 10:25 — rpi2 (actif, primaire), v4.4.2, alembic 0371 : select "
         "count(perimetre) from appairage_ecran → 0 (#3271)"
     ),
+    "jeton_montre.vu_le": (
+        "26/12/2026 11:20 — rpi1 (actif, primaire), v4.45.8 : select count(*) from jeton_montre "
+        "where vu_le is not null → 0 (vidée par la 0418, plus écrite depuis v4.45.0, #4105)"
+    ),
+    "jeton_avertissement.vu_le": (
+        "26/12/2026 11:20 — rpi1 (actif, primaire), v4.45.8 : select count(*) from "
+        "jeton_avertissement where vu_le is not null → 0 (même règle, #4105)"
+    ),
 }
 
 #: La règle de la preuve naît avec #2937 : les retraits d'avant (0308, 0311) sont en
