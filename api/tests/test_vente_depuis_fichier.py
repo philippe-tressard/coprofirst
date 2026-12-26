@@ -220,10 +220,18 @@ def test_l_ecran_montre_les_coproprietaires_d_aujourd_hui(session, bat, vendu):
     assert "ANCIEN" not in json.dumps(lignes, default=str)
 
 
-def test_le_choix_d_un_lot_nomme_l_acquereur(session, vendu):
+def test_le_choix_d_un_lot_nomme_l_acquereur(session, bat, vendu):
+    """Et lui seul : un lot qui n'est pas vendu garde le nom du fichier, ou aucun."""
     lot, _, acquereur = vendu
+    nomme, _ = _au_fichier(session, bat, "13", "BLONDEL Marc")
+    hors_fichier = lot_seme(session, "14", TypeLot.appartement, bat)
+    _lier(session, acquereur, hors_fichier)
     choix = lots_a_choisir(request=None, session=session, _=acquereur)
-    assert {c["id"]: c["coproprietaire"] for c in choix} == {lot.id: "DURAND Zoé"}
+    assert {c["id"]: c["coproprietaire"] for c in choix} == {
+        lot.id: "DURAND Zoé",
+        nomme.id: "BLONDEL Marc",
+        hors_fichier.id: None,
+    }
 
 
 # ── Le garde-fou ─────────────────────────────────────────────────────────────

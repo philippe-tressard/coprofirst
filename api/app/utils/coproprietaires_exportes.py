@@ -28,7 +28,12 @@ from sqlmodel import Session
 from app.models.core import LotImport, Utilisateur
 from app.utils.lot_des_imports import imports_situes
 from app.utils.noms import cle_de_classement
-from app.utils.vente_depuis_fichier import comptes_coproprietaires, est_nomme, est_perimee
+from app.utils.vente_depuis_fichier import (
+    comptes_coproprietaires,
+    est_nomme,
+    est_perimee,
+    lecteur_des_perimees,
+)
 
 SEPARATEUR_NOMS = " ; "
 
@@ -86,9 +91,18 @@ def coproprietaires_par_lot(
     return sortie
 
 
+def coproprietaires_des_lots_vendus(session: Session) -> dict[int, str]:
+    """`{lot: ses copropriétaires actuels}`, pour les seuls lots vendus depuis le fichier."""
+    perimee = lecteur_des_perimees(session)
+    vendus = {lot_id: li for lot_id, li in lignes_situees(session).items() if perimee(li)}
+    actuels = coproprietaires_par_lot(session, vendus)
+    return {lot_id: actuels[lot_id].nom for lot_id in vendus}
+
+
 __all__ = [
     "CoproprietaireExporte",
     "SEPARATEUR_NOMS",
+    "coproprietaires_des_lots_vendus",
     "coproprietaires_par_lot",
     "lignes_situees",
     "nom_de_fichier",
