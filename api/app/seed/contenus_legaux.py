@@ -48,7 +48,6 @@ from app.seed.contenus_legaux_assistant import (
     SECONDE,
     SYNTHESE_EXACTE,
     TROIS_AUTOMATIQUES,
-    rendre_exact,
 )
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
@@ -90,6 +89,7 @@ from app.seed.contenus_legaux_bases import (
 from app.seed.contenus_legaux_notifications import (
     CONSERVATION_NOTIFICATIONS_SERVIE,
     NOTIFICATIONS_PUSH_SERVIES,
+    passer,
 )
 from app.seed.contenus_legaux_identite import (
     DESTINATAIRES,
@@ -438,10 +438,10 @@ DEFAULT_LEGAL = {
         + NOMS_PROTEGES
         + DECISIONS_AG
         + LECTURE_ETAT_DESCRIPTIF
-        + rendre_exact(RESUME_ET_FUSION, RESUME_EXACT)
+        + passer(RESUME_ET_FUSION, RESUME_EXACT)
         + ASSISTANT_TROIS_AUTOMATIQUES.replace(TROIS_AUTOMATIQUES, QUATRE_AUTOMATIQUES)
         + COURRIELS_TRANSFERES
-        + rendre_exact(SYNTHESE_AFFAIRE_CLOSE, SYNTHESE_EXACTE).replace(SECONDE, DEUXIEME)
+        + passer(SYNTHESE_AFFAIRE_CLOSE, SYNTHESE_EXACTE).replace(SECONDE, DEUXIEME)
         + CAPTURES_BUG
         + PV_AUTOMATIQUE
         + "</li>"

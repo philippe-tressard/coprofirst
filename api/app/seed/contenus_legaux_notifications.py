@@ -141,7 +141,7 @@ ACCES_ALERTE_PRECISE = (
 Passages = tuple[tuple[str, str], ...]
 
 
-def _passer(texte: str, passages: Passages) -> str:
+def passer(texte: str, passages: Passages) -> str:
     for avant, servi in passages:
         texte = texte.replace(avant, servi)
     return texte
@@ -152,7 +152,7 @@ def _passer(texte: str, passages: Passages) -> str:
 #: Textes acceptés mot pour mot par Philippe le 25/12/2026.
 DETAIL_ALERTE: Passages = (
     (
-        _passer(LECTURE_ALERTE, ACCES_ALERTE_PRECISE),
+        passer(LECTURE_ALERTE, ACCES_ALERTE_PRECISE),
         " Pour afficher le détail de l'alerte dans la notification —\xa0le titre, les étiquettes "
         "(par exemple l'urgence, le lieu ou la catégorie) et le début du texte\xa0—, "
         "l'application le lit elle-même sur ce site, sans passer par Apple, Google ni "
@@ -166,11 +166,11 @@ DETAIL_ALERTE: Passages = (
     ),
 )
 
-NOTIFICATIONS_PUSH_SERVIES = _passer(
+NOTIFICATIONS_PUSH_SERVIES = passer(
     NOTIFICATIONS_PUSH.replace(ANCRE_LECTURE_ALERTE, ANCRE_LECTURE_ALERTE + LECTURE_ALERTE),
     ACCES_ALERTE_PRECISE + DETAIL_ALERTE,
 )
-CONSERVATION_NOTIFICATIONS_SERVIE = _passer(
+CONSERVATION_NOTIFICATIONS_SERVIE = passer(
     CONSERVATION_NOTIFICATIONS.replace(
         ANCRE_CONSERVATION_ACCES, ANCRE_CONSERVATION_ACCES + CONSERVATION_ACCES_ALERTE
     ),
@@ -203,6 +203,7 @@ NOTIFICATIONS_PUSH_EN = (
 )
 
 __all__ = [
+    "passer",
     "ACCES_ALERTE_PRECISE",
     "ANCRE_CONSERVATION_ACCES",
     "ANCRE_LECTURE_ALERTE",

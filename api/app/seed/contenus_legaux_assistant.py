@@ -83,14 +83,6 @@ SYNTHESE_EXACTE = (
     ),
 )
 
-
-def rendre_exact(texte: str, paires: tuple[tuple[str, str], ...]) -> str:
-    """La phrase figée, chacun de ses passages remplacé par le sien."""
-    for servi, exact in paires:
-        texte = texte.replace(servi, exact)
-    return texte
-
-
 ASSISTANT_EN = (
     "<li><strong>Writing assistant (language model)</strong> — when a member of the "
     "co-owners' council asks for a rewording or for the summary of a contract, the text "
