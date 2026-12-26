@@ -92,7 +92,7 @@ def test_la_question_part_telle_quelle_et_la_politique_le_dit():
 
 
 def test_la_politique_dit_ce_que_par_leur_role_ne_couvre_pas():
-    """Le comportement : `test_entete_courriel_assistant`, `test_entete_compte_supprime` (#4137)."""
+    """Le comportement, relié à ces phrases : `test_entete_courriel_assistant`."""
     fr, en = DEFAULT_LEGAL[CLE], DEFAULT_LEGAL_EN[CLE]
     for servi, exact in (*RESUME_EXACT, *SYNTHESE_EXACTE):
         assert fr.count(exact) == 1 and servi not in fr.replace(exact, ""), servi
