@@ -139,9 +139,9 @@ def test_ni_un_homonyme_deja_inscrit_ni_une_societe_declaree_ne_recoit_le_lot(se
     lot, autre = lot_neuf(session, "12"), lot_neuf(session, "112")
     compte(session, nom="Nouveau", prenom="Zoé")
     vente_enregistree(session, [lot], sans_compte=[("Nouveau", "Zoé")])
-    vente_enregistree(session, [autre], sans_compte=[("SCI Les Pins", None)])
-    compte(session, nom="Durand", societe="SCI LES PINS")
-    compte(session, nom="SCI Les Pins", prenom="")
+    vente_enregistree(session, [autre], sans_compte=[("Durand", None)])
+    compte(session, nom="Martin", societe="DURAND")
+    compte(session, nom="Durand", prenom="")
     assert rattacher_acheteurs(session) == 0
     acheteur = compte(session, nom="Nouveau", prenom="Zoé")
     assert rattacher_acheteurs(session) == 1
