@@ -316,7 +316,9 @@ _CONSERVATION = (
     "ratings: these remain with the co-owned building, the person's name being replaced by "
     "“Previous resident”. Their classified ads, delegations and requests go with the account. "
     "The texts are "
-    "not rewritten; to have a passage that identifies you removed, write to the address "
+    "not rewritten, and the person's name may remain in them, for example in a signature, in "
+    "the title or summary of a case, or at the top of some e-mails received. "
+    "To have a passage that identifies you removed, write to the address "
     "given in point\xa01.</li>"
     "<li>Refresh tokens: rolling "
     + duree_conservation(Settings.model_fields["refresh_token_expire_days"].default, " ", "en")

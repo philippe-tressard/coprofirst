@@ -65,8 +65,8 @@
 			pas reconnecté. Une inscription restée sans réponse est supprimée {DELAI_ATTENTE_MOIS} mois après
 			la demande, un compte refusé {DELAI_REFUS_JOURS} jours après le refus. Vos contributions à la vie
 			commune restent à la copropriété, sans votre nom comme auteur ; les textes ne sont pas réécrits,
-			et une réponse envoyée par courriel garde votre nom en tête. Vos petites annonces et votre avis
-			sont supprimés.
+			et votre nom peut y rester, par exemple dans une signature ou en tête de certains courriels. Vos
+			petites annonces et votre avis sont supprimés.
 		</p>
 	</VoletTexte>
 	<p>

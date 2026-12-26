@@ -160,6 +160,15 @@ LISTE_DES_DROITS_EN = (
     "consent, objection (Article\xa021)"
 )
 
+#: Dans `ANONYMISATION_CONTENUS` : ce qu'une suppression de compte laisse dans un texte. Vrai
+#: aussi des comptes supprimés avant #4137, dont l'en-tête des courriels n'est pas réécrit.
+TEXTES_NON_REECRITS = "Les textes ne sont pas réécrits\xa0; pour faire retirer"
+SON_NOM_PEUT_RESTER = (
+    "Les textes ne sont pas réécrits, et son nom peut y rester, par exemple dans une signature, "
+    "dans le titre ou le résumé d'un dossier, ou en tête de certains courriels reçus. Pour "
+    "faire retirer"
+)
+
 __all__ = [
     "BASES_LEGALES",
     "BASES_LEGALES_EN",
@@ -175,6 +184,8 @@ __all__ = [
     "LISTE_DES_DROITS_EN",
     "OPPOSITION",
     "OPPOSITION_EN",
+    "SON_NOM_PEUT_RESTER",
     "TELEMETRIE_USAGE",
     "TELEMETRIE_USAGE_ANCIEN",
+    "TEXTES_NON_REECRITS",
 ]
