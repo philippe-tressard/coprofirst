@@ -5,7 +5,7 @@ import os
 import re
 import tarfile
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from app.utils import horloge
 
@@ -294,6 +294,25 @@ def derniere_sauvegarde_reussie(session):
         .limit(1)
     ).first()
     return ligne.terminee_le if ligne else None
+
+
+#: La sauvegarde est quotidienne : plus vieille, elle a manqué une nuit.
+SAUVEGARDE_MAX_HEURES = 24
+
+
+#: Ce qu'une commande répond quand elle l'exige et ne l'a pas.
+REFUS_SANS_SAUVEGARDE = (
+    f"REFUS : aucune sauvegarde réussie depuis {SAUVEGARDE_MAX_HEURES} h. "
+    "En lancer une, puis relancer."
+)
+
+
+def sauvegarde_recente(session: Session) -> bool:
+    """Une commande qui efface ou réécrit des fichiers l'exige avant de rien lire."""
+    faite = derniere_sauvegarde_reussie(session)
+    return faite is not None and horloge.maintenant() - faite < timedelta(
+        hours=SAUVEGARDE_MAX_HEURES
+    )
 
 
 def reglage_de_sauvegarde(session: Session) -> ConfigSauvegarde:

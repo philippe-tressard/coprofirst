@@ -60,6 +60,9 @@ GESTES_SENSIBLES = {
     ("utils/nettoyage_images.py", "nettoyer_le_volume"): "le retrait des métadonnées des "
     "images stockées avant la v4.36.0 — à blanc ou appliqué : la seule trace de ce qui a été "
     "réécrit, et quand",
+    ("utils/rangement_racine.py", "ranger_la_racine"): "le retrait des copies restées à la "
+    "racine du volume (#4142) — à blanc ou appliqué : la seule trace de ce qui a été effacé, "
+    "et quand",
     ("routers/delegations.py", "create_delegation"): "une délégation créée : un "
     "tiers va lire au nom d'un résident",
     ("routers/delegations.py", "accepter_delegation"): "une délégation acceptée — "

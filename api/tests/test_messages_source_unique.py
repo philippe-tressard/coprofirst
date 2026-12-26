@@ -43,6 +43,7 @@ MESSAGES = {
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "utils/fichiers.py",
     "SELECT version_num FROM alembic_version": "utils/revision_base.py",
     "Email ou mot de passe incorrect.": "utils/mots_de_passe.py",
+    "aucune sauvegarde réussie depuis": "utils/backup.py",
 }
 
 

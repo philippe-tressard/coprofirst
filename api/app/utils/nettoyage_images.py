@@ -47,24 +47,19 @@ from __future__ import annotations
 import collections
 import sys
 from collections.abc import Sequence
-from datetime import timedelta
-
 from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
 from app.models.diagnostics import DiagnosticRapport
 from app.models.documents import Document
-from app.utils import horloge
+from app.utils.backup import REFUS_SANS_SAUVEGARDE, sauvegarde_recente
 from app.utils.commentaires_photos import AUCUNE_IMAGE, dossiers_illisibles, images_du_volume
 from app.utils.fichiers_sans_porteur import dossier, fichiers_du_volume
 from app.utils.images import meme_affichage
 from app.utils.images_metadonnees import ImageNonLue, nettoyer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.stockage import stockage
-
-#: La sauvegarde est quotidienne : plus vieille, elle a manqué une nuit.
-SAUVEGARDE_MAX_HEURES = 24
 
 #: Les lignes qui gardent la taille de leur fichier.
 _PORTEURS_D_UNE_TAILLE = (Document, DiagnosticRapport)
@@ -77,15 +72,6 @@ _CHANGE = "gardée(s), affichage changé"
 _RESTES = (_ILLISIBLE, _NON_VERIFIABLE, _CHANGE, _ECHEC)
 #: L'ordre dans lequel un compte se lit.
 _ORDRE = (_IMAGE, _NETTOYEE, _A_NETTOYER, _PROPRE, *_RESTES)
-
-
-def sauvegarde_recente(session: Session) -> bool:
-    from app.utils.backup import derniere_sauvegarde_reussie
-
-    faite = derniere_sauvegarde_reussie(session)
-    return faite is not None and horloge.maintenant() - faite < timedelta(
-        hours=SAUVEGARDE_MAX_HEURES
-    )
 
 
 def _noter_la_taille(session: Session, cle: str, taille: int) -> None:
@@ -165,11 +151,7 @@ def _principal(arguments: list[str]) -> int:
 
     with contexte.nouvelle_session() as session:
         if appliquer and not sauvegarde_recente(session):
-            print(
-                f"REFUS : aucune sauvegarde réussie depuis {SAUVEGARDE_MAX_HEURES} h. "
-                "En lancer une, puis relancer.",
-                file=sys.stderr,
-            )
+            print(REFUS_SANS_SAUVEGARDE, file=sys.stderr)
             return 2
         try:
             comptes = nettoyer_le_volume(session, dossiers, appliquer=appliquer)
