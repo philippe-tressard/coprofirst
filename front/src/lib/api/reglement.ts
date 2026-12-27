@@ -16,6 +16,8 @@ import { api } from './client';
 /** Ce que l'onglet lit en arrivant. */
 export interface EtatReglement {
 	disponible: boolean;
+	/** À montrer près du champ de la question, dans la langue du lecteur (#4131). */
+	avertissement_question: string;
 	/** Un fichier Markdown lisible est-il joint ? — sans lui, pas de question. */
 	texte_disponible: boolean;
 	/** Le règlement publié dans la Fiche — `null` pour l'administration. */

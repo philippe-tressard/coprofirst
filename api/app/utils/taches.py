@@ -74,12 +74,21 @@ TACHES_PERMANENTES: dict[str, str] = {
     "aucun avertissement ni aucune suppression : la durée de conservation annoncée par la "
     "politique de confidentialité redevient fictive",
     "purge_notifications_lues": "la purge nocturne des notifications LUES de plus de douze mois (#2535, `utils/purge_notifications`) — la cloche et la page Notifications regrossissent sans fin, et la durée de conservation annoncée par la politique de confidentialité redevient fictive",
+    "fin_des_baux_echus": "la fin, la nuit qui suit le départ, des baux dont la sortie est enregistrée "
+    "d'avance (#4132, `utils/fin_de_bail`) — le locataire parti garde son lot et ses badges, "
+    "et celui qui le remplace attend toujours les siens",
     "purge_historique_bail": "l'effacement, trois ans après la fin d'un bail, de l'historique "
     "de ses gestes et de ses badges (#3974) — la durée de conservation annoncée par la "
     "politique de confidentialité redevient fictive",
     "purges_quotidiennes": "l'effacement quotidien des courriels, relèves, jetons, appareils, "
     "relances, délégations et noms importés échus (#4107) — hors de la référence, plus rien "
     "n'efface : les durées annoncées par la politique de confidentialité redeviennent fictives",
+    "purge_ventes": "l'effacement, deux ans après une vente, de qui a vendu et acheté, et des notes "
+    "du vendeur dès qu'elle ne s'annule plus (#4129) — les durées annoncées par la politique de "
+    "confidentialité redeviennent fictives",
+    "purge_arrivees": "l'effacement, deux ans après la réponse, de l'arrivée ou de l'achat déclaré "
+    "et du nom de l'ancien copropriétaire (#4130) — la durée annoncée par la politique de "
+    "confidentialité redevient fictive",
     "sante_plateforme": "le contrôle du disque à partir de la deuxième copropriété "
     "(#1814) — un disque plein n'est plus signalé par l'application ; seule "
     "l'infrastructure le voit encore (`check-reliability.sh`) — et celui de la copie "

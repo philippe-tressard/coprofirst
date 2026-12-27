@@ -105,6 +105,7 @@ SECTIONS: tuple[str, ...] = (
     "lectures",
     "patrimoine",
     "baux",
+    "ventes",
 )
 
 

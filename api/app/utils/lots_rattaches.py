@@ -17,16 +17,20 @@ refusait le repli : deux écritures d'une notion divergent sur le cas limite.
 
 from __future__ import annotations
 
+import json
+
 from sqlmodel import Session, select
 
-from app.models.core import Lot, TypeLien, UserLot
+from app.models.bailleur import LocationBail
+from app.models.core import Lot, LotImport, TypeLien, UserLot
+from app.utils.baux_en_cours import clause_en_place
 
 
-def type_lien_de(texte: str) -> TypeLien:
-    """La nature d'un lien lue dans un fichier d'import — propriétaire si elle n'en est pas
-    une. Écrite deux fois avant #3435 (l'import des lots, l'appariement à l'activation)."""
+def type_lien_de(texte: str | None) -> TypeLien:
+    """La nature d'un lien lue dans un fichier d'import, sans casse ni espace — propriétaire si
+    elle n'en est pas une. Écrite deux fois avant #3435 (l'import des lots, l'appariement)."""
     try:
-        return TypeLien(texte)
+        return TypeLien((texte or "").strip().lower())
     except ValueError:
         return TypeLien.propriétaire
 
@@ -36,6 +40,61 @@ def lien_compte_lot(session: Session, user_id: int, lot_id: int) -> UserLot | No
     return session.exec(
         select(UserLot).where(UserLot.user_id == user_id, UserLot.lot_id == lot_id)
     ).first()
+
+
+def est_au_lot(
+    session: Session, user_id: int | None, lot_id: int | None, titre: TypeLien = TypeLien.locataire
+) -> bool:
+    """Ce compte est à ce lot aujourd'hui : un lien actif ou, comme locataire, un bail en place —
+    le créer ne rallume pas le lien."""
+    if not user_id or not lot_id:
+        return False
+    lien = lien_compte_lot(session, user_id, lot_id)
+    if lien and lien.actif:
+        return True
+    bail = select(LocationBail.id).where(
+        LocationBail.locataire_id == user_id, LocationBail.lot_id == lot_id, clause_en_place()
+    )
+    return titre == TypeLien.locataire and session.exec(bail).first() is not None
+
+
+def a_quitte_le_lot(
+    session: Session, user_id: int | None, lot_id: int | None, titre: TypeLien = TypeLien.locataire
+) -> bool:
+    """Ce compte a été rattaché à ce lot et n'y est plus. Jamais rattaché, il ne l'a pas quitté."""
+    if not user_id or not lot_id or lien_compte_lot(session, user_id, lot_id) is None:
+        return False
+    return not est_au_lot(session, user_id, lot_id, titre)
+
+
+def occupants_de(ligne: LotImport) -> list[dict]:
+    """Les occupants qu'une ligne de l'import des lots nomme — aucun si le JSON est illisible."""
+    try:
+        occupants = json.loads(ligne.utilisateurs_json or "[]")
+    except (ValueError, TypeError):
+        return []
+    return [o for o in occupants if isinstance(o, dict)] if isinstance(occupants, list) else []
+
+
+def titre_sur_la_ligne(occupant: dict) -> tuple[int | None, TypeLien]:
+    """Qui une ligne d'import nomme, et à quel titre — la seule lecture d'un occupant."""
+    return occupant.get("user_id"), type_lien_de(occupant.get("type_lien"))
+
+
+def retirer_des_lignes(session: Session, user_id: int, lot_id: int, *, locataire=False) -> None:
+    """Ce compte n'est plus à ce lot : les lignes d'import du lot cessent de le nommer, sans quoi
+    la prochaine résolution le rattacherait. `locataire` : à ce seul titre. Ne committe pas."""
+    for ligne in session.exec(select(LotImport).where(LotImport.lot_id == lot_id)).all():
+        occupants = occupants_de(ligne)
+        titres = [titre_sur_la_ligne(o) for o in occupants]
+        restants = [
+            o
+            for o, (uid, titre) in zip(occupants, titres)
+            if uid != user_id or (locataire and titre != TypeLien.locataire)
+        ]
+        if len(restants) != len(occupants):
+            ligne.utilisateurs_json = json.dumps(restants, ensure_ascii=False)
+            session.add(ligne)
 
 
 def liens_actifs_de(session: Session, user_id: int) -> list[UserLot]:

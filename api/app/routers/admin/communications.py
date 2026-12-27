@@ -15,6 +15,7 @@ from app.models.core import (
     ModeleEmail,
     Utilisateur,
 )
+from app.schemas_communs import CorpsLibre
 from app.seed.emails import est_desactivable
 from app.utils import horloge
 
@@ -146,7 +147,7 @@ def list_modeles_email(
 @router.patch("/modeles-email/{modele_id}")
 def update_modele_email(
     modele_id: int,
-    payload: dict,
+    payload: CorpsLibre,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),
 ):

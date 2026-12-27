@@ -33,6 +33,7 @@ from app.routers.admin.fiches_pdf_blocs import (
     _jour,
     _lots,
     _mandats,
+    _ventes,
     _participation,
     _personne,
     _table,
@@ -322,6 +323,7 @@ def html_fiche_lot(
         ),
         (t("Baux"), _baux(f.baux, t)),
         (t("Mandats de gestion"), _mandats(f.mandats, t)),
+        (t("Ventes"), _ventes(f.ventes, t)),
         (t("Badges et télécommandes"), _acces(f.acces, t)),
         (t("Dossiers"), _affaires(f.affaires, t, site_url)),
         (

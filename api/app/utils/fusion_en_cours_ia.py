@@ -137,7 +137,11 @@ def _consigne_et_message(session: Session, tickets: list[Ticket]) -> tuple[str, 
     """La consigne et le message de l'assistant — `None` s'il n'est pas prêt."""
     from app.routers.tickets.commun import STATUT_LABELS
     from app.utils.llm import config_llm
-    from app.utils.synthese_affaire.rassemblement import fil_date, reconnaisseur_syndic
+    from app.utils.synthese_affaire.rassemblement import (
+        description_par_role,
+        fil_date,
+        reconnaisseur_syndic,
+    )
 
     cfg = config_llm(session, USAGE_FUSION_AFFAIRES)
     if not cfg.pret:
@@ -151,7 +155,7 @@ def _consigne_et_message(session: Session, tickets: list[Ticket]) -> tuple[str, 
                 "categorie": libelle_categorie(t.categorie, langue=LANGUE_PAR_DEFAUT),
                 "ouverte_le": date_courte(t.cree_le),
                 "etat": STATUT_LABELS.get(valeur(t.statut), valeur(t.statut)),
-                "description": texte_brut(t.description or ""),
+                "description": texte_brut(description_par_role(session, t, est_syndic)),
                 "fil": fil_date(session, t, STATUT_LABELS, est_syndic),
                 "pieces": _pieces(session, t),
             }

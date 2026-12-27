@@ -8,10 +8,16 @@
 ## 1. Le besoin
 
 Un administrateur inscrit depuis la v4.17.0 présente une passkey à chaque connexion (#3775).
-Dans une app, la voie native ne vaut que pour les domaines **inscrits dans l'app à sa
-construction** : une passkey est liée à un domaine, et le système n'en laisse l'usage qu'à une
-app associée à ce domaine. Une installation auto-hébergée n'y figure pas : son administrateur
-ne peut pas entrer dans l'app.
+Dans une app, une passkey est liée à un domaine, et le système n'en laisse l'usage qu'à une app
+associée à ce domaine. Chaque système a sa limite, et là où elle s'applique, l'administrateur ne
+peut pas entrer dans l'app :
+
+- **iOS** : l'association se lit dans l'app, qui n'a que les domaines **inscrits à sa
+  construction**. Une installation auto-hébergée n'y figure pas ;
+- **Android** : aucun domaine ne s'inscrit dans l'app. Le système lit `assetlinks.json` sur
+  l'installation (`get_login_creds`), quel que soit son domaine. La limite tient à la version :
+  **avant Android 14**, l'app ne peut pas présenter une passkey sans une bibliothèque que la
+  licence de l'app exclut (précisé le 26/12/2026, #4114).
 
 Le navigateur du téléphone, lui, sait présenter la passkey de n'importe quel site. L'app ouvre
 donc une page de l'installation dans le navigateur du système ; la personne y présente sa
@@ -52,7 +58,7 @@ code ne vaut rien sans le `code_verifier`, que l'app n'envoie qu'à l'installati
 | R6 | Liaison | le challenge s'enregistre **avec le défi WebAuthn**, et se relit de cette ligne | la signature de la passkey couvre la demande précise de l'app ; le challenge ne se substitue plus ensuite |
 | R7 | Code | 256 bits, **60 secondes**, un seul usage, stocké par son **empreinte** | l'échange suit le retour, séparé de la passkey par un toucher au plus ; `auth/empreinte_jeton` est la porte des jetons |
 | R8 | Deux installations | l'app exige `iss` = l'installation qu'elle a ouverte, et n'échange qu'avec elle | parade au mélange d'installations (§5, M6 ; [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207)) |
-| R9 | Voie native | elle **reste** sur les domaines inscrits ; ce parcours sert les autres | aucune régression, et un geste de moins là où elle marche |
+| R9 | Voie native | elle **reste** : sur iOS, pour les domaines inscrits ; sur Android, à partir d'Android 14, quel que soit le domaine. Ce parcours sert les autres cas | aucune régression, et un geste de moins là où elle marche |
 
 **Écartés** :
 
@@ -137,7 +143,8 @@ principales, sans rouvrir la spec (détail : `coprofirst-ios#804`, `coprofirst-a
   ne s'ouvre qu'au **toucher** du bouton de la page.
 - **La page n'interroge pas** `isUserVerifyingPlatformAuthenticatorAvailable()` : sur iOS, elle
   répondait non alors que la passkey marchait.
-- **Encore INCONNU, jamais supposé** : iOS 17.4 à 18, Android 11, une passkey présentée jusqu'au
+- **Encore INCONNU, jamais supposé** : iOS 17.4 à 18, Android avant 14 (le seul que ce parcours
+  serve, R9 ; les essais ont porté sur Android 17), une passkey présentée jusqu'au
   bout dans Auth Tab, les navigateurs autres que Chrome. Arbitré le 25/12/2026 par la
   coordination : ces réponses viennent avec l'app elle-même, sur appareil, **avant la livraison
   du geste** et non avant le code. Là où l'une manque, l'app ne l'offre pas.
@@ -285,9 +292,12 @@ navigateur. Elle :
 | App | Installation | Ce qui se passe |
 |---|---|---|
 | ancienne | à jour | rien ne change : aucune route modifiée, aucune ne devient obligatoire |
-| neuve | ancienne | `version_contrat` trop basse : le geste ne s'offre pas, et l'app dit que l'installation doit être mise à jour. La porte se juge **avant** d'ouvrir la page, qui n'existerait pas |
-| neuve | à jour, domaine inscrit | voie native, inchangée (R9) |
-| neuve | à jour, autre domaine | ce parcours |
+| neuve, sans voie native (R9) | ancienne | `version_contrat` trop basse : le geste ne s'offre pas, et l'app dit que l'installation doit être mise à jour. La porte se juge **avant** d'ouvrir la page, qui n'existerait pas |
+| neuve, iOS | domaine inscrit | voie native, inchangée (R9) |
+| neuve, iOS | à jour, autre domaine | ce parcours |
+| neuve, Android 14 et plus | toute version qui déclare l'app | voie native, inchangée (R9) |
+| neuve, Android 14 et plus | ne déclare pas l'app | voie native refusée par le système ; l'app relit `assetlinks.json` après l'échec et dit que la résidence n'autorise pas encore l'app |
+| neuve, Android avant 14 | à jour | ce parcours |
 | neuve | démo | non offert |
 | neuve | ouverte par un **second nom** d'hôte | la passkey et `iss` valent pour l'adresse déclarée de la copropriété, pas pour ses autres noms. L'app compare l'hôte appelé à cette adresse **avant** d'ouvrir la page, et propose de passer à celle-ci ; d'où l'app la lit se règle au lot C, au contrat |
 | neuve | adresse IP, secours | un 409 dit sa phrase sur la page ; l'app n'attend rien |
@@ -324,7 +334,7 @@ les codes ; page servie à l'identique du dépôt, `default-src 'none'`, sans `<
 servi : une build du poste n'a pas la bonne clé). Une page d'essai
 d'un poste de développement, jamais livrée, mène au retour avec un faux code ; la passkey
 s'éprouve sur la page de connexion d'une installation réelle. Répond au tableau du §4.4 sur
-iOS 17.4 et la dernière version, Android 11 et 14 ou plus, Chrome et un autre navigateur.
+iOS 17.4 et la dernière version, Android 11 et 13, Chrome et un autre navigateur.
 Résultats datés dans ce document.
 
 **C — API et page** (`coprofirst`). Tests d'API, avec l'appareil logiciel d'`aides_passkeys` :
@@ -366,5 +376,6 @@ faux navigateur :
 - Android : ni Auth Tab ni lien vérifié → geste absent ; `androidx.browser` passe le contrôle des
   licences de l'app.
 
-**Fait quand** : un administrateur d'une installation **hors** des domaines inscrits entre dans
-chaque app avec la passkey créée sur le site, constaté sur appareil.
+**Fait quand** : un administrateur entre dans l'app avec la passkey créée sur le site, constaté
+sur appareil — pour D, sur une installation **hors** des domaines inscrits ; pour E, sur un
+appareil **d'avant Android 14**.

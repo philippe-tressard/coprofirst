@@ -5,7 +5,7 @@ from app.utils import horloge
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from pydantic import BaseModel, NaiveDatetime
+from pydantic import NaiveDatetime
 from sqlmodel import Session, select
 
 from app.auth.deps import (
@@ -35,6 +35,7 @@ from app.routers.reponses_communaute import (
     reponses_de,
     reponses_des_cibles,
 )
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.liens import lien_element
 from app.utils.assiste_ia import (
     AssisteIACorrection,
@@ -71,7 +72,7 @@ def _reponses_for(
 
 
 class IdeeCreate(AssisteIAEntree):
-    titre: str
+    titre: TexteCourt
     description: str
     #  Le périmètre arrive en LISTE de codes et se stocke en JSON : c'est la forme
     #  que `PerimetrePicker` produit et que `perimetreLabel` sait lire, des deux
@@ -103,7 +104,7 @@ class IdeeUpdate(AssisteIACorrection):
     fait, dont un qui oublierait les deux effets de bord.
     """
 
-    titre: Optional[str] = None
+    titre: Optional[TexteCourt] = None
     description: Optional[str] = None
 
 
@@ -290,8 +291,8 @@ def voter(
     return {"message": "Vote enregistré"}
 
 
-class StatutUpdate(BaseModel):
-    statut: str  # ouverte | retenue | rejetee | realisee
+class StatutUpdate(CorpsRecu):
+    statut: TexteCourt  # ouverte | retenue | rejetee | realisee
 
 
 @router.patch("/{idee_id}", response_model=IdeeRead)

@@ -74,7 +74,7 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 
 	await expect(page.getByRole('heading', { name: 'Claire MERCIER' })).toBeVisible();
 	const sommaire = page.getByRole('navigation', { name: 'Sommaire de la fiche' });
-	await expect(sommaire.getByRole('listitem')).toHaveCount(9);
+	await expect(sommaire.getByRole('listitem')).toHaveCount(10);
 	await expect(sommaire).toContainText('À vérifier (1)');
 
 	//  Les deux occupants du logement : le titulaire du bail, puis sa conjointe inscrite.
@@ -151,7 +151,7 @@ test('la fiche d’un lot s’ouvre par son adresse et nomme ceux qui n’ont pa
 	await expect(page.getByRole('heading', { name: 'Logement (lot 214)' })).toBeVisible();
 	await expect(
 		page.getByRole('navigation', { name: 'Sommaire de la fiche' }).getByRole('listitem'),
-	).toHaveCount(8);
+	).toHaveCount(9);
 	const bien = page.getByRole('region', { name: /Le bien/ });
 	await expect(bien).toContainText('Charges générales : 152 / 27 054');
 	//  La fiche ramène au plan des lots, ce lot allumé (#3855).

@@ -143,7 +143,7 @@ def test_la_fin_et_la_suppression_du_bail_gardent_l_historique(session):
     bail = _arrivant(session, cs, appart)
     remettre_acces(bail.id, TransfertAccesIn(vigik_ids=[vigik.id]), cs, session)
 
-    terminer_arrivant(bail.id, BailTerminer(date_sortie_reelle=date(2027, 1, 1)), cs, session)
+    terminer_arrivant(bail.id, BailTerminer(date_sortie_reelle=date(2026, 12, 20)), cs, session)
     rendu, _remis = historique_du_lot(bail.id, cs, session)
     assert (rendu.geste, rendu.auteur) == ("rendu", None)
     #  Un bail terminé ne reçoit plus rien : le droit servi le dit, la route le refuse.

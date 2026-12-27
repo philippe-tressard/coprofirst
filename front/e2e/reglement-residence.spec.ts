@@ -46,6 +46,8 @@ const ETAT_LECTEUR = {
 	categorie_ag_id: null,
 	provenance: null,
 	noms_proteges: null,
+	avertissement_question:
+		'Votre question part telle quelle à l’assistant : n’y mettez ni nom ni autre donnée personnelle.',
 };
 /** …et à l'administration : la catégorie où joindre les fichiers, pas de lien. */
 const PROVENANCE = 'la numérisation du règlement et de ses modificatifs de 1995 et 2005';
@@ -157,6 +159,15 @@ test('ouvert, le copropriétaire lit le lien et ses questions — ni fichier ni 
 	await expect(page.getByRole('button', { name: 'Publier dans la FAQ' })).toHaveCount(0);
 	await expect(page.getByText(FICHIER.titre)).toHaveCount(0);
 	await expect(page.getByText(/Section visible de l'administration/)).toHaveCount(0);
+});
+
+test('le champ prévient, par la phrase servie, que la question part telle quelle', async ({
+	page,
+}) => {
+	await ouvrir(page, { compte: COPROPRIETAIRE, acces: true, adresse: '/residence/reglement' });
+	const champ = page.getByRole('textbox', { name: 'Question' });
+	await expect(champ).toHaveAccessibleDescription(ETAT_LECTEUR.avertissement_question);
+	await expect(page.getByText(ETAT_LECTEUR.avertissement_question)).toBeVisible();
 });
 
 test('l’administration seule voit les fichiers, dans les pièces jointes standard', async ({

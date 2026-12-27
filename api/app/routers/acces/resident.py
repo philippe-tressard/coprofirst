@@ -17,17 +17,18 @@ from fastapi import (
     HTTPException,
     Request,
 )
-from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from app.auth.appartenance import exiger_acces_du_porteur
 from app.auth.deps import est_rattache_au_lot, get_current_user
 from app.database import get_session
 from app.models.core import (
     CommandeAcces,
+    Lot,
     StatutAcces,
     StatutImport,
+    TypeLien,
     Utilisateur,
-    Lot,
 )
 from app.routers.acces.resident_schemas import (
     AccesSignalePerdu,
@@ -37,15 +38,11 @@ from app.routers.acces.resident_schemas import (
     DeclarerBadgeBody,
 )
 from app.routers.acces.vues import AccesPorteur
+from app.schemas_communs import CorpsRecu
 from app.utils.acces_gestes import etat_avant, noter_si_modifie
-from app.utils.email.langue_envoi import selon_langue
-from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK, libelle_type_acces
-from app.utils.destinataires import membres_cs_notifiables
-from app.utils.noms import contexte_personne, nom_affiche
-from app.auth.appartenance import exiger_acces_du_porteur
-from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
-from app.utils.resolution_acces import exiger_code_libre, rattacher
 from app.utils.cloche import sonner
+from app.utils.destinataires import membres_cs_notifiables
+from app.utils.email.langue_envoi import selon_langue
 from app.utils.langue import (
     LANGUE_PAR_DEFAUT,
     LANGUES,
@@ -53,6 +50,11 @@ from app.utils.langue import (
     langue_des_envois,
 )
 from app.utils.libelles_lot import nom_du_lot
+from app.utils.noms import contexte_personne, nom_affiche
+from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
+from app.utils.resolution_acces import exiger_code_libre, rattacher
+from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK, TypeAcces, libelle_type_acces
+from app.utils.ventes import sorti_par_une_vente
 
 router = APIRouter()
 
@@ -168,7 +170,13 @@ def _declarer_acces(
             "le conseil syndical peut le corriger",
         )
     if ligne and ligne.lot_id:
-        ligne.user_proprietaire_id = ligne.user_proprietaire_id or user.id
+        nomme = ligne.user_proprietaire_id
+        if est_rattache_au_lot(user, ligne.lot_id, comme=[TypeLien.locataire.value]):
+            #  Il l'a en main, quoi que le fichier dise du locataire d'avant.
+            ligne.user_locataire_id, ligne.chez_locataire = user.id, True
+        #  Le fichier nomme encore le vendeur : le badge est à qui le déclare (#4129).
+        elif nomme is None or sorti_par_une_vente(session, nomme, ligne.lot_id):
+            ligne.user_proprietaire_id = user.id
         objet = rattacher(type_acces, ligne, session)
     else:
         objet = type_acces.modele(
@@ -297,7 +305,7 @@ def creer_commande(
     return cmd
 
 
-class SignalerPerduBody(BaseModel):
+class SignalerPerduBody(CorpsRecu):
     raison: str = ""
 
 

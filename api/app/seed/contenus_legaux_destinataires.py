@@ -171,6 +171,16 @@ CONSERVATION_HISTORIQUE_LOCATIONS = (
     "après le geste. Supprimer le bail ou un compte ne l'efface pas avant, commentaires "
     "compris\xa0; le nom d'un auteur en disparaît avec son compte.</li>"
 )
+#: Sa puce anglaise, laissée ouverte : la vente d'un lot y ajoute sa phrase (#4129).
+HISTORIQUE_LOCATIONS_EN = (
+    "<li>Lease history: each action on a lease (creation, correction, end, deletion, items "
+    "and access fobs handed over or returned) is kept with its author and date, as evidence "
+    "in case of a dispute. The name, e-mail address, telephone and notes entered are not "
+    "copied into it. The landlord, the co-owners' council and the tenant of the lease may "
+    "read it. It is deleted three years after the end of the lease or its deletion, or after "
+    "the last action recorded if later; deleting the lease or the landlord's account does not "
+    "erase it earlier. An author's name disappears from it with their account."
+)
 
 
 __all__ = [

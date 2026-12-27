@@ -24,6 +24,7 @@ from sqlmodel import Session, select
 
 from app.models.copropriete import Lot
 from app.models.plan import PlanPhoto
+from app.schemas_communs import CorpsRecu
 from app.utils.fichiers import est_image
 from app.utils.fichiers_sans_porteur import effacer_apres_validation
 from app.utils.photos import parse_photos, photos_internes, photos_json
@@ -32,7 +33,7 @@ from app.utils.photos import parse_photos, photos_internes, photos_json
 PHOTOS_MAX = 10
 
 
-class RetouchePhotos(BaseModel):
+class RetouchePhotos(CorpsRecu):
     """Ce qu'on ajoute et ce qu'on retire, sur UNE cible : `etage` ou `lot_id`."""
 
     etage: Optional[int] = None

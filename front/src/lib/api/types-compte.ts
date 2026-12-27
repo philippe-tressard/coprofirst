@@ -51,6 +51,8 @@ export interface User {
 	onboarding_etape: number;
 	photo_url?: string;
 	preferences_notifications: string;
+	/** La case courriel « Des autres bâtiments » a un effet pour ce compte (#4133) : servi. */
+	regle_autres_batiments_mail?: boolean;
 	/** Préférence d'AFFICHAGE, jamais un droit : n'afficher que ses bâtiments (#339). */
 	restreindre_a_mes_batiments?: boolean;
 	/** Le décor des jours de fête, pour soi — vrai par défaut (#2312). */

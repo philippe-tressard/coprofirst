@@ -23,7 +23,7 @@ from sqlmodel import Session, select
 
 from app.auth.appartenance import est_bailleur_du_bail
 from app.auth.operateur import roles_effectifs
-from app.models.bailleur import LocationBail, StatutBail
+from app.models.bailleur import LocationBail
 from app.models.copropriete import Batiment, Lot
 from app.models.core import Mandat, RoleUtilisateur, Ticket, TypeLien, UserLot, Utilisateur
 from app.models.delegations import Delegation
@@ -60,6 +60,7 @@ from app.routers.delegations import lire_delegation
 from app.routers.lots import lot_read
 from app.utils.acces_constats import cle_de_lot
 from app.utils.batiments import libelle_batiment
+from app.utils.baux_en_cours import clause_en_place
 from app.utils.communaute import ban_en_cours, fin_du_ban
 from app.utils.comptes import est_compte_technique
 from app.utils.etages import etage_label
@@ -78,6 +79,8 @@ from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.roles_libelles import libelle_role, libelle_statut
 from app.utils.types_acces import libelle_type_acces
 from app.utils.valeurs import valeur
+from app.utils.vente_fiche import ventes_du_lot
+from app.utils.ventes import dernieres_ventes
 from app.utils.visibility import document_visible
 
 
@@ -120,11 +123,11 @@ def _commandes(nommeur: Nommeur, user_id: int) -> list[CommandeFiche]:
 
 
 def _baux_en_cours(session: Session, lot_ids: list[int]) -> dict[int, LocationBail]:
-    """Le bail en cours de chaque lot — le plus récent s'il y en a deux (`statut`, la
-    règle de `#lib/bail` : tout ce qui n'est pas terminé)."""
+    """Le bail en place de chaque lot — le plus récent s'il y en a deux ; jamais celui d'un
+    arrivant qui attend un départ (`utils/baux_en_cours`, #4132)."""
     baux = session.exec(
         select(LocationBail)
-        .where(LocationBail.lot_id.in_(lot_ids), LocationBail.statut != StatutBail.termine)  # type: ignore[attr-defined]
+        .where(LocationBail.lot_id.in_(lot_ids), clause_en_place())  # type: ignore[attr-defined]
         .order_by(LocationBail.date_entree.nulls_first(), LocationBail.id)  # type: ignore[union-attr]
     ).all()
     return {bail.lot_id: bail for bail in baux}
@@ -184,8 +187,9 @@ def _coproprietaires(nommeur: Nommeur, lot_ids: list[int]) -> dict[int, list[Per
     }
     if sans_compte := [lot_id for lot_id in lot_ids if lot_id not in resultat]:
         fichier = nom_du_fichier_par_lot(session)
+        vendus = dernieres_ventes(session) if nommeur.de_soi else {}
         for lot_id in sans_compte:
-            if cellule := fichier.get(lot_id):
+            if lot_id not in vendus and (cellule := fichier.get(lot_id)):
                 resultat[lot_id] = [
                     nommeur.sans_compte(
                         nom_du_fichier_affiche(cellule),
@@ -331,7 +335,7 @@ def fiche_personne(
 def fiche_de_soi(session: Session, compte: Utilisateur, langue: str) -> MaFiche:
     """Le même dossier, lu par la personne elle-même (#4026) : `MaFiche` ne retient que ses
     champs, donc ni ce que le conseil se dit, ni les coordonnées des autres."""
-    nommeur = Nommeur(session, langue, compte)
+    nommeur = Nommeur(session, langue, compte, de_soi=True)
     rattachements = rattachements_du_compte(session, compte.id)
     lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: False, langue)
     complete = FichePersonne(
@@ -375,9 +379,7 @@ def personnes_du_lot(
     inscrits = len(lies)
     connus = {p.id for p in lies}
     for bail in session.exec(
-        select(LocationBail).where(
-            LocationBail.lot_id == lot.id, LocationBail.statut != StatutBail.termine
-        )
+        select(LocationBail).where(LocationBail.lot_id == lot.id, clause_en_place())
     ).all():
         locataire = nommeur.locataire(bail)
         if locataire.id is None and locataire.nom:
@@ -420,5 +422,6 @@ def fiche_lot(session: Session, lot: Lot, lecteur: Utilisateur, langue: str) -> 
         documents=[
             lire_objet(DocumentFiche, d) for d in documents if document_visible(lecteur, d, session)
         ],
+        ventes=ventes_du_lot(session, lot.id, langue=langue),
         a_verifier=verifications.du_lot(lot.id, designation.alertes),
     )

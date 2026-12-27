@@ -16,7 +16,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field, field_validator
+from pydantic import Field, field_validator
 from sqlmodel import Session, select
 
 from app.auth.deps import require_admin, require_cs_or_admin
@@ -24,6 +24,7 @@ from app.database import get_session
 from app.models.copropriete import Batiment, Copropriete
 from app.models.core import Utilisateur
 from app.models.plan import PlanBatiment, PlanRepere
+from app.schemas_communs import CorpsRecu
 from app.utils.config_site import config_site
 from app.utils.langue import langue_de_la_requete
 from app.utils.plan import geo, sources
@@ -43,7 +44,7 @@ router = APIRouter(prefix="/plan", tags=["plan"])
 IDU = re.compile(r"^[0-9A-Z]{5}[0-9]{3}[0-9A-Z]{2}[0-9]{4}$")
 
 
-class ChoixParcelles(BaseModel):
+class ChoixParcelles(CorpsRecu):
     parcelles: list[str] = Field(min_length=1, max_length=5)
 
     @field_validator("parcelles")
@@ -54,11 +55,11 @@ class ChoixParcelles(BaseModel):
         return list(dict.fromkeys(valeurs))
 
 
-class Angle(BaseModel):
+class Angle(CorpsRecu):
     angle: float = Field(ge=-360, le=360)
 
 
-class RattachementContour(BaseModel):
+class RattachementContour(CorpsRecu):
     batiment_id: int | None = None
 
 

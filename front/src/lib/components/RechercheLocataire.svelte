@@ -14,6 +14,17 @@
   double et trois fonctions recopiées. Les deux copies avaient déjà divergé : les
   **suggestions** n'existaient que du côté édition. Ici, elles servent les deux.
 
+  ## La recherche part pendant la frappe (26/12/2026, « je préfère le direct »)
+
+  Plus de bouton : un nom dès 3 lettres, une adresse une fois entière (elle se
+  compare à l'exact, et le serveur limite le nombre de recherches). La frappe ne
+  RETIENT personne — on choisit dans la liste ; Entrée cherche tout de suite et
+  retient le seul résultat. Sous 3 lettres, le SERVEUR ne répond qu'à un nom ou un
+  prénom entier : la règle qui protège est la sienne.
+
+  Elle ne DÉTACHE personne non plus : taper puis enregistrer garde le compte du
+  bail. Il n'est lâché que si, après une recherche, l'identité est réécrite.
+
   ## Le contrat
 
   Le composant renseigne l'identifiant du compte, le nom et le prénom, et prévient
@@ -26,10 +37,14 @@
   sinon laissée au bailleur, qui la saisit s'il la connaît.
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 
-	import { bailleur as bailApi, type LocataireTrouve } from '#lib/api/index.ts';
+	import { ApiError, bailleur as bailApi, type LocataireTrouve } from '#lib/api/index.ts';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
+	import CompteRetenu from '#lib/components/CompteRetenu.svelte';
+	import ComptesTrouves from '#lib/components/ComptesTrouves.svelte';
+	import { DELAI_FRAPPE_MS, dernierAppel } from '#lib/dernier-appel.ts';
+	import { messageErreur } from '#lib/erreurs.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -44,6 +59,8 @@
 	/**  Un compte est-il associé ? Lié, parce que l'hôte en dépend : il verrouille
 	 *   ses champs d'identité tant que c'est vrai. */
 	export let associe = false;
+	/** Retenu d'avance (#4130) ; le conseil peut en changer. Son adresse est celle du compte. */
+	export let compteDeclare: LocataireTrouve | null = null;
 
 	//  🔴 Les SUGGESTIONS — les locataires ayant déclaré ce bailleur, proposés
 	//  avant même de chercher. Elles n'existaient que dans le formulaire d'édition ;
@@ -59,10 +76,27 @@
 	let rechercheFaite = false;
 	/** La recherche lancée, si c'était une adresse : la seule qu'on connaisse en entier. */
 	let adresseCherchee = '';
+	let erreur = '';
+	/** Le compte lié à la première réponse, et l'identité qui allait avec. */
+	let lieAvant: { id: number | null; identite: string } | undefined;
+
+	/** En dessous, la frappe n'interroge pas. */
+	const LETTRES_MINIMUM = 3;
+	const ADRESSE_ENTIERE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+	const dernier = dernierAppel();
+	onDestroy(dernier.annuler);
+
+	//  Sur le texte ÉPURÉ : une espace en plus n'est pas une nouvelle recherche.
+	$: terme = recherche.trim();
+	$: frappe(terme);
+	$: identite = JSON.stringify([nom, prenom, email]);
+	//  Identité réécrite après une recherche : le compte d'avant n'est plus le sien.
+	$: if (lieAvant) locataireId = identite === lieAvant.identite ? lieAvant.id : null;
 
 	$: associe = trouve !== null;
 
 	onMount(async () => {
+		if (compteDeclare) selectionner(compteDeclare, compteDeclare.email_masque);
 		//  Silencieux en cas d'échec : une suggestion absente n'empêche pas de
 		//  chercher, et un message d'erreur pour une aide facultative serait du
 		//  bruit sur un formulaire qu'on vient d'ouvrir.
@@ -76,6 +110,9 @@
 	});
 
 	function selectionner(l: LocataireTrouve, adresse = '') {
+		dernier.annuler();
+		cherchant = false;
+		lieAvant = undefined;
 		trouve = l;
 		locataireId = l.id;
 		email = adresse;
@@ -84,41 +121,81 @@
 		resultats = [];
 	}
 
+	const enCompte = (l: LocataireTrouve) => ({
+		id: l.id,
+		nom: l.nom_affiche,
+		detail: l.email_masque,
+		inactif: !l.actif,
+	});
+
+	function retenir(parmi: LocataireTrouve[], id: number, adresse = '') {
+		const choisi = parmi.find((l) => l.id === id);
+		if (choisi) selectionner(choisi, adresse);
+	}
+
 	function reinitialiser() {
+		lieAvant = undefined;
 		trouve = null;
 		locataireId = null;
-		resultats = [];
-		rechercheFaite = false;
 		recherche = '';
+		repos();
 		email = '';
 		nom = '';
 		prenom = '';
 	}
 
-	async function chercher() {
-		if (!recherche.trim()) return;
-		cherchant = true;
-		trouve = null;
+	/** Plus de recherche : rien à montrer, et le compte lié d'avant revient. */
+	function repos() {
+		dernier.annuler();
+		cherchant = false;
+		rechercheFaite = false;
 		resultats = [];
-		adresseCherchee = recherche.includes('@') ? recherche.trim() : '';
-		try {
-			const rs = await bailApi.searchLocataire(recherche.trim());
-			rechercheFaite = true;
-			//  Un seul résultat : on le retient. Faire cliquer sur l'unique ligne
-			//  d'une liste d'un élément est un geste pour rien.
-			if (rs.length === 1) selectionner(rs[0], adresseCherchee);
-			else {
-				resultats = rs;
-				locataireId = null;
-			}
-		} catch {
-			//  L'échec de la recherche n'empêche PAS de continuer : l'identité se
-			//  saisit à la main. On le dit, on ne bloque pas.
-			rechercheFaite = true;
-			locataireId = null;
-		} finally {
-			cherchant = false;
-		}
+		erreur = '';
+	}
+
+	function repondu() {
+		cherchant = false;
+		rechercheFaite = true;
+		lieAvant ??= { id: locataireId, identite };
+	}
+
+	function frappe(terme: string) {
+		const prete = terme.includes('@')
+			? ADRESSE_ENTIERE.test(terme)
+			: terme.length >= LETTRES_MINIMUM;
+		if (prete) chercher(terme, DELAI_FRAPPE_MS, false);
+		else repos();
+	}
+
+	function chercher(terme: string, delai: number, retenirLeSeul: boolean) {
+		if (!terme) return;
+		cherchant = true;
+		erreur = '';
+		//  L'ancienne liste ne reste pas sous une nouvelle recherche.
+		resultats = [];
+		const adresse = terme.includes('@') ? terme : '';
+		dernier.lancer(
+			() => bailApi.searchLocataire(terme),
+			(rs) => {
+				repondu();
+				adresseCherchee = adresse;
+				//  Entrée et un seul résultat : on le retient. Jamais pendant la frappe,
+				//  qui changerait de personne sous le doigt.
+				if (retenirLeSeul && rs.length === 1) selectionner(rs[0], adresse);
+				else resultats = rs;
+			},
+			//  L'échec n'empêche PAS de continuer : l'identité se saisit à la main. On le
+			//  dit — « aucun compte » serait faux, la limite de recherches se rencontre.
+			(e) => {
+				repondu();
+				resultats = [];
+				erreur =
+					e instanceof ApiError && e.status === 429
+						? $t('Trop de recherches, réessayez dans une minute')
+						: $t("La recherche n'a pas abouti : {erreur}", { erreur: messageErreur(e) });
+			},
+			delai,
+		);
 	}
 </script>
 
@@ -133,38 +210,22 @@
 		<span class="optional-hint">{$t('(optionnel)')}</span>
 	</legend>
 	{#if trouve}
-		<div class="locataire-selected">
-			<div class="locataire-selected-info">
-				<span class="locataire-selected-name">✓ {trouve.nom_affiche}</span>
-				<span class="locataire-selected-email">{trouve.email_masque}</span>
-				{#if !trouve.actif}
-					<span class="badge badge-yellow en-attente">{$t("En attente d'activation")}</span>
-				{/if}
-			</div>
-			<button
-				class="btn btn-xs btn-outline"
-				on:click={reinitialiser}
-				title={$t('Changer de locataire')}
-			>
-				✕ {$t('Changer')}
-			</button>
-		</div>
+		<CompteRetenu
+			nom={trouve.nom_affiche}
+			detail={trouve.email_masque}
+			inactif={!trouve.actif}
+			titreChanger={$t('Changer de locataire')}
+			on:changer={reinitialiser}
+		/>
 	{:else}
 		{#if suggestionsChargees && suggestions.length > 0}
 			<p class="suggestion-intro">{$t('Locataires ayant déclaré votre nom :')}</p>
-			<ul class="locataire-resultats suggestion-liste">
-				{#each suggestions as sug (sug.id)}
-					<li>
-						<button class="locataire-resultat-btn" on:click={() => selectionner(sug)}>
-							<span class="lr-name">{sug.nom_affiche}</span>
-							<span class="lr-email">{sug.email_masque}</span>
-							{#if !sug.actif}<span class="badge badge-yellow en-attente">
-									{$t('En attente')}
-								</span>{/if}
-						</button>
-					</li>
-				{/each}
-			</ul>
+			<div class="suggestion-liste">
+				<ComptesTrouves
+					comptes={suggestions.map(enCompte)}
+					on:choisir={(e) => retenir(suggestions, e.detail)}
+				/>
+			</div>
 			<p class="suggestion-intro">{$t('Ou recherchez un autre compte :')}</p>
 		{/if}
 		<!--  Le champ standard (#2308). La règle est au SERVEUR (`search-locataire`) :
@@ -177,34 +238,26 @@
 				placeholder={$t('Nom, prénom ou email…')}
 				dans={$t("adresse e-mail exacte, nom ou prénom d'un compte locataire")}
 				sansAccents={false}
-				on:keydown={(e) => e.key === 'Enter' && chercher()}
-			>
-				<button class="btn btn-sm" disabled={cherchant || !recherche.trim()} on:click={chercher}>
-					{cherchant ? '…' : $t('Chercher')}
-				</button>
-			</ChampRecherche>
+				on:keydown={(e) => e.key === 'Enter' && chercher(recherche.trim(), 0, true)}
+			/>
 		</div>
-		{#if rechercheFaite && resultats.length === 0 && !cherchant}
-			<p class="search-no-result">
-				{$t('Aucun compte trouvé')}{SEPARATEUR.tiret}{$t('renseignez manuellement ci-dessous.')}
+		{#if terme && terme.length < LETTRES_MINIMUM && !cherchant && !rechercheFaite}
+			<p class="suggestion-intro">
+				{$t('Moins de {n} lettres : Entrée cherche ce nom exact.', { n: LETTRES_MINIMUM })}
 			</p>
-		{:else if resultats.length > 1}
-			<ul class="locataire-resultats">
-				{#each resultats as r (r.id)}
-					<li>
-						<button
-							class="locataire-resultat-btn"
-							on:click={() => selectionner(r, adresseCherchee)}
-						>
-							<span class="lr-name">{r.nom_affiche}</span>
-							<span class="lr-email">{r.email_masque}</span>
-							{#if !r.actif}<span class="badge badge-yellow en-attente">
-									{$t('En attente')}
-								</span>{/if}
-						</button>
-					</li>
-				{/each}
-			</ul>
+		{:else if cherchant && resultats.length === 0}
+			<p class="suggestion-intro" role="status">{$t('Recherche…')}</p>
+		{:else if rechercheFaite && resultats.length === 0}
+			<p class="search-no-result" role="status">
+				{erreur || $t('Aucun compte trouvé')}{SEPARATEUR.tiret}{$t(
+					'renseignez manuellement ci-dessous.',
+				)}
+			</p>
+		{:else if resultats.length > 0}
+			<ComptesTrouves
+				comptes={resultats.map(enCompte)}
+				on:choisir={(e) => retenir(resultats, e.detail, adresseCherchee)}
+			/>
 		{/if}
 	{/if}
 </fieldset>
@@ -245,70 +298,5 @@
 		font-size: var(--fs-md);
 		color: var(--color-danger);
 		margin-top: 0.45rem;
-	}
-	.locataire-resultats {
-		list-style: none;
-		margin: 0.5rem 0 0;
-		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		overflow: hidden;
-	}
-	.locataire-resultats li + li {
-		border-top: 1px solid var(--color-border);
-	}
-	.locataire-resultat-btn {
-		width: 100%;
-		text-align: left;
-		background: var(--color-bg);
-		border: none;
-		padding: 0.5rem 0.75rem;
-		cursor: pointer;
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		transition: background var(--duree-geste);
-	}
-	@media (hover: hover) and (pointer: fine) {
-		.locataire-resultat-btn:hover {
-			background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg));
-		}
-	}
-	.lr-name {
-		font-weight: 600;
-		font-size: var(--fs-base);
-	}
-	.lr-email {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
-	}
-	.locataire-selected {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-		margin-top: 0.4rem;
-		padding: 0.45rem 0.6rem;
-		background: color-mix(in srgb, var(--color-success) 8%, var(--color-bg));
-		border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
-		border-radius: var(--radius);
-	}
-	.locataire-selected-info {
-		display: flex;
-		flex-direction: column;
-		gap: 0.1rem;
-	}
-	.locataire-selected-name {
-		font-weight: 600;
-		font-size: var(--fs-base);
-	}
-	.locataire-selected-email {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
-	}
-	.en-attente {
-		font-size: var(--fs-2xs);
 	}
 </style>

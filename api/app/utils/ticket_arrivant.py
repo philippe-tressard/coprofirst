@@ -49,11 +49,12 @@ regarde une liste spontanément que l'alerte existe.
 
 from __future__ import annotations
 
-from html import escape
+import re
+from html import escape, unescape
 
 from sqlmodel import Session, select
 
-from app.models.core import Ticket, Utilisateur
+from app.models.core import Ticket, TicketEvolution, Utilisateur
 from app.routers.tickets.commun import generer_numero
 from app.utils.perimetres import perimetre_cible_json
 
@@ -78,7 +79,33 @@ def ticket_arrivant_existant(session: Session, user_id: int) -> Ticket | None:
     ).first()
 
 
-def corps_demarches(nom_complet: str, batiment: str, ancien: str, demarches: list[str]) -> str:
+_INSCRIRE = "Nom à inscrire sur l'interphone et la boîte aux lettres\xa0: "
+
+
+def nom_a_inscrire_html(nom: str) -> str:
+    return f"<p>{_INSCRIRE}<strong>{escape(nom)}</strong></p>"
+
+
+def nom_du_dossier(session: Session, user_id: int) -> str | None:
+    """Le nom demandé pour l'interphone : une fois la démarche envoyée, il n'est plus que là
+    (#4130). Une relance du conseil doit redire celui-ci, pas le nom du compte."""
+    ticket = ticket_arrivant_existant(session, user_id)
+    if ticket is None:
+        return None
+    suites = session.exec(
+        select(TicketEvolution.contenu)
+        .where(TicketEvolution.ticket_id == ticket.id)
+        .order_by(TicketEvolution.id.desc())
+    ).all()
+    for texte in [*suites, ticket.description]:
+        if trouve := re.search(re.escape(_INSCRIRE) + "<strong>(.+?)</strong>", texte or ""):
+            return unescape(trouve[1])
+    return None
+
+
+def corps_demarches(
+    nom_complet: str, batiment: str, ancien: str, demarches: list[str], a_inscrire: str = ""
+) -> str:
     """La description du ticket — les démarches attendues, en toutes lettres.
 
     ⚠️ `escape` sur chaque valeur venue de l'utilisateur : le nom de l'ancien
@@ -91,6 +118,7 @@ def corps_demarches(nom_complet: str, batiment: str, ancien: str, demarches: lis
     return (
         f"<p><strong>{escape(nom_complet)}</strong> vient d'emménager{lieu}.</p>"
         + precede
+        + (nom_a_inscrire_html(a_inscrire) if a_inscrire else "")
         + (f"<p>Démarches à effectuer :</p><ul>{items}</ul>" if items else "")
         + "<p>Ce ticket suit ces démarches jusqu'à leur réalisation. "
         "Répondez-y pour dire ce qui est fait ; fermez-le quand tout l'est.</p>"
@@ -107,20 +135,31 @@ def creer_ticket_arrivant(
     demarches: list[str],
     vers_syndic: bool,
     vers_cs: bool,
+    a_inscrire: str = "",
 ) -> Ticket | None:
-    """Ouvre le ticket de suivi. Rend `None` s'il existe déjà.
+    """Ouvre le ticket de suivi. Rend `None` s'il existe déjà — un nom à inscrire qu'il ne porte
+    pas encore s'y ajoute alors à la suite.
 
     ⚠️ Aucun `commit` ici : l'appelant en fait un seul à la fin de l'accueil.
     Committer au milieu laisserait un ticket derrière une démarche qui échoue
     ensuite — un objet de suivi pour quelque chose qui n'a pas eu lieu.
     """
-    if ticket_arrivant_existant(session, user.id):
+    if existant := ticket_arrivant_existant(session, user.id):
+        if a_inscrire and a_inscrire != nom_du_dossier(session, user.id):
+            session.add(
+                TicketEvolution(
+                    ticket_id=existant.id,
+                    type="commentaire",
+                    contenu=nom_a_inscrire_html(a_inscrire),
+                    auteur_id=user.id,
+                )
+            )
         return None
 
     ticket = Ticket(
         numero=generer_numero(session),
         titre=TITRE,
-        description=corps_demarches(nom_complet, batiment, ancien, demarches),
+        description=corps_demarches(nom_complet, batiment, ancien, demarches, a_inscrire),
         categorie="acces_accueil",
         statut="ouvert",
         priorite="normale",

@@ -50,11 +50,14 @@ def controle(script, monkeypatch, capsys):
         declarees: tuple[str, ...] = ("0.9.1", "0.9.2"),
         plancher: str = "v4.5.0",
     ) -> tuple[int, str]:
-        def lire(url: str) -> str:
-            revision = url.split(f"/{APP}/", 1)[1].split("/", 1)[0]
-            if revision not in lisibles:
-                raise script.Inconnu(f"{url} : 404")
-            return f"PLANCHER={plancher}\n"
+        class Sources:
+            def __init__(self, app: str, *_a) -> None:
+                assert app == APP
+
+            def lire(self, revision: str, chemin: str) -> str:
+                if revision not in lisibles:
+                    raise script.Inconnu(f"{revision}:{chemin} : absent")
+                return f"PLANCHER={plancher}\n"
 
         monkeypatch.setattr(circ, "EN_CIRCULATION", tuple(map(_version, declarees)))
         monkeypatch.setattr(an, "ANNONCEES", annonces)
@@ -62,7 +65,7 @@ def controle(script, monkeypatch, capsys):
         monkeypatch.setattr(script, "etiquettes", lambda app: etiquettes if app == APP else {})
         monkeypatch.setattr(script, "planchers_faux", lambda: [])
         monkeypatch.setattr(script, "greffes_fausses", lambda: [])
-        monkeypatch.setattr(script, "_lire", lire)
+        monkeypatch.setattr(script, "SourcesDeLApp", Sources)
         monkeypatch.setattr(script.sys, "argv", ["controle"])
         code = script.main()
         return code, capsys.readouterr().out

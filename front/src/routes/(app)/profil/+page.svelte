@@ -13,8 +13,10 @@
 	import { onMount } from 'svelte';
 	import { currentUser, setUser } from '#lib/stores/auth.ts';
 	import {
+		arrivees,
 		auth as authApi,
 		lots as lotsApi,
+		type ArriveeDeclaree,
 		type MaDemandeProfil,
 		type MonLot,
 		type User,
@@ -39,6 +41,7 @@
 	import MesPasskeys from '#lib/components/MesPasskeys.svelte';
 	import InformationsCompte from '#lib/components/InformationsCompte.svelte';
 	import InformationsPersonnelles from '#lib/components/InformationsPersonnelles.svelte';
+	import MonArrivee from '#lib/components/arrivee/MonArrivee.svelte';
 	import DemarcheArrivant from '#lib/components/DemarcheArrivant.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -55,6 +58,8 @@
 
 	// ── Lots ──────────────────────────────────────────────────────────────────
 	let mesLots: MonLot[] = [];
+	/** Ce que j'ai dit de mon arrivée (#4130) — `null` : pas encore lu, ou illisible. */
+	let arrivee: ArriveeDeclaree | null = null;
 
 	// ── Demandes de modif profil ───────────────────────────────────────────────
 	let demandes: MaDemandeProfil[] = [];
@@ -115,17 +120,19 @@
 		//  liste, ni message —, et la ligne « Lot(s) » disparaissait comme si le
 		//  compte n'en avait aucun (#522). D'où le bandeau plutôt qu'un état de
 		//  liste : il n'y a pas de vide à distinguer, il y a un silence à rompre.
-		const [[lots, eLots], [bats, eBats]] = await Promise.all([
+		const [[lots, eLots], [bats, eBats], [dite, eDite]] = await Promise.all([
 			essayer<MonLot[]>(lotsApi.mesList(), []),
 			essayer<{ id: number; numero: string }[]>(authApi.batiments(), []),
+			essayer<ArriveeDeclaree | null>(arrivees.laMienne(), null),
 		]);
+		arrivee = dite;
 		mesLots = lots;
 		batiments = bats;
 
 		const [dem, eDem] = await essayer<MaDemandeProfil[]>(authApi.mesDemandes(), []);
 		demandes = dem;
 		demandesLoading = false;
-		erreurChargement = messagePartiel(eLots, eBats, eDem);
+		erreurChargement = messagePartiel(eLots, eBats, eDite, eDem);
 	});
 
 	// ── Actions ───────────────────────────────────────────────────────────────
@@ -180,7 +187,7 @@
 <ChargementPartiel
 	erreur={erreurChargement}
 	consequence={$t(
-		"Vos lots, la liste des bâtiments et l'historique de vos demandes peuvent être absents de cet écran.",
+		"Vos lots, la liste des bâtiments, vos réponses sur votre arrivée et l'historique de vos demandes peuvent être absents de cet écran.",
 	)}
 />
 
@@ -278,7 +285,11 @@
 		<HistoriqueDemandes {demandes} chargement={demandesLoading} statutLabels={LIBELLES_STATUT} />
 	</section>
 
-	<DemarcheArrivant {batiments} />
+	{#if $currentUser}
+		<MonArrivee statut={$currentUser.statut ?? ''} bind:arrivee />
+	{/if}
+
+	<DemarcheArrivant {batiments} bind:arrivee />
 
 	<ChangementMotDePasse />
 
@@ -304,6 +315,7 @@
 	<PreferencesAffichageNotifs
 		valeurs={valeursNotifs}
 		{heritees}
+		autresParCourriel={$currentUser?.regle_autres_batiments_mail ?? false}
 		bind:restreindre={restreindreAMesBatiments}
 		onSave={saveNotifs}
 	/>

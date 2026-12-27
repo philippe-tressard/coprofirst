@@ -1,8 +1,9 @@
 """La connexion de l'app par le navigateur : remettre un code, l'échanger (#3905).
 
-Une passkey ne se présente dans une app que pour les domaines inscrits à sa construction ;
-le navigateur du téléphone, lui, la présente sur tout site. La personne y prouve donc qui
-elle est, et l'app reçoit de quoi ouvrir SA session. La spécification — décisions, menaces —
+L'app ne sait pas toujours présenter une passkey elle-même : sur iOS, seulement pour les
+domaines inscrits à sa construction ; sur Android, seulement à partir d'Android 14. Le
+navigateur du téléphone, lui, la présente sur tout site. La personne y prouve donc qui elle
+est, et l'app reçoit de quoi ouvrir SA session. La spécification — décisions, menaces —
 est `specs/architecture/connexion-app-par-navigateur.md`.
 
 ## Les règles

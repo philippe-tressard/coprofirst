@@ -20,7 +20,7 @@
 		type MonLot,
 		type NiveauATracer,
 	} from '#lib/api/index.ts';
-	import { nomLocataire, parPersonne } from '#lib/bail.ts';
+	import { bailEnPlace, nomLocataire, parPersonne } from '#lib/bail.ts';
 	import ChargementPartiel from '#lib/components/ChargementPartiel.svelte';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import GesteCommente from '#lib/components/GesteCommente.svelte';
@@ -75,7 +75,7 @@
 
 	$: lotsAvecBail = lots.map((l) => ({
 		...l,
-		bail: bauxActifs.find((b) => b.lot_id === l.id) ?? null,
+		bail: bailEnPlace(bauxActifs, l.id) ?? null,
 		//  Rattachés d'après le fichier du syndic, sans bail (#4055) : le lot n'est pas vacant.
 		sansBail: rattaches.filter((r) => r.lot_id === l.id),
 	}));

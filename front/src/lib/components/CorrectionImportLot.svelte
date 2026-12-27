@@ -23,7 +23,8 @@
 	export let enCours = false;
 	/** Le lot choisi, en chaîne — vide : non lié. */
 	export let lot = '';
-	export let occupants: { user_id: string; type_lien: string }[] = [];
+	/** `avant` : le compte que la ligne nommait déjà — absent d'une rangée ajoutée ici. */
+	export let occupants: { user_id: string; type_lien: string; avant?: string }[] = [];
 	export let notes = '';
 
 	function ajouterOccupant() {

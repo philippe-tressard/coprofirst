@@ -9,6 +9,7 @@ Sortis de `routers/patrimoine.py` le 10/11/2026, quand le niveau de chaque nœud
 from typing import Optional
 
 from pydantic import BaseModel
+from app.schemas_communs import CorpsRecu, TexteCourt
 
 
 class PerimetreRead(BaseModel):
@@ -76,13 +77,13 @@ class PerimetreRead(BaseModel):
     par_defaut: bool = False
 
 
-class PerimetreCreate(BaseModel):
-    code: str
-    libelle: str
-    parent: Optional[str] = None
-    libelle_court: Optional[str] = None
+class PerimetreCreate(CorpsRecu):
+    code: TexteCourt
+    libelle: TexteCourt
+    parent: Optional[TexteCourt] = None
+    libelle_court: Optional[TexteCourt] = None
     description: str = ""
-    icone: Optional[str] = None
+    icone: Optional[TexteCourt] = None
     batiment_id: Optional[int] = None
     portee_globale: bool = False
     selectionnable: bool = True
@@ -91,14 +92,14 @@ class PerimetreCreate(BaseModel):
     ordre: int = 0
 
 
-class PerimetreUpdate(BaseModel):
+class PerimetreUpdate(CorpsRecu):
     """Tout est optionnel — sauf `code`, qui n'y figure pas du tout."""
 
-    libelle: Optional[str] = None
-    parent: Optional[str] = None
-    libelle_court: Optional[str] = None
+    libelle: Optional[TexteCourt] = None
+    parent: Optional[TexteCourt] = None
+    libelle_court: Optional[TexteCourt] = None
     description: Optional[str] = None
-    icone: Optional[str] = None
+    icone: Optional[TexteCourt] = None
     batiment_id: Optional[int] = None
     portee_globale: Optional[bool] = None
     selectionnable: Optional[bool] = None

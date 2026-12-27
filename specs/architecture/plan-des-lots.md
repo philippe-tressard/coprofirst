@@ -140,9 +140,9 @@ centaines de points.
      les lots. Une zone de lot déjà dessinée n'est remplacée que si son lot est dans le
      découpage, ou si elle n'en a aucun, et leur nombre est dit avant ; gardé, le découpage se
      reprend d'un « Annuler le dernier geste » et ne part qu'à l'enregistrement ;
-   - la **lecture d'une photo** de plan incendie ou de croquis, par l'IA de
-     l'installation (D22). Elle ne retient que la géométrie et les numéros. La photo n'est
-     pas conservée, et un nom de personne écrit dessus n'est jamais repris.
+   - ~~la lecture d'une photo de plan incendie ou de croquis, par l'IA~~ : **abandonnée le
+     26/12/2026** (#3932). Le plan de l'immeuble partirait chez un fournisseur extérieur, pour
+     un gain faible à côté du découpage. Aucun usage de l'IA ne lit un plan.
 
 ## 6. L'affichage
 
@@ -245,7 +245,7 @@ sert de repère (« à minima du bâtiment, qu'on se repère »).
 3. **L'export** du plan en PDF, par exemple pour un affichage de hall, ou dans l'export d'une fiche
    du conseil : à décider, avec la même règle 3. Celui de « Ma fiche » est tranché (§6, #4026).
 
-4. **Le découpage par les tantièmes** (#3932) suit ces choix, à confirmer par l'auteur : un
+4. ~~Les choix du découpage par les tantièmes ?~~ **Retenus tels quels le 26/12/2026** (#3932) : un
    lot sans tantièmes reçoit la surface moyenne des autres et le dit ; un étage qu'aucune clé ne
    couvre se partage en surfaces égales, sans écart annoncé ; un lot dessiné sur plusieurs
    étages y répartit ses tantièmes à parts égales.
@@ -256,7 +256,7 @@ sert de repère (« à minima du bâtiment, qu'on se repère »).
 |---|---|---|
 | 1 | le modèle, le repère, « Situer la résidence » (adresse → parcelle → bâtiments) et l'affichage des contours | #3930 |
 | 2 | l'éditeur de zones (`EditeurNiveau`), la lecture d'un niveau par l'API (`utils/plan/niveaux.py`), la vue Plan et les contrôles de cohérence (`utils/plan/controles.py`) ; la résidence de référence est la première saisie, par l'éditeur | #3931 |
-| 3 | l'aide à la saisie : le découpage par les tantièmes (livré), puis la lecture d'une photo (à décider) | #3932 |
+| 3 | l'aide à la saisie : le découpage par les tantièmes (livré) ; la lecture d'une photo est abandonnée (26/12/2026) | #3932 |
 | 3 bis | « Où se trouve mon lot », dans « Mes lots & accès » | #3990 |
 | 3 ter | le nom des locaux techniques, les bacs de tri, le matériel incendie et la sortie du parking | #3999 |
 | 3 ter | les plans des lots d'une personne, sur sa fiche | #4005 |

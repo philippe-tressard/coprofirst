@@ -57,14 +57,19 @@ GESTES_SENSIBLES = {
     ("utils/effacements.py", "rejouer_effacements"): "le rejeu, sur le nœud qui prend la "
     "main, des fichiers effacés sur l'autre (#3878) — à blanc ou armé : la seule trace de "
     "ce qui a été effacé du volume du pair, et quand",
-    ("utils/nettoyage_images.py", "nettoyer_le_volume"): "le retrait des métadonnées des "
+    ("utils/nettoyage_images.py", "lancer_le_nettoyage"): "le départ d'un passage sur les "
+    "images stockées (#4159), à blanc ou appliqué : ce qui reste quand un redémarrage le coupe",
+    ("utils/nettoyage_images.py", "_traiter"): "le retrait des métadonnées des "
     "images stockées avant la v4.36.0 — à blanc ou appliqué : la seule trace de ce qui a été "
     "réécrit, et quand",
+    ("utils/rangement_racine.py", "ranger_la_racine"): "le retrait des copies restées à la "
+    "racine du volume (#4142) — à blanc ou appliqué : la seule trace de ce qui a été effacé, "
+    "et quand",
     ("routers/delegations.py", "create_delegation"): "une délégation créée : un "
     "tiers va lire au nom d'un résident",
     ("routers/delegations.py", "accepter_delegation"): "une délégation acceptée — "
     "c'est à cet instant que la lecture au nom d'autrui commence",
-    ("routers/delegations.py", "revoquer_delegation"): "une délégation révoquée",
+    ("utils/revocation_delegation.py", "revoquer"): "une délégation révoquée",
     ("utils/verification_adresse.py", "demander_changement_adresse"): "un changement "
     "d'adresse demandé, par le titulaire ou l'administrateur — le premier geste d'un "
     "détournement de compte, que rien ne traçait (#1549)",
@@ -146,6 +151,16 @@ GESTES_SENSIBLES = {
     "locataire inscrit porte son nom à lui, jamais celui de qui l'a publiée",
     ("utils/bailleur_du_lot.py", "adopter_baux_sans_bailleur"): "un copropriétaire devient "
     "le bailleur d'un bail saisi par le conseil (#3778) : les badges lui reviendront",
+    ("routers/admin/arrivees.py", "confirmer_societe"): "le conseil confirme que la société "
+    "déclarée par un compte est celle du fichier (#4130) : il en reçoit les lots",
+    ("utils/vente_geste.py", "enregistrer"): "la vente d'un lot (#4129) : le vendeur perd ses "
+    "accès, l'acheteur les reçoit, un compte peut changer de profil",
+    ("utils/vente_annulation.py", "annuler"): "la vente annulée : les mêmes accès reviennent",
+    ("utils/vente_acheteurs.py", "corriger_le_nom"): "le nom d'un acheteur sans compte (#4129), "
+    "corrigé ou effacé à sa demande : la ligne prouve que son droit a été exercé",
+    ("utils/vente_acheteurs.py", "_donner_les_lots"): "l'acheteur que le conseil a noté sans "
+    "compte (#4129) devient copropriétaire de ses lots, reconnu à son inscription ou confirmé "
+    "par le conseil : il en a les accès",
     ("utils/locataire_du_bail.py", "rattacher_aux_baux_saisis"): "un locataire inscrit "
     "rattaché au bail que le conseil a saisi à son nom (#3778) : il en garde les badges",
     ("utils/rattachement_bailleur.py", "rattacher_au_bailleur"): "un locataire rattaché "

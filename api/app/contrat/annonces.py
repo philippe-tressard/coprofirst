@@ -69,7 +69,14 @@ class Annonce:
         return f"{self.app} {self.etiquette}"
 
 
-ANNONCEES: tuple[Annonce, ...] = ()
+ANNONCEES: tuple[Annonce, ...] = (
+    Annonce(
+        "coprofirst-android",
+        "v0.8.400",
+        "4ecf4b4024c2b67e05fceffcf8837c93723889b7",
+        "2026-12-26",
+    ),
+)
 
 
 def mal_ecrites(

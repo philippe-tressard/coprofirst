@@ -347,4 +347,43 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
             ),
         ),
     ),
+    VersionPubliee(
+        "coprofirst-android",
+        "0.8.400",
+        "v4.38.0",
+        "`contrat/plancher.env` au commit 4ecf4b40 de coprofirst-android, que l'étiquette "
+        "v0.8.400 désignera (`PLANCHER=v4.38.0`, contrat 4.14.0) ; déclarée avant sa "
+        "construction pour la piste de test fermé du Play Store (#4125, `annonces.py`). Sa "
+        "greffe (`AU_DESSUS`, `GREFFES`, `CHAMPS` du même fichier) est figée à part",
+        "v0.8.400",
+        "Google Play, test fermé",
+        greffes=(
+            Greffe(
+                "v4.45.0",
+                (
+                    "/appareils/{abonnement}/jeton-lecture",
+                    "/appareils/avertissement",
+                    "/bailleur/mes-lots-a-rendre",
+                    "/bailleur/mes-lots-loues/{lot_id}/rendre",
+                    "/bailleur/locataires-sans-bail",
+                    "/bailleur/lots/{lot_id}/locataires/{locataire_id}/retirer",
+                    "/bailleur/baux/{bail_id}/commentaires",
+                    "/bailleur/arrivants/{bail_id}/commentaires",
+                    "/bailleur/mes-locations/{bail_id}/commentaires",
+                    "/bailleur/lots-rendus",
+                    "/bailleur/lots-rendus-du-conseil",
+                    "/bailleur/mes-lots-rendus",
+                    "/auth/app/session",
+                ),
+                (
+                    "NotificationRead.etiquettes",
+                    "TicketRead.a_la_main",
+                    "TicketRead.prestataires_en_main",
+                    "GesteBailOut.commentaire",
+                    "UserRead.sans_mot_de_passe",
+                ),
+                facultatifs=("TicketRead.a_la_main",),
+            ),
+        ),
+    ),
 )

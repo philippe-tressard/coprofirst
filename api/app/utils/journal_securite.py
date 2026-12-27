@@ -81,6 +81,14 @@ _NIVEAUX: dict[str, int] = {
     #  Le conseil publie le nom d'un locataire à toute la résidence (#3935).
     "bienvenue_publiee": logging.WARNING,
     "bail_repris": logging.WARNING,
+    #  L'acheteur noté sans compte, inscrit depuis, reçoit ses lots (#4129).
+    "acheteur_rattache": logging.WARNING,
+    #  Le nom qu'on a noté pour lui, corrigé ou effacé à sa demande.
+    "acheteur_renomme": logging.WARNING,
+    #  Le conseil confirme qu'une société du fichier est celle d'un compte (#4130) : il en a les lots.
+    "rattachement_societe": logging.WARNING,
+    "vente_enregistree": logging.WARNING,
+    "vente_annulee": logging.WARNING,
     "rattachement_bail_saisi": logging.WARNING,
     #  Le cycle de vie d'un compte (#1548) : qui l'a ouvert, fermé, effacé.
     #  Après une suppression, cette ligne est la SEULE trace de qui l'a faite.
@@ -120,7 +128,11 @@ _NIVEAUX: dict[str, int] = {
     "effacements_rejoues": logging.WARNING,
     #  Le retrait des métadonnées des images stockées avant la v4.36.0 : à blanc ou appliqué,
     #  des nombres seulement. Appliqué, il réécrit des fichiers — la ligne le date.
+    "images_nettoyage_lance": logging.WARNING,
     "images_nettoyees": logging.WARNING,
+    #  Les copies restées à la racine du volume (#4142) : à blanc ou appliqué, des nombres
+    #  seulement. Appliqué, il efface — la ligne le date.
+    "racine_rangee": logging.WARNING,
     #  Le compte rendu d'un point CS / Syndic validé (#2042) : par le lien d'un
     #  présent (sans compte — le jeton seul l'identifie), par le conseil, ou
     #  d'office au bout de 7 jours. Il rend des textes lisibles à l'affaire.

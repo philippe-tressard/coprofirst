@@ -14,6 +14,7 @@ from app.auth.deps import get_current_user, require_cs_or_admin
 from app.contrat import REPONSE_FICHIER
 from app.database import get_session
 from app.models.core import DiagnosticRapport, DiagnosticType, Utilisateur
+from app.schemas_communs import TEXTE_COURT_MAX, CorpsRecu, TexteCourt
 from app.utils.annexes import retirer_fichier_principal, supprimer_annexes
 from app.utils.fichiers import enregistrer_televersement
 from app.utils.stockage import stockage
@@ -57,12 +58,12 @@ class DiagnosticTypeRead(BaseModel):
         from_attributes = True
 
 
-class DiagnosticTypeNonApplicableUpdate(BaseModel):
+class DiagnosticTypeNonApplicableUpdate(CorpsRecu):
     non_applicable: bool
 
 
-class RapportUpdate(BaseModel):
-    titre: Optional[str] = None
+class RapportUpdate(CorpsRecu):
+    titre: Optional[TexteCourt] = None
     date_rapport: Optional[str] = None  # ISO date string ou null
     synthese: Optional[str] = None
 
@@ -119,8 +120,8 @@ def toggle_non_applicable(
 @router.post("/types/{type_id}/rapports", response_model=RapportRead, status_code=201)
 def upload_rapport(
     type_id: int,
-    titre: str = Form(...),
-    date_rapport: str | None = Form(None),
+    titre: str = Form(..., max_length=TEXTE_COURT_MAX),
+    date_rapport: str | None = Form(None, max_length=TEXTE_COURT_MAX),
     file: UploadFile = File(...),
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),

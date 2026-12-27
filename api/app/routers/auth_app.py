@@ -16,18 +16,19 @@ from app.auth import passkeys, remise_app
 from app.auth.pkce import FORME_CONDENSE, FORME_VERIFICATEUR
 from app.database import get_session
 from app.schemas import UserRead
+from app.schemas_communs import CorpsRecu
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils.limiter import LIMITE_DEFI_PASSKEY, LIMITE_SECRET_EPROUVE, limiter
 
 router = APIRouter(prefix="/auth/app", tags=["auth"])
 
 
-class DemandeDeLApp(BaseModel):
+class DemandeDeLApp(CorpsRecu):
     #: Le condensé S256 du secret que l'app garde.
     code_challenge: str = Field(pattern=FORME_CONDENSE)
 
 
-class PasskeyPourLApp(BaseModel):
+class PasskeyPourLApp(CorpsRecu):
     #: La réponse de l'appareil, telle que le navigateur la rend (`PublicKeyCredential`).
     reponse: dict[str, Any]
 
@@ -40,7 +41,7 @@ class CodeRemis(BaseModel):
     retour: str
 
 
-class CodeAEchanger(BaseModel):
+class CodeAEchanger(CorpsRecu):
     code: str = Field(min_length=1, max_length=128)
     code_verifier: str = Field(pattern=FORME_VERIFICATEUR)
 

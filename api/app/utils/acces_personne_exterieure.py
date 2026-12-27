@@ -51,9 +51,10 @@ from app.models.acces import (
     PersonneExterieure,
     StatutAcces,
 )
+from app.schemas_communs import CorpsRecu
 
 
-class PersonneExterieureBody(BaseModel):
+class PersonneExterieureBody(CorpsRecu):
     """Ce qu'on saisit : sa fonction et son nom ; un téléphone, un courriel s'il le faut."""
 
     fonction: str = Field(min_length=1, max_length=FONCTION_MAX)

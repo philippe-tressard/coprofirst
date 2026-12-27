@@ -47,12 +47,9 @@ from app.models.courriel import MessageVerse, VersementCourriel
 from app.utils.courriel_decodage import _html_en_texte, _sans_citation
 from app.utils.courriel_fil import MessageDuFil, empreinte, texte_normalise
 from app.utils.courriel_piece_annoncee import PIECE_ABSENTE, meme_minute
+from app.utils.entete_courriel import AUTEUR_SUPPRIME, DEBUT_DE_L_ENTETE
 from app.utils.recuperer import ou_rien
-from app.utils.reponse_courriel import (
-    DEBUT_DE_L_ENTETE,
-    contenu_de_la_suite,
-    moment_de_la_suite,
-)
+from app.utils.reponse_courriel import contenu_de_la_suite, moment_de_la_suite
 
 #: Un message plus court ne se cherche pas dans un autre : « Merci » y est partout.
 LONGUEUR_COMPARABLE = 40
@@ -84,6 +81,11 @@ def _lire(contenu: str | None) -> tuple[str, str]:
     return _comparable(entete[0] or entete[2]), _comparable(_html_en_texte(corps))
 
 
+def _sans_nom(entete: str) -> bool:
+    """L'en-tête d'un message dont l'auteur a supprimé son compte (`entete_courriel`)."""
+    return entete.startswith(_comparable(AUTEUR_SUPPRIME))
+
+
 def suite_jumelle(
     session: Session,
     ticket: Ticket,
@@ -97,6 +99,9 @@ def suite_jumelle(
     `empreintes` : celles du message (`courriel_fil.empreinte`), qui portent l'ADRESSE de
     son auteur. Un client le nomme « Gestion Syndic », un autre par son seul courriel :
     une Suite marquée de la même adresse est du même auteur, sous un autre nom.
+
+    Un compte supprimé n'est plus nommé dans l'en-tête (#4137) : à la même minute, le même
+    texte, assez long, suffit alors — sans quoi le message reviendrait au fil, nom compris.
     """
     if not _date_sure(envoye_le):
         return None
@@ -110,8 +115,10 @@ def suite_jumelle(
         candidats.append((ticket, ticket.description, False))
     for porteur, affiche, reconnu in candidats:
         autre_entete, autre = _lire(affiche)
-        if (reconnu or entete == autre_entete) and (
-            corps == autre or (len(corps) >= LONGUEUR_COMPARABLE and corps in autre)
+        meme_auteur = reconnu or entete == autre_entete
+        sans_nom = _sans_nom(entete) or _sans_nom(autre_entete)
+        if (meme_auteur and corps == autre) or (
+            (meme_auteur or sans_nom) and len(corps) >= LONGUEUR_COMPARABLE and corps in autre
         ):
             return porteur
     return None

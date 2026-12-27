@@ -59,6 +59,7 @@ from . import (
     acces,
     annuaire,
     arrivants,
+    arrivees,
     communications,
     comptes,
     conservation_affaires,
@@ -73,6 +74,7 @@ from . import (
     profils,
     rapports_scripts,
     utilisateurs,
+    ventes,
 )
 
 #  Le préfixe et le tag vivent ICI : les sous-routers déclarent des chemins nus,
@@ -97,6 +99,8 @@ for _sous_router in (
     communications.router,
     acces.router,
     fiches.router,
+    ventes.router,
+    arrivees.router,
 ):
     router.include_router(_sous_router)
 

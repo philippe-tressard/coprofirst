@@ -31,8 +31,12 @@ from app.utils import horloge
 from fastapi import HTTPException
 from sqlmodel import Session, or_, select
 
-from app.models.core import StatutAcces, StatutImport
+from app.models.core import StatutAcces, StatutImport, Utilisateur
 from app.utils.acces_possession import chez_le_locataire, possesseur
+from app.utils.lots_rattaches import a_quitte_le_lot
+from app.utils.noms import nom_affiche
+from app.utils.recuperer import ou_rien
+from app.utils.ventes import sorti_par_une_vente
 
 
 def exiger_code_libre(session: Session, type_acces, code: str, sauf_id: int | None = None) -> None:
@@ -87,6 +91,41 @@ def peut_se_rattacher(type_acces, imp) -> bool:
     )
 
 
+def detenteur_actuel(session: Session, imp, en_main: int | None = None) -> int | None:
+    """Qui détient le badge de cette ligne — jamais celui qu'une vente en a sorti depuis (#4129).
+
+    La seule porte pour écrire le détenteur d'après une ligne : `possesseur` ne connaît que
+    le fichier, qui nomme encore le vendeur. `en_main` : qui a le badge de ce lot aujourd'hui, hors
+    locataire, et le garde quand la ligne ne vaut plus.
+    """
+    detenteur = possesseur(imp)
+    if detenteur and imp.lot_id and sorti_par_une_vente(session, detenteur, imp.lot_id):
+        return en_main if en_main != detenteur else None
+    return detenteur
+
+
+def locataire_parti(session: Session, imp) -> str | None:
+    """Le nom du locataire à qui la ligne donne le badge, s'il a quitté le lot depuis."""
+    if not (imp.chez_locataire and a_quitte_le_lot(session, imp.user_locataire_id, imp.lot_id)):
+        return None
+    compte = ou_rien(session, Utilisateur, imp.user_locataire_id)
+    return nom_affiche(compte.prenom, compte.nom) if compte else None
+
+
+def _sans_le_parti(session: Session, imp, objet) -> None:
+    """Le badge n'est plus chez le locataire que la ligne nomme : elle dit alors où il est. Remis
+    depuis à un autre, connu ou non, il y reste ; sinon il revient au propriétaire."""
+    chez_lui = objet.user_id == imp.user_locataire_id
+    imp.chez_locataire = False
+    proprietaire = detenteur_actuel(session, imp)
+    en_place = objet.lot_id == imp.lot_id and objet.chez_locataire
+    if not chez_lui and (en_place or proprietaire is None):
+        imp.chez_locataire = bool(objet.chez_locataire)
+    else:
+        objet.user_id = proprietaire
+    imp.user_locataire_id = objet.user_id if imp.chez_locataire else None
+
+
 def rattacher(type_acces, imp, session: Session):
     """Pose le badge de cette ligne sur son lot, et rend l'objet. Sans `commit`."""
     if imp.statut == StatutImport.resolu:
@@ -103,8 +142,11 @@ def rattacher(type_acces, imp, session: Session):
     objet = session.exec(select(modele).where(modele.code == code)).first()
     if objet is None:
         objet = modele(code=code, statut=StatutAcces.actif)
+    if locataire_parti(session, imp):
+        _sans_le_parti(session, imp, objet)
+    else:
+        objet.user_id = detenteur_actuel(session, imp) or objet.user_id
     objet.lot_id = imp.lot_id
-    objet.user_id = possesseur(imp) or objet.user_id
     objet.chez_locataire = chez_le_locataire(imp)
     #  🔴 Ce que le badge OUVRE, déduit de son lot comme partout ailleurs : le
     #  rattachement ne le posait pas, et la colonne « Accès » restait vide sur
@@ -133,6 +175,22 @@ def rattacher(type_acces, imp, session: Session):
     imp.resolu_le = horloge.maintenant()
     session.add(imp)
     return objet
+
+
+def lue_sur_le_badge(objet) -> dict:
+    """Ce qu'une ligne résolue dit de son badge : où il est aujourd'hui, pas ce que disait le
+    fichier. Remis depuis à un locataire, le refus d'avant ne vaut plus."""
+    ou = {"lot_id": objet.lot_id, "chez_locataire": bool(objet.chez_locataire)}
+    if objet.chez_locataire:
+        ou |= {"user_locataire_id": objet.user_id, "refuse_par_locataire": False}
+    return ou
+
+
+def aligner_sur_le_badge(ligne, objet) -> None:
+    """La ligne reprend ce que dit son badge. Sans `commit`."""
+    for champ, valeur in lue_sur_le_badge(objet).items():
+        if champ in type(ligne).model_fields:
+            setattr(ligne, champ, valeur)
 
 
 def synchroniser_import(session: Session, type_acces, objet) -> None:
@@ -169,12 +227,22 @@ def synchroniser_import(session: Session, type_acces, objet) -> None:
         )
     ).all():
         setattr(ligne, type_acces.colonne_import, objet.id)
-        ligne.lot_id = objet.lot_id
-        ligne.chez_locataire = objet.chez_locataire
+        aligner_sur_le_badge(ligne, objet)
         if ligne.statut != StatutImport.resolu:
             ligne.statut = StatutImport.resolu
             ligne.resolu_le = horloge.maintenant()
         session.add(ligne)
+
+
+def changer_de_main(session: Session, type_acces, objet, user_id: int | None, acteur) -> None:
+    """Le badge passe en main de `user_id` (vide : de personne), et sa ligne d'import suit.
+    Le geste d'une personne, daté et signé. Sans `commit`."""
+    from app.utils.acces_gestes import noter_modifie
+
+    objet.user_id = user_id
+    noter_modifie(objet, acteur)
+    session.add(objet)
+    synchroniser_import(session, type_acces, objet)
 
 
 def rattacher_les_reconnues(type_acces, session: Session) -> dict:
@@ -185,13 +253,18 @@ def rattacher_les_reconnues(type_acces, session: Session) -> dict:
             modele.statut.in_([StatutImport.en_attente, StatutImport.proprietaire_lie])
         )
     ).all()
-    rattachees = 0
+    rattachees, partis = 0, []
     for imp in lignes:
         if peut_se_rattacher(type_acces, imp):
+            partis.append(locataire_parti(session, imp))
             rattacher(type_acces, imp, session)
             rattachees += 1
     session.commit()
-    return {"rattachees": rattachees, "restantes": len(lignes) - rattachees}
+    return {
+        "rattachees": rattachees,
+        "restantes": len(lignes) - rattachees,
+        "deja_partis": sorted({nom for nom in partis if nom}),
+    }
 
 
 def reprendre_resolues_sans_lot(type_acces, session: Session) -> int:
@@ -235,7 +308,12 @@ def reprendre_resolues_sans_lot(type_acces, session: Session) -> int:
 
 
 __all__ = [
+    "aligner_sur_le_badge",
+    "lue_sur_le_badge",
+    "locataire_parti",
+    "changer_de_main",
     "codes_places",
+    "detenteur_actuel",
     "en_stock",
     "exiger_code_libre",
     "peut_se_rattacher",

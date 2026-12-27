@@ -478,7 +478,7 @@
   - Un onglet « Mes Lots » dans l'espace bailleur affiche tous les lots possédés, avec pour chacun : le locataire actif (ou « Vacant »), les dates d'entrée et de sortie prévue, et le statut du bail (`actif`, `en_cours_sortie`, `terminé`).
   - Chaque lot affiche un label enrichi (`lotLabel`) : type de lot, numéro, bâtiment et étage (ex. « Appartement T3 — Lot 42, Bât. A, 2ᵉ étage »).
   - Création d'un bail : le bailleur renseigne le locataire (existant via recherche ou libre saisie nom/prénom/email/téléphone), la date d'entrée, la date de sortie prévue (optionnelle) et des notes.
-  - Si le locataire recherché correspond à un utilisateur existant, le champ `locataire_id` est renseigné automatiquement ; sinon les coordonnées en texte libre sont stockées.
+  - Si le bailleur retient un compte trouvé (EF-WEB-121), le champ `locataire_id` est renseigné ; sinon les coordonnées en texte libre sont stockées.
   - Terminaison de bail : le bailleur renseigne la date de sortie réelle, le statut passe à `terminé`.
   - L'historique des baux terminés reste consultable par le bailleur.
 
@@ -486,7 +486,9 @@
 - **Priorité :** Haute
 - **Description :** Lors de la création d'un bail, le bailleur peut rechercher un locataire existant par nom ou email.
 - **Critères d'acceptance :**
-  - Un champ de recherche interroge l'API (`GET /bailleur/search-locataire?q=…`).
+  - Un champ de recherche interroge l'API (`GET /bailleur/search-locataire?q=…`) **pendant la frappe**, sans bouton : un nom dès 3 caractères, une adresse une fois entière. Taper ne retient ni ne détache personne ; **Entrée** cherche tout de suite et retient le seul résultat.
+  - Sous 3 caractères, l'API ne répond qu'à un nom ou un prénom **entier** ; les caractères saisis sont pris à la lettre. La recherche reste bornée à 20 essais par minute, et l'écran le dit quand la limite est atteinte.
+  - Après une recherche, réécrire le nom, le prénom ou l'adresse détache le compte que le bail portait.
   - La recherche par **email** fait une correspondance exacte ; la recherche par **nom/prénom** fait une correspondance partielle (insensible à la casse).
   - Si plusieurs résultats correspondent, un sélecteur permet de choisir le bon locataire.
   - Si aucun résultat, le bailleur peut saisir les coordonnées manuellement (nom, prénom, email, téléphone).

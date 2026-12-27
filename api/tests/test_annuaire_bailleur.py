@@ -16,7 +16,9 @@ bailleur.
 2. Aucune réponse ne porte une adresse entière (`standards/03` §2 : le masquage
    se fait dans le schéma de sortie, et le test lit la réponse).
 3. Les suggestions se font sur le NOM du bailleur, mot pour mot.
-4. La recherche est bornée en débit.
+4. La recherche est bornée en débit, et reste réservée aux propriétaires.
+5. La recherche, partie pendant la frappe (26/12/2026), cherche un morceau à partir de
+   3 lettres, et prend les caractères saisis à la lettre.
 """
 
 from __future__ import annotations
@@ -90,8 +92,27 @@ def test_un_locataire_se_trouve_et_son_adresse_arrive_masquee(session, residence
 
 def test_un_balayage_ne_rend_que_des_locataires(session, residence):
     bailleur, _conseil, locataire, homonyme = residence
-    vus = {r.id for lettre in "aeiou" for r in _chercher(session, bailleur, lettre)}
+    morceaux = ("ali", "dur", "odi", "per", "cla", "mor", "jea", "mar")
+    vus = {r.id for m in morceaux for r in _chercher(session, bailleur, m)}
     assert vus == {locataire.id, homonyme.id}
+
+
+@pytest.mark.parametrize(
+    "q",
+    ["a", "du", "an", "%%%", "___", "%ur%"],
+    ids=["1", "2a", "2b", "lettre-a", "lettre-b", "lettre-c"],
+)
+def test_recherche_a_partir_de_3_lettres_prises_a_la_lettre(session, residence, q):
+    assert _chercher(session, residence[0], q) == []
+
+
+def test_un_nom_court_se_trouve_en_entier(session, residence):
+    court = compte(
+        session, prefixe="court", prenom="Bo", nom="LI", statut=StatutUtilisateur.locataire
+    )
+    for q in ("li", "Bo"):
+        assert [r.id for r in _chercher(session, residence[0], q)] == [court.id], q
+    assert _chercher(session, residence[0], "l") == []
 
 
 def test_les_suggestions_se_font_sur_le_nom_du_bailleur(session, residence):
@@ -112,3 +133,18 @@ def test_la_recherche_est_bornee_en_debit():
             http.get("/bailleur/search-locataire", params={"q": "x"}).status_code for _ in range(21)
         ]
     assert codes[:20] == [200] * 20 and codes[20] == 429, codes
+
+
+@pytest.mark.parametrize(
+    "role, statut, attendu",
+    [
+        (None, None, 401),
+        (RoleUtilisateur.résident, StatutUtilisateur.locataire, 403),
+        (RoleUtilisateur.propriétaire, StatutUtilisateur.copropriétaire_bailleur, 200),
+    ],
+)
+def test_la_recherche_reste_reservee_aux_proprietaires(role, statut, attendu):
+    with base_http() as moteur:
+        http, _ = client_http(moteur, role, **({"statut": statut} if statut else {}))
+        reponse = http.get("/bailleur/search-locataire", params={"q": "durand"})
+    assert reponse.status_code == attendu, reponse.text
