@@ -43,7 +43,7 @@ def _aidee(moteur, prefixe="aidee", **champs) -> tuple[int, str]:
 
 def _aidant(moteur, statut=StatutUtilisateur.aidant, **champs) -> int:
     with Session(moteur) as s:
-        dits = {"nom": "Petit", "prenom": "Jean", "nom_aide": "DURAND", "prenom_aide": "Helene"}
+        dits = {"nom": "Perrin", "prenom": "Jean", "nom_aide": "DURAND", "prenom_aide": "Helene"}
         return compte(s, prefixe="aidant", statut=statut, actif=False, **dits | champs).id
 
 
@@ -77,9 +77,9 @@ def test_la_personne_aidee_est_prevenue_et_peut_y_mettre_fin(
         assert len(s.exec(select(UserLot).where(UserLot.user_id == aidant)).all()) == 1
         (cloche,) = s.exec(select(Notification).where(Notification.destinataire_id == aidee)).all()
         assert cloche.titre == "Une personne peut lire le site à votre place"
-        assert cloche.lien == "/delegations" and "Jean PETIT" in cloche.corps
+        assert cloche.lien == "/delegations" and "Jean PERRIN" in cloche.corps
     ((_, a, contexte),) = [c for c in courriels if c[0] == "delegation_ouverte_avis"]
-    assert a == adresse and contexte["aidant"] == {"affiche": "Jean PETIT"}
+    assert a == adresse and contexte["aidant"] == {"affiche": "Jean PERRIN"}
 
     #  Ce que le courriel promet : elle la voit, et elle y met fin.
     (servie,) = aidee_http.get("/delegations").json()

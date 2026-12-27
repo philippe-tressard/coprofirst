@@ -124,7 +124,7 @@ def nomme_la_personne(cellule: Optional[str], nom: Optional[str], prenom: Option
     """La cellule du fichier nomme-t-elle CETTE personne, nom ET prénom, sans rien d'autre ?
 
     Plus stricte que `_matches_user`, qui rapproche un foyer : ici, on ouvre un lot. « MARTIN
-    Jean-Pierre » n'est pas Jean Martin. Le nom de famille se partage entre les personnes d'une
+    Jean-Baptiste » n'est pas Jean Martin. Le nom de famille se partage entre les personnes d'une
     même cellule : « MARTIN Jean et Marie », « Jean et Marie MARTIN ».
     """
     n, p = _cle_de_nom(nom), _cle_de_nom(prenom)

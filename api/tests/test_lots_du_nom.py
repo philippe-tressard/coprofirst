@@ -41,35 +41,35 @@ RESIDENT = StatutUtilisateur.copropriétaire_résident
 @pytest.mark.parametrize(
     ("cellule", "nomme"),
     [
-        ("DURAND Marie", True),
-        ("Marie DURAND", True),
-        ("Mme DURAND Marie", True),
-        ("M. et Mme DURAND Marie", True),
-        ("MARTIN Paul et DURAND Marie", True),
-        ("DURAND Paul et Marie", True),
-        ("Marie et Paul DURAND", True),
-        ("M. DURAND Paul & Mme Marie", True),
+        ("DURAND Anne", True),
+        ("Anne DURAND", True),
+        ("Mme DURAND Anne", True),
+        ("M. et Mme DURAND Anne", True),
+        ("MARTIN Paul et DURAND Anne", True),
+        ("DURAND Paul et Anne", True),
+        ("Anne et Paul DURAND", True),
+        ("M. DURAND Paul & Mme Anne", True),
         ("DURAND", False),
         ("M. et Mme DURAND", False),
         ("DURAND Paul", False),
-        ("DURAND Marie-Claude", False),
-        ("DURAND Marie Claude", False),
+        ("DURAND Anne-Claire", False),
+        ("DURAND Anne Claire", False),
         ("SCI DURAND", False),
-        ("MARTIN Paul et Marie", False),
-        #  Durand est ici un prénom : la seconde personne ne s'appelle pas « Marie Durand ».
-        ("MARTIN Durand et Marie", False),
-        ("Marie et Durand MARTIN", False),
+        ("MARTIN Paul et Anne", False),
+        #  Durand est ici un prénom : la seconde personne ne s'appelle pas « Anne Durand ».
+        ("MARTIN Durand et Anne", False),
+        ("Anne et Durand MARTIN", False),
         ("", False),
         (None, False),
     ],
 )
 def test_ce_que_nommer_en_entier_veut_dire(cellule, nomme):
-    assert nomme_la_personne(cellule, "Durand", "Marie") is nomme
+    assert nomme_la_personne(cellule, "Durand", "Anne") is nomme
 
 
 def test_sans_prenom_ou_sans_nom_personne_n_est_nomme():
     assert not nomme_la_personne("DURAND", "Durand", "")
-    assert not nomme_la_personne("Marie", None, "Marie")
+    assert not nomme_la_personne("Anne", None, "Anne")
 
 
 def test_un_nom_compose_ou_sans_espace_se_reconnait():
@@ -98,7 +98,7 @@ def _ligne(s: Session, numero: str, nom: str, *, avec_lot=False, **champs) -> in
 
 
 def _marie(s: Session, statut=RESIDENT, **champs) -> int:
-    return compte(s, prefixe="marie", nom="Durand", prenom="Marie", statut=statut, **champs).id
+    return compte(s, prefixe="anne", nom="Durand", prenom="Anne", statut=statut, **champs).id
 
 
 def _lots(moteur, user_id: int) -> dict[str, str]:
@@ -126,10 +126,10 @@ def _proposes(cs, user_id: int) -> list[str]:
 @pytest.mark.parametrize("avec_lot", [False, True], ids=["en attente", "déjà résolue"])
 def test_la_validation_rattache_ce_que_le_fichier_nomme_et_propose_le_reste(moteur, cs, avec_lot):
     with Session(moteur) as s:
-        _ligne(s, "1", "DURAND Marie", avec_lot=avec_lot)
+        _ligne(s, "1", "DURAND Anne", avec_lot=avec_lot)
         _ligne(s, "2", "DURAND Paul", avec_lot=avec_lot)
         _ligne(s, "3", "DURAND", avec_lot=avec_lot)
-        _ligne(s, "4", "MARTIN Marie", avec_lot=avec_lot)
+        _ligne(s, "4", "MARTIN Anne", avec_lot=avec_lot)
         marie = _marie(s, actif=False)
     assert _proposes(cs, marie) == ["DURAND Paul", "DURAND"]
 
@@ -144,7 +144,7 @@ def test_la_validation_rattache_ce_que_le_fichier_nomme_et_propose_le_reste(mote
 
 def test_l_ecran_qui_a_montre_les_lots_n_est_pas_averti(moteur, cs):
     with Session(moteur) as s:
-        _ligne(s, "1", "DURAND Marie")
+        _ligne(s, "1", "DURAND Anne")
         _ligne(s, "2", "DURAND Paul")
         marie = _marie(s, actif=False)
     rendu = _valider(cs, marie, import_ids=[])
@@ -157,7 +157,7 @@ def _badge_a_rattacher(s: Session, nom: str) -> None:
     s.commit()
 
 
-@pytest.mark.parametrize(("nom", "coche"), [("DURAND Marie", False), ("DURAND Paul", True)])
+@pytest.mark.parametrize(("nom", "coche"), [("DURAND Anne", False), ("DURAND Paul", True)])
 def test_un_lot_coche_donne_ce_que_donne_le_rattachement_automatique(moteur, cs, nom, coche):
     with Session(moteur) as s:
         ligne = _ligne(s, "1", nom)
@@ -220,7 +220,7 @@ def test_un_locataire_ou_un_aidant_n_a_rien_a_confirmer(moteur, cs, statut):
 
 def test_l_import_ne_rattache_que_la_personne_nommee(moteur):
     with Session(moteur) as s:
-        _ligne(s, "1", "DURAND Marie")
+        _ligne(s, "1", "DURAND Anne")
         _ligne(s, "2", "DURAND Paul")
         marie = _marie(s)
         rapprocher_imports(s)
@@ -247,7 +247,7 @@ def test_le_lien_d_un_foyer_deja_pose_reste(moteur):
 
 
 def test_la_ligne_qui_attend_le_conseil_ne_retient_pas_les_autres(moteur):
-    """Marie n'y est que par son nom de famille ; Paul, lui, est nommé."""
+    """Anne n'y est que par son nom de famille ; Paul, lui, est nommé."""
     with Session(moteur) as s:
         marie = _marie(s)
         paul = compte(s, prefixe="paul", nom="Durand", prenom="Paul", statut=RESIDENT)

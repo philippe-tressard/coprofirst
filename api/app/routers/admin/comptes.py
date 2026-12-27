@@ -221,32 +221,32 @@ def _journaliser_les_lots(acteur_id: int, cible_id: int, lots: list[int]) -> Non
         )
 
 
-@router.get("/utilisateurs/{user_id}/lots-du-nom", response_model=list[LigneProposee])
+@router.get("/utilisateurs/{utilisateur_id}/lots-du-nom", response_model=list[LigneProposee])
 def lire_lots_du_nom(
-    user_id: int,
+    utilisateur_id: int,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Les lots que le fichier met au seul nom de famille de cette personne : à confirmer."""
-    return lots_du_nom.proposer(session, ou_404(session, Utilisateur, user_id, "Utilisateur"))
+    return lots_du_nom.proposer(session, ou_404(session, Utilisateur, utilisateur_id, "Utilisateur"))
 
 
 class LotsDuNomConfirmes(CorpsRecu):
     import_ids: list[int] = Field(min_length=1, max_length=100)
 
 
-@router.post("/utilisateurs/{user_id}/lots-du-nom/confirmer", response_model=list[LigneProposee])
+@router.post("/utilisateurs/{utilisateur_id}/lots-du-nom/confirmer", response_model=list[LigneProposee])
 def confirmer_lots_du_nom(
-    user_id: int,
+    utilisateur_id: int,
     body: LotsDuNomConfirmes,
     session: Session = Depends(get_session),
     conseil: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Ces lots sont bien ceux de cette personne. Rend ceux qui restent proposés."""
-    compte = ou_404(session, Utilisateur, user_id, "Utilisateur")
+    compte = ou_404(session, Utilisateur, utilisateur_id, "Utilisateur")
     lots = lots_du_nom.confirmer(session, compte, body.import_ids)["lots"]
     session.commit()
-    _journaliser_les_lots(conseil.id, user_id, lots)
+    _journaliser_les_lots(conseil.id, utilisateur_id, lots)
     return lots_du_nom.proposer(session, compte)
 
 
