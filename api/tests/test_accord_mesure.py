@@ -46,6 +46,22 @@ def test_sans_reponse_la_vue_est_comptee_sans_le_compte(moteur):
     assert _vues(moteur) == [None]
 
 
+@pytest.mark.parametrize(
+    "envoi",
+    [
+        {"canal": "ios", "appareil": "iphone", **VUE},
+        {"canal": "android", "appareil": "telephone", **VUE},
+        {"canal": "android", **VUE},  # une version qui ne dit pas l'appareil
+    ],
+    ids=["iphone", "android", "android sans appareil"],
+)
+def test_une_app_qui_ignore_la_question_est_comptee_sans_le_compte(moteur, envoi):
+    """Les apps installées avant la question envoient encore : accepté, sans identifiant."""
+    http, _ = client_http(moteur, RoleUtilisateur.résident, **SANS_REPONSE)
+    assert http.post("/telemetry/collect", json=envoi).status_code == 204
+    assert _vues(moteur) == [None]
+
+
 def test_un_oui_sans_date_ne_vaut_pas_accord():
     """Un compte créé par l'image d'avant porte `False` sans avoir répondu."""
     muet = Utilisateur(id=5, opt_out_telemetrie=False, telemetrie_repondu_le=None)

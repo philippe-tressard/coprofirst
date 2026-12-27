@@ -21,7 +21,9 @@ COLLECTE = (
     "sans lien avec votre compte. Cette mesure montre à l'administration du site quels écrans "
     "servent et, parmi les comptes qui ont accepté, qui utilise le site et lesquels ne viennent "
     "plus. Si vous refusez, rien n'est plus enregistré et ce qui était rattaché à votre compte "
-    "est effacé. La date de votre réponse est gardée avec votre compte. La mesure n'alimente"
+    "est effacé\xa0; sinon, ce qui l'était avant cette question est gardé jusqu'à la fin de sa "
+    "durée de conservation. La date de votre réponse est gardée avec votre compte. La mesure "
+    "n'alimente"
 )
 
 #: La base légale, commune à la ligne du gabarit et à celle de 5hostachy.fr.
@@ -55,8 +57,9 @@ COLLECTE_EN = (
     "the site; until you have answered, they are counted without being linked to your account. "
     "This measurement shows the site's administration which screens are used and, among the "
     "accounts that agreed, who uses the site and which ones no longer visit. If you refuse, "
-    "nothing more is recorded and what was linked to your account is erased. The date of your "
-    "answer is kept with your account. The measurement feeds"
+    "nothing more is recorded and what was linked to your account is erased; otherwise, what was "
+    "linked to it before this question is kept until the end of its retention period. The date of "
+    "your answer is kept with your account. The measurement feeds"
 )
 BASE_EN = (
     "<li><strong>Internal audience measurement</strong> — basis: your consent "
