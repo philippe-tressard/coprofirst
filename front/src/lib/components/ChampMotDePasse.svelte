@@ -21,6 +21,7 @@
 	import Icon from './Icon.svelte';
 	import PasswordStrength from './PasswordStrength.svelte';
 	import { capsLockActif } from '#lib/utils.ts';
+	import { LONGUEUR_MAX_MOT_DE_PASSE, motDePasseTropLong } from '#lib/mots-de-passe.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -53,6 +54,14 @@
 
 	// Inutile d'avertir quand le mot de passe est affiché : l'utilisateur le lit.
 	$: alerteVerrouMaj = verrouMajDetecte && !visible;
+	//  Un NOUVEAU mot de passe seulement : celui d'un compte existant se saisit tel qu'il est.
+	$: message =
+		erreur ||
+		(robustesse && motDePasseTropLong(valeur)
+			? $t('Le mot de passe ne doit pas dépasser {n} caractères.', {
+					n: LONGUEUR_MAX_MOT_DE_PASSE,
+				})
+			: '');
 	$: libelleBascule = visible ? $t('Masquer le mot de passe') : $t('Afficher le mot de passe');
 </script>
 
@@ -68,8 +77,8 @@
 			required
 			{autocomplete}
 			minlength={longueurMini}
-			aria-invalid={erreur ? 'true' : undefined}
-			aria-describedby={erreur ? `${id}-erreur` : undefined}
+			aria-invalid={message ? 'true' : undefined}
+			aria-describedby={message ? `${id}-erreur` : undefined}
 			on:keydown={surFrappe}
 			on:keyup={surFrappe}
 			on:focus={surFrappe}
@@ -89,8 +98,8 @@
 		<PasswordStrength password={valeur} />
 	{/if}
 
-	{#if erreur}
-		<p class="message erreur" id="{id}-erreur" role="alert">{erreur}</p>
+	{#if message}
+		<p class="message erreur" id="{id}-erreur" role="alert">{message}</p>
 	{/if}
 
 	{#if alerteVerrouMaj}

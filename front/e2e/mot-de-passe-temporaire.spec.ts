@@ -11,6 +11,9 @@
  */
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 
+/** Celle de `src/lib/mots-de-passe.ts`, que l'API vérifie : un test n'importe rien de `src/`. */
+const LONGUEUR_MAX_MOT_DE_PASSE = 128;
+
 test('un compte au mot de passe temporaire est mené au changement, puis où il allait', async ({
 	page,
 }) => {
@@ -70,4 +73,30 @@ test('un compte sans mot de passe temporaire ne passe pas par le changement', as
 	await expect(page).toHaveURL(/\/tableau-de-bord$/);
 	//  Le témoin du sélecteur que le premier test attend absent : le menu est là.
 	await expect(page.locator('nav').first()).toBeAttached();
+});
+
+test('un nouveau mot de passe trop long se dit sous le champ, et ne part pas', async ({ page }) => {
+	await simulerApi(page, (chemin) =>
+		chemin === '/api/auth/me' ? { ...MEMBRE_CS, mot_de_passe_a_changer: true } : undefined,
+	);
+	await page.goto('/auth/mot-de-passe-temporaire');
+	await attendreHydratation(page);
+	const juste = 'Abricot-Lune-88 '.repeat(8);
+	expect(juste).toHaveLength(LONGUEUR_MAX_MOT_DE_PASSE);
+	const envoyer = page.getByRole('button', { name: 'Modifier le mot de passe' });
+
+	await page.locator('#pwd-actuel').fill('Temporaire-Journal-1');
+	await page.locator('#pwd-nouv').fill(juste + 'x');
+	await page.locator('#pwd-conf').fill(juste + 'x');
+	//  Le champ garde la saisie entière : la couper en silence poserait un autre mot de passe.
+	await expect(page.locator('#pwd-nouv')).toHaveValue(juste + 'x');
+	await expect(page.locator('#pwd-nouv-erreur')).toHaveText(
+		`Le mot de passe ne doit pas dépasser ${LONGUEUR_MAX_MOT_DE_PASSE} caractères.`,
+	);
+	await expect(envoyer).toBeDisabled();
+
+	await page.locator('#pwd-nouv').fill(juste);
+	await page.locator('#pwd-conf').fill(juste);
+	await expect(page.locator('#pwd-nouv-erreur')).toHaveCount(0);
+	await expect(envoyer).toBeEnabled();
 });

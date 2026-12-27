@@ -21,6 +21,11 @@ from app.utils.mots_de_passe_courants import est_courant
 #: à celle-ci par `tests/test_longueur_mot_de_passe_front.py` (#2763).
 LONGUEUR_MIN_MOT_DE_PASSE = 8
 
+#: Au-delà, un mot de passe se refuse avant toute analyse : une phrase de passe ou un
+#: gestionnaire n'en approche pas, et le hachage n'en lit que le début (`jwt.BCRYPT_OCTETS`).
+#: Publiée et recopiée comme la précédente.
+LONGUEUR_MAX_MOT_DE_PASSE = 128
+
 #: Le lien « mot de passe oublié » : la durée que la politique annonce (#4112).
 VALIDITE_LIEN_MOT_DE_PASSE = timedelta(hours=1)
 
@@ -45,6 +50,10 @@ def verifier_robustesse(password: str, *, public: bool = False) -> None:
 
     `public` : un mot de passe publié exprès, celui de l'administrateur de la démo — personne
     n'a à le deviner. Seuls les critères valent (🔒 `test_mots_de_passe_courants.py`)."""
+    if len(password) > LONGUEUR_MAX_MOT_DE_PASSE:
+        raise HTTPException(
+            400, f"Le mot de passe ne doit pas dépasser {LONGUEUR_MAX_MOT_DE_PASSE} caractères."
+        )
     errors = []
     if len(password) < LONGUEUR_MIN_MOT_DE_PASSE:
         errors.append(f"au moins {LONGUEUR_MIN_MOT_DE_PASSE} caractères")

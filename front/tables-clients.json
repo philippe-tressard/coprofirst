@@ -339,6 +339,7 @@
         "Moyen|reunion": "Meeting method",
         "Faible": "Weak",
         "{n} caractères minimum": "At least {n} characters",
+        "Le mot de passe ne doit pas dépasser {n} caractères.": "The password must not exceed {n} characters.",
         "Une lettre majuscule": "One capital letter",
         "Un chiffre": "One digit",
         "Un caractère spécial (@$!%*?&#._-+)": "One special character (@$!%*?&#._-+)",
