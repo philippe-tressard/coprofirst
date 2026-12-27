@@ -323,46 +323,22 @@ def autotest() -> int:
         print(f"{'PASS' if ok else 'FAIL'}  {libelle} → {obtenu!r}")
 
     ga = {"GITHUB_ACTIONS": "true"}
-    cas(
-        "push sur main",
-        concerne({**ga, "GITHUB_EVENT_NAME": "push", "GITHUB_REF": PRODUCTION})[0],
-        True,
-    )
-    cas("passage planifié", concerne({**ga, "GITHUB_EVENT_NAME": "schedule"})[0], True)
-    cas(
-        "lancé à la main sur main",
-        concerne(
-            {**ga, "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": PRODUCTION}
-        )[0],
-        True,
-    )
-    cas(
-        "pull request",
-        concerne(
-            {
-                **ga,
-                "GITHUB_EVENT_NAME": "pull_request",
-                "GITHUB_REF": "refs/pull/3/merge",
-            }
-        )[0],
-        False,
-    )
-    cas(
-        "lancé à la main sur une branche",
-        concerne(
-            {
-                **ga,
-                "GITHUB_EVENT_NAME": "workflow_dispatch",
-                "GITHUB_REF": "refs/heads/dev",
-            }
-        )[0],
-        False,
-    )
-    cas(
-        "hors de GitHub Actions (rejeu)",
-        concerne({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": PRODUCTION})[0],
-        False,
-    )
+    for libelle, evenement, ref, attendu in (
+        ("push sur main", "push", PRODUCTION, True),
+        ("passage planifié", "schedule", "", True),
+        ("lancé à la main sur main", "workflow_dispatch", PRODUCTION, True),
+        ("pull request", "pull_request", "refs/pull/3/merge", False),
+        (
+            "lancé à la main sur une branche",
+            "workflow_dispatch",
+            "refs/heads/dev",
+            False,
+        ),
+    ):
+        lu = concerne({**ga, "GITHUB_EVENT_NAME": evenement, "GITHUB_REF": ref})
+        cas(libelle, lu[0], attendu)
+    hors = {"GITHUB_EVENT_NAME": "push", "GITHUB_REF": PRODUCTION}
+    cas("hors de GitHub Actions (rejeu)", concerne(hors)[0], False)
 
     hier = [{"number": 7, "title": titre("CI")}, {"number": 8, "title": "autre"}]
     env = {
