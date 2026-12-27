@@ -142,7 +142,7 @@ def test_chaque_ouverture_de_session_dit_son_origine():
         ouvrir_session(None, None, None)
 
 
-def test_un_courriel_par_administrateur_et_un_a_la_personne(moteur, courriels):  # noqa: F811
+def test_un_courriel_par_administrateur_et_un_a_la_personne(moteur, courriels):
     http, moi = _admin(moteur, APP)
     with Session(moteur) as s:
         autre = compte(s, prefixe="autre", roles_json="admin", role=RoleUtilisateur.admin).email

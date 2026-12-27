@@ -21,7 +21,7 @@ from app.models.core import (
     TypeLien,
     UserLot,
 )
-from app.models.delegations import Delegation, StatutDelegation
+from app.models.delegations import Delegation
 from app.utils import horloge
 from app.utils.aide_du_compte import rattacher_l_aide
 from app.utils.conservation_donnees import purger

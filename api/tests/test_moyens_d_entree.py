@@ -85,7 +85,7 @@ def _repondre(http, garder, retirer, mot_de_passe=NEUF):
     )
 
 
-def test_rien_ne_part_seul_et_la_question_reste_jusqu_a_la_reponse(moteur, courriels):  # noqa: F811
+def test_rien_ne_part_seul_et_la_question_reste_jusqu_a_la_reponse(moteur, courriels):
     ident, email = _compte(moteur)
     assert connecter(email, ANCIEN).get("/auth/me").json()["moyens_a_revoir"] is False
     _reinitialiser(moteur, ident)
@@ -154,7 +154,7 @@ def test_une_ligne_oubliee_doublee_ou_d_un_autre_refuse_tout(moteur):
         pytest.param({"passkeys": 0, "google": False}, id="rien d'autre n'ouvre le compte"),
     ],
 )
-def test_aucune_question_quand_rien_n_est_a_reprendre(moteur, courriels, champs):  # noqa: F811
+def test_aucune_question_quand_rien_n_est_a_reprendre(moteur, courriels, champs):
     ident, email = _compte(moteur, **champs)
     _reinitialiser(moteur, ident)
     assert connecter(email, NEUF).get("/auth/me").json()["moyens_a_revoir"] is False
