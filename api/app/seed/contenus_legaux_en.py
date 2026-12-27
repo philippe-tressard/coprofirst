@@ -16,6 +16,7 @@ La marque « À RENSEIGNER » reste écrite en français : elle s'adresse à l'a
 la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
+from app.seed import contenus_legaux_accord as accord
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed import contenus_legaux_arrivee as arrivee
 from app.seed.contenus_legaux_depart import DATE_AU_JOURNAL_EN, DEPART_DE_LA_RESIDENCE_EN
@@ -154,10 +155,9 @@ _COLLECTE = (
     "to the address given in point 1.</li>"
     "<li><strong>Access devices:</strong> Vigik access fobs and car park remote controls, with "
     "their holder and the unit they are attached to.</li>"
-    "<li><strong>Internal audience measurement (telemetry):</strong> pages and tabs "
-    "viewed, linked to your account. It shows the site's administration which screens are "
-    "used, who uses the site and which accounts no longer visit. It feeds no advertising and "
-    "does not leave the application. You "
+    "<li><strong>Internal audience measurement (telemetry):</strong> "
+    + accord.COLLECTE_EN
+    + " no advertising and does not leave the application. You "
     "can <strong>refuse</strong> it and <strong>erase</strong> your history from "
     "<em>My profile</em>, section <em>Your rights (GDPR)</em>.</li>"
     "<li><strong>Technical errors encountered on screen:</strong> the type of error and the "
@@ -213,9 +213,8 @@ _FINALITES = (
     "administrator, with the first name, the initial of the surname and the role of its author, "
     "and nothing else — basis: consent (Article\xa06(1)(a)), which can be withdrawn at any time "
     "from the Feedback tab. The review is deleted with its author's account.</li>"
-    "<li><strong>Internal audience measurement</strong> — basis: legitimate interest "
-    "(Article\xa06(1)(f)) in knowing which screens are used and who uses the site; you can object to it "
-    "and erase your history from your profile (Articles\xa017 and\xa021).</li></ul>"
+    + accord.BASE_EN
+    + "</ul>"
 )
 
 _DESTINATAIRES = (
@@ -350,7 +349,7 @@ _CONSERVATION = (
     "<li>Day of your last visit: <strong>a single day</strong>, neither page nor time, to "
     "spot accounts that no longer visit; erased after "
     f"<strong>{duree_conservation(RETENTION_DAILY_JOURS, ' ', 'en')}</strong> without a "
-    "visit. It is not kept if you refuse audience measurement, and erasure requested from "
+    "visit. " + accord.VISITE_EN + " erasure requested from "
     "your profile removes it too.</li>"
     "<li>History of e-mails sent: kept "
     f"<strong>{_duree(CONSERVATION_COURRIELS_JOURS)}</strong> to keep track of notifications, "

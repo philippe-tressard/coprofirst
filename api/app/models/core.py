@@ -134,7 +134,11 @@ class Utilisateur(SQLModel, table=True):
     societe: Optional[str] = None
     fonction: Optional[str] = None
     consentement_rgpd: bool = False
-    opt_out_telemetrie: bool = Field(default=False)
+    #  La mesure d'audience ne porte le compte qu'avec son ACCORD (#4226) : fermé par
+    #  défaut, et la date de la réponse en est la preuve — `None` : pas encore répondu.
+    #  Lues par `utils/telemetrie_compte`, écrites par `routers/auth_telemetrie`.
+    opt_out_telemetrie: bool = Field(default=True)
+    telemetrie_repondu_le: Optional[NaiveDatetime] = Field(default=None)
     communaute_interdit: bool = Field(default=False)  # ban permanent (2e infraction)
     communaute_ban_count: int = Field(default=0)  # 0=jamais banni, 1=1er ban, 2+=permanent
     communaute_ban_jusqu_au: Optional[NaiveDatetime] = Field(default=None)  # fin du ban temporaire

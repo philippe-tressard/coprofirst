@@ -1,0 +1,89 @@
+"""La mesure d'audience ne porte un compte que s'il l'a accepté (#4226).
+
+Trois états, trois effets : Oui — la vue porte le compte ; Non — rien ne s'enregistre et
+l'historique s'efface ; pas encore répondu — la vue est comptée sans identifiant.
+"""
+
+from __future__ import annotations
+
+import pytest
+from sqlmodel import Session, select
+
+from app.models.core import Utilisateur
+from app.models.roles import RoleUtilisateur
+from app.models.telemetrie import DerniereVisite, PresenceMensuelle, TelemetryEvent
+from app.utils import horloge, telemetrie_compte
+from app.utils.telemetrie_lecture import top_utilisateurs
+from tests.aides_base import compte
+from tests.aides_http import (
+    client_http,
+    moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
+)
+
+SANS_REPONSE = {"opt_out_telemetrie": True, "telemetrie_repondu_le": None}
+VUE = {"events": [{"page": "/tableau-de-bord"}]}
+
+
+def _vues(moteur) -> list[int | None]:
+    with Session(moteur) as s:
+        return [e.user_id for e in s.exec(select(TelemetryEvent)).all()]
+
+
+def _repondre(http, *, accepte: bool) -> None:
+    r = http.patch("/auth/me/opt-out-telemetrie", json={"opt_out_telemetrie": not accepte})
+    assert r.status_code == 204, r.text
+
+
+def test_un_compte_neuf_n_a_rien_accepte():
+    neuf = Utilisateur(email="neuf@exemple.test", nom="N", prenom="P", hashed_password="x")
+    assert neuf.opt_out_telemetrie is True and neuf.telemetrie_repondu_le is None
+
+
+def test_sans_reponse_la_vue_est_comptee_sans_le_compte(moteur):
+    http, _ = client_http(moteur, RoleUtilisateur.résident, **SANS_REPONSE)
+    assert http.get("/auth/me").json()["telemetrie_a_demander"] is True
+    assert http.post("/telemetry/collect", json=VUE).status_code == 204
+    assert _vues(moteur) == [None]
+
+
+def test_un_oui_rattache_les_vues_suivantes_et_date_l_accord(moteur):
+    http, moi = client_http(moteur, RoleUtilisateur.résident, **SANS_REPONSE)
+    _repondre(http, accepte=True)
+    http.post("/telemetry/collect", json=VUE)
+    assert _vues(moteur) == [moi]
+    lu = http.get("/auth/me").json()
+    assert lu["telemetrie_a_demander"] is False and lu["opt_out_telemetrie"] is False
+    export = http.get("/auth/me/telemetrie").json()
+    assert export["accord"] is True and export["repondu_le"]
+
+
+def test_un_non_efface_l_historique_et_arrete_tout(moteur):
+    http, moi = client_http(moteur, RoleUtilisateur.résident, **SANS_REPONSE)
+    with Session(moteur) as s:
+        s.add(TelemetryEvent(user_id=moi, page="/"))
+        s.add(PresenceMensuelle(mois="2026-11", user_id=moi))
+        s.add(DerniereVisite(user_id=moi, jour="2026-11-30"))
+        s.commit()
+    _repondre(http, accepte=False)
+    http.post("/telemetry/collect", json=VUE)
+    assert _vues(moteur) == []
+    with Session(moteur) as s:
+        assert s.exec(select(PresenceMensuelle)).all() == []
+        assert s.get(DerniereVisite, moi) is None
+    lu = http.get("/auth/me").json()
+    assert lu["telemetrie_a_demander"] is False and lu["opt_out_telemetrie"] is True
+
+
+def test_le_palmares_ne_nomme_que_les_comptes_qui_ont_accepte(moteur):
+    with Session(moteur) as s:
+        oui, muet = compte(s).id, compte(s, **SANS_REPONSE).id
+        for ident in (oui, muet):
+            s.add(TelemetryEvent(user_id=ident, page="/"))
+        s.commit()
+        assert [ligne[0] for ligne in top_utilisateurs(s, horloge.aujourd_hui())] == [oui]
+
+
+@pytest.mark.parametrize(("demo", "attendu"), [(False, True), (True, False)])
+def test_la_demo_ne_pose_pas_la_question(monkeypatch, demo, attendu):
+    monkeypatch.setattr(telemetrie_compte, "est_demo", lambda: demo)
+    assert telemetrie_compte.accord_a_demander(Utilisateur(**SANS_REPONSE)) is attendu

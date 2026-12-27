@@ -26,6 +26,7 @@ from app.models.core import (
 )
 from app.utils import horloge
 from sqlmodel import Session, select
+from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
 
 #: Un jeudi d'automne, 12 h UTC (14 h à Paris, heure d'été).
@@ -33,6 +34,9 @@ MAINTENANT = datetime(2026, 10, 1, 12, 0, 0)
 
 
 def _jeu(s: Session) -> None:
+    #  Des comptes qui ont donné leur accord : le palmarès ne nomme qu'eux (#4226).
+    for ident in (7, 8, 9):
+        compte(s, id=ident)
     #  Aujourd'hui : l'utilisateur 7 voit deux pages, le 8 une seule.
     for user_id, page, heure in [
         (7, "/actualites", 9),

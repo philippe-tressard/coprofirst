@@ -91,7 +91,8 @@ COLLECTE = (
 INTERET_MESURE_ANCIEN = "à savoir quels écrans servent et à qui"
 INTERET_MESURE = "à savoir quels écrans servent et qui utilise le site"
 
-#: La ligne du gabarit, telle que servie.
+#: La ligne du gabarit jusqu'à l'accord (#4226), FIGÉE : la 0434 la remplace par
+#: `contenus_legaux_accord.BASE_GABARIT`, et `TELEMETRIE_USAGE` par `USAGE`.
 TELEMETRIE_BASE_LEGALE = (
     "<li><strong>Mesure d'audience interne</strong> — base : intérêt légitime "
     "(art. 6-1-f) à savoir quels écrans servent et qui utilise le site ; vous pouvez vous y "
