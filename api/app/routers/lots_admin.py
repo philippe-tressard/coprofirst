@@ -190,7 +190,8 @@ class EtageCorrige(CorpsRecu):
     etage: int | None
 
 
-class EtageEnregistre(EtageCorrige):
+class EtageEnregistre(BaseModel):
+    etage: int | None = None
     #: En clair (`etages.etage_label`), comme la liste des lots les sert (#2633).
     etage_libelle: str
     etage_libelle_complet: str
