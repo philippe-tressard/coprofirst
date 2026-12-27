@@ -228,14 +228,18 @@ def lire_lots_du_nom(
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Les lots que le fichier met au seul nom de famille de cette personne : à confirmer."""
-    return lots_du_nom.proposer(session, ou_404(session, Utilisateur, utilisateur_id, "Utilisateur"))
+    return lots_du_nom.proposer(
+        session, ou_404(session, Utilisateur, utilisateur_id, "Utilisateur")
+    )
 
 
 class LotsDuNomConfirmes(CorpsRecu):
     import_ids: list[int] = Field(min_length=1, max_length=100)
 
 
-@router.post("/utilisateurs/{utilisateur_id}/lots-du-nom/confirmer", response_model=list[LigneProposee])
+@router.post(
+    "/utilisateurs/{utilisateur_id}/lots-du-nom/confirmer", response_model=list[LigneProposee]
+)
 def confirmer_lots_du_nom(
     utilisateur_id: int,
     body: LotsDuNomConfirmes,
