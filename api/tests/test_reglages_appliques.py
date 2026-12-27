@@ -24,7 +24,7 @@ from app.models.perimetre import Perimetre
 from app.routers.patrimoine import PerimetreUpdate, lister_perimetres, modifier_perimetre
 from app.utils import horloge
 from app.utils.acces_choix import codes_autorises, fixer_acces
-from app.utils.courriel_boite import plancher_de_releve
+from app.utils.courriel_reglages import plancher_de_releve
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
 from tests.aides_http import base_http, client_http
 

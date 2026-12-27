@@ -32,18 +32,18 @@ _OBJET_MAX = 300
 
 def journaliser_releve(
     session: Session,
-    entetes: dict,
+    expediteur: str,
+    objet: str | None,
     envoye_le: datetime | None,
     decision: str,
     motif: str,
     ticket=None,
 ) -> CourrielReleve:
     """Ajoute la ligne à la session — c'est l'appelant qui valide, avec le verdict."""
-    lire = {k.lower(): v for k, v in entetes.items()}
     ligne = CourrielReleve(
         envoye_le=envoye_le,
-        expediteur=(lire.get("from") or "")[:_OBJET_MAX],
-        objet=(lire.get("subject") or "")[:_OBJET_MAX],
+        expediteur=expediteur,
+        objet=(objet or "")[:_OBJET_MAX],
         decision=decision,
         motif=motif or "motif non renseigné",
         ticket_id=ticket.id if ticket is not None else None,
@@ -74,7 +74,7 @@ def nombre_affiche(session: Session) -> int:
 
 
 def nom_de_l_expediteur(brut: str) -> str:
-    """Le NOM d'un `From:` — jamais l'adresse (une donnée personnelle).
+    """Le NOM d'un expéditeur — jamais l'adresse (une donnée personnelle).
 
     >>> nom_de_l_expediteur('Gestionnaire <gestion@syndic.test>')
     'Gestionnaire'

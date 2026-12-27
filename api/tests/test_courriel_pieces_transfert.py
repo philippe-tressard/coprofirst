@@ -13,7 +13,6 @@ from __future__ import annotations
 from email.message import EmailMessage
 
 from app.utils import courriel_pieces_jointes as pj
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_piece_annoncee import PIECE_ABSENTE
 from app.utils.courriel_ingestion import ACCEPTE
 from app.utils.photos import parse_photos
@@ -27,6 +26,7 @@ from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des
     image_png,
     monde,
     scene,
+    traiter,
 )
 
 _PDF = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"

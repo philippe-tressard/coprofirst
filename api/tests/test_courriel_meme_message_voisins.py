@@ -20,7 +20,6 @@ from app.utils import courriel_pieces_jointes as pj
 from app.utils import fusion_en_cours
 from app.utils import versement_transfert as versements
 from app.utils.affaires_liees import ajouter_liens
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_piece_annoncee import PIECE_ABSENTE
 from app.utils.courriel_ingestion import ACCEPTE, IGNORE
 from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des fixtures
@@ -32,6 +31,7 @@ from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des
     _notifs,
     monde,
     scene,
+    traiter,
 )
 from tests.aides_meme_message import (  # noqa: F401 — `assistant` est une fixture
     ANNONCE,
@@ -129,12 +129,16 @@ def rattacher(monde):
     avant = set(session.exec(select(CourrielReleve.id)).all())
 
     def geste(texte, *, de=ULYSSE, envoye_le=_ENVOI, piece=None):
-        releve = CourrielReleve(decision=a_classer.A_CLASSER, motif=a_classer.MOTIF)
+        releve = CourrielReleve(
+            decision=a_classer.A_CLASSER,
+            motif=a_classer.MOTIF,
+            expediteur=de,
+            objet="Re: outils",
+        )
         session.add(releve)
         item = a_classer.retenir(
             session,
             releve,
-            {"From": de, "Subject": "Re: outils"},
             message_recu(texte, de=de, piece=piece).as_bytes(),
             envoye_le,
         )
