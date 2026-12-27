@@ -24,6 +24,7 @@ ce qui est propre à la TV : le plafond par compte et son retrait.
   du compte se ferment sur un mot de passe posé ou un vol de session détecté
   (`jetons_rafraichissement.revoquer_sessions`) : une TV appairée par qui avait pris le
   compte ne survit pas à sa reprise — la sécurité tranche (`standards/03`), arbitré au lot.
+  Un appairage confirmé que la TV n'a pas encore échangé part avec elles.
 - **La déconnexion d'un téléphone ne la retire pas** (décision du 29/11/2026) : elle ferme
   la session présentée (`fermer_session`), rien d'autre. C'est l'inverse de la montre, que
   le téléphone retire en se déconnectant.

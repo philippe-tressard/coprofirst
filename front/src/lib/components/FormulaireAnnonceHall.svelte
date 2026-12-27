@@ -42,6 +42,7 @@
 	import SectionPerimetre from '#lib/components/SectionPerimetre.svelte';
 	import FichiersUpload from '#lib/components/FichiersUpload.svelte';
 	import { fmtDateShort } from '#lib/date.ts';
+	import { sansBalises } from '#lib/texte.ts';
 	import type { SourceAffiche } from '#lib/api/index.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import type { AhFormat } from '#lib/annonces-hall.ts';
@@ -89,10 +90,11 @@
 	];
 	const formatMinPhotos = SEUILS_AVEC_PHOTOS[0][0];
 
-	$: longueur = message.replace(/<[^>]*>/g, '').length + titre.trim().length;
+	$: texteDuMessage = sansBalises(message);
+	$: longueur = texteDuMessage.length + titre.trim().length;
 	//  Sans texte, la photo fait l'affiche : elle s'ajuste dans toute la zone sous
 	//  le titre (`annonce_hall_photos`, 24/10/2026). L'aide le dit, l'aperçu le montre.
-	$: imageSeule = photos.length > 0 && message.replace(/<[^>]*>/g, '').trim().length === 0;
+	$: imageSeule = photos.length > 0 && texteDuMessage.trim().length === 0;
 	$: formatPrevu = (() => {
 		if (format !== 'auto') return format.toUpperCase();
 		const seuils = photos.length ? SEUILS_AVEC_PHOTOS : SEUILS;

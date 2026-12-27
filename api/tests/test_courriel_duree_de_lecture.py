@@ -33,6 +33,16 @@ def _message(html: str) -> EmailMessage:
     return m
 
 
+def _transfert(corps: str) -> decodage.Transfert:
+    return decodage.Transfert(
+        note="",
+        de="Nom <nom@exemple.test>",
+        adresse="nom@exemple.test",
+        corps=corps,
+        date="12/09/2026 10:20",
+    )
+
+
 def _mesure(lecture) -> object:
     debut = time.process_time()
     rendu = lecture()
@@ -82,6 +92,34 @@ def test_l_adresse_d_un_message_transfere(remplissage):
 def test_les_marques_finales():
     lignes = _mesure(lambda: fil._sans_marques_finales(["Bonjour", *["-" * 9, ""] * LONGUEUR]))
     assert lignes == ["Bonjour"]
+
+
+MESSAGE_DU = "Message du 29/09/26 08:43\n"
+
+
+@pytest.mark.parametrize(
+    "lignes",
+    [
+        "Objet : x\n",
+        "Cc : x\n",
+        "Cc : x\nsuite\n",
+        "A:\n",
+        "De : a\n",
+        "De :\n",
+        "De : a\nDate :\n",
+        "Date :\n",
+        MESSAGE_DU,
+        "Cc : x\n" + MESSAGE_DU,
+        "De : a\nCc : x\n" + MESSAGE_DU,
+        "Le a\n",
+        "Bonjour\n",
+    ],
+)
+def test_le_decoupage_d_un_fil(lignes):
+    """Le corps d'une réponse, quelle que soit la forme de ses lignes."""
+    corps = "Bonjour\n\n" + lignes * (LONGUEUR // len(lignes))
+    [message, *_] = _mesure(lambda: fil.messages_du_fil(_transfert(corps)))
+    assert message.adresse == "nom@exemple.test"
 
 
 # ── Le même résultat qu'avant ─────────────────────────────────────────────────
@@ -158,3 +196,22 @@ def test_un_jeu_de_caracteres_inconnu_se_lit_en_utf8(jeu):
     m["Content-Transfer-Encoding"] = "8bit"
     m.set_payload("Été".encode())
     assert decodage._corps_lisible(m) == "Été"
+
+
+@pytest.mark.parametrize(
+    ("bloc", "auteurs"),
+    [
+        ("Objet : devis\nDe : Luc\nDate : 1/10/2026 8:05", ["Nom", "Luc"]),
+        #  La première valeur d'une clé compte : le bloc commence à la seconde ligne « De : ».
+        ("De :\nDe : Luc\nDate : 1/10/2026 8:05", ["Nom", "Luc"]),
+        ("De : Eva\nDate :\nDe : Luc\nDate : 1/10/2026 8:05", ["Nom", "Luc"]),
+        #  « Message du … » apporte sa date à un bloc qui n'en avait pas.
+        ("De : Eva\nCc : x\nMessage du 1/10/26 8:05\nDe : Luc", ["Nom", "Luc"]),
+        ("Objet : devis\nImportance : haute", ["Nom"]),
+        ("De : Luc\nObjet : devis", ["Nom"]),
+        ("Date : 1/10/2026 8:05\nObjet : devis", ["Nom"]),
+    ],
+)
+def test_ou_commence_un_message_cite(bloc, auteurs):
+    messages = fil.messages_du_fil(_transfert(f"Bonjour\n\n{bloc}\n\nMerci"))
+    assert [m.nom for m in messages] == auteurs

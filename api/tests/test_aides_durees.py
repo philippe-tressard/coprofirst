@@ -10,11 +10,13 @@ from __future__ import annotations
 import asyncio
 import re
 import time
+from types import SimpleNamespace
 
 import pytest
 
 from tests.aides_durees import (
     CROISSANCE_ADMISE,
+    MESURES_AVANT_ECHEC,
     SILENCE_COMPTE,
     Ecoute,
     boucle_ecoutee,
@@ -102,3 +104,44 @@ def test_un_motif_quadratique_se_voit():
 
 def test_un_cout_constant_ne_croit_pas():
     assert croissance(lambda _n: sum(range(20_000)), 1, 1_000) < CROISSANCE_ADMISE
+
+
+@pytest.fixture
+def geste_simule(monkeypatch):
+    """Un geste au coût écrit d'avance, sur une horloge simulée : aucune machine n'y joue.
+
+    `cout(taille, passage)` rend des secondes ; `passage` compte les mesures de cette taille.
+    """
+
+    def preparer(cout):
+        horloge, passages, derniere = [0.0], {}, [None]
+        monkeypatch.setattr(
+            "tests.aides_durees.time", SimpleNamespace(thread_time=lambda: horloge[0])
+        )
+
+        def geste(taille: int) -> None:
+            if derniere[0] != taille:
+                passages[taille] = passages.get(taille, 0) + 1
+                derniere[0] = taille
+            horloge[0] += cout(taille, passages[taille])
+
+        return geste, passages
+
+    return preparer
+
+
+def test_un_bruit_passager_ne_fait_pas_echouer_un_cout_lineaire(geste_simule):
+    """🔴 Le faux rouge du 27/12/2026 : « 4 fois plus longue, 9 fois plus » sur un geste
+    linéaire de moins d'une milliseconde."""
+    geste, passages = geste_simule(
+        lambda n, passage: n * 1e-6 * (2.25 if n == 4_000 and passage == 1 else 1)
+    )
+    exiger_lineaire(geste, 1_000)
+    assert passages == {4_000: 2, 1_000: 2}
+
+
+def test_un_cout_quadratique_echoue_a_chaque_mesure(geste_simule):
+    geste, passages = geste_simule(lambda n, _passage: n * n * 1e-9)
+    with pytest.raises(AssertionError, match="coûte 16 fois plus"):
+        exiger_lineaire(geste, 1_000)
+    assert passages == {4_000: MESURES_AVANT_ECHEC, 1_000: MESURES_AVANT_ECHEC}

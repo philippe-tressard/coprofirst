@@ -121,6 +121,8 @@ async def boucle_ecoutee() -> AsyncIterator[Ecoute]:
 #: Un coût linéaire quadruple avec la taille, un coût quadratique fait seize fois plus.
 FACTEUR_LINEAIRE = 4
 CROISSANCE_ADMISE = 8
+#: Combien de fois une croissance trop forte se mesure avant de faire échouer un test.
+MESURES_AVANT_ECHEC = 3
 
 
 def croissance(geste: Callable[[int], object], petite: int, grande: int) -> float:
@@ -129,6 +131,10 @@ def croissance(geste: Callable[[int], object], petite: int, grande: int) -> floa
     Le temps de CALCUL (`thread_time`) ne compte ni l'attente d'un cœur ni les autres
     processus ; le moindre des essais écarte ce qui reste (un ramasse-miettes, un cache
     froid). Vingt essais, ou trois quand le geste est lent : le défaut ne dure pas.
+
+    Au-delà de `CROISSANCE_ADMISE`, les deux tailles se mesurent encore avant de conclure, et
+    chacune garde son moindre coût (#4230) : le bruit ne fait qu'ajouter du temps, donc il
+    s'efface, et un coût quadratique reste seize fois plus fort à chaque mesure.
     """
 
     def cout(taille: int) -> float:
@@ -139,7 +145,14 @@ def croissance(geste: Callable[[int], object], petite: int, grande: int) -> floa
             mesures.append(time.thread_time() - debut)
         return min(mesures)
 
-    return cout(grande) / max(cout(petite), 1e-6)
+    moindre_grande = moindre_petite = float("inf")
+    for _ in range(MESURES_AVANT_ECHEC):
+        moindre_grande = min(moindre_grande, cout(grande))
+        moindre_petite = min(moindre_petite, cout(petite))
+        facteur = moindre_grande / max(moindre_petite, 1e-6)
+        if facteur < CROISSANCE_ADMISE:
+            break
+    return facteur
 
 
 def exiger_lineaire(geste: Callable[[int], object], petite: int) -> None:
