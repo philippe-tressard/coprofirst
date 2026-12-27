@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from app.utils import horloge
-from html import escape, unescape
+from html import escape
 
 # `date_longue` vit désormais dans `dates_fr` (source unique, partagée avec la
 # fiche arrivant et les e-mails) ; réimportée ici car le routeur `annonces_hall`
@@ -28,6 +28,7 @@ from app.utils.annonce_hall_photos import (
 from app.utils.html_sur import assainir_html
 from app.utils.palettes import recolorer
 from app.utils.slug import en_slug
+from app.utils.texte_brut import texte_brut
 from app.utils.pdf_theme import (
     FONT_SANS,
     FONT_SERIF,
@@ -188,21 +189,6 @@ _SANS_QR = ("a7",)
 #: Longueur de l'aperçu du message — dans l'historique comme dans le courriel.
 #: Il vivait dans le routeur, qui n'en est qu'un des deux clients (01/09/2026).
 APERCU_MAX = 180
-
-
-def texte_brut(html: str) -> str:
-    """HTML riche → texte brut (pendant serveur de `stripHtml` côté front).
-
-    TOUTES les entités se décodent, en une passe : la liste des cinq nommées
-    qu'on remplaçait laissait les numériques — l'éditeur écrit l'apostrophe
-    `&#x27;`, et « L&#x27;Art des toits » s'affichait au Suivi des entretiens
-    (17/10/2026). Une passe unique ne décode pas deux fois (`&amp;lt;` reste
-    `&lt;`). Le texte rendu est du TEXTE : chaque rendu l'échappe à nouveau.
-    """
-    #  `[^<>]`, pas `[^>]` (#2882) : sans `>`, chaque `<` relisait la saisie
-    #  jusqu'au bout — n² sur une suite de `<`, dans le process de l'API.
-    txt = unescape(re.sub(r"<[^<>]*>", " ", html or ""))
-    return re.sub(r"\s+", " ", txt).strip()
 
 
 def choisir_format(

@@ -80,7 +80,7 @@ EN_TETES_FIXES = (
 )
 
 #: Une colonne de clé : « <libellé> /<dénominateur> ».
-_EN_TETE_CLE = re.compile(r"^(?P<libelle>.+?)\s*/\s*(?P<denominateur>\d+)\s*$")
+_EN_TETE_CLE = re.compile(r"^(?P<libelle>.*\S)\s*/\s*(?P<denominateur>\d+)\s*$")
 
 #: Ce que la lecture du règlement par l'assistant ajoute à la source d'une ligne
 #: qu'elle n'a pas lue avec certitude (#2218) — un constat « À savoir » la relève.
