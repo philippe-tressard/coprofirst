@@ -13,6 +13,7 @@ from app.models.departs import DepartCompte
 from app.utils import horloge
 from app.utils.depart_compte.tache import fermer_les_comptes_partis
 from app.utils.email.langue_envoi import resoudre
+from app.utils.suppression_compte import supprimer_compte
 from tests.aides_base import compte
 from tests.aides_envois import courriels  # noqa: F401 — la fixture
 from tests.aides_http import (
@@ -122,6 +123,19 @@ def test_une_personne_rattachee_ne_se_ferme_pas_ici(moteur, conseil, parti):
         reponse = client.post(f"/admin/departs/{cible}/fermer", json={"motif": "Parti"})
         assert reponse.status_code == 409, reponse.text
     assert membre not in [d["compte_id"] for d in conseil.get("/admin/departs").json()]
+
+
+def test_le_suivi_du_depart_part_avec_le_compte(moteur, conseil, parti):
+    """« suivi de votre départ » est dit effacé (`CONSEQUENCES`) : dates et motif s'en vont."""
+    conseil.put(f"/admin/departs/{parti}/garde", json={"motif": "Revient"})
+    with Session(moteur) as s:
+        (ligne,) = s.exec(select(DepartCompte)).all()
+        assert ligne.utilisateur_id == parti and ligne.motif == "Revient"
+        supprimer_compte(s, parti)
+        s.commit()
+    with Session(moteur) as s:
+        assert not s.exec(select(DepartCompte)).all()
+    assert parti not in [d["compte_id"] for d in conseil.get("/admin/departs").json()]
 
 
 @pytest.mark.parametrize("motif", ["", "   ", None])

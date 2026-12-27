@@ -42,6 +42,7 @@ DIT_EFFACE: dict[tuple[str, str], str] = {
     ("masquage_auteur", "auteur_id"): "masques",
     ("avis", "auteur_id"): "avis",
     ("arrivee_declaree", "utilisateur_id"): "réponses sur votre arrivée",
+    ("depart_compte", "utilisateur_id"): "suivi de votre départ",
 }
 
 #: Ce qui RESTE sans nom → le mot qui le dit dans la troisième phrase.
@@ -76,9 +77,6 @@ OMIS: dict[tuple[str, str], str] = {
     ),
     ("code_connexion_app", "utilisateur_id"): (
         "un code à usage unique, sans contenu, périmé en une minute : il part avec le compte"
-    ),
-    ("depart_compte", "utilisateur_id"): (
-        "le suivi de la fermeture de ce même compte (#4132) : il n'a plus d'objet sans lui"
     ),
     ("evenement", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
     ("evenement_evolution", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",

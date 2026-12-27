@@ -68,8 +68,8 @@ export const AUTH: Record<string, string> = {
 	'Nom de la copropriété': 'Name of the co-owned building',
 	'Recherche…': 'Searching…',
 	Continuer: 'Continue',
-	'Vous devez accepter la politique de confidentialité pour continuer.':
-		'You must accept the privacy policy to continue.',
+	'Vous devez confirmer avoir lu la politique de confidentialité pour continuer.':
+		'You must confirm that you have read the privacy policy to continue.',
 	'Erreur lors de la création du compte': 'Error while creating the account',
 	'Demande envoyée !': 'Request sent!',
 	"Cliquez sur le lien dans l'e-mail pour confirmer votre adresse (valable 24h).":
@@ -107,7 +107,7 @@ export const AUTH: Record<string, string> = {
 	'Ex. 3': 'E.g. 3',
 	'0 = rez-de-chaussée, 2 = 2ème étage. Sert à vous situer auprès de vos voisins dans l’annonce de bienvenue publiée à votre arrivée ; votre e-mail et votre téléphone n’y figurent jamais.':
 		'0 = ground floor, 2 = 2nd floor. Used to place you among your neighbours in the welcome announcement published when you arrive; your email and phone number never appear in it.',
-	"J'ai lu et j'accepte la {politique}": 'I have read and accept the {politique}',
+	"J'ai lu la {politique}": 'I have read the {politique}',
 	'politique de confidentialité': 'privacy policy',
 	'Création…': 'Creating…',
 	'Créer mon compte': 'Create my account',

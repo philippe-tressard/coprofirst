@@ -171,15 +171,42 @@ CONSERVATION_HISTORIQUE_LOCATIONS = (
     "après le geste. Supprimer le bail ou un compte ne l'efface pas avant, commentaires "
     "compris\xa0; le nom d'un auteur en disparaît avec son compte.</li>"
 )
-#: Sa puce anglaise, laissée ouverte : la vente d'un lot y ajoute sa phrase (#4129).
-HISTORIQUE_LOCATIONS_EN = (
-    "<li>Lease history: each action on a lease (creation, correction, end, deletion, items "
-    "and access fobs handed over or returned) is kept with its author and date, as evidence "
-    "in case of a dispute. The name, e-mail address, telephone and notes entered are not "
-    "copied into it. The landlord, the co-owners' council and the tenant of the lease may "
-    "read it. It is deleted three years after the end of the lease or its deletion, or after "
-    "the last action recorded if later; deleting the lease or the landlord's account does not "
-    "erase it earlier. An author's name disappears from it with their account."
+
+#: L'anglais des trois puces d'aujourd'hui, lu par `contenus_legaux_en` : à côté du français
+#: qu'il traduit, pour qu'une retouche de l'un montre l'autre (#3303).
+#: Où l'acheteur d'un lot se nomme, comme en français (#4129).
+LEURS_DROITS_EN = "These people have the same rights"
+PERSONNES_SANS_COMPTE_EN = (
+    "<li><strong>People without an account:</strong> a landlord co-owner, or the co-owners' "
+    "council when a tenant moves in, may record the identity of that tenant (surname, first "
+    "name, e-mail address, telephone) for a lease, whether or not that tenant has an account; "
+    "when the tenant signs up, their account replaces the identity entered, which is erased. "
+    "The administration of the co-owned building (copropriété) keeps the contact details of the "
+    "members of the managing agent's team and of the contractors' contacts, and the co-owners' "
+    "council those of the "
+    "<strong>outside participants</strong> present at a meeting of the co-owners' council (first "
+    "name, surname, company, position and, if given, telephone "
+    "and e-mail address). These people have the same rights as account holders (point\xa06).</li>"
+)
+CONSERVATION_BAUX_EN = (
+    "<li>Leases recorded by a landlord, with the tenant's identity entered in them: kept as "
+    "long as the landlord's account exists, and deleted with it. At the end of the lease, the "
+    "e-mail address and telephone entered are erased; the surname and first name remain, for "
+    "the unit's history. A lease that the co-owners' council records for a unit whose co-owner "
+    "has no account is kept until that co-owner takes it over by signing up, or until the "
+    "co-owners' council deletes it.</li>"
+)
+CONSERVATION_HISTORIQUE_LOCATIONS_EN = (
+    "<li>History of leases and rented units: each action (creation, correction, end, deletion, "
+    "unit returned by the tenant or withdrawn by the landlord, items and access fobs handed "
+    "over or returned) is kept with its author and date, as evidence in case of a dispute. The "
+    "name, e-mail address, telephone and notes entered are not copied into it. The tenant, the "
+    "landlord and the co-owners' council may add a dated comment to it, which cannot be "
+    "changed. The landlord, the co-owners' council and the tenant concerned may read all of it. "
+    "It is erased three years after the end of the lease or its deletion, or after the last "
+    "action recorded if that is later; for a unit rented without a lease, three years after the "
+    "action. Deleting the lease or an account does not erase it any earlier, comments included; "
+    "an author's name disappears from it with their account.</li>"
 )
 
 
@@ -190,11 +217,15 @@ __all__ = [
     "ACCES_ANCIEN",
     "CONSERVATION_BAUX",
     "CONSERVATION_BAUX_ARRIVANT",
+    "CONSERVATION_BAUX_EN",
     "CONSERVATION_BAUX_FIN",
     "CONSERVATION_HISTORIQUE_BAUX",
     "CONSERVATION_HISTORIQUE_LOCATIONS",
+    "CONSERVATION_HISTORIQUE_LOCATIONS_EN",
+    "LEURS_DROITS_EN",
     "PERSONNES_SANS_COMPTE",
     "PERSONNES_SANS_COMPTE_ARRIVANT",
+    "PERSONNES_SANS_COMPTE_EN",
     "PERSONNES_SANS_COMPTE_POINTS",
     "SYNDIC_ET_PRESTATAIRES",
     "SYNDIC_PRESTATAIRES_ET_INTERVENANTS",

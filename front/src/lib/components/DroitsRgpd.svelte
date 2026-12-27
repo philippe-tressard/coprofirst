@@ -28,13 +28,16 @@
 <section class="card carte-droits">
 	<h2 class="titre-droits">{$t('Vos droits (RGPD)')}</h2>
 	<!--  L’information sur les droits est un texte JURIDIQUE : elle reste en français, qui fait
-	      foi, jusqu’à la traduction relue par un juriste (#3291, décision 3 ; lot 8, #3303),
+	      foi, jusqu’à la traduction relue (#3291, décision 3 ; lot 8, #3303),
 	      comme l’information RGPD de l’inscription. `lang="fr"` le dit au lecteur d’écran et à
 	      `lint:catalogue`. -->
 	<p class="texte-droits" lang="fr">
-		Conformément au RGPD, vous pouvez exercer vos droits d'accès, rectification, portabilité et
-		effacement en contactant le responsable de traitement à l'adresse indiquée dans la
+		Conformément au RGPD, vous pouvez exercer vos droits d'accès, de rectification, d'effacement, de
+		limitation et d'opposition, et votre droit à la portabilité des données traitées avec votre
+		consentement, en écrivant au responsable du traitement à l'adresse indiquée dans la
 		<a href="/politique-de-confidentialite" class="lien-politique">politique de confidentialité</a>.
+		Votre accord pour publier un avis se retire à tout moment depuis l'onglet Avis. En cas de
+		litige, vous pouvez saisir la CNIL.
 	</p>
 
 	<TelemetrieRGPD />

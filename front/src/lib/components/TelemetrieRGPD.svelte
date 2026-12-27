@@ -71,7 +71,7 @@
 	</label>
 	<p class="note-telemetrie">
 		{$t(
-			"Ces statistiques anonymisées permettent au gestionnaire d'identifier les fonctionnalités les plus utilisées, de détecter d'éventuels problèmes de navigation et d'orienter les améliorations futures vers ce qui vous est réellement utile au quotidien. Elles ne contiennent aucune donnée personnelle sensible et ne sont jamais partagées avec des tiers. En les désactivant, vous nous privez d'informations précieuses pour vous offrir une meilleure expérience.",
+			"Les pages et les onglets que vous ouvrez sont rattachés à votre compte : l'administration du site voit quels écrans servent, qui utilise le site et quels comptes ne viennent plus. Les erreurs, les durées d'affichage et les formulaires ouverts ou envoyés sont comptés sans lien avec votre compte. Ces statistiques ne contiennent aucune donnée personnelle sensible et ne sont jamais partagées avec des tiers. Votre refus arrête toute la collecte tant que vous êtes connecté ; pour effacer ce qui est déjà rattaché à votre compte, utilisez le bouton ci-dessous.",
 		)}
 	</p>
 
