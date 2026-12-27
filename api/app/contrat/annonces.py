@@ -76,12 +76,6 @@ ANNONCEES: tuple[Annonce, ...] = (
         "4ecf4b4024c2b67e05fceffcf8837c93723889b7",
         "2026-12-26",
     ),
-    Annonce(
-        "coprofirst-ios",
-        "v1.5.0",
-        "ae1f30319ad37559ecb8e48a7d199fb02ee0cea5",
-        "2026-12-27",
-    ),
 )
 
 
