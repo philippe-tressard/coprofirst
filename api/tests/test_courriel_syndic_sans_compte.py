@@ -17,7 +17,6 @@ from app.models.core import GenreCivilite, MembreSyndic, Utilisateur
 from app.models.tickets import StatutTicket
 from app.utils import courriel_pieces_jointes as pj
 from app.utils.courriel_affaire_du_fil import compte_a_l_adresse
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE
 from app.utils.noms import QUALITE_SYNDIC, nom_auteur
 from app.utils.photos import parse_photos
@@ -28,6 +27,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _entetes_reponse,
     _evolutions,
     scene,
+    traiter,
 )
 from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
