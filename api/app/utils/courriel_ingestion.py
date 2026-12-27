@@ -56,14 +56,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
+from app.utils import horloge
 from app.utils.courriel_authenticite import NON_VERIFIE, Authenticite
 from app.utils.courriel_entrant import jeton_dans, numero_dans_sujet
 from app.utils.courriel_expediteur import EXPEDITEUR_INCONNU
 
 #: Les messages antérieurs sont ignorés — arbitrage du 02/09/2026.
-PLANCHER_PAR_DEFAUT = datetime(2026, 9, 2)
+PLANCHER_PAR_DEFAUT = horloge.debut_du_jour_utc(date(2026, 9, 2))
 
 #: Verdicts possibles. Ils sont trois et pas deux : « je ne sais pas rattacher »
 #: n'est pas « je refuse », et les confondre ferait notifier le conseil syndical
