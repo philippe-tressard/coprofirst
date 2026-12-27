@@ -17,6 +17,7 @@ from app.auth.identites_externes import purger_tentatives
 from app.auth.jetons_appareil import purger_echus as purger_appareils_appaires
 from app.auth.jetons_rafraichissement import purger as purger_jetons
 from app.auth.passkeys_defis import purger_echus as purger_defis
+from app.auth.remise_app import purger_echus as purger_codes_app
 from app.utils.noeud import noeud_courant
 from app.utils.push.appareils import purger_abandonnes as purger_appareils
 from app.utils.purge_notifications import purger_notifications_lues
@@ -37,6 +38,9 @@ logger = logging.getLogger("hostachy.maintenance")
 #: confidentialité l'annonce : `test_politique_confidentialite_couvre_le_code`
 #: compare les deux, pour que le texte ne mente plus dans aucun sens.
 CONSERVATION_COURRIELS_JOURS = 90
+
+#: Celle du compte rendu des tâches automatiques, annoncée elle aussi (#4112).
+CONSERVATION_HISTORIQUE_JOURS = 365
 
 
 #: Une suppression avance par paquets, chacun validé : une installation restée des mois sans
@@ -105,6 +109,13 @@ def _defis(maintenant: datetime) -> int:
     return n
 
 
+def _codes_app(maintenant: datetime) -> int:
+    with contexte.nouvelle_session() as s:
+        n = purger_codes_app(s, maintenant)
+        s.commit()
+    return n
+
+
 def _conservation(maintenant: datetime) -> dict[str, int]:
     with contexte.nouvelle_session() as s:
         comptes = purger_conservation(s, maintenant, horloge.aujourd_hui())
@@ -138,6 +149,8 @@ FAMILLES: tuple[Famille, ...] = (
     #  sans usage possible, que leur module n'efface qu'au geste suivant (#4107).
     Famille(("tentatives",), "purge des tentatives externes", _tentatives),
     Famille(("defis",), "purge des défis de passkey", _defis),
+    #  Le code qui connecte l'app depuis le navigateur : la durée qu'annonce #4108.
+    Famille(("codes_app",), "purge des codes de connexion de l'app", _codes_app),
     #  Les appareils muets depuis 60 jours (#2493) : la règle vit avec eux.
     Famille(("appareils",), "purge appareils", _appareils),
     #  Les notifications lues (#3800) : la règle vit avec elles, à la durée que la politique
@@ -171,7 +184,9 @@ FAMILLES: tuple[Famille, ...] = (
         ("historique",),
         "purge historique",
         lambda maintenant: _avant(
-            HistoriqueMaintenance, "cree_le", maintenant - timedelta(days=365)
+            HistoriqueMaintenance,
+            "cree_le",
+            maintenant - timedelta(days=CONSERVATION_HISTORIQUE_JOURS),
         ),
     ),
     Famille(

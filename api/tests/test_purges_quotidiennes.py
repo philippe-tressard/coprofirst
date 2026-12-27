@@ -17,6 +17,8 @@ from sqlmodel import Session, select
 
 from app.models.acces import VigikImport
 from app.models.appareils import Appareil
+from app.auth.remise_app import DUREE, GARDE
+from app.models.connexion_app import CodeConnexionApp
 from app.models.core import HistoriqueEmail, HistoriqueMaintenance, WhatsAppLog
 from app.models.courriel import (
     CourrielAClasser,
@@ -42,7 +44,6 @@ from app.utils.purges_quotidiennes import (
     FAMILLES_DU_JOUR,
     ID_TACHE,
     SILENCE,
-    TABLES_DE_COTE,
     dernier_passage_reussi,
     pendant_la_bascule,
     problemes_purges,
@@ -130,6 +131,19 @@ SUPPRIMEES = [
         ),
         TentativeExterne,
     ),
+    (
+        "codes_app",
+        0,
+        lambda d: CodeConnexionApp(
+            empreinte=str(d),
+            utilisateur_id=1,
+            condense_app="c",
+            empreinte_compte="e",
+            session_id="s",
+            expire_le=d,
+        ),
+        CodeConnexionApp,
+    ),
     ("defis", 0, lambda d: DefiPasskey(defi=str(d), usage="connexion", expire_le=d), DefiPasskey),
     ("delegations", conservation.CONSERVATION_DELEGATIONS_JOURS, _delegation, Delegation),
 ]
@@ -149,6 +163,22 @@ def test_un_jour_trop_jeune_reste_un_jour_trop_vieux_part(moteur, cle, jours, li
     assert comptes is not None and comptes[cle] == 1
     with Session(moteur) as s:
         assert [x.id for x in s.exec(select(modele))] == [attendue]
+
+
+def test_un_code_d_app_echu_reste_le_temps_de_reconnaitre_un_rejeu(moteur):
+    """Gardé `GARDE` à compter de sa remise, soit neuf minutes après son échéance : effacé
+    plus tôt, un code volé présenté une seconde fois ne fermerait plus la session."""
+    ligne = next(s[2] for s in SUPPRIMEES if s[0] == "codes_app")
+    borne = MAINTENANT + DUREE - GARDE
+    with Session(moteur) as s:
+        s.add(ligne(borne + timedelta(minutes=1)))
+        s.add(ligne(borne - timedelta(minutes=1)))
+        s.commit()
+    purger_chaque_jour()
+    with Session(moteur) as s:
+        assert [c.expire_le for c in s.exec(select(CodeConnexionApp))] == [
+            borne + timedelta(minutes=1)
+        ]
 
 
 def test_les_noms_s_effacent_a_leur_jour_et_la_ligne_reste(moteur):
@@ -178,29 +208,6 @@ def test_les_noms_s_effacent_a_leur_jour_et_la_ligne_reste(moteur):
             "Jeune": "Jeune Exemple",
             "Vieux": conservation.NOM_EFFACE,
         }
-
-
-def test_ce_que_la_politique_n_annonce_pas_reste_meme_tres_vieux(moteur):
-    vieux = MAINTENANT - timedelta(days=4000)
-    _ecrire(
-        moteur,
-        PasswordResetToken(user_id=1, token="lien", expires_at=vieux),
-        EmailVerificationToken(user_id=1, token="lien", expires_at=vieux),
-        HistoriqueMaintenance(tache="maintenance", cree_le=vieux),
-        AppelIA(cree_le=vieux, usage="description", fournisseur="essai", modele="essai"),
-        *(WhatsAppLog(message=f"m{i}", envoye_le=vieux) for i in range(8)),
-    )
-    purger_chaque_jour()
-    with Session(moteur) as s:
-        for modele, n in (
-            (PasswordResetToken, 1),
-            (EmailVerificationToken, 1),
-            (AppelIA, 1),
-            (WhatsAppLog, 8),
-        ):
-            assert len(s.exec(select(modele)).all()) == n, modele.__name__
-        anciennes = select(HistoriqueMaintenance).where(HistoriqueMaintenance.cree_le == vieux)
-        assert len(s.exec(anciennes).all()) == 1
 
 
 #: Les familles de la maintenance entière, réécrites par paquets avec ce lot : la borne de
@@ -429,6 +436,7 @@ def test_un_passage_manque_se_rattrape_au_demarrage():
 
 #: Chaque clé jouée chaque jour, et le passage du gabarit servi qui en annonce la durée.
 ANNONCES = {
+    "codes_app": "Code qui connecte l'application depuis le navigateur",
     "tokens": "Tokens de rafraîchissement",
     "appareils": "après 60 jours sans que l'application l'ait renouvelé",
     "relances": "Réponses du syndic aux relances",
@@ -438,6 +446,11 @@ ANNONCES = {
     "presents": "effacés dès sa validation",
     "comptes_rendus": "effacés dès sa validation",
     "emails": "Historique des envois",
+    "prt": "Liens envoyés par courriel",
+    "verifications": "Liens envoyés par courriel",
+    "whatsapp": "Messages diffusés au groupe de la résidence",
+    "ia": "appels à l'assistant de rédaction",
+    "historique": "compte rendu des tâches automatiques",
     "releves": "Journal des réponses reçues par courriel",
     "a_classer": "jusqu'à ce que le conseil syndical le classe",
 }
@@ -451,13 +464,6 @@ def test_chaque_famille_est_jouee_chaque_jour_ou_dit_pourquoi_non():
         assert set(famille.cles) <= FAMILLES_DU_JOUR or not set(famille.cles) & FAMILLES_DU_JOUR, (
             f"{famille.libelle} : une étape se joue en entier"
         )
-
-
-def test_la_table_ephemere_de_cote_existe():
-    from sqlmodel import SQLModel
-
-    assert set(TABLES_DE_COTE) <= set(SQLModel.metadata.tables), "une table renommée se redéclare"
-    assert all(TABLES_DE_COTE.values())
 
 
 def test_chaque_famille_du_jour_est_annoncee_par_la_politique():
