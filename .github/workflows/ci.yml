@@ -2132,20 +2132,12 @@ jobs:
           # d'environnement (vérifié). La valeur passée était de surcroît un
           # `github.run_id`, pas une date.
 
-      # Garde-fou service worker : APRÈS le build, car il inspecte l'artefact livré
-      # et non la configuration — la valeur fautive venait du plugin, pas d'une ligne
-      # écrite à la main. Le 26/07/2026, `vite-plugin-pwa` a généré une URL relative
-      # (`./sw.js`) : enregistrement en 404 sur toute route imbriquée, donc plus aucun
-      # service worker en production, sans le moindre signal.
+      # APRÈS le build : ces deux-là lisent l'artefact livré. Pourquoi : l'en-tête de chaque script.
       - name: Lint service worker (URL absolue)
         working-directory: front
         run: npm run lint:sw
 
-      # Garde-fou des navigateurs anciens (#4191) : APRÈS le build, car une dépendance
-      # peut apporter la faute autant que la source. Une seule regex `(?<=…)`, inconnue de
-      # Safari avant la 16.4, faisait refuser le module dont dépend le squelette racine :
-      # un iPad ancien ne voyait plus que « Le site n'a pas pu s'afficher », le serveur en 200.
-      - name: Le bundle se lit sur un Safari ancien (plancher déclaré)
+      - name: Le bundle se lit sur un Safari ancien (plancher déclaré, #4191)
         working-directory: front
         run: npm run lint:navigateurs-anciens
 
