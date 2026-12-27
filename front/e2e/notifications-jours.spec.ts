@@ -31,7 +31,7 @@ async function ouvrir(page: Page, maintenant: string, instants: string[]) {
 }
 
 /** Les sections dans l'ordre, chacune suivie des dates de ses alertes. */
-const lues = (page: Page) => page.locator('h2.section-title, .date-notif').allTextContents();
+const lues = (page: Page) => page.locator('h2.section-title, .date-notif');
 
 test('trois sections, au jour de Paris', async ({ page }) => {
 	//  Le 27 à 00:10 à Paris.
@@ -41,7 +41,7 @@ test('trois sections, au jour de Paris', async ({ page }) => {
 		'2026-12-25T23:01:00Z', // 00:01, le 26
 		'2026-12-25T22:59:00Z', // 23:59, le 25
 	]);
-	expect(await lues(page)).toEqual([
+	await expect(lues(page)).toHaveText([
 		"Aujourd'hui",
 		'00:05',
 		'Hier',
@@ -59,8 +59,7 @@ for (const [nom, maintenant, hier, avant] of [
 ]) {
 	test(`le jour du passage à ${nom}, la veille reste la veille`, async ({ page }) => {
 		await ouvrir(page, maintenant, [hier, avant]);
-		const [premier, heure, second] = await lues(page);
-		expect([premier, heure, second]).toEqual(['Hier', '00:05', 'Plus anciennes']);
+		await expect(lues(page)).toHaveText(['Hier', '00:05', 'Plus anciennes', /^2[37]\/\d\d\/2026$/]);
 	});
 }
 
@@ -69,7 +68,7 @@ test('un appareil dont l’horloge retarde garde sous « Aujourd’hui » ce qui
 }) => {
 	//  23:59 pour l'appareil, 00:00:30 pour le serveur.
 	await ouvrir(page, '2026-12-26T22:59:00Z', ['2026-12-26T23:00:30Z']);
-	expect(await lues(page)).toEqual(["Aujourd'hui", '00:00']);
+	await expect(lues(page)).toHaveText(["Aujourd'hui", '00:00']);
 });
 
 test('le fil dit le même jour que la page', async ({ page }) => {
