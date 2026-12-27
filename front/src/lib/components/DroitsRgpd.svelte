@@ -21,24 +21,31 @@
 <script lang="ts">
 	import TelemetrieRGPD from '#lib/components/TelemetrieRGPD.svelte';
 	import SuppressionCompte from '#lib/components/SuppressionCompte.svelte';
+	import AvisTraduction from '#lib/components/AvisTraduction.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 </script>
 
 <!-- ── RGPD ─────────────────────────────────────────────────────────────── -->
 <section class="card carte-droits">
 	<h2 class="titre-droits">{$t('Vos droits (RGPD)')}</h2>
-	<!--  L’information sur les droits est un texte JURIDIQUE : elle reste en français, qui fait
-	      foi, jusqu’à la traduction relue (#3291, décision 3 ; lot 8, #3303),
-	      comme l’information RGPD de l’inscription. `lang="fr"` le dit au lecteur d’écran et à
-	      `lint:catalogue`. -->
-	<p class="texte-droits" lang="fr">
-		Conformément au RGPD, vous pouvez exercer vos droits d'accès, de rectification, d'effacement, de
-		limitation et d'opposition, et votre droit à la portabilité des données traitées avec votre
-		consentement, en écrivant au responsable du traitement à l'adresse indiquée dans la
-		<a href="/politique-de-confidentialite" class="lien-politique">politique de confidentialité</a>.
-		Votre accord pour publier un avis se retire à tout moment depuis l'onglet Avis. En cas de
-		litige, vous pouvez saisir la CNIL.
+	<!--  Texte JURIDIQUE : le français et sa traduction sont acceptés au mot près (#4203).
+	      Retoucher l’un demande un nouvel accord ; la clé change alors, et `lint:catalogue`
+	      refuse la phrase sans sa traduction. -->
+	<p class="texte-droits">
+		<PhraseBalisee
+			phrase={$t(
+				"Conformément au RGPD, vous pouvez exercer vos droits d'accès, de rectification, d'effacement, de limitation et d'opposition, et votre droit à la portabilité des données traitées avec votre consentement, en écrivant au responsable du traitement à l'adresse indiquée dans la {politique}. Votre accord pour publier un avis se retire à tout moment depuis l'onglet Avis. En cas de litige, vous pouvez saisir la CNIL.",
+			)}
+			liens={{
+				politique: {
+					href: '/politique-de-confidentialite',
+					texte: $t('politique de confidentialité'),
+				},
+			}}
+		/>
 	</p>
+	<AvisTraduction />
 
 	<TelemetrieRGPD />
 
@@ -61,7 +68,7 @@
 		line-height: 1.55;
 		color: var(--color-text-muted);
 	}
-	.lien-politique {
+	.texte-droits :global(a) {
 		color: var(--color-primary);
 	}
 </style>

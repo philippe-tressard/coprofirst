@@ -53,7 +53,7 @@ def test_aucun_traitement_ne_se_fonde_sur_un_contrat():
 
 
 def test_le_droit_d_opposition_se_dit_la_ou_les_droits_se_lisent():
-    profil = PROFIL.read_text("utf-8").split('lang="fr"')[2].split("</p>")[0]
+    profil = PROFIL.read_text("utf-8").split('<p class="texte-droits">')[1].split("</p>")[0]
     assert "opposition" in profil and "limitation" in profil
 
 

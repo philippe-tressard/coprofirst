@@ -50,6 +50,11 @@ def _dire(phrase: str, langue: str) -> str:
     return phrase if langue == LANGUE_QUI_FAIT_FOI else CATALOGUE[phrase][langue]
 
 
+def avis_de_traduction(langue: str) -> str | None:
+    """Ce qui se dit sous un texte juridique traduit ; rien sous la version qui fait foi."""
+    return None if langue == LANGUE_QUI_FAIT_FOI else _dire(_AVIS_TRADUCTION, langue)
+
+
 class TexteLegalServi(BaseModel):
     cle: str
     #: La langue du texte servi.
@@ -78,7 +83,7 @@ def texte_servi(session: Session, cle: str, langue_interface: str) -> TexteLegal
     if langue_interface == LANGUE_QUI_FAIT_FOI:
         return servi
     if traduction is not None:
-        servi.avis = _dire(_AVIS_TRADUCTION, langue_interface)
+        servi.avis = avis_de_traduction(langue_interface)
         servi.lien_version_qui_fait_foi = _dire(_LIEN_FRANCAIS, langue_interface)
     else:
         servi.avis = _dire(_AVIS_FRANCAIS, langue_interface)
