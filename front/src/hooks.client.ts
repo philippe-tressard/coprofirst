@@ -14,6 +14,8 @@
  * Il rend aussi la phrase de la page d'erreur à la place du message anglais du
  * framework (#2304) — la même que le hook du serveur, par `#lib/erreur-page`.
  */
+//  En PREMIER : les méthodes qu'un Safari ancien n'a pas, avant tout code qui s'en sert (#4191).
+import '#lib/compat-navigateurs.ts';
 import type { HandleClientError } from '@sveltejs/kit/hooks';
 import { codeErreur, signalerErreur } from '#lib/telemetry.ts';
 import { messageDErreur } from '#lib/erreur-page.ts';

@@ -356,3 +356,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : télécharger le fichier (retenu d'abord, repris le même jour) ; ouvrir l'onglet dès le clic (blanc, il cacherait le clignotement).
 - **Hors de la règle** : « Imprimer / PDF » (l'impression du navigateur), l'affiche de hall et les documents déposés, déjà rangés.
 - **Tenu par** : `npm run lint:attente-pdf`, `front/e2e/attente-pdf.spec.ts`.
+
+### n° 118 · en vigueur — Une fonction en panne se dit à sa place, elle ne ferme jamais le site
+27/12/2026 · #4194 · l'utilisateur · non dit
+- **Décidé** : un écran de l'espace connecté qui casse — vieil appareil, exception au rendu — affiche la carte d'erreur à sa place ; le menu reste et les autres écrans s'ouvrent. Un navigateur d'avant le plancher servi (Safari 14.1) lit quoi faire, la page restant là.
+- **Pourquoi** : « même si une fonctionnalité [ne marche pas], mettre un message mais pas interdire l'accès ». Un résident sur iPad ancien ne voyait plus que « Le site n'a pas pu s'afficher ».
+- **Écarté** : l'erreur rendue par la racine pour tout l'espace connecté, qui emportait le menu. Elle reste pour une adresse inconnue, qui n'a pas de squelette.
+- **Tenu par** : `front/e2e/navigateur-ancien.spec.ts`, `npm run lint:navigateurs-anciens`.

@@ -13,6 +13,12 @@ const GARDE_DEMARRAGE: `sha256-${string}` = `sha256-${createHash('sha256')
 	.update(readFileSync(new URL('./src/garde-demarrage.js', import.meta.url), 'utf8'))
 	.digest('base64')}`;
 
+//  Les navigateurs servis (#4191) : la cible par défaut de Vite 8, Safari abaissé de 16.4 à
+//  14.1. Svelte emploie des méthodes privées, que Safari ne lit que depuis la 15.0 : sans cette
+//  cible, un iPad resté en iPadOS 14 refuse le module et ne voit que la page d'erreur fatale. Les
+//  MÉTHODES absentes : `#lib/compat-navigateurs`. 🔒 `npm run lint:navigateurs-anciens`.
+const CIBLES = ['chrome111', 'edge111', 'firefox114', 'safari14.1'];
+
 //  Seul le greffon de BUILD de `vite-plugin-pwa` ne s'applique qu'à l'environnement CLIENT.
 //
 //  SvelteKit 3 construit par ENVIRONNEMENTS Vite — le serveur d'abord, puis le
@@ -218,6 +224,7 @@ export default defineConfig({
 	//  « Tests de navigateur » échoue quand Vite recharge une page en plein test.
 	//  La palette sombre est écrite une fois ; sa copie « Auto » (système en
 	//  sombre) est GÉNÉRÉE ici (#2174, S3) — `scripts/vite-palette-sombre.mjs`.
+	build: { target: CIBLES },
 	css: { postcss: { plugins: [paletteSombreAuto()] } },
 	optimizeDeps: {
 		include: [
