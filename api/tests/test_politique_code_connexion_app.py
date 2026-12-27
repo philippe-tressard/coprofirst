@@ -1,14 +1,12 @@
 """La politique dit combien de temps le site garde le code qui connecte l'app (#4108).
 
 Le texte se sert mot pour mot, et ce qu'il promet est ce que le code fait.
-La migration : `test_politique_purges_migrations`.
 """
 
 from __future__ import annotations
 
 import re
 from datetime import timedelta
-
 
 from app.auth.remise_app import DUREE
 from app.seed.contenus_legaux import DEFAULT_LEGAL
