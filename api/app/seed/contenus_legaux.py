@@ -74,7 +74,11 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
 from app.seed.contenus_legaux_arrivee import ARRIVEE_RECENTE, CONSERVATION_ARRIVEE
-from app.seed.contenus_legaux_depart import DEPART_DE_LA_RESIDENCE
+from app.seed.contenus_legaux_depart import (
+    DATE_AU_JOURNAL,
+    DEPART_DE_LA_RESIDENCE,
+    JAMAIS_SON_ADRESSE,
+)
 from app.seed.contenus_legaux_vente import (
     CONSERVATION_HISTORIQUE_VENTE,
     CONSERVATION_VENTES,
@@ -244,8 +248,9 @@ COURRIELS_TRANSFERES = (
 JOURNAL_SECURITE = (
     "<li><strong>Journal de sécurité\xa0:</strong> les connexions refusées, les changements "
     "de mot de passe, d'adresse ou de rôle, les bannissements et les décisions sur un compte, "
-    "avec l'<strong>identifiant</strong> du compte concerné — jamais son adresse ni un mot de "
-    "passe. Il sert à retrouver l'origine d'un accès suspect. Il est écrit dans les journaux "
+    "avec l'<strong>identifiant</strong> du compte concerné — "
+    f"{JAMAIS_SON_ADRESSE}{DATE_AU_JOURNAL} "
+    "Il sert à retrouver l'origine d'un accès suspect. Il est écrit dans les journaux "
     "techniques du serveur, qui se renouvellent par taille et à chaque mise à jour de "
     "l'application.</li>"
 )

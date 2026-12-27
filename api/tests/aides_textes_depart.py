@@ -1,5 +1,6 @@
-"""Le texte sur la fermeture du compte après un départ, tel que Philippe l'a accepté le 26/12/2026
-(#4132). Le changer est sa décision : `test_politique_vente.py` compare à lui ce que le site sert.
+"""Les textes sur la fermeture du compte après un départ, tels que Philippe les a acceptés
+(#4132), le 26/12/2026, puis le 27 pour `JOURNAL`. Les changer est sa décision :
+`test_politique_vente.py` compare à eux ce que le site sert.
 """
 
 CONSERVATION = {
@@ -24,5 +25,19 @@ CONSERVATION = {
         "told. As an exception, the co-owners' council may deactivate it sooner or keep it open, "
         "noting why; you may ask for that reason. A deactivated account can no longer be used to "
         "sign in; it is deleted two years after it was deactivated."
+    ),
+}
+
+#: La phrase, entre celle qui la précède et celle qui la suit.
+JOURNAL = {
+    "fr": (
+        "jamais son adresse ni un mot de passe. Quand un compte est désactivé après un départ de "
+        "la résidence, la date de ce départ y figure aussi. Il sert à retrouver l'origine d'un "
+        "accès suspect."
+    ),
+    "en": (
+        "never its address or a password. When an account is deactivated after its holder leaves "
+        "the residence, the date of that departure is also recorded. It is used to trace the "
+        "origin of suspicious access."
     ),
 }

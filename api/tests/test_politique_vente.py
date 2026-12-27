@@ -23,7 +23,7 @@ POLITIQUES = {"fr": DEFAULT_LEGAL[CLE], "en": DEFAULT_LEGAL_EN[CLE]}
 @pytest.mark.parametrize("langue", ["fr", "en"])
 def test_la_politique_sert_les_textes_acceptes(langue):
     puces = puces_lues(POLITIQUES[langue])
-    #  Cinq puces entières, et trois passages posés dans une phrase publiée.
+    #  Cinq puces entières, et quatre passages posés dans une phrase publiée.
     for accepte in (
         acceptes.COLLECTE,
         acceptes.CONSERVATION,
@@ -32,6 +32,10 @@ def test_la_politique_sert_les_textes_acceptes(langue):
         depart.CONSERVATION,
     ):
         assert puces.count(accepte[langue]) == 1
+    journal = [p for p in puces if depart.JOURNAL[langue] in p]
+    assert [p.split(":")[0].strip() for p in journal] == [
+        {"fr": "Journal de sécurité", "en": "Security log"}[langue]
+    ]
     sans_compte = [p for p in puces if acceptes.PERSONNE_SANS_COMPTE[langue] in p]
     assert [p.split(":")[0].strip() for p in sans_compte] == [
         {"fr": "Personnes sans compte", "en": "People without an account"}[langue]
