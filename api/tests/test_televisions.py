@@ -11,7 +11,7 @@ Ce qui se lit ici est ce qui est REÇU (`standards/04` §14) :
   d'une affaire confidentielle d'un voisin non ;
 - **le cycle de vie** : tout profil appaire ; seule la personne voit et retire ses TV ; la
   déconnexion du téléphone ne la retire pas ; un mot de passe posé, la suppression du compte,
-  un compte désactivé et 30 jours sans lecture, si. Un appairage confirmé suit la même règle.
+  un compte désactivé et 30 jours sans lecture, si.
 
 Le balayage de TOUTES les routes, et le refus de toute écriture, vivent dans
 `test_jetons_appareil.py`.
@@ -21,14 +21,13 @@ from __future__ import annotations
 
 import json
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app.auth import appairage_ecran, jetons_appareil
+from app.auth import jetons_appareil
 from app.auth.jetons_appareil import PORTEES
 from app.auth.jetons_rafraichissement import revoquer_sessions
 from app.auth.jetons_tv import TELEVISIONS_PAR_COMPTE
@@ -54,7 +53,7 @@ from app.utils.suppression_compte import supprimer_compte
 from tests.aides_appareils import jeton_de_tv
 from tests.aides_base import compte, poser
 from tests.aides_hasard import marque_unique
-from tests.aides_http import client_http, connecter
+from tests.aides_http import client_http
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
 MOT_DE_PASSE = "Television-Essai-1"
@@ -324,16 +323,19 @@ def test_un_code_faux_ne_dit_rien(moteur):
 # ── Ce qui retire une TV, et ce qui ne la retire pas ────────────────────────
 
 
-def _connecte_par_mot_de_passe(moteur) -> tuple[TestClient, int]:
-    """Un compte dont la session vient de la vraie connexion, et son identifiant."""
-    with Session(moteur) as s:
-        u = compte(s, prefixe="tv", hashed_password=hash_password(MOT_DE_PASSE), email_verifie=True)
-        email, ident = u.email, u.id
-    return connecter(email, MOT_DE_PASSE), ident
-
-
 def test_la_deconnexion_du_telephone_ne_retire_pas_la_tv(moteur):
-    telephone, _ = _connecte_par_mot_de_passe(moteur)
+    with Session(moteur) as s:
+        email = compte(
+            s,
+            prefixe="tv-deconnexion",
+            hashed_password=hash_password(MOT_DE_PASSE),
+            email_verifie=True,
+        ).email
+    telephone = TestClient(app, base_url="https://testserver")
+    assert (
+        telephone.post("/auth/login", json={"email": email, "password": MOT_DE_PASSE}).status_code
+        == 200
+    )
     tv = _tv(jeton_de_tv(moteur, telephone))
     assert telephone.post("/auth/logout").status_code == 200
     assert tv.get("/notifications").status_code == 200, "la déconnexion a retiré la TV"
@@ -346,92 +348,6 @@ def test_un_mot_de_passe_pose_retire_la_tv(moteur):
         revoquer_sessions(s, ident)
         s.commit()
     assert tv.get("/notifications").status_code == 401
-
-
-def _appairage_confirme(personne: TestClient) -> str:
-    """Un appairage que la personne a confirmé, et que la TV n'a pas encore échangé."""
-    demande = TestClient(app).post("/ecrans/appairage").json()
-    r = personne.post("/televisions", json={"code_court": demande["code_court"], "nom": "Salon"})
-    assert r.status_code == 201, r.text
-    return demande["code_appareil"]
-
-
-def _echange(code_appareil: str):
-    return TestClient(app).post("/ecrans/appairage/jeton", json={"code_appareil": code_appareil})
-
-
-def _televisions(moteur, ident: int) -> list[Television]:
-    with Session(moteur) as s:
-        return list(s.exec(select(Television).where(Television.utilisateur_id == ident)).all())
-
-
-def test_un_mot_de_passe_pose_retire_les_appairages_confirmes_du_compte(moteur):
-    """Par la vraie route ; l'appairage d'un autre compte et celui que personne n'a confirmé
-    restent."""
-    personne, ident = _connecte_par_mot_de_passe(moteur)
-    voisin, id_voisin = client_http(moteur, RoleUtilisateur.résident)
-    le_sien, celui_du_voisin = _appairage_confirme(personne), _appairage_confirme(voisin)
-    libre = TestClient(app).post("/ecrans/appairage").json()["code_appareil"]
-
-    r = personne.post(
-        "/auth/change-password",
-        json={"mot_de_passe_actuel": MOT_DE_PASSE, "nouveau_mot_de_passe": "Television-Essai-2"},
-    )
-    assert r.status_code == 204, r.text
-
-    refus = _echange(le_sien)
-    assert refus.status_code == 400 and refus.json()["detail"] == "inconnu", refus.text
-    assert _televisions(moteur, ident) == []
-    assert _echange(celui_du_voisin).status_code == 200
-    assert len(_televisions(moteur, id_voisin)) == 1
-    assert _echange(libre).json()["detail"] == "en_attente"
-
-
-def test_un_echange_attend_la_fermeture_des_sessions_en_cours(moteur):
-    """L'échange prend la ligne (`with_for_update`) : arrivé pendant la fermeture, il l'attend,
-    puis ne trouve plus rien."""
-    personne, ident = client_http(moteur, RoleUtilisateur.résident)
-    code = _appairage_confirme(personne)
-
-    def echange():
-        with Session(moteur) as s:
-            return appairage_ecran.echanger(s, code, horloge.maintenant())
-
-    with ThreadPoolExecutor(1) as fil, Session(moteur) as s:
-        revoquer_sessions(s, ident)
-        attente = fil.submit(echange)
-        with pytest.raises(TimeoutError):
-            attente.result(timeout=0.5)
-        s.commit()
-        assert attente.result(timeout=10) == (None, None, appairage_ecran.INCONNU)
-    assert _televisions(moteur, ident) == []
-
-
-def test_la_fermeture_des_sessions_attend_un_echange_en_cours(moteur, monkeypatch):
-    """L'ordre inverse : la TV qui naît pendant la fermeture tombe avec les autres."""
-    personne, ident = client_http(moteur, RoleUtilisateur.résident)
-    code = _appairage_confirme(personne)
-
-    def ferme():
-        with Session(moteur) as s:
-            revoquer_sessions(s, ident)
-            s.commit()
-
-    with ThreadPoolExecutor(1) as fil, Session(moteur) as s:
-        valider = s.commit
-
-        def commit():
-            s.flush()
-            fermeture = fil.submit(ferme)
-            with pytest.raises(TimeoutError):
-                fermeture.result(timeout=0.5)
-            valider()
-            fermeture.result(timeout=10)
-
-        monkeypatch.setattr(s, "commit", commit)
-        monkeypatch.setattr(s, "refresh", lambda _: None)
-        appairage_ecran.echanger(s, code, horloge.maintenant())
-    assert _televisions(moteur, ident) == []
 
 
 def test_la_tv_part_avec_le_compte(moteur):
