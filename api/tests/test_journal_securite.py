@@ -68,6 +68,7 @@ APPELS_SIGNATURES = {
     "poser_roles_du_statut",
     "rendre_roles",
     "_rendre_le_compte",
+    "desactiver",
     "Delegation",
     "supprimer_compte",
 }
@@ -87,6 +88,8 @@ PORTES_D_ECRITURE = {
     "rend les rôles d'avant quand une vente s'annule (#4129)",
     ("utils/vente_annulation.py", "_rendre_le_compte"): "un état rendu — `annuler`, seul appelant, "
     "journalise `vente_annulee`",
+    ("utils/fermeture_compte.py", "desactiver"): "la fermeture d'un compte, en un lieu — "
+    "ses appelants (administration, conseil, tâche des départs) journalisent `compte_desactive`",
     ("utils/suppression_compte.py", "supprimer_compte"): "l'effacement par `purger` — "
     "ses appelants (administration, demande, purge) journalisent qui l'a voulu",
 }

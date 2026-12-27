@@ -17,6 +17,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed import contenus_legaux_arrivee as arrivee
+from app.seed.contenus_legaux_depart import DEPART_DE_LA_RESIDENCE_EN
 from app.seed import contenus_legaux_vente as vente
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN, JETONS_RAFRAICHISSEMENT_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
@@ -425,6 +426,7 @@ _CONSERVATION = (
     + "</li>"
     + vente.CONSERVATION_VENTES_EN
     + arrivee.CONSERVATION_ARRIVEE_EN
+    + DEPART_DE_LA_RESIDENCE_EN
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"
