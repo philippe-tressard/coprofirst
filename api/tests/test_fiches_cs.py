@@ -65,6 +65,7 @@ CHAMPS_EXCLUS = frozenset(
         "preferences_notifications",
         "restreindre_a_mes_batiments",
         "opt_out_telemetrie",
+        "telemetrie_repondu_le",
         "theme",
         "option_id",
         "reponse_libre",

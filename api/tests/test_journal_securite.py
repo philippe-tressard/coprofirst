@@ -80,9 +80,9 @@ APPELS_SIGNATURES = {
 #: si son nom est une signature : chacun de ses appelants est alors relevé à son
 #: tour, et doit être déclaré (`test_les_portes_et_les_exceptions_servent`).
 PORTES_D_ECRITURE = {
-    ("models/core.py", "ajouter_role"): "la méthode du modèle : le routeur qui l'appelle "
+    ("models/cumul_roles.py", "ajouter_role"): "la méthode du modèle : le routeur qui l'appelle "
     "journalise `role_ajoute`",
-    ("models/core.py", "retirer_role"): "la méthode du modèle : le routeur qui l'appelle "
+    ("models/cumul_roles.py", "retirer_role"): "la méthode du modèle : le routeur qui l'appelle "
     "journalise `role_retire`",
     ("utils/aide_du_compte.py", "_deleguer"): "la délégation posée à la validation d'un aidant, "
     "par `rattacher_l_aide`",
