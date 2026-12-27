@@ -13,7 +13,6 @@ from datetime import datetime
 from sqlmodel import select
 
 from app.models.courriel import RelanceCourriel, ReponseRelance
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_entrant import nouveau_jeton as _jeton
 from app.utils.courriel_ingestion import RELANCE
 from tests.aides_purge import purger_ligne
@@ -26,6 +25,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _entetes_reponse,
     _evolutions,
     scene,
+    traiter,
 )
 
 
