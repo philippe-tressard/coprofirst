@@ -35,6 +35,7 @@ export const LIBELLE_TACHE: Record<string, string> = {
 	correctifs_systeme: 'Correctifs du système',
 	audit_securite: 'Audit de sécurité nocturne',
 	canari_ia: "Canari de l'assistant IA",
+	purges_quotidiennes: 'Purges quotidiennes',
 };
 
 //  Libellé du BOUTON qui lance une tâche à la main — quand il diffère du nom de

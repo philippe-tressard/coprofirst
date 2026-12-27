@@ -25,6 +25,8 @@ SESSION = frozenset({"nouvelle_session", "moteur"})
 
 #: Les modules qui gardent un état et ouvrent une session sans passer par la porte.
 DECLARES = {
+    "utils/maintenance.py": "un verrou, pas une valeur : il réserve la purge à un passage à "
+    "la fois et ne garde rien de la base (#4107)",
     "utils/cache_relu.py": "la porte elle-même",
     "utils/nettoyage_images.py": (
         "l'état du dernier passage (#4159) : rien n'y est relu en base — la session sert "
