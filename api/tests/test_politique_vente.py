@@ -35,10 +35,12 @@ def test_la_politique_sert_les_textes_acceptes(langue):
     ]
     historique = [p for p in puces if p.endswith(acceptes.HISTORIQUE_DU_BAIL[langue])]
     assert [p.split(":")[0].strip() for p in historique] == [
-        {"fr": "Historique des baux et des lots loués", "en": "Lease history"}[langue]
+        {"fr": "Historique des baux et des lots loués", "en": "History of leases and rented units"}[
+            langue
+        ]
     ]
-    apres = {"fr": "effacement (art. 17), ", "en": "erasure (Art. 17), "}[langue]
-    suite = {"fr": " portabilité (art. 20)", "en": " portability (Art. 20)"}[langue]
+    apres = {"fr": "effacement (art. 17), ", "en": "erasure (Article 17), "}[langue]
+    suite = {"fr": " portabilité (art. 20)", "en": " portability (Article 20)"}[langue]
     attendu = apres + acceptes.LIMITATION[langue] + suite
     assert sum(attendu in p for p in puces) == 1
 
