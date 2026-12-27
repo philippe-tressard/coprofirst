@@ -103,6 +103,35 @@ verdict_suite_complete() {
     esac
 }
 
+#  Le rejeu mesure le CODE, pas l'historique (#2245) : un reword ou un squash change le sha, pas
+#  l'arbre. La trace vaut si le sha OU l'arbre (`$5` trace, `$6` HEAD) est le même ; arbre absent :
+#  INCONNU. Deux lecteurs : le point 16 du pré-check, et le hook `pre-push` (#4214). — PURE
+verdict_rejeu_ci() {       # $1 = sha trace, $2 = HEAD, $3 = nb FAIL, $4 = nb INCONNU, $5 = arbre trace, $6 = arbre HEAD
+    [ -z "$1" ] || [ -z "$2" ] && { echo INCONNU; return; }
+    [ "$1" != "$2" ] && { [ -n "${5:-}" ] && [ "${5:-}" = "${6:-}" ] || { echo INCONNU; return; }; }
+    case "$3$4" in (*[!0-9]*|"") echo INCONNU; return ;; esac
+    [ "$3" -gt 0 ] && { echo FAIL; return; }
+    [ "$4" -gt 0 ] && { echo INCONNU; return; }
+    echo OK
+}
+
+# rejeu_du_poste sha arbre [répertoire] → OK | FAIL | INCONNU (#4214)
+#  Un rejeu de CE code, d'où qu'il ait été lancé : la trace d'une autre copie du même
+#  clone vaut autant, puisqu'elle juge l'arbre et non le dossier.
+rejeu_du_poste() {
+    _rp_vu=INCONNU
+    _rp_commun=$(dossier_git_commun "${3:-.}") || { echo INCONNU; return; }
+    for _rp_trace in "$_rp_commun/rejeu-ci.ok" "$_rp_commun"/worktrees/*/rejeu-ci.ok; do
+        [ -f "$_rp_trace" ] || continue
+        trace_rejeu_lire "$_rp_trace"
+        case "$(verdict_rejeu_ci "$R_SHA" "$1" "$R_FAIL" "$R_INC" "$R_TREE" "$2")" in
+            OK) echo OK; return ;;
+            FAIL) _rp_vu=FAIL ;;
+        esac
+    done
+    echo "$_rp_vu"
+}
+
 # ── Le pré-check couvre-t-il ce qui part ? (#2908) — PURE ─────────────────────
 #  `precheck-mep.sh` écrit `precheck-mep.ok` = « <sha couvert> <epoch> » quand il
 #  autorise. Deux lecteurs, une règle : le hook `pre-push` (vers `dev`/`main`) et

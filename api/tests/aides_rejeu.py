@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import os
 
+from tests.aides_sans_base import RENDU
+
 #: La variable que pose `rejouer-ci.sh` — le fichier où consigner les sauts.
 VARIABLE = "REJEU_SAUTS"
 
@@ -36,6 +38,8 @@ def ligne_de_saut(report) -> str | None:
         return None
     longrepr = getattr(report, "longrepr", None)
     raison = longrepr[2] if isinstance(longrepr, tuple) and len(longrepr) == 3 else str(longrepr)
+    if raison.endswith(RENDU):
+        return None  # confié à la CI comme toute la suite, pas un trou du rejeu (#4214)
     raison = raison.removeprefix("Skipped: ").replace("\t", " ").replace("\n", " ").strip()
     return f"{report.nodeid}\t{raison or 'sans raison'}"
 

@@ -120,8 +120,9 @@ Les portes du code : `api-scaffold` §0.3, que le hook charge avant d'écrire so
   (`api/tests/aides_poste.py`).
 - **Rejouer la CI en local** : `REJEU_PROPRIETAIRE="<lot> #<ticket>" bash
   scripts/poste/rejouer-ci.sh --attendre` (sur le Mac, `--venv` et `TESTS_BASE_URL`). Il
-  joue la phase rapide et les **balayages du dépôt** (`scripts/ci/balayages.sh`) ; pytest et
-  Playwright sont confiés à la CI de la PR (#2571). Un seul rejeu à la fois ; son verrou ne
+  joue ce qui a déjà rougi, la phase rapide, puis les **balayages du dépôt** et les tests sans
+  base (`scripts/ci/balayages.sh`) ; le reste de pytest et Playwright vont à la CI de la PR
+  (#2571). `.githooks/pre-push` refuse l'envoi d'un lot sans rejeu vert du même arbre (#4214). Un seul rejeu à la fois ; son verrou ne
   s'efface jamais à la main. Détail : `mep-precheck`.
 - Pendant le développement : `cd api && pytest tests/<fichier> -q`, `cd front && npx
   playwright test e2e/<spec>`.

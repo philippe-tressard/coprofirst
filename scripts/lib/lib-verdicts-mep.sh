@@ -327,17 +327,6 @@ verdict_pytest_resume() {  # $1 = dernière ligne de `pytest -q`
   esac
 }
 
-#  Le rejeu mesure le CODE, pas l'historique (#2245) : un reword ou un squash change le sha, pas
-#  l'arbre. La trace vaut si le sha OU l'arbre (`$5` trace, `$6` HEAD) est le même ; arbre absent : INCONNU.
-verdict_rejeu_ci() {       # $1 = sha trace, $2 = HEAD, $3 = nb FAIL, $4 = nb INCONNU, $5 = arbre trace, $6 = arbre HEAD
-  [ -z "$1" ] || [ -z "$2" ] && { echo INCONNU; return; }
-  [ "$1" != "$2" ] && { [ -n "${5:-}" ] && [ "${5:-}" = "${6:-}" ] || { echo INCONNU; return; }; }
-  case "$3$4" in (*[!0-9]*|"") echo INCONNU; return ;; esac
-  [ "$3" -gt 0 ] && { echo FAIL; return; }
-  [ "$4" -gt 0 ] && { echo INCONNU; return; }
-  echo OK
-}
-
 # ── 6 : l'erreur que CE lot corrige ne doit pas bloquer son propre push ───────
 # Le 19/08/2026, le point 6 a trouvé un vrai 500 sur `/auth/refresh` — puis a
 # refusé le push du correctif pendant une heure, le temps que sa fenêtre se vide.

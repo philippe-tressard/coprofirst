@@ -39,6 +39,9 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   aide neuve n'a rien à déclarer. La base se déduit de même : dans un fichier dont un test la
   prend, seuls ceux qui lisent le dépôt sans elle sont joués là. Ce que la déduction ne voit pas
   (le pas échoue en le disant) : `@pytest.mark.avec_base` sur le test (🔒 `test_balayages.py`).
+  Au poste, ce pas joue AUSSI les tests que rien ne mène à la base (`aides_sans_base`, #4214) :
+  une règle pure écrite sans moteur est jugée avant l'envoi. Rien à déclarer — un test qui
+  demande la base par un détour est rendu à la suite, et une mesure de durée reste à la CI.
   Joué par ce seul pas en CI : la suite du même job l'exclut (`BALAYAGES_DEJA_JOUES`), et sa
   base n'est pas remise à neuf pour lui (#3461, 🔒 `test_suite_postgresql_une_fois.py`).
   Un balayage qui descend dans tout un arbre (consignes, documents, scripts) lit la portée de
