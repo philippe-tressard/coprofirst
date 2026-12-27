@@ -51,12 +51,16 @@
 	export let onValider: () => void = () => {};
 
 	//  « J'emménage » coche la case quand la réponse arrive ou change, « non » la décoche : le
-	//  conseil garde le dernier mot.
+	//  conseil garde le dernier mot. Il n'attend pas la lecture : la PREMIÈRE réponse lue ne
+	//  défait pas ce qu'il a déjà choisi (#4211, comme l'app iPhone).
 	let arrivee: ArriveeDuConseil | null = null;
-	let emmenage: boolean | null = null;
-	$: if (arrivee && arrivee.emmenage !== emmenage) {
-		emmenage = arrivee.emmenage;
-		demande.nouvelArrivant = emmenage === true;
+	let suivie: ArriveeDuConseil | null = null;
+	let choisie = false;
+	$: if (arrivee) suivre(arrivee);
+	function suivre(lue: ArriveeDuConseil) {
+		const change = lue.emmenage !== (suivie?.emmenage ?? null);
+		if (change && (suivie || !choisie)) demande.nouvelArrivant = lue.emmenage === true;
+		suivie = lue;
 	}
 </script>
 
@@ -78,7 +82,7 @@
       choix qui ouvre deux champs. Cochée, elle s'éclaire — sinon rien ne dit que
       la suite du formulaire vient d'elle. -->
 <label class="vc-choix" class:vc-choix-actif={demande.nouvelArrivant}>
-	<input type="checkbox" bind:checked={demande.nouvelArrivant} />
+	<input type="checkbox" bind:checked={demande.nouvelArrivant} on:change={() => (choisie = true)} />
 	<div>
 		<strong>&#x1F3E0; {$t('Nouvel Arrivant')}</strong>
 		<p>

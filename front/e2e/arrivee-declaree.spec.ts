@@ -16,7 +16,15 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import type { ArriveeDuConseil, ArriveeSaisie } from '../src/lib/api';
-import { attendreHydratation, choisirPastille, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import {
+	attendreHydratation,
+	choisirPastille,
+	expect,
+	MEMBRE_CS,
+	retenirApi,
+	simulerApi,
+	test,
+} from './aides';
 import { enregistrerLArrivant } from './bail-donnees';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 import { FICHE_LOT, FICHE_PERSONNE } from './fiches-conseil-donnees';
@@ -249,7 +257,8 @@ const LIGNE = {
 	nom_du_lot: 'Appartement 214',
 };
 
-async function ouvrirValidation(page: Page) {
+/** `apresLesReponses` : ce qu'un test retient par-dessus l'API simulée, avant que l'écran s'ouvre. */
+async function ouvrirValidation(page: Page, apresLesReponses?: () => Promise<void>) {
 	const ordre: string[] = [];
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/admin/comptes-en-attente') return [EN_ATTENTE];
@@ -267,6 +276,7 @@ async function ouvrirValidation(page: Page) {
 		if (r.method() !== 'GET' && r.url().includes('/api/admin/'))
 			ordre.push(new URL(r.url()).pathname);
 	});
+	await apresLesReponses?.();
 	await page.goto('/espace-cs');
 	await attendreHydratation(page);
 	const ligne = page.locator('.pending-row', { hasText: 'Zoé NOUVEAU' });
@@ -295,6 +305,32 @@ test('à la validation : « non précisé », nouvel arrivant repris, société 
 			'/api/admin/utilisateurs/8/accueil-arrivant',
 		]);
 });
+
+for (const emmenage of [true, false])
+	test(`à la validation : la case choisie avant la lecture reste celle du conseil (« ${emmenage ? 'oui' : 'non'} » lu ensuite)`, async ({
+		page,
+	}) => {
+		const lue: ArriveeDuConseil = { ...ACHAT, emmenage };
+		let relacher = () => {};
+		await ouvrirValidation(page, async () => {
+			const arrivee = (chemin: string) => chemin === '/api/admin/utilisateurs/8/arrivee';
+			relacher = await retenirApi(page, arrivee, () => lue);
+		});
+		const caseArrivant = page.getByRole('checkbox', { name: /arrivant/i });
+		await caseArrivant.check();
+		if (emmenage) await caseArrivant.uncheck();
+		relacher();
+		await expect(page.getByText('Luc MARTIN')).toBeVisible();
+		await expect(caseArrivant).toBeChecked({ checked: !emmenage });
+
+		//  Une réponse complétée ENSUITE règle la case : « non » → « oui », et l'inverse.
+		await page.getByRole('button', { name: 'Compléter' }).click();
+		await pastille(page, 'A-t-elle emménagé récemment ?', emmenage ? 'Non' : 'Oui');
+		lue.emmenage = !emmenage;
+		await caseArrivant.setChecked(emmenage);
+		await page.getByRole('button', { name: 'Enregistrer' }).first().click();
+		await expect(caseArrivant).toBeChecked({ checked: !emmenage });
+	});
 
 /** Un autre écran par un lien de l'application, puis « Précédent ». */
 async function partirEtRevenir(page: Page) {
