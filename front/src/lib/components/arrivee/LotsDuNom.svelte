@@ -26,10 +26,12 @@
 	$: homonyme = proposition?.porteurs.some((p) => p.identique);
 
 	onMount(async () => {
+		const illisible = $t('Les lots à ce nom de famille n’ont pas pu être lus.');
 		try {
 			proposition = await arrivees.lotsDuNom(compteId);
+			if (!proposition) erreur = illisible;
 		} catch (e) {
-			erreur = messageErreur(e, $t('Les lots à ce nom de famille n’ont pas pu être lus.'));
+			erreur = messageErreur(e, illisible);
 		}
 	});
 </script>

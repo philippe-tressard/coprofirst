@@ -114,7 +114,7 @@ test('la liste n’a pas pu se lire : rien ne part, et l’écran le dit', async
 	await expect.poll(() => envois).toEqual([{ action: 'valider' }]);
 });
 
-async function ouvrirFiche(page: Page, actif: boolean) {
+async function ouvrirFiche(page: Page, actif: boolean, proposition: unknown = PROPOSITION) {
 	const lectures: string[] = [];
 	const fiche = { ...FICHE_PERSONNE, compte: { ...FICHE_PERSONNE.compte, actif } };
 	await simulerApi(page, (chemin) => {
@@ -122,7 +122,7 @@ async function ouvrirFiche(page: Page, actif: boolean) {
 			lectures.push(chemin);
 			return fiche;
 		}
-		if (chemin === '/api/admin/utilisateurs/7/lots-du-nom') return PROPOSITION;
+		if (chemin === '/api/admin/utilisateurs/7/lots-du-nom') return proposition;
 		if (chemin === '/api/admin/utilisateurs/7/lots-du-nom/confirmer')
 			return { ...PROPOSITION, lignes: [SEUL] };
 	});
@@ -150,6 +150,22 @@ test('sur la fiche : le bouton rattache, la fiche se relit, le reste est encore 
 	await expect(groupe(page).getByRole('checkbox')).toHaveCount(1);
 	await expect(bouton).toBeDisabled();
 });
+
+for (const [cas, reponse] of [
+	['une liste', []],
+	['un objet vide', {}],
+	['une moitié', { lignes: [] }],
+] as const)
+	test(`une réponse inattendue (${cas}) : la fiche reste, et la liste dit qu’elle n’est pas lue`, async ({
+		page,
+	}) => {
+		await ouvrirFiche(page, true, reponse);
+		await expect(page.getByRole('region', { name: /Lots et liens/ })).toBeVisible();
+		await expect(
+			page.getByText('Les lots à ce nom de famille n’ont pas pu être lus.'),
+		).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Rattacher ces lots' })).toHaveCount(0);
+	});
 
 test('sur la fiche d’un compte fermé : rien n’est proposé', async ({ page }) => {
 	await ouvrirFiche(page, false);
