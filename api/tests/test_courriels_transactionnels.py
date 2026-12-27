@@ -45,6 +45,8 @@ TRANSACTIONNELS = {
     #  Le lien de secours des passkeys de l'administrateur (#3775, lot 1b).
     "passkeys_lien_de_secours",
     "compte_inactif_avertissement",
+    #  La fermeture du compte après un départ (#4132) : la politique la promet annoncée.
+    "compte_fermeture_depart",
     #  La suppression de son compte (#2699) : l'accusé prévient le titulaire d'un
     #  compte volé ; le dernier part quand le compte n'existe plus.
     "suppression_compte_demandee",

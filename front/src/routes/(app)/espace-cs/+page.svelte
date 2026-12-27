@@ -317,6 +317,11 @@
 				{/each}
 			{/if}
 		</section>
+		<ChargementDiffere charger={() => import('#lib/components/DepartsConseil.svelte')}>
+			{#snippet contenu(DepartsConseil)}
+				<DepartsConseil />
+			{/snippet}
+		</ChargementDiffere>
 	{/if}
 {:else if onglet === 'badges'}
 	<!--  Le parc de badges a quitté « Mes lots & accès » (12/09/2026) : motif dans `pages.ts`. -->

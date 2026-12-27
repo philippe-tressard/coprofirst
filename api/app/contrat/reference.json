@@ -1,6 +1,6 @@
 {
-"version": "4.29.0",
-"empreinte": "72d6c3fde6a29c4354632366fc461a5c3b5f5050be1b948bb040794d32731c0b",
+"version": "4.30.0",
+"empreinte": "374dae36e56389b338d54253dc43ef61520d1143b99aacf2be2600ee6fbf7d5e",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string", "$[].objets": "liste?", "$[].objets[]": "string"}},
@@ -71,6 +71,10 @@
   "POST /admin/demandes-profil/{demande_id}/traiter": {"deprecie": false, "entree": ["corps", "corps.action", "path:demande_id"], "reponse": {"$": "objet", "$.annonce": "objet", "$.annonce.texte": "string", "$.annonce.ton": "string", "$.statut": "string"}},
   "GET /admin/demandes-suppression": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].cree_le": "string(date-time)", "$[].delai_annonce_jours": "integer?", "$[].id": "integer", "$[].motif": "string?", "$[].statut": "string", "$[].traitee_le": "string(date-time)?", "$[].utilisateur_email": "string?", "$[].utilisateur_id": "integer", "$[].utilisateur_nom": "string"}},
   "POST /admin/demandes-suppression/{demande_id}/traiter": {"deprecie": false, "entree": ["path:demande_id"], "reponse": {"$": "objet", "$.annonce": "objet", "$.annonce.texte": "string", "$.annonce.ton": "string", "$.compte_efface": "boolean", "$.statut": "string"}},
+  "GET /admin/departs": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].compte_id": "integer", "$[].decide_par": "string?", "$[].depart_le": "string(date)?", "$[].etat": "string", "$[].ferme_le": "string(date-time)?", "$[].ferme_prevu_le": "string(date)?", "$[].motif": "string?", "$[].nom_affiche": "string", "$[].prevenu_le": "string(date-time)?"}},
+  "POST /admin/departs/{compte_id}/fermer": {"deprecie": false, "entree": ["corps", "corps.motif", "path:compte_id"], "reponse": {"$": "liste", "$[]": "objet", "$[].compte_id": "integer", "$[].decide_par": "string?", "$[].depart_le": "string(date)?", "$[].etat": "string", "$[].ferme_le": "string(date-time)?", "$[].ferme_prevu_le": "string(date)?", "$[].motif": "string?", "$[].nom_affiche": "string", "$[].prevenu_le": "string(date-time)?"}},
+  "DELETE /admin/departs/{compte_id}/garde": {"deprecie": false, "entree": ["path:compte_id"], "reponse": {"$": "liste", "$[]": "objet", "$[].compte_id": "integer", "$[].decide_par": "string?", "$[].depart_le": "string(date)?", "$[].etat": "string", "$[].ferme_le": "string(date-time)?", "$[].ferme_prevu_le": "string(date)?", "$[].motif": "string?", "$[].nom_affiche": "string", "$[].prevenu_le": "string(date-time)?"}},
+  "PUT /admin/departs/{compte_id}/garde": {"deprecie": false, "entree": ["corps", "corps.motif", "path:compte_id"], "reponse": {"$": "liste", "$[]": "objet", "$[].compte_id": "integer", "$[].decide_par": "string?", "$[].depart_le": "string(date)?", "$[].etat": "string", "$[].ferme_le": "string(date-time)?", "$[].ferme_prevu_le": "string(date)?", "$[].motif": "string?", "$[].nom_affiche": "string", "$[].prevenu_le": "string(date-time)?"}},
   "GET /admin/emails/echecs-recents": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /admin/emails/historique": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "POST /admin/export-copropriete": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.archive": "string"}},

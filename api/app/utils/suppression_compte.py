@@ -124,6 +124,9 @@ CONTENUS_PERSONNELS: dict[tuple[str, str], str] = {
     ("masquage_auteur", "masque_par_id"): "un masque que la personne a posé (#2861)",
     ("masquage_auteur", "auteur_id"): "un masque posé sur la personne : il ne vise plus personne",
     ("arrivee_declaree", "utilisateur_id"): "ce que la personne a dit de son arrivée (#4130)",
+    ("depart_compte", "utilisateur_id"): (
+        "le suivi de son départ : dates, motif du conseil (#4132) — sans objet, le compte parti"
+    ),
     ("avis", "auteur_id"): (
         "un avis nominatif sur l'application, publié avec l'accord de son auteur (#2075)"
     ),

@@ -21,17 +21,15 @@ from app.models.core import (
 )
 from app.schemas import UserRead
 from app.utils.comptes import (
-    DESACTIVATION,
     condition_hors_comptes_techniques,
     marquer_decide,
     comptes_ouverts,
 )
+from app.utils.fermeture_compte import desactiver
 from app.utils.liaisons_comptes import Liaisons
 from app.models.roles import ROLE_OPERATEUR
 from app.utils.valeurs import valeur
 from app.utils.suppression_compte import supprimer_compte
-from app.auth.appareils_du_compte import retirer_du_compte
-from app.models.appareils import Appareil
 from app.utils.roles_libelles import libelle_role
 from app.utils import horloge
 from typing import Optional
@@ -316,11 +314,10 @@ def modifier_utilisateur(
     #  l'administration sur ce compte. Sans cette ligne, désactiver un résident
     #  qui déménage le renvoyait dans la file des comptes à valider, où plus rien
     #  ne le distinguait d'une inscription du jour (#399).
-    if body.actif is not None:
-        marquer_decide(user, None if body.actif else DESACTIVATION)
-    #  Un compte désactivé ne fait plus sonner de téléphone (#2493, spec push §6.3).
-    if bascule_actif and not body.actif:
-        retirer_du_compte(session, Appareil, user.id)
+    if body.actif:
+        marquer_decide(user, None)
+    elif body.actif is not None:
+        desactiver(session, user)
     session.add(user)
     session.commit()
     #  Seulement si l'état CHANGE (#1548) : renvoyer le même état n'ouvre ni ne

@@ -1,4 +1,5 @@
-"""La vente d'un lot (#4129) et l'arrivée déclarée (#4130) se lisent telles qu'acceptées, mot pour mot."""
+"""La vente d'un lot (#4129), l'arrivée déclarée (#4130) et le départ (#4132) se lisent tels
+qu'acceptés, mot pour mot."""
 
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
 from app.utils import vente_information
 from tests import aides_textes_arrivee as arrivee
+from tests import aides_textes_depart as depart
 from tests import aides_textes_vente as acceptes
 from tests.aides_politique import puces_lues
 
@@ -21,12 +23,13 @@ POLITIQUES = {"fr": DEFAULT_LEGAL[CLE], "en": DEFAULT_LEGAL_EN[CLE]}
 @pytest.mark.parametrize("langue", ["fr", "en"])
 def test_la_politique_sert_les_textes_acceptes(langue):
     puces = puces_lues(POLITIQUES[langue])
-    #  Quatre puces entières, et trois passages posés dans une phrase publiée.
+    #  Cinq puces entières, et trois passages posés dans une phrase publiée.
     for accepte in (
         acceptes.COLLECTE,
         acceptes.CONSERVATION,
         arrivee.COLLECTE,
         arrivee.CONSERVATION,
+        depart.CONSERVATION,
     ):
         assert puces.count(accepte[langue]) == 1
     sans_compte = [p for p in puces if acceptes.PERSONNE_SANS_COMPTE[langue] in p]
