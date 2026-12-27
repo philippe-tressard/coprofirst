@@ -158,6 +158,8 @@ export const PROFIL: Record<string, string> = {
 		'This courtesy translation is provided for information only: the French version is the authoritative one.',
 	//  L'accord à la mesure d'audience (#4226), à la connexion et au profil.
 	'Mesure d’audience': 'Audience measurement',
+	'Votre accord aide le développeur à voir ce qui sert vraiment et à améliorer le site. Sans ces informations, ce sera plus difficile pour lui. Vous restez libre de votre réponse.':
+		'Your agreement helps the developer see what is really used and improve the site. Without this information, that will be harder. The choice is entirely yours.',
 	"Acceptez-vous que les pages que vous ouvrez soient rattachées à votre compte ? L'administration du site voit alors qui utilise le site et quels comptes ne viennent plus. Ces données restent sur le site et ne sont jamais partagées avec des tiers.":
 		"Do you agree to the pages you open being linked to your account? The site's administration then sees who uses the site and which accounts no longer visit. This data stays on the site and is never shared with third parties.",
 	'Si vous répondez « Non », plus rien n’est mesuré et ce qui était rattaché à votre compte est effacé. Rien d’autre ne change sur le site. Vous pouvez changer d’avis à tout moment dans votre profil.':

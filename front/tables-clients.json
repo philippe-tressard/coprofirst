@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.91.0",
+  "version": "1.92.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -2232,6 +2232,7 @@
         "Conformément au RGPD, vous pouvez exercer vos droits d'accès, de rectification, d'effacement, de limitation et d'opposition, et votre droit à la portabilité des données traitées avec votre consentement, en écrivant au responsable du traitement à l'adresse indiquée dans la {politique}. Votre accord pour publier un avis se retire à tout moment depuis l'onglet Avis. En cas de litige, vous pouvez saisir la CNIL.": "Under the GDPR, you can exercise your rights of access, rectification, erasure, restriction and objection, and your right to the portability of the data processed with your consent, by writing to the data controller at the address given in the {politique}. You can withdraw your consent to the publication of a review at any time from the Feedback tab. In the event of a dispute, you can lodge a complaint with the CNIL (the French data protection authority).",
         "Cette traduction de courtoisie est donnée pour information : la version française fait foi.": "This courtesy translation is provided for information only: the French version is the authoritative one.",
         "Mesure d’audience": "Audience measurement",
+        "Votre accord aide le développeur à voir ce qui sert vraiment et à améliorer le site. Sans ces informations, ce sera plus difficile pour lui. Vous restez libre de votre réponse.": "Your agreement helps the developer see what is really used and improve the site. Without this information, that will be harder. The choice is entirely yours.",
         "Acceptez-vous que les pages que vous ouvrez soient rattachées à votre compte ? L'administration du site voit alors qui utilise le site et quels comptes ne viennent plus. Ces données restent sur le site et ne sont jamais partagées avec des tiers.": "Do you agree to the pages you open being linked to your account? The site's administration then sees who uses the site and which accounts no longer visit. This data stays on the site and is never shared with third parties.",
         "Si vous répondez « Non », plus rien n’est mesuré et ce qui était rattaché à votre compte est effacé. Rien d’autre ne change sur le site. Vous pouvez changer d’avis à tout moment dans votre profil.": "If you answer “No”, nothing more is measured and what was linked to your account is erased. Nothing else changes on the site. You can change your mind at any time in your profile.",
         "Votre réponse": "Your answer",

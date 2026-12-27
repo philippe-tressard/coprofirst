@@ -7,6 +7,7 @@
 <script lang="ts">
 	import AccordMesure from '#lib/components/AccordMesure.svelte';
 	import Modale from '#lib/components/Modale.svelte';
+	import TexteDroitsRgpd from '#lib/components/TexteDroitsRgpd.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let onFermer: () => void;
@@ -14,18 +15,18 @@
 
 <Modale titre={$t('Mesure d’audience')} on:fermer={onFermer}>
 	<div class="modal-body">
-		<AccordMesure onRepondu={onFermer} />
-		<p class="lien-politique">
-			<a href="/politique-de-confidentialite" target="_blank" rel="noopener">
-				{$t('Voir la politique complète')}
-			</a>
-		</p>
+		<AccordMesure enBoite onRepondu={onFermer} />
+		<!--  Après les deux réponses, qui doivent se voir à l'ouverture (#4255). -->
+		<div class="droits">
+			<TexteDroitsRgpd enBoite />
+		</div>
 	</div>
 </Modale>
 
 <style>
-	.lien-politique {
-		margin: 0.75rem 0 0;
-		font-size: var(--fs-sm);
+	.droits {
+		margin-top: 0.25rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--color-border);
 	}
 </style>

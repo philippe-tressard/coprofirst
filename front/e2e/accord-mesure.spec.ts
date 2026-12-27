@@ -44,6 +44,35 @@ test('les deux réponses ont la même apparence, et aucune n’est choisie d’a
 	for (const b of await boutons.all()) await expect(b).toHaveAttribute('aria-pressed', 'false');
 });
 
+/*
+ *  Un petit téléphone (#4255) : la boîte explique, dit les droits, et les deux réponses se
+ *  voient pourtant à l'ouverture, sans défiler. Le texte des droits vient après elles.
+ */
+test('sur un petit téléphone, les deux réponses se voient à l’ouverture', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 568 });
+	await ouvrir(page, A_REPONDRE);
+	const boutons = boite(page).getByRole('group').getByRole('button');
+	//  Attendus d'abord : `all()` n'attend pas, et une liste vide passait pour un vert.
+	await expect(boutons).toHaveCount(2);
+	for (const b of await boutons.all()) await expect(b).toBeInViewport({ ratio: 1 });
+	const droits = boite(page).getByRole('heading', { name: 'Vos droits (RGPD)' });
+	await droits.scrollIntoViewIfNeeded();
+	await expect(droits).toBeInViewport();
+	//  Le titre des droits n'est jamais sous les réponses collées : il les suit.
+	await expect
+		.poll(async () => {
+			const [bas, haut] = [await boutons.last().boundingBox(), await droits.boundingBox()];
+			return haut!.y - (bas!.y + bas!.height);
+		})
+		.toBeGreaterThan(0);
+});
+
+test('au profil, les droits et la question ne sont écrits qu’une fois', async ({ page }) => {
+	await ouvrir(page, { ...A_REPONDRE, telemetrie_a_demander: false }, '/profil');
+	await expect(page.getByRole('heading', { name: 'Vos droits (RGPD)' })).toHaveCount(1);
+	await expect(page.getByText('Vous restez libre de votre réponse.')).toHaveCount(1);
+});
+
 test('« Non » s’enregistre, ferme la question et arrête tout envoi', async ({ page }) => {
 	const { reponses, envois } = await ouvrir(page, A_REPONDRE);
 	await boite(page).getByRole('button', { name: 'Non, je refuse' }).click();
