@@ -18,6 +18,12 @@
 	export let motifs: { val: string; label: string }[] = [];
 	/**  Le commentaire est-il le geste lui-même ? Sinon, il est facultatif. */
 	export let requis = false;
+	/**  Ce que le champ demande, et ce qui manque s'il est vide, quand ce n'est pas un
+	 *   « commentaire ». */
+	export let champ: string | undefined = undefined;
+	export let manque: string | undefined = undefined;
+	/**  Qui lira ce mot : par défaut, les deux parties du bail et le conseil. */
+	export let aide: string | undefined = undefined;
 	export let danger = false;
 	export let libelle: string;
 	export let succes: string;
@@ -33,7 +39,7 @@
 	async function valider() {
 		const texte = commentaire.trim();
 		if (motifs.length && !motif) return toast('error', $t('Choisissez un motif'));
-		if (requis && !texte) return toast('error', $t('Écrivez un commentaire'));
+		if (requis && !texte) return toast('error', manque ?? $t('Écrivez un commentaire'));
 		enCours = true;
 		const fait = await tenter(() => envoyer(texte, motif), succes);
 		enCours = false;
@@ -56,15 +62,16 @@
 	{/if}
 	<label class="field">
 		{#if requis}
-			<span>{$t('Commentaire')}<EtoileRequis vide={!commentaire.trim()} /></span>
+			<span>{champ ?? $t('Commentaire')}<EtoileRequis vide={!commentaire.trim()} /></span>
 		{:else}
 			{$t('Commentaire (facultatif)')}
 		{/if}
 		<textarea bind:value={commentaire} rows="3" maxlength="500"></textarea>
 	</label>
 	<p class="aide">
-		{$t(
-			'Daté et signé, il est lu par le locataire, le bailleur et le conseil syndical. Il ne se modifie pas.',
-		)}
+		{aide ??
+			$t(
+				'Daté et signé, il est lu par le locataire, le bailleur et le conseil syndical. Il ne se modifie pas.',
+			)}
 	</p>
 </GesteEnPlace>

@@ -31,9 +31,9 @@ export function personneVierge(): PersonneExterieureSaisie {
 	return { fonction: '', nom: '', telephone: '', courriel: '' };
 }
 
-/** La saisie de la fiche servie — pour la corriger. */
+/** La saisie de la fiche servie — pour la corriger ; vierge si le lecteur ne la lit pas. */
 export function saisieDePersonne(p: PersonneExterieure | null): PersonneExterieureSaisie {
-	if (!p) return personneVierge();
+	if (!p || p.masquee) return personneVierge();
 	return {
 		fonction: p.fonction,
 		nom: p.nom,

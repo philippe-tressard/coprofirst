@@ -24,6 +24,7 @@ from sqlmodel import Session, select
 from app.models.bailleur import LocationBail
 from app.models.core import Lot, LotImport, TypeLien, UserLot
 from app.utils.baux_en_cours import clause_en_place
+from app.utils.valeurs import valeur
 
 
 def type_lien_de(texte: str | None) -> TypeLien:
@@ -52,10 +53,23 @@ def est_au_lot(
     lien = lien_compte_lot(session, user_id, lot_id)
     if lien and lien.actif:
         return True
+    return titre == TypeLien.locataire and _a_un_bail(session, user_id, lot_id)
+
+
+def _a_un_bail(session: Session, user_id: int, lot_id: int) -> bool:
     bail = select(LocationBail.id).where(
         LocationBail.locataire_id == user_id, LocationBail.lot_id == lot_id, clause_en_place()
     )
-    return titre == TypeLien.locataire and session.exec(bail).first() is not None
+    return session.exec(bail).first() is not None
+
+
+def loue_le_lot(session: Session, user_id: int | None, lot_id: int | None) -> bool:
+    """Ce compte est LOCATAIRE de ce lot aujourd'hui — celui qui l'a acheté ne l'est plus."""
+    if not user_id or not lot_id:
+        return False
+    lien = lien_compte_lot(session, user_id, lot_id)
+    locataire = lien and lien.actif and valeur(lien.type_lien) == TypeLien.locataire.value
+    return bool(locataire) or _a_un_bail(session, user_id, lot_id)
 
 
 def a_quitte_le_lot(

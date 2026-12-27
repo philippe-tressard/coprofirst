@@ -113,7 +113,7 @@ def test_un_pv_se_transcrit_d_office_dans_le_delai_annonce():
 
 # ── La migration — se retire après la MEP ────────────────────────────────────
 
-M = charger_migration("0430")
+M = charger_migration("0432")
 #: La ligne propre à 5hostachy.fr n'est pas au gabarit.
 DU_GABARIT = [p for p in (*M.PASSAGES, *M.QUATRIEME) if p[1] != TELEMETRIE_USAGE]
 

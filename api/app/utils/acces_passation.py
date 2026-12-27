@@ -13,6 +13,7 @@
 - **Le badge d'un lot suit le bail de CE lot** (#3968), quel que soit le bail par lequel la
   personne l'a reçu : la télécommande du parking, remise avec le logement, part avec le parking
   et reste si seul le logement est quitté.
+- **Une ligne d'import** corrigée ou rattachée suit la même règle : `suivre_la_main` (#4169).
 - **Le remplacement** (le conseil saisit un arrivant sur un lot loué) passe au nouveau les
   badges que l'ancien avait en main. Un badge perdu ne suit pas.
 
@@ -33,7 +34,8 @@ from app.models.core import StatutAcces, Utilisateur
 from app.utils.acces_bail import hors_bail_du_lot, remettre, rendre_au_bailleur
 from app.utils.acces_gestes import noter_modifie
 from app.utils.baux_en_cours import clause_en_place, en_attente
-from app.utils.locataire_du_bail import meme_locataire
+from app.utils.locataire_du_bail import meme_locataire, saisis_au_nom_de
+from app.utils.lots_rattaches import est_au_lot, loue_le_lot
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES, TypeAcces
 from app.utils.valeurs import valeur
@@ -184,6 +186,14 @@ def rendre_a_la_fin(
     return rendus + rendre_au_bailleur(session, bail)
 
 
+def _son_bail_sur(
+    session: Session, bail: LocationBail, lot_id: Optional[int]
+) -> Optional[LocationBail]:
+    """Le bail en place sur ce lot, s'il est au locataire de `bail`."""
+    en_place = select(LocationBail).where(LocationBail.lot_id == lot_id, clause_en_place())
+    return next((b for b in session.exec(en_place).all() if meme_locataire(session, bail, b)), None)
+
+
 def laisser_a_son_autre_bail(
     session: Session,
     rendus: list[tuple[str, object]],
@@ -198,14 +208,11 @@ def laisser_a_son_autre_bail(
     for cle, objet in rendus:
         if objet.statut == StatutAcces.perdu or objet.lot_id in (None, ancien.lot_id):
             continue
-        for bail in session.exec(
-            select(LocationBail).where(LocationBail.lot_id == objet.lot_id, clause_en_place())
-        ).all():
-            if meme_locataire(session, ancien, bail):
-                remettre(session, cle, objet, bail, acteur.id if acteur else None)
-                noter_modifie(objet, acteur)
-                session.add(objet)
-                break
+        bail = _son_bail_sur(session, ancien, objet.lot_id)
+        if bail:
+            remettre(session, cle, objet, bail, acteur.id if acteur else None)
+            noter_modifie(objet, acteur)
+            session.add(objet)
 
 
 def passer_au_suivant(
@@ -228,14 +235,95 @@ def passer_au_suivant(
         session.add(objet)
 
 
+# ── Une ligne d'import corrigée ou rattachée (#4169) ─────────────────────────
+
+
+def suivre_la_main(
+    session: Session,
+    cle: str,
+    objet,
+    imp,
+    locataire_id: Optional[int],
+    acteur_id: Optional[int],
+) -> bool:
+    """La ligne `imp` met ce badge à son lot, en main de ce locataire (vide : on ignore qui) si
+    elle le dit « chez le locataire ». Le bail qui l'avait remis le compte-t-il encore ?
+
+    - Un autre l'a, ou le propriétaire : il est rendu — et la réponse est `True`.
+    - Son locataire le garde, au même lot ou à celui du bail : rien ne bouge.
+    - Son locataire le garde à un AUTRE lot : c'est son bail de ce lot-là qui le compte, ou, s'il y
+      est sans bail, sa seule déclaration. S'il n'y est pas (la télécommande d'un parking, remise
+      avec le logement), le bail le compte toujours — sans compte, on ne sait pas s'il y est :
+      le badge est rendu, et la ligne dit seule où il est.
+
+    L'appelant écrit ensuite le lot et la main. Ne committe pas.
+    """
+    bail = session.get(LocationBail, objet.bail_id) if objet.bail_id else None
+    if bail is None:
+        return False
+    le_garde = imp.chez_locataire and _est_son_locataire(session, bail, locataire_id)
+    if le_garde and imp.lot_id in (None, objet.lot_id, bail.lot_id):
+        return False
+    suivant = _son_bail_sur(session, bail, imp.lot_id) if le_garde else None
+    if le_garde and locataire_id and not suivant:
+        if not est_au_lot(session, locataire_id, imp.lot_id):
+            return False
+    rendre_au_bailleur(session, bail, {cle: [objet.id]}, acteur_id)
+    if suivant:
+        remettre(session, cle, objet, suivant, acteur_id)
+    return not le_garde
+
+
+def garde_sa_main(session: Session, objet, imp) -> bool:
+    """Ce badge, déjà au lot de la ligne, est chez un locataire en place : la ligne `imp`, qui dit
+    ce que savait le fichier, ne le lui reprend pas (#4176).
+
+    En place : il loue ce lot, ou un bail le lui a remis. Le fichier peut seulement dire QUI est
+    celui dont on ne sait que la remise, ou que le bail ne connaît que de nom.
+    """
+    if not (objet.chez_locataire and objet.lot_id and objet.lot_id == imp.lot_id):
+        return False
+    nomme = imp.user_locataire_id if imp.chez_locataire else None
+    if objet.bail_id:
+        bail = ou_404(session, LocationBail, objet.bail_id, "Bail")
+        return bool(objet.user_id or not nomme) or not _est_son_locataire(session, bail, nomme)
+    if objet.user_id:
+        return loue_le_lot(session, objet.user_id, objet.lot_id)
+    return not nomme
+
+
+def suit_au_lot(session: Session, objet, lot_id: Optional[int]) -> bool:
+    """On ne corrige que le lot de ce badge « chez le locataire » : l'est-il encore à ce lot-là ?
+
+    Oui si celui qui l'a y est — son compte, ou le nom que porte son bail. Sans compte ni bail, le
+    fichier parlait du locataire du bon lot : c'est celui-là.
+    """
+    if not lot_id:
+        return False
+    if objet.user_id:
+        return est_au_lot(session, objet.user_id, lot_id)
+    bail = session.get(LocationBail, objet.bail_id) if objet.bail_id else None
+    return bail is None or _son_bail_sur(session, bail, lot_id) is not None
+
+
+def _est_son_locataire(session: Session, bail: LocationBail, compte_id: Optional[int]) -> bool:
+    """Ce compte est-il le locataire de ce bail — ou répond-il au nom qu'on y a saisi ?"""
+    if bail.locataire_id or not compte_id:
+        return compte_id == bail.locataire_id
+    return bool(saisis_au_nom_de(session.get(Utilisateur, compte_id), [bail]))
+
+
 __all__ = [
     "confier_au_locataire",
     "exiger_bail_ouvert",
     "exiger_locataire_seul",
     "exiger_transferable",
+    "garde_sa_main",
     "laisser_a_son_autre_bail",
     "motif_non_transferable",
     "passer_au_suivant",
     "rendre_a_la_fin",
     "reprendre_au_locataire",
+    "suit_au_lot",
+    "suivre_la_main",
 ]

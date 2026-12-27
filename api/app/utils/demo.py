@@ -109,6 +109,10 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("POST", "/admin/utilisateurs/{user_id}/ajouter-role"),
             ("POST", "/admin/utilisateurs/{user_id}/retirer-role"),
             ("PATCH", "/admin/utilisateurs/{user_id}/ban-communaute"),
+            #  Fermer le compte d'une personne partie, avec un motif en texte libre (#4132).
+            ("PUT", "/admin/departs/{compte_id}/garde"),
+            ("DELETE", "/admin/departs/{compte_id}/garde"),
+            ("POST", "/admin/departs/{compte_id}/fermer"),
             #  L'arrivée déclarée (#4130) : du texte libre qui nomme un ancien copropriétaire,
             #  écrit par un visiteur et lu par les suivants ; et des lots rattachés à un compte.
             ("PUT", "/auth/mon-arrivee"),

@@ -27,6 +27,7 @@ from app.auth.deps import est_moderateur
 from app.auth.gestes_affaire import gestes_servis
 from app.auth.gestes_evolution import gestes_evolution_servis
 from app.utils.affaires_liees import liees_lisibles
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.fusion_affaires import principale_lue
 from app.utils.nature_affaire import natures
 from app.utils.batiments import libelle_batiment_ou
@@ -199,7 +200,9 @@ def libelle_evolution(
         return e.contenu or formuler("Relance syndic", langue)
     if e.type == "commentaire":
         if avec_extrait:
-            return formuler("Commentaire : {extrait}", langue, extrait=(e.contenu or "")[:100])
+            return formuler(
+                "Commentaire : {extrait}", langue, extrait=couper_au_mot(e.contenu, 100)
+            )
         return formuler("Commentaire CS", langue)
     if e.type == "reponse":
         return formuler("Réponse", langue)

@@ -15,7 +15,7 @@ Les courriels ont un intérêt par nature d'envoi : le compte, et la vie de la r
 bâtiment, donc sans elle. La portabilité (art. 20) ne vaut
 que pour un traitement fondé sur le consentement ou un contrat : le consentement seul, ici.
 
-Les `*_ANCIEN` sont les lignes d'avant, FIGÉES : la migration 0430 les remplace exactement
+Les `*_ANCIEN` sont les lignes d'avant, FIGÉES : la migration 0432 les remplace exactement
 dans le texte servi, chacune si elle est restée identique.
 
 ⚠️ **Projet, à faire relire**, comme les autres rubriques (`standards/14`).

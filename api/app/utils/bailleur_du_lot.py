@@ -29,9 +29,10 @@ from typing import Optional
 from sqlmodel import Session, select
 
 from app.models.bailleur import NatureGeste
-from app.models.core import LocationBail, StatutBail, UserLot, Utilisateur
+from app.models.core import LocationBail, StatutBail, TypeLien, UserLot, Utilisateur
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
+from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.valeurs import valeur
 
@@ -68,6 +69,15 @@ def bailleur_du_lot(session: Session, lot_id: int) -> Optional[int]:
     """L'identifiant du SEUL copropriétaire inscrit et ouvert de ce lot, ou `None`."""
     ids = coproprietaires_inscrits(session, lot_id)
     return next(iter(ids)) if len(ids) == 1 else None
+
+
+def etranger_au_lot(session: Session, compte_id: int, lot_id: int | None) -> bool:
+    """Le lot a ses copropriétaires inscrits, et ce compte n'en est pas, ni leur gestionnaire : le
+    fichier d'où vient son nom parle d'un autre lot, ou d'avant. Sans inscrit, on ne sait pas."""
+    if not lot_id or not coproprietaires_inscrits(session, lot_id) - {compte_id}:
+        return False
+    lien = lien_compte_lot(session, compte_id, lot_id)
+    return not (lien and lien.actif) or valeur(lien.type_lien) == TypeLien.locataire.value
 
 
 def adopter_baux_sans_bailleur(session: Session) -> int:

@@ -285,6 +285,9 @@ async def lifespan(app: FastAPI):
     purge_historique_bail.enregistrer(scheduler)  # 04:44, trois ans après la fin du bail (#3974)
     purge_ventes.enregistrer(scheduler)  # 04:47, deux ans après la vente d'un lot (#4129)
     purge_arrivees.enregistrer(scheduler)  # 04:49, deux ans après la réponse (#4130)
+    from app.utils.depart_compte import tache as _depart_compte
+
+    _depart_compte.enregistrer(scheduler)  # 08:20, les comptes des personnes parties (#4132)
     from app.utils.purge_notifications import enregistrer as _purge_notifications
 
     _purge_notifications(scheduler)  # 04:38, les notifications lues de plus d'un an (#2535)

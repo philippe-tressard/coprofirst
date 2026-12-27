@@ -32,7 +32,9 @@ jour de l'accord — une fonction pure, sans base ni configuration :
     from app.utils.textes_legaux.traductions import lignes_a_inscrire
     print("\\n".join(lignes_a_inscrire("AAAA-MM-JJ")))
 
-et on retire le test qui tient la porte fermée (`test_textes_legaux_langues.py`).
+Un français retouché ensuite rend sa ligne caduque : `test_textes_legaux_langues.py` échoue
+jusqu'à ce que la traduction retouchée soit acceptée à son tour, ou la ligne retirée —
+l'interface anglaise relit alors le français, et le dit.
 """
 
 from __future__ import annotations
@@ -61,8 +63,19 @@ class TraductionRelue:
     le: str
 
 
-#: Les traductions relues, par (clé, langue). VIDE : aucune n'est publiée (#3303).
-TRADUCTIONS_RELUES: dict[tuple[str, str], TraductionRelue] = {}
+#: Les traductions relues, par (clé, langue), au jour où Philippe a accepté le texte (#3303).
+TRADUCTIONS_RELUES: dict[tuple[str, str], TraductionRelue] = {
+    ("mentions_legales", "en"): TraductionRelue(
+        source="d4259dd24182d10cbb3fa51610cbdfc104cf20228cd8d639f60e3e82b1c7d61e",
+        traduction="0a8fdb782120e99519f3666b973f4c6ecd341ad2612102f6997107511144a09f",
+        le="2026-12-26",
+    ),
+    ("politique_confidentialite", "en"): TraductionRelue(
+        source="319bde43dd69238a43be1258fa1ff651eb2a642e17e0bc22193c5b40cb28d208",
+        traduction="87658e86541ed8bd22efc54010cd768e0c4e9f63c1c536a51848ebb9a33d84d6",
+        le="2026-12-27",
+    ),
+}
 
 
 def traduction_publiee(cle: str, langue: str, source_francaise: str) -> str | None:

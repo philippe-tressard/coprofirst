@@ -21,3 +21,27 @@ def courriels(monkeypatch) -> list[tuple[str, str, dict]]:
 
     monkeypatch.setattr("app.utils.email.send_email", _intercepter)
     return envois
+
+
+def rendre(code: str, contexte: dict) -> tuple[str, str]:
+    """L'objet et le corps que ce modèle du seed écrit, en français, avec ce contexte."""
+    from app.models.exploitation import ModeleEmail
+    from app.seed.emails import EMAIL_TEMPLATES
+    from app.utils.email import composer_email
+
+    _code, libelle, sujet, corps, _actif = next(t for t in EMAIL_TEMPLATES if t[0] == code)
+    commun = {
+        "annee": 2026,
+        "app": {"url": "https://exemple.test"},
+        "residence": {"nom": "Les Tilleuls"},
+        "reference_copro": "",
+        "prefixe_copro": "",
+    }
+    return composer_email(
+        ModeleEmail(code=code, libelle=libelle, sujet=sujet, corps_html=corps),
+        {**commun, **contexte},
+        site_nom="Les Tilleuls",
+        site_url="https://exemple.test",
+        email_footer="",
+        langue="fr",
+    )[:2]

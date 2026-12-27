@@ -65,6 +65,7 @@ from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 #  vit à part, lue aussi par la migration 0332.
 from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
 from app.seed.contenus_legaux_arrivee import ARRIVEE_RECENTE, CONSERVATION_ARRIVEE
+from app.seed.contenus_legaux_depart import DEPART_DE_LA_RESIDENCE
 from app.seed.contenus_legaux_vente import (
     CONSERVATION_HISTORIQUE_VENTE,
     CONSERVATION_VENTES,
@@ -459,6 +460,7 @@ DEFAULT_LEGAL = {
         + CONSERVATION_HISTORIQUE_VENTE
         + CONSERVATION_VENTES
         + CONSERVATION_ARRIVEE
+        + DEPART_DE_LA_RESIDENCE
         + CONSERVATION_PERSONNES_EXTERIEURES
         + CONSERVATION_DONNEES.replace(bases.AUTEUR_TRANSFERE_ANCIEN, bases.AUTEUR_TRANSFERE)
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "

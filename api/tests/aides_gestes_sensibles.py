@@ -49,6 +49,8 @@ GESTES_SENSIBLES = {
     "le geste qui OUVRE l'accès, fait par le conseil syndical",
     ("routers/admin/utilisateurs.py", "modifier_utilisateur"): "un compte désactivé ou "
     "réactivé par l'administration",
+    ("utils/depart_compte/fermeture.py", "fermer_apres_depart"): "le compte d'une personne "
+    "partie (#4132), fermé trente jours après par la tâche, sans acteur, ou avant par le conseil",
     ("routers/admin/utilisateurs.py", "supprimer_utilisateur"): "un compte effacé "
     "définitivement — après lui, il ne reste QUE cette ligne pour dire qui l'a fait",
     ("utils/restes_comptes_supprimes.py", "rattraper"): "le rattrapage des identifiants et "

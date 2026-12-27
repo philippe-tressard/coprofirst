@@ -1,7 +1,6 @@
 """Les trois puces de #4112 disent ce que le code fait — chaque affirmation, une par une.
 
-Le texte se sert mot pour mot. La migration :
-`test_politique_purges_migrations`.
+Le texte se sert mot pour mot.
 """
 
 from __future__ import annotations
@@ -19,11 +18,13 @@ from app.models.ia import AppelIA
 from app.models.jetons import EmailVerificationToken, PasswordResetToken
 from app.seed.contenus_legaux import CONSERVATION_COURRIELS, DEFAULT_LEGAL
 from app.seed.contenus_legaux_durees import DUREES_ANNONCEES
+from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
 from app.utils import llm_journal
 from app.utils.mots_de_passe import VALIDITE_LIEN_MOT_DE_PASSE
 from app.utils.purges_quotidiennes import FAMILLES_DU_JOUR
 from app.utils.verification_adresse import VALIDITE_VERIFICATION_EMAIL
 from tests.aides_compose import RACINE
+from tests.aides_politique import puces_lues
 from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
@@ -51,6 +52,30 @@ def test_les_puces_sont_le_texte_soumis_sous_celle_des_courriels():
     assert lues == SOUMIS
     passage = CONSERVATION_COURRIELS + "</li>" + "".join(DUREES_ANNONCEES)
     assert DEFAULT_LEGAL[CLE].count(passage) == 1
+
+
+#: Les mêmes en anglais, tels qu'acceptés, et la puce du code de connexion (#4108).
+SOUMIS_EN = (
+    "Code that signs the app in from the browser: it works only once, within one minute. The site "
+    "does not keep the code itself, only digital fingerprints (hashes) and dates linked to your "
+    "account, to recognise a stolen code. They are erased by the next day at the latest, or with "
+    "your account.",
+    "Links sent by e-mail to choose a new password or confirm an address: they work only once, "
+    "within 1 hour for the password and 24 hours for the address. The site keeps only a digital "
+    "fingerprint (hash) of them, linked to your account, and the new address if you are changing "
+    "it. Everything is erased no later than the day after they are used or expire.",
+    "Messages sent to the residence's group: the site keeps the title, the text, the date and the "
+    "sending result of the 6 most recent. A scheduled message stays for 24 hours, even beyond "
+    "those 6, so that it is not sent twice. The others are erased by the next day at the latest.",
+    "Technical monitoring of the site: calls to the writing assistant are counted without your "
+    "name, your account or your text; these figures are kept for 13 months at most. The report of "
+    "the automatic tasks is kept for 12 months at most.",
+)
+
+
+@pytest.mark.parametrize("puce", SOUMIS_EN, ids=["code", "liens", "groupe", "suivi"])
+def test_les_puces_anglaises_sont_le_texte_soumis(puce):
+    assert puces_lues(DEFAULT_LEGAL_EN[CLE]).count(puce) == 1
 
 
 def test_chaque_duree_annoncee_s_applique_chaque_jour():

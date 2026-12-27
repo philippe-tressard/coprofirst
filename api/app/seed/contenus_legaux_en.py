@@ -1,7 +1,7 @@
-"""Mentions légales et politique de confidentialité — BROUILLON ANGLAIS du gabarit (#3303).
+"""Mentions légales et politique de confidentialité — la version ANGLAISE du gabarit (#3303).
 
-🔴 **Jamais servi tant qu'il n'est pas relu et accepté par Philippe** (#3303) : la porte est
-`utils/textes_legaux/traductions.TRADUCTIONS_RELUES`, vide à la livraison. C'est une
+🔴 **Servie seulement telle que Philippe l'a relue et acceptée** (#3303) : la porte est
+`utils/textes_legaux/traductions.TRADUCTIONS_RELUES`, par empreinte. C'est une
 traduction de COURTOISIE : la version française (`contenus_legaux.py`) fait foi, et rien ne
 dit jamais qu'un juriste a relu celle-ci.
 
@@ -18,6 +18,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed import contenus_legaux_arrivee as arrivee
+from app.seed.contenus_legaux_depart import DEPART_DE_LA_RESIDENCE_EN
 from app.seed import contenus_legaux_vente as vente
 from app.seed.contenus_legaux_assistant import A_RENSEIGNER_EN, ASSISTANT_EN
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN, JETONS_RAFRAICHISSEMENT_EN
@@ -379,6 +380,7 @@ _CONSERVATION = (
     + "</li>"
     + vente.CONSERVATION_VENTES_EN
     + arrivee.CONSERVATION_ARRIVEE_EN
+    + DEPART_DE_LA_RESIDENCE_EN
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"
