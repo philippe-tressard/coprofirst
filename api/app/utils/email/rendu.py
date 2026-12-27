@@ -17,6 +17,7 @@ from app.models.core import ModeleEmail
 from app.utils import horloge
 from app.utils.arrivees_notification import etiqueter_courriel
 from app.utils.config_site import config_site
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.fichiers import nom_lisible
 from app.utils.html_sur import filtre_safe
 from app.utils.liens import adresse_du_site, nom_site
@@ -129,9 +130,7 @@ def _sujet_sur_une_ligne(sujet: str) -> str:
     #  la bibliothèque `email` au lieu d'être simplement neutralisé.
     propre = _re.sub(r"[\x00-\x1f\x7f]+", " ", sujet or "")
     propre = _re.sub(r"\s+", " ", propre).strip()
-    if len(propre) <= _SUJET_MAX:
-        return propre
-    return propre[: _SUJET_MAX - 1].rstrip() + "…"
+    return couper_au_mot(propre, _SUJET_MAX)
 
 
 def composer_email(

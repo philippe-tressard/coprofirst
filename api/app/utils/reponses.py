@@ -23,6 +23,7 @@ from app.models.core import (
     RoleUtilisateur,
     Utilisateur,
 )
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.noms import ANCIEN_RESIDENT, nom_affiche
 from app.utils.recuperer import ou_rien, precharger
 from app.utils.html_sur import html_riche
@@ -176,7 +177,7 @@ def notifier_nouvelle_reponse(
         destinataire_id=createur_id,
         type="communaute_reponse",
         titre=f"Nouvelle réponse sur {rubrique_label}",
-        corps=extrait[:200],
+        corps=couper_au_mot(extrait, 200),
         lien=lien_path,
     )
 
@@ -191,7 +192,7 @@ def notifier_nouvelle_reponse(
                 #  Un texte du code (« votre annonce »), dit dans la langue du courriel (#3322).
                 "rubrique_label": selon_langue(texte, rubrique_label),
                 "sujet": sujet,
-                "extrait": html_riche(extrait[:300]),
+                "extrait": html_riche(couper_au_mot(extrait, 300)),
                 "lien": f"{adresse_du_site()}{lien_path}",
             }
         }
@@ -233,7 +234,7 @@ def notifier_votants_idee(
             destinataire_id=uid,
             type="communaute_idee",
             titre=f"Une idée que vous avez soutenue est {statut_label.lower()}",
-            corps=idee_titre[:200],
+            corps=couper_au_mot(idee_titre, 200),
             lien=lien_path,
         )
         if dest.email:

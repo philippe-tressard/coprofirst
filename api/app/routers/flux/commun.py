@@ -26,6 +26,7 @@ from app.schemas import TicketRead
 #  étaient écrites ici ET dans la relance syndic des tickets, avec deux résultats
 #  différents pour AFUL. Importés sous leur vrai nom et non ré-exportés : un
 #  alias qui délègue au helper partagé masque son origine (socle 02 §6).
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.perimetres import parse_json_perimetres, parse_perimetres
 from app.utils.noms import nom_auteur
 from app.utils.fichiers import est_image
@@ -103,9 +104,7 @@ def strip_html(text: Optional[str], max_len: int = 120) -> Optional[str]:
     clean = re.sub(r"<[^>]+>", " ", text)
     clean = _html.unescape(clean)
     clean = re.sub(r"\s+", " ", clean).strip()
-    if len(clean) > max_len:
-        clean = clean[:max_len].rsplit(" ", 1)[0] + "…"
-    return clean
+    return couper_au_mot(clean, max_len)
 
 
 #: Ce que lit la ligne de pastilles d'une affaire (`PastillesAffaire`, côté

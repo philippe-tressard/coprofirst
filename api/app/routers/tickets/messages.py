@@ -5,6 +5,7 @@ Extrait de `tickets.py` le 08/08/2026. Voir `__init__.py` pour la règle de déc
 
 from typing import Optional
 
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.masquage import auteurs_masques, garder
 from app.utils import horloge
 
@@ -109,7 +110,7 @@ def _prevenir(
             to=email,
             context={
                 "ticket": {"id": ticket.id, "numero": ticket.numero, "titre": ticket.titre},
-                "message": {"contenu": html_riche(contenu[:300])},
+                "message": {"contenu": html_riche(couper_au_mot(contenu, 300))},
                 "auteur_action": contexte_personne(user),
                 **contexte_site(cfg),
             },
@@ -120,7 +121,7 @@ def _prevenir(
         destinataire_id=destinataire_id,
         type="ticket_update",
         titre=titre_notif,
-        corps=contenu[:200],
+        corps=couper_au_mot(contenu, 200),
         lien=lien,
     )
 

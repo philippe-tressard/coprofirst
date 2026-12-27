@@ -33,6 +33,7 @@ from app.utils.destinataires import (
     membres_cs_notifiables,
     membres_cs_ou_admin,
 )
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.liens import lien_ticket
 from app.utils.perimetres import parse_json_perimetres
 from app.utils.noms import contexte_personne
@@ -95,7 +96,7 @@ def _notifier_cs_creation(
             destinataire_id=member.id,
             type="ticket_update",
             titre=f"Nouveau ticket : {ticket.titre}",
-            corps=ticket.description[:200],
+            corps=couper_au_mot(ticket.description, 200),
             lien=lien_ticket(ticket.id),
             urgente=urgence,
         )

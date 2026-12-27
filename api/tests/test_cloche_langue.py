@@ -43,16 +43,16 @@ DYNAMIQUES: dict[str, str] = {
     "routers/acces/resident.py:f'{nom_affiche(user.prenom, user.nom)} — {noms_du_lot[langue_des_envois(membre)]}'": (
         "le demandeur, et le nom du lot déjà composé dans la langue du destinataire (#3975)"
     ),
-    "routers/avis.py:avis.titre[:200]": "contenu saisi : le titre de l'avis",
+    "routers/avis.py:couper_au_mot(avis.titre, 200)": "contenu saisi : le titre de l'avis",
     "routers/documents_publication.py:doc.description": "contenu saisi : la description du document",
     "routers/documents_publication.py:doc.titre": "contenu saisi : le titre du document",
-    "routers/tickets/arrivee.py:ticket.description[:200]": "contenu saisi : la description",
-    "routers/tickets/courriels.py:ticket.description[:200]": "contenu saisi : la description",
-    "routers/tickets/messages.py:contenu[:200]": "contenu saisi : le message",
-    "routers/tickets/notifier_auteur.py:(body.contenu or '')[:200]": "contenu saisi : le message",
-    "utils/reponses.py:extrait[:200]": "contenu saisi : la réponse",
-    "utils/reponses.py:idee_titre[:200]": "contenu saisi : le titre de l'idée",
-    "routers/signalements.py:f'{cible.libelle} — {motif[:150]}'": (
+    "routers/tickets/arrivee.py:couper_au_mot(ticket.description, 200)": "contenu saisi : la description",
+    "routers/tickets/courriels.py:couper_au_mot(ticket.description, 200)": "contenu saisi : la description",
+    "routers/tickets/messages.py:couper_au_mot(contenu, 200)": "contenu saisi : le message",
+    "routers/tickets/notifier_auteur.py:couper_au_mot(body.contenu, 200)": "contenu saisi : le message",
+    "utils/reponses.py:couper_au_mot(extrait, 200)": "contenu saisi : la réponse",
+    "utils/reponses.py:couper_au_mot(idee_titre, 200)": "contenu saisi : le titre de l'idée",
+    "routers/signalements.py:f'{cible.libelle} — {couper_au_mot(motif, 150)}'": (
         "contenu saisi : l'objet signalé et le motif du signalement"
     ),
     "utils/alerte_actualite.py:f'⚡ {ticket.titre}'": "contenu saisi : le titre de l'actualité",
