@@ -4,7 +4,7 @@ Une page vue ne porte le compte que s'il a répondu Oui à la question posée à
 site (Philippe, 27/12/2026) : la base légale devient le consentement (art. 6-1-a), pour ce
 rattachement seul. Le code qui le tient : `utils/telemetrie_compte`.
 
-Les `*_ANCIEN` sont les passages d'avant, FIGÉS : la migration 0434 les remplace exactement
+Les `*_ANCIEN` sont les passages d'avant, FIGÉS : la migration 0435 les remplace exactement
 dans le texte servi, chacun s'il est resté identique.
 
 ⚠️ **Projet, à faire relire**, comme les autres rubriques (`standards/14`).
@@ -43,14 +43,11 @@ VISITE = "Il n'est tenu que si vous avez accepté la mesure d'audience, et"
 RENVOI_COOKIES_ANCIEN = "rattachée à votre compte, est décrite au point 2"
 RENVOI_COOKIES = "rattachée à votre compte si vous l'acceptez, est décrite au point 2"
 
-#: (avant, après), dans l'ordre du texte.
-PASSAGES = (
-    (COLLECTE_ANCIEN, COLLECTE),
-    (BASE_GABARIT_ANCIEN, BASE_GABARIT),
-    (USAGE_ANCIEN, USAGE),
-    (VISITE_ANCIEN, VISITE),
-    (RENVOI_COOKIES_ANCIEN, RENVOI_COOKIES),
-)
+#: (avant, après) — ce que porte le gabarit, et ce que porte 5hostachy.fr, dont la ligne de la
+#: base légale est autre et la rubrique « Cookies » plus longue.
+_COMMUNS = ((COLLECTE_ANCIEN, COLLECTE), (VISITE_ANCIEN, VISITE))
+PASSAGES_GABARIT = (*_COMMUNS, (BASE_GABARIT_ANCIEN, BASE_GABARIT))
+PASSAGES_SITE = (*_COMMUNS, (USAGE_ANCIEN, USAGE), (RENVOI_COOKIES_ANCIEN, RENVOI_COOKIES))
 
 #: L'anglais, lu par `contenus_legaux_en`.
 COLLECTE_EN = (
@@ -77,7 +74,8 @@ __all__ = [
     "COLLECTE",
     "COLLECTE_ANCIEN",
     "COLLECTE_EN",
-    "PASSAGES",
+    "PASSAGES_GABARIT",
+    "PASSAGES_SITE",
     "RENVOI_COOKIES",
     "RENVOI_COOKIES_ANCIEN",
     "USAGE",

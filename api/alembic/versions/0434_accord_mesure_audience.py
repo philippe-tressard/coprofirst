@@ -3,7 +3,7 @@
 Un refus déjà posé au profil est une réponse : il se date d'aujourd'hui, et la question n'est
 pas reposée. Tous les autres comptes n'ont encore rien répondu : la mesure ne les porte plus
 jusqu'à leur Oui. L'historique déjà rattaché n'est pas effacé ici : la réponse en décide, ou
-sa durée de conservation. La politique le dit, là où elle est restée identique.
+sa durée de conservation. La politique le dit par la 0435.
 
 Colonne neuve et nullable : l'image précédente l'ignore, et y lit un refus partout où l'accord
 manque (#1757).
@@ -16,10 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-from app.seed.contenus_legaux_accord import PASSAGES
 from app.utils import horloge
 from app.utils.colonnes_presentes import colonnes_presentes
-from app.utils.textes_livres import remplacer_passages
 
 revision = "0434"
 down_revision = "0433"
@@ -27,7 +25,6 @@ branch_labels = None
 depends_on = None
 
 TABLE, COLONNE = "utilisateur", "telemetrie_repondu_le"
-POLITIQUE = ("config_site", {"cle": "politique_confidentialite"}, "valeur")
 
 _comptes = sa.table(
     TABLE, sa.column("opt_out_telemetrie", sa.Boolean()), sa.column(COLONNE, sa.DateTime())
@@ -46,12 +43,10 @@ def upgrade() -> None:
             .where(_comptes.c.opt_out_telemetrie.isnot(True))
             .values(opt_out_telemetrie=True)
         )
-    remplacer_passages(conn, *POLITIQUE, PASSAGES)
 
 
 def downgrade() -> None:
     conn = op.get_bind()
-    remplacer_passages(conn, *POLITIQUE, [(apres, avant) for avant, apres in PASSAGES])
     conn.execute(
         sa.update(_comptes).where(_comptes.c[COLONNE].is_(None)).values(opt_out_telemetrie=False)
     )

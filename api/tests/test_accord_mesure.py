@@ -46,6 +46,12 @@ def test_sans_reponse_la_vue_est_comptee_sans_le_compte(moteur):
     assert _vues(moteur) == [None]
 
 
+def test_un_oui_sans_date_ne_vaut_pas_accord():
+    """Un compte créé par l'image d'avant porte `False` sans avoir répondu."""
+    muet = Utilisateur(id=5, opt_out_telemetrie=False, telemetrie_repondu_le=None)
+    assert telemetrie_compte.compte_a_rattacher(muet) is None
+
+
 def test_un_oui_rattache_les_vues_suivantes_et_date_l_accord(moteur):
     http, moi = client_http(moteur, RoleUtilisateur.résident, **SANS_REPONSE)
     _repondre(http, accepte=True)

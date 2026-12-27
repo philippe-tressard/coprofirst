@@ -28,9 +28,11 @@ def refuse_la_mesure(user: Utilisateur) -> bool:
 
 
 def compte_a_rattacher(user: Utilisateur | None) -> int | None:
-    """Le compte que porte une page vue : celui qui a dit OUI. Un visiteur, ou un compte
-    qui n'a pas encore répondu, est compté sans identifiant."""
-    return None if user is None or user.opt_out_telemetrie else user.id
+    """Le compte que porte une page vue : celui qui a dit OUI, réponse datée. Un visiteur, ou
+    un compte qui n'a pas encore répondu, est compté sans identifiant."""
+    if user is None or user.opt_out_telemetrie or user.telemetrie_repondu_le is None:
+        return None
+    return user.id
 
 
 def accord_a_demander(user: Utilisateur) -> bool:

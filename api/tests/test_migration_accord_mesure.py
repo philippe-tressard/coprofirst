@@ -1,4 +1,5 @@
-"""La 0434 : un refus déjà posé vaut réponse, tout autre compte reste à interroger (#4226)."""
+"""La 0434 : un refus déjà posé vaut réponse, tout autre compte reste à interroger ; la 0435 :
+la politique le dit (#4226)."""
 
 from __future__ import annotations
 
@@ -7,8 +8,8 @@ import sqlalchemy as sa
 from sqlmodel import Session
 
 from app.models.core import ConfigSite, Utilisateur
-from app.seed.contenus_legaux_accord import PASSAGES
-from app.utils.textes_livres import forme_editeur, lire_texte, remplacer_passages
+from app.seed.contenus_legaux_accord import PASSAGES_GABARIT, PASSAGES_SITE
+from app.utils.textes_livres import forme_editeur, lire_texte, selon_forme_servie
 from tests.aides_base import compte, moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
@@ -35,17 +36,27 @@ def test_un_refus_est_date_et_les_autres_comptes_restent_a_interroger():
     assert lus == {refus: True, muet: False}
 
 
-@pytest.mark.parametrize("editeur", [False, True], ids=["gabarit", "éditeur"])
-def test_chaque_passage_se_remplace_une_fois_et_se_defait(editeur):
-    puces = [a if a.startswith("<li>") else f"<li>{a} suite\xa0.</li>" for a, _ in PASSAGES]
+@pytest.mark.parametrize("passages", [PASSAGES_GABARIT, PASSAGES_SITE], ids=["gabarit", "site"])
+@pytest.mark.parametrize("editeur", [False, True], ids=["brut", "éditeur"])
+def test_chaque_passage_se_remplace_une_fois_et_se_defait(editeur, passages):
+    puces = [a if a.startswith("<li>") else f"<li>{a} suite\xa0.</li>" for a, _ in passages]
     avant = "".join(forme_editeur(p) if editeur else p for p in puces)
-    with Session(moteur_de_test()) as s:
+    moteur = moteur_de_test()
+    migration = charger_migration("0435_*.py")
+    with Session(moteur) as s:
         s.add(ConfigSite(cle=CLE["cle"], valeur=avant))
         s.commit()
-        conn = s.connection()
-        for faits in (len(PASSAGES), 0):
-            assert remplacer_passages(conn, "config_site", CLE, "valeur", PASSAGES) == faits
-        apres = lire_texte(conn, "config_site", CLE, "valeur")
-        assert "consentement" in apres and "qui utilise le site et quels comptes" not in apres
-        remplacer_passages(conn, "config_site", CLE, "valeur", [(b, a) for a, b in PASSAGES])
-        assert lire_texte(conn, "config_site", CLE, "valeur") == avant
+
+    def servi() -> str:
+        with moteur.connect() as conn:
+            return lire_texte(conn, "config_site", CLE, "valeur")
+
+    jouer_pas(moteur, migration.upgrade)
+    apres = servi()
+    for ancien, nouveau in passages:
+        assert selon_forme_servie(avant, nouveau) in apres
+        assert selon_forme_servie(avant, ancien) not in apres
+    jouer_pas(moteur, migration.upgrade)
+    assert servi() == apres
+    jouer_pas(moteur, migration.downgrade)
+    assert servi() == avant
