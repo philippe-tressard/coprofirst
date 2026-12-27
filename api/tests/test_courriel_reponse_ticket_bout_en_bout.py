@@ -21,7 +21,6 @@ from app.models.core import (
     Utilisateur,
 )
 from app.models.courriel import RelanceCourriel
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_entrant import nouveau_jeton
 from app.utils.courriel_ingestion import A_CLASSER, ACCEPTE, IGNORE, REFUSE, RELANCE
 from tests.aides_base import compte
@@ -31,6 +30,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _evolutions,
     _notifs,
     scene,
+    traiter,
 )
 from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne

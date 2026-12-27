@@ -13,7 +13,6 @@ import pytest
 
 from app.models.core import StatutTicket
 from app.utils import versement_transfert as versements
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE, IGNORE
 from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des fixtures
     _AUTH_OK,
@@ -22,6 +21,7 @@ from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des
     _transferer,
     monde,
     scene,
+    traiter,
 )
 from tests.aides_meme_message import (  # noqa: F401 — `assistant` est une fixture
     AUTRES,
