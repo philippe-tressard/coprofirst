@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from sqlmodel import Session
 
-from app.models.core import RoleUtilisateur, StatutUtilisateur, Telecommande, TypeLien
+from app.models.core import StatutUtilisateur, Telecommande, TypeLien
 from app.models.core import Utilisateur
 from app.utils.auto_match_service import auto_match_pour_utilisateur
 from app.utils.homonymes import a_un_homonyme, porteurs_du_nom
@@ -17,17 +17,12 @@ from app.utils.porteurs_acces import acces_de
 from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from app.utils.types_acces import TELECOMMANDE
 from tests.aides_base import compte
-from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_lots_du_nom import cs  # noqa: F401 — la fixture `cs`
+from tests.aides_lots_du_nom import ligne_du_fichier, lots_du_compte, valider_le_compte
 from tests.aides_location import lot_neuf, rattacher_au_lot
-from tests.test_lots_du_nom import _ligne, _lots, _valider
 
 RESIDENT = StatutUtilisateur.copropriétaire_résident
-
-
-@pytest.fixture()
-def cs(moteur):
-    return client_http(moteur, RoleUtilisateur.conseil_syndical)[0]
 
 
 def _anne(s: Session, prefixe: str, nom="Durand", prenom="Anne", **champs) -> Utilisateur:
@@ -65,12 +60,12 @@ def test_le_nom_de_famille_seul_rend_tout_le_monde(moteur):
         assert porteurs_du_nom(s, "") == []
 
 
-def test_a_la_validation_rien_ne_se_rattache_seul_et_le_conseil_lit_pourquoi(moteur, cs):
+def test_a_la_validation_rien_ne_se_rattache_seul_et_le_conseil_lit_pourquoi(moteur, cs):  # noqa: F811
     with Session(moteur) as s:
         premiere = _anne(s, "premiere")
         lot = lot_neuf(s, "12")
         rattacher_au_lot(s, premiere, lot, TypeLien.propriétaire)
-        ligne = _ligne(s, "1", "DURAND Anne", avec_lot=True)
+        ligne = ligne_du_fichier(s, "1", "DURAND Anne", avec_lot=True)
         neuve = _anne(s, "neuve", actif=False).id
         s.commit()
         premiere_id = premiere.id
@@ -80,14 +75,14 @@ def test_a_la_validation_rien_ne_se_rattache_seul_et_le_conseil_lit_pourquoi(mot
     (porteur,) = lu["porteurs"]
     assert porteur["identique"] is True and "12" in porteur["lots"][0]
 
-    rendu = _valider(cs, neuve)
-    assert _lots(moteur, neuve) == {}
+    rendu = valider_le_compte(cs, neuve)
+    assert lots_du_compte(moteur, neuve) == {}
     assert rendu["annonce"]["ton"] == "warning"
 
     r = cs.post(f"/admin/utilisateurs/{neuve}/lots-du-nom/confirmer", json={"import_ids": [ligne]})
     assert r.status_code == 200, r.text
-    assert _lots(moteur, neuve) == {"1": "propriétaire"}
-    assert _lots(moteur, premiere_id) == {"12": "propriétaire"}
+    assert lots_du_compte(moteur, neuve) == {"1": "propriétaire"}
+    assert lots_du_compte(moteur, premiere_id) == {"12": "propriétaire"}
 
 
 def test_a_l_import_la_ligne_attend_et_le_lien_pose_reste(moteur):
@@ -95,26 +90,26 @@ def test_a_l_import_la_ligne_attend_et_le_lien_pose_reste(moteur):
         premiere, seconde = _anne(s, "premiere"), _anne(s, "seconde")
         rattacher_au_lot(s, premiere, lot_neuf(s, "12"), TypeLien.propriétaire)
         for numero in ("12", "13"):
-            _ligne(s, numero, "DURAND Anne")
+            ligne_du_fichier(s, numero, "DURAND Anne")
         rapprocher_imports(s)
         s.flush()
         resoudre_imports(s)
         s.commit()
         ids = premiere.id, seconde.id
-    assert [_lots(moteur, i) for i in ids] == [{"12": "propriétaire"}, {}]
+    assert [lots_du_compte(moteur, i) for i in ids] == [{"12": "propriétaire"}, {}]
 
 
-def test_le_conjoint_que_le_conseil_rattache_retrouve_les_badges_du_lot(moteur, cs):
+def test_le_conjoint_que_le_conseil_rattache_retrouve_les_badges_du_lot(moteur, cs):  # noqa: F811
     """Le fichier ne nomme que Paul, et le badge est déjà au lot."""
     with Session(moteur) as s:
         paul = _anne(s, "paul", prenom="Paul")
-        ligne = _ligne(s, "1", "DURAND Paul", avec_lot=True)
+        ligne = ligne_du_fichier(s, "1", "DURAND Paul", avec_lot=True)
         auto_match_pour_utilisateur(paul, s)
         (lot_id,) = [x.lot_id for x in s.get(Utilisateur, paul.id).user_lots]
         s.add(Telecommande(code="TC-1", lot_id=lot_id, chez_locataire=False))
         anne = _anne(s, "anne", actif=False).id
         s.commit()
-    _valider(cs, anne, import_ids=[ligne])
-    assert _lots(moteur, anne) == {"1": "propriétaire"}
+    valider_le_compte(cs, anne, import_ids=[ligne])
+    assert lots_du_compte(moteur, anne) == {"1": "propriétaire"}
     with Session(moteur) as s:
         assert [a.code for a in acces_de(s, TELECOMMANDE, anne)] == ["TC-1"]
