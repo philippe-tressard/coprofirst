@@ -21,13 +21,21 @@ import pathlib
 import re
 from collections import defaultdict
 
+import pytest
 import sqlalchemy as sa
+from sqlmodel import Session
 
+from app.models.core import ConfigSite
 from app.utils.colonnes_presentes import colonnes_presentes
-from app.utils.textes_livres import remplacer_passage, remplacer_si_intact
+from app.utils.textes_livres import (
+    forme_editeur,
+    lire_texte,
+    remplacer_passage,
+    remplacer_passages,
+    remplacer_si_intact,
+)
 from tests.aides_base import moteur_de_test
 from tests.aides_sources import empreinte_du_corps
-import pytest
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -74,6 +82,29 @@ def test_un_passage_n_est_remplace_que_s_il_figure_tel_quel():
         lignes = dict(conn.execute(sa.text("SELECT cle, valeur FROM config_site")).all())
     assert (n_a, n_b, n_c) == (1, 0, 0)
     assert lignes == {"a": "avant JUSTE après", "b": "reformulé"}
+
+
+@pytest.mark.parametrize("editeur", [False, True], ids=["brut", "éditeur"])
+def test_plusieurs_passages_se_remplacent_une_fois_et_se_defont(editeur):
+    """`remplacer_passages` : une puce entière et un bout de phrase, sous la forme du texte
+    servi, rejouables, et défaits par les paires inverses (#4226)."""
+    paires = [("<li>Avant\xa0: un.</li>", "<li>Après\xa0: un.</li>"), ("deux\xa0!", "trois\xa0!")]
+    puces = ["<li>Avant\xa0: un.</li>", "<li>Puis deux\xa0! La suite.</li>"]
+    avant = "".join(forme_editeur(p) if editeur else p for p in puces)
+    attendu = avant.replace("Avant", "Après").replace("deux", "trois")
+    moteur = moteur_de_test()
+    cle = {"cle": "essai_passages"}
+    ou = ("config_site", cle, "valeur")
+    with Session(moteur) as s:
+        s.add(ConfigSite(cle=cle["cle"], valeur=avant))
+        s.commit()
+    with moteur.begin() as conn:
+        assert remplacer_passages(conn, *ou, paires) == 2
+        assert lire_texte(conn, *ou) == attendu
+        assert remplacer_passages(conn, *ou, paires) == 0
+        assert lire_texte(conn, *ou) == attendu
+        assert remplacer_passages(conn, *ou, [(b, a) for a, b in paires]) == 2
+        assert lire_texte(conn, *ou) == avant
 
 
 # ── Les aides des migrations à venir : empreinte, pas nom (#2950) ──────────────
