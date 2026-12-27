@@ -71,6 +71,7 @@ EXPECTED_VARS: dict[str, set[str]] = {
         "demande_refusee",
     },
     "sortie_locataire": {"destinataire", "lots", "date_sortie", "annulee"},
+    "compte_fermeture_depart": {"destinataire", "date_fermeture", "fermee", "contact"},
     "vigik_refuse": {"type", "destinataire", "motif"},
     "calendrier_evenement_cree": {"evenement"},
     #  Le suivi porte EN PLUS `suivi` : l'état atteint et le commentaire. Sans

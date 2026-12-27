@@ -80,6 +80,10 @@ TACHES_PERMANENTES: dict[str, str] = {
     "purge_historique_bail": "l'effacement, trois ans après la fin d'un bail, de l'historique "
     "de ses gestes et de ses badges (#3974) — la durée de conservation annoncée par la "
     "politique de confidentialité redevient fictive",
+    "fermeture_comptes_partis": "le message à qui quitte la copropriété, et la fermeture de son "
+    "compte trente jours après (#4132, `utils/depart_compte`) — un ancien locataire ou "
+    "copropriétaire garde son compte sans limite, contre ce qu'annonce la politique de "
+    "confidentialité",
     "purge_ventes": "l'effacement, deux ans après une vente, de qui a vendu et acheté, et des notes "
     "du vendeur dès qu'elle ne s'annule plus (#4129) — les durées annoncées par la politique de "
     "confidentialité redeviennent fictives",
@@ -165,6 +169,7 @@ TACHES_DE_LA_PLATEFORME: dict[str, str] = {
 #: le bail du registre — internes, ou voulus par la démo (M11).
 TACHES_HORS_DEMO: dict[str, str] = {
     "purge_comptes_inactifs": "supprime des comptes ; la remise à zéro nocturne la remplace",
+    "fermeture_comptes_partis": "ferme des comptes et leur écrit",
     "backup": "rien à sauvegarder : la démo se régénère chaque nuit",
     "courriel_reponses": "relève IMAP : un appel sortant",
     "synthese_affaires": "appel à l'IA et courriel au conseil",

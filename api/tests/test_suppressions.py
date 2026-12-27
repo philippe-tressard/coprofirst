@@ -68,6 +68,10 @@ SUPPRESSIONS: dict[str, tuple[str, str]] = {
         "la fiche de la personne extérieure qui rend le badge — le copropriétaire du lot, "
         "ou le conseil (#3777)",
     ),
+    "/admin/departs/{compte_id}/garde": (
+        CONSEIL,
+        "la décision du conseil de garder ouvert le compte d'une personne partie (#4132)",
+    ),
     "/admin/user-lots/{user_lot_id}": (CONSEIL, "le rattachement d'un compte à un lot"),
     "/admin/utilisateurs/{user_id}": (ADMINISTRATION, "un compte (`utils/suppression_compte`)"),
     "/annonces-hall/{annonce_id}": (ADMINISTRATION, "une affiche de hall"),

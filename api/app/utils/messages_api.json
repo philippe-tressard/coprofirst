@@ -2382,6 +2382,18 @@
       "fr": "Cette personne a changé ses réponses : rechargez la page",
       "en": "This person has changed their answers: reload the page"
     },
+    "ce_compte_est_deja_ferme": {
+      "fr": "Ce compte est déjà fermé",
+      "en": "This account is already closed"
+    },
+    "cette_personne_est_encore_rattachee_a_la_copropriete": {
+      "fr": "Cette personne est encore rattachée à la copropriété",
+      "en": "This person is still linked to the co-owned building"
+    },
+    "aucun_depart_n_est_enregistre_pour_ce_compte": {
+      "fr": "Aucun départ n'est enregistré pour ce compte",
+      "en": "No departure is recorded for this account"
+    },
     "ce_compte_est_ferme_ses_reponses_ne_se_completent_plus": {
       "fr": "Ce compte est fermé : ses réponses ne se complètent plus",
       "en": "This account is closed: its answers can no longer be completed"
@@ -3155,6 +3167,38 @@
     "rien_ne_change_pour_noms": {
       "fr": "Rien ne change pour : {noms}.",
       "en": "Nothing changes for: {noms}."
+    },
+    "votre_compte_sera_ferme": {
+      "fr": "Votre compte sera fermé",
+      "en": "Your account will be closed"
+    },
+    "plus_rien_ne_vous_rattache_votre_compte_se_ferme_le_jour": {
+      "fr": "Plus rien ne vous rattache à la résidence : votre compte se ferme le {jour}.",
+      "en": "Nothing links you to the residence any longer: your account closes on {jour}."
+    },
+    "votre_compte_reste_ouvert": {
+      "fr": "Votre compte reste ouvert",
+      "en": "Your account stays open"
+    },
+    "la_fermeture_qui_vous_etait_annoncee_est_annulee": {
+      "fr": "La fermeture qui vous était annoncée est annulée.",
+      "en": "The closure you were told about is cancelled."
+    },
+    "un_message_de_depart_n_est_pas_parti": {
+      "fr": "Un message de départ n'est pas parti",
+      "en": "A departure message could not be sent"
+    },
+    "la_liste_des_departs_dit_qui_n_a_pas_pu_etre_prevenu": {
+      "fr": "La liste des départs dit qui n'a pas pu être prévenu : ces comptes restent ouverts.",
+      "en": "The list of departures shows who could not be told: these accounts stay open."
+    },
+    "fermeture_des_comptes_suspendue": {
+      "fr": "Fermeture des comptes suspendue",
+      "en": "Account closures suspended"
+    },
+    "trop_de_comptes_devaient_se_fermer_le_meme_jour": {
+      "fr": "Trop de comptes devaient se fermer le même jour : aucun ne l'a été. Fermez-les depuis la liste des départs, ou gardez-les ouverts.",
+      "en": "Too many accounts were due to close on the same day: none was closed. Close them from the list of departures, or keep them open."
     },
     "la_vente_d_un_lot_est_annulee": {
       "fr": "La vente d'un lot est annulée",
