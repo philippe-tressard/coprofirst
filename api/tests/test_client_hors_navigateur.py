@@ -61,6 +61,14 @@ EN_TETES_DE_NAVIGATEUR = re.compile(
 )
 
 
+#: Lire sans refuser : `(module, en-tête)` et pourquoi. Une ligne qui ne sert plus échoue.
+LECTURES_ADMISES = {
+    #  L'absence d'`Origin` DIT l'app : elle n'en est pas refusée, elle en est dispensée d'un mot de
+    #  passe qu'elle ne sait pas envoyer (#4231, `test_role_sous_preuve.py`).
+    ("auth/origine_session.py", "origin"),
+}
+
+
 def _app_mobile() -> TestClient:
     """Un client HTTP nu : son jar de cookies, son agent, aucun en-tête de navigateur."""
     return TestClient(app, base_url=ADRESSE, headers={"user-agent": AGENT})
@@ -202,7 +210,8 @@ def test_la_limite_de_debit_vaut_pour_le_client_hors_navigateur(moteur):
 
 
 def _lectures_d_en_tetes(arbre: ast.AST) -> list[str]:
-    """Les en-têtes de REQUÊTE lus : `headers.get("x")`, `headers["x"]`, `Header(alias="x")`,
+    """Les en-têtes de REQUÊTE lus : `headers.get("x")`, `headers["x"]`, `"x" in headers`,
+    `Header(alias="x")`,
     et un paramètre `x_y: … = Header(…)` sans alias (FastAPI lit alors `x-y`)."""
     lus = []
     for n in ast.walk(arbre):
@@ -224,6 +233,14 @@ def _lectures_d_en_tetes(arbre: ast.AST) -> list[str]:
             and isinstance(n.ctx, ast.Load)
         ):
             lus.append(str(n.slice.value))
+        elif (
+            isinstance(n, ast.Compare)
+            and isinstance(n.left, ast.Constant)
+            and isinstance(n.ops[0], (ast.In, ast.NotIn))
+            and isinstance(n.comparators[0], ast.Attribute)
+            and n.comparators[0].attr == "headers"
+        ):
+            lus.append(str(n.left.value))
         elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
             args = n.args.args + n.args.kwonlyargs
             defauts = [None] * (len(n.args.args) - len(n.args.defaults)) + list(n.args.defaults)
@@ -254,7 +271,9 @@ def test_aucune_route_ne_lit_un_en_tete_que_seul_un_navigateur_pose():
     assert {"x-forwarded-uri", "x-maintenance-key", "host"} <= noms, (
         f"lecteur d'en-têtes cassé : il ne voit que {sorted(noms)}"
     )
-    fautifs = sorted(f"{rel} : {nom}" for rel, nom in lus if EN_TETES_DE_NAVIGATEUR.match(nom))
+    lectures = {(rel, nom) for rel, nom in lus if EN_TETES_DE_NAVIGATEUR.match(nom)}
+    assert LECTURES_ADMISES <= lectures, "une lecture admise ne se fait plus : la retirer"
+    fautifs = sorted(f"{rel} : {nom}" for rel, nom in lectures - LECTURES_ADMISES)
     assert not fautifs, (
         "Une route lit un en-tête que seul un navigateur pose : l'app iOS, qui passe "
         "par la même porte (#2457), en serait refusée ou traitée autrement.\n  "
@@ -262,15 +281,17 @@ def test_aucune_route_ne_lit_un_en_tete_que_seul_un_navigateur_pose():
     )
 
 
-def test_le_lecteur_voit_les_trois_formes():
+def test_le_lecteur_voit_les_quatre_formes():
     source = (
         "def f(request, a: str = Header(default=None, alias='Origin'),"
         " sec_fetch_site: str = Header(None)):\n"
         "    request.headers.get('Referer'); request.headers['user-agent']\n"
+        "    'Sec-Ch-UA' in request.headers\n"
     )
     assert sorted(_lectures_d_en_tetes(ast.parse(source))) == [
         "Origin",
         "Referer",
+        "Sec-Ch-UA",
         "sec-fetch-site",
         "user-agent",
     ]

@@ -9,13 +9,17 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.auth.jwt import hash_password
-from app.auth.origine_session import APP, SITE
+from app.auth.origine_session import APP, SITE, origine_de_la_connexion
 from app.auth.preuve_identite import MOT_DE_PASSE_ATTENDU
+from app.auth.session_ouverte import ouvrir_session
 from app.main import app
 from app.models.core import RefreshToken, RoleUtilisateur, Utilisateur
 from app.utils.mots_de_passe import MOT_DE_PASSE_INCORRECT
@@ -102,20 +106,40 @@ def test_l_origine_se_lit_a_la_connexion_et_survit_au_renouvellement(moteur, ent
         assert list(s.exec(select(RefreshToken.origine))) == [attendue, attendue]
 
 
+@pytest.mark.parametrize(
+    ("voie", "entetes", "attendue"),
+    [
+        ("/auth/login", [], APP),
+        ("/auth/passkeys/connexion", [], APP),
+        ("/auth/passkeys/connexion", [(b"origin", b"null")], SITE),
+        #  Aucune app n'entre par là : sans en-tête, c'est encore le site.
+        ("/auth/identites/connexion", [], SITE),
+        ("/auth/refresh", [], SITE),
+    ],
+)
+def test_une_app_ne_se_deduit_que_sur_ses_voies(voie, entetes, attendue):
+    assert voie in app.openapi()["paths"]
+    route = SimpleNamespace(path=voie)
+    requete = Request({"type": "http", "headers": entetes, "route": route})
+    assert origine_de_la_connexion(requete) == attendue
+
+
 def test_chaque_ouverture_de_session_dit_son_origine():
-    """Une cinquième voie d'entrée qui l'oublierait redemanderait le mot de passe à une app qui
-    ne sait pas l'envoyer."""
+    """L'argument est obligatoire ; ce qu'il vaut se décide à un seul endroit, sauf l'échange du
+    code d'une app et le renouvellement, qui recopie."""
     import ast
 
     from tests.aides_sources import APP as RACINE
 
-    vues = 0
+    vues = []
     for module in {m for m, _ in appelants("ouvrir_session")}:
         for noeud in ast.walk(ast.parse((RACINE / module).read_text(encoding="utf-8"))):
             if isinstance(noeud, ast.Call) and getattr(noeud.func, "id", "") == "ouvrir_session":
-                vues += 1
-                assert "origine" in {k.arg for k in noeud.keywords}, module
-    assert vues == 5
+                vues += [ast.unparse(k.value) for k in noeud.keywords if k.arg == "origine"]
+    decidee = "origine_de_la_connexion(request)"
+    assert sorted(vues) == sorted(["APP", "stored.origine", decidee, decidee, decidee])
+    with pytest.raises(TypeError, match="origine"):
+        ouvrir_session(None, None, None)
 
 
 def test_un_courriel_par_administrateur_et_un_a_la_personne(moteur, courriels):  # noqa: F811

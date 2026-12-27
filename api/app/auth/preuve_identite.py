@@ -39,10 +39,11 @@ SANS_MOT_DE_PASSE = (
     "Votre compte n’a pas de mot de passe : posez-en un par « Mot de passe oublié », "
     "sur la page de connexion, puis recommencez."
 )
-#: La requête ne porte pas le mot de passe : une page d'avant ce geste, ou une app dont la session
-#: est plus ancienne que lui. Se reconnecter règle les deux.
+#: La requête ne porte pas le mot de passe : une app dont la session est plus ancienne que ce
+#: geste — la phrase, que les apps affichent telle quelle, dit comment en sortir.
 MOT_DE_PASSE_ATTENDU = (
-    "Ce geste demande votre mot de passe : déconnectez-vous, reconnectez-vous, puis recommencez."
+    "Ce geste demande votre mot de passe. Dans l’app : déconnectez-vous, reconnectez-vous, "
+    "puis recommencez — ou faites-le depuis le site."
 )
 
 
