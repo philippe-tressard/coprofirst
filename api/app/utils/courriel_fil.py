@@ -191,9 +191,10 @@ _CLES_DATE = {"envoyé", "envoyé le", "sent", "date", "date d'envoi"}
 _CLES_OBJET = {"objet", "subject", "sujet"}
 #: Une liste d'adresses peut continuer sur la ligne suivante.
 _CLES_LISTE = {"à", "a", "to", "pour", "cc", "cci", "bcc", "copie à"}
-#: « Le … a écrit : » (une à trois lignes : Gmail coupe la sienne).
+#: « Le … a écrit : » (une à trois lignes : Gmail coupe la sienne), et sa longueur.
+_A_ECRIT_MAX = 300
 _A_ECRIT_DEBUT = re.compile(r"^(Le|On)\s+\S", re.I)
-_A_ECRIT_FIN = re.compile(r"\s*(a\s+écrit|wrote)\s*:\s*$", re.I)
+_A_ECRIT_FIN = re.compile(r"(a\s+écrit|wrote)\s*:\s*$", re.I)
 
 
 def _nue(ligne: str) -> str:
@@ -245,13 +246,13 @@ def _a_ecrit(lignes: list[str], i: int) -> tuple[dict, int] | None:
         if not lignes[fin].strip():
             return None
         joint = f"{joint} {lignes[fin].strip()}".strip()
+        if len(joint) > _A_ECRIT_MAX:
+            return None
         if _A_ECRIT_FIN.search(joint):
             break
     else:
         return None  # trois lignes sans « a écrit : » : une phrase du corps
-    if len(joint) > 300:
-        return None
-    phrase = re.sub(r"^(Le|On)\s+", "", _A_ECRIT_FIN.sub("", joint), flags=re.I)
+    phrase = re.sub(r"^(Le|On)\s+", "", _A_ECRIT_FIN.sub("", joint).rstrip(), flags=re.I)
     trouve = _jour_mois_an(phrase)
     h = _HEURE.search(phrase, trouve[3]) if trouve else None
     if h is None:
@@ -272,13 +273,14 @@ def _en_tete(lignes: list[str], i: int) -> tuple[dict, int] | None:
 def _sans_marques_finales(lignes: list[str]) -> list[str]:
     """Retire, en fin de message, les lignes vides, séparateurs et marques de transfert
     qui annoncent le message cité suivant."""
-    while lignes and (
-        not lignes[-1].strip()
-        or _SEPARATEUR.match(lignes[-1].strip())
-        or _MARQUE_TRANSFERT.match(lignes[-1].strip().strip("*"))
+    fin = len(lignes)
+    while fin and (
+        not (nue := lignes[fin - 1].strip())
+        or _SEPARATEUR.match(nue)
+        or _MARQUE_TRANSFERT.match(nue.strip("*"))
     ):
-        lignes = lignes[:-1]
-    return lignes
+        fin -= 1
+    return lignes[:fin]
 
 
 def _message(entete: dict, lignes: list[str]) -> MessageDuFil:
