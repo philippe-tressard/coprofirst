@@ -95,8 +95,12 @@ def _html_en_texte(html: str) -> str:
 
 
 def _charge(partie) -> str:
+    """Le texte de la partie ; un jeu de caractères inconnu se lit en UTF-8, comme un absent."""
     brut = partie.get_payload(decode=True) or b""
-    return brut.decode(partie.get_content_charset() or "utf-8", "replace")
+    try:
+        return brut.decode(partie.get_content_charset() or "utf-8", "replace")
+    except (LookupError, ValueError):
+        return brut.decode("utf-8", "replace")
 
 
 def _parties(message) -> tuple[list, list]:
@@ -181,7 +185,7 @@ def _aplati(texte: str) -> bool:
 _SEPARATEUR = re.compile(r"^[-_]{8,}$")
 #: L'en-tête d'un message cité à la manière d'Outlook : « De : … <adresse> »
 #: suivi, dans les lignes qui viennent, d'« Envoyé : » ou « Date : ».
-_DE = re.compile(r"^\*?(De|From)\s*:\*?\s*.*@", re.I)
+_DE = re.compile(r"^\*?(De|From)\s*:\*?.*@", re.I)
 #: « Envoyé le : » est celui de Courrier pour Windows 10 (#1471).
 _DATE_CITEE = re.compile(r"^\*?(Envoyé(\s+le)?|Sent|Date(\s+d'envoi)?)\s*:", re.I)
 #: TOUTES les clés d'un bloc d'en-tête cité, quel que soit le client — la seule
@@ -193,8 +197,9 @@ CLE_ENTETE = re.compile(
     re.I,
 )
 #: « Message du 29/09/26 08:43 » : Orange annonce ainsi le message cité, sans
-#: ligne « Date : » dans le bloc qui suit (#1471).
-MESSAGE_DU = re.compile(r"^Message du\s+(.*\d{1,2}\s*[:h]\s*\d{2}.*)$", re.I)
+#: ligne « Date : » dans le bloc qui suit (#1471). `(?!\s)` : les espaces de tête ne se
+#: relisent pas à chaque position (`test_courriel_duree_de_lecture.py`).
+MESSAGE_DU = re.compile(r"^Message du\s+(?!\s)(.*\d{1,2}\s*[:h]\s*\d{2}.*)$", re.I)
 #: La ligne qui ouvre le message transféré, selon le client (#1471) : Apple
 #: (français, anglais), Gmail, Outlook, Thunderbird, Yahoo, Samsung, Proton,
 #: Free (« Mail transféré »), La Poste et SFR (« Message original »).
@@ -243,7 +248,8 @@ def _sans_citation(texte: str) -> str:
 
 #: « TR : », « Fwd: », « Fw: » en tête de l'objet.
 _OBJET_TRANSFERT = re.compile(r"^\s*(tr|fwd?|transf\.?)\s*:", re.I)
-_ADRESSE = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
+#: Lue depuis le DÉBUT d'un mot : la même adresse, en une passe.
+_ADRESSE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(\.[\w-]+)+")
 #: L'objet d'un message cité : « Objet : … », « Subject: … ».
 _OBJET_CITE = re.compile(r"^\*?(Objet|Subject|Sujet)\s*:\*?", re.I)
 #: Les chevrons d'une citation en texte brut (« > > texte »).

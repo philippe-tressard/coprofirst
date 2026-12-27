@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import re
 
+from app.utils.texte_brut import texte_brut
+
 SUITE = "…"
 
 #: Une balise entière, ou un mot : ce qui n'est ni espace ni balise. Un `<` isolé
@@ -28,8 +30,6 @@ _ENTITE_COUPEE = re.compile(r"&#?\w{0,8}$")
 
 def couper_au_mot(texte: str | None, maximum: int) -> str:
     """PURE. Le texte s'il tient en `maximum` caractères ; sinon ses premiers mots et « … »."""
-    from app.utils.annonce_hall import texte_brut
-
     texte = texte or ""
     if len(texte) <= maximum:
         return texte

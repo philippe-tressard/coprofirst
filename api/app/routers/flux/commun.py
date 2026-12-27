@@ -10,8 +10,6 @@ notion sous deux formes selon la ligne — c'est précisément ce que le découp
 doit empêcher, pas provoquer.
 """
 
-import html as _html
-import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
@@ -39,6 +37,7 @@ from app.utils.nombre_suites import nombre_de_suites
 from app.utils.qui_a_la_main import noms_en_main_par_id
 from app.utils.photos import parse_photos
 from app.utils.registre_fil import Registre, registre_de
+from app.utils.texte_brut import texte_brut
 
 
 @dataclass(frozen=True)
@@ -101,10 +100,8 @@ def strip_html(text: Optional[str], max_len: int = 120) -> Optional[str]:
     """Retire les balises HTML et tronque pour un résumé texte."""
     if not text:
         return None
-    clean = re.sub(r"<[^>]+>", " ", text)
-    clean = _html.unescape(clean)
-    clean = re.sub(r"\s+", " ", clean).strip()
-    return couper_au_mot(clean, max_len)
+    #  Plus que `max_len` : la coupe regarde ce qui suit la limite.
+    return couper_au_mot(texte_brut(text, assez=4 * max_len), max_len)
 
 
 #: Ce que lit la ligne de pastilles d'une affaire (`PastillesAffaire`, côté

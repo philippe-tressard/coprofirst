@@ -59,11 +59,18 @@ from app.utils.courriel_rattachement import (  # ré-exportés : leurs lecteurs 
 from app.models.core import Ticket
 from app.models.tickets import STATUTS_TICKET_CLOS
 from app.utils.destinataires import membre_syndic_a_l_adresse
-from app.utils.courriel_authenticite import VerificationReportee, verifier_expediteur
+from app.utils.courriel_authenticite import (
+    NON_VERIFIE,
+    Authenticite,
+    VerificationReportee,
+    verifier_expediteur,
+)
 from app.utils.courriel_delegation import delegations_du_site
-from app.utils.courriel_decodage import _corps_lisible, _texte
+from app.utils.courriel_expediteur import EXPEDITEUR_INCONNU, autres_en_tetes
+from app.utils.courriel_decodage import _corps_lisible
 from app.utils import courriel_pieces_jointes
 from app.utils.courriel_journal import journaliser_releve
+from app.utils.courriel_reglages import config_imap, plancher_de_releve
 from app.utils.demo import exiger_hors_demo
 from app.utils.courriel_transfert import compte_a_l_adresse, decider_transfert
 from app.utils.versement_transfert import motif_affaire_close
@@ -83,30 +90,13 @@ from app.utils import courriel_a_classer
 from app.utils.courriel_fil_cite import completer_si_deja_au_fil, verser_si_fil_cite
 from app.utils.cloche import sonner_systeme
 from app.utils.reponse_courriel import date_d_envoi, suite_de_reponse
-from app.utils.services import SERVICE_REPONSES_COURRIEL, cle_actif, service_actif
+from app.utils.services import SERVICE_REPONSES_COURRIEL, service_actif
 from app.utils.valeurs import valeur
-from app.utils.config_site import ecrire_cle
-from app.utils.config_site import lire_cles
 
 logger = logging.getLogger(__name__)
 
 #: Combien de relèves ont échoué D'AFFILÉE (#858) — voir `utils/echecs_repetes`.
 _ECHECS_RELEVE = CompteurEchecs("relève de la boîte des réponses")
-
-#: Les clés lues dans `ConfigSite`. L'activation d'abord : sans elle, rien.
-_CLES = {
-    cle_actif(SERVICE_REPONSES_COURRIEL),
-    "imap_server",
-    "imap_port",
-    "imap_username",
-    "imap_password",
-    "imap_dossier",
-    "imap_plancher",
-}
-
-
-def config_imap(session: Session) -> dict:
-    return lire_cles(session, _CLES)
 
 
 def _prevenir_le_cs(session: Session, ticket: Ticket | None, verdict, titre=None) -> None:
@@ -139,7 +129,7 @@ def traiter(
     corps: str,
     recu_le: datetime | None,
     plancher: datetime | None = None,
-    authentification: tuple[bool, str] | None = None,
+    authentification: Authenticite | None = None,
     pieces: courriel_pieces_jointes.Tri | None = None,
     brut: bytes | None = None,
 ) -> str:
@@ -155,11 +145,13 @@ def traiter(
     decision, motif, ticket = _decider(
         session, entetes, corps, recu_le, plancher, authentification, pieces
     )
-    ligne = journaliser_releve(session, entetes, recu_le, decision, motif, ticket)
+    sujet = {k.lower(): v for k, v in entetes.items()}.get("subject")
+    expediteur = (authentification or NON_VERIFIE).expediteur
+    ligne = journaliser_releve(session, expediteur, sujet, recu_le, decision, motif, ticket)
     if decision == A_CLASSER:
         #  Le message entier, pour que le conseil le classe (#2555) — `brut` est
         #  ce que la relève a lu ; un appel sans lui garde la ligne, sans contenu.
-        courriel_a_classer.retenir(session, ligne, entetes, brut, recu_le)
+        courriel_a_classer.retenir(session, ligne, brut, recu_le)
         _prevenir_le_cs(
             session,
             None,
@@ -171,7 +163,7 @@ def traiter(
 
 
 def _adresse(en_tete: str) -> str:
-    """L'adresse d'un `From:` (« Nom <a@b.test> » → « a@b.test »)."""
+    """L'adresse d'un expéditeur (« Nom <a@b.test> » → « a@b.test »)."""
     return parseaddr(en_tete or "")[1]
 
 
@@ -201,7 +193,7 @@ def _decider(session, entetes, corps, recu_le, plancher, authentification, piece
     if verdict.decision == IGNORE:
         #  Un correspondant connu, authentifié, qui écrit sans rien désigner : à
         #  classer (#2555). Un prospectus d'inconnu reste muet.
-        authentifie = bool(authentification and authentification[0])
+        authentifie = bool(authentification and authentification.ok)
         if (
             verdict.motif == SANS_RATTACHEMENT
             and authentifie
@@ -245,6 +237,10 @@ def _decider(session, entetes, corps, recu_le, plancher, authentification, piece
             )
             _prevenir_le_cs(session, None, refus)
             return REFUSE, refus.motif, None
+
+        #  Un message qui ne désigne pas UN expéditeur : le journal dit pourquoi, sans alerte.
+        if verdict.decision == REFUSE and verdict.expediteur == EXPEDITEUR_INCONNU:
+            return REFUSE, verdict.motif, None
 
         #  Jeton forgé, ou message sans rapport : rien à écrire, et personne de
         #  légitime à prévenir — prévenir ici ferait du bruit sur des tentatives.
@@ -336,28 +332,6 @@ _RIEN_A_AJOUTER = (
 )
 
 
-def plancher_de_releve(session: Session, cfg: dict) -> datetime:
-    """La date avant laquelle un message relevé est ignoré.
-
-    🔴 Son défaut était une date écrite dans le code, le 02/09/2026 — celle de la
-    mise en service de 5Hostachy (#2060). Pour toute autre copropriété, la première
-    relève aurait rejoué des mois d'archives dans ses affaires. Absente, la relève
-    commence **aujourd'hui**, et la date est posée en base : l'écran la montre, et
-    elle ne bouge plus d'une relève à l'autre. (La migration 0297 a posé l'ancienne
-    date chez les installations qui relevaient déjà.)
-    """
-    valeur_lue = cfg.get("imap_plancher") or ""
-    if valeur_lue:
-        try:
-            return datetime.fromisoformat(valeur_lue)
-        except ValueError:
-            logger.warning("imap_plancher illisible (%s) — reposé à aujourd'hui", valeur_lue)
-    jour = horloge.aujourd_hui().isoformat()
-    ecrire_cle(session, "imap_plancher", jour)
-    session.commit()
-    return datetime.fromisoformat(jour)
-
-
 def relever() -> dict[str, int]:
     """Relève la boîte et traite ce qui s'y trouve. Rend le compte par décision.
 
@@ -407,15 +381,14 @@ def relever() -> dict[str, int]:
                 _st, brut = boite.fetch(numero, "(BODY.PEEK[])")
                 if not brut or not brut[0]:
                     continue
+                auth = NON_VERIFIE
                 message = email.message_from_bytes(brut[0][1])
-                entetes = {cle: _texte(val) for cle, val in message.items()}
+                entetes = autres_en_tetes(message)
                 recu_le = date_d_envoi(message.get("Date"))  # UTC, fuseau converti (#1322)
                 try:
                     #  DKIM vérifié ICI, sur les octets reçus (28/09/2026) — jamais lu
                     #  dans un en-tête que l'expéditeur aurait pu écrire.
-                    auth = verifier_expediteur(
-                        brut[0][1], entetes.get("From", ""), delegues=delegues
-                    )
+                    auth = verifier_expediteur(brut[0][1], delegues=delegues)
                     decision = traiter(
                         session,
                         entetes,
@@ -438,7 +411,7 @@ def relever() -> dict[str, int]:
                     #  silence. Une erreur qui se répète est un appel, pas du bruit.
                     logger.error(
                         "Réponse par courriel non traitée (laissée non lue) — de %s, objet %r : %s",
-                        entetes.get("From", "?"),
+                        auth.expediteur,
                         entetes.get("Subject", "?"),
                         exc,
                     )

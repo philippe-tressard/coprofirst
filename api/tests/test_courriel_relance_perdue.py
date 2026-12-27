@@ -14,6 +14,7 @@ from app.models.courriel import MessageVerse
 from app.utils import courriel_meme_message as meme_message
 from app.utils import llm
 from app.utils import versement_transfert as versements
+from app.utils.courriel_authenticite import Authenticite
 from app.utils.courriel_ingestion import ACCEPTE, IGNORE
 from app.utils.courriel_transfert import decider_transfert
 from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des fixtures
@@ -258,7 +259,7 @@ def test_le_releve_dit_la_date_et_la_raison_sans_le_texte_ni_l_auteur(monde):
         texte,
         _RELEVE,
         None,
-        _AUTH_OK,
+        Authenticite(*_AUTH_OK, cs.email),
     )
     assert decision == IGNORE
     assert motif.endswith("— non doublé(s) : 12/09/2026 10:20 (marque)")

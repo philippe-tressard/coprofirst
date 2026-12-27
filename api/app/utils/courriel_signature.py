@@ -79,8 +79,14 @@ class _TaillesAffichees(HTMLParser):
 _UNITES = {"": 1.0, "px": 1.0, "in": 96.0, "cm": 96 / 2.54, "mm": 96 / 25.4, "pt": 96 / 72}
 
 
+#: Une mesure tient en quelques caractères ; au-delà, ce n'en est pas une.
+_MESURE_MAX = 40
+_MESURE = re.compile(r"([\d.]+)\s*([a-z%]*)", re.I)
+
+
 def _en_pixels(mesure: str) -> int | None:
-    trouve = re.fullmatch(r"\s*([\d.]+)\s*([a-z%]*)\s*", mesure or "", re.I)
+    mesure = (mesure or "").strip()
+    trouve = _MESURE.fullmatch(mesure) if len(mesure) <= _MESURE_MAX else None
     if not trouve or trouve.group(2).lower() not in _UNITES:
         return None  # un pourcentage, « auto » : rien ne se déduit
     try:

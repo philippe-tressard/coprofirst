@@ -58,7 +58,9 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
+from app.utils.courriel_authenticite import NON_VERIFIE, Authenticite
 from app.utils.courriel_entrant import jeton_dans, numero_dans_sujet
+from app.utils.courriel_expediteur import EXPEDITEUR_INCONNU
 
 #: Les messages antérieurs sont ignorés — arbitrage du 02/09/2026.
 PLANCHER_PAR_DEFAUT = datetime(2026, 9, 2)
@@ -125,7 +127,7 @@ def examiner(
     *,
     recu_le: datetime | None = None,
     plancher: datetime | None = None,
-    authentification: tuple[bool, str] | None = None,
+    authentification: Authenticite | None = None,
 ) -> Verdict:
     """Le verdict, à partir des seuls en-têtes. Aucun accès réseau ni base.
 
@@ -140,14 +142,16 @@ def examiner(
        lui-même la nuisance, et on finirait par ne plus le lire.
 
     `authentification` est le verdict de `courriel_authenticite.verifier_expediteur`
-    — `(vrai, motif)`. Absent, le message est **invérifié**, donc refusé.
+    — et l'expéditeur qu'il désigne. Absent, le message est **invérifié**, donc refusé.
     """
     lire = {k.lower(): v for k, v in entetes.items()}
     plancher = plancher or PLANCHER_PAR_DEFAUT
-    from_ = lire.get("from", "")
+    ok, motif, expediteur = authentification or NON_VERIFIE
 
     if recu_le is not None and recu_le < plancher:
-        return Verdict(IGNORE, expediteur=from_, motif="antérieur à la date de mise en service")
+        return Verdict(
+            IGNORE, expediteur=expediteur, motif="antérieur à la date de mise en service"
+        )
 
     jeton = jeton_dans(
         lire.get("to"), lire.get("delivered-to"), lire.get("envelope-to"), lire.get("cc")
@@ -158,14 +162,17 @@ def examiner(
     #  elle, prouve quelque chose.
     numero = numero_dans_sujet(lire.get("subject")) if not jeton else None
     if not jeton and not reference and not numero:
-        return Verdict(IGNORE, expediteur=from_, motif=SANS_RATTACHEMENT)
+        #  Sans expéditeur, c'est ce qui manque d'abord : le journal le dit au conseil.
+        if authentification and expediteur == EXPEDITEUR_INCONNU:
+            return Verdict(REFUSE, expediteur=expediteur, motif=motif)
+        return Verdict(IGNORE, expediteur=expediteur, motif=SANS_RATTACHEMENT)
 
-    ok, motif = authentification or (
-        False,
-        "aucune vérification d'authenticité : ce message n'a pas pu être attribué "
-        "avec certitude à son expéditeur apparent",
-    )
     decision = ACCEPTE if ok else REFUSE
     return Verdict(
-        decision, jeton=jeton, reference=reference, numero=numero, expediteur=from_, motif=motif
+        decision,
+        jeton=jeton,
+        reference=reference,
+        numero=numero,
+        expediteur=expediteur,
+        motif=motif,
     )
