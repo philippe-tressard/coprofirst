@@ -68,12 +68,22 @@ export function sansAccents(texte: string | null | undefined): string {
  *  Le texte sans ses balises, entités et blancs conservés — l'aperçu d'un
  *  contenu riche est `stripHtml` (`#lib/utils`), qui décode et rogne.
  *
- *  Rien ne se retire après le dernier `>` : la recherche s'arrête là, et le temps
- *  reste proportionnel à la longueur, même quand des `<` restent ouverts (#4230).
+ *  ⚠️ C'est du TEXTE, pas du HTML assaini : il se compare, se mesure ou s'affiche
+ *  par `{…}`, jamais par `{@html}` (`#lib/sanitize`).
+ *
+ *  Un seul parcours, de `<` en `>` : un `<` jamais fermé reste du texte, et le temps
+ *  reste proportionnel à la longueur (#4230).
  */
 export function sansBalises(html: string): string {
-	const fin = html.lastIndexOf('>') + 1;
-	return html.slice(0, fin).replace(/<[^>]*>/g, '') + html.slice(fin);
+	let texte = '';
+	let lu = 0;
+	for (;;) {
+		const debut = html.indexOf('<', lu);
+		const fin = debut < 0 ? -1 : html.indexOf('>', debut);
+		if (fin < 0) return texte + html.slice(lu);
+		texte += html.slice(lu, debut);
+		lu = fin + 1;
+	}
 }
 
 /**  Le texte porte-t-il une balise ? — le début de l'une, et un `>` plus loin. */

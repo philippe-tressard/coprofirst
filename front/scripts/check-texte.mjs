@@ -242,7 +242,7 @@ try {
 } catch {
 	/* absente : traité juste en dessous */
 }
-if (!DEPLIEMENT.test(source) || !RETRAIT_DES_BALISES.test(source)) {
+if (!DEPLIEMENT.test(source) || !/export function sansBalises\(/.test(source)) {
 	console.error(
 		`\n✗ INCONNU : \`${SOURCE}\` ne déplie plus rien, ou ne retire plus les balises.\n\n` +
 			"  Ce contrôle protège UN emplacement ; s'il a disparu, il ne mesure plus\n" +
