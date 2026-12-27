@@ -111,6 +111,7 @@ _SENSIBLES = (
     # La santé sur laquelle le failover décide, et que l'annonce de l'état du site atteste.
     "api/app/utils/etat_base.py",
     "api/app/utils/demo.py",
+    "api/app/utils/extrait_texte.py",
     "api/app/utils/gestes_http.py",
     "api/app/utils/glossaire.py",
     "api/app/utils/horloge.py",

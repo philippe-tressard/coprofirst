@@ -56,8 +56,9 @@ def detacher_acces(
     DELETE : l'appelant supprime l'objet lui-même et décide de sa transaction.
     """
     champ_imp = getattr(modele_import, colonne_import)
-    ligne_import = session.exec(select(modele_import).where(champ_imp == objet_id)).first()
-    if ligne_import:
+    #  Toutes : le fichier du syndic répète des codes, et deux lignes citent alors un même badge.
+    lignes = session.exec(select(modele_import).where(champ_imp == objet_id)).all()
+    for ligne_import in lignes:
         setattr(ligne_import, colonne_import, None)
         #  Retour à l'état d'AVANT l'appariement : si le propriétaire avait été
         #  reconnu, la ligne reste « propriétaire lié » ; sinon elle repart en
@@ -70,4 +71,4 @@ def detacher_acces(
         )
         session.add(ligne_import)
 
-    flush_si_necessaire(session, 1 if ligne_import else 0)
+    flush_si_necessaire(session, len(lignes))

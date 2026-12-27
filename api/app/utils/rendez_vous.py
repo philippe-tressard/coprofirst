@@ -58,6 +58,7 @@ from app.models.core import Ticket
 from app.utils import horloge
 from app.utils.annonce_hall import texte_brut
 from app.utils.etat_affaire import affaire_close
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.liens import adresse_du_site, lien_ticket
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import parse_json_perimetres, perimetre_badge
@@ -213,9 +214,7 @@ def en_ics(rdv: RendezVousAgenda) -> str:
 
 
 def _description_en_ligne(rdv: RendezVousAgenda) -> str:
-    texte = rdv.description
-    if len(texte) > DESCRIPTION_EN_LIGNE_MAX:
-        texte = texte[:DESCRIPTION_EN_LIGNE_MAX].rstrip() + "…"
+    texte = couper_au_mot(rdv.description, DESCRIPTION_EN_LIGNE_MAX)
     return f"{texte}\n\n{rdv.lien}" if texte else rdv.lien
 
 

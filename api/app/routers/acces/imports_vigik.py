@@ -126,10 +126,10 @@ def auto_match_imports_vigik(
 @router.post("/admin/imports-vigik/rattacher")
 def rattacher_imports_vigik(
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_admin),
+    admin: Utilisateur = Depends(require_admin),
 ):
     """Le rattachement en masse : chaque ligne dont le lot est connu (#1194)."""
-    return rattacher_les_reconnues(VIGIK, session)
+    return rattacher_les_reconnues(VIGIK, session, admin.id)
 
 
 @router.patch("/admin/imports-vigik/{import_id}")
@@ -152,7 +152,7 @@ def resoudre_import_vigik(
 ):
     """Rattache le badge de cette ligne à son lot. Ses porteurs s'en déduisent —
     les copropriétaires du lot, conjoint compris (`utils/porteurs_acces`)."""
-    return socle_imports.resoudre(VIGIK, import_id, session)
+    return socle_imports.resoudre(VIGIK, import_id, session, admin.id)
 
 
 @router.post("/admin/imports-vigik/{import_id}/remettre-en-attente")

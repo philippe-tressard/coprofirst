@@ -30,8 +30,6 @@ appelle `sonner_l_alerte` (les trois chemins de ⚡ : création, correction, Sui
 
 from __future__ import annotations
 
-from textwrap import shorten
-
 from sqlmodel import Session
 
 from app.auth.deps import est_moderateur
@@ -40,6 +38,7 @@ from app.utils.annonce_hall import texte_brut
 from app.utils.categories_ticket import ticket_urgent
 from app.utils.cloche import sonner
 from app.utils.destinataires import batiments_du_perimetre
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.liens import lien_ticket
 from app.utils.nature_affaire import est_actualite
 from app.utils.perimetres import parse_json_perimetres
@@ -59,8 +58,8 @@ def corps_de_l_alerte(*textes: str | None) -> str:
     """PURE. Le début du premier de ces textes riches qui dise quelque chose, en texte simple
     (#4053). Ce que le conseil a écrit, et rien que le code y ajoute : ni nom, ni lot."""
     for texte in textes:
-        extrait = shorten(texte_brut(texte or ""), EXTRAIT_MAX, placeholder="…")
-        if extrait and extrait != "…":
+        extrait = couper_au_mot(texte_brut(texte or ""), EXTRAIT_MAX)
+        if extrait:
             return extrait
     return CORPS_DE_REPLI
 

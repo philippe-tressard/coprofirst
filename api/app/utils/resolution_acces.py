@@ -32,8 +32,9 @@ from fastapi import HTTPException
 from sqlmodel import Session, or_, select
 
 from app.models.core import StatutAcces, StatutImport, Utilisateur
+from app.utils.acces_passation import suivre_la_main
 from app.utils.acces_possession import chez_le_locataire, possesseur
-from app.utils.lots_rattaches import a_quitte_le_lot
+from app.utils.lots_rattaches import a_quitte_le_lot, est_au_lot
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_rien
 from app.utils.ventes import sorti_par_une_vente
@@ -99,6 +100,8 @@ def detenteur_actuel(session: Session, imp, en_main: int | None = None) -> int |
     locataire, et le garde quand la ligne ne vaut plus.
     """
     detenteur = possesseur(imp)
+    if imp.chez_locataire and est_au_lot(session, detenteur, imp.lot_id):
+        return detenteur  # revenu par un bail, son lien d'avant reste éteint
     if detenteur and imp.lot_id and sorti_par_une_vente(session, detenteur, imp.lot_id):
         return en_main if en_main != detenteur else None
     return detenteur
@@ -126,7 +129,7 @@ def _sans_le_parti(session: Session, imp, objet) -> None:
     imp.user_locataire_id = objet.user_id if imp.chez_locataire else None
 
 
-def rattacher(type_acces, imp, session: Session):
+def rattacher(type_acces, imp, session: Session, acteur_id: int | None = None):
     """Pose le badge de cette ligne sur son lot, et rend l'objet. Sans `commit`."""
     if imp.statut == StatutImport.resolu:
         raise HTTPException(400, "Import déjà résolu")
@@ -146,6 +149,10 @@ def rattacher(type_acces, imp, session: Session):
         _sans_le_parti(session, imp, objet)
     else:
         objet.user_id = detenteur_actuel(session, imp) or objet.user_id
+    en_main, locataire = objet.user_id, objet.user_id if imp.chez_locataire else None
+    if suivre_la_main(session, type_acces.cle, objet, imp, locataire, acteur_id):
+        en_main = detenteur_actuel(session, imp)  # jamais l'ancien locataire, ni son bailleur
+    objet.user_id = en_main
     objet.lot_id = imp.lot_id
     objet.chez_locataire = chez_le_locataire(imp)
     #  🔴 Ce que le badge OUVRE, déduit de son lot comme partout ailleurs : le
@@ -245,7 +252,7 @@ def changer_de_main(session: Session, type_acces, objet, user_id: int | None, ac
     synchroniser_import(session, type_acces, objet)
 
 
-def rattacher_les_reconnues(type_acces, session: Session) -> dict:
+def rattacher_les_reconnues(type_acces, session: Session, acteur_id: int | None = None) -> dict:
     """Le rattachement en masse : toutes les lignes dont le lot est connu."""
     modele = type_acces.modele_import
     lignes = session.exec(
@@ -257,7 +264,7 @@ def rattacher_les_reconnues(type_acces, session: Session) -> dict:
     for imp in lignes:
         if peut_se_rattacher(type_acces, imp):
             partis.append(locataire_parti(session, imp))
-            rattacher(type_acces, imp, session)
+            rattacher(type_acces, imp, session, acteur_id)
             rattachees += 1
     session.commit()
     return {

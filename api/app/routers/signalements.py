@@ -19,6 +19,7 @@ from app.database import get_session
 from app.models.core import Signalement, Utilisateur
 from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.communaute import exiger_acces
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.noms import nom_affiche, nom_auteur
 from app.utils.destinataires import membres_cs_ou_admin
 from app.utils.recuperer import ou_404, present_ou_404
@@ -88,7 +89,7 @@ def creer_signalement(
                 destinataire_id=m.id,
                 type="moderation",
                 titre="Nouveau signalement à modérer",
-                corps=f"{cible.libelle} — {motif[:150]}",
+                corps=f"{cible.libelle} — {couper_au_mot(motif, 150)}",
                 # Le modérateur doit atterrir sur le contenu signalé, pas sur
                 # l'onglet Sondages par défaut (cf. flux.py, même correctif).
                 lien=cible.lien(objet),

@@ -138,3 +138,20 @@ def test_apres_le_detachement_le_badge_se_supprime_sous_cles_etrangeres(session_
     assert session_fk.get(type_acces.modele, badge_id) is None
     session_fk.refresh(ligne)
     assert getattr(ligne, type_acces.colonne_import) is None
+
+
+@pytest.mark.parametrize("type_acces", TYPES)
+def test_un_badge_cite_par_deux_lignes_les_delie_toutes(session_fk, type_acces):
+    """Le fichier du syndic répète des codes : chacune de ses lignes désigne le même badge."""
+    badge, ligne = _badge_et_ligne(session_fk, type_acces)
+    seconde = _ligne(session_fk, type_acces, code="A", lot=_lot(session_fk, type_acces))
+    _lier(session_fk, type_acces, seconde, badge)
+
+    detacher_acces(session_fk, badge.id, type_acces.modele_import, type_acces.colonne_import)
+    session_fk.delete(badge)
+    session_fk.commit()
+
+    for citee in (ligne, seconde):
+        session_fk.refresh(citee)
+        etat = getattr(citee, type_acces.colonne_import), citee.statut
+        assert etat == (None, StatutImport.en_attente)

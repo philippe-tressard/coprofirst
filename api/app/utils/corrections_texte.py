@@ -42,6 +42,7 @@ from typing import Iterable, Optional, Sequence
 from app.utils.annonce_hall import texte_brut
 from app.utils.corrections import MARQUES, SEPARATEUR_CORRECTION
 from app.utils.dates_fr import date_courte
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.fichiers import nom_lisible
 
 #: Longueur de la citation d'un texte long — assez pour le reconnaître.
@@ -88,10 +89,7 @@ def _jour(valeur: date | datetime | None) -> str:
 
 def citer(html: Optional[str]) -> str:
     """Le début d'un texte riche, en une ligne, entre guillemets français."""
-    brut = texte_brut(html or "")
-    if len(brut) > APERCU_MAX:
-        brut = brut[: APERCU_MAX - 1].rstrip() + "…"
-    return f"« {brut} »"
+    return f"« {couper_au_mot(texte_brut(html or ''), APERCU_MAX)} »"
 
 
 def modification(
