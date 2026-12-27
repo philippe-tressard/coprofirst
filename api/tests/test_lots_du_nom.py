@@ -85,14 +85,14 @@ def _marie(s: Session, statut=RESIDENT, **champs) -> int:
     return compte(s, prefixe="anne", nom="Durand", prenom="Anne", statut=statut, **champs).id
 
 
-def _proposes(cs, user_id: int) -> list[str]:  # noqa: F811
+def _proposes(cs, user_id: int) -> list[str]:
     r = cs.get(f"/admin/utilisateurs/{user_id}/lots-du-nom")
     assert r.status_code == 200, r.text
     return [ligne["nom_du_fichier"] for ligne in r.json()["lignes"]]
 
 
 @pytest.mark.parametrize("avec_lot", [False, True], ids=["en attente", "déjà résolue"])
-def test_la_validation_rattache_ce_que_le_fichier_nomme_et_propose_le_reste(moteur, cs, avec_lot):  # noqa: F811
+def test_la_validation_rattache_ce_que_le_fichier_nomme_et_propose_le_reste(moteur, cs, avec_lot):
     with Session(moteur) as s:
         ligne_du_fichier(s, "1", "DURAND Anne", avec_lot=avec_lot)
         ligne_du_fichier(s, "2", "DURAND Paul", avec_lot=avec_lot)
@@ -110,7 +110,7 @@ def test_la_validation_rattache_ce_que_le_fichier_nomme_et_propose_le_reste(mote
     assert _proposes(cs, marie) == ["DURAND Paul", "DURAND"]
 
 
-def test_l_ecran_qui_a_montre_les_lots_n_est_pas_averti(moteur, cs):  # noqa: F811
+def test_l_ecran_qui_a_montre_les_lots_n_est_pas_averti(moteur, cs):
     with Session(moteur) as s:
         ligne_du_fichier(s, "1", "DURAND Anne")
         ligne_du_fichier(s, "2", "DURAND Paul")
@@ -126,7 +126,7 @@ def _badge_a_rattacher(s: Session, nom: str) -> None:
 
 
 @pytest.mark.parametrize(("nom", "coche"), [("DURAND Anne", False), ("DURAND Paul", True)])
-def test_un_lot_coche_donne_ce_que_donne_le_rattachement_automatique(moteur, cs, nom, coche):  # noqa: F811
+def test_un_lot_coche_donne_ce_que_donne_le_rattachement_automatique(moteur, cs, nom, coche):
     with Session(moteur) as s:
         ligne = ligne_du_fichier(s, "1", nom)
         _badge_a_rattacher(s, nom)
@@ -141,7 +141,7 @@ def test_un_lot_coche_donne_ce_que_donne_le_rattachement_automatique(moteur, cs,
         assert badge.lot_id == rangee.lot_id
 
 
-def test_un_lot_coche_plus_tard_sur_la_fiche(moteur, cs):  # noqa: F811
+def test_un_lot_coche_plus_tard_sur_la_fiche(moteur, cs):
     with Session(moteur) as s:
         paul, seul = ligne_du_fichier(s, "1", "DURAND Paul"), ligne_du_fichier(s, "2", "DURAND")
         autre = ligne_du_fichier(s, "3", "MARTIN Luc")
@@ -155,7 +155,7 @@ def test_un_lot_coche_plus_tard_sur_la_fiche(moteur, cs):  # noqa: F811
     assert lots_du_compte(moteur, marie) == {"1": "propriétaire"}
 
 
-def test_un_lot_qui_n_est_pas_propose_ne_valide_rien(moteur, cs):  # noqa: F811
+def test_un_lot_qui_n_est_pas_propose_ne_valide_rien(moteur, cs):
     with Session(moteur) as s:
         autre = ligne_du_fichier(s, "3", "MARTIN Luc")
         marie = _marie(s, actif=False)
@@ -174,7 +174,7 @@ def test_un_resident_ne_lit_ni_ne_confirme(moteur):
 
 
 @pytest.mark.parametrize("statut", [StatutUtilisateur.locataire, StatutUtilisateur.aidant])
-def test_un_locataire_ou_un_aidant_n_a_rien_a_confirmer(moteur, cs, statut):  # noqa: F811
+def test_un_locataire_ou_un_aidant_n_a_rien_a_confirmer(moteur, cs, statut):
     with Session(moteur) as s:
         ligne_du_fichier(s, "1", "DURAND Paul", avec_lot=True)
         marie = _marie(s, statut, actif=False)
