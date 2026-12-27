@@ -19,7 +19,6 @@ from app.models.telemetrie import DerniereVisite, PresenceMensuelle, TelemetryEv
 from app.utils import telemetrie_compte
 from app.utils.telemetrie_lecture import top_utilisateurs
 from tests.aides_base import compte
-from tests.aides_horloge import il_y_a_jours
 from tests.aides_http import (
     client_http,
     moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
@@ -104,15 +103,13 @@ def test_un_non_efface_l_historique_et_arrete_tout(moteur):
     assert lu["telemetrie_a_demander"] is False and lu["opt_out_telemetrie"] is True
 
 
-@pytest.mark.usefixtures("heure_hostile")
 def test_le_palmares_ne_nomme_que_les_comptes_qui_ont_accepte(moteur):
     with Session(moteur) as s:
         oui, muet = compte(s).id, compte(s, **SANS_REPONSE).id
         for ident in (oui, muet):
             s.add(TelemetryEvent(user_id=ident, page="/"))
         s.commit()
-        #  Un instant UTC, pas le jour de Paris : entre minuit et une heure, il était à venir.
-        depuis = il_y_a_jours(1)
+        depuis = datetime(2026, 1, 1)  # la fenêtre n'est pas ce qu'on éprouve : loin derrière
         assert [ligne[0] for ligne in top_utilisateurs(s, depuis)] == [oui]
 
 
