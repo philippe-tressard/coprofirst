@@ -6,7 +6,7 @@ l'historique s'efface ; pas encore répondu — la vue est comptée sans identif
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pytest
 from fastapi import Response
@@ -16,9 +16,10 @@ from app.auth.session_ouverte import ouvrir_session
 from app.models.core import Utilisateur
 from app.models.roles import RoleUtilisateur
 from app.models.telemetrie import DerniereVisite, PresenceMensuelle, TelemetryEvent
-from app.utils import horloge, telemetrie_compte
+from app.utils import telemetrie_compte
 from app.utils.telemetrie_lecture import top_utilisateurs
 from tests.aides_base import compte
+from tests.aides_horloge import il_y_a_jours
 from tests.aides_http import (
     client_http,
     moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
@@ -110,7 +111,7 @@ def test_le_palmares_ne_nomme_que_les_comptes_qui_ont_accepte(moteur):
             s.add(TelemetryEvent(user_id=ident, page="/"))
         s.commit()
         #  Un instant UTC, pas le jour de Paris : entre minuit et une heure, il était à venir.
-        depuis = horloge.maintenant() - timedelta(days=1)
+        depuis = il_y_a_jours(1)
         assert [ligne[0] for ligne in top_utilisateurs(s, depuis)] == [oui]
 
 
