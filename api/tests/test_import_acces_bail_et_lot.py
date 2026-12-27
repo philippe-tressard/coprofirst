@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
 from app.models.bailleur import LocationBail
-from app.models.core import Lot, StatutImport, UserLot, Utilisateur
+from app.models.core import Lot, UserLot, Utilisateur
 from app.models.ventes import Vente
 from app.utils.acces_bail import remettre
 from app.utils.fin_de_bail import mettre_fin
@@ -18,11 +18,11 @@ from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur
 from tests.aides_vente import BAILLEUR, vendre, vente_enregistree
 from tests.aides_import_acces import (
     REPRENDRE,
-    ROUTES,
     bail_de,
     corriger,
     ligne_a_rattacher,
     main_du_badge,
+    seconde_ligne,
 )
 from tests.aides_import_acces import cas_fixture, http_fixture  # noqa: F401 — `cas`, `http`
 
@@ -47,22 +47,6 @@ def _bail_et_gestes(moteur, cas) -> tuple:
             s.get(cas["type"].modele, cas["badge"]).bail_id,
             [(r.geste, r.bail_id) for r in traces],
         )
-
-
-def _seconde_ligne(moteur, cas, *, lot="autre", **champs) -> str:
-    """Une autre ligne du fichier porte le même code ; rend sa route."""
-    t = cas["type"]
-    with Session(moteur) as s:
-        ligne = t.modele_import(
-            nom_proprietaire="MARTIN",
-            lot_id=cas[lot],
-            statut=StatutImport.en_attente,
-            **{t.colonne_code_import: "B1"},
-            **champs,
-        )
-        s.add(ligne)
-        s.commit()
-        return f"/acces/admin/{ROUTES[t.cle]}/{ligne.id}/resoudre"
 
 
 def _lier(moteur, cas, compte="Nouveau", lot="autre", nature="locataire") -> None:
@@ -122,7 +106,7 @@ def _bail_sans_compte(moteur, cas) -> int:
 def test_une_seconde_ligne_ne_le_retire_pas_au_bail_sans_compte(moteur, http, cas, nomme):
     """La ligne ne nomme personne, quelqu'un qui est parti, ou ce locataire lui-même."""
     bail = _bail_sans_compte(moteur, cas)
-    route = _seconde_ligne(
+    route = seconde_ligne(
         moteur, cas, lot="lot", chez_locataire=True, user_locataire_id=cas.get(nomme)
     )
     assert http.post(route).status_code == 200
@@ -143,7 +127,7 @@ def test_sans_changer_de_lot_il_ne_change_pas_de_bail(moteur, http, cas):
     with Session(moteur) as s:
         s.get(cas["type"].modele, cas["badge"]).lot_id = cas["autre"]
         s.commit()
-    route = _seconde_ligne(moteur, cas, chez_locataire=True, user_locataire_id=cas["Nouveau"])
+    route = seconde_ligne(moteur, cas, chez_locataire=True, user_locataire_id=cas["Nouveau"])
     assert http.post(route).status_code == 200
     assert _bail_et_gestes(moteur, cas) == (premier, [("remis", premier)])
 
@@ -153,7 +137,7 @@ def test_rattacher_une_seconde_ligne_du_meme_code_le_rend_a_son_bail(
     moteur, http, cas, proprietaire
 ):
     premier, _ = _remis_par_un_bail(moteur, cas)
-    route = _seconde_ligne(moteur, cas, user_proprietaire_id=cas.get(proprietaire))
+    route = seconde_ligne(moteur, cas, user_proprietaire_id=cas.get(proprietaire))
     assert http.post(route).status_code == 200
     assert main_du_badge(moteur, cas) == (cas.get(proprietaire), False)
     assert _bail_et_gestes(moteur, cas) == (None, [("remis", premier), ("rendu", premier)])
