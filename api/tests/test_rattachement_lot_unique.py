@@ -28,7 +28,6 @@ pour `auteur_id`, et le même schéma se rejouait ici.
 from __future__ import annotations
 
 import re
-import uuid
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -39,6 +38,7 @@ from app.database import engine
 from app.models.core import Batiment, Copropriete, Lot, UserLot
 from app.utils.auto_match_service import rattacher_lot_unique
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
@@ -71,7 +71,7 @@ _SOURCE = "utils/auto_match_service.py"
 @pytest.fixture()
 def scene():
     with Session(engine) as session:
-        copro = Copropriete(nom=f"T-{uuid.uuid4().hex[:6]}", adresse="1 rue Test")
+        copro = Copropriete(nom=f"T-{marque_unique(6)}", adresse="1 rue Test")
         session.add(copro)
         session.flush()
         bat = Batiment(copropriete_id=copro.id, numero="1")

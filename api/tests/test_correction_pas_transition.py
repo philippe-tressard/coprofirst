@@ -24,7 +24,6 @@ from __future__ import annotations
 
 
 import json
-import uuid
 
 from fastapi import BackgroundTasks
 from sqlmodel import Session, select
@@ -40,6 +39,7 @@ from tests.aides_fil import cs  # noqa: F401 — fixture importée par son nom (
 
 #  🔴 La purge passe par le code de PRODUCTION : supprimer une ligne sans ce
 #  qui la référence est ce que les clés étrangères refusent (#546).
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 PREFIXE_CORRECTION = "Correction"
@@ -58,7 +58,7 @@ PREFIXE_CORRECTION = "Correction"
 def test_patch_ticket_ecrit_une_correction_et_pas_une_transition(cs):
     with Session(engine) as session:
         ticket = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre="Ascenseur en panne",
             description="<p>Bloqué au 3ᵉ.</p>",
             categorie="panne",
@@ -110,7 +110,7 @@ def test_patch_ticket_corriger_un_champ_ecrit_une_correction_et_rien_d_autre(cs)
     """
     with Session(engine) as session:
         ticket = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre="Ascenseur en panne",
             description="<p>Bloqué au 3ᵉ.</p>",
             categorie="panne",
@@ -168,7 +168,7 @@ def test_patch_ticket_sans_rien_changer_n_ecrit_rien(cs):
     """
     with Session(engine) as session:
         ticket = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre="Porte du hall",
             description="<p>Grince.</p>",
             categorie="panne",

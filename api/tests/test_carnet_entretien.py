@@ -22,6 +22,7 @@ from datetime import date
 import pytest
 
 from app.utils.carnet_entretien import CATEGORIES_BATI, alerte_visite
+from tests.aides_hasard import marque_unique
 
 AUJOURDHUI = date(2026, 9, 10)
 
@@ -87,7 +88,6 @@ def test_une_affaire_se_dit_par_sa_categorie_jamais_incident():
     « Incident », avec « etude_travaux » en clair (26/09/2026, signalé à
     l'écran). L'entrée porte désormais la VALEUR de sa catégorie, que l'écran
     rend par son libellé, et son détail ne recopie plus rien de brut."""
-    import uuid
     from datetime import datetime
 
     from sqlmodel import Session
@@ -107,7 +107,7 @@ def test_une_affaire_se_dit_par_sa_categorie_jamais_incident():
             roles_json="conseil_syndical",
         )
         ticket = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre="Réflexion sur le remplacement des pelouses",
             description="…",
             categorie="etude_travaux",

@@ -32,7 +32,6 @@ résultat**. Un jour, quelqu'un réécrira une des deux résolutions en ligne po
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from sqlmodel import Session
@@ -51,6 +50,7 @@ from app.routers.acces.imports_telecommandes import TELECOMMANDE
 from app.routers.acces.imports_vigik import VIGIK
 from app.routers.acces.socle_imports import PatchImportBody
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
@@ -82,7 +82,7 @@ def deux_comptes():
 def _creer_import(type_import, modele_import, proprio, locataire, session, *, chez_locataire):
     #  Le lot est ce qui rend une ligne rattachable depuis #1194 : un compte
     #  propriétaire n'y suffit plus.
-    lot = Lot(numero=f"L-{uuid.uuid4().hex[:6]}", type=type_import.types_lot[0])
+    lot = Lot(numero=f"L-{marque_unique(6)}", type=type_import.types_lot[0])
     session.add(lot)
     session.commit()
     imp = modele_import(
@@ -94,7 +94,7 @@ def _creer_import(type_import, modele_import, proprio, locataire, session, *, ch
         chez_locataire=chez_locataire,
         statut=StatutImport.proprietaire_lie,
     )
-    setattr(imp, type_import.colonne_code_import, f"REF-{uuid.uuid4().hex[:6]}")
+    setattr(imp, type_import.colonne_code_import, f"REF-{marque_unique(6)}")
     session.add(imp)
     session.commit()
     session.refresh(imp)
@@ -223,7 +223,7 @@ def test_cas_zero_SANS_report_l_objet_dit_le_CONTRAIRE_de_l_import(deux_comptes)
     """
     session, proprio, locataire = deux_comptes
     ancien = Vigik(
-        code=f"ZERO-{uuid.uuid4().hex[:6]}",
+        code=f"ZERO-{marque_unique(6)}",
         lot_id=None,
         user_id=locataire.id,
         # `chez_locataire` volontairement OMIS — c'était le code du 07/09/2026.

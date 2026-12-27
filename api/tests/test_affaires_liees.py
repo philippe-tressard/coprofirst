@@ -15,7 +15,6 @@ Ce que ce fichier éprouve, dans l'ordre de ce qui coûterait le plus cher :
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
@@ -35,12 +34,13 @@ from app.utils.affaires_liees import (
     supprimer_liens_de,
 )
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
 def _affaire(session, auteur, titre, confidentiel=False) -> Ticket:
     t = Ticket(
-        numero=f"T-{uuid.uuid4().hex[:6]}",
+        numero=f"T-{marque_unique(6)}",
         titre=titre,
         description="…",
         categorie="panne",

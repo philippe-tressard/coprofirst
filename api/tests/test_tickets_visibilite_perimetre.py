@@ -37,7 +37,6 @@ lot supprime.
 from __future__ import annotations
 
 import json
-import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -56,12 +55,13 @@ from app.utils import mes_batiments
 from app.utils import perimetres as P
 from app.utils.visibility import ticket_visible
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
 def _ticket(session, auteur_id, perimetre, *, confidentiel=False) -> Ticket:
     t = Ticket(
-        numero=f"T-{uuid.uuid4().hex[:6]}",
+        numero=f"T-{marque_unique(6)}",
         titre="Fuite",
         description="…",
         categorie="etude_travaux",

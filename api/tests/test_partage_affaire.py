@@ -7,7 +7,6 @@ Une affaire part avec son titre ; tout autre objet, avec ce qu'il est et son lie
 from __future__ import annotations
 
 import json
-import uuid
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
@@ -19,6 +18,7 @@ from app.routers.partage import PartageCourriel, partager_par_courriel
 from app.utils.email.langue_envoi import resoudre
 from app.utils.limiter import LIMITE_PARTAGE_COURRIEL
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.conftest import requete_de_test
 from tests.aides_purge import purger_ligne
 
@@ -43,7 +43,7 @@ def monde(batiments):
             statut=StatutUtilisateur.locataire,
         )
         t = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre="Fuite au 3e",
             description="Le détail qui ne doit pas partir.",
             categorie="nuisance",

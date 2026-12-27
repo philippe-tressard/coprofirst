@@ -11,7 +11,6 @@ Le découpage lui-même est éprouvé sans base : `test_courriel_fil.py`.
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 
 from sqlmodel import select, text
@@ -29,6 +28,7 @@ from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des
     monde,
     scene,
 )
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 #: Un transfert plus récent du même fil : Jean a répondu une fois de plus.
@@ -295,7 +295,7 @@ def test_chaque_appel_a_l_assistant_d_un_transfert_est_JOURNALISE(monde, monkeyp
     from app.utils import llm, llm_journal
 
     session, _ticket, syndic, cs, objet = monde
-    marque = f"essai-{uuid.uuid4().hex[:8]}"
+    marque = f"essai-{marque_unique(8)}"
     ecriture_en_cours: list[bool] = []
 
     async def faux(session, *, usage, message, **_):

@@ -20,6 +20,7 @@ from app.models.core import RoleUtilisateur, TypeLien, UserLot, Utilisateur
 from app.routers.admin.fiches_assemblage import fiche_de_soi
 from app.routers.admin.fiches_pdf import html_fiche_personne
 from app.utils.plan.mes_niveaux import niveaux_de_mes_lots
+from tests.aides_hasard import marque_unique
 from tests.aides_http import client_http
 from tests.aides_pdf import besoin_weasyprint
 from tests.aides_photos import photo_localisee
@@ -66,7 +67,10 @@ def _sous_sol(admin, ids) -> None:
 
 
 def _moi(base, *lots, role=RoleUtilisateur.résident):
-    http, ident = client_http(base, role)
+    #  L'adresse porte TOUJOURS les chiffres des lots voisins : une recherche qui les prendrait
+    #  pour un numéro de lot échoue à chaque passage, et non un jour au hasard (#4206).
+    adresse = f"resident-1902903-{marque_unique()}@exemple.test"
+    http, ident = client_http(base, role, email=adresse)
     with Session(base) as s:
         for lot_id in lots:
             s.add(
@@ -85,6 +89,11 @@ def _html(base, ident, langue="fr") -> str:
             langue=langue,
             niveaux=niveaux_de_mes_lots(s, ident, langue),
         )
+
+
+def _nomme(html: str, numero: str) -> bool:
+    """Ce numéro s'y lit, où que ce soit — mais entier : pas au milieu d'un nombre plus long."""
+    return re.search(rf"(?<!\d){numero}(?!\d)", html) is not None
 
 
 def _plans(html: str) -> list[str]:
@@ -113,7 +122,9 @@ def test_mon_etage_se_montre_et_les_voisins_se_taisent(scene):
     )
     assert "Mon lot" in plan and "Autres lots" in plan
     #  Le voisin n'a que sa forme, dans tout le document ; rien ne s'y écrit sans être échappé.
-    assert "902" not in html and "<b>des Lilas" not in html
+    #  Le mien s'y trouve : la recherche voit donc les numéros que ce document porte.
+    assert _nomme(html, "901") and not _nomme(html, "902")
+    assert "<b>des Lilas" not in html
     assert "ne vaut ni mesurage, ni titre" in html
 
 
@@ -139,7 +150,8 @@ def test_une_piece_partagee_le_dit(scene):
     _etage(admin, ids, ids["l3"])
     _, moi = _moi(base, ids["l1"])
     html = _html(base, moi)
-    assert "la pièce dessinée réunit plusieurs lots" in html and "903" not in html
+    assert "la pièce dessinée réunit plusieurs lots" in html
+    assert _nomme(html, "901") and not _nomme(html, "903")
 
 
 def test_un_sous_sol_se_montre_par_batiment(desservie):

@@ -25,6 +25,7 @@ from app.models.tickets import MessageTicket, Ticket
 from app.utils import photos
 from app.utils.visibility import fichiers as regle
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_http import base_http, client_http
 from tests.aides_sources import modules_app
 
@@ -37,7 +38,7 @@ def _cle(dossier: str = "fichiers") -> str:
 
 def _affaire(session: Session, auteur, *cles: str, **champs) -> Ticket:
     t = Ticket(
-        numero=f"T-{uuid.uuid4().hex[:8]}",
+        numero=f"T-{marque_unique(8)}",
         titre="Fuite au sous-sol",
         description="<p>Constat</p>",
         auteur_id=auteur.id,

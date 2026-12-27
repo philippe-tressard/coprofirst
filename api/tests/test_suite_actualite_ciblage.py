@@ -32,7 +32,6 @@ savait pas porter.
 from __future__ import annotations
 
 import json
-import uuid
 
 from fastapi import BackgroundTasks
 from sqlmodel import Session
@@ -43,6 +42,7 @@ from app.routers.tickets.evolutions import add_evolution
 from app.schemas import TicketEvolutionCreate
 from tests.aides_base import compte
 from tests.aides_fil import cs, nettoyer_affaires  # noqa: F401
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 BAT_2 = ["bat:2"]
@@ -50,7 +50,7 @@ BAT_2 = ["bat:2"]
 
 def _actualite(session: Session, auteur_id: int) -> Ticket:
     t = Ticket(
-        numero=f"TK-A{uuid.uuid4().hex[:6]}",
+        numero=f"TK-A{marque_unique(6)}",
         titre="Coupure d'eau mardi",
         description="<p>De 9 h à 12 h.</p>",
         categorie="actualite",
@@ -179,7 +179,7 @@ def test_un_resident_ne_change_pas_a_qui_l_on_parle(cs):
 
 def _affaire_suivie(session: Session, auteur_id: int) -> Ticket:
     t = Ticket(
-        numero=f"TK-S{uuid.uuid4().hex[:6]}",
+        numero=f"TK-S{marque_unique(6)}",
         titre="Fuite au 3e étage",
         description="<p>Sous l'évier.</p>",
         categorie="panne",

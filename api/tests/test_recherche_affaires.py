@@ -21,7 +21,6 @@ a son `--selftest` : `app/utils/recherche_affaires.py`.
 from __future__ import annotations
 
 import json
-import uuid
 
 import pytest
 from fastapi import HTTPException
@@ -44,12 +43,13 @@ from app.utils import perimetres as P
 from app.utils.noms import nom_affiche
 from app.utils.visibility import ticket_visible
 from tests.aides_base import compte, moteur_de_test
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
 def _mot() -> str:
     """Un mot que personne d'autre n'a écrit dans la base de test."""
-    return "zq" + uuid.uuid4().hex[:10]
+    return "zq" + marque_unique(10)
 
 
 def _utilisateur(session, roles, batiment_id) -> Utilisateur:
@@ -83,7 +83,7 @@ def scene(batiments):
         voisin = _utilisateur(session, "résident", batiments[0])
         cs = _utilisateur(session, "conseil_syndical", batiments[1])
         affaire = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre=f"Dégât des eaux {mots['titre']}",
             description="Une flaque au pied de l'escalier.",
             #  Lue par les copropriétaires parce que le conseil les a CHOISIS :
@@ -96,7 +96,7 @@ def scene(batiments):
             perimetre_cible=json.dumps(["résidence"]),
         )
         confidentielle = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre=f"Litige {mots['secret']}",
             description="…",
             categorie="nuisance",

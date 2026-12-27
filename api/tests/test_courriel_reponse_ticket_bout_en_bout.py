@@ -10,7 +10,6 @@ reste en base.
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 
 from sqlmodel import select
@@ -33,6 +32,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _notifs,
     scene,
 )
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
@@ -218,7 +218,7 @@ def test_une_reponse_a_une_relance_groupee_va_au_CONSEIL_et_dans_aucun_fil(scene
     #  Un second ticket : une relance GROUPÉE en porte plusieurs, et le test ne
     #  distinguerait rien s'il n'y en avait qu'un.
     second = Ticket(
-        numero=f"TK-{uuid.uuid4().hex[:6]}",
+        numero=f"TK-{marque_unique(6)}",
         titre="Autre",
         description="…",
         categorie="panne",

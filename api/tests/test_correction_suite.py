@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import inspect
 import json
-import uuid
 from datetime import datetime, timedelta
 
 import pytest
@@ -32,13 +31,14 @@ from app.routers.tickets.lot import LotDeVisites, creer_visites_en_lot
 from app.routers.tickets.mise_a_jour import update_ticket
 from app.schemas import TicketEvolutionUpdate, TicketUpdate
 from tests.aides_fil import cs, nettoyer_affaires  # noqa: F401
+from tests.aides_hasard import marque_unique
 
 T0 = datetime(2026, 9, 1, 9, 0)
 
 
 def _affaire(session: Session, auteur_id: int, statut: str, categorie: str = "panne") -> Ticket:
     t = Ticket(
-        numero=f"TK-S{uuid.uuid4().hex[:6]}",
+        numero=f"TK-S{marque_unique(6)}",
         titre="Porte du hall bloquée",
         description="<p>Elle ne se ferme plus.</p>",
         categorie=categorie,
@@ -315,7 +315,7 @@ def test_une_visite_creee_en_lot_suit_la_correction_de_sa_suite(cs):
             LotDeVisites(
                 affaires=[
                     {
-                        "titre": f"Visite {uuid.uuid4().hex[:6]}",
+                        "titre": f"Visite {marque_unique(6)}",
                         "debut": datetime(2027, 1, 15, 9, 0),
                         "perimetre_cible": ["résidence"],
                     }

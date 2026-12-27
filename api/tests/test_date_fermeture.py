@@ -13,7 +13,6 @@ Trois faits gardés ici, lus en base après l'appel (`standards/04` §14) :
 from __future__ import annotations
 
 import json
-import uuid
 from datetime import date, datetime
 
 from fastapi import BackgroundTasks
@@ -24,6 +23,7 @@ from app.models.core import Ticket, Utilisateur
 from app.routers.tickets.mise_a_jour import update_ticket
 from app.schemas import TicketUpdate
 from app.utils.carnet_entretien import construire_carnet
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 from tests.aides_fil import cs  # noqa: F401 — fixture importée par son nom (#2950)
 
@@ -33,7 +33,7 @@ JOUR_DE_FERMETURE = date(2026, 9, 21)
 
 def _affaire(session: Session, auteur: Utilisateur, **champs) -> Ticket:
     ticket = Ticket(
-        numero=f"T-{uuid.uuid4().hex[:6]}",
+        numero=f"T-{marque_unique(6)}",
         titre="Ascenseur bloqué",
         description="<p>Réparée.</p>",
         auteur_id=auteur.id,

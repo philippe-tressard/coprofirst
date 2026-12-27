@@ -27,7 +27,6 @@ n'interroge devient une seconde vérité sur « d'où vient ce texte ».
 from __future__ import annotations
 
 import json
-import uuid
 
 import pytest
 from sqlmodel import Session
@@ -37,6 +36,7 @@ from app.models.annonce_hall import AnnonceHall
 from app.models.core import Ticket
 from app.routers.tickets.depuis_annonce import prefill_depuis_annonce_hall
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 
 
 @pytest.fixture()
@@ -116,7 +116,7 @@ def test_les_DEUX_SENS_reprennent_la_meme_information(scene):
 
     session, annonce, code = scene
     actu = Ticket(
-        numero=f"TK-A{uuid.uuid4().hex[:6]}",
+        numero=f"TK-A{marque_unique(6)}",
         titre=annonce.titre,
         description=annonce.message,
         categorie="actualite",

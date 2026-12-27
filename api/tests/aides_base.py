@@ -16,7 +16,6 @@
 from __future__ import annotations
 
 import os
-import uuid
 import warnings
 from collections.abc import Callable
 
@@ -25,6 +24,7 @@ from sqlmodel import Session, SQLModel, select
 from app.dialecte import poser_schema, retirer_schema, schema_jetable, url_dans_schema
 from app.models.core import Utilisateur
 import pytest
+from tests.aides_hasard import marque_unique
 
 
 def url_des_tests() -> str:
@@ -117,7 +117,7 @@ def compte(session: Session, *, prefixe: str = "compte", **champs) -> Utilisateu
     inconnus = set(champs) - set(Utilisateur.model_fields)
     assert not inconnus, f"champ(s) inconnu(s) d'Utilisateur : {sorted(inconnus)}"
     valeurs = {
-        "email": f"{prefixe}-{uuid.uuid4().hex[:8]}@exemple.test",
+        "email": f"{prefixe}-{marque_unique(8)}@exemple.test",
         "hashed_password": "x",
         "prenom": "Prénom",
         "nom": "Nom",
