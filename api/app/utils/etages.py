@@ -6,6 +6,9 @@ fichiers de mille lignes que le plafond de modularité refuse ensuite.
 """
 
 from __future__ import annotations
+
+from fastapi import HTTPException
+
 from app.utils.valeurs import valeur
 
 #: Les bornes d'un étage saisi. Au-delà, ce n'est pas une donnée, c'est une faute
@@ -27,6 +30,18 @@ ETAGE_HORS_BORNES = f"Étage attendu entre {ETAGE_MIN} et {ETAGE_MAX}."
 def etage_hors_bornes(etage: int) -> bool:
     """L'étage saisi est-il hors de ce qu'un immeuble peut porter ?"""
     return not ETAGE_MIN <= etage <= ETAGE_MAX
+
+
+def etage_admis(etage: int | None) -> int | None:
+    """L'étage reçu d'une saisie, ou un refus (400) s'il sort des bornes.
+
+    Écrite une fois (#4217) : l'étage d'un lot, corrigé par qui l'occupe ou par
+    l'administration, et celui où l'on habite, au profil comme au compte. `None`
+    passe — un champ qu'on vide doit pouvoir se vider — et `0` est le rez-de-chaussée.
+    """
+    if etage is not None and etage_hors_bornes(etage):
+        raise HTTPException(400, ETAGE_HORS_BORNES)
+    return etage
 
 
 def etage_label(etage, *, suffixe: bool = False, langue: str = "fr") -> str:

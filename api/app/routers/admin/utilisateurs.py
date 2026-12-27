@@ -37,7 +37,7 @@ from app.utils.communaute import notification_de_ban
 from app.utils.recuperer import ou_404
 from app.utils.societe_du_compte import changer_societe
 from app.utils.noms import cle_de_classement
-from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
+from app.utils.etages import etage_admis
 from app.schemas_communs import CorpsRecu, NomMajuscules, TexteCourt
 from app.utils.cloche import sonner_systeme
 from app.utils.verification_adresse import demander_changement_adresse
@@ -287,8 +287,7 @@ def modifier_utilisateur(
     nouvelle adresse, avis à l'ancienne, qui reste celle du compte jusqu'au clic.
     """
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
-    if body.etage is not None and etage_hors_bornes(body.etage):
-        raise HTTPException(400, ETAGE_HORS_BORNES)
+    etage_admis(body.etage)
     bascule_actif = body.actif is not None and body.actif != user.actif
     if body.email is not None:
         demander_changement_adresse(
