@@ -17,6 +17,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils.auto_match_service import auto_match_pour_utilisateur
+from app.utils.etages import ETAGE_HORS_BORNES, ETAGE_MAX, ETAGE_MIN
 from tests.aides_base import compte
 from tests.aides_http import client_http, moteur_fixture  # noqa: F401 — la fixture `moteur`
 
@@ -65,6 +66,28 @@ def _inscrire(moteur, statut, **champs):
             **champs,
         },
     )
+
+
+def _inscrits(moteur) -> list[Utilisateur]:
+    with Session(moteur) as session:
+        return list(
+            session.exec(select(Utilisateur).where(Utilisateur.email == "inscription@exemple.test"))
+        )
+
+
+@pytest.mark.parametrize("etage", [ETAGE_MIN - 1, ETAGE_MAX + 1])
+def test_un_etage_hors_bornes_n_inscrit_personne(moteur, etage):
+    """Un champ borné par l'écran se poste directement (#4221) : la règle du profil vaut ici."""
+    reponse = _inscrire(moteur, StatutUtilisateur.copropriétaire_résident, etage=etage)
+    assert (reponse.status_code, reponse.json()["detail"]) == (400, ETAGE_HORS_BORNES)
+    assert _inscrits(moteur) == []
+
+
+@pytest.mark.parametrize("champs", [{}, {"etage": None}, {"etage": 0}, {"etage": ETAGE_MIN}])
+def test_un_etage_admis_ou_tu_s_inscrit(moteur, champs):
+    reponse = _inscrire(moteur, StatutUtilisateur.copropriétaire_résident, **champs)
+    assert reponse.status_code == 201
+    assert [u.etage for u in _inscrits(moteur)] == [champs.get("etage")]
 
 
 #: Ce que l'écran envoie d'un bloc ouvert et laissé vide : chaque question, sans réponse.
