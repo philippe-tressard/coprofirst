@@ -6,7 +6,7 @@
  * carte ni chemin de retour.
  *
  * Deux usages, une table :
- *  - le TITRE de la page (`routes/+error.svelte`) ;
+ *  - le TITRE de la page (`CarteErreur.svelte`) ;
  *  - la PHRASE qui remplace le message anglais du framework (« Not Found »,
  *    « Internal Error ») — posée par les deux hooks `handleError`, serveur et
  *    navigateur. Une erreur levée par l'application (`error(404, '…')`,

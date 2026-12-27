@@ -5,7 +5,9 @@
   ni feuille du site, ni script, ni image. Les couleurs sont celles du système
   (`Canvas`, `CanvasText`), lisibles au clair comme au sombre sans jeton.
   Le message de l'erreur n'est pas montré : seul le statut. La page d'erreur
-  ordinaire est `routes/+error.svelte`.
+  ordinaire est `routes/+error.svelte`, et `routes/(app)/+error.svelte` pour un écran seul.
+  La phrase sur la mise à jour vise l'appareil ancien, qui arrive ici quand son navigateur
+  ne sait pas lire le code du site (#4191).
 -->
 <html lang="fr">
 	<head>
@@ -46,6 +48,10 @@
 		<main>
 			<h1>Le site n’a pas pu s’afficher</h1>
 			<p>Réessayez dans un instant. Si l’erreur persiste, prévenez le gestionnaire du site.</p>
+			<p>
+				Sur un appareil ancien, mettez-le à jour — iPad ou iPhone : Réglages › Général › Mise à jour
+				logicielle.
+			</p>
 			<p><a href="/">Retour à l’accueil</a></p>
 			<p><small>Erreur %sveltekit.status%</small></p>
 		</main>

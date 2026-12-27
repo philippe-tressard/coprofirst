@@ -145,6 +145,23 @@
 		});
 	}
 
+	/**
+	 *  Un navigateur d'avant le plancher servi (`CIBLES`, `vite.config.ts`) : il ne lira pas le
+	 *  code du site, et recharger n'y changera rien (#4191). `WeakRef` est arrivé avec Safari
+	 *  14.1, le plancher même. Un message, jamais un refus : la page reste, et si l'application
+	 *  démarre malgré tout, il se retire comme les autres.
+	 */
+	function direTropAncien() {
+		if (demarree()) return;
+		dire(
+			'Ce navigateur est trop ancien pour ce site.',
+			'Mettez l’appareil à jour — iPad ou iPhone : Réglages › Général › Mise à jour ' +
+				'logicielle. Si aucune mise à jour n’est proposée, ouvrez le site depuis un autre appareil.',
+			NON_DEMARREE,
+		);
+	}
+	if (typeof WeakRef === 'undefined') document.addEventListener('DOMContentLoaded', direTropAncien);
+
 	/** @param {number} delai @param {() => void} action */
 	function armer(delai, action) {
 		clearTimeout(minuteur);
