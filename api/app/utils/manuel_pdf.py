@@ -61,6 +61,7 @@ from app.utils.manuel_pdf_pages import garde, mentions
 from app.utils.messages_api import formuler
 from app.utils.palettes import CLE_PALETTE, code_palette, recolorer
 from app.utils.pdf_theme import html_to_pdf
+from app.utils.texte_brut import sans_balises
 
 #: Le manuel en ligne de chaque langue, tel que le front le sert (#3339) : un document par
 #: langue, aux mêmes ancres (`lint:manuel-anglais`). Le PDF compose celui de sa langue.
@@ -80,7 +81,6 @@ _TITRES = re.compile(r"<h([23])([^>]*)>(.*?)</h\1>", re.S | re.I)
 _BADGE_APP_STORE = re.compile(
     r"""<img\b[^>]*\bclass="appli-mobile-badge-img"[^>]*\balt="([^"]*)"[^>]*>""", re.I
 )
-_BALISES = re.compile(r"<[^>]+>")
 _ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""", re.I)
 
 #: Le manuel en ligne, tel que le front le sert : l'adresse que le sommaire donne,
@@ -197,7 +197,7 @@ def titres_ancres(html: str) -> tuple[str, list[tuple[int, str, str]]]:
         #  `unescape` avant de normaliser : le manuel écrit « Une question&nbsp;? »
         #  en typographie française, et un sommaire qui afficherait l'entité
         #  brute trahirait sa fabrication.
-        titre = re.sub(r"\s+", " ", unescape(_BALISES.sub("", contenu))).strip()
+        titre = re.sub(r"\s+", " ", unescape(sans_balises(contenu, ""))).strip()
         if not titre:
             return m.group(0)
         #  🔴 Un titre qui porte DÉJÀ un `id` (un lien du manuel le vise) garde le
