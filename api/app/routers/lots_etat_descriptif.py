@@ -53,7 +53,7 @@ from app.utils.etat_descriptif_ia import (
     USAGE_LECTURE_ETAT_DESCRIPTIF,
     remplir_en_tache_de_fond,
 )
-from app.utils.export_xlsx import nom_date, reponse_classeur
+from app.utils.export_xlsx import nom_d_export, reponse_classeur
 from app.utils.fichiers import lire_tableur_recu
 from app.utils.import_xlsx import feuille_du_classeur, lignes_du_classeur
 from app.utils.libelles_lot import libelle_type_lot
@@ -193,7 +193,7 @@ def exporter_etat_descriptif(
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
     """L'état descriptif tel que l'application le connaît, au format de l'import (#4030)."""
-    return reponse_classeur(xlsx_de_l_etat_descriptif(session), nom_date("import-etat-descriptif"))
+    return reponse_classeur(xlsx_de_l_etat_descriptif(session), nom_d_export("etat-descriptif"))
 
 
 @router.post("/admin/etat-descriptif", response_model=EtatDescriptifLu, status_code=201)
