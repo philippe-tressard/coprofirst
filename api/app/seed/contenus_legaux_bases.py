@@ -91,6 +91,13 @@ COLLECTE = (
 INTERET_MESURE_ANCIEN = "à savoir quels écrans servent et à qui"
 INTERET_MESURE = "à savoir quels écrans servent et qui utilise le site"
 
+#: La ligne du gabarit, telle que servie.
+TELEMETRIE_BASE_LEGALE = (
+    "<li><strong>Mesure d'audience interne</strong> — base : intérêt légitime "
+    "(art. 6-1-f) à savoir quels écrans servent et qui utilise le site ; vous pouvez vous y "
+    "opposer et effacer votre historique depuis votre profil (art. 17 et 21).</li>"
+)
+
 #: Dans la phrase qui énumère les droits, au point 6, après la limitation
 #: (`contenus_legaux_vente.LIMITATION`, #4129).
 LISTE_DES_DROITS_ANCIEN = "portabilité (art.\xa020), opposition (art.\xa021)"
@@ -195,6 +202,7 @@ __all__ = [
     "OPPOSITION",
     "OPPOSITION_EN",
     "SON_NOM_PEUT_RESTER",
+    "TELEMETRIE_BASE_LEGALE",
     "TELEMETRIE_USAGE",
     "TELEMETRIE_USAGE_ANCIEN",
     "TEXTES_NON_REECRITS",

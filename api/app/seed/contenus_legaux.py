@@ -39,6 +39,7 @@ changement de la purge (#2959).
 
 from app.seed import contenus_legaux_assistant as assistant
 from app.seed import contenus_legaux_bases as bases
+from app.seed.contenus_legaux_bases import TELEMETRIE_BASE_LEGALE
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
@@ -327,11 +328,6 @@ RECEPTION_COURRIELS = (
     "courriels transférés au site arrivent dans une boîte hébergée chez un service de "
     "messagerie, que l'application relève régulièrement\xa0; ce service conserve les messages "
     "reçus selon ses propres règles. <strong>À RENSEIGNER</strong>\xa0: lequel.</li>"
-)
-TELEMETRIE_BASE_LEGALE = (
-    "<li><strong>Mesure d'audience interne</strong> — base : intérêt légitime "
-    "(art. 6-1-f) à savoir quels écrans servent et qui utilise le site ; vous pouvez vous y "
-    "opposer et effacer votre historique depuis votre profil (art. 17 et 21).</li>"
 )
 #: La conservation, telle que le code la pratique. Jusqu'au 03/10/2026, après
 #: les 30 jours d'évènements détaillés il ne restait que des agrégats sans
