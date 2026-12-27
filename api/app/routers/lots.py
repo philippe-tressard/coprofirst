@@ -32,8 +32,7 @@ from app.utils.acces_perimetre import code_batiment
 from app.utils.mes_batiments import batiments_de_l_utilisateur, perimetres_desservis
 from app.utils.recuperer import ou_404
 from app.utils.etages import (
-    ETAGE_HORS_BORNES,
-    etage_hors_bornes,
+    etage_admis,
     etage_label,
     logement_de_reference,
     type_de_lot,
@@ -299,17 +298,18 @@ def maj_etage_de_mon_lot(
 
     ## Pourquoi l'association ACTIVE, et pas le repli par rôle
 
-    `get_lot` laisse un admin ou un conseiller lire n'importe quel lot. Ce repli
-    n'a pas sa place sur une **écriture** : ils ont déjà l'écran du patrimoine,
-    avec ses contrôles, et un conseiller qui modifierait depuis son profil un lot
-    qui n'est pas le sien écrirait une donnée partagée par un chemin prévu pour
-    la sienne. L'endpoint exige donc un `UserLot` actif — pour tout le monde.
+    Le rôle n'a pas sa place ici : le conseil et l'administration corrigent
+    l'étage de n'importe quel lot par `PATCH /lots/admin/{lot_id}/etage`
+    (`routers/lots_admin.py`, Admin › Copropriété › Lots, #4217), et un conseiller
+    qui modifierait depuis son profil un lot qui n'est pas le sien écrirait une
+    donnée partagée par un chemin prévu pour la sienne. L'endpoint exige donc un
+    `UserLot` actif — pour tout le monde.
 
     ## ⚠️ Ce que ce choix accepte, dit une fois
 
     `Lot.etage` est une donnée de **patrimoine** : elle sert aux imports, aux
-    fiches et aux affiches. Deux écrans l'écrivent désormais, avec deux niveaux
-    de contrôle — celui-ci et l'administration. Arbitré par Philippe le
+    fiches et aux affiches. Deux écrans l'écrivent, avec deux droits et une seule
+    règle de bornes (`utils/etages.etage_admis`) — celui-ci et l'administration. Arbitré par Philippe le
     09/09/2026, après que l'alternative (lecture seule + signalement) a été
     posée : c'est l'occupant qui sait à quel étage il vit, et le faire passer par
     un ticket pour corriger un chiffre était la friction de trop.
@@ -317,13 +317,11 @@ def maj_etage_de_mon_lot(
     lot = ou_404(session, Lot, lot_id, "Lot")
     if not est_rattache_au_lot(user, lot_id):
         raise HTTPException(403, "Accès refusé")
-    if body.etage is not None and etage_hors_bornes(body.etage):
-        raise HTTPException(400, ETAGE_HORS_BORNES)
     #  `None` EFFACE l'étage, et c'est voulu : un champ qu'on vide doit pouvoir
     #  se vider. Il n'y a pas d'ambiguïté ici, contrairement au PATCH du profil
     #  où `None` signifie « ce champ n'est pas dans la requête » — la charge
     #  utile ne porte que lui.
-    lot.etage = body.etage
+    lot.etage = etage_admis(body.etage)
     session.add(lot)
     session.commit()
     session.refresh(lot)

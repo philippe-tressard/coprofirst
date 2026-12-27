@@ -27,8 +27,8 @@
   🔴 SEULS LES LOGEMENTS sont listés — pas les caves ni les parkings. « Étage de
   chacun de mes logements » énumérait « N° 417 Cave » et « N° 450 Parking », qui
   n'en sont pas : un titre qui ment sur son contenu se corrige par le contenu,
-  pas par le titre (arbitrage à l'écran, 09/09/2026). Leur étage se règle depuis
-  l'administration du patrimoine, comme avant.
+  pas par le titre (arbitrage à l'écran, 09/09/2026). Leur étage se corrige dans
+  Admin › Copropriété › Lots, comme celui de tout lot (#4217).
 -->
 <script lang="ts">
 	import { auth as authApi, lots as lotsApi, type MonLot, type User } from '#lib/api/index.ts';
@@ -179,7 +179,7 @@
 		</span>
 		<div class="etages-lots" role="group" aria-labelledby="p-etages-lots">
 			{#each logements as lot (lot.id)}
-				<div class="etage-lot">
+				<div class="etage-lot saisie-au-doigt">
 					<label for={`p-etage-lot-${lot.id}`}>
 						{lotSitue(lot.batiment_situation, lot.nom_du_lot)}
 					</label>
@@ -216,16 +216,6 @@
 	.etage-lot label {
 		font-weight: 400;
 		color: var(--color-text-muted);
-	}
-	/*  44 px : une cible tactile est une taille PHYSIQUE, celle d'un pouce — elle
-	    ne suit pas la typographie (#839, où `2.75rem` avait rendu 33 px, la racine
-	    valant alors 12 px en émulation mobile, 14 depuis #2165).
-	    Au doigt SEULEMENT (20/12/2026) : à la souris, le champ dépassait d'un tiers
-	    ses voisins du profil, posés depuis sur la même grille. */
-	@media (pointer: coarse) {
-		.etage-lot input {
-			min-height: 44px;
-		}
 	}
 	/*  Sous 480 px, la grille à deux colonnes serre le champ : on empile. */
 	@media (max-width: 480px) {

@@ -2,7 +2,8 @@
  *  **Admin › Copropriété › Lots** (#2216) — constats en tête, un seul lot déplié,
  *  un périmètre dérivé ne se retire pas, un périmètre posé à la main si. Les clés de
  *  charges se règlent comme le syndic les appelle (#2252). La porte ou la place se
- *  corrige sur la ligne dépliée (#3860), le nom courant s'y saisit (#3959).
+ *  corrige sur la ligne dépliée (#3860), l'étage aussi (#4217), le nom courant s'y
+ *  saisit (#3959).
  *  Lots FICTIFS ; l'API simulée rend la forme réelle (`MonLot`, `ConstatPatrimoine`).
  */
 import type { Page } from '@playwright/test';
@@ -160,6 +161,82 @@ test('la porte ou la place se corrige sur la ligne dépliée, et la ligne la mon
 	await expect(page.getByRole('cell', { name: '66', exact: true })).toBeVisible();
 	await expect(page.getByRole('cell', { name: 'Parking 66 (lot 902)' })).toBeVisible();
 	await expect(page.getByText('Un prochain import de l’état descriptif la réécrit')).toBeVisible();
+});
+
+/** Ouvre le lot 902 et rend son champ « Étage », avec les corps que l'écran envoie. */
+async function ouvrirEtage(page: Page) {
+	const envois: unknown[] = [];
+	await ouvrir(page);
+	await page.route('**/api/lots/admin/2/etage', async (route) => {
+		const corps = route.request().postDataJSON();
+		envois.push(corps);
+		const libelle = corps.etage === null ? '' : corps.etage === 0 ? 'RDC' : 'SS 1';
+		await route.fulfill({
+			json: { ...corps, etage_libelle: libelle, etage_libelle_complet: libelle },
+		});
+	});
+	await page.getByRole('button', { name: 'Périmètres du lot 902' }).click();
+	return { champ: page.getByLabel('Étage', { exact: true }), envois };
+}
+
+test('l’étage se corrige sur la ligne dépliée, 0 est le rez-de-chaussée, et il se vide (#4217)', async ({
+	page,
+}) => {
+	const { champ, envois } = await ouvrirEtage(page);
+	await expect(champ).toHaveValue('-2');
+	//  La cinquième colonne de la ligne : son étage en clair.
+	const cellule = page
+		.getByRole('row', { name: /Parking 5 & 6/ })
+		.getByRole('cell')
+		.nth(4);
+	await expect(cellule).toHaveText('SS 2');
+	for (const [saisie, corps, lu] of [
+		['0', { etage: 0 }, 'RDC'],
+		['-1', { etage: -1 }, 'SS 1'],
+		['', { etage: null }, '—'],
+	] as const) {
+		await champ.fill(saisie);
+		await champ.blur();
+		await expect(cellule).toHaveText(lu);
+		expect(envois.at(-1)).toEqual(corps);
+		await expect(champ).toHaveValue(saisie);
+	}
+	//  Le reste de la ligne n'a pas bougé : ni ce qui la dessert, ni ses tantièmes.
+	await expect(page.getByRole('cell', { name: 'Bât. 3 › Ascenseur, Bât. 3 › Toit' })).toBeVisible();
+	await expect(page.getByText('Tantièmes : Générales 8/10000')).toBeVisible();
+});
+
+test('un étage illisible ou hors bornes ne part pas, et n’efface rien (#4217)', async ({
+	page,
+}) => {
+	const { champ, envois } = await ouvrirEtage(page);
+	//  « - » seul se lit VIDE dans un champ numérique : envoyé tel quel, il effacerait.
+	for (const saisie of ['-', '51', '-3', '1.5']) {
+		await champ.fill('');
+		await champ.pressSequentially(saisie);
+		await champ.blur();
+		await expect(page.getByText('Étage attendu : un nombre entier, de -2 à 50.')).toBeVisible();
+	}
+	expect(envois).toEqual([]);
+	await expect(page.getByRole('cell', { name: 'SS 2' })).toBeVisible();
+});
+
+test('au doigt, les trois champs d’un lot sont entiers à l’écran et font au moins 44 px (#4217) @mise-en-page', async ({
+	page,
+}, info) => {
+	test.skip(!info.project.use.hasTouch, 'la hauteur ne vaut que pour un doigt');
+	await ouvrirEtage(page);
+	for (const nom of ['Nom courant', 'Porte ou place', 'Étage']) {
+		const boite = await page.getByLabel(nom, { exact: true }).boundingBox();
+		expect(boite?.height, nom).toBeGreaterThanOrEqual(44);
+		//  Le tableau a défilé jusqu'au chevron : le champ reste ENTIER à l'écran.
+		expect(boite!.x, nom).toBeGreaterThanOrEqual(0);
+		expect(boite!.x + boite!.width, nom).toBeLessThanOrEqual(page.viewportSize()!.width);
+	}
+	//  Les phrases d'aide reviennent à la ligne : aucune ne déborde du détail.
+	const debord = await page.locator('.carte-corps').evaluate((e) => e.scrollWidth - e.clientWidth);
+	expect(debord).toBeLessThanOrEqual(1);
+	await attendreSansDefilementHorizontal(page);
 });
 
 test('le nom courant se saisit à côté de la désignation du règlement, et la ligne le montre', async ({

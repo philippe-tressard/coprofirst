@@ -186,6 +186,12 @@ cascade. Le deplacer changerait le rendu sans changer une regle.
 	.btn {
 		min-height: 44px;
 	}
+	/*  Le CHAMP saisi dans une liste ou un corps déplié (#4217) : une cible tactile est
+	    une taille PHYSIQUE, celle d'un pouce — elle ne suit pas la typographie (#839).
+	    À la souris, rien ne change : le champ dépasserait d'un tiers ses voisins. */
+	.saisie-au-doigt input {
+		min-height: 44px;
+	}
 }
 
 /* Boutons icône (modifier · supprimer · action) */
