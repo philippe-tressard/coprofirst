@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import delete, exists
@@ -76,11 +76,22 @@ class Depart:
     navigateur: str
 
 
+def purger_tentatives(session: Session, maintenant: datetime) -> int:
+    """Supprime les tentatives échues. Ne valide pas la transaction. Appelée à chaque
+    tentative neuve, et chaque jour par `utils/maintenance` : sans elle, l'identifiant Google
+    ou Apple d'une inscription abandonnée resterait jusqu'à la tentative suivante."""
+    return (
+        session.exec(
+            delete(TentativeExterne).where(TentativeExterne.expire_le < maintenant)
+        ).rowcount
+        or 0
+    )
+
+
 def _tirer(session: Session, brut: str, navigateur: str, duree: timedelta, **champs) -> None:
-    """Écrit une tentative et emporte les échues — aucune tâche de purge, comme les défis
-    des passkeys. Ne valide pas la transaction."""
+    """Écrit une tentative et emporte les échues. Ne valide pas la transaction."""
     maintenant = horloge.maintenant()
-    session.exec(delete(TentativeExterne).where(TentativeExterne.expire_le < maintenant))
+    purger_tentatives(session, maintenant)
     session.add(
         TentativeExterne(
             demande=empreinte(brut),

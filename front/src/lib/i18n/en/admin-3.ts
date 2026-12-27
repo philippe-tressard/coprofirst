@@ -149,6 +149,7 @@ export const ADMIN_3: Record<string, string> = {
 	'Points de vigilance': 'Points to watch',
 	'Pour information': 'For information',
 	Purges: 'Purges',
+	'Purges quotidiennes': 'Daily purges',
 	"Purges et VACUUM, sur ce nœud uniquement. Ne remplace pas le script hebdomadaire, qui fait en plus l'hygiène du nœud en veille.":
 		'Purges and VACUUM, on this node only. Does not replace the weekly script, which also does the standby node’s housekeeping.',
 	'QR code WhatsApp': 'WhatsApp QR code',
