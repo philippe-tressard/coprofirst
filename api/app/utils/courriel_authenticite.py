@@ -71,10 +71,17 @@ from __future__ import annotations
 import logging
 import re
 from email.utils import parseaddr
+from typing import NamedTuple
 
 import dkim
 import dns.exception
 import dns.resolver
+
+from app.utils.courriel_expediteur import (
+    EXPEDITEUR_INCONNU,
+    ExpediteurIllisible,
+    lire_expediteur,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +122,23 @@ _ENTETES_SIGNES = re.compile(rb"(?:^|;)\s*h\s*=\s*([^;]*)")
 
 class VerificationReportee(Exception):
     """La vérification n'a pas pu avoir lieu (DNS) — ni vrai ni faux : à reprendre."""
+
+
+class Authenticite(NamedTuple):
+    """Le verdict, et l'expéditeur SUR LEQUEL il porte : qui veut savoir de qui vient le
+    message lit `expediteur`, jamais l'en-tête (`courriel_expediteur`)."""
+
+    ok: bool
+    motif: str
+    expediteur: str = EXPEDITEUR_INCONNU
+
+
+#: Un message que personne n'a vérifié : ni preuve, ni expéditeur.
+NON_VERIFIE = Authenticite(
+    False,
+    "aucune vérification d'authenticité : ce message n'a pas pu être attribué "
+    "avec certitude à son expéditeur apparent",
+)
 
 
 def _txt(nom: bytes, timeout: int = _DELAI_DNS) -> bytes | None:
@@ -218,24 +242,29 @@ def repond_de(signataire: str, expediteur: str, delegues: frozenset = frozenset(
 
 
 def verifier_expediteur(
-    brut: bytes, from_: str, *, dnsfunc=_txt, delegues: frozenset = frozenset()
-) -> tuple[bool, str]:
-    """Rend `(vrai, motif)` : le message porte-t-il une signature DKIM valide et
+    brut: bytes, *, dnsfunc=_txt, delegues: frozenset = frozenset()
+) -> Authenticite:
+    """Rend `(vrai, motif, expéditeur)` : le message porte-t-il une signature DKIM valide et
     alignée sur son `From:` — ou d'un signataire délégué pour lui (`delegues`,
     paires `(domaine, signataire)` de `courriel_delegation`) ?
+
+    L'expéditeur est lu ICI, sur les octets que la signature couvre ; un message qui n'en
+    désigne pas exactement un est refusé.
 
     Le motif est écrit pour un membre du conseil syndical, qui le lira dans une
     notification — il dit ce qui manque, jamais « échec de la validation ».
 
     Lève `VerificationReportee` si le DNS ne répond pas : ce n'est pas un verdict.
     """
-    expediteur = domaine_de(from_)
-    if not expediteur:
-        return False, "l'expéditeur du message est illisible"
+    try:
+        lu = lire_expediteur(brut)
+    except ExpediteurIllisible as exc:
+        return Authenticite(False, str(exc))
+    expediteur = domaine_de(lu)
 
     ok, motif = _signature_directe(brut, expediteur, dnsfunc, delegues)
     if ok:
-        return ok, motif
+        return Authenticite(ok, motif, lu)
     #  Le repli : la signature a pu être valide à l'arrivée et cassée par la
     #  redirection. Seul le constat scellé par le serveur de réception le dit.
     constat = constat_de_redirection(brut, dnsfunc=dnsfunc)
@@ -243,8 +272,9 @@ def verifier_expediteur(
         scelleur, domaines = constat
         for signataire in domaines:
             if repond_de(signataire, expediteur, delegues):
-                return True, f"signé par {signataire}, constaté par {scelleur} avant la redirection"
-    return False, motif
+                motif = f"signé par {signataire}, constaté par {scelleur} avant la redirection"
+                return Authenticite(True, motif, lu)
+    return Authenticite(False, motif, lu)
 
 
 #: Pourquoi aucune signature n'a suffi — un motif par cas (#1448). Ils étaient

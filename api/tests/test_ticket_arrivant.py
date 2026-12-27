@@ -21,7 +21,6 @@ Un `{"ok": true}` ne dit pas qu'un ticket a été créé.
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from fastapi import BackgroundTasks
@@ -42,6 +41,7 @@ from app.models.core import (
 from app.routers.admin.arrivants import AccueilArrivantBody, _declencher_accueil_arrivant
 from app.utils.ticket_arrivant import TITRE, corps_demarches
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
@@ -125,10 +125,10 @@ def test_le_ticket_vise_les_destinataires_des_DEUX_demarches(arrivant):
         #  🔴 Le RATTACHEMENT compte : le parcours d'accueil choisit les membres du
         #  conseil par `batiment_id`. Sans lui, aucun CS n'est trouvé — voir le
         #  test suivant, qui documente ce cas et sa conséquence.
-        copro = Copropriete(nom=f"Copro-{uuid.uuid4().hex[:4]}", adresse="1 rue Test")
+        copro = Copropriete(nom=f"Copro-{marque_unique(4)}", adresse="1 rue Test")
         session.add(copro)
         session.commit()
-        bat = Batiment(numero=uuid.uuid4().hex[:3], copropriete_id=copro.id)
+        bat = Batiment(numero=marque_unique(3), copropriete_id=copro.id)
         session.add(bat)
         session.commit()
         session.refresh(bat)

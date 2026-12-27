@@ -14,7 +14,6 @@ ce qui l'y amène :
 from __future__ import annotations
 
 import json
-import uuid
 
 import pytest
 from fastapi import BackgroundTasks
@@ -27,6 +26,7 @@ from app.routers.tickets.mise_a_jour import update_ticket
 from app.schemas import TicketEvolutionCreate, TicketUpdate
 from app.utils.visibility import hors_du_hall, reservee_au_conseil, ticket_visible
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
@@ -46,7 +46,7 @@ def contexte(batiments):
             categorie="nuisance", public=None
         ) -> Ticket:  # pas « panne » : sa lecture par défaut lui est propre (#1343)
             t = Ticket(
-                numero=f"T-{uuid.uuid4().hex[:6]}",
+                numero=f"T-{marque_unique(6)}",
                 titre="Fuite au 3e",
                 description="…",
                 categorie=categorie,

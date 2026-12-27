@@ -74,6 +74,26 @@ JETONS_RAFRAICHISSEMENT = (
     )
     + " glissants.</li>"
 )
+JETONS_RAFRAICHISSEMENT_EN = (
+    "<li>Refresh tokens: rolling "
+    + duree_conservation(Settings.model_fields["refresh_token_expire_days"].default, " ", "en")
+    + ".</li>"
+)
+
+#: Le code qui connecte l'app depuis le navigateur (#3905, `auth/remise_app`) : ce que le site
+#: en garde, et jusqu'à quand. « Le lendemain » est tenu par la purge quotidienne (#4107).
+CODE_CONNEXION_APP = (
+    "<li>Code qui connecte l'application depuis le navigateur\xa0: il sert une seule fois, "
+    "pendant une minute. Le site ne garde pas le code lui-même, seulement des empreintes et des "
+    "dates rattachées à votre compte, pour reconnaître un code volé. Elles sont effacées au plus "
+    "tard le lendemain, ou avec votre compte.</li>"
+)
+CODE_CONNEXION_APP_EN = (
+    "<li>Code that signs the app in from the browser: it works only once, within one minute. The "
+    "site does not keep the code itself, only digital fingerprints (hashes) and dates linked to "
+    "your account, to recognise a stolen code. They are erased by the next day at the latest, or "
+    "with your account.</li>"
+)
 
 #: L'entrée devant laquelle elle s'insère — telle que le gabarit la porte.
 AVANT_CONSERVATION = JETONS_RAFRAICHISSEMENT

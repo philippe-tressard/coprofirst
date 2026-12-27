@@ -13,7 +13,8 @@ Ce que ces tests verrouillent, c'est donc la **portée** de cette ouverture :
 
 1. on n'écrit que l'étage — le reste du lot n'est pas dans le schéma ;
 2. on n'écrit que le lot **rattaché**, et le repli par rôle de `get_lot` ne
-   s'applique PAS à une écriture : un conseiller a l'écran du patrimoine ;
+   s'applique PAS à une écriture : un conseiller a Admin › Copropriété › Lots
+   (`test_etage_corrige_par_l_administration.py`, #4217) ;
 3. les bornes de l'étage sont vérifiées côté serveur, un champ borné côté client
    se postant directement ;
 4. 🔴 le cas zéro : une modification légitime passe — sans quoi les trois refus

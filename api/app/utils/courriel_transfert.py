@@ -70,7 +70,7 @@ from app.utils.courriel_affaire_du_fil import (  # ré-exportés : leurs lecteur
     compte_a_l_adresse,
     creer_affaire_du_fil,
 )
-from app.utils.courriel_authenticite import domaine_de
+from app.utils.courriel_authenticite import NON_VERIFIE, domaine_de
 from app.utils.courriel_decodage import (
     Transfert,
     est_objet_de_transfert,
@@ -142,7 +142,8 @@ def decider_transfert(session, entetes, corps, recu_le, plancher, authentificati
         recu_le is not None and recu_le < (plancher or PLANCHER_PAR_DEFAUT)
     ):
         return None
-    qui = compte_a_l_adresse(session, lire.get("from"))
+    ok, motif, expediteur = authentification or NON_VERIFIE
+    qui = compte_a_l_adresse(session, expediteur)
     if qui is None:
         return None  # la relève ordinaire le refuse, et le dit
     transfert = transfert_dans(sujet, corps)
@@ -166,7 +167,6 @@ def decider_transfert(session, entetes, corps, recu_le, plancher, authentificati
             return None
         return verser(session, transfert, sujet, qui, designe, creer=False, pieces=pieces)
 
-    ok, motif = authentification or (False, "aucune vérification d'authenticité")
     if not ok:
         return _refuser(
             session, qui, designe, f"le transfert n'a pas pu être authentifié : {motif}"

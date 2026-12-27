@@ -16,7 +16,7 @@ from __future__ import annotations
 import pytest
 
 from app.utils import courriel_boite
-from app.utils.courriel_authenticite import VerificationReportee
+from app.utils.courriel_authenticite import Authenticite, VerificationReportee
 from tests.aides_courriel import imap_actif, journal  # noqa: F401 — fixtures
 
 _BRUT = (
@@ -64,15 +64,18 @@ def boite(monkeypatch, imap_actif):
 def test_la_releve_verifie_les_OCTETS_recus_et_transmet_le_verdict(boite, monkeypatch):
     vus: dict = {}
 
-    def verifier(brut, from_, **options):
-        vus["brut"], vus["from"] = brut, from_
+    verdict = Authenticite(True, "signé par syndic.test", "gestion@syndic.test")
+
+    def verifier(brut, **options):
+        vus["brut"] = brut
         vus["delegues"] = options.get("delegues")  # les délégations du site (#2554)
-        return (True, "signé par syndic.test")
+        return verdict
 
     def traiter(
         session, entetes, corps, recu_le, plancher, authentification=None, pieces=None, brut=None
     ):
         vus["authentification"], vus["pieces"] = authentification, pieces
+        vus["en-têtes"] = {cle.lower() for cle in entetes}
         return courriel_boite.ACCEPTE
 
     monkeypatch.setattr(courriel_boite, "verifier_expediteur", verifier)
@@ -81,15 +84,15 @@ def test_la_releve_verifie_les_OCTETS_recus_et_transmet_le_verdict(boite, monkey
     courriel_boite.relever()
 
     assert vus["brut"] == _BRUT, "la vérification doit porter sur le message tel que reçu"
-    assert vus["from"] == "gestion@syndic.test"
+    assert "subject" in vus["en-têtes"] and "from" not in vus["en-têtes"]
     assert vus["delegues"] == frozenset(), "les délégations du site sont transmises (#2554)"
-    assert vus["authentification"] == (True, "signé par syndic.test")
+    assert vus["authentification"] is verdict
     assert vus["pieces"] is not None, "les pièces jointes sont triées sur le message reçu"
     assert boite.acquittes == [b"1"]
 
 
 def test_un_DNS_injoignable_laisse_le_message_NON_LU(boite, journal, monkeypatch):
-    def verifier(_brut, _from, **_options):
+    def verifier(_brut, **_options):
         raise VerificationReportee("DNS injoignable (Timeout)")
 
     def traiter(*_a, **_k):

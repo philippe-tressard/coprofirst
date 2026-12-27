@@ -62,7 +62,7 @@ révocation écrite hors de ce module).
 ## La purge garde les jetons échangés jusqu'à leur expiration
 
 Sans eux, rien ne reconnaît le jeton rejoué : il devient « inconnu », donc un
-401 simple. Les deux purges (démarrage de l'API et maintenance hebdomadaire)
+401 simple. Les deux purges (démarrage de l'API et `maintenance.purger`)
 passent donc par `purger`, qui ne supprime un jeton échangé qu'une fois expiré.
 Le coût est d'environ un jeton toutes les deux heures par session active,
 supprimé au plus sept jours après.
@@ -76,7 +76,7 @@ from sqlmodel import Session, and_, delete, or_, select, update
 
 from app.auth.empreinte_jeton import empreinte
 from app.auth.appareils_du_compte import retirer_du_compte
-from app.models.ecrans import Television
+from app.models.ecrans import AppairageEcran, Television
 from app.models.appareils import Appareil
 from app.models.connexion_app import CodeConnexionApp
 from app.models.core import Utilisateur
@@ -191,20 +191,21 @@ def revoquer_sessions(session: Session, user_id: int, sauf: Optional[str] = None
     Et TOUTES ses montres (#2771) : le téléphone gardé en émet une neuve.
     Et TOUTES ses TV (#3182) : une TV appairée par qui avait pris le compte ne survit pas
     à sa reprise. La déconnexion, elle, ne passe pas ici (`fermer_session`) : elle laisse
-    la TV, décision du 29/11/2026.
+    la TV, décision du 29/11/2026. Un appairage que le compte a confirmé et que la TV n'a pas
+    encore échangé part de même : il en ferait naître une juste après.
     Et les codes d'app EN ATTENTE (#3905) : tiré juste avant, l'un d'eux rouvrirait une session
     juste après. Un code servi reste, pour dénoncer son rejeu.
 
     Ne valide pas la transaction : c'est l'appelant qui décide quand elle se termine.
     """
-    #  EN PREMIER : un échange en cours tient sa ligne. L'attendre ici fait lire ensuite, avec
-    #  les autres, le jeton qu'il vient d'émettre.
+    #  EN PREMIER, code d'app et appairage : un échange en cours tient sa ligne. L'attendre ici
+    #  fait lire ensuite, avec les autres, le jeton ou la TV qu'il vient d'émettre.
     session.exec(
         delete(CodeConnexionApp).where(
             CodeConnexionApp.utilisateur_id == user_id, CodeConnexionApp.servi_le.is_(None)
         )
     )
-    for appareils in (Appareil, JetonMontre, Television):
+    for appareils in (AppairageEcran, Appareil, JetonMontre, Television):
         retirer_du_compte(session, appareils, user_id)
     actifs = session.exec(
         select(RefreshToken).where(

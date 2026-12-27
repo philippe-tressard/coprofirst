@@ -35,7 +35,7 @@ pas : le client du site n'en envoie pas.
 `erreurs_navigateur.CONSERVATION_JOURS` — celle des erreurs, pas une seconde
 valeur —, purgées par l'agrégation quotidienne (par
 `erreurs_navigateur.purger_releves_du_navigateur`) — ce que dit la
-politique de confidentialité (`seed/contenus_legaux.TELEMETRIE_PERFORMANCE`).
+politique de confidentialité (`seed/contenus_legaux_telemetrie.TELEMETRIE_PERFORMANCE`).
 """
 
 import math

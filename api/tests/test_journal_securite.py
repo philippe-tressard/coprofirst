@@ -68,6 +68,7 @@ APPELS_SIGNATURES = {
     "poser_roles_du_statut",
     "rendre_roles",
     "_rendre_le_compte",
+    "desactiver",
     "Delegation",
     "supprimer_compte",
 }
@@ -77,9 +78,9 @@ APPELS_SIGNATURES = {
 #: si son nom est une signature : chacun de ses appelants est alors relevé à son
 #: tour, et doit être déclaré (`test_les_portes_et_les_exceptions_servent`).
 PORTES_D_ECRITURE = {
-    ("models/core.py", "ajouter_role"): "la méthode du modèle : le routeur qui l'appelle "
+    ("models/cumul_roles.py", "ajouter_role"): "la méthode du modèle : le routeur qui l'appelle "
     "journalise `role_ajoute`",
-    ("models/core.py", "retirer_role"): "la méthode du modèle : le routeur qui l'appelle "
+    ("models/cumul_roles.py", "retirer_role"): "la méthode du modèle : le routeur qui l'appelle "
     "journalise `role_retire`",
     ("utils/roles_du_statut.py", "poser_roles_du_statut"): "la règle des rôles du statut "
     "— `changer_statut` journalise chaque rôle qui change ; l'inscription est déclarée plus bas",
@@ -87,6 +88,8 @@ PORTES_D_ECRITURE = {
     "rend les rôles d'avant quand une vente s'annule (#4129)",
     ("utils/vente_annulation.py", "_rendre_le_compte"): "un état rendu — `annuler`, seul appelant, "
     "journalise `vente_annulee`",
+    ("utils/fermeture_compte.py", "desactiver"): "la fermeture d'un compte, en un lieu — "
+    "ses appelants (administration, conseil, tâche des départs) journalisent `compte_desactive`",
     ("utils/suppression_compte.py", "supprimer_compte"): "l'effacement par `purger` — "
     "ses appelants (administration, demande, purge) journalisent qui l'a voulu",
 }

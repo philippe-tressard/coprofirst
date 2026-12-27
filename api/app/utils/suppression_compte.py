@@ -32,9 +32,10 @@ from __future__ import annotations
 
 import json
 
-from sqlalchemy import or_, update
+from sqlalchemy import func, or_, update
 from sqlmodel import Session, SQLModel, select
 
+from app.auth.adresse_compte import normaliser_adresse
 from app.models.core import (
     CommandeAcces,
     DemandeModificationProfil,
@@ -58,6 +59,7 @@ from app.utils.historique_bail import tracer
 from app.utils.fichiers_sans_porteur import effacer_apres_validation
 from app.utils.photos import parse_photos
 from app.utils.purge_referentielle import purger
+from app.utils.rapprochement_noms import rien_que_son_nom
 from app.utils.saisi_pour import CHAMPS
 from app.utils.telemetrie_compte import effacer_telemetrie
 from app.utils.types_acces import TYPES_ACCES
@@ -124,6 +126,9 @@ CONTENUS_PERSONNELS: dict[tuple[str, str], str] = {
     ("masquage_auteur", "masque_par_id"): "un masque que la personne a posé (#2861)",
     ("masquage_auteur", "auteur_id"): "un masque posé sur la personne : il ne vise plus personne",
     ("arrivee_declaree", "utilisateur_id"): "ce que la personne a dit de son arrivée (#4130)",
+    ("depart_compte", "utilisateur_id"): (
+        "le suivi de son départ : dates, motif du conseil (#4132) — sans objet, le compte parti"
+    ),
     ("avis", "auteur_id"): (
         "un avis nominatif sur l'application, publié avec l'accord de son auteur (#2075)"
     ),
@@ -310,12 +315,27 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
 def _effacer_son_nom_saisi(session: Session, user_id: int) -> None:
     """« Saisi pour » un compte peut garder AUSSI son nom et son adresse en clair (le dossier
     « Démarches d'emménagement », `ticket_arrivant`) : `copie_auteur.proprietaire` s'y replierait
-    et signerait encore de son nom (#3303). Une personne extérieure n'a pas de compte : la
-    sienne reste. Joué AVANT de délier, qui efface l'identifiant lu ici."""
-    compte, *en_clair = CHAMPS
+    et signerait encore de son nom (#3303). Un courriel transféré AVANT son inscription les pose
+    sans compte : à son adresse, l'adresse part, et le nom s'il ne dit que cette personne — un
+    couple ou un parent peut la partager. Une personne extérieure garde les siens.
+    Joué AVANT de délier, qui efface l'identifiant lu ici."""
+    compte, nom, adresse = CHAMPS
+    personne = session.get(Utilisateur, user_id)
+    sienne = normaliser_adresse(personne.email if personne else None)
     for t in SQLModel.metadata.tables.values():
-        if compte in t.c:
-            session.execute(update(t).where(t.c[compte] == user_id).values(dict.fromkeys(en_clair)))
+        if compte not in t.c:
+            continue
+        session.execute(update(t).where(t.c[compte] == user_id).values({nom: None, adresse: None}))
+        if not sienne:
+            continue
+        a_son_adresse = select(t.c.id, t.c[nom]).where(
+            t.c[compte].is_(None), func.lower(func.trim(t.c[adresse])) == sienne
+        )
+        for ligne, saisi in session.execute(a_son_adresse).all():
+            partis = {adresse: None}
+            if rien_que_son_nom(saisi, personne.prenom, personne.nom):
+                partis[nom] = None
+            session.execute(update(t).where(t.c.id == ligne).values(partis))
 
 
 def _delier_sans_cle(session: Session, user_id: int) -> None:

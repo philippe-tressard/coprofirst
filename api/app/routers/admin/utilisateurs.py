@@ -21,17 +21,15 @@ from app.models.core import (
 )
 from app.schemas import UserRead
 from app.utils.comptes import (
-    DESACTIVATION,
     condition_hors_comptes_techniques,
     marquer_decide,
     comptes_ouverts,
 )
+from app.utils.fermeture_compte import desactiver
 from app.utils.liaisons_comptes import Liaisons
 from app.models.roles import ROLE_OPERATEUR
 from app.utils.valeurs import valeur
 from app.utils.suppression_compte import supprimer_compte
-from app.auth.appareils_du_compte import retirer_du_compte
-from app.models.appareils import Appareil
 from app.utils.roles_libelles import libelle_role
 from app.utils import horloge
 from typing import Optional
@@ -39,7 +37,7 @@ from app.utils.communaute import notification_de_ban
 from app.utils.recuperer import ou_404
 from app.utils.societe_du_compte import changer_societe
 from app.utils.noms import cle_de_classement
-from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
+from app.utils.etages import etage_admis
 from app.schemas_communs import CorpsRecu, NomMajuscules, TexteCourt
 from app.utils.cloche import sonner_systeme
 from app.utils.verification_adresse import demander_changement_adresse
@@ -289,8 +287,7 @@ def modifier_utilisateur(
     nouvelle adresse, avis à l'ancienne, qui reste celle du compte jusqu'au clic.
     """
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
-    if body.etage is not None and etage_hors_bornes(body.etage):
-        raise HTTPException(400, ETAGE_HORS_BORNES)
+    etage_admis(body.etage)
     bascule_actif = body.actif is not None and body.actif != user.actif
     if body.email is not None:
         demander_changement_adresse(
@@ -316,11 +313,10 @@ def modifier_utilisateur(
     #  l'administration sur ce compte. Sans cette ligne, désactiver un résident
     #  qui déménage le renvoyait dans la file des comptes à valider, où plus rien
     #  ne le distinguait d'une inscription du jour (#399).
-    if body.actif is not None:
-        marquer_decide(user, None if body.actif else DESACTIVATION)
-    #  Un compte désactivé ne fait plus sonner de téléphone (#2493, spec push §6.3).
-    if bascule_actif and not body.actif:
-        retirer_du_compte(session, Appareil, user.id)
+    if body.actif:
+        marquer_decide(user, None)
+    elif body.actif is not None:
+        desactiver(session, user)
     session.add(user)
     session.commit()
     #  Seulement si l'état CHANGE (#1548) : renvoyer le même état n'ouvre ni ne

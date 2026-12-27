@@ -71,7 +71,7 @@ test('le lien d’une phrase garde sa cible, son rel, et son clic ne remonte pas
 	const libelle = page.locator('label.checkbox-field', { hasText: 'politique de confidentialité' });
 	await expect
 		.poll(async () => ((await libelle.textContent()) ?? '').replace(/\s+/g, ' ').trim())
-		.toBe("J'ai lu et j'accepte la politique de confidentialité*");
+		.toBe("J'ai lu la politique de confidentialité*");
 	const lien = libelle.getByRole('link', { name: 'politique de confidentialité' });
 	await expect(lien).toHaveAttribute('href', '/politique-de-confidentialite');
 	await expect(lien).toHaveAttribute('target', '_blank');

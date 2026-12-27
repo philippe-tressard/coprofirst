@@ -234,7 +234,7 @@ def creer_acces_admin(
     )
     session.add(objet)
     session.flush()
-    corriger_personne(session, objet, body.personne_exterieure, sans=False)
+    corriger_personne(session, objet, body.personne_exterieure, sans=False, auteur=user)
     bail = confier_au_locataire(session, type_acces, objet, body.bail_id, user)
     if bail and bail.locataire_id:
         porteur = session.get(Utilisateur, bail.locataire_id)
@@ -295,7 +295,7 @@ def modifier_acces_admin(
     if body.statut is not None:
         objet.statut = body.statut
     verifier_exclusif(objet)
-    corriger_personne(session, objet, body.personne_exterieure, body.sans_personne_exterieure)
+    corriger_personne(session, objet, body.personne_exterieure, body.sans_personne_exterieure, user)
     confier_au_locataire(session, type_acces, objet, body.bail_id, user)
     if body.exception_cs is not None:
         objet.exception_cs = body.exception_cs

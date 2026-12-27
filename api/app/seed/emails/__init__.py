@@ -131,6 +131,8 @@ INTENTIONS_PAR_MODELE: dict[str, str] = {
     "vente_lot": "information",
     #  La fin d'une location enregistrée d'avance, ou annulée (#4132).
     "sortie_locataire": "information",
+    #  Un compte que plus rien ne rattache se ferme trente jours après (#4132).
+    "compte_fermeture_depart": "information",
     "calendrier_evenement_cree": "information",
     "calendrier_evenement_suivi": "information",
     "document_publie": "information",

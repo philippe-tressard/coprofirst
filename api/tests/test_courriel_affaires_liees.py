@@ -16,7 +16,6 @@ Ce que ce fichier éprouve, du plus coûteux au moins coûteux :
 
 from __future__ import annotations
 
-import uuid
 from datetime import timedelta
 
 from markupsafe import escape
@@ -34,11 +33,12 @@ from app.utils import horloge
 from app.utils.email import _contexte_rendu, composer_email
 from app.utils.email.langue_envoi import resoudre
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 
 
 def _affaire(session, auteur, titre, *, cree_le, confidentiel=False) -> Ticket:
     t = Ticket(
-        numero=f"TK-{uuid.uuid4().hex[:6]}",
+        numero=f"TK-{marque_unique(6)}",
         titre=titre,
         description="…",
         categorie="panne",

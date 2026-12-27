@@ -74,7 +74,7 @@ MAX_CARACTERES_TEXTE = 1_000_000
 #: En deçà, ce n'est pas un règlement — un fichier vide ou le mauvais fichier.
 MIN_CARACTERES_TEXTE = 1_000
 #: Le titre de l'en-tête YAML (`title: "…"`), s'il y en a un.
-_TITRE_YAML = re.compile(r"\A---\s*\n(?:.*\n)*?title:\s*[\"']?(.+?)[\"']?\s*\n", re.MULTILINE)
+_TITRE_YAML = re.compile(r"^title:(.+)$", re.MULTILINE)
 
 
 #: Entre le règlement et la première AG.
@@ -110,10 +110,17 @@ def preparer(contenu: str, nom_fichier: str) -> tuple[str, str, str]:
         raise HTTPException(413, "Le texte du règlement dépasse un million de caractères.")
     if len(texte.strip()) < MIN_CARACTERES_TEXTE:
         raise HTTPException(400, "Ce texte est trop court pour être un règlement de copropriété.")
-    m = _TITRE_YAML.match(texte)
-    titre = (m.group(1).strip() if m else "") or nom_fichier.rsplit(".", 1)[0]
+    titre = _titre_de_l_en_tete(texte) or nom_fichier.rsplit(".", 1)[0]
     empreinte = hashlib.sha256(texte.encode("utf-8")).hexdigest()
     return texte, titre[:300], empreinte
+
+
+def _titre_de_l_en_tete(texte: str) -> str:
+    """PURE. Le titre de l'en-tête YAML, sans ses guillemets ; vide s'il n'y en a pas."""
+    if texte.partition("\n")[0].rstrip() != "---":
+        return ""
+    m = _TITRE_YAML.search(texte)
+    return re.sub(r"^[\"']|[\"']$", "", m.group(1).strip()).strip() if m else ""
 
 
 def normaliser(contenu: str) -> str:

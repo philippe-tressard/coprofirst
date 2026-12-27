@@ -27,7 +27,6 @@ from __future__ import annotations
 
 
 import json
-import uuid
 
 from fastapi import BackgroundTasks
 from sqlmodel import Session, select
@@ -43,6 +42,7 @@ from app.schemas import TicketEvolutionCreate, TicketEvolutionUpdate
 #  🔴 La purge passe par le code de PRODUCTION : supprimer une ligne sans ce
 #  qui la référence est ce que les clés étrangères refusent (#546).
 from tests.aides_fil import cs  # noqa: F401 — fixture importée par son nom (#2950)
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 BAT_2 = ["bat:2"]
@@ -51,7 +51,7 @@ PRECIS = ["bat:2", "cave"]
 
 def _ticket(session: Session, auteur_id: int, perimetre: list[str]) -> Ticket:
     t = Ticket(
-        numero=f"TK-{uuid.uuid4().hex[:6].upper()}",
+        numero=f"TK-{marque_unique(6).upper()}",
         titre="Fuite d'eau",
         description="<p>De l'eau coule dans la cage d'escalier.</p>",
         categorie="panne",

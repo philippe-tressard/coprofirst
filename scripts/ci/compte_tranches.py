@@ -9,8 +9,10 @@ aucune. Le job qui porte le nom requis par `main` passe donc par ici, deux fois 
     compte_tranches.py compter <dossier>   # les relevés des tranches → la suite entière, ou rouge
 
 DÉCIDER — `CONTROLES`, `TRANCHES` : les `needs.*.result` ; `DEJA_VERT` = oui : l'arbre a déjà
-été jugé vert (`arbre_deja_vert.py`) ; `SUITE_DUE` = false : un autre workflow joue la suite
-pour cet événement. Hors de ces deux cas nommés, tout ce qui n'est pas `success` est rouge :
+été jugé vert (`arbre_deja_vert.py`), = lot : le lot a joué cette suite à la version près
+(`arbre_du_lot.py`), et les contrôles, qui lisent la version, sont verts ici ; `SUITE_DUE` =
+false : un autre workflow joue la suite pour cet événement. Hors de ces cas nommés, tout ce
+qui n'est pas `success` est rouge :
 échec, annulation, saut, valeur vide.
 
 COMPTER — les relevés de TOUTES les tranches (1 à N), qui ont vu la même suite ; chaque test
@@ -48,6 +50,8 @@ def decider(
         )
     if tranches == "success":
         return True, "compter"
+    if tranches == "skipped" and deja_vert == "lot":
+        return True, "suite déjà jouée par le lot, à la version près"
     if tranches == "skipped" and due == "false":
         return (
             True,

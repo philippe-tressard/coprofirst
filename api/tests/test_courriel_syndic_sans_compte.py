@@ -9,7 +9,6 @@ Un autre tiers sans compte reste refusé (`test_courriel_reponse_ticket_bout_en_
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 
 import pytest
@@ -18,7 +17,6 @@ from app.models.core import GenreCivilite, MembreSyndic, Utilisateur
 from app.models.tickets import StatutTicket
 from app.utils import courriel_pieces_jointes as pj
 from app.utils.courriel_affaire_du_fil import compte_a_l_adresse
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE
 from app.utils.noms import QUALITE_SYNDIC, nom_auteur
 from app.utils.photos import parse_photos
@@ -29,7 +27,9 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _entetes_reponse,
     _evolutions,
     scene,
+    traiter,
 )
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 _PDF = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
@@ -43,7 +43,7 @@ def gestionnaire(scene):
         genre=GenreCivilite.mr,
         prenom="Paul",
         nom="Morel",
-        email=f"gestion-{uuid.uuid4().hex[:8]}@cabinet-gestion.test",
+        email=f"gestion-{marque_unique(8)}@cabinet-gestion.test",
     )
     session.add(membre)
     session.commit()

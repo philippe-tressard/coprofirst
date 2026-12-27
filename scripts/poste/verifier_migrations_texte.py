@@ -128,10 +128,19 @@ def jouer(
         if hasattr(module, geste):
             setattr(module, geste, getattr(doublures, geste))
     module.op = types.SimpleNamespace(get_bind=lambda: None)
+    #  Une aide composée (`remplacer_passages`) appelle les gestes par SON module : les
+    #  mêmes doublures y prennent leur place le temps de la jouer (#4226).
+    livres = sys.modules.get("app.utils.textes_livres")
+    vrais = {g: getattr(livres, g) for g in GESTES} if livres else {}
+    for geste in vrais:
+        setattr(livres, geste, getattr(doublures, geste))
     try:
         module.upgrade()
     except Exception as exc:  # une migration qui fait autre chose que du texte
         return [], f"{type(exc).__name__} : {exc}"
+    finally:
+        for geste, vrai in vrais.items():
+            setattr(livres, geste, vrai)
     return passages_sans_prise(doublures.journal, doublures.textes), None
 
 

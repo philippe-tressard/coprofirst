@@ -18,6 +18,7 @@ modèles Pydantic et les helpers privés vivent donc auprès des routes qu'ils s
 | `utilisateurs` | rôles, modification, suppression, bannissement d'un compte existant |
 | `profils` | workflow des demandes de modification de profil |
 | `demandes_suppression` | la file des demandes de suppression de compte (#2699) |
+| `departs` | les comptes des personnes parties : garder ouvert, fermer plus tôt (#4132) |
 | `arrivants` | accueil d'un arrivant, baux locatifs, fiche d'arrivée |
 | `annuaire` | annuaire public, composition du CS et du syndic |
 | `exploitation` | sauvegardes, maintenance planifiée, opérations sûres sur la base |
@@ -64,6 +65,7 @@ from . import (
     comptes,
     conservation_affaires,
     consignes_anglais,
+    departs,
     demandes_suppression,
     exploitation,
     export_copropriete,
@@ -101,6 +103,7 @@ for _sous_router in (
     fiches.router,
     ventes.router,
     arrivees.router,
+    departs.router,
 ):
     router.include_router(_sous_router)
 

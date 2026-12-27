@@ -155,6 +155,7 @@ l'étend.
 | Tâche | En démo | Raison |
 |---|---|---|
 | `purge_comptes_inactifs` | coupée | supprime des comptes ; la remise à zéro la remplace |
+| `purges_quotidiennes`, `purges_quotidiennes_rattrapage` | coupées | effacent des données d'exemple ; la remise à zéro les remplace |
 | `backup`, `backup_rattrapage` | coupées | rien à sauvegarder : la démo se régénère — son rapport nocturne le déclare (`Sauvegarde.attendue`), et la référence ne s'en alarme pas (#1982) |
 | `courriel_reponses`, `synthese_affaires`, `whatsapp_scheduled` | coupées | IMAP, IA, WhatsApp |
 | `health_check` (06:00) | coupée | son seul effet est un courriel |

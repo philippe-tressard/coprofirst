@@ -27,7 +27,6 @@ annonces restaient sur le disque, sans ligne qui les cite.
 from __future__ import annotations
 
 import json
-import uuid
 from datetime import datetime
 
 from sqlalchemy import func, insert, select as sa_select
@@ -42,6 +41,7 @@ from app.utils.points_conseil_validation import commentaires_du_point
 from app.utils.stockage import stockage
 from app.utils.suppression_compte import COMPTES_SANS_CLE, DELIEE, supprimer_compte
 from tests.aides_affaire import _compte, _creer, session  # noqa: F401
+from tests.aides_hasard import marque_unique
 
 #: Les colonnes `*_id` sans clé étrangère qui NE désignent PAS un compte.
 PAS_UN_COMPTE: dict[tuple[str, str], str] = {
@@ -228,7 +228,7 @@ def _fichiers(session, disque) -> tuple[Utilisateur, list[str]]:
     st = stockage()
     #  Des clés propres à l'appel : un fichier qu'une ligne d'un autre test cite encore
     #  reste sur le disque (#3832), et c'est la règle.
-    n = uuid.uuid4().hex[:8]
+    n = marque_unique(8)
     cles = [f"avatars/compte-{n}.webp", f"annonces/velo-1-{n}.webp", f"annonces/velo-2-{n}.webp"]
     for cle in cles:
         st.ecrire(cle, b"image")

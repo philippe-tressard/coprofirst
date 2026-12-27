@@ -16,7 +16,6 @@ exige ce que la ligne ne porte PAS : le corps du message (`standards/14`).
 from __future__ import annotations
 
 import json
-import uuid
 from datetime import datetime, timedelta
 
 from sqlmodel import Session, select
@@ -25,11 +24,11 @@ from app.database import engine
 from app.models.core import StatutTicket
 from app.models.courriel import CourrielReleve, RelanceCourriel
 from app.utils import horloge
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_entrant import nouveau_jeton
 from app.utils.courriel_ingestion import A_CLASSER, ACCEPTE, IGNORE, REFUSE, RELANCE
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
-from tests.aides_courriel import _AUTH_OK, _entetes_reponse, scene  # noqa: F401 — fixture
+from tests.aides_courriel import _AUTH_OK, _entetes_reponse, scene, traiter  # noqa: F401 — fixture
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 _RECU = datetime(2026, 9, 3)
@@ -164,7 +163,7 @@ def test_la_ligne_ne_porte_JAMAIS_le_corps_du_message():
 def test_le_journal_se_PURGE_a_duree_bornee():
     from app.utils.maintenance import purger
 
-    adresse = f"ancien-{uuid.uuid4().hex[:8]}@exemple.test"
+    adresse = f"ancien-{marque_unique(8)}@exemple.test"
     maintenant = horloge.maintenant()
     with Session(engine) as session:
         for age in (CONSERVATION_RELEVES_JOURS + 1, CONSERVATION_RELEVES_JOURS - 1):

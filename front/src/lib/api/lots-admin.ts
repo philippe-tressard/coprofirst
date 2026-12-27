@@ -36,6 +36,12 @@ export const lotsAdmin = {
 		api.patch<{ numero_usage: string | null; nom_du_lot: string }>(`/lots/admin/${lotId}/porte`, {
 			numero_usage: numeroUsage,
 		}),
+	/** L'étage d'un lot, corrigé à la main (#4217) : 0 = rez-de-chaussée, `null` l'efface. */
+	corrigerEtage: (lotId: number, etage: number | null) =>
+		api.patch<{ etage: number | null; etage_libelle: string; etage_libelle_complet: string }>(
+			`/lots/admin/${lotId}/etage`,
+			{ etage },
+		),
 	/** Le nom que les résidents emploient (#3959) ; vide l'efface. Rend le nom recomposé. */
 	nommer: (lotId: number, nomCourant: string) =>
 		api.patch<{ nom_courant: string | null; nom_du_lot: string }>(

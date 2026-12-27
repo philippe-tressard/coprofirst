@@ -18,7 +18,6 @@ La règle de lecture elle-même (qui lit quoi, par statut) est tenue par
 from __future__ import annotations
 
 import json
-import uuid
 from datetime import datetime
 
 import pytest
@@ -34,6 +33,7 @@ from app.utils import perimetres as P
 from app.utils.carnet_entretien import construire_carnet
 from app.utils.visibility import reservee_au_conseil, ticket_visible
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
@@ -67,8 +67,8 @@ def contexte(batiments):
 
         def affaire(categorie, statut=StatutTicket.résolu, public=None, confidentiel=False):
             t = Ticket(
-                numero=f"T-{uuid.uuid4().hex[:6]}",
-                titre=f"Carnet {categorie} {uuid.uuid4().hex[:4]}",
+                numero=f"T-{marque_unique(6)}",
+                titre=f"Carnet {categorie} {marque_unique(4)}",
                 description="…",
                 categorie=categorie,
                 auteur_id=cs.id,

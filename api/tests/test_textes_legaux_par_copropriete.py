@@ -39,6 +39,7 @@ from app.models.core import RoleUtilisateur
 from app.models.gouvernance import SyndicInfo
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.utils.limiter import limiter
+from app.utils.textes_legaux import traductions
 from app.utils.textes_legaux.champs import A_RENSEIGNER, CHAMPS, inconnus, rendre
 from app.utils.textes_legaux.identite import (
     CLE_CONTACT,
@@ -166,7 +167,17 @@ def test_chaque_texte_porte_l_accord_de_son_titre(http, trois):
     """« Mentions légales relues » : l'accord se déclare avec le titre, l'écran ne le devine pas."""
     textes = _get(http, trois, "c", "/config/textes-legaux").json()["etat"]["textes"]
     accords = {t["titre"]: t["participe_relu"] for t in textes}
-    assert accords == {"Mentions légales": "relues", "Politique de confidentialité": "relue"}
+    attendus = {"mentions_legales": "relues", "politique_confidentialite": "relue"}
+    titres = {
+        "mentions_legales": "Mentions légales",
+        "politique_confidentialite": "Politique de confidentialité",
+    }
+    #  La version anglaise n'est à relire que si sa traduction est acceptée.
+    anglais = {
+        f"{titres[cle]} — version anglaise": attendus[cle]
+        for cle, _langue in traductions.TRADUCTIONS_RELUES
+    }
+    assert accords == {titres[cle]: accord for cle, accord in attendus.items()} | anglais
 
 
 def test_une_valeur_vide_ne_laisse_ni_none_ni_trou(http, trois):

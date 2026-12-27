@@ -58,7 +58,9 @@ test('Qui vient : chaque taux porte ses deux nombres, et les refus sont dits', a
 	for (const groupe of ['Par profil', 'Par type de résident', 'Par bâtiment']) {
 		await expect(panneau.getByRole('columnheader', { name: groupe })).toBeVisible();
 	}
-	await expect(panneau.getByText('3 comptes ont refusé la mesure d’audience')).toBeVisible();
+	await expect(
+		panneau.getByText('3 comptes n’ont pas donné leur accord à la mesure d’audience'),
+	).toBeVisible();
 });
 
 test('Durées d’affichage : médiane et « 3 sur 4 » dans le format des durées', async ({ page }) => {

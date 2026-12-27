@@ -21,6 +21,7 @@ from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur, Ticket
 from app.utils.visibility import fichiers as regle
+from tests.aides_hasard import marque_unique
 from tests.aides_http import base_http, client_http
 from tests.aides_requetes import compteur, repetees
 
@@ -38,7 +39,7 @@ def _requetes(monkeypatch, porteurs) -> tuple[int, list[str]]:
         with Session(moteur) as s:
             s.add(
                 Ticket(
-                    numero=f"T-{uuid.uuid4().hex[:8]}",
+                    numero=f"T-{marque_unique(8)}",
                     titre="Fuite au sous-sol",
                     description="<p>Constat</p>",
                     auteur_id=auteur_id,

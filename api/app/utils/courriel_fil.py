@@ -191,9 +191,10 @@ _CLES_DATE = {"envoyé", "envoyé le", "sent", "date", "date d'envoi"}
 _CLES_OBJET = {"objet", "subject", "sujet"}
 #: Une liste d'adresses peut continuer sur la ligne suivante.
 _CLES_LISTE = {"à", "a", "to", "pour", "cc", "cci", "bcc", "copie à"}
-#: « Le … a écrit : » (une à trois lignes : Gmail coupe la sienne).
+#: « Le … a écrit : » (une à trois lignes : Gmail coupe la sienne), et sa longueur.
+_A_ECRIT_MAX = 300
 _A_ECRIT_DEBUT = re.compile(r"^(Le|On)\s+\S", re.I)
-_A_ECRIT_FIN = re.compile(r"\s*(a\s+écrit|wrote)\s*:\s*$", re.I)
+_A_ECRIT_FIN = re.compile(r"(a\s+écrit|wrote)\s*:\s*$", re.I)
 
 
 def _nue(ligne: str) -> str:
@@ -205,13 +206,12 @@ def _cle(ligne: str) -> str | None:
     return re.sub(r"\s+", " ", m[1]).lower() if m else None
 
 
-def _bloc_de(lignes: list[str], i: int) -> tuple[dict, int] | None:
-    """Un bloc d'en-tête commençant à la ligne `i`, et sa fin — ou None.
+def _lire_bloc(lignes: list[str], i: int) -> tuple[dict, int] | None:
+    """Ce que dit le bloc d'en-tête ouvert à la ligne `i`, et sa fin — None s'il n'en ouvre pas.
 
     Il commence par N'IMPORTE quelle clé (Thunderbird écrit « Sujet : » et
-    « Date : » avant « De : ») ou par « Message du … » (Orange), et n'en est
-    un que s'il porte un auteur ET une date : une ligne « Objet : devis » du
-    corps n'ouvre rien (#1471).
+    « Date : » avant « De : ») ou par « Message du … » (Orange). La première
+    valeur d'une clé compte ; un auteur ou une date VIDE arrête la lecture.
     """
     date_du = MESSAGE_DU.match(_nue(lignes[i]))
     if not date_du and _cle(lignes[i]) is None:
@@ -233,7 +233,44 @@ def _bloc_de(lignes: list[str], i: int) -> tuple[dict, int] | None:
             elif cle in _CLES_OBJET:
                 entete.setdefault("objet", valeur)
         fin += 1
-    return (entete, fin) if entete.get("de") and entete.get("date") else None
+        if "" in (entete.get("de"), entete.get("date")):
+            break
+    return entete, fin
+
+
+class _EnTetes:
+    """Les en-têtes d'un fil, cherchés ligne après ligne, chaque bloc lu UNE fois.
+
+    Un bloc n'en est un que s'il porte un auteur ET une date : une ligne « Objet :
+    devis » du corps n'ouvre rien (#1471). Quand l'un des deux manque jusqu'à la ligne
+    `fin`, il manque aussi à qui commencerait entre les deux : on ne relit pas.
+    """
+
+    def __init__(self, lignes: list[str]):
+        self.lignes = lignes
+        self.sans_auteur = 0  # avant cette ligne, aucun bloc n'a d'auteur
+        self.sans_date = 0  # … ni de date, sauf « Message du … », qui apporte la sienne
+
+    def a(self, i: int) -> tuple[dict, int] | None:
+        """L'en-tête qui commence à la ligne `i`, et sa fin — ou None."""
+        return self._bloc(i) or _a_ecrit(self.lignes, i)
+
+    def _bloc(self, i: int) -> tuple[dict, int] | None:
+        if i < self.sans_auteur:
+            return None
+        if i < self.sans_date and not MESSAGE_DU.match(_nue(self.lignes[i])):
+            return None
+        lu = _lire_bloc(self.lignes, i)
+        if lu is None:
+            return None
+        entete, fin = lu
+        if entete.get("de") and entete.get("date"):
+            return lu
+        if entete.get("de") or entete.get("date") == "":
+            self.sans_date = fin
+        else:
+            self.sans_auteur = fin
+        return None
 
 
 def _a_ecrit(lignes: list[str], i: int) -> tuple[dict, int] | None:
@@ -245,13 +282,13 @@ def _a_ecrit(lignes: list[str], i: int) -> tuple[dict, int] | None:
         if not lignes[fin].strip():
             return None
         joint = f"{joint} {lignes[fin].strip()}".strip()
+        if len(joint) > _A_ECRIT_MAX:
+            return None
         if _A_ECRIT_FIN.search(joint):
             break
     else:
         return None  # trois lignes sans « a écrit : » : une phrase du corps
-    if len(joint) > 300:
-        return None
-    phrase = re.sub(r"^(Le|On)\s+", "", _A_ECRIT_FIN.sub("", joint), flags=re.I)
+    phrase = re.sub(r"^(Le|On)\s+", "", _A_ECRIT_FIN.sub("", joint).rstrip(), flags=re.I)
     trouve = _jour_mois_an(phrase)
     h = _HEURE.search(phrase, trouve[3]) if trouve else None
     if h is None:
@@ -265,20 +302,17 @@ def _a_ecrit(lignes: list[str], i: int) -> tuple[dict, int] | None:
     return {"de": qui, "date": phrase[: h.end()] + fuseau}, fin + 1
 
 
-def _en_tete(lignes: list[str], i: int) -> tuple[dict, int] | None:
-    return _bloc_de(lignes, i) or _a_ecrit(lignes, i)
-
-
 def _sans_marques_finales(lignes: list[str]) -> list[str]:
     """Retire, en fin de message, les lignes vides, séparateurs et marques de transfert
     qui annoncent le message cité suivant."""
-    while lignes and (
-        not lignes[-1].strip()
-        or _SEPARATEUR.match(lignes[-1].strip())
-        or _MARQUE_TRANSFERT.match(lignes[-1].strip().strip("*"))
+    fin = len(lignes)
+    while fin and (
+        not (nue := lignes[fin - 1].strip())
+        or _SEPARATEUR.match(nue)
+        or _MARQUE_TRANSFERT.match(nue.strip("*"))
     ):
-        lignes = lignes[:-1]
-    return lignes
+        fin -= 1
+    return lignes[:fin]
 
 
 def _message(entete: dict, lignes: list[str]) -> MessageDuFil:
@@ -312,9 +346,9 @@ def messages_du_fil(transfert: Transfert) -> list[MessageDuFil]:
     blocs: list[tuple[dict, list[str]]] = []
     entete = {"de": transfert.de, "date": transfert.date}
     tampon: list[str] = []
-    i = 0
+    en_tetes, i = _EnTetes(lignes), 0
     while i < len(lignes):
-        suivant = _en_tete(lignes, i)
+        suivant = en_tetes.a(i)
         if suivant is None:
             tampon.append(lignes[i])
             i += 1

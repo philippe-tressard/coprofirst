@@ -73,6 +73,7 @@
 	import ListeDocuments from './ListeDocuments.svelte';
 	import type { PiecesFiche } from './PiecesJointesFiche.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
+	import { fusionnerParId } from '#lib/utils.ts';
 	import { confirmer, SUPPRESSION } from '#lib/confirmation.ts';
 	import CarteListe from '#lib/components/CarteListe.svelte';
 	import type { ClasseGouttiere } from '#lib/gouttiere.ts';
@@ -158,7 +159,7 @@
 					titre: regleTitre.trim(),
 					contenu: regleContenu.trim(),
 				});
-				regles = regles.map((r) => (r.id === editingRegleId ? { ...r, ...updated } : r));
+				regles = fusionnerParId(regles, editingRegleId, updated);
 				toast('success', $t('Règle mise à jour'));
 			} else {
 				const created = await reglesApi.create({

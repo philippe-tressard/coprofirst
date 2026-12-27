@@ -16,7 +16,6 @@ from sqlmodel import select
 from app.models.core import Ticket
 from app.utils import courriel_pieces_jointes as pj
 from app.utils import llm
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE
 from app.utils.photos import parse_photos
 from tests.aides_courriel import (
@@ -25,6 +24,7 @@ from tests.aides_courriel import (
     _entetes_transfert,
     _evolutions,
     image_png,
+    traiter,
 )
 
 ULYSSE = "Ulysse Fictif <ulysse.fictif@exemple.test>"

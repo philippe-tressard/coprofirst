@@ -152,6 +152,10 @@
       "fr": "Une personne extérieure a le badge en main : ni porteur ni prestataire",
       "en": "An outside person holds the access fob: no holder and no contractor"
     },
+    "remplacez_la_fonction_et_le_nom_affiches": {
+      "fr": "Remplacez la fonction et le nom affichés par ceux de la personne à qui vous confiez le badge",
+      "en": "Replace the role and the name shown with those of the person you are handing the access fob to"
+    },
     "adresse_electronique_invalide": {
       "fr": "adresse électronique invalide",
       "en": "invalid email address"
@@ -852,8 +856,8 @@
       "en": "The co-owners' council can comment and move the follow-up forward, but only the author (or an administrator) edits the content"
     },
     "le_consentement_rgpd_est_obligatoire": {
-      "fr": "Le consentement RGPD est obligatoire.",
-      "en": "GDPR consent is required."
+      "fr": "Vous devez confirmer avoir lu la politique de confidentialité.",
+      "en": "You must confirm that you have read the privacy policy."
     },
     "le_contrat_remplacant_doit_etre_celui_de_la": {
       "fr": "Le contrat remplaçant doit être celui de la même copropriété.",
@@ -2382,6 +2386,18 @@
       "fr": "Cette personne a changé ses réponses : rechargez la page",
       "en": "This person has changed their answers: reload the page"
     },
+    "ce_compte_est_deja_ferme": {
+      "fr": "Ce compte est déjà fermé",
+      "en": "This account is already closed"
+    },
+    "cette_personne_est_encore_rattachee_a_la_copropriete": {
+      "fr": "Cette personne est encore rattachée à la copropriété",
+      "en": "This person is still linked to the co-owned building"
+    },
+    "aucun_depart_n_est_enregistre_pour_ce_compte": {
+      "fr": "Aucun départ n'est enregistré pour ce compte",
+      "en": "No departure is recorded for this account"
+    },
     "ce_compte_est_ferme_ses_reponses_ne_se_completent_plus": {
       "fr": "Ce compte est fermé : ses réponses ne se complètent plus",
       "en": "This account is closed: its answers can no longer be completed"
@@ -2434,12 +2450,18 @@
       "fr": "Texte trop long : {maximum} caractères au maximum.",
       "en": "Text too long: {maximum} characters at most."
     },
+    "mot_de_passe_trop_long": {
+      "fr": "Le mot de passe ne doit pas dépasser {longueur_max_mot_de_passe} caractères.",
+      "en": "The password must not exceed {longueur_max_mot_de_passe} characters."
+    },
     "mot_de_passe_trop_courant": {
       "fr": "Ce mot de passe est trop courant : choisissez-en un que personne ne devinerait.",
       "en": "This password is too common: choose one that nobody would guess."
     }
   },
   "textes": {
+    "Confié avant la vente": "Handed over before the sale",
+    "nom connu du conseil syndical": "name known to the co-owners' council",
     "« {ligne} » : « {valeur} » n'est pas un nom de domaine": "“{ligne}”: “{valeur}” is not a domain name",
     "« {ligne} » : écrire « domaine de l'expéditeur = signataire »": "“{ligne}”: write “sender's domain = signer”",
     "« {ligne} » : un domaine signe déjà pour lui-même": "“{ligne}”: a domain already signs for itself",
@@ -2701,7 +2723,7 @@
     "L'icône ✨ de la section Description — tickets, actualités, calendrier, sondages, idées, annonces, commentaires — retravaille le titre et le texte saisis. Réservé au conseil syndical et à l'administration.": "The ✨ icon in the Description section — cases, news items, calendar, polls, ideas, ads, comments — reworks the title and the text entered. Reserved for the co-owners' council and the administrator.",
     "Automatique : quand le syndic répond par courriel à un dossier, sa réponse entre dans le fil débarrassée de la signature, des mentions légales et des lignes vides. Le texte reçu reste consultable sous « Message d'origine ».": "Automatic: when the managing agent replies to a case by email, the reply enters the thread stripped of its signature, legal notices and blank lines. The text received stays available under “Original message”.",
     "L'icône ✨ à côté du modèle de chaque usage lit la grille tarifaire publiée par le fournisseur, y fait trouver ce modèle par l'assistant et enregistre ses trois prix, en dollars comme la grille : jetons envoyés, produits et lus en cache. Seuls le fournisseur, le nom du modèle et la grille publique sont transmis.": "The ✨ icon next to the model of each use reads the price list published by the provider, has the assistant find that model in it and saves its three prices, in dollars like the price list: tokens sent, produced and read from cache. Only the provider, the model name and the public price list are sent.",
-    "Automatique : trente minutes après la clôture d'un dossier du carnet d'entretien, l'assistant en rédige la synthèse — récit, difficultés, amélioration suggérée — à partir du fil et des métriques calculées. Le conseil syndical la relit, la relance ou la valide ; ni les messages internes ni les pièces jointes ne sont transmis.": "Automatic: thirty minutes after a maintenance log case is closed, the assistant writes its summary — account, difficulties, suggested improvement — from the thread and the computed metrics. The co-owners' council reviews it, reruns it or approves it; neither internal messages nor attachments are sent.",
+    "Automatique : trente minutes après la clôture d'un dossier, sauf un bug, l'assistant en rédige la synthèse — récit, difficultés, amélioration suggérée — à partir du fil et des métriques calculées. Le conseil syndical la relit, la relance ou la valide ; ni les messages internes ni les pièces jointes ne sont transmis.": "Automatic: thirty minutes after a case other than a bug is closed, the assistant writes its summary — account, difficulties, suggested improvement — from the thread and the computed metrics. The co-owners' council reviews it, reruns it or approves it; neither internal messages nor attachments are sent.",
     "Ma résidence › Règlement : le conseil syndical — et les copropriétaires si la case ci-dessous est cochée — pose une question (« ai-je le droit de… ? ») ; l'assistant, en juriste, répond d'après le texte du règlement chargé sur cette page et les décisions d'AG validées — verdict, ce que dit le règlement, ce que disent les AG, leur synthèse, extraits cités mot pour mot avec leur page ou leur résolution, réserves. Les textes entiers et la question sont transmis, jamais le nom de qui la pose. Délai d'attente d'au moins deux minutes.": "My residence › Rules: the co-owners' council — and the co-owners if the box below is ticked — asks a question (“am I allowed to…?”); the assistant, as a lawyer, answers from the text of the rules loaded on this page and the approved general meeting decisions — verdict, what the rules say, what the general meetings say, their summary, extracts quoted word for word with their page or resolution, reservations. The full texts and the question are sent, never the name of who asks it. Waiting time of at least two minutes.",
     "Espace CS › Reporting › Suivi des dossiers : « ✨ Résumer les dossiers » rédige, pour chaque dossier ni résolu ni annulé, une ou deux phrases — où il en est, ce qu'il attend et de qui. Le résumé s'affiche sous son titre, part dans le PDF et dans le courriel de relance du syndic. Sont transmis le numéro, la catégorie, le périmètre, le titre, les dates, l'état, la description et le fil daté de chaque dossier, chaque personne désignée par son rôle ; jamais un nom, une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “✨ Summarise the cases” writes, for each case neither resolved nor cancelled, one or two sentences — where it stands, what it is waiting for and from whom. The summary shows under its title, goes into the PDF and into the reminder email to the managing agent. Sent: the number, category, scope, title, dates, status, description and dated thread of each case, each person named by their role; never a name, an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
     "Espace CS › Reporting › Suivi des dossiers : « Fusionner » des dossiers liés fait proposer par l'assistant le nouveau titre et la nouvelle description du dossier qui absorbe les autres, à relire avant de confirmer. Sont transmis le numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté et le nom des pièces jointes de chaque dossier, chaque personne désignée par son rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “Merge” on linked cases has the assistant propose the new title and the new description of the case that absorbs the others, to review before confirming. Sent: the number, category, title, dates, status, description, dated thread and attachment names of each case, each person named by their role; never a name, the content of an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
@@ -3155,6 +3177,38 @@
     "rien_ne_change_pour_noms": {
       "fr": "Rien ne change pour : {noms}.",
       "en": "Nothing changes for: {noms}."
+    },
+    "votre_compte_sera_ferme": {
+      "fr": "Votre compte sera fermé",
+      "en": "Your account will be closed"
+    },
+    "plus_rien_ne_vous_rattache_votre_compte_se_ferme_le_jour": {
+      "fr": "Plus rien ne vous rattache à la résidence : votre compte se ferme le {jour}.",
+      "en": "Nothing links you to the residence any longer: your account closes on {jour}."
+    },
+    "votre_compte_reste_ouvert": {
+      "fr": "Votre compte reste ouvert",
+      "en": "Your account stays open"
+    },
+    "la_fermeture_qui_vous_etait_annoncee_est_annulee": {
+      "fr": "La fermeture qui vous était annoncée est annulée.",
+      "en": "The closure you were told about is cancelled."
+    },
+    "un_message_de_depart_n_est_pas_parti": {
+      "fr": "Un message de départ n'est pas parti",
+      "en": "A departure message could not be sent"
+    },
+    "la_liste_des_departs_dit_qui_n_a_pas_pu_etre_prevenu": {
+      "fr": "La liste des départs dit qui n'a pas pu être prévenu : ces comptes restent ouverts.",
+      "en": "The list of departures shows who could not be told: these accounts stay open."
+    },
+    "fermeture_des_comptes_suspendue": {
+      "fr": "Fermeture des comptes suspendue",
+      "en": "Account closures suspended"
+    },
+    "trop_de_comptes_devaient_se_fermer_le_meme_jour": {
+      "fr": "Trop de comptes devaient se fermer le même jour : aucun ne l'a été. Fermez-les depuis la liste des départs, ou gardez-les ouverts.",
+      "en": "Too many accounts were due to close on the same day: none was closed. Close them from the list of departures, or keep them open."
     },
     "la_vente_d_un_lot_est_annulee": {
       "fr": "La vente d'un lot est annulée",
@@ -4852,8 +4906,8 @@
       "en": "Something the sale had changed has been deleted since."
     },
     "vente_un_vendeur_a_ete_rattache_de_nouveau_a_un_de_ces_lots": {
-      "fr": "Un vendeur a été rattaché de nouveau à un de ces lots.",
-      "en": "A seller has been linked again to one of these units."
+      "fr": "Une personne que la vente avait détachée d'un de ces lots y a été rattachée de nouveau.",
+      "en": "Someone the sale had unlinked from one of these units has been linked to it again."
     },
     "vente_un_acheteur_n_est_plus_rattache_a_un_de_ces_lots": {
       "fr": "Un acheteur n'est plus rattaché à un de ces lots.",
@@ -4914,6 +4968,44 @@
     "vente_a_remettre_6": {
       "fr": "La politique de confidentialité dit qui est responsable de ces données, par quelles entreprises elles passent et dans quels pays : {lien}",
       "en": "The privacy policy says who is responsible for these data, which companies they pass through and in which countries: {lien}"
+    }
+  },
+  "suppression": {
+    "suppression_donnees": {
+      "fr": "Votre compte et vos données personnelles sont effacés : profil, liens à vos lots, demandes de badge et de modification, notifications, sessions et appareils, petites annonces, avis, délégations et mandats, baux de vos lots, signalements et masques, réponses sur votre arrivée ou votre achat, suivi de votre départ, historique de navigation.",
+      "en": "Your account and your personal data are erased: profile, links to your units, requests for access fobs and for changes to your profile, notifications, sessions and devices, classified ads, review of the application, delegations and mandates, leases of your units, issues you reported about other people's posts and choices to hide what a person posts, answers about your arrival or your purchase, follow-up record of your departure, browsing history."
+    },
+    "suppression_badges": {
+      "fr": "Les badges d'accès restent attachés à leur lot : seul le lien à votre nom est retiré.",
+      "en": "Access fobs remain attached to their unit: only the link to your name is removed."
+    },
+    "suppression_garde": {
+      "fr": "Ce que vous avez écrit ou publié dans la vie collective de la résidence — dossiers et leurs messages, consultations et votes, idées et soutiens, réponses dans les échanges, documents et rapports, règles de la résidence, annonces du hall, questions au règlement, évaluations des prestataires — reste, sans votre nom : il est attribué à « Ancien résident ».",
+      "en": "What you have written or published in the community life of the residence — cases and their messages, polls and votes, ideas and support for ideas, replies in discussions, documents and reports, residence rules, hall notices, questions about the co-ownership rules, contractor ratings — remains, without your name: it is attributed to “Previous resident”."
+    },
+    "suppression_noms": {
+      "fr": "Ce que chacun a écrit n'est pas modifié : votre nom peut y rester, la politique de confidentialité donne des exemples.",
+      "en": "What each person wrote is not changed: your name may remain in it; the privacy policy gives examples."
+    },
+    "suppression_historique": {
+      "fr": "L'historique des baux et des lots loués, commentaires compris, reste lui aussi, sans votre nom d'auteur, pendant la durée que donne la politique de confidentialité.",
+      "en": "The history of leases and rented units, comments included, also remains, without your name as author, for the period given in the privacy policy."
+    },
+    "suppression_definitif": {
+      "fr": "L'effacement est définitif. Vous pouvez retirer votre demande tant que l'administration ne l'a pas traitée.",
+      "en": "Erasure is permanent. You can withdraw your request until the administration has handled it."
+    },
+    "suppression_delai": {
+      "fr": "L'administration de la résidence la traite sous {jours} jours au plus.",
+      "en": "The residence's administration handles it within {jours} days at most."
+    },
+    "suppression_google": {
+      "fr": "Votre lien à Google est effacé ici, pas chez Google. Pour y retirer ce site : dans votre compte Google, page « Applications associées ».",
+      "en": "Your link to Google is erased here, not at Google. To remove this site there: in your Google Account, “Linked apps” page."
+    },
+    "suppression_apple": {
+      "fr": "Votre lien à Apple est effacé ici, pas chez Apple. Pour y retirer ce site : sur iPhone, Réglages › votre nom › Se connecter avec Apple ; sinon, sur account.apple.com.",
+      "en": "Your link to Apple is erased here, not at Apple. To remove this site there: on iPhone, Settings › your name › Sign in with Apple; otherwise, at account.apple.com."
     }
   }
 }

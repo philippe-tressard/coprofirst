@@ -42,6 +42,7 @@ DIT_EFFACE: dict[tuple[str, str], str] = {
     ("masquage_auteur", "auteur_id"): "masques",
     ("avis", "auteur_id"): "avis",
     ("arrivee_declaree", "utilisateur_id"): "réponses sur votre arrivée",
+    ("depart_compte", "utilisateur_id"): "suivi de votre départ",
 }
 
 #: Ce qui RESTE sans nom → le mot qui le dit dans la troisième phrase.

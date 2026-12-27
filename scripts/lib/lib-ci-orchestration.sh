@@ -23,6 +23,10 @@
 #   - PRIORITÉ : parmi les étapes prêtes, celle dont le couloir a le plus de
 #     travail devant lui part d'abord — c'est le chemin le plus long qui fixe
 #     la durée d'une phase.
+#  ET UNE PHASE ÉCLAIR (#4214, 27/12/2026) : les étapes courtes qui ont DÉJÀ rougi sur
+#  ce poste passent avant la phase rapide. Relevé d'un mois : 83 rejeux rouges, dont 53
+#  sur une étape de quelques secondes (modularité, clones, Ruff…) dont le verdict
+#  n'arrêtait rien avant la fin de la phase, trois minutes plus tard.
 #  Fonctions pures : texte en entrée, texte en sortie.
 # =============================================================================
 
@@ -32,6 +36,14 @@ CI_SEUIL_LENTE=60
 
 #: Durée prêtée à une étape jamais mesurée — un lint ordinaire.
 CI_DUREE_INCONNUE=5
+
+#: La phase ÉCLAIR : une étape mesurée d'au plus tant de secondes, rougie dans au moins
+#: tant de rejeux sur tant de jours, et dont ce qui la précède dans son couloir tient en
+#: tant de secondes. Réglés sur le journal du 27/12/2026 : 10 s d'éclair, 53 rouges sur 83.
+CI_ECLAIR_DUREE=10
+CI_ECLAIR_ROUGES=2
+CI_ECLAIR_JOURS=30
+CI_ECLAIR_AVANT=20
 
 #: Jobs dont les étapes ne s'attendent pas : chacune LIT le dépôt et n'écrit
 #: rien que la suivante lirait (scans, `bash -n`, self-tests sur `mktemp`).
@@ -58,10 +70,12 @@ ci_couloir() {
 #  Le PLAN d'un rejeu. (PURE)
 #    $1 = seuil (s), $2 = fichier des étapes à REPRENDRE (`job<TAB>étape`, une
 #    par ligne ; vide ou absent : aucune reprise)
+#    $3 = fichier des étapes déjà ROUGIES ici (`ci_deja_rougies`, même forme ; vide
+#    ou absent : aucune phase éclair)
 #    stdin : les étapes à exécuter, dans l'ordre de ci.yml —
 #            `idx<TAB>job<TAB>étape<TAB>durée mesurée (vide si jamais)`
 #    stdout : `phase<TAB>idx<TAB>couloir<TAB>précédent<TAB>reste`, dans l'ordre
-#             où l'ordonnanceur doit les considérer : phase (reprise, rapide,
+#             où l'ordonnanceur doit les considérer : phase (reprise, eclair, rapide,
 #             lente), puis le reste du couloir décroissant, puis l'idx.
 #    `précédent` : l'étape du même couloir qui doit être finie avant celle-ci
 #    (`-` sinon) — dans un couloir, l'ordre de ci.yml est aussi celui des
@@ -73,14 +87,16 @@ ci_couloir() {
 #  couloir qui s'enchaîne, avec TOUT ce qui la précède dans son couloir : rejouer
 #  `lint:csp` seul le jugerait sur le `build` du rejeu précédent.
 ci_plan() {
-  local seuil="$1" reprendre="${2:-}" idx job etape duree
+  local seuil="$1" reprendre="${2:-}" rougies="${3:-}" idx job etape duree
   while IFS=$'\t' read -r idx job etape duree; do
     [ -z "$idx" ] && continue
     printf '%s\t%s\t%s\t%s\t%s\n' "$idx" "$job" "$etape" "$duree" "$(ci_couloir "$job" "$idx")"
-  done | awk -F'\t' -v OFS='\t' -v seuil="$seuil" -v defaut="$CI_DUREE_INCONNUE" '
+  done | awk -F'\t' -v OFS='\t' -v seuil="$seuil" -v defaut="$CI_DUREE_INCONNUE" \
+             -v courte="$CI_ECLAIR_DUREE" -v avant_max="$CI_ECLAIR_AVANT" '
     #  `lu` passe à 1 entre les deux fichiers (affectation sur la ligne de
     #  commande) : `FNR == NR` confondrait un fichier de rouges VIDE avec le flux.
-    !lu { if ($0 != "") rouge[$1 "\t" $2] = 1; next }
+    lu == 0 { if ($0 != "") rouge[$1 "\t" $2] = 1; next }
+    lu == 1 { if ($0 != "") rougie[$1 "\t" $2] = 1; next }
     {
       n++; idx[n] = $1; job[n] = $2; cle[n] = $2 "\t" $3; c[n] = $5
       d[n] = ($4 == "" ? defaut : $4 + 0); mesure[n] = ($4 != "")
@@ -92,9 +108,21 @@ ci_plan() {
         if (cle[i] in rouge) { ph[i] = "reprise"; if (enchaine[i]) tire[c[i]] = 1 }
         else if (tire[c[i]]) ph[i] = "reprise"
       }
-      #  2. Lente : mesurée au-dessus du seuil, ou après une lente du même couloir.
+      #  1 bis. En ÉCLAIR : une étape courte déjà rougie, et ce qui la précède — si cela
+      #  tient en peu de temps : sinon elle retarderait les autres rouges.
       for (i = 1; i <= n; i++) {
         if (ph[i] == "reprise") continue
+        avant[i] = enchaine[i] ? cumul[c[i]] : 0
+        cumul[c[i]] += d[i]
+        if ((cle[i] in rougie) && mesure[i] && d[i] <= courte && avant[i] <= avant_max) {
+          ph[i] = "eclair"
+          if (enchaine[i])
+            for (j = 1; j < i; j++) if (c[j] == c[i] && ph[j] != "reprise") ph[j] = "eclair"
+        }
+      }
+      #  2. Lente : mesurée au-dessus du seuil, ou après une lente du même couloir.
+      for (i = 1; i <= n; i++) {
+        if (ph[i] == "reprise" || ph[i] == "eclair") continue
         if ((mesure[i] && d[i] >= seuil) || lente_vue[c[i]]) { ph[i] = "lente"; lente_vue[c[i]] = 1 }
         else ph[i] = "rapide"
       }
@@ -106,11 +134,24 @@ ci_plan() {
         dernier[c[i]] = idx[i]
       }
       for (i = n; i >= 1; i--) { k = ph[i] SUBSEP c[i]; somme[k] += d[i]; reste[i] = somme[k] }
-      rang["reprise"] = 1; rang["rapide"] = 2; rang["lente"] = 3
+      rang["reprise"] = 1; rang["eclair"] = 2; rang["rapide"] = 3; rang["lente"] = 4
       for (i = 1; i <= n; i++) print rang[ph[i]], ph[i], idx[i], c[i], prec[i], reste[i]
     }
-  ' "${reprendre:-/dev/null}" lu=1 - \
+  ' lu=0 "${reprendre:-/dev/null}" lu=1 "${rougies:-/dev/null}" lu=2 - \
     | sort -t$'\t' -k1,1n -k6,6nr -k3,3n | cut -f2-
+}
+
+#  Les étapes déjà ROUGIES sur ce poste, dites par son journal des durées. (PURE)
+#  Une étape compte une fois par rejeu ; un rejeu d'un seul job compte aussi : c'est
+#  un rouge comme un autre. Aucune liste écrite : celle qui cesse de rougir en sort.
+#    $1 = date de départ (AAAA-MM-JJ), $2 = rejeux rouges exigés
+#    stdin : le journal (`ci_journaliser`) → `job<TAB>étape`
+ci_deja_rougies() {
+  awk -F'\t' -v OFS='\t' -v depuis="$1" -v exiges="$2" '
+    NF == 9 && $1 >= depuis && $8 == "FAIL" && $5 != "@rejeu" && !(($2, $5, $6) in vu) {
+      vu[$2, $5, $6] = 1; n[$5 "\t" $6]++
+    }
+    END { for (k in n) if (n[k] >= exiges) print k }' | sort
 }
 
 #  Combien d'étapes côte à côte ? (PURE) Le poste porte souvent d'autres
@@ -213,7 +254,26 @@ ci_orchestration_cas() {
   #  Le cas zéro : rien à exécuter, rien de planifié — et pas d'erreur.
   t "plan — aucune étape" "$(printf '' | ci_plan 60 "")" ""
 
+  #  L'éclair (#4214) : la courte déjà rougie et ce qui la précède ; jamais une longue,
+  #  une jamais mesurée, ni celle que trop de travail précède.
   rouges=$(mktemp)
+  printf 'lint\tB\ntest-scripts\tModul\ntest-scripts\tLongue\ntest-scripts\tNeuve\nfront\tFin\n' > "$rouges"
+  plan=$(printf '1\tlint\tA\t2\n2\tlint\tB\t3\n3\tlint\tC\t1\n4\ttest-scripts\tX\t1\n5\ttest-scripts\tModul\t5\n6\ttest-scripts\tLongue\t46\n7\ttest-scripts\tNeuve\t\n8\tfront\tDebut\t21\n9\tfront\tFin\t1\n' \
+    | ci_plan 60 "" "$rouges")
+  t "éclair — la courte déjà rougie, avec ce qui la précède" \
+    "$(printf '%s\n' "$plan" | awk -F'\t' '$1=="eclair"{print $2}' | sort | paste -sd' ' -)" "1 2 5"
+  t "éclair — avant la phase rapide" "$(printf '%s\n' "$plan" | cut -f1 | uniq | paste -sd' ' -)" "eclair rapide"
+  t "éclair — aucun historique : aucune phase éclair" \
+    "$(printf '1\tlint\tA\t2\n' | ci_plan 60 "" "" | cut -f1)" "rapide"
+  t "éclair — la reprise garde la tête" \
+    "$(printf '1\tlint\tA\t2\n2\tlint\tB\t3\n' | ci_plan 60 "$rouges" "$rouges" | cut -f1 | uniq)" "reprise"
+  t "rougies — une fois par rejeu, au-delà du nombre exigé, dans la période" \
+    "$(printf '%s\n' '2026-12-01 1	r1	s	w	j	A	1	FAIL	9' '2026-12-01 1	r1	s	w	j	A	1	FAIL	9' \
+         '2026-12-02 1	r2	s	w	j	B	1	FAIL	9' '2026-12-03 1	r3	s	w	j	B	1	FAIL	9' \
+         '2026-10-03 1	r0	s	w	j	A	1	FAIL	9' '2026-12-03 1	r3	s	w	j	C	1	OK	9' \
+         '2026-12-03 1	r3	s	w	@rejeu	rapide	9	ROUGE	9' | ci_deja_rougies 2026-11-27 2)" "j	B"
+  t "rougies — journal vide" "$(ci_deja_rougies 2026-11-27 2 < /dev/null)" ""
+
   printf 'lint\tB\n' > "$rouges"
   plan=$(printf '1\tlint\tA\t2\n2\tlint\tB\t3\n3\tlint\tC\t1\n4\ttest-scripts\tX\t1\n' | ci_plan 60 "$rouges")
   t "reprise — le rouge et ce qui le précède dans son couloir, en tête" \

@@ -22,6 +22,7 @@ from app.models.core import Utilisateur
 from app.schemas_communs import CorpsRecu
 from app.utils import demande_suppression as regles
 from app.utils.demande_suppression import DemandeSuppressionRead, EtatDemandeSuppression
+from app.utils.langue import langue_de_la_requete
 from app.utils.limiter import LIMITE_LECTURE_AUTHENTIFIEE, LIMITE_SECRET_EPROUVE, limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -40,7 +41,7 @@ def ma_demande_suppression(
     user: Utilisateur = Depends(get_current_user),
 ):
     """Ma demande en cours (`demande` vide s'il n'y en a pas), le délai annoncé et ce qui sera effacé."""
-    return regles.etat(session, user)
+    return regles.etat(session, user, langue_de_la_requete(request))
 
 
 @router.post("/demande-suppression", status_code=201, response_model=DemandeSuppressionRead)

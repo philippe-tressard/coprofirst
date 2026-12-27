@@ -186,6 +186,14 @@ MOTIFS = (
         "`aides_sources.operations_montees(app)` — `(méthode, chemin, route)`, masquées comprises",
     ),
     Motif(
+        "marque au hasard qui porte des chiffres",
+        #  Une adresse d'essai, `resident-41290245@…`, contenait le « 902 » qu'un test
+        #  exigeait absent de tout le document : `main` rougissait au hasard (#4206).
+        re.compile(r"\.hex\[:"),
+        "aides_hasard.py",
+        "`aides_hasard.marque_unique(longueur)` — ni chiffre ni voyelle",
+    ),
+    Motif(
         "portée de git lue à la main dans scripts/ci",
         #  Quatre outils de la CI l'écrivaient chacun à sa façon : l'un levait, l'autre
         #  rendait INCONNU, les portées divergeaient (#3287). `api/tests` et
@@ -210,6 +218,10 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
     ("schéma de test posé à la main", "test_schemas_jetables_perimes.py"): (
         "il pose des schémas sous des NOMS choisis — périmé, sans heure lisible — "
         "pour éprouver la purge (#2223) : `moteur_de_test` rend toujours un nom neuf"
+    ),
+    ("marque au hasard qui porte des chiffres", "test_schemas_jetables_perimes.py"): (
+        "il forge des noms de schéma à la forme exacte que la purge reconnaît, "
+        "hexadécimal compris ; ils ne paraissent dans aucun document"
     ),
     ("balayage de app/", "test_python_sans_avertissement_de_syntaxe.py"): (
         "il COMPILE chaque fichier de `app/`, `tests/`, `alembic/` et `scripts/` : "
@@ -288,6 +300,7 @@ def test_le_controle_sait_REFUSER():
         "portée des consignes lue sur le disque": '(_RACINE / ".claude" / "skills").rglob("*.md")',
         "portée de git lue à la main": 'subprocess.run(["git", "ls-files", "-z"], cwd=RACINE)',
         "routes lues dans app.routes": "for route in app.routes:",
+        "marque au hasard qui porte des chiffres": 'f"T-{uuid.uuid4().hex[:6]}"',
         "portée de git lue à la main dans scripts/ci": (
             "subprocess.run(['git', '-C', racine, 'ls-files', '-z', '--', '*.sh'], check=True)"
         ),

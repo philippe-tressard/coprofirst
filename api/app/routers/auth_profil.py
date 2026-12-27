@@ -42,7 +42,7 @@ from app.utils.limiter import (
     LIMITE_PREFERENCE,
     limiter,
 )
-from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
+from app.utils.etages import etage_admis
 from app.utils.demandes_profil import DemandeModifRead, lire_demande
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils import langue
@@ -146,8 +146,7 @@ def update_me(
         #  ⚠️ Bornes vérifiées ICI et pas seulement dans l'écran : un champ borné
         #  côté client se poste directement. Elles vivent dans `utils/etages.py`
         #  depuis qu'un SECOND écran saisit un étage (un lot, 09/09/2026).
-        if etage_hors_bornes(body.etage):
-            raise HTTPException(400, ETAGE_HORS_BORNES)
+        etage_admis(body.etage)
         #  🔴 La comparaison se fait AVANT l'écriture, et sur un CHANGEMENT réel.
         #  C'est ce qui tient lieu de déduplication : réenregistrer son profil
         #  sans toucher à l'étage ne réalerte pas. Un désaccord que

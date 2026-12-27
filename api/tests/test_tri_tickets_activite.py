@@ -24,7 +24,6 @@ et jamais sur `mis_a_jour_le` (`ux-patterns` §16) : une colonne par question.
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime, timedelta
 
 from sqlmodel import Session
@@ -37,11 +36,12 @@ from app.models.core import (
 from app.routers.tickets.crud import list_tickets
 from app.utils import horloge
 from tests.aides_fil import cs, nettoyer_affaires  # noqa: F401
+from tests.aides_hasard import marque_unique
 
 
 def _ticket(session: Session, auteur_id: int, titre: str, cree_le: datetime) -> Ticket:
     t = Ticket(
-        numero=f"TK-{uuid.uuid4().hex[:6].upper()}",
+        numero=f"TK-{marque_unique(6).upper()}",
         titre=titre,
         description="<p>…</p>",
         categorie="panne",

@@ -30,8 +30,8 @@ from datetime import datetime
 import pytest
 
 from app.utils.courriel_entrant import jeton_dans, nouveau_jeton
-from app.utils.courriel_ingestion import ACCEPTE, IGNORE, REFUSE, examiner
-from tests.aides_courriel import _AUTH_OK, _adresse_a_jeton, _entetes_reponse
+from app.utils.courriel_ingestion import ACCEPTE, IGNORE, REFUSE
+from tests.aides_courriel import _AUTH_OK, _adresse_a_jeton, _entetes_reponse, examiner
 
 
 # ── Le jeton ──────────────────────────────────────────────────────────────────

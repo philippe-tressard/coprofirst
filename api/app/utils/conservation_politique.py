@@ -15,7 +15,6 @@ l'appelle, au passage de la clé d'activation à « 1 ».
 
 from __future__ import annotations
 
-import re
 from html import unescape
 
 from sqlmodel import Session
@@ -25,6 +24,7 @@ from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_conservation import AVANT_CONSERVATION, CONSERVATION_AFFAIRES
 from app.utils.config_site import ecrire_cle
 from app.utils.services import ACTIVE, SERVICE_CONSERVATION, SERVICE_DE_CLE
+from app.utils.texte_brut import sans_balises
 
 CLE = "politique_confidentialite"
 
@@ -37,7 +37,7 @@ def _texte_servi(session: Session) -> str:
 
 def _en_clair(html: str) -> str:
     """Le texte lu : sans balises, espaces et apostrophes ramenés à une forme."""
-    texte = unescape(re.sub(r"<[^>]+>", "", html)).replace("’", "'")
+    texte = unescape(sans_balises(html, "")).replace("’", "'")
     return " ".join(texte.split()).casefold()
 
 

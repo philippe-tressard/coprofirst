@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from string import ascii_lowercase
 
 #: Les racines refusées, minuscules et sans accent.
 RACINES: frozenset[str] = frozenset(
@@ -70,17 +71,29 @@ _SUITES = tuple(
 #: Les substitutions usuelles ; `1` vaut `i` ou `l`, les deux lectures s'essaient.
 _SUBSTITUTIONS = {"@": "a", "4": "a", "3": "e", "0": "o", "$": "s", "5": "s", "7": "t", "!": "i"}
 
+#: Ce qui peut commencer un mot : une lettre, ou un signe mis pour elle (`@zerty`, `$oleil`).
+_LETTRES_ET_SUBSTITUTS = frozenset(ascii_lowercase + "@$")
+
 
 def _minuscules_sans_accent(texte: str) -> str:
     decompose = unicodedata.normalize("NFKD", texte)
     return "".join(c for c in decompose if not unicodedata.combining(c)).lower()
 
 
+def _coeur(mot: str) -> str:
+    """Le mot sans son habillage : ce qui précède la première lettre (ou `@`, `$`, qui en
+    remplacent une), ce qui suit la dernière. Deux parcours, jamais une expression régulière :
+    son temps suit la longueur du mot."""
+    debut = next((i for i, c in enumerate(mot) if c in _LETTRES_ET_SUBSTITUTS), len(mot))
+    fin = next((i for i in range(len(mot), debut, -1) if mot[i - 1] in ascii_lowercase), debut)
+    return mot[debut:fin]
+
+
 def _racines(mot: str) -> set[str]:
     """Ce que le mot peut vouloir dire, sans ses chiffres ni ses symboles."""
     lettres = re.sub(r"[^a-z]", "", mot)
     #  « P@ssw0rd2026! » : la fin est un habillage, le milieu une substitution.
-    coeur = re.sub(r"^[^a-z@$]+|[^a-z]+$", "", mot)
+    coeur = _coeur(mot)
     lues = {lettres}
     for un in "il":
         table = str.maketrans({**_SUBSTITUTIONS, "1": un})

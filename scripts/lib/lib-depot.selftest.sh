@@ -115,5 +115,44 @@ s INCONNU rapide VERT INCONNU
 s OK "" VERT INCONNU
 s "" complet VERT INCONNU
 
+#  ── L'envoi d'un lot exige un rejeu vert de CE code (#4214) — de VRAIS `git push` ──
+echo "== self-test pre-push : la branche d'un lot =="
+RACINE_ICI="$(cd "$(dirname "$0")/../.." && pwd)"
+D="$TMP/depot"
+git init -q --bare "$TMP/distant.git"
+git init -q -b main "$D"
+mkdir -p "$D/scripts/lib"; cp "$RACINE_ICI/scripts/lib/lib-depot.sh" "$D/scripts/lib/"
+GD="git -C $D -c user.name=t -c user.email=t@t"
+$GD add -A; $GD commit -q -m base; $GD remote add origin "$TMP/distant.git"
+$GD push -q origin main main:dev 2>/dev/null; $GD fetch -q origin
+#  Le seul `pre-push` : les commits de l'essai ne passent pas les contrôles du dépôt.
+mkdir "$TMP/hooks"; cp "$RACINE_ICI/.githooks/pre-push" "$TMP/hooks/"; $GD config core.hooksPath "$TMP/hooks"
+envoi() {   # envoi <code attendu> <libellé> [VAR=valeur…] — pousse la branche du lot
+  local attendu="$1" quoi="$2" r; shift 2
+  env -u ENVOI_SANS_REJEU -u SKIP_PRECHECK "$@" git -C "$D" push -q origin "HEAD:refs/heads/lot/essai" > "$TMP/envoi" 2>&1; r=$?
+  [ "$r" = "$attendu" ]; check "$quoi" $?
+}
+$GD checkout -q -b lot/essai
+envoi 0 "branche sans rien de neuf : rien à rejouer"
+echo un > "$D/f.txt"; $GD add f.txt; $GD commit -q -m "feat: un"
+envoi 1 "🔴 un commit jamais rejoué → refusé"
+grep -q "rejouer-ci.sh" "$TMP/envoi"; check "le refus nomme la commande" $?
+trace_rejeu_ecrire "$D/.git/rejeu-ci.ok" "$($GD rev-parse HEAD)" 1700000000 200 1 0 0 0 "$($GD rev-parse 'HEAD^{tree}')" rapide 4
+envoi 1 "🔴 rejeu ROUGE → refusé"
+grep -q ROUGE "$TMP/envoi"; check "le refus dit que le rejeu est rouge" $?
+trace_rejeu_ecrire "$D/.git/rejeu-ci.ok" "$($GD rev-parse HEAD)" 1700000000 200 0 0 0 0 "$($GD rev-parse 'HEAD^{tree}')" rapide 4
+$GD commit -q --amend -m "feat: un, redit"
+envoi 0 "rejeu vert du même arbre, message réécrit → passe"
+echo deux > "$D/f.txt"; $GD commit -q -a -m "fix: deux"
+envoi 1 "🔴 contenu modifié après le rejeu → refusé"
+mkdir -p "$D/.git/worktrees/autre"
+trace_rejeu_ecrire "$D/.git/worktrees/autre/rejeu-ci.ok" "$($GD rev-parse HEAD)" 1700000000 200 0 0 0 0 "$($GD rev-parse 'HEAD^{tree}')" rapide 4
+envoi 0 "rejeu vert lancé d'une autre copie → passe"
+echo trois > "$D/f.txt"; $GD commit -q -a -m "fix: trois"
+envoi 0 "contournement nommé → passe" ENVOI_SANS_REJEU="travail en cours"
+grep -q "travail en cours" "$D/.git/envois-sans-rejeu.log" 2>/dev/null; check "le contournement est journalisé" $?
+git -C "$D" push -q origin :refs/heads/lot/essai > /dev/null 2>&1; check "supprimer la branche : rien à rejouer" $?
+git -C "$D" push -q origin HEAD:refs/heads/dev > /dev/null 2>&1; [ $? = 1 ]; check "dev garde sa propre règle : le pré-check" $?
+
 [ $fail -eq 0 ] && echo "== TOUS OK ==" || echo "== ÉCHECS =="
 exit $fail

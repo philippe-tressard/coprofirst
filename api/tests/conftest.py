@@ -28,6 +28,7 @@ _URL_TESTS = os.environ.get("TESTS_BASE_URL")
 _SCHEMA_DU_PROCESSUS = None
 #  Un worker de `pytest -n` hérite du `DATABASE_URL` du maître : il pose le
 #  sien, sans quoi tous écrivaient dans le même schéma (`tests/aides_processus`).
+from tests.aides_hasard import marque_unique  # noqa: E402
 from tests.aides_processus import MARQUE as _POSEE_ICI  # noqa: E402
 from tests.aides_processus import SERVEUR_INJOIGNABLE, base_a_poser  # noqa: E402
 
@@ -376,8 +377,6 @@ def utilisateur():
     Elle vivait dans `test_reinitialisation_mot_de_passe.py` ; un second fichier
     en a eu besoin le 27/09/2026 (`test_jeton_rejoue.py`) : elle s'écrit ici une fois.
     """
-    import uuid
-
     from sqlmodel import Session, select
 
     from app.auth.jwt import hash_password
@@ -387,7 +386,7 @@ def utilisateur():
 
     with Session(engine) as session:
         u = Utilisateur(
-            email=f"reinit-{uuid.uuid4().hex[:8]}@exemple.test",
+            email=f"reinit-{marque_unique(8)}@exemple.test",
             hashed_password=hash_password("Ancien-Mdp1"),
             prenom="Reine",
             nom="Ito",
@@ -464,6 +463,9 @@ def pytest_collection_modifyitems(config, items):
     from tests.aides_balayages import marquer
 
     marquer(items, pytest.mark.balayage)
+    from tests.aides_version import marquer as marquer_la_version
+
+    marquer_la_version(items, pytest.mark.lit_la_version)
     from tests.aides_poste import retirer_les_tests_du_poste
 
     retirer_les_tests_du_poste(config, items, os.environ.get("CI"))

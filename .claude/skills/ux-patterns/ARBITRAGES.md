@@ -356,3 +356,17 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : télécharger le fichier (retenu d'abord, repris le même jour) ; ouvrir l'onglet dès le clic (blanc, il cacherait le clignotement).
 - **Hors de la règle** : « Imprimer / PDF » (l'impression du navigateur), l'affiche de hall et les documents déposés, déjà rangés.
 - **Tenu par** : `npm run lint:attente-pdf`, `front/e2e/attente-pdf.spec.ts`.
+
+### n° 118 · en vigueur — Une fonction en panne se dit à sa place, elle ne ferme jamais le site
+27/12/2026 · #4194 · l'utilisateur · non dit
+- **Décidé** : un écran de l'espace connecté qui casse — vieil appareil, exception au rendu — affiche la carte d'erreur à sa place ; le menu reste et les autres écrans s'ouvrent. Un navigateur d'avant le plancher servi (Safari 14.1) lit quoi faire, la page restant là.
+- **Pourquoi** : « même si une fonctionnalité [ne marche pas], mettre un message mais pas interdire l'accès ». Un résident sur iPad ancien ne voyait plus que « Le site n'a pas pu s'afficher ».
+- **Écarté** : l'erreur rendue par la racine pour tout l'espace connecté, qui emportait le menu. Elle reste pour une adresse inconnue, qui n'a pas de squelette.
+- **Tenu par** : `front/e2e/navigateur-ancien.spec.ts`, `npm run lint:navigateurs-anciens`.
+
+### n° 119 · en vigueur — La mesure d'audience se demande : Oui ou Non, de même poids, à l'ouverture du site
+27/12/2026 · #4226 · l'utilisateur · §15
+- **Décidé** : tant que le compte n'a pas répondu, une boîte pose la question à l'ouverture du site. « Oui, j'accepte » et « Non, je refuse » ont la même apparence, rien n'est choisi d'avance. Oui : les pages vues portent le compte. Non : plus rien n'est mesuré, et ce qui était rattaché s'efface. Sans réponse : la vue est comptée sans le compte ; fermer la boîte n'est pas répondre, elle revient à l'ouverture suivante. La même question, avec la réponse donnée, est au profil.
+- **Pourquoi** : une mesure rattachée au compte demande un accord préalable ; elle se refusait seulement depuis le profil.
+- **Écarté** : la mesure anonyme pour tous (les statistiques par personne sont voulues, pour ceux qui les acceptent) ; la seule case « Refuser » du profil ; un bandeau de cookies (le site n'en pose aucun qui en demande un).
+- **Tenu par** : `api/tests/test_accord_mesure.py`, `front/e2e/accord-mesure.spec.ts`.

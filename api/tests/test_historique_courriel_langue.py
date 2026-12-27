@@ -14,7 +14,6 @@ code ; ce qu'une personne a écrit (un commentaire) reste tel quel.
 
 from __future__ import annotations
 
-import uuid
 from datetime import timedelta
 
 from app.models.affaires_liees import AffaireLiee
@@ -27,6 +26,7 @@ from app.utils import horloge
 from app.utils.email import _contexte_rendu, composer_email
 from app.utils.email.langue_envoi import resoudre
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 
 COMMENTAIRE = "Le plombier passe lundi"
 
@@ -38,7 +38,7 @@ def _modele(code: str) -> ModeleEmail:
 
 def _affaire(session, auteur, titre, *, cree_le) -> Ticket:
     t = Ticket(
-        numero=f"TK-{uuid.uuid4().hex[:6]}",
+        numero=f"TK-{marque_unique(6)}",
         titre=titre,
         description="…",
         categorie="panne",

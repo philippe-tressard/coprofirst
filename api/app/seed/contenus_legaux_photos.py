@@ -8,7 +8,7 @@ automatique, le retrait qui supprime le fichier (`utils/plan/photos`). Changer l
 l'autre.
 
 Lu par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la migration 0410 (texte servi).
-La version anglaise vit dans `contenus_legaux_en`, servie seulement relue par un juriste.
+La version anglaise vit dans `contenus_legaux_en`, servie seulement relue.
 """
 
 PHOTOS_PIECES_JOINTES = (

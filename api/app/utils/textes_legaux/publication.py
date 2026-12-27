@@ -25,7 +25,9 @@ from app.utils.textes_legaux.traductions import LANGUE_QUI_FAIT_FOI, traduction_
 
 #: Ce que la page dit de sa langue, aux clés françaises (`standards/11` §8). À verser au
 #: catalogue des messages de l'API quand il existera (#3297).
-_AVIS_TRADUCTION = "Cette traduction est donnée pour information : la version française fait foi."
+_AVIS_TRADUCTION = (
+    "Cette traduction de courtoisie est donnée pour information : la version française fait foi."
+)
 _AVIS_FRANCAIS = (
     "Ce texte est affiché en français, la version qui fait foi : sa traduction n'est pas "
     "encore publiée."
@@ -33,8 +35,8 @@ _AVIS_FRANCAIS = (
 _LIEN_FRANCAIS = "Lire la version française"
 CATALOGUE = {
     _AVIS_TRADUCTION: {
-        "en": "This translation is provided for information only: the French version is "
-        "the authoritative one."
+        "en": "This courtesy translation is provided for information only: the French version "
+        "is the authoritative one."
     },
     _AVIS_FRANCAIS: {
         "en": "This text is shown in French, the authoritative version: its English "
@@ -46,6 +48,11 @@ CATALOGUE = {
 
 def _dire(phrase: str, langue: str) -> str:
     return phrase if langue == LANGUE_QUI_FAIT_FOI else CATALOGUE[phrase][langue]
+
+
+def avis_de_traduction(langue: str) -> str | None:
+    """Ce qui se dit sous un texte juridique traduit ; rien sous la version qui fait foi."""
+    return None if langue == LANGUE_QUI_FAIT_FOI else _dire(_AVIS_TRADUCTION, langue)
 
 
 class TexteLegalServi(BaseModel):
@@ -76,7 +83,7 @@ def texte_servi(session: Session, cle: str, langue_interface: str) -> TexteLegal
     if langue_interface == LANGUE_QUI_FAIT_FOI:
         return servi
     if traduction is not None:
-        servi.avis = _dire(_AVIS_TRADUCTION, langue_interface)
+        servi.avis = avis_de_traduction(langue_interface)
         servi.lien_version_qui_fait_foi = _dire(_LIEN_FRANCAIS, langue_interface)
     else:
         servi.avis = _dire(_AVIS_FRANCAIS, langue_interface)

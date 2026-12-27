@@ -7,7 +7,6 @@ ligne est joué par la vraie relève, puis le compte supprimé par le vrai geste
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 
 import pytest
@@ -16,7 +15,6 @@ from sqlmodel import select
 from app.models.core import Ticket, TicketEvolution
 from app.models.courriel import MessageVerse
 from app.utils import courriel_pieces_jointes as pj
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE, IGNORE
 from app.utils.courriel_meme_message import suite_jumelle
 from app.utils.entete_courriel import DEBUT_DE_L_ENTETE, entetes, ligne_d_entete, reecrire
@@ -30,7 +28,9 @@ from tests.aides_courriel import (  # noqa: F401 — `monde` et `scene` sont des
     _evolutions,
     monde,
     scene,
+    traiter,
 )
+from tests.aides_hasard import marque_unique
 from tests.aides_meme_message import (  # noqa: F401 — `assistant` est une fixture
     AUTRES,
     UTILE,
@@ -270,7 +270,7 @@ def test_sans_marque_ni_signature_le_nom_complet_du_compte_suffit(monde, libelle
     """Le dernier recours, dans l'ordre « NOM Prénom » d'une messagerie. Un nom unique : la
     base de la suite garde les comptes des autres tests, et un homonyme retient le geste."""
     session, _ticket, _syndic, cs, _objet = monde
-    nom = f"Roussel-{uuid.uuid4().hex[:8]}"
+    nom = f"Roussel-{marque_unique(8)}"
     camille = compte(session, prefixe="camille", prenom="Camille", nom=nom)
     affaire = _autre_affaire(session, cs)
     date = "le 26 septembre 2026 à 08:58"

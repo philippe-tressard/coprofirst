@@ -27,6 +27,7 @@ from app.models.core import (
 from app.models.perimetre import Perimetre
 from app.routers.patrimoine import _codes_cites, _en_lecture
 from app.seed.patrimoine import poser_arborescence
+from tests.aides_hasard import marque_unique
 from tests.conftest import vider_patrimoine
 from tests.aides_purge import purger_ligne
 from tests.aides_base import auteur_partage
@@ -42,10 +43,9 @@ def _vider(session: Session) -> None:
 
 def _actualite(auteur: int, perimetre_cible: str) -> Ticket:
     """Une actualité — une affaire de catégorie « Actualité » depuis le 23/09/2026 (#1091)."""
-    import uuid
 
     return Ticket(
-        numero=f"TK-A{uuid.uuid4().hex[:6]}",
+        numero=f"TK-A{marque_unique(6)}",
         titre="T",
         description="C",
         categorie="actualite",

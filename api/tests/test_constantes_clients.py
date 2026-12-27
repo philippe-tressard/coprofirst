@@ -24,6 +24,7 @@ def test_chaque_valeur_est_lue_dans_son_module():
     assert lues["schemasDeLien"]["valeur"] == sorted(html_sur.SCHEMAS_URL)
     assert lues["defautsPreferences"]["valeur"] == preferences_mail.DEFAUTS
     assert lues["longueurMinMotDePasse"]["valeur"] == mots_de_passe.LONGUEUR_MIN_MOT_DE_PASSE
+    assert lues["longueurMaxMotDePasse"]["valeur"] == mots_de_passe.LONGUEUR_MAX_MOT_DE_PASSE
     assert lues["notePubliable"]["valeur"] == avis.NOTE_PUBLIABLE
 
 

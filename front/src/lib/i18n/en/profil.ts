@@ -151,13 +151,25 @@ export const PROFIL: Record<string, string> = {
 	'Votre mot de passe, pour confirmer': 'Your password, to confirm',
 	'Motif (facultatif)': 'Reason (optional)',
 	'Confirmer la demande': 'Confirm the request',
-	'Collecte de statistiques désactivée.': 'Statistics collection turned off.',
-	'Collecte de statistiques réactivée.': 'Statistics collection turned back on.',
-	'Erreur lors de la mise à jour.': 'Error while updating.',
-	'Refuser la collecte de statistiques de navigation':
-		'Refuse the collection of browsing statistics',
-	"Ces statistiques anonymisées permettent au gestionnaire d'identifier les fonctionnalités les plus utilisées, de détecter d'éventuels problèmes de navigation et d'orienter les améliorations futures vers ce qui vous est réellement utile au quotidien. Elles ne contiennent aucune donnée personnelle sensible et ne sont jamais partagées avec des tiers. En les désactivant, vous nous privez d'informations précieuses pour vous offrir une meilleure expérience.":
-		'These anonymised statistics let the website administrator identify the most used features, detect any browsing problems and steer future improvements towards what is really useful to you day to day. They contain no sensitive personal data and are never shared with third parties. By turning them off, you deprive us of valuable information for giving you a better experience.',
+	//  Textes JURIDIQUES (#4203) : acceptés au mot près, le français fait foi.
+	"Conformément au RGPD, vous pouvez exercer vos droits d'accès, de rectification, d'effacement, de limitation et d'opposition, et votre droit à la portabilité des données traitées avec votre consentement, en écrivant au responsable du traitement à l'adresse indiquée dans la {politique}. Votre accord pour publier un avis se retire à tout moment depuis l'onglet Avis. En cas de litige, vous pouvez saisir la CNIL.":
+		'Under the GDPR, you can exercise your rights of access, rectification, erasure, restriction and objection, and your right to the portability of the data processed with your consent, by writing to the data controller at the address given in the {politique}. You can withdraw your consent to the publication of a review at any time from the Feedback tab. In the event of a dispute, you can lodge a complaint with the CNIL (the French data protection authority).',
+	'Cette traduction de courtoisie est donnée pour information : la version française fait foi.':
+		'This courtesy translation is provided for information only: the French version is the authoritative one.',
+	//  L'accord à la mesure d'audience (#4226), à la connexion et au profil.
+	'Mesure d’audience': 'Audience measurement',
+	"Acceptez-vous que les pages que vous ouvrez soient rattachées à votre compte ? L'administration du site voit alors qui utilise le site et quels comptes ne viennent plus. Ces données restent sur le site et ne sont jamais partagées avec des tiers.":
+		"Do you agree to the pages you open being linked to your account? The site's administration then sees who uses the site and which accounts no longer visit. This data stays on the site and is never shared with third parties.",
+	'Si vous répondez « Non », plus rien n’est mesuré et ce qui était rattaché à votre compte est effacé. Rien d’autre ne change sur le site. Vous pouvez changer d’avis à tout moment dans votre profil.':
+		'If you answer “No”, nothing more is measured and what was linked to your account is erased. Nothing else changes on the site. You can change your mind at any time in your profile.',
+	'Votre réponse': 'Your answer',
+	'Oui, j’accepte': 'Yes, I agree',
+	'Non, je refuse': 'No, I refuse',
+	'Votre accord est enregistré.': 'Your agreement has been saved.',
+	'Votre refus est enregistré, et vos données de navigation sont effacées.':
+		'Your refusal has been saved, and your browsing data has been erased.',
+	"Les erreurs, les durées d'affichage et les formulaires ouverts ou envoyés sont comptés sans lien avec votre compte, sauf si vous refusez : plus rien n'est alors envoyé tant que vous êtes connecté.":
+		'Errors, display times and forms opened or sent are counted without being linked to your account, unless you refuse: nothing is then sent while you are signed in.',
 	'Export téléchargé.': 'Export downloaded.',
 	"Erreur lors de l'export.": 'Error during export.',
 	'Exporter mes données de navigation': 'Export my browsing data',

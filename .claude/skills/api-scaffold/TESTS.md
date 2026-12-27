@@ -39,6 +39,9 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   aide neuve n'a rien à déclarer. La base se déduit de même : dans un fichier dont un test la
   prend, seuls ceux qui lisent le dépôt sans elle sont joués là. Ce que la déduction ne voit pas
   (le pas échoue en le disant) : `@pytest.mark.avec_base` sur le test (🔒 `test_balayages.py`).
+  Au poste, ce pas joue AUSSI les tests que rien ne mène à la base (`aides_sans_base`, #4214) :
+  une règle pure écrite sans moteur est jugée avant l'envoi. Rien à déclarer — un test qui
+  demande la base par un détour est rendu à la suite, et une mesure de durée reste à la CI.
   Joué par ce seul pas en CI : la suite du même job l'exclut (`BALAYAGES_DEJA_JOUES`), et sa
   base n'est pas remise à neuf pour lui (#3461, 🔒 `test_suite_postgresql_une_fois.py`).
   Un balayage qui descend dans tout un arbre (consignes, documents, scripts) lit la portée de
@@ -63,6 +66,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   (`COPIES_ADMISES`, liste qui ne fait que baisser, #2950, #3440). Une fixture partagée vit dans
   l'aide de son domaine et s'importe par son nom (`from tests.aides_http import moteur_fixture  #
   noqa: F401`) ; le faux client httpx et sa réponse : `aides_httpx` (#3441).
+- **Une donnée d'essai au hasard ne porte aucun chiffre** (#4206) : adresse, numéro, titre
+  prennent `aides_hasard.marque_unique(n)` (des consonnes), jamais `uuid4().hex[:n]` — un
+  `resident-41290245@…` contenait le « 902 » qu'un test exigeait absent du document
+  (🔒 motif de `test_aides_de_tests_source_unique.py`).
 - **Un corps ne se lit pas sans son statut** (#3313) : `len(c.get(…).json())`, `assert
   c.get(…).json()`, `not in` et `!=` sur un corps passent sur un refus (un dict non vide).
   Garder la réponse, exiger `status_code`, puis lire le corps (🔒

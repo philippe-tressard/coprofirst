@@ -16,7 +16,7 @@
     - un complément de pied de page (slot « pied »).
 
   🌐 La LANGUE (#3303) : le texte vient de `GET /config/legal/{cle}`, qui le sert dans
-  la langue du lecteur si sa traduction est publiée — relue par un juriste —, sinon en
+  la langue du lecteur si sa traduction est publiée — relue —, sinon en
   français, la version qui fait foi. L'avis qui le dit et le libellé du lien sont SERVIS
   dans la langue de l'interface : la règle vit dans l'API (`textes_legaux/publication`),
   pour le site et les apps. Une interface française ne reçoit aucun avis : la page est

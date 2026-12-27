@@ -128,6 +128,7 @@ def taches_rattrapables() -> tuple[TacheRattrapable, ...]:
 
     from app import contexte
     from app.utils.backup import derniere_sauvegarde_reussie, run_backup
+    from app.utils.purges_quotidiennes import dernier_passage_reussi, purger_chaque_jour
     from app.utils.telemetry_aggregation import (
         derniere_agregation_ou_rejeu,
         run_telemetry_aggregation_cron,
@@ -152,6 +153,13 @@ def taches_rattrapables() -> tuple[TacheRattrapable, ...]:
             "backup_rattrapage",
             _avec_session(derniere_sauvegarde_reussie),
             run_backup,
+        ),
+        #  Pendant la bascule, la tâche se remet d'elle-même au passage de 04:52.
+        TacheRattrapable(
+            "Purge quotidienne",
+            "purges_quotidiennes_rattrapage",
+            _avec_session(dernier_passage_reussi),
+            purger_chaque_jour,
         ),
     )
 

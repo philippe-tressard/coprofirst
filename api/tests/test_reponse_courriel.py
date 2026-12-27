@@ -18,7 +18,6 @@ from types import SimpleNamespace
 import pytest
 
 from app.utils import llm
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE
 from app.utils.reponse_courriel import (
     date_d_envoi,
@@ -30,6 +29,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _entetes_reponse,
     _evolutions,
     scene,
+    traiter,
 )
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)

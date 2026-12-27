@@ -1,17 +1,18 @@
-"""Les textes légaux en deux langues : l'anglais n'est servi que relu par un juriste (#3303).
+"""Les textes légaux en deux langues : l'anglais n'est servi que relu (#3303).
 
 Décision de Philippe du 09/12/2026 (#3291) : la version française fait foi, et l'interface
-anglaise le dit ; les traductions sont relues par un juriste avant publication, et d'ici
-là les textes restent servis en français. Ce qu'une copropriété réécrit reste dans sa
-langue.
+anglaise le dit ; les traductions sont relues avant publication — jamais dites relues par un
+juriste (26/12/2026) —, et sans relecture un texte reste servi en français. Ce qu'une
+copropriété réécrit reste dans sa langue.
 
 ## Ce qu'il tient
 
 1. **Le français ne bouge pas** : `GET /config/legal` rend le même contenu, quelle que
    soit la langue du navigateur ou du compte ; la page d'un texte, pour une interface
    française, rend ce même texte sans aucun avis.
-2. **La porte est fermée à la livraison** : aucune traduction n'est inscrite relue, et une
-   interface anglaise reçoit le français, avec l'avis qui le dit.
+2. **Ce qui est inscrit vaut encore** : chaque traduction acceptée porte l'empreinte des deux
+   textes d'aujourd'hui. Porte fermée, une interface anglaise reçoit le français, avec l'avis
+   qui le dit.
 3. **La porte s'ouvre par empreinte** : inscrite relue, la traduction est servie ; la
    traduction retouchée, ou le français qu'elle traduit, et la porte se referme seule.
 4. **Un texte réécrit par la copropriété** reste dans sa langue : jamais l'anglais du gabarit.
@@ -27,6 +28,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from datetime import date
 
 import pytest
 from sqlmodel import Session
@@ -60,6 +62,11 @@ def _ouvrir(monkeypatch, *cles: str) -> None:
             for cle in cles
         },
     )
+
+
+def _fermer(monkeypatch) -> None:
+    """N'inscrit aucune traduction, pour la durée du test."""
+    monkeypatch.setattr(traductions, "TRADUCTIONS_RELUES", {})
 
 
 # ── 1. Le français ne bouge pas ──────────────────────────────────────────────
@@ -100,20 +107,35 @@ def test_la_page_ne_se_garde_dans_aucun_cache_partage():
         r = http.get("/config/legal/mentions_legales", headers=ANGLAIS)
         assert "accept-language" in r.headers["vary"].lower()
         assert "no-store" in r.headers["cache-control"]
-        assert r.headers["content-language"] == "fr"
+        assert r.headers["content-language"] == r.json()["langue"] == "en"
 
 
-# ── 2. La porte est fermée à la livraison ────────────────────────────────────
+# ── 2. Ce qui est inscrit vaut encore ; porte fermée, le français ─────────────
 
 
-def test_aucune_traduction_n_est_inscrite_relue_a_la_livraison():
-    """Ouvrir la publication anglaise est le geste de Philippe, après la relecture d'un
-    juriste (#3303). Le lot qui inscrit la première relecture retire ce test, et le dit."""
-    assert traductions.TRADUCTIONS_RELUES == {}
+def test_chaque_traduction_acceptee_est_celle_d_aujourd_hui():
+    """Un français ou un anglais retouché referme la porte sans un mot : la ligne caduque se
+    voit ici. Faire accepter la traduction par Philippe et l'inscrire à nouveau, ou la retirer."""
+    aujourd_hui = {
+        cle: (empreinte(DEFAULT_LEGAL[cle]), empreinte(DEFAULT_LEGAL_EN[cle])) for cle in CLES
+    }
+    assert traductions.TRADUCTIONS_RELUES, "aucune traduction inscrite : INCONNU"
+    for (cle, langue), relue in traductions.TRADUCTIONS_RELUES.items():
+        assert langue == "en" and date.fromisoformat(relue.le)
+        assert (relue.source, relue.traduction) == aujourd_hui[cle], f"{cle} : ligne caduque"
+
+
+@pytest.mark.parametrize("cle", sorted({cle for cle, _ in traductions.TRADUCTIONS_RELUES}))
+def test_une_interface_anglaise_recoit_la_traduction_acceptee(cle):
+    with base_http() as moteur:
+        http, _ = client_http(moteur, None)
+        servi = http.get(f"/config/legal/{cle}", headers=ANGLAIS).json()
+        assert servi["langue"] == "en" and "courtesy translation" in servi["avis"]
 
 
 @pytest.mark.parametrize("cle", CLES)
-def test_porte_fermee_une_interface_anglaise_recoit_le_francais_et_l_avis(cle):
+def test_porte_fermee_une_interface_anglaise_recoit_le_francais_et_l_avis(cle, monkeypatch):
+    _fermer(monkeypatch)
     with base_http() as moteur:
         http, _ = client_http(moteur, None)
         servi = http.get(f"/config/legal/{cle}", headers=ANGLAIS).json()
@@ -208,8 +230,9 @@ def test_un_texte_reecrit_par_la_copropriete_n_est_jamais_remplace_par_le_gabari
 # ── 5. La relecture de l'administrateur, par langue ──────────────────────────
 
 
-def test_l_ancien_format_stocke_se_relit_tel_quel(session: Session):
+def test_l_ancien_format_stocke_se_relit_tel_quel(session: Session, monkeypatch):
     """Le JSON de la production — `{cle: {empreinte, le, par}}` — reste « relu »."""
+    _fermer(monkeypatch)
     sources = relecture.textes_sources(session)
     stocke = {
         cle: {"empreinte": empreinte(texte), "le": "2026-11-01T10:00:00", "par": 1}
@@ -221,7 +244,8 @@ def test_l_ancien_format_stocke_se_relit_tel_quel(session: Session):
     assert [(e.cle, e.langue, e.relu) for e in etats] == [(c, "fr", True) for c in CLES]
 
 
-def test_porte_fermee_le_constat_ne_porte_que_le_francais(session: Session):
+def test_porte_fermee_le_constat_ne_porte_que_le_francais(session: Session, monkeypatch):
+    _fermer(monkeypatch)
     assert {e.langue for e in relecture.etat(session)} == {"fr"}
 
 
@@ -261,14 +285,42 @@ def test_le_brouillon_anglais_porte_les_memes_champs_balises_et_nombres(cle):
     francais, anglais = DEFAULT_LEGAL[cle], DEFAULT_LEGAL_EN[cle]
     assert set(re.findall(r"\[\[(\w+)\]\]", anglais)) == set(re.findall(r"\[\[(\w+)\]\]", francais))
     assert not inconnus(anglais)
+    #  Une accolade servie : une insertion dont la chaîne a perdu son `f` (#3303).
+    assert not re.findall(r"[{}]", francais + anglais)
     assert _balises(anglais) == _balises(francais), "une section, une puce ou un lien diverge"
     assert _nombres(anglais) == _nombres(francais), "une durée, un article ou un délai diverge"
     assert set(DEFAULT_LEGAL_EN) == set(DEFAULT_LEGAL)
 
 
+#: Un bloc anglais nettement plus court ou plus long que son français : une phrase manque, ou
+#: reste d'une rédaction passée (les baux et leur historique, #3303 : 0,29 et 0,72, avec les
+#: mêmes balises et les mêmes nombres). En mots, sur les blocs d'une phrase au moins. Un
+#: membre de phrase oublié dans un long bloc lui échappe : la relecture le porte.
+RAPPORT_DE_LONGUEUR = (0.78, 1.4)
+MOTS_D_UNE_PHRASE = 12
+
+
+def _mots_par_bloc(html: str) -> list[int]:
+    blocs = re.split(r"</?(?:h[1-6]|p|li|ul)\b[^>]*>", html)
+    return [len(re.findall(r"\w+", _lisible(b))) for b in blocs if b.strip()]
+
+
+@pytest.mark.parametrize("cle", CLES)
+def test_chaque_bloc_anglais_dit_tout_ce_que_dit_son_francais(cle):
+    francais, anglais = _mots_par_bloc(DEFAULT_LEGAL[cle]), _mots_par_bloc(DEFAULT_LEGAL_EN[cle])
+    assert len(anglais) == len(francais)
+    mini, maxi = RAPPORT_DE_LONGUEUR
+    ecarts = [
+        f"bloc {i} : {fr} mots en français, {en} en anglais"
+        for i, (fr, en) in enumerate(zip(francais, anglais, strict=True))
+        if fr >= MOTS_D_UNE_PHRASE and not mini <= en / fr <= maxi
+    ]
+    assert not ecarts, f"{cle} : " + " ; ".join(ecarts)
+
+
 @pytest.mark.parametrize("cle", CLES)
 def test_le_brouillon_anglais_n_emploie_aucune_forme_retiree_du_glossaire(cle):
-    """Le juriste relit le terme que l'interface emploie, jamais un synonyme (#3566)."""
+    """On relit le terme que l'interface emploie, jamais un synonyme (#3566)."""
     assert not aides_glossaire.formes_retirees(DEFAULT_LEGAL_EN[cle]), cle
 
 
@@ -290,7 +342,7 @@ def _lisible(html: str) -> str:
 
 @pytest.mark.parametrize("cle", CLES)
 def test_le_brouillon_anglais_traduit_chaque_terme_par_le_glossaire(cle):
-    """Le juriste relit les mots de l'interface : chaque terme de copropriété du français a
+    """On relit les mots de l'interface : chaque terme de copropriété du français a
     sa traduction du glossaire dans le brouillon anglais (#3579)."""
     francais = _lisible(DEFAULT_LEGAL[cle])
     for cle_hors, fr in HORS_NOTION:
