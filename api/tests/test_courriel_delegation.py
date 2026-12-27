@@ -57,9 +57,10 @@ def test_sans_delegation_la_signature_de_l_abonnement_est_refusee_et_dit_quoi_fa
 def test_avec_la_delegation_declaree_la_reponse_est_authentifiee(cle):
     brut, dns = _signe_par_l_abonnement(cle)
     delegues = cd.delegations(f"{_CABINET} = {_ABONNEMENT}")
-    ok, motif, _de = verifier_expediteur(brut, dnsfunc=dns, delegues=delegues)
+    ok, motif, de = verifier_expediteur(brut, dnsfunc=dns, delegues=delegues)
     assert ok, motif
     assert motif == f"signé par {_ABONNEMENT}, signataire admis pour {_CABINET}"
+    assert de == f"Gestionnaire <gestion@{_CABINET}>"
 
 
 def test_la_delegation_ne_couvre_ni_un_sous_domaine_ni_un_autre_domaine(cle):

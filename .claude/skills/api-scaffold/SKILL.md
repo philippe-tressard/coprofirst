@@ -161,9 +161,7 @@ hôtes fictifs valent hors du code de l'API : ils restent dans `CLAUDE.md`.
   et au journal du serveur, réglé sur nos seules connexions — 🔒 `test_journal_postgresql.py` ;
   un schéma, par `erreurs_validation` (`app/__init__`) — 🔒 `test_erreurs_validation.py`.
 - **HTML d'un utilisateur côté serveur** : `utils/html_sur` (🔒 `test_html_sur.py`).
-  **L'expéditeur d'un courriel reçu** : `Authenticite.expediteur`, rendu par
-  `courriel_authenticite.verifier_expediteur` avec son verdict — jamais l'en-tête relu
-  (🔒 `test_courriel_expediteur.py`).
+  **Qui a écrit un courriel reçu** : `Authenticite.expediteur` (🔒 `test_courriel_expediteur.py`).
   **Courriel reçu lu par le modèle** : `utils/ia_courriel.lire_un_courriel`, qui ne rend
   que du texte (🔒 `test_ia_courriel.py`, `test_canari_ia.py`).
 - **Leurres** : registre `utils/leurres`, valeurs dans le `.env` du nœud seulement

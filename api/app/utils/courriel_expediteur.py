@@ -70,7 +70,8 @@ def _en_tete(brut: bytes) -> bytes:
     """
     try:
         entetes, _corps = dkim.rfc822_parse(brut)
-    except dkim.DKIMException as exc:
+    #  `dkimpy` lève `IndexError` sur un message dont la première ligne est une suite de ligne.
+    except (dkim.DKIMException, IndexError) as exc:
         raise ExpediteurIllisible(ILLISIBLE) from exc
     vues = [v for nom, v in entetes if nom.strip().lower() == _NOM_EN_TETE.encode()]
     lues = [

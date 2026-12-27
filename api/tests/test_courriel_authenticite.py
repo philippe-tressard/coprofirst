@@ -66,8 +66,9 @@ def _dns_pour(domaine: str, cle) -> object:
 
 def test_un_message_signe_par_le_domaine_de_l_expediteur_est_authentique(cle):
     brut = _signer(_message("Élise <gestion@syndic.test>"), "syndic.test", cle[0])
-    ok, motif, _de = verifier_expediteur(brut, dnsfunc=_dns_pour("syndic.test", cle))
+    ok, motif, de = verifier_expediteur(brut, dnsfunc=_dns_pour("syndic.test", cle))
     assert ok, motif
+    assert de == "Élise <gestion@syndic.test>"
     assert "syndic.test" in motif
 
 
@@ -267,8 +268,9 @@ def test_la_redirection_CASSE_la_signature_directe(cle):
 
 def test_le_constat_SCELLE_par_le_serveur_de_reception_fait_foi(cle):
     brut = _signer(_message("gestion@syndic.test", _CORPS_POINTE), "syndic.test", cle[0])
-    ok, motif, _de = verifier_expediteur(_rediriger(brut, cle), dnsfunc=_dns_redirection(cle))
+    ok, motif, de = verifier_expediteur(_rediriger(brut, cle), dnsfunc=_dns_redirection(cle))
     assert ok, motif
+    assert de == "gestion@syndic.test"
     #  Les domaines du motif, comparés en entier : une recherche de sous-chaîne sur un
     #  nom d'hôte est la forme que CodeQL refuse (py/incomplete-url-substring-sanitization).
     assert {"mail.ovh.net", "syndic.test"} <= set(re.findall(r"[\w-]+(?:\.[\w-]+)+", motif))

@@ -8,6 +8,7 @@ de ce fichier sont signés pour de bon (`aides_dkim`) ; les adresses sont fictiv
 from __future__ import annotations
 
 import ast
+import random
 import re
 import time
 from email.header import Header
@@ -136,6 +137,7 @@ def test_un_nom_affiche_ne_donne_jamais_l_adresse(cle, en_tete):
         (_message(f"<{_encode('é')}@syndic.test>"), ce.ILLISIBLE),
         (_message(f"=?utf-8?q?{SYNDIC}?="), ce.ILLISIBLE),
         (_message(f"<@ailleurs.test:{SYNDIC}>"), ce.ILLISIBLE),
+        (b" suite sans en-tete\r\n" + _message(SYNDIC), ce.ILLISIBLE),
         (_message("x" * 3_000 + f" <{SYNDIC}>"), ce.ILLISIBLE),
     ],
 )
@@ -143,7 +145,7 @@ def test_un_message_qui_ne_designe_pas_une_personne_est_refuse_en_le_disant(cle,
     for domaine in ("syndic.test", "ailleurs.test"):
         try:
             brut, dns = _signe(message, cle, domaine)
-        except dkim.DKIMException:  # rien à signer : le message brut suffit
+        except (dkim.DKIMException, IndexError):  # rien à signer : le message brut suffit
             brut, dns = message, lambda *_a, **_k: None
         assert verifier_expediteur(brut, dnsfunc=dns) == (False, motif, ce.EXPEDITEUR_INCONNU)
 
@@ -170,6 +172,20 @@ def test_l_expediteur_inconnu_ne_designe_aucun_compte(scene):
     assert compte_a_l_adresse(session, ce.EXPEDITEUR_INCONNU) is None
     verdict = examiner({"To": "x@exemple.test", "In-Reply-To": "<a@exemple.test>"})
     assert (verdict.decision, verdict.expediteur) == (REFUSE, NON_VERIFIE.expediteur)
+
+
+def test_un_en_tete_quelconque_rend_une_adresse_ou_un_refus():
+    """Jamais une autre exception : la relève laisserait le message non lu et le reprendrait."""
+    tirage = random.Random(4236)
+    morceaux = ['"', "\\", "(", ")", "<", ">", ",", " ", SYNDIC, TIERS, "=?utf-8?b?", "=?x?q?=C3?="]
+    morceaux += ["?=", "=?utf-16?b?AAA=?=", "\r\n", "\r\n ", "\r", "\x00", "é", "From: ", "'", "."]
+    for _ in range(3_000):
+        valeur = "".join(tirage.choices(morceaux, k=tirage.randint(0, 12)))
+        for brut in (_message(valeur), valeur.encode()):
+            try:
+                assert parseaddr(ce.lire_expediteur(brut))[1].endswith((SYNDIC, TIERS)), valeur
+            except ce.ExpediteurIllisible:
+                pass
 
 
 def test_la_lecture_reste_immediate():
