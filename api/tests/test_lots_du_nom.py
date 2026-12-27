@@ -85,7 +85,7 @@ def _marie(s: Session, statut=RESIDENT, **champs) -> int:
     return compte(s, prefixe="anne", nom="Durand", prenom="Anne", statut=statut, **champs).id
 
 
-def _proposes(cs, user_id: int) -> list[str]:
+def _proposes(cs, user_id: int) -> list[str]:  # noqa: F811
     r = cs.get(f"/admin/utilisateurs/{user_id}/lots-du-nom")
     assert r.status_code == 200, r.text
     return [ligne["nom_du_fichier"] for ligne in r.json()["lignes"]]
