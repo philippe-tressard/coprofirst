@@ -4,6 +4,8 @@
  * Serveur : nettoyage regex allow-list (pas de jsdom, léger et compatible Node 22).
  */
 
+import { porteUneBalise } from '#lib/texte.ts';
+
 // Chargement async fire-and-forget côté client uniquement.
 // SSR et premier rendu client utilisent le fallback regex.
 // Dès que DOMPurify est chargé (quelques ms), il prend le relais.
@@ -183,8 +185,7 @@ export function safeHtml(input: string | null | undefined): string {
 export function safeRichContent(input: string | null | undefined): string {
 	if (!input) return '';
 	const value = input.trim();
-	const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(value);
-	if (looksLikeHtml) return safeHtml(value);
+	if (porteUneBalise(value)) return safeHtml(value);
 	return safeHtml(value).replace(/\n/g, '<br>');
 }
 

@@ -65,6 +65,24 @@ export function sansAccents(texte: string | null | undefined): string {
 }
 
 /**
+ *  Le texte sans ses balises, entités et blancs conservés — l'aperçu d'un
+ *  contenu riche est `stripHtml` (`#lib/utils`), qui décode et rogne.
+ *
+ *  Rien ne se retire après le dernier `>` : la recherche s'arrête là, et le temps
+ *  reste proportionnel à la longueur, même quand des `<` restent ouverts (#4230).
+ */
+export function sansBalises(html: string): string {
+	const fin = html.lastIndexOf('>') + 1;
+	return html.slice(0, fin).replace(/<[^>]*>/g, '') + html.slice(fin);
+}
+
+/**  Le texte porte-t-il une balise ? — le début de l'une, et un `>` plus loin. */
+export function porteUneBalise(texte: string): boolean {
+	const debut = texte.search(/<\/?[a-z]/i);
+	return debut >= 0 && texte.includes('>', debut);
+}
+
+/**
  *  La forme **comparable** d'un texte : sans accents, en minuscules, sans bords.
  *
  *  Elle se calcule des deux côtés de la comparaison — jamais d'un seul, sans
