@@ -388,6 +388,15 @@ export function remplacerParId<T extends { id: unknown }>(liste: T[], maj: T): T
 	return liste.map((x) => (x.id === maj.id ? maj : x));
 }
 
+/** La liste où l'élément `id` reçoit les seuls champs que la réponse d'une correction rend (#4217). */
+export function fusionnerParId<T extends { id: unknown }>(
+	liste: T[],
+	id: T['id'],
+	champs: Partial<T>,
+): T[] {
+	return liste.map((x) => (x.id === id ? { ...x, ...champs } : x));
+}
+
 /**
  * Un ensemble NEUF où `id` est ajouté s'il manquait, retiré s'il y était : une case cochée
  * ou décochée. Neuf pour que Svelte voie le changement ; l'ensemble reçu n'est pas touché.

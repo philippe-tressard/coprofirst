@@ -159,7 +159,7 @@ ci_arreter_pids() {            # $@ = pids des sous-shells des étapes
 ci_jouer() {
   local plan="$1" tout="$2" ph idx couloir prec reste i choisi fini_pid en_cours=0 verdict
   local courante="" suivante="" p
-  local -a attente=() ordre=(reprise rapide lente)
+  local -a attente=() ordre=(reprise eclair rapide lente)
   local -A phase_de=() precedent=() fini=() pid_de=() a_faire=() echecs=()
   while IFS=$'\t' read -r ph idx couloir prec reste; do
     [ -z "$idx" ] && continue
@@ -223,7 +223,7 @@ ci_jouer() {
     if [ "$verdict" = FAIL ]; then
       echecs[$ph]=$(( ${echecs[$ph]:-0} + 1 ))
       echo "  ✗ rouge à $(ci_horloge) : $(<"$TMP/e/$idx/job") — $(<"$TMP/e/$idx/etape")"
-    elif [ "$ph" != rapide ]; then
+    elif [ "$ph" != rapide ] && [ "$ph" != eclair ]; then
       echo "  · fini à $(ci_horloge) : $(<"$TMP/e/$idx/job") — $(<"$TMP/e/$idx/etape") — $verdict ($(<"$TMP/e/$idx/duree")s)"
     fi
     #  La phase courante est-elle finie ? Son rapport, puis on continue ou non.

@@ -63,11 +63,12 @@ def fautes_du_job(donnees: dict, nom: str, job: dict) -> list[str]:
     if not extractions:
         fautes.append(f"{nom} : aucun `actions/checkout` — le script n'est pas sur le runner")
     elif all((e.get("with") or {}).get("sparse-checkout") for e in extractions):
-        nommes = " ".join(str(e["with"]["sparse-checkout"]) for e in extractions)
+        nommes = " ".join(str(e["with"]["sparse-checkout"]) for e in extractions).split()
         fautes += [
             f"{nom} : l'extraction partielle ne pose pas `{chemin}` sur le runner"
             for chemin in (SCRIPT, ACTION[2:])
-            if chemin not in nommes
+            #  Le fichier lui-même, ou un dossier qui le contient (#4215).
+            if not any(f"{chemin}/".startswith(f"{nomme.rstrip('/')}/") for nomme in nommes)
         ]
     return fautes
 
@@ -119,6 +120,11 @@ def test_le_controle_refuse_un_job_sans_alerte():
     assert fautes == [
         "j : l'extraction partielle ne pose pas `.github/actions/alerte-echec` sur le runner"
     ]
+    #  Le dossier qui les contient les pose ; un dossier au nom voisin, non (#4215).
+    for dossiers, manquants in (("scripts/ci\n.github/actions", 0), ("scripts/c\n.github/act", 2)):
+        partielle["with"] = {"sparse-checkout": dossiers}
+        fautes = fautes_du_job(sans, "j", {**avec, "steps": [partielle, avec["steps"][1]]})
+        assert len(fautes) == manquants, fautes
     assert dans_la_portee({"on": {"schedule": [{"cron": "0 1 * * *"}]}})
     assert not dans_la_portee({"on": {"pull_request": {"branches": ["dev"]}}})
 

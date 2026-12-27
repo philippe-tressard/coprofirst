@@ -71,8 +71,9 @@ jobs:
   #  Le même arbre était jugé deux fois, ~20 min chacune : la PR `dev → main`,
   #  puis le push de `main`, qui porte l'arbre qu'elle vient de juger — c'est lui
   #  qui saute (la base de la PR fusionnée se lit dans les PR du commit, #3464 :
-  #  avant, aucun job n'était sauté). La PR `dev → main` ne saute rien : le commit
-  #  de version (#2631) change l'arbre que la PR du lot avait jugé. Une mesure
+  #  avant, aucun job n'était sauté). Sur la PR `dev → main`, le commit de version (#2631)
+  #  change l'arbre jugé par le lot ; quand il ne change QUE la version, les tranches
+  #  ordinaires de navigateur du lot valent (`arbre_du_lot.py`, #4215). Une mesure
   #  hebdomadaire refuse un mécanisme qui ne saute plus rien (`plafonds-jobs.yml`,
   #  `scripts/ci/sauts_arbre.py`). Chaque job requis dépose à son succès une marque
   #  `arbre-vert-<job>-<arbre>` (un artefact : le cache d'Actions est cloisonné
@@ -99,7 +100,8 @@ jobs:
       test-backend: ${{ steps.marques.outputs['test-backend'] }}
       test-scripts: ${{ steps.marques.outputs['test-scripts'] }}
       build-frontend: ${{ steps.marques.outputs['build-frontend'] }}
-      e2e-frontend: ${{ steps.marques.outputs['e2e-frontend'] }}
+      e2e-frontend: ${{ steps.marques.outputs['e2e-frontend'] == 'oui' && 'oui' || steps.lot.outputs['e2e-frontend'] }}
+      e2e-ordinaire: ${{ steps.lot.outputs['e2e-ordinaire'] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -111,6 +113,10 @@ jobs:
           python3 scripts/ci/arbre_deja_vert.py --selftest
           ARBRE=$(git rev-parse 'HEAD^{tree}') JOBS="lint-backend test-backend test-scripts build-frontend e2e-frontend" \
             python3 scripts/ci/arbre_deja_vert.py chercher
+
+      - name: L'arbre du lot, à la version près
+        id: lot
+        uses: ./.github/actions/arbre-du-lot
 
   # ── Backend: lint Python avec Ruff ───────────────────────────
 
@@ -667,6 +673,7 @@ jobs:
           python scripts/ci/codeql_nouvelles_alertes.py --selftest
           python scripts/ci/plafonds_jobs.py --selftest
           python scripts/ci/arbre_deja_vert.py --selftest
+          python scripts/ci/arbre_du_lot.py --selftest
           python scripts/ci/sauts_arbre.py --selftest
           bash scripts/ci/tranche-e2e.sh --selftest
           bash scripts/ci/apt-ci.sh --selftest
@@ -3016,31 +3023,25 @@ jobs:
           - nom: WebKit, mise en page
             navigateurs: webkit
             arguments: --project=webkit-bureau --project=webkit-mobile
-          #  ⏳ La suite jouée deux ans plus tard (#3306) : un spec qui date ses
-          #  données sans fixer l'horloge casse ici, dans la PR qui l'écrit, et non
-          #  le jour où ses données vieillissent, dans celle d'un autre
-          #  (`echeance-gouttiere-fil`, 09/12/2026). 730 jours passent tous les
-          #  seuils d'âge de l'écran (30 jours des Archives, 377 du plafond du
-          #  tableau de bord) et changent l'année. Le bureau seul : l'âge des
-          #  données ne dépend pas du profil. Mécanisme : `e2e/horloge.ts`.
-          - nom: Chromium, deux ans plus tard 1/2
-            navigateurs: chromium
-            arguments: --project=bureau --shard=1/2
-            avance_jours: 730
-          - nom: Chromium, deux ans plus tard 2/2
-            navigateurs: chromium
-            arguments: --project=bureau --shard=2/2
-            avance_jours: 730
+          #  ⏳ La suite jouée deux ans plus tard (#3306) : un spec qui date ses données sans fixer
+          #  l'horloge casse ici, et non le jour où elles vieillissent. 730 jours passent tous les
+          #  seuils d'âge de l'écran et changent l'année. Le bureau seul. Mécanisme : `e2e/horloge.ts`.
+          #  Quatre tranches : seule suite de navigateur d'une MEP prouvée, elle en fixe la durée (#4215).
+          - {nom: "Chromium, deux ans plus tard 1/4", navigateurs: chromium, arguments: "--project=bureau --shard=1/4", avance_jours: 730}
+          - {nom: "Chromium, deux ans plus tard 2/4", navigateurs: chromium, arguments: "--project=bureau --shard=2/4", avance_jours: 730}
+          - {nom: "Chromium, deux ans plus tard 3/4", navigateurs: chromium, arguments: "--project=bureau --shard=3/4", avance_jours: 730}
+          - {nom: "Chromium, deux ans plus tard 4/4", navigateurs: chromium, arguments: "--project=bureau --shard=4/4", avance_jours: 730}
     env:
       E2E_NAVIGATEURS: ${{ matrix.tranche.navigateurs }}
       E2E_ARGUMENTS: ${{ matrix.tranche.arguments }}
       #  Vide hors des tranches « deux ans plus tard » : l'horloge réelle.
       E2E_AVANCE_JOURS: ${{ matrix.tranche.avance_jours }}
+      E2E_ORDINAIRE_PROUVEE: ${{ needs.arbre.outputs['e2e-ordinaire'] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      #  La suite avancée ne joue pas sur une PR vers `dev`, les tranches ordinaires
-      #  pas la nuit (#3454). L'installation suit `joue`, les tests `teste` ; une
+      #  La suite avancée ne joue pas sur une PR vers `dev`, les tranches ordinaires ni la nuit
+      #  (#3454) ni quand le lot les a déjà jouées (#4215). L'installation suit `joue`, les tests `teste` ; une
       #  tranche sautée conclut `success`, et le juge de l'arbre ne la prend pas pour
       #  preuve (`etape_tranche`). 🔒 `test_ci_suite_deux_ans.py`.
       - name: Cette tranche joue-t-elle ?
@@ -3064,11 +3065,9 @@ jobs:
 
       # Le navigateur de SA tranche (`E2E_NAVIGATEURS`) ; Firefox n'est joué
       # nulle part. Sur le poste, la variable est absente : Chromium et WebKit.
-      # 📦 Les paquets système de Playwright, gardés d'un job à l'autre (#1865).
-      #  Depuis la 1.64, `--with-deps` télécharge ~21 Mo de polices absentes de
-      #  l'image. Le 12/10/2026, un miroir Ubuntu à 28 ko/s y a passé 12 min 38 s :
-      #  le job a été ANNULÉ au plafond de 15 min, tests verts — un rouge qui ne
-      #  disait rien du code. En cache, apt n'a plus rien à télécharger. Clé : la
+      # 📦 Les paquets système de Playwright, gardés d'un job à l'autre (#1865) : `--with-deps`
+      #  télécharge ~21 Mo de polices, et un miroir lent a fait annuler le job au plafond, tests
+      #  verts (12/10/2026). En cache, apt n'a plus rien à télécharger. Clé : la
       #  version de Playwright installée — une montée repart d'un cache vide, une
       #  fois. Étape `uses:` : le rejeu du poste l'affiche sans la jouer.
       #  Les NAVIGATEURS aussi (#3454). Une PR ne relit que sa ref ou `main`, où seule

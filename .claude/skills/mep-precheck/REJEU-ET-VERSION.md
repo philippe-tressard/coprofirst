@@ -35,6 +35,15 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   e2e INCONNU, avec la commande qui répare (`rmdir` de la jonction puis `npm ci`, #1722,
   `ci_node_modules_etat`).
 
+- **L'éclair passe devant** (#4214) : les étapes de quelques secondes qui ont déjà rougi sur ce
+  poste (au moins deux rejeux en trente jours, `ci_deja_rougies`) se jouent en tête, avec ce qui
+  les précède, et leur rouge arrête le rejeu. Aucune liste : le journal `rejeu-durees.log` la dit.
+- **Les tests sans base se jouent aussi au poste** (#4214) : `balayages.sh` y ajoute ceux que rien
+  ne mène à la base (`tests/aides_sans_base`). La CI les joue toujours, dans sa suite.
+- **L'envoi d'un lot exige un rejeu vert** de son arbre, lancé d'une copie quelconque du clone
+  (`rejeu_du_poste`, `lib-depot.sh`). Une sauvegarde en cours de travail :
+  `ENVOI_SANS_REJEU="<raison>" git push …`, consignée dans `envois-sans-rejeu.log`.
+
 ### Le rejeu qui déraille
 - **Gel** (#2270) : une étape au-delà de 4 × sa durée mesurée (20 min au moins) et muette
   depuis 15 min est arrêtée, INCONNU, avec `pg_stat_activity` et la pile des tests bloqués
@@ -76,9 +85,16 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   arbre recalculé égal à `HEAD^{tree}`, base d'alors ancêtre de la tête). L'artefact
   `arbre-vert-<job>-<arbre>` n'est qu'un index ; dans le doute, le job joue. Un job requis neuf
   passe par lui. 🔒 `test_ci_arbre_deja_vert.py`, règles : `scripts/ci/arbre_deja_vert.py`.
-  C'est le push de `main` qui saute (l'arbre que la PR `dev → main` vient de juger) ; la PR
-  `dev → main` ne saute rien, le commit de version change l'arbre (#3464). Chaque semaine,
-  `scripts/ci/sauts_arbre.py` (`plafonds-jobs.yml`) refuse zéro saut sur cinq pushs de `main`.
+  C'est le push de `main` qui saute (l'arbre que la PR `dev → main` vient de juger). Chaque
+  semaine, `scripts/ci/sauts_arbre.py` (`plafonds-jobs.yml`) refuse zéro saut sur cinq pushs.
+- **Une MEP ne rejoue pas les suites de son lot** (#4215) : la PR `dev → main` ne diffère de
+  l'arbre du lot que par les trois champs de version. Prouvé (deux fichiers, rien d'autre ;
+  PR du lot verte, tests joués, moins de trois jours), les tranches ordinaires de navigateur
+  et la suite pytest sautent. Jouent toujours : contrôles Python, build, scripts, suite « deux
+  ans plus tard » et tests marqués `lit_la_version` (`tests/aides_version.py`, reconnus à leur
+  code). Dans le doute, tout joue. Ce que le juge aurait dit d'une MEP passée :
+  `GITHUB_REPOSITORY=… GITHUB_TOKEN=$(gh auth token) python3 scripts/ci/arbre_du_lot.py rejouer
+  <n° de PR>`. 🔒 `test_ci_arbre_du_lot.py`, règles : `scripts/ci/arbre_du_lot.py`.
 - **CodeQL juge dès la PR vers `dev`** (#2571) : `codeql-avant-dev.yml` ne bloque que les
   alertes NEUVES face à `main` (`scripts/ci/codeql_nouvelles_alertes.py`) ; pas un check
   requis. 🔒 `test_codeql_avant_dev.py`.

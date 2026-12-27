@@ -5,8 +5,8 @@ l'atelier d'import (`require_cs_or_admin`). La liste des lots elle-même est
 `GET /lots/admin/tous`, qui rend déjà leur désignation : ce routeur n'en rend pas
 une seconde.
 
-La porte ou la place d'un lot se corrige ici (#3860), son nom courant s'y saisit (#3959) ; le reste de sa désignation vient
-de l'acte.
+La porte ou la place d'un lot se corrige ici (#3860), son étage aussi (#4217), son nom
+courant s'y saisit (#3959) ; le reste de sa désignation vient de l'acte.
 
 🔴 Pas de création de lot ici : un lot naît d'un acte, il entre par l'import.
 Ni de clé de charges : elle naît de l'état descriptif. Le conseil n'en règle que ce
@@ -31,6 +31,7 @@ from app.models.perimetre import LotPerimetre, Perimetre, RelationLotPerimetre
 from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.constats import Constat
 from app.utils.constats_lots import constater, relever
+from app.utils.etages import etage_admis, etage_label
 from app.utils.langue import langue_de_la_requete
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.perimetres.lots import rederiver
@@ -180,6 +181,46 @@ def corriger_la_porte(
     session.commit()
     return PorteEnregistree(
         numero_usage=lot.numero_usage, nom_du_lot=nom_du_lot(lot, langue_de_la_requete(request))
+    )
+
+
+class EtageCorrige(CorpsRecu):
+    #: 0 = rez-de-chaussée, négatif = sous-sol ; `null` → étage inconnu. Sans valeur par
+    #: défaut : un corps vide se refuse (422) plutôt que d'effacer.
+    etage: int | None
+
+
+class EtageEnregistre(BaseModel):
+    etage: int | None = None
+    #: En clair (`etages.etage_label`), comme la liste des lots les sert (#2633).
+    etage_libelle: str
+    etage_libelle_complet: str
+
+
+@router.patch("/admin/{lot_id}/etage", response_model=EtageEnregistre)
+def corriger_l_etage(
+    lot_id: int,
+    body: EtageCorrige,
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """L'étage d'un lot, corrigé à la main (#4217) — et rien d'autre.
+
+    Le pendant, pour tout lot, de `PATCH /lots/{lot_id}/etage`, que son occupant prend
+    depuis le profil : mêmes bornes, `utils/etages.etage_admis`. ⚠️ Un import de l'état
+    descriptif le réécrit quand son fichier donne un niveau (`etat_descriptif_application`),
+    et le garde sinon : l'écran le dit.
+    """
+    lot = ou_404(session, Lot, lot_id, "Lot")
+    lot.etage = etage_admis(body.etage)
+    session.add(lot)
+    session.commit()
+    langue = langue_de_la_requete(request)
+    return EtageEnregistre(
+        etage=lot.etage,
+        etage_libelle=etage_label(lot.etage, langue=langue),
+        etage_libelle_complet=etage_label(lot.etage, suffixe=True, langue=langue),
     )
 
 

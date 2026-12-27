@@ -20,6 +20,11 @@ export const ADMIN_5: Record<string, string> = {
 	'Périmètres du lot': 'Scopes of the unit',
 	'Périmètres du lot {numero}': 'Scopes of unit {numero}',
 	'Porte ou place du lot {numero} enregistrée': 'Door or space of unit {numero} saved',
+	'Étage du lot {numero} enregistré': 'Floor of unit {numero} saved',
+	'Étage attendu : un nombre entier, de {min} à {max}.':
+		'Floor must be a whole number from {min} to {max}.',
+	'0 = rez-de-chaussée, -1 = premier sous-sol ; vide, l’étage n’est pas connu. Enregistré en quittant le champ. Un prochain import de l’état descriptif le réécrit si son fichier donne un niveau.':
+		'0 = ground floor, -1 = first basement level; left blank, the floor is not known. Saved when you leave the field. A later import of the schedule of units rewrites it if its file gives a level.',
 	'Nom courant du lot {numero} enregistré': 'Everyday name of unit {numero} saved',
 	'Le nom que les résidents emploient, affiché avec le numéro du lot. Enregistré en quittant le champ ; un import de l’état descriptif le garde.':
 		'The name residents use, shown with the unit number. Saved when you leave the field; an import of the schedule of units keeps it.',

@@ -34,6 +34,8 @@ const BATIMENT_DE_L_ACTE =
 	/\b(?:\w*[lL]ot|l|appartements\[0\])\.batiment_nom\b|\.lot_batiment_nom\b/;
 
 const EXCEPTIONS = {
+	'src/lib/components/DesignationLot.svelte':
+		'Admin › Lots : ses confirmations disent le numéro, le nom et la porte étant ce qu’on y change',
 	'src/lib/components/OngletLots.svelte':
 		'Admin › Lots : une colonne par numéro (lot, porte ou place), et le tri par lot',
 	'src/lib/components/plan-lots/CaseLotPlan.svelte':

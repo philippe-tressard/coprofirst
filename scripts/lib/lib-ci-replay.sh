@@ -381,11 +381,13 @@ YAML
   t "rejouer-ci.sh — l'exposition passe par la règle" \
     "$(grep -v '^[[:space:]]*#' scripts/poste/rejouer-ci.sh 2>/dev/null | grep -c 'ci_script_a_exposer')" "1"
 
-  ci_e2e_cas   # workers, node_modules, Vite, relance (#1809) : lib-ci-e2e.sh
-  ci_base_cas  # pytest et sa base PostgreSQL : lib-ci-base.sh
-  ci_orchestration_cas  # phases, couloirs, budget, reprise (#2224)
-  ci_prevol_cas        # versions, Playwright, venv (#2224)
-  ci_gel_cas           # orphelins, plafond d'une étape figée (#2270)
+  #  Workers et Vite (lib-ci-e2e.sh), base des tests (lib-ci-base.sh), phases et couloirs
+  #  (#2224), versions et venv, étape figée (#2270). Un module qui ne se charge pas échoue
+  #  ICI : le 27/12/2026, une faute de syntaxe dans l'un d'eux concluait « TOUS OK » (#4214).
+  local cas
+  for cas in ci_e2e_cas ci_base_cas ci_orchestration_cas ci_prevol_cas ci_gel_cas; do
+    if declare -F "$cas" > /dev/null; then "$cas"; else t "module chargé — $cas" absent chargé; fi
+  done
   #  #1734 : un saut se NOMME, il ne se tait pas ; aucun saut, aucune mention.
   t "sauts — aucun : rien à dire"    "$(printf '' | ci_resumer_sauts)" ""
   t "sauts — regroupés par raison, le plus fréquent d'abord"     "$(printf 'a::t1	WeasyPrint absent
