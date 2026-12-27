@@ -3,7 +3,7 @@
 Une notification finissait au milieu d'un mot, sans rien qui le dise (« … votre
 logiciel ? U ») : `texte[:200]` était recopié partout où un texte sort en extrait.
 Ici, la coupe tombe à la fin d'un mot et se dit par « … », sans jamais dépasser la
-longueur demandée, points de suspension compris.
+longueur demandée, points de suspension compris ; seul un mot démesuré se coupe.
 
 Le texte peut être du HTML riche (la description d'un dossier) : une balise ou une
 entité ne se coupe pas en deux. Ce qui reste ouvert le reste, comme avant : les rendus
@@ -41,10 +41,12 @@ def couper_au_mot(texte: str | None, maximum: int) -> str:
             break
         if not morceau["balise"]:
             fin = morceau.end()
+    #  Un mot si long que le retirer viderait l'extrait de plus de moitié (une adresse, un
+    #  texte sans espace) : il se coupe, lui, à la longueur.
+    if long and long.start() < place and fin < place / 2:
+        return _ENTITE_COUPEE.sub("", texte[:place]) + SUITE
     if fin:
         return texte[:fin] + SUITE
-    if long and long.start() < place:  # un seul mot, plus long que la place
-        return _ENTITE_COUPEE.sub("", texte[:place]) + SUITE
     #  Rien de lisible avant la limite : une balise la dépasse à elle seule (l'adresse d'un
     #  lien). Son texte se lit quand même.
     brut = texte_brut(texte)

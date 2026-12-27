@@ -38,11 +38,19 @@ def test_la_coupe_tombe_a_la_fin_d_un_mot_sans_depasser():
 
 def test_le_mot_qui_tient_juste_reste():
     assert couper_au_mot("un deux trois", 8) == "un deux…"
-    assert couper_au_mot("un deux trois", 7) == "un…"
+    assert couper_au_mot("un deux trois", 12) == "un deux…"
 
 
 def test_un_texte_sans_espace_se_coupe_a_la_longueur():
     assert couper_au_mot("x" * 300, 200) == "x" * 199 + "…"
+
+
+def test_un_mot_demesure_se_coupe_au_lieu_de_vider_l_extrait():
+    adresse = "https://exemple.test/" + "x" * 300
+    assert couper_au_mot(f"Voir {adresse}", 200) == f"Voir {adresse}"[:199] + "…"
+    #  Assez de mots avant lui : il s'en va, comme un autre.
+    debut = "mot " * 30
+    assert couper_au_mot(debut + adresse, 200) == debut.rstrip() + "…"
 
 
 @pytest.mark.parametrize("maximum", range(12, 90))
