@@ -43,6 +43,12 @@ def lien_compte_lot(session: Session, user_id: int, lot_id: int) -> UserLot | No
     ).first()
 
 
+def poser_titre(lien: UserLot, type_lien: TypeLien) -> None:
+    """Ce lot est à ce compte, à ce titre et pour lui-même : un lien copié pour l'aidant d'un
+    copropriétaire (`lots_delegues`) devient le sien."""
+    lien.type_lien, lien.actif, lien.delegation_id = type_lien, True, None
+
+
 def est_au_lot(
     session: Session, user_id: int | None, lot_id: int | None, titre: TypeLien = TypeLien.locataire
 ) -> bool:
@@ -53,10 +59,10 @@ def est_au_lot(
     lien = lien_compte_lot(session, user_id, lot_id)
     if lien and lien.actif:
         return True
-    return titre == TypeLien.locataire and _a_un_bail(session, user_id, lot_id)
+    return titre == TypeLien.locataire and a_un_bail(session, user_id, lot_id)
 
 
-def _a_un_bail(session: Session, user_id: int, lot_id: int) -> bool:
+def a_un_bail(session: Session, user_id: int, lot_id: int) -> bool:
     bail = select(LocationBail.id).where(
         LocationBail.locataire_id == user_id, LocationBail.lot_id == lot_id, clause_en_place()
     )
@@ -69,7 +75,7 @@ def loue_le_lot(session: Session, user_id: int | None, lot_id: int | None) -> bo
         return False
     lien = lien_compte_lot(session, user_id, lot_id)
     locataire = lien and lien.actif and valeur(lien.type_lien) == TypeLien.locataire.value
-    return bool(locataire) or _a_un_bail(session, user_id, lot_id)
+    return bool(locataire) or a_un_bail(session, user_id, lot_id)
 
 
 def a_quitte_le_lot(
@@ -93,6 +99,12 @@ def occupants_de(ligne: LotImport) -> list[dict]:
 def titre_sur_la_ligne(occupant: dict) -> tuple[int | None, TypeLien]:
     """Qui une ligne d'import nomme, et à quel titre — la seule lecture d'un occupant."""
     return occupant.get("user_id"), type_lien_de(occupant.get("type_lien"))
+
+
+def nomme_sur_le_lot(session: Session, user_id: int, lot_id: int) -> bool:
+    """Une ligne d'import de ce lot nomme-t-elle ce compte ?"""
+    lignes = session.exec(select(LotImport).where(LotImport.lot_id == lot_id)).all()
+    return any(titre_sur_la_ligne(o)[0] == user_id for ligne in lignes for o in occupants_de(ligne))
 
 
 def retirer_des_lignes(session: Session, user_id: int, lot_id: int, *, locataire=False) -> None:

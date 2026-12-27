@@ -75,16 +75,6 @@ from app.models.tickets import (  # noqa: E402
 )
 
 
-#  `TypePrestataire` est partie avec son modèle dans `models/prestataires.py` ;
-#  elle est réimportée plus bas, avec lui. `TypeEquipement` est devenue une
-#  table administrée (`models/equipements`, #2442).
-#  `StatutDevis` a suivi la prestation ponctuelle (#603) et n'existe plus.
-
-
-#  `FaqItem` et `RegleResidence` vivent dans `models/residence.py` depuis le
-#  30/10/2026 (#2316) ; ré-exportées plus bas, avec les autres.
-
-
 # ──────────────────────────────────────────────
 #  Utilisateurs
 # ──────────────────────────────────────────────
@@ -95,6 +85,9 @@ class Utilisateur(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     nom: str
     prenom: str
+    #  Le nom que le conseil a validé, quand la personne l'a changé depuis (`utils/nom_valide`).
+    nom_valide: Optional[str] = None
+    prenom_valide: Optional[str] = None
     email: str = Field(unique=True, index=True)
     telephone: Optional[str] = None
     hashed_password: Optional[str] = None
@@ -221,6 +214,11 @@ class UserLot(SQLModel, table=True):
     type_lien: TypeLien = TypeLien.propriétaire
     quote_part: Optional[float] = None  # en millièmes
     actif: bool = True
+    #  La COPIE du lien de la personne qu'il aide : elle s'éteint avec cette délégation
+    #  (`utils/lots_delegues`). Vide : ce lot est le sien.
+    delegation_id: Optional[int] = Field(
+        default=None, foreign_key="delegation.id", index=True, ondelete="SET NULL"
+    )
 
     utilisateur: Optional[Utilisateur] = Relationship(back_populates="user_lots")
     lot: Optional[Lot] = Relationship(back_populates="user_lots")

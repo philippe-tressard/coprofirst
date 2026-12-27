@@ -36,6 +36,7 @@ from typing import Optional
 from app.utils.communaute import notification_de_ban
 from app.utils.recuperer import ou_404
 from app.utils.societe_du_compte import changer_societe
+from app.utils.nom_valide import ancien_nom, confirmer
 from app.utils.noms import cle_de_classement
 from app.utils.etages import etage_admis
 from app.schemas_communs import CorpsRecu, NomMajuscules, TexteCourt
@@ -78,6 +79,8 @@ class UtilisateurAdminRead(UserRead):
     #: Les gestes de rôle que l'écran offre sur ce compte, servis (#2618) — le site
     #: et l'app iOS les LISENT (`utils/gestes_roles`).
     gestes_roles: GestesRoles
+    #: Le nom que le conseil avait validé, si la personne en a changé depuis : à confirmer.
+    ancien_nom: Optional[str] = None
 
 
 # ── Gestion des utilisateurs (rôles) ────────────────────────────────────────────
@@ -113,6 +116,7 @@ def list_utilisateurs(
         d = UserRead.from_orm_with_roles(u).model_dump()
         d.update(liaisons.faits(u))
         d["etiquettes"] = liaisons.etiquettes(u)
+        d["ancien_nom"] = ancien_nom(u)
         d["gestes_roles"] = gestes_roles(u, comptes_par_role, par_admin=par_admin)
         result.append(d)
     return result
@@ -263,12 +267,14 @@ class AdminUserUpdate(CorpsRecu):
     #  (#1549). Sans lui, une session d'administration volée détournait n'importe
     #  quel compte : son adresse, puis « mot de passe oublié » sur celle-ci.
     mot_de_passe_actuel: Optional[str] = None
+    #  Le nom que la personne a changé elle-même est le bon (`utils/nom_valide`).
+    nom_confirme: bool = False
 
 
 #: Ce que le formulaire porte sans que ce soit un champ de la fiche à recopier :
 #: l'adresse passe par sa demande de changement, le mot de passe ne s'écrit pas,
 #: le statut passe par `changer_statut` — il emporte les rôles (claude-config#603).
-_HORS_FICHE = {"email", "mot_de_passe_actuel", "statut", "societe"}
+_HORS_FICHE = {"email", "mot_de_passe_actuel", "statut", "societe", "nom_confirme"}
 
 
 @router.patch("/utilisateurs/{user_id}", response_model=UserRead)
@@ -299,8 +305,13 @@ def modifier_utilisateur(
             background_tasks=background_tasks,
             request=request,
         )
+    affiche = (user.nom, user.prenom)
     for field, val in body.model_dump(exclude_unset=True, exclude=_HORS_FICHE).items():
         setattr(user, field, val)
+    #  La fiche renvoie le nom affiché, même pour un téléphone : seul un nom CORRIGÉ, ou confirmé,
+    #  devient celui des rapprochements.
+    if body.nom_confirme or (user.nom, user.prenom) != affiche:
+        confirmer(user)
     #  🔴 Les rôles suivent le statut (#2161) : `require_proprietaire` lit les
     #  RÔLES. Recopié ici champ par champ, un copropriétaire passé locataire
     #  gardait `propriétaire`. Seulement si le statut CHANGE : renvoyer le même

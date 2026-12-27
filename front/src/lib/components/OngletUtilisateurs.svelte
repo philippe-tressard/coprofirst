@@ -134,6 +134,7 @@
 				...(changee ? { mot_de_passe_actuel: motDePasseAdmin } : {}),
 			});
 			utilisateurs = utilisateurs.map((u) => (u.id === editUser!.id ? { ...u, ...updated } : u));
+			if (editUser.ancien_nom) await recharger(); // confirmé ou corrigé : la liste seule le sert
 			toast(
 				'success',
 				changee
@@ -234,6 +235,11 @@
 						<tr class:row-cs={aRole(u, 'conseil_syndical')} class:row-inactive={!u.actif}>
 							<td class="nom-compte">
 								{u.nom_affiche}
+								{#if u.ancien_nom}
+									<div class="precision-compte">
+										{$t('A changé de nom, avant : {nom}', { nom: u.ancien_nom })}
+									</div>
+								{/if}
 								{#if u.statut === 'locataire' && u.nom_proprietaire}
 									<div class="precision-compte">
 										{$t('🏠 Bailleur : {nom}', { nom: u.nom_proprietaire })}
@@ -394,6 +400,7 @@
 		<FormulaireUtilisateur
 			bind:editForm
 			adresseActuelle={editUser.email}
+			ancienNom={editUser.ancien_nom}
 			bind:motDePasse={motDePasseAdmin}
 			statutLabels={LIBELLES_STATUT_ABREGE}
 			{batimentsList}

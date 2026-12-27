@@ -68,7 +68,8 @@ from app.utils.acces_passation import suit_au_lot, suivre_la_main
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
 from app.utils.lot_des_imports import trouveur_de_lot
-from app.utils.rapprochement_noms import _matches_user, _user_keys
+from app.utils.nom_valide import cles_de
+from app.utils.rapprochement_noms import _matches_user
 from app.utils.recuperer import ou_404, ou_rien
 from app.utils.resolution_acces import (
     aligner_sur_le_badge,
@@ -129,9 +130,7 @@ def auto_match(type_import: TypeAcces, session: Session) -> dict:
 
     #  Pré-calcul des clés d'appariement : sans lui, `_user_keys` serait rappelée
     #  pour chaque utilisateur à chaque ligne d'import.
-    cles_par_utilisateur: dict[int, set[str]] = {
-        u.id: _user_keys(u.nom, u.prenom) for u in utilisateurs
-    }
+    cles_par_utilisateur: dict[int, set[str]] = {u.id: cles_de(u) for u in utilisateurs}
 
     etape_lot = trouveur_de_lot(type_import, session)
     apparies = 0

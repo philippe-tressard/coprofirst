@@ -24,7 +24,7 @@ from app.models.core import (
 from app.schemas_arrivee import LigneProposee
 from app.utils import horloge
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
-from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import lien_compte_lot, poser_titre
 from app.utils.resolution_lots import lot_de_import_ou_409
 from app.utils.valeurs import valeur
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
@@ -82,7 +82,7 @@ def _rattacher(session: Session, compte: Utilisateur, ligne: LotImport) -> int:
     nature = _NATURES.get(compte.statut, TypeLien.propriétaire)
     lot = lot_de_import_ou_409(session, ligne)
     lien = lien_compte_lot(session, compte.id, lot.id) or UserLot(user_id=compte.id, lot_id=lot.id)
-    lien.type_lien, lien.actif = nature, True
+    poser_titre(lien, nature)
     session.add(lien)
     occupants = [
         o for o in json.loads(ligne.utilisateurs_json or "[]") if o.get("user_id") != compte.id

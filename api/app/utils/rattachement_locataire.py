@@ -63,6 +63,7 @@ from app.utils.valeurs import valeur
 from app.utils.lots_rattaches import (
     lien_compte_lot,
     loue_le_lot,
+    poser_titre,
     retirer_des_lignes,
     type_lien_de,
 )
@@ -155,7 +156,7 @@ def poser_le_lien(session: Session, user_id: int, lot_ids: list[int]) -> None:
         elif not existant.actif:
             #  Parti puis revenu (`delier_locataire`), ou vendeur devenu locataire (#4129) : son
             #  lien reprend, comme locataire.
-            existant.type_lien, existant.actif = TypeLien.locataire, True
+            poser_titre(existant, TypeLien.locataire)
             session.add(existant)
     #  Ses bâtiments viennent de changer : ce qu'il lit en dépend (`mes_batiments`).
     invalider_cache(user_id)

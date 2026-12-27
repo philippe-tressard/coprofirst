@@ -46,6 +46,7 @@ from app.utils.etages import etage_admis
 from app.utils.demandes_profil import DemandeModifRead, lire_demande
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils import langue
+from app.utils.nom_valide import changer_son_nom
 from app.utils.saisie_affaire import choix_a_enregistrer
 from app.utils.verification_adresse import demander_changement_adresse
 from app.utils.societe_du_compte import changer_societe
@@ -124,10 +125,7 @@ def update_me(
             background_tasks=background_tasks,
             request=request,
         )
-    if body.prenom is not None:
-        user.prenom = body.prenom
-    if body.nom is not None:
-        user.nom = body.nom
+    changer_son_nom(user, body.nom, body.prenom)
     if body.telephone is not None:
         user.telephone = body.telephone
     if body.societe is not None:

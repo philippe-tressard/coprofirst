@@ -196,6 +196,8 @@ def _rendre_le_lien(session: Session, effet: VenteEffet, lien: UserLot) -> None:
     else:
         type_lien, _, inactif = effet.avant.partition(INACTIF[0])
         lien.type_lien, lien.actif = TypeLien(type_lien), not inactif
+        if effet.delegation_id is not None:
+            lien.delegation_id = effet.delegation_id
         session.add(lien)
     invalider_cache(effet.compte_id)
 

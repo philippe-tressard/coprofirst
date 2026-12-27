@@ -42,6 +42,8 @@ export const ADMIN_8: Record<string, string> = {
 	'Rôles actifs': 'Active roles',
 	'Ajouter / Retirer un rôle': 'Add / Remove a role',
 	'🏠 Bailleur : {nom}': '🏠 Landlord: {nom}',
+	'A changé de nom, avant : {nom}': 'Changed name, formerly: {nom}',
+	'Confirmer son nouveau nom (avant : {nom})': 'Confirm their new name (formerly: {nom})',
 	'Email non vérifié': 'Email not verified',
 	"Supprimé trente jours après cet avertissement s'il ne se reconnecte pas":
 		'Deleted thirty days after this warning if they do not sign in again',

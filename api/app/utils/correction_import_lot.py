@@ -29,6 +29,7 @@ from app.utils.lots_rattaches import (
     a_quitte_le_lot,
     lien_compte_lot,
     occupants_de,
+    poser_titre,
     titre_sur_la_ligne,
 )
 from app.utils.rattachement_locataire import lier_locataire, supprimer_lien
@@ -70,7 +71,7 @@ def lier_les_occupants(
         if not existant:
             session.add(UserLot(user_id=uid, lot_id=lot_id, type_lien=titre, actif=True))
         elif choisis and not existant.actif:
-            existant.type_lien, existant.actif = titre, True
+            poser_titre(existant, titre)
             session.add(existant)
 
 
