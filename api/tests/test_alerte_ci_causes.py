@@ -5,6 +5,10 @@ et un commentaire écrit à la main ne prolonge rien. L'alerte comparait 12 h à
 modification du ticket : un rouge neuf se taisait derrière celui de la veille, et plus on
 suivait une panne dans son ticket, moins l'alerte parlait.
 
+La règle et les cas sont ceux du site (`scripts/signaler-echec-ci.py`, coprofirst-site) ;
+seule la lecture de ce qui est tombé diffère : ici l'API des Actions et les tests rangés
+par les lanceurs, là le contexte `steps`, qui exige un `id` à chaque pas.
+
 GitHub est simulé (`GitHub`) : un ticket, ses commentaires datés, les étapes du job.
 """
 
@@ -141,6 +145,18 @@ def test_la_meme_cause_en_une_heure_n_ecrit_qu_une_fois(rouge):
     assert rouge(LINT, apres=HEURE) == 1
 
 
+def test_la_meme_cause_treize_heures_apres_reparle(rouge):
+    assert rouge(LINT) == 1
+    assert rouge(LINT, apres=timedelta(hours=13)) == 2
+
+
+def test_chaque_cause_a_son_silence(rouge):
+    """a, b, puis a : la seconde n'efface pas le silence de la première."""
+    rouge(LINT)
+    assert rouge(TYPES, apres=HEURE) == 2
+    assert rouge(LINT, apres=HEURE) == 2
+
+
 def test_la_meme_etape_d_un_autre_job_est_une_autre_cause(rouge):
     assert rouge(LINT) == 1
     assert rouge(LINT, job="e2e", apres=HEURE) == 2
@@ -181,14 +197,17 @@ def test_un_test_neuf_parmi_des_connus_ecrit(rouge):
 def test_une_suite_entiere_tombee_a_l_etape_pour_cause(rouge, github):
     """Des milliers d'empreintes feraient refuser le corps par GitHub : l'alerte se tairait."""
     rouge("Lancer pytest", *(f"tests/test_a.py::test_{i}" for i in range(6000)))
-    assert "`build › Lancer pytest`" in github.tickets[0]["body"]
+    assert "`build / Lancer pytest`" in github.tickets[0]["body"]
     assert len(github.tickets[0]["body"]) < 65_536
 
 
 def test_une_cause_illisible_ecrit_et_le_dit(rouge, github):
     rouge(None)
     assert rouge(None, apres=HEURE) == 2
-    assert "Cause illisible" in github.tickets[0]["comments"][-1]["body"]
+    assert (
+        "illisible : l'étape tombée n'a pas pu être lue"
+        in github.tickets[0]["comments"][-1]["body"]
+    )
 
 
 def test_des_commentaires_illisibles_n_eteignent_pas_l_alerte(rouge, github):
@@ -212,9 +231,9 @@ def test_une_marque_recopiee_par_un_tiers_ne_tait_rien(rouge, github):
 
 def test_la_cause_se_lit_dans_l_ecriture(rouge, github):
     rouge(LINT)
-    assert f"`build › {LINT}`" in github.tickets[0]["body"]
+    assert f"`build / {LINT}`" in github.tickets[0]["body"]
     rouge("Lancer pytest", "tests/test_a.py::test_un", apres=HEURE)
-    assert "`build › tests/test_a.py::test_un`" in github.tickets[0]["comments"][0]["body"]
+    assert "`build / tests/test_a.py::test_un`" in github.tickets[0]["comments"][0]["body"]
 
 
 def test_le_doublon_ferme_reporte_sa_cause_sur_le_ticket_garde(rouge, github):
@@ -224,7 +243,7 @@ def test_le_doublon_ferme_reporte_sa_cause_sur_le_ticket_garde(rouge, github):
     rouge(LINT)
     garde, notre = github.tickets
     assert (garde["ferme"], notre["ferme"]) == (False, True)
-    assert [f"`build › {LINT}`" in c["body"] for c in garde["comments"]] == [True]
+    assert [f"`build / {LINT}`" in c["body"] for c in garde["comments"]] == [True]
 
 
 def test_une_pr_n_ecrit_rien(github, tmp_path):

@@ -19,9 +19,10 @@ au vert qui le prouve.
 
 LE SILENCE vaut DELAI_HEURES pour une CAUSE (`standards/07` §3, coprofirst-ios#841) : le
 job et chaque test tombé, ou le job et son étape quand aucun test ne l'est. Chaque
-écriture porte l'empreinte de ses causes ; seules comptent celles du robot des Actions,
+écriture porte la marque de ses causes ; seules comptent celles du robot des Actions,
 jamais un commentaire d'une personne ni la date du ticket. Une cause neuve, ou illisible,
-s'écrit tout de suite. Les tests tombés : TESTS_TOMBES, dans RUNNER_TEMP, rangés par
+s'écrit tout de suite. Même règle, même marque que `signaler-echec-ci.py` du site ; seule
+la lecture de ce qui est tombé diffère. Les tests tombés : TESTS_TOMBES, dans RUNNER_TEMP, rangés par
 `--retenir` (pytest) et `front/e2e/rapport-tests-tombes.ts` ; l'étape : l'API des Actions.
 
 LA COURSE (#3665, 16/12/2026) : chaque job appelle ce pas, et deux jambes d'une
@@ -62,7 +63,6 @@ TESTS_TOMBES = "tests-tombes.txt"  # dans RUNNER_TEMP, un test par ligne
 ROBOT = "github-actions[bot]"  # l'auteur de ce que ce script écrit, et lui seul
 CAUSES_CITEES = 20
 TESTS_MAX = 200  # au-delà, la cause est l'étape : la marque dépasserait un corps GitHub
-_MARQUE = re.compile(r"<!-- alerte-ci : ([0-9a-f ]+) -->")
 #  Un nom de test, jamais un journal capturé (« ERROR    module:fichier.py:12 … »).
 _TOMBE = re.compile(r"^(?:FAILED|ERROR) (\S+\.py(?:::.+?)?)(?: - .*)?$", re.MULTILINE)
 
@@ -86,28 +86,27 @@ def concerne(env: dict) -> tuple[bool, str]:
     )
 
 
-def empreinte(cause: str) -> str:
-    return hashlib.sha256(cause.encode()).hexdigest()[:12]
+def marque(cause: str) -> str:
+    """Ce qui fait reconnaître une cause dans une écriture : une empreinte, qu'aucun
+    texte de la cause ne peut casser."""
+    return f"<!-- alerte-ci {hashlib.sha256(cause.encode()).hexdigest()[:16]} -->"
 
 
-def deja_signalees(ecrits: list[dict], maintenant: datetime) -> set[str]:
-    """PURE. Les empreintes que l'alerte a écrites depuis moins de DELAI_HEURES. Le dépôt
-    est public : une marque recopiée par quelqu'un d'autre ne tait rien."""
-    vues: set[str] = set()
+def tues(causes: list[str], ecrits: list[dict], maintenant: datetime) -> list[str]:
+    """PURE. Les causes que l'alerte a écrites depuis moins de DELAI_HEURES. Le dépôt est
+    public : une marque recopiée par quelqu'un d'autre ne tait rien."""
+    recents = ""
     for ecrit in ecrits:
         le = datetime.fromisoformat(ecrit["created_at"].replace("Z", "+00:00"))
         du_robot = (ecrit.get("user") or {}).get("login") == ROBOT
         if du_robot and maintenant - le < timedelta(hours=DELAI_HEURES):
-            for marque in _MARQUE.findall(ecrit.get("body") or ""):
-                vues.update(marque.split())
-    return vues
+            recents += ecrit.get("body") or ""
+    return [c for c in causes if marque(c) in recents]
 
 
 def a_ecrire(causes: list[str], ecrits: list[dict], maintenant: datetime) -> bool:
     """PURE. Une cause neuve parmi celles de ce rouge, ou aucune cause lisible."""
-    return not causes or not {empreinte(c) for c in causes} <= deja_signalees(
-        ecrits, maintenant
-    )
+    return not causes or tues(causes, ecrits, maintenant) != causes
 
 
 def tests_tombes(env: dict) -> list[str]:
@@ -144,7 +143,7 @@ def _etapes(env: dict, gh) -> list[dict]:
 
 
 def causes_du_rouge(env: dict, gh, dormir) -> list[str]:
-    """« job › test », ou « job › étape » ; vide = illisible, et l'alerte parle."""
+    """« job / test », ou « job / étape » ; vide = illisible, et l'alerte parle."""
     noms = tests_tombes(env)
     for essai in range(3 if not noms else 0):  # l'état d'une étape arrive avec retard
         try:
@@ -159,7 +158,7 @@ def causes_du_rouge(env: dict, gh, dormir) -> list[str]:
             break
         if essai < 2:
             dormir(ATTENTE_RELECTURE_S)
-    return [f"{env.get('GITHUB_JOB', '?')} › {nom}" for nom in noms]
+    return [f"{env.get('GITHUB_JOB', '?')} / {nom}" for nom in noms]
 
 
 def doublons(workflow: str, ouverts: list[dict]) -> tuple[int | None, list[int]]:
@@ -234,17 +233,19 @@ def corps(env: dict, causes: list[str]) -> str:
     lignes = [f"- `{c.replace('`', '')}`" for c in causes[:CAUSES_CITEES]]
     if len(causes) > CAUSES_CITEES:
         lignes.append(f"- … et {len(causes) - CAUSES_CITEES} autre(s)")
-    dites = "Cause :\n" + "\n".join(lignes) if causes else "Cause illisible."
-    marque = " ".join(empreinte(c) for c in causes)
+    if not causes:
+        lignes = ["- illisible : l'étape tombée n'a pas pu être lue"]
+    dites = "\n".join(lignes)
     adresse = f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/{env.get('GITHUB_REPOSITORY', '?')}"
     return (
         f"Le workflow « {env.get('GITHUB_WORKFLOW', '?')} » a échoué "
         f"({env.get('GITHUB_EVENT_NAME', '?')}, job `{env.get('GITHUB_JOB', '?')}`, "
         f"commit {env.get('GITHUB_SHA', '?')[:8]}) : "
-        f"{adresse}/actions/runs/{env.get('GITHUB_RUN_ID', '?')}\n\n{dites}\n\n"
+        f"{adresse}/actions/runs/{env.get('GITHUB_RUN_ID', '?')}\n\nCause :\n{dites}\n\n"
         f"Signalé par `{SCRIPT}`. Un échec suivant du même workflow s'ajoute ici en "
-        f"commentaire ; fermer quand il est revenu au vert, avec le passage qui le prouve."
-        + (f"\n\n<!-- alerte-ci : {marque} -->" if marque else "")
+        f"commentaire, au plus un par cause toutes les {DELAI_HEURES} h ; fermer quand il est "
+        f"revenu au vert, avec le passage qui le prouve.\n"
+        + "\n".join(map(marque, causes))
     )
 
 
