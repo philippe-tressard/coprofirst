@@ -32,6 +32,8 @@ Ce qu'une greffe fige, pris à la release `au_dessus` :
 - un ENVOI (`Schéma.champ` d'un corps de requête, l'Android, #4007) : le champ que l'app
   écrit, par opération (`envois`). L'inventaire ne tient pas les entrées facultatives
   (`inventaire.LIMITES`) : `envois_perdus` le cherche dans le corps que le serveur sert.
+- une PAGE du site (`pages`, `/espace-cs`, l'iOS) : ce qu'ouvre une porte sans
+  route. Elle ne fige rien — le contrat ne tient pas les pages — ; elle doit exister au front.
 Les autres nouveautés de la release sur ces opérations n'en sont pas : l'app ne les a pas
 compilées.
 
@@ -79,6 +81,7 @@ class Greffe:
     #: les champs REQUIS à `au_dessus` que l'app lit facultatifs — figés au type de la
     #: référence : plus strict que l'app, sans risque pour elle
     facultatifs: tuple[str, ...] = ()
+    pages: tuple[str, ...] = ()  #: les pages du site qu'ouvre une porte sans route (l'iOS)
 
 
 def _chemin(operation: str) -> str:
@@ -402,8 +405,8 @@ def ecarts_au_depot_ios(
 ) -> list[str]:
     """PURE. Ce qui sépare la déclaration d'une version iOS de son dépôt à l'étiquette : le
     plancher, et chaque route greffée par porte (`AU_DESSUS_DU_PLANCHER`, porte →
-    (étiquette, raison, chemins)) ; une porte sans chemin (le jeton d'un appareil) veut
-    une greffe déclarée à son étiquette. Les réponses : `LIMITE_IOS`."""
+    (étiquette, raison, chemins)) ; une porte sans chemin (le jeton d'un appareil, une
+    page du site) veut une greffe déclarée à son étiquette. Les réponses : `LIMITE_IOS`."""
     ecarts = []
     if plancher_lu != plancher:
         ecarts.append(f"{nom} : plancher déclaré « {plancher} », « {plancher_lu} » au dépôt")
@@ -419,6 +422,7 @@ def ecarts_au_depot_ios(
     ecarts += [
         f"{nom} : porte {porte} ({e}) sans route, sans greffe déclarée à son étiquette"
         for porte, (e, _, chemins) in sorted(portes.items())
-        if not chemins and not any(g.au_dessus == e and (g.jetons or g.reponses) for g in greffes)
+        if not chemins
+        and not any(g.au_dessus == e and (g.jetons or g.reponses or g.pages) for g in greffes)
     ]
     return ecarts

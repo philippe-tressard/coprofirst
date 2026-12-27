@@ -383,3 +383,12 @@ def test_une_declaration_ios_conforme_passe_et_un_oubli_est_refuse():
         "ios 1 : plancher déclaré « v3.109.0 », « v3.126.10 » au dépôt",
         "ios 1 : route /televisions (v3.131.0) déclarée, absente du dépôt",
     ]
+
+
+def test_une_porte_ios_qui_n_ouvre_qu_une_page_du_site_se_declare():
+    """« Départs » (1.5) : l'app n'appelle aucune route, elle renvoie à une page du site."""
+    portes = {"departs": ("v4.56.0", "raison", ())}
+    page = (gr.Greffe("v4.56.0", pages=("/espace-cs",)),)
+    assert gr.ecarts_au_depot_ios("ios 1", "v4.44.0", page, "v4.44.0", portes) == []
+    muette = (gr.Greffe("v4.56.0"),)
+    assert len(gr.ecarts_au_depot_ios("ios 1", "v4.44.0", muette, "v4.44.0", portes)) == 1

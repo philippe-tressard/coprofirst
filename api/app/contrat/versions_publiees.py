@@ -175,26 +175,43 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "1.5",
         "v4.44.0",
         "`scripts/generateurs/_plancher.py` au commit que l'étiquette v1.5.0 de coprofirst-ios "
-        'désignera (`VERSION = "v4.44.0"`, contrat 4.19.0) ; build 10, iPhone, iPad et Apple '
+        'désignera (`VERSION = "v4.44.0"`, contrat 4.19.0) ; build 11, iPhone, iPad et Apple '
         "Watch, sans l'Apple TV ; déclarée avant sa soumission à l'App Store "
         "(coprofirst-ios#829, `annonces.py`)",
         "v1.5.0",
         "App Store",
-        # Ses deux portes (`AU_DESSUS_DU_PLANCHER` de `scripts/generateurs/contrat.py`), et les
-        # deux champs qu'elle relit hors du client (`Relecture.auDessusDuPlancher`), sans porte.
+        # Ses portes (`AU_DESSUS_DU_PLANCHER` de `scripts/generateurs/contrat.py`), et en `reponses`
+        # ce qu'elle relit hors du client (`Relecture.auDessusDuPlancher`), sans porte.
         greffes=(
             Greffe("v4.45.0", ("/auth/app/session",)),
+            Greffe("v4.46.2", reponses=("GET /auth/me → $.regle_autres_batiments_mail",)),
             Greffe(
                 "v4.47.0",
                 (
                     "/bailleur/baux/{bail_id}/annuler-sortie",
                     "/bailleur/arrivants/{bail_id}/annuler-sortie",
                 ),
-                reponses=(
-                    "GET /auth/me → $.regle_autres_batiments_mail",
-                    "GET /reglement → $.avertissement_question",
+                reponses=("GET /reglement → $.avertissement_question",),
+            ),
+            Greffe(
+                "v4.52.0",
+                (
+                    "/auth/mon-arrivee",
+                    "/admin/utilisateurs/{utilisateur_id}/arrivee",
+                    "/admin/utilisateurs/{utilisateur_id}/arrivee/traiter",
+                    "/admin/utilisateurs/{utilisateur_id}/societe/confirmer",
                 ),
             ),
+            Greffe(
+                "v4.55.0",
+                reponses=(
+                    "GET /acces/mes-vigiks → $[].personne_exterieure.masquee",
+                    "GET /acces/mes-telecommandes → $[].personne_exterieure.masquee",
+                    "GET /acces/admin/vigiks → $[].personne_exterieure.masquee",
+                    "GET /acces/admin/telecommandes → $[].personne_exterieure.masquee",
+                ),
+            ),
+            Greffe("v4.56.0", pages=("/espace-cs",)),
         ),
     ),
     VersionPubliee(

@@ -17,6 +17,7 @@ from app.contrat import circulation as circ
 from app.contrat import greffe as gr
 from app.contrat import inventaire as inv
 from app.contrat import versions_publiees as publiees
+from tests.aides_routes_front import _page_existe
 
 
 @pytest.fixture(scope="module")
@@ -37,6 +38,14 @@ def test_retirer_une_route_d_une_version_publiee_fait_passer_le_controle_au_roug
     retiree = sorted(circ.contrat_fige(version)["operations"])[0]
     ampute = {k: op for k, op in courant.items() if k != retiree}
     assert any(retiree in m for m in circ.ruptures(ampute, (version,)))
+
+
+def test_chaque_page_du_site_qu_ouvre_une_version_publiee_existe():
+    """Une porte sans route renvoie à une page du site : le contrat ne la tient pas, ceci si."""
+    pages = {p for v in circ.EN_CIRCULATION for g in v.greffes for p in g.pages}
+    assert pages, "cas zéro : aucune page déclarée"
+    assert [p for p in sorted(pages) if not _page_existe(p)] == []
+    assert not _page_existe("/page-disparue")
 
 
 def test_chaque_contrat_fige_est_une_reference_bien_formee():
@@ -66,9 +75,10 @@ def test_chaque_greffe_figee_est_celle_declaree():
     for v in circ.EN_CIRCULATION:
         figees = circ.greffes_figees(v)
         assert [g["au_dessus"] for g in figees] == [g.au_dessus for g in v.greffes], v.nom
-        for g in figees:
+        for g, declaree in zip(figees, v.greffes, strict=True):
             assert set(g) - {"envois"} == {"au_dessus", "operations", "reponses", "jetons"}, v.nom
-            assert g["operations"] or g["reponses"] or g["jetons"], f"{v.nom} : greffe vide"
+            fige = g["operations"] or g["reponses"] or g["jetons"]
+            assert fige or declaree.pages, f"{v.nom} : greffe vide"
 
 
 def test_le_serveur_lit_encore_ce_que_chaque_version_envoie():
