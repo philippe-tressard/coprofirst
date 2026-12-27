@@ -13,7 +13,6 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.models.core import TicketEvolution
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE
 from app.utils.noms import nom_affiche
 from tests.aides_courriel import (  # noqa: F401 — `scene` et `monde` sont des fixtures
@@ -21,6 +20,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` et `monde` sont des
     _evolutions,
     monde,
     scene,
+    traiter,
 )
 
 _ENVOYE = datetime(2026, 12, 14, 16, 5)

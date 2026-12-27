@@ -115,7 +115,7 @@ def imap_test(
     """
     import imaplib
 
-    from app.utils.courriel_boite import config_imap
+    from app.utils.courriel_reglages import config_imap
 
     cfg = config_imap(session)
     manquants = [c for c in ("imap_server", "imap_username", "imap_password") if not cfg.get(c)]
