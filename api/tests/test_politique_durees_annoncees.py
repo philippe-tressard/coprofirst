@@ -1,7 +1,6 @@
 """Les trois puces de #4112 disent ce que le code fait — chaque affirmation, une par une.
 
-Le texte se sert mot pour mot. La migration :
-`test_politique_purges_migrations`.
+Le texte se sert mot pour mot.
 """
 
 from __future__ import annotations
