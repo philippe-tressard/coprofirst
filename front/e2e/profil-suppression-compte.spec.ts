@@ -7,7 +7,8 @@
  *  porte le mot de passe et le motif, et une demande en cours se retire.
  */
 import type { Page } from '@playwright/test';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { simulerAnglais } from './anglais';
 
 const CHEMIN = '/api/auth/demande-suppression';
 const CONSEQUENCES = [
@@ -86,4 +87,24 @@ test('une demande en cours se retire', async ({ page }) => {
 		page.getByRole('button', { name: 'Demander la suppression de mon compte' }),
 	).toBeVisible();
 	expect(ecritures.map((e) => e.methode)).toEqual(['DELETE']);
+});
+
+test('les droits se lisent en anglais, avec la réserve ; en français, sans elle', async ({
+	page,
+}) => {
+	const reserve = '.avis-traduction';
+	await ouvrirProfil(page, () => ({ demande: null, delai_annonce_jours: 30, consequences: [] }));
+	await expect(page.locator('.texte-droits')).toContainText('Conformément au RGPD');
+	await expect(page.locator(reserve)).toHaveCount(0);
+
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
+	await simulerAnglais(page, MEMBRE_CS);
+	await page.goto('/profil');
+	await attendreHydratation(page);
+	await expect(page.locator('.texte-droits')).toContainText('Under the GDPR');
+	await expect(page.locator('.texte-droits').getByRole('link')).toHaveAttribute(
+		'href',
+		'/politique-de-confidentialite',
+	);
+	await expect(page.locator(reserve)).toHaveCount(1);
 });
