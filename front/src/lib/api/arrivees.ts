@@ -73,6 +73,11 @@ export interface ArriveeDuConseil extends ArriveeDeclaree {
 	lignes_de_la_societe: LigneProposee[];
 }
 
+/** Cette liste n'est qu'un complément de la fiche : sous une autre forme, elle n'est pas lue
+ *  (`null`) et la fiche reste. */
+const lotsAuNom = (lu: LotsAuNom): LotsAuNom | null =>
+	Array.isArray(lu?.lignes) && Array.isArray(lu.porteurs) ? lu : null;
+
 export const arrivees = {
 	laMienne: () => api.get<ArriveeDeclaree>('/auth/mon-arrivee'),
 	enregistrerLaMienne: (saisie: ArriveeSaisie) =>
@@ -83,13 +88,16 @@ export const arrivees = {
 	/** Ce bien est réglé ; `null` : toute la déclaration. */
 	traiter: (id: number, bienId: number | null) =>
 		api.post<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee/traiter`, { bien_id: bienId }),
-	/** Les lots que le nom de cette personne ne suffit pas à lui attribuer. */
-	lotsDuNom: (id: number) => api.get<LotsAuNom>(`/admin/utilisateurs/${id}/lots-du-nom`),
+	/** Les lots que le nom de cette personne ne suffit pas à lui attribuer ; `null` : illisibles. */
+	lotsDuNom: async (id: number) =>
+		lotsAuNom(await api.get<LotsAuNom>(`/admin/utilisateurs/${id}/lots-du-nom`)),
 	/** Ces lots sont bien les siens ; rend ceux qui restent proposés. */
-	confirmerLotsDuNom: (id: number, importIds: number[]) =>
-		api.post<LotsAuNom>(`/admin/utilisateurs/${id}/lots-du-nom/confirmer`, {
-			import_ids: importIds,
-		}),
+	confirmerLotsDuNom: async (id: number, importIds: number[]) =>
+		lotsAuNom(
+			await api.post<LotsAuNom>(`/admin/utilisateurs/${id}/lots-du-nom/confirmer`, {
+				import_ids: importIds,
+			}),
+		),
 	/** Ces lignes du fichier, au nom de la société déclarée, sont bien les lots de ce compte. */
 	confirmerSociete: (id: number, importIds: number[]) =>
 		api.post<ArriveeDuConseil>(`/admin/utilisateurs/${id}/societe/confirmer`, {
