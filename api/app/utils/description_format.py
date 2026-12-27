@@ -167,9 +167,6 @@ def construire_message(
     return "\n\n".join(blocs)
 
 
-_BLOC_CODE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
-
-
 class ReponseIllisible(ValueError):
     """Le modèle n'a pas rendu le JSON attendu — l'appelant en fait une `ErreurLLM`."""
 
@@ -191,9 +188,6 @@ def lire_objet(texte: str) -> dict:
     ensuite SES clés, la tolérance sur l'enveloppe ne s'écrit qu'ici.
     """
     brut = (texte or "").strip()
-    m = _BLOC_CODE.match(brut)
-    if m:
-        brut = m.group(1)
     debut, fin = brut.find("{"), brut.rfind("}")
     if debut < 0 or fin <= debut:
         raise ReponseIllisible("Réponse du modèle sans objet JSON.")

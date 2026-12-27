@@ -47,11 +47,11 @@ from dataclasses import asdict, dataclass
 from typing import Optional
 
 #: Un repère de page de la transcription : ⟦ RCP 1993 — PDF p. 45 — folio 44 ⟧.
-_REPERE = re.compile(r"⟦([^⟧]*)⟧")
+_REPERE = re.compile(r"⟦([^⟦⟧]*)⟧")
 #: Un titre de premier niveau — l'acte (« # LIVRE I — … »).
-_TITRE_1 = re.compile(r"^# +(.+?)\s*$", re.MULTILINE)
+_TITRE_1 = re.compile(r"^# +(.+)$", re.MULTILINE)
 #: Un titre de chapitre ou de section — niveaux 2 à 4 (`## CHAPITRE…`, `### ASSURANCES`).
-_TITRE_RUBRIQUE = re.compile(r"^(#{2,4}) +(.+?)\s*$", re.MULTILINE)
+_TITRE_RUBRIQUE = re.compile(r"^(#{2,4}) +(.+)$", re.MULTILINE)
 #: Une coupure dans une citation.
 _COUPURE = re.compile(r"\[\s*(?:…|\.\.\.)\s*\]|…|\.\.\.")
 #: Un morceau plus court ne prouve rien : « de la » se trouve partout.
@@ -143,7 +143,7 @@ class Index:
         self.reperes = [(m.start(), m.group(1).strip()) for m in _REPERE.finditer(texte)]
         self.titres = [(m.start(), m.group(1).strip()) for m in _TITRE_1.finditer(texte)]
         self.rubriques = [
-            (m.start(), len(m.group(1)), _titre_propre(m.group(2)))
+            (m.start(), len(m.group(1)), _titre_propre(m.group(2).rstrip()))
             for m in _TITRE_RUBRIQUE.finditer(texte)
         ]
         sauter = [(m.start(), m.end()) for m in _REPERE.finditer(texte)]

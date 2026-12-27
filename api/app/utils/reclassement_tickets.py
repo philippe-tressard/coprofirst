@@ -45,9 +45,10 @@ dans « fuite d'eau chaude », qui est une panne de chauffe-eau.
 
 from __future__ import annotations
 
-import re
 import unicodedata
 from dataclasses import dataclass
+
+from app.utils.texte_brut import sans_balises
 
 
 def _sans_accent(texte: str) -> str:
@@ -178,7 +179,7 @@ def proposer(titre: str, description: str, categorie_actuelle: str) -> tuple[str
     texte = _sans_accent(f"{titre} {description}")
     #  Les balises d'une description HTML deviendraient des mots : `<p>fuite</p>`
     #  ne doit pas produire l'indice « p ». On les retire avant de chercher.
-    texte = re.sub(r"<[^>]+>", " ", texte)
+    texte = sans_balises(texte, " ")
 
     for regle in REGLES:
         if regle.categorie == categorie_actuelle:
