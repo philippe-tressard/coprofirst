@@ -104,6 +104,7 @@ def test_un_non_efface_l_historique_et_arrete_tout(moteur):
     assert lu["telemetrie_a_demander"] is False and lu["opt_out_telemetrie"] is True
 
 
+@pytest.mark.usefixtures("heure_hostile")
 def test_le_palmares_ne_nomme_que_les_comptes_qui_ont_accepte(moteur):
     with Session(moteur) as s:
         oui, muet = compte(s).id, compte(s, **SANS_REPONSE).id
