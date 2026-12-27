@@ -27,6 +27,8 @@ from app.utils.aide_du_compte import rattacher_l_aide
 from app.utils.conservation_donnees import purger
 from app.utils.correction_import_lot import lier_les_occupants
 from app.utils.lots_delegues import eteindre
+from app.utils.rattachement_locataire import delier_locataire
+from app.utils.resolution_lots import resoudre_imports
 from app.utils.revocation_delegation import revoquer
 from app.utils.suppression_compte import supprimer_compte
 from app.utils.vente_annulation import annuler
@@ -99,6 +101,35 @@ def test_elle_s_eteint_avec_le_lien_de_la_personne_aidee(cas):
     session.add(lien)
     session.commit()
     assert eteindre(session) == 1 and _lien(session, aidant) is None
+
+
+def test_elle_s_eteint_quand_la_personne_aidee_n_est_plus_locataire(cas):
+    session, aidee, aidant, lot = cas
+    lien = _lien(session, aidee)
+    lien.type_lien = TypeLien.locataire
+    session.add(lien)
+    session.commit()
+    delier_locataire(session, aidee.id, lot.id)
+    session.commit()
+    assert _lien(session, aidant) is None
+
+
+def test_elle_s_eteint_quand_le_fichier_nomme_un_autre(cas):
+    session, aidee, aidant, lot = cas
+    session.add(
+        LotImport(
+            numero="12",
+            type_raw="AP",
+            nom_coproprietaire="MARTIN Paul",
+            lot_id=lot.id,
+            statut=StatutLotImport.utilisateur_lie,
+            utilisateurs_json=json.dumps([{"user_id": aidee.id, "type_lien": "propriétaire"}]),
+        )
+    )
+    session.commit()
+    resoudre_imports(session)
+    session.commit()
+    assert _lien(session, aidee) is None and _lien(session, aidant) is None
 
 
 def test_le_compte_de_la_personne_aidee_supprime(cas):

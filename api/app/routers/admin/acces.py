@@ -28,6 +28,7 @@ from app.utils.lots_delegues import eteindre
 from app.utils.lots_rattaches import retirer_des_lignes
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
 from app.utils.rattachement_locataire import supprimer_lien
+from app.utils.nom_valide import nom_de
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404, precharger
 from app.utils.valeurs import valeur
@@ -313,7 +314,7 @@ def audit_baux_sans_locataire(
         if bail.locataire_nom:
             cible = bail.locataire_nom.strip().lower()
             for u in comptes_ouverts(session):
-                if u.nom and u.nom.strip().lower() == cible:
+                if nom_de(u)[0].strip().lower() == cible:
                     candidats.append(
                         {"id": u.id, "nom": nom_affiche(u.prenom, u.nom), "email": u.email}
                     )

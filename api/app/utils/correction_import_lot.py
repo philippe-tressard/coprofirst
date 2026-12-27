@@ -25,6 +25,7 @@ from sqlmodel import Session, select
 from app.models.core import Lot, LotImport, StatutLotImport, TypeLien, UserLot
 from app.utils.acces_bail import baux_en_cours_du_locataire
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
+from app.utils.lots_delegues import eteindre
 from app.utils.lots_rattaches import (
     a_quitte_le_lot,
     lien_compte_lot,
@@ -128,6 +129,7 @@ def suivre_la_correction(
     """
     _changer_les_liens(session, imp, lot_avant, avant, choisis, acteur_id)
     session.flush()
+    eteindre(session)  # un aidant tient son lot de la personne qui vient de perdre le sien
     adopter_baux_sans_bailleur(session)
 
 

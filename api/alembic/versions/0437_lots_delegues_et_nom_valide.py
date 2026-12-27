@@ -4,8 +4,8 @@ validé (#4231, #4232).
 Trois colonnes facultatives et vides : l'image précédente les ignore (#1757). Les liens d'avant ne
 portent aucune délégation, et tout nom d'avant est réputé validé.
 
-Revision ID: 0434
-Revises: 0433
+Revision ID: 0437
+Revises: 0436
 """
 
 import sqlalchemy as sa
@@ -14,8 +14,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import colonnes_presentes
 
-revision = "0434"
-down_revision = "0433"
+revision = "0437"
+down_revision = "0436"
 branch_labels = None
 depends_on = None
 

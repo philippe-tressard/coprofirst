@@ -63,6 +63,8 @@ export const ADMIN_8: Record<string, string> = {
 	"Vous perdrez aussitôt l'accès à l'administration.":
 		'You will lose access to the administration at once.',
 	'Cette personne recevra une notification.': 'This person will receive a notification.',
+	'Tous les administrateurs en seront prévenus par courriel.':
+		'All administrators will be told by email.',
 	"Modifier l'utilisateur": 'Edit the user',
 	Loti: 'Units',
 	'Rattaché à au moins un lot': 'Linked to at least one unit',

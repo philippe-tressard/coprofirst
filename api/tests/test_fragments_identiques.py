@@ -84,8 +84,10 @@ from app.seed import EMAIL_TEMPLATES
 #: ⬇️ Mise à jour le 27/12/2026 (#4132) : un modèle AJOUTÉ, `compte_fermeture_depart`, de même.
 #: ⬇️ Mise à jour le 27/12/2026 (#4231) : un modèle AJOUTÉ, `delegation_ouverte_avis`, de même.
 #: Les autres corps sont inchangés.
-EMPREINTE = "2a36f3c330df08acc67987b44ed7e3a267dc1d4efa29b0738ea6d25b4c0c3cb0"
-NOMBRE_ATTENDU = 45  # + delegation_ouverte_avis (#4231), compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
+#: ⬇️ Mise à jour le 27/12/2026 (#4231) : deux modèles AJOUTÉS, `role_donne_avis` et
+#: `moyens_d_entree_avis`, posés par le seed. Les autres corps sont inchangés.
+EMPREINTE = "b7da123d5aebcfebe958a87766b873e377d1f910ccb66e232acb6e530e77a4a1"
+NOMBRE_ATTENDU = 47  # + delegation_ouverte_avis, role_donne_avis, moyens_d_entree_avis (#4231), compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
 #  point_conseil_valide (#2082), suppression_compte_demandee et

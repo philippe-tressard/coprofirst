@@ -7,15 +7,20 @@ Le garde-fou lit le code : un rapprochement qui comparerait `compte.nom` au lieu
 from __future__ import annotations
 
 import ast
+import json
 from pathlib import Path
 
 import pytest
 from sqlmodel import Session, select
 
 from app.models.core import (
+    ConfigSite,
     LotImport,
+    Notification,
     RoleUtilisateur,
+    StatutLotImport,
     StatutUtilisateur,
+    TypeLien,
     UserLot,
     Utilisateur,
 )
@@ -23,6 +28,7 @@ from app.utils.nom_valide import ancien_nom, changer_son_nom, cles_de, nom_de
 from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from tests.aides_base import compte
 from tests.aides_http import client_http
+from tests.aides_location import lot_neuf, rattacher_au_lot
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 APP = Path(__file__).resolve().parents[1] / "app"
@@ -98,6 +104,70 @@ def test_de_son_profil_a_la_confirmation(moteur):
     assert _lots_de(moteur, ident) == 1
 
 
+def test_le_gestionnaire_l_apprend_une_fois(moteur):
+    http, _ = client_http(moteur, RoleUtilisateur.propriétaire)
+    _, admin = client_http(moteur, RoleUtilisateur.admin)
+    with Session(moteur) as s:
+        s.add(ConfigSite(cle="site_manager_user_id", valeur=str(admin)))
+        s.commit()
+    for nom in ("Durand", "Martin", "Martin"):
+        assert http.patch("/auth/me", json={"nom": nom}).status_code == 200
+    with Session(moteur) as s:
+        titres = [n.titre for n in s.exec(select(Notification)) if n.destinataire_id == admin]
+    assert titres == ["Un compte a changé de nom"]
+
+
+def test_un_lien_reste_quand_le_fichier_prend_le_nouveau_nom(moteur):
+    """Personne ne perd son lot parce que le syndic a connu son nouveau nom avant l'administration."""
+    with Session(moteur) as s:
+        u = compte(s, prefixe="nouveau", nom="PERRIN", prenom="Jeanne")
+        lot = lot_neuf(s, "12")
+        rattacher_au_lot(s, u, lot, TypeLien.propriétaire)
+        changer_son_nom(u, "DURAND", None)
+        ligne = LotImport(
+            numero="12",
+            type_raw="AP",
+            nom_coproprietaire="DURAND Jeanne",
+            lot_id=lot.id,
+            statut=StatutLotImport.utilisateur_lie,
+            utilisateurs_json=json.dumps([{"user_id": u.id, "type_lien": "propriétaire"}]),
+        )
+        s.add_all([u, ligne])
+        s.commit()
+        resoudre_imports(s)
+        s.commit()
+        assert s.exec(select(UserLot).where(UserLot.user_id == u.id)).one().actif
+        assert ligne.statut == StatutLotImport.lot_lie  # la ligne attend le conseil
+
+
+#: Qui écrit le nom d'un compte : la porte, et l'administration, qui le valide du même geste.
+ECRIVAINS = {"utils/nom_valide.py", "routers/admin/utilisateurs.py"}
+
+
+def test_le_nom_d_un_compte_ne_s_ecrit_que_par_la_porte():
+    """L'affectation directe et la boucle `setattr`, sur une variable qui porte un compte."""
+    comptes = {"user", "compte", "utilisateur", "current_user", "u", "moi", "cible", "locataire"}
+    ecrit = set()
+    for fichier in APP.rglob("*.py"):
+        for n in ast.walk(ast.parse(fichier.read_text(encoding="utf-8"))):
+            cibles = n.targets if isinstance(n, ast.Assign) else []
+            direct = any(
+                isinstance(c, ast.Attribute)
+                and c.attr in ("nom", "prenom")
+                and ast.unparse(c.value) in comptes
+                for cible in cibles
+                for c in ast.walk(cible)
+            )
+            boucle = (
+                isinstance(n, ast.Call)
+                and getattr(n.func, "id", "") == "setattr"
+                and ast.unparse(n.args[0]) in comptes
+            )
+            if direct or boucle:
+                ecrit.add(fichier.relative_to(APP).as_posix())
+    assert ecrit == ECRIVAINS, "changer un nom passe par `nom_valide.changer_son_nom`"
+
+
 def test_l_administration_qui_corrige_un_nom_le_valide(moteur):
     admin, _ = client_http(moteur, RoleUtilisateur.admin)
     with Session(moteur) as s:
@@ -138,11 +208,14 @@ DECLARES = {
     ("utils/annuaire.py", "entree"): "un membre du conseil ou du syndic",
     ("utils/vente_depuis_fichier.py", "a"): "un acheteur sans compte",
     ("utils/vente_acheteurs.py", "partie"): "un acheteur sans compte",
+    ("utils/resolution_lots.py", "compte"): "garder un lien déjà posé : la ligne attend le conseil",
     ("utils/bienvenue_locataire.py", "user"): "un accueil déjà fait : il tait une annonce",
 }
 
 
 def test_aucun_rapprochement_ne_lit_le_nom_affiche_d_un_compte():
+    """Ne voit pas un nom passé en argument à une aide : `auto_match_service.count_lots_for_user`
+    compte pour l'écran du conseil les lots d'un compte EN ATTENTE, dont le nom affiché est le bon."""
     lus = set()
     for fichier in APP.rglob("*.py"):
         rel = fichier.relative_to(APP).as_posix()

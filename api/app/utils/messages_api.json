@@ -2461,6 +2461,14 @@
     "mot_de_passe_trop_courant": {
       "fr": "Ce mot de passe est trop courant : choisissez-en un que personne ne devinerait.",
       "en": "This password is too common: choose one that nobody would guess."
+    },
+    "liste_changee_a_relire": {
+      "fr": "Cette liste a changé : relisez-la, puis répondez pour chaque ligne.",
+      "en": "This list has changed: read it again, then answer for each line."
+    },
+    "mot_de_passe_attendu": {
+      "fr": "Ce geste demande votre mot de passe : déconnectez-vous, reconnectez-vous, puis recommencez.",
+      "en": "This action requires your password: sign out, sign back in, then try again."
     }
   },
   "textes": {
@@ -2777,6 +2785,14 @@
     "Zone": "Plan area"
   },
   "notifications": {
+    "un_compte_a_change_de_nom": {
+      "fr": "Un compte a changé de nom",
+      "en": "An account has changed its name"
+    },
+    "un_compte_a_change_de_nom_corps": {
+      "fr": "{avant} s'appelle désormais {nom_affiche}. Confirmez ce nom sur son compte pour qu'il serve à reconnaître ses lots.",
+      "en": "{avant} is now called {nom_affiche}. Confirm this name on their account so that it can be used to recognise their units."
+    },
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
       "fr": "À traiter sous {delai_traitement_jours} jours au plus.",
       "en": "To be handled within {delai_traitement_jours} days at most."

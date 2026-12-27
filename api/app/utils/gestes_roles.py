@@ -44,6 +44,10 @@ from app.utils.comptes import comptes_ouverts
 #: Chacun se retire — à soi-même compris —, sauf à son dernier titulaire actif.
 ROLES_JAMAIS_VACANTS = (RoleUtilisateur.admin.value, ROLE_OPERATEUR)
 
+#: Les rôles qui ouvrent l'administration ou la supervision : les donner redemande le mot de passe
+#: et prévient par courriel (`routers/admin/utilisateurs.ajouter_role`).
+ROLES_SOUS_PREUVE = (RoleUtilisateur.admin.value, ROLE_OPERATEUR)
+
 Geste = Optional[Literal["ajouter", "retirer"]]
 
 
@@ -53,6 +57,8 @@ class GestesRoles(BaseModel):
     conseil_syndical: Geste = None
     admin: Geste = None
     operateur: Geste = None
+    #: Ceux qu'on ne donne qu'avec son mot de passe : l'écran le demande.
+    sous_preuve: list[str] = list(ROLES_SOUS_PREUVE)
 
 
 def titulaires(session: Session) -> dict[str, int]:

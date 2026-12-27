@@ -25,6 +25,7 @@ from app.utils.journal_securite import journaliser_securite
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.deps import get_current_user
 from app.auth.empreinte_jeton import empreinte
+from app.auth.moyens_d_entree import demander_la_revue
 from app.auth.preuve_identite import exiger_preuve
 from app.database import get_session
 from app.models.core import PasswordResetToken, Utilisateur
@@ -136,6 +137,7 @@ class PasswordResetConfirm(CorpsRecu):
 def reset_password(
     request: Request,
     body: PasswordResetConfirm,
+    background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
 ):
     """Utilise le token de réinitialisation pour définir un nouveau mot de passe."""
@@ -156,6 +158,8 @@ def reset_password(
     if not user or not user.actif:
         raise HTTPException(400, "Lien de réinitialisation invalide ou expiré.")
 
+    #  Lu AVANT la pose : le premier mot de passe d'un compte n'a rien à reprendre.
+    en_avait_un = bool(user.hashed_password)
     #  Aucun jeton courant n'est conservé : on réinitialise parce qu'on craint
     #  que quelqu'un d'autre soit entré, et l'appelant n'est pas authentifié.
     poser_mot_de_passe(session, user, body.nouveau_mot_de_passe)
@@ -163,6 +167,8 @@ def reset_password(
     #  chemin qu'emprunterait quelqu'un qui a pris la boîte mail. `acteur_id`
     #  reste None — la route n'est pas authentifiée, et c'est l'information.
     journaliser_securite("mot_de_passe_reinitialise", cible_id=user.id)
+    if en_avait_un:
+        demander_la_revue(session, user, background_tasks)
     prt.used = True
 
     session.add(prt)

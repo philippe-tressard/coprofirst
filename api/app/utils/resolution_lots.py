@@ -170,6 +170,7 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
     from app.utils.rapprochement_noms import (
         _matches_user,
         _split_name_candidates,
+        _user_keys,
         nomme_la_personne,
     )
     from app.utils.rattachement_locataire import supprimer_lien
@@ -188,6 +189,12 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
         if noms_du_classeur:
             cles = cles_de(compte)
             if not any(_matches_user(nom, cles) for nom in noms_du_classeur):
+                #  Il porte désormais ce nom, que l'administration n'a pas confirmé : son lien reste,
+                #  et la ligne attend le conseil.
+                affiche = _user_keys(compte.nom, compte.prenom)
+                if any(_matches_user(nom, affiche) for nom in noms_du_classeur):
+                    a_confirmer = a_confirmer or bool(existant and existant.actif)
+                    continue
                 #  Éteint, il n'ouvre rien et garde la trace d'un départ, que l'annulation d'une
                 #  vente relit (#4129).
                 if existant and existant.actif:
@@ -277,6 +284,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     #  Un copropriétaire vient peut-être d'être rattaché au lot d'un locataire
     #  arrivant que le conseil a saisi : il en reprend le bail (#3778).
     from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
+    from app.utils.lots_delegues import eteindre
     from app.utils.vente_acheteurs import rattacher_acheteurs
 
     session.flush()
@@ -284,6 +292,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     #  dont il devient le bailleur.
     stats["acheteurs_rattaches"] = rattacher_acheteurs(session)
     session.flush()
+    eteindre(session)  # un lien retiré plus haut était peut-être celui d'une personne aidée
     stats["baux_repris"] = adopter_baux_sans_bailleur(session)
     return stats
 
