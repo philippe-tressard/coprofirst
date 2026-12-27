@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import time
 
 import pytest
 from fastapi import HTTPException
@@ -21,7 +22,7 @@ from app.demo.personnages import PERSONNAGES
 from app.routers import auth
 from app.utils import mots_de_passe
 from app.utils.mots_de_passe import MOT_DE_PASSE_COURANT, verifier_robustesse
-from app.utils.mots_de_passe_courants import RACINES, est_courant
+from app.utils.mots_de_passe_courants import RACINES, _coeur, est_courant
 from tests.aides_sources import modules_app
 
 #: Chacun remplit les quatre critères : seule la règle des mots courants le refuse.
@@ -107,6 +108,34 @@ def test_seule_la_demo_peut_declarer_un_mot_de_passe_public():
         and ast.unparse(appel.func).endswith(("verifier_robustesse", "poser_mot_de_passe"))
     ]
     assert set(declarants) == {"demo/administrateur.py", "utils/mots_de_passe.py"}
+
+
+@pytest.mark.parametrize("motif", ["A{0}!a", "{0}", "a{0}", "@{0}", "{0}a", "a{0}a{0}a"])
+@pytest.mark.parametrize("signe", ["1", "-", "é1"])
+def test_le_temps_suit_la_longueur(motif, signe):
+    """L'analyse reste immédiate sur un texte long : ses parcours sont linéaires."""
+    long = motif.format(signe * 40_000)
+    debut = time.process_time()
+    est_courant(long)
+    assert time.process_time() - debut < 1
+
+
+@pytest.mark.parametrize(
+    ("mot", "attendu"),
+    [
+        ("p@ssw0rd2026!", "p@ssw0rd"),
+        ("2026!soleil", "soleil"),
+        ("--$oleil-vert--", "$oleil-vert"),
+        ("12@3", ""),
+        ("1234", ""),
+        ("", ""),
+        ("a", "a"),
+        ("abc1\n", "abc"),
+        ("é1abc", "abc"),
+    ],
+)
+def test_le_coeur_est_le_mot_sans_son_habillage(mot, attendu):
+    assert _coeur(mot) == attendu
 
 
 def test_la_connexion_n_applique_pas_la_regle():

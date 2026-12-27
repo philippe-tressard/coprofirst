@@ -1,7 +1,7 @@
 /**
  * Les règles d'un mot de passe, côté écran (#2763).
  *
- * ## La longueur minimale est celle du serveur
+ * ## Les longueurs sont celles du serveur
  *
  * Le serveur la porte une fois (`api/app/utils/mots_de_passe.py`), et la publie
  * aux apps (`constantes-clients.json`, `longueurMinMotDePasse`). Le site
@@ -17,3 +17,14 @@
 
 /** Le nombre de caractères qu'un mot de passe doit atteindre. */
 export const LONGUEUR_MIN_MOT_DE_PASSE = 8;
+
+/** Le nombre de caractères qu'un nouveau mot de passe ne dépasse pas. */
+export const LONGUEUR_MAX_MOT_DE_PASSE = 128;
+
+/**
+ * Un nouveau mot de passe est-il trop long ? Compté en caractères, comme le serveur (un émoji
+ * en vaut un). Jamais par `maxlength`, qui couperait en silence un mot de passe collé.
+ */
+export function motDePasseTropLong(motDePasse: string): boolean {
+	return [...motDePasse].length > LONGUEUR_MAX_MOT_DE_PASSE;
+}
