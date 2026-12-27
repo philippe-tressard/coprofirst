@@ -41,7 +41,7 @@
 	<p>
 		{#if !annonce}<strong>Responsable du traitement :</strong>&nbsp;{/if}{responsable ??
 			'son nom et son adresse sont au point 1 de la politique de confidentialité.'}<br />
-		<strong>Finalités :</strong> gestion de la copropriété, échanges entre les résidents et avec le conseil
+		<strong>Finalité :</strong> gestion de la copropriété, échanges entre les résidents et avec le conseil
 		syndical, sécurité du site, mesure de son audience.
 	</p>
 	<p>

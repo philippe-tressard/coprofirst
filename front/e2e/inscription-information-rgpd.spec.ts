@@ -52,7 +52,7 @@ test('l’essentiel se lit sans geste, le détail s’ouvre au clavier', async (
 	await page.goto('/auth/inscription');
 	await attendreHydratation(page);
 	const bloc = page.locator(information);
-	for (const visible of ['Finalités', 'Droit d’opposition', 'Vos autres droits'])
+	for (const visible of ['Finalité', 'Droit d’opposition', 'Vos autres droits'])
 		await expect(bloc.getByText(visible)).toBeVisible();
 	await expect(bloc.getByRole('link', { name: 'Voir la politique complète' })).toBeVisible();
 	// Le droit d'opposition se présente à part (RGPD, art. 21-4) : rien d'autre dans son paragraphe.
