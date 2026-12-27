@@ -28,6 +28,7 @@ from app.utils.logement import libelle_logement
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.messages_api import traduire
 from app.utils.noms import nom_affiche
+from app.utils.telemetrie_compte import accord_a_demander
 
 
 def construire_user_read(
@@ -80,6 +81,7 @@ def construire_user_read(
     )
     lecture.moyens_a_revoir = a_revoir(session, user)
     lecture.sans_mot_de_passe = user.hashed_password is None
+    lecture.telemetrie_a_demander = accord_a_demander(user)
     lecture.regle_autres_batiments_mail = autres_batiments_a_un_effet(session, user.id)
     #  Le logement, nommé par le serveur pour le site ET l'app iOS (#2500).
     lecture.libelle_logement = (

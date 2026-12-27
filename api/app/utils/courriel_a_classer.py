@@ -85,16 +85,16 @@ def correspondant_connu(session: Session, expediteur: str) -> bool:
 
 
 def retenir(
-    session: Session, releve: CourrielReleve, entetes: dict, brut: bytes | None, envoye_le
+    session: Session, releve: CourrielReleve, brut: bytes | None, envoye_le
 ) -> CourrielAClasser:
-    """Met le message en attente, à côté de sa ligne du journal (même transaction)."""
-    lire = {k.lower(): v for k, v in entetes.items()}
+    """Met le message en attente, à côté de sa ligne du journal (même transaction), dont il
+    reprend l'expéditeur et l'objet."""
     session.flush()  # l'identifiant de la ligne du journal
     item = CourrielAClasser(
         releve_id=releve.id,
         envoye_le=envoye_le,
-        expediteur=(lire.get("from") or "")[:300],
-        objet=(lire.get("subject") or "")[:300],
+        expediteur=releve.expediteur,
+        objet=releve.objet,
         brut=brut,
     )
     session.add(item)

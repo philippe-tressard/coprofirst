@@ -33,7 +33,7 @@ from app.models.roles import (
     RoleUtilisateur as RoleUtilisateur,
     StatutUtilisateur as StatutUtilisateur,
     rang_role as rang_role,
-    role_principal,
+    role_principal as role_principal,
 )
 from app.models.acces import (
     StatutAcces as StatutAcces,
@@ -43,7 +43,7 @@ from app.models.acces import (
     Vigik as Vigik,
     VigikImport as VigikImport,
 )
-from app.utils.valeurs import valeur
+from app.models.cumul_roles import CumulRoles
 
 
 # ──────────────────────────────────────────────
@@ -90,7 +90,7 @@ from app.models.tickets import (  # noqa: E402
 # ──────────────────────────────────────────────
 
 
-class Utilisateur(SQLModel, table=True):
+class Utilisateur(CumulRoles, SQLModel, table=True):
     __tablename__ = "utilisateur"
     id: Optional[int] = Field(default=None, primary_key=True)
     nom: str
@@ -137,7 +137,11 @@ class Utilisateur(SQLModel, table=True):
     societe: Optional[str] = None
     fonction: Optional[str] = None
     consentement_rgpd: bool = False
-    opt_out_telemetrie: bool = Field(default=False)
+    #  La mesure d'audience ne porte le compte qu'avec son ACCORD (#4226) : fermé par
+    #  défaut, et la date de la réponse en est la preuve — `None` : pas encore répondu.
+    #  Lues par `utils/telemetrie_compte`, écrites par `routers/auth_telemetrie`.
+    opt_out_telemetrie: bool = Field(default=True)
+    telemetrie_repondu_le: Optional[NaiveDatetime] = Field(default=None)
     communaute_interdit: bool = Field(default=False)  # ban permanent (2e infraction)
     communaute_ban_count: int = Field(default=0)  # 0=jamais banni, 1=1er ban, 2+=permanent
     communaute_ban_jusqu_au: Optional[NaiveDatetime] = Field(default=None)  # fin du ban temporaire
@@ -171,45 +175,6 @@ class Utilisateur(SQLModel, table=True):
     purge_avertie_le: Optional[NaiveDatetime] = None
 
     user_lots: List["UserLot"] = Relationship(back_populates="utilisateur")
-
-    # ── Gestion multi-rôles ──────────────────────────────────────────────────
-
-    @property
-    def roles(self) -> list[str]:
-        """Liste des rôles de cet utilisateur (depuis roles_json, fallback sur role)."""
-        if not self.roles_json:
-            v = str(valeur(self.role))
-            return [v]
-        return [r.strip() for r in self.roles_json.split(",") if r.strip()]
-
-    def has_role(self, *roles: "RoleUtilisateur") -> bool:
-        """Retourne True si l'utilisateur possède au moins un des rôles donnés."""
-        user_roles = self.roles
-        for r in roles:
-            rv = str(valeur(r))
-            if rv in user_roles:
-                return True
-        return False
-
-    def ajouter_role(self, role: "RoleUtilisateur | str") -> None:
-        """Ajoute un rôle sans doublon. Met aussi à jour `role` (rôle principal)."""
-        rv = str(valeur(role))
-        current = self.roles
-        if rv not in current:
-            current.append(rv)
-        self.roles_json = ",".join(current)
-        self.role = role_principal(current, defaut=rv) or self.role
-
-    def retirer_role(self, role: "RoleUtilisateur | str") -> None:
-        """Retire un rôle. Garde au minimum un rôle DE la copropriété (rang > 0) :
-        `résident` à défaut — un opérateur sans Admin (#2029) gardait sinon `admin`
-        en rôle principal, `role_principal` ne classant pas l'opérateur."""
-        rv = str(valeur(role))
-        current = [r for r in self.roles if r != rv]
-        if not any(rang_role(r) for r in current):
-            current.append(RoleUtilisateur.résident.value)
-        self.roles_json = ",".join(current)
-        self.role = role_principal(current, defaut=RoleUtilisateur.résident.value) or self.role
 
     tickets: List["Ticket"] = Relationship(
         back_populates="auteur", sa_relationship_kwargs={"foreign_keys": "[Ticket.auteur_id]"}

@@ -37,9 +37,9 @@ Chaque durée annoncée se compose de la constante qui l'applique, par
 changement de la purge (#2959).
 """
 
+from app.seed import contenus_legaux_accord as accord
 from app.seed import contenus_legaux_assistant as assistant
 from app.seed import contenus_legaux_bases as bases
-from app.seed.contenus_legaux_bases import TELEMETRIE_BASE_LEGALE
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
@@ -315,7 +315,7 @@ DEFAULT_LEGAL = {
         + "".join(neuve for _, neuve in bases.BASES_LEGALES)
         + bases.COURRIELS
         + AVIS_SITE_PRESENTATION
-        + TELEMETRIE_BASE_LEGALE
+        + accord.BASE_GABARIT
         + "</ul>"
         + DESTINATAIRES
         + "<p>Cette phrase vise la <strong>cession</strong> et la "

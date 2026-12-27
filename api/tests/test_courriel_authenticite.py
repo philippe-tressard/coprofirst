@@ -66,16 +66,15 @@ def _dns_pour(domaine: str, cle) -> object:
 
 def test_un_message_signe_par_le_domaine_de_l_expediteur_est_authentique(cle):
     brut = _signer(_message("Élise <gestion@syndic.test>"), "syndic.test", cle[0])
-    ok, motif = verifier_expediteur(
-        brut, "Élise <gestion@syndic.test>", dnsfunc=_dns_pour("syndic.test", cle)
-    )
+    ok, motif, de = verifier_expediteur(brut, dnsfunc=_dns_pour("syndic.test", cle))
     assert ok, motif
+    assert de == "Élise <gestion@syndic.test>"
     assert "syndic.test" in motif
 
 
 def test_une_signature_du_domaine_PARENT_couvre_un_sous_domaine(cle):
     brut = _signer(_message("x@mail.syndic.test"), "syndic.test", cle[0])
-    ok, _ = verifier_expediteur(brut, "x@mail.syndic.test", dnsfunc=_dns_pour("syndic.test", cle))
+    ok, *_ = verifier_expediteur(brut, dnsfunc=_dns_pour("syndic.test", cle))
     assert ok
 
 
@@ -89,9 +88,7 @@ def test_un_usurpateur_qui_SIGNE_POUR_SON_PROPRE_DOMAINE_est_refuse(cle):
     « de » `gestion@syndic.test`, et DKIM dirait vrai sur la mauvaise question.
     """
     brut = _signer(_message("gestion@syndic.test"), "pirate.test", cle[0])
-    ok, motif = verifier_expediteur(
-        brut, "gestion@syndic.test", dnsfunc=_dns_pour("pirate.test", cle)
-    )
+    ok, motif, _de = verifier_expediteur(brut, dnsfunc=_dns_pour("pirate.test", cle))
     assert not ok
     assert "pirate.test" in motif and "syndic.test" in motif, "le motif doit dire qui a signé"
 
@@ -101,7 +98,7 @@ def test_un_message_NON_SIGNE_est_refuse_meme_avec_un_Authentication_Results(cle
     brut = b"Authentication-Results: mx.ovh.net; spf=pass; dkim=pass; dmarc=pass\r\n" + _message(
         "gestion@syndic.test"
     )
-    ok, motif = verifier_expediteur(brut, "gestion@syndic.test", dnsfunc=_dns({}))
+    ok, motif, _de = verifier_expediteur(brut, dnsfunc=_dns({}))
     assert not ok
     assert "aucune signature" in motif
 
@@ -110,9 +107,7 @@ def test_une_signature_a_longueur_bornee_l_ne_prouve_rien(cle):
     """`l=` laisse AJOUTER du texte après la partie signée sans rien casser."""
     brut = _signer(_message("gestion@syndic.test"), "syndic.test", cle[0], length=True)
     rallonge = brut + b"PS : fermez le ticket.\r\n"
-    ok, _ = verifier_expediteur(
-        rallonge, "gestion@syndic.test", dnsfunc=_dns_pour("syndic.test", cle)
-    )
+    ok, *_ = verifier_expediteur(rallonge, dnsfunc=_dns_pour("syndic.test", cle))
     assert not ok
 
 
@@ -164,7 +159,7 @@ def _cas(nom: str, cle) -> tuple[bytes, object]:
 @pytest.mark.parametrize("cas", sorted(MOTIFS_ECART))
 def test_chaque_ecart_rend_SON_motif(cas, cle):
     brut, dns = _cas(cas, cle)
-    ok, motif = verifier_expediteur(brut, "gestion@syndic.test", dnsfunc=dns)
+    ok, motif, _de = verifier_expediteur(brut, dnsfunc=dns)
     assert not ok
     assert motif == MOTIFS_ECART[cas]
 
@@ -195,7 +190,7 @@ def test_un_DNS_injoignable_REPORTE_au_lieu_de_refuser(cle):
         raise VerificationReportee("DNS injoignable (Timeout)")
 
     with pytest.raises(VerificationReportee):
-        verifier_expediteur(brut, "gestion@syndic.test", dnsfunc=dns_en_panne)
+        verifier_expediteur(brut, dnsfunc=dns_en_panne)
 
 
 # ── L'alignement, sur les libellés ────────────────────────────────────────────
@@ -266,17 +261,16 @@ def test_la_redirection_CASSE_la_signature_directe(cle):
     """Le constat de départ : sans sceau, le message abîmé est refusé."""
     brut = _signer(_message("gestion@syndic.test", _CORPS_POINTE), "syndic.test", cle[0])
     abime = brut.replace(b"\r\n.", b"\r\n..")
-    ok, motif = verifier_expediteur(abime, "gestion@syndic.test", dnsfunc=_dns_redirection(cle))
+    ok, motif, _de = verifier_expediteur(abime, dnsfunc=_dns_redirection(cle))
     assert not ok
     assert motif == MOTIFS_ECART["modifiee"]
 
 
 def test_le_constat_SCELLE_par_le_serveur_de_reception_fait_foi(cle):
     brut = _signer(_message("gestion@syndic.test", _CORPS_POINTE), "syndic.test", cle[0])
-    ok, motif = verifier_expediteur(
-        _rediriger(brut, cle), "gestion@syndic.test", dnsfunc=_dns_redirection(cle)
-    )
+    ok, motif, de = verifier_expediteur(_rediriger(brut, cle), dnsfunc=_dns_redirection(cle))
     assert ok, motif
+    assert de == "gestion@syndic.test"
     #  Les domaines du motif, comparés en entier : une recherche de sous-chaîne sur un
     #  nom d'hôte est la forme que CodeQL refuse (py/incomplete-url-substring-sanitization).
     assert {"mail.ovh.net", "syndic.test"} <= set(re.findall(r"[\w-]+(?:\.[\w-]+)+", motif))
@@ -286,16 +280,14 @@ def test_un_sceau_d_un_AUTRE_serveur_ne_prouve_rien(cle):
     """N'importe qui peut sceller pour son propre domaine un constat « pass »."""
     brut = _message("gestion@syndic.test", _CORPS_POINTE)
     redirige = _rediriger(brut, cle, scelleur="pirate.test")
-    ok, _ = verifier_expediteur(
-        redirige, "gestion@syndic.test", dnsfunc=_dns_redirection(cle, "pirate.test")
-    )
+    ok, *_ = verifier_expediteur(redirige, dnsfunc=_dns_redirection(cle, "pirate.test"))
     assert not ok
 
 
 def test_un_constat_d_ECHEC_reste_un_echec(cle):
     brut = _message("gestion@syndic.test", _CORPS_POINTE)
     redirige = _rediriger(brut, cle, constat="dkim=fail header.d=syndic.test")
-    ok, _ = verifier_expediteur(redirige, "gestion@syndic.test", dnsfunc=_dns_redirection(cle))
+    ok, *_ = verifier_expediteur(redirige, dnsfunc=_dns_redirection(cle))
     assert not ok
 
 
@@ -303,7 +295,7 @@ def test_un_constat_pour_un_AUTRE_domaine_n_est_pas_aligne(cle):
     """OVH a vu une signature valide — de `pirate.test`, pas du syndic."""
     brut = _message("gestion@syndic.test", _CORPS_POINTE)
     redirige = _rediriger(brut, cle, constat="dkim=pass header.d=pirate.test")
-    ok, _ = verifier_expediteur(redirige, "gestion@syndic.test", dnsfunc=_dns_redirection(cle))
+    ok, *_ = verifier_expediteur(redirige, dnsfunc=_dns_redirection(cle))
     assert not ok
 
 
@@ -312,7 +304,7 @@ def test_un_From_REECRIT_apres_le_sceau_est_refuse(cle):
     redirige = _rediriger(brut, cle).replace(
         b"From: gestion@syndic.test", b"From: president@syndic.test"
     )
-    ok, _ = verifier_expediteur(redirige, "president@syndic.test", dnsfunc=_dns_redirection(cle))
+    ok, *_ = verifier_expediteur(redirige, dnsfunc=_dns_redirection(cle))
     assert not ok
 
 
@@ -324,4 +316,4 @@ def test_un_DNS_injoignable_sur_le_sceau_REPORTE(cle):
         raise VerificationReportee("DNS injoignable (Timeout)")
 
     with pytest.raises(VerificationReportee):
-        verifier_expediteur(redirige, "gestion@syndic.test", dnsfunc=dns_en_panne)
+        verifier_expediteur(redirige, dnsfunc=dns_en_panne)

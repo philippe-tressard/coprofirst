@@ -21,7 +21,6 @@ from types import SimpleNamespace
 import pytest
 
 from app.utils import ia_courriel, llm
-from app.utils.courriel_boite import traiter
 from app.utils.ia_courriel import (
     CADRE_DEBUT,
     CADRE_FIN,
@@ -38,6 +37,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _entetes_reponse,
     _evolutions,
     scene,
+    traiter,
 )
 from tests.aides_sources import module_app, modules_app
 

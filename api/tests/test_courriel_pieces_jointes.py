@@ -21,7 +21,6 @@ from PIL import Image
 
 from app.models.core import Utilisateur
 from app.utils import courriel_pieces_jointes as pj
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE, REFUSE
 from app.utils.photos import parse_photos
 from app.utils.stockage import cle_de_url, stockage
@@ -33,6 +32,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _notifs,
     image_png,
     scene,
+    traiter,
 )
 from tests.aides_purge import purger_ligne
 import pytest

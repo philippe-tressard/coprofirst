@@ -131,8 +131,13 @@ def top_utilisateurs(session: Session, depuis, lecture: Optional[Lecture] = None
     """Les trente utilisateurs les plus actifs depuis `depuis` : (id, vues, pages distinctes).
 
     Écrit trois fois (portées `jour` et `mois`, route `users-active`) jusqu'au
-    02/10/2026, la borne basse étant la seule différence (#1564).
+    02/10/2026, la borne basse étant la seule différence (#1564). Les comptes qui ont
+    donné leur accord, eux seuls (#4226) : l'historique d'avant la question ne nomme plus
+    qui n'a pas répondu.
     """
+    accords = select(Utilisateur.id).where(
+        Utilisateur.opt_out_telemetrie == False  # noqa: E712  (colonne SQL)
+    )
     filtre = lecture.evenements() if lecture else []
     return session.exec(
         select(
@@ -140,7 +145,7 @@ def top_utilisateurs(session: Session, depuis, lecture: Optional[Lecture] = None
             func.count().label("total"),
             func.count(func.distinct(TelemetryEvent.page)).label("pages"),
         )
-        .where(TelemetryEvent.cree_le >= depuis, TelemetryEvent.user_id.isnot(None), *filtre)
+        .where(TelemetryEvent.cree_le >= depuis, TelemetryEvent.user_id.in_(accords), *filtre)
         .group_by(TelemetryEvent.user_id)
         .order_by(func.count().desc())
         .limit(30)

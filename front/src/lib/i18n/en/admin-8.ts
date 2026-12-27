@@ -87,10 +87,10 @@ export const ADMIN_8: Record<string, string> = {
 	'Venus / comptes': 'Came / accounts',
 	'Un compte est « venu » s’il a ouvert au moins une page sur la période. Un compte peut avoir plusieurs profils : leurs lignes ne s’additionnent pas.':
 		'An account “came” if it opened at least one page during the period. An account may have several profiles: their rows do not add up.',
-	'{n} compte a refusé la mesure d’audience : exclu du calcul.':
-		'{n} account refused audience measurement: excluded from the calculation.',
-	'{n} comptes ont refusé la mesure d’audience : exclus du calcul.':
-		'{n} accounts refused audience measurement: excluded from the calculation.',
+	'{n} compte n’a pas donné son accord à la mesure d’audience : exclu du calcul.':
+		'{n} account has not agreed to audience measurement: excluded from the calculation.',
+	'{n} comptes n’ont pas donné leur accord à la mesure d’audience : exclus du calcul.':
+		'{n} accounts have not agreed to audience measurement: excluded from the calculation.',
 	'Impossible de lire les clés de charges': 'Unable to read the keys for service charges',
 	'« {cle} » enregistrée': '“{cle}” saved',
 	'Ce que le règlement ne dit pas : si le syndic appelle la clé en ce moment, et son libellé sur l’appel de fonds. « Mes lots » s’aligne ainsi sur ce que le copropriétaire reçoit.':

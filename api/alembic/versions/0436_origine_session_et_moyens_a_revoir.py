@@ -7,8 +7,8 @@
 
 Ajout seul : la version précédente du code ignore les deux colonnes (#1757).
 
-Revision ID: 0434
-Revises: 0433
+Revision ID: 0436
+Revises: 0435
 """
 
 import sqlalchemy as sa
@@ -16,8 +16,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import colonnes_presentes
 
-revision = "0434"
-down_revision = "0433"
+revision = "0436"
+down_revision = "0435"
 branch_labels = None
 depends_on = None
 
