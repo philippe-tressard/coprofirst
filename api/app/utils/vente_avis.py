@@ -16,9 +16,9 @@ from app.models.ventes import RoleVente, Vente, VenteLot
 from app.schemas_ventes import Devenir
 from app.utils.cloche import sonner_systeme
 from app.utils.dates_fr import date_longue
-from app.utils.email.langue_envoi import selon_langue
+from app.utils.email.langue_envoi import figee, selon_langue
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_des_envois
-from app.utils.libelles_lot import nom_du_lot
+from app.utils.libelles_lot import noms_des_lots
 from app.utils.types_acces import libelle_type_acces
 from app.utils.vente_preparation import Plan
 from app.utils.ventes import parties_de
@@ -91,10 +91,6 @@ def lots_de_la_vente(session: Session, vente_id: int) -> list[Lot]:
     )
 
 
-def _noms(lots: list[Lot], langue: str = LANGUE_PAR_DEFAUT) -> str:
-    return ", ".join(nom_du_lot(lot, langue=langue) for lot in lots)
-
-
 def _badges(badges: list[tuple[str, str]], langue: str = LANGUE_PAR_DEFAUT) -> str:
     return ", ".join(f"{libelle_type_acces(cle, langue=langue)} {code}" for cle, code in badges)
 
@@ -111,7 +107,7 @@ def _ecrire(taches: BackgroundTasks, vente: Vente, lots: list[Lot], compte, role
         context={
             "destinataire": {"prenom": compte.prenom, "nom": compte.nom},
             "role": role,
-            "lots": selon_langue(_noms, lots),
+            "lots": figee(noms_des_lots, lots),
             "date_vente": selon_langue(date_longue, vente.date_vente),
             "annulee": suite.get("annulee", False),
             "a_rendre": suite.get("a_rendre", ""),
@@ -124,7 +120,7 @@ def _ecrire(taches: BackgroundTasks, vente: Vente, lots: list[Lot], compte, role
 def annoncer_la_vente(session: Session, taches: BackgroundTasks, vente: Vente, plan: Plan) -> None:
     """À appeler avant le commit : la cloche s'écrit avec la vente, le courriel part après."""
     for compte, role in destinataires(session, plan):
-        lots = _noms(plan.lots, langue=langue_des_envois(compte))
+        lots = noms_des_lots(plan.lots, langue=langue_des_envois(compte))
         if role == ACHETEUR:
             corps = f"Vous êtes le nouveau copropriétaire de : {lots}."
         elif role == LOCATAIRE:
@@ -157,7 +153,7 @@ def annoncer_la_vente(session: Session, taches: BackgroundTasks, vente: Vente, p
 def annoncer_l_annulation(session: Session, taches: BackgroundTasks, vente: Vente, qui) -> None:
     lots = lots_de_la_vente(session, vente.id)
     for compte, role in qui:
-        noms = _noms(lots, langue=langue_des_envois(compte))
+        noms = noms_des_lots(lots, langue=langue_des_envois(compte))
         sonner_systeme(
             session,
             "vente",
