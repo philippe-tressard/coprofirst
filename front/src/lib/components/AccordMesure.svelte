@@ -53,7 +53,7 @@
 <!--  À quoi sert un Oui (#4255) : dit, sans presser. Les deux réponses gardent leur poids. -->
 <p class="texte-accord">
 	{$t(
-		'Votre accord aide le développeur à voir ce qui sert vraiment et à améliorer le site. Sans ces informations, ce sera plus difficile pour lui. Vous restez libre de votre réponse.',
+		'Votre accord aide à voir ce qui sert vraiment et à améliorer le site. Sans ces informations, ce sera plus difficile. Vous restez libre de votre réponse.',
 	)}
 </p>
 <div class="reponses" class:en-boite={enBoite} role="group" aria-label={$t('Votre réponse')}>
