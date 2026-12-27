@@ -29,7 +29,8 @@
 #
 #  DÉROULEMENT (#2224) : un PRÉ-VOL d'abord (dépendances, base des tests,
 #  node_modules, Playwright, versions, venv — un écart refuse le rejeu en
-#  quelques secondes), puis les étapes RAPIDES de tous les jobs, chaque job dans
+#  quelques secondes), puis l'ÉCLAIR — les courtes qui ont déjà rougi ici (#4214) —, puis les
+#  étapes RAPIDES de tous les jobs, chaque job dans
 #  son couloir, plusieurs couloirs côte à côte. Un rouge arrête le rejeu à la
 #  fin de sa phase. Les règles : `lib-ci-orchestration.sh` (pures) ; les gestes :
 #  `lib-ci-execution.sh`.
@@ -363,7 +364,10 @@ if [ "$REPRENDRE" = oui ]; then
   fi
 fi
 SEUIL_LENTE="${REJEU_SEUIL_LENTE:-$CI_SEUIL_LENTE}"   # imposable, comme le budget
-ci_plan "$SEUIL_LENTE" "$TMP/reprendre" < "$TMP/a-jouer-durees" > "$TMP/plan"
+#  Ce qui a déjà rougi ici, et ne coûte que quelques secondes, passe devant (#4214).
+cat "$JOURNAL_DUREES.1" "$JOURNAL_DUREES" 2>/dev/null \
+  | ci_deja_rougies "$(date -d "-$CI_ECLAIR_JOURS days" +%F)" "$CI_ECLAIR_ROUGES" > "$TMP/rougies"
+ci_plan "$SEUIL_LENTE" "$TMP/reprendre" "$TMP/rougies" < "$TMP/a-jouer-durees" > "$TMP/plan"
 [ -s "$TMP/a-jouer-durees" ] && ! grep -q . <<<"$(cut -f4 "$TMP/a-jouer-durees")" \
   && echo "· Aucune durée mesurée encore : tout est « rapide » ce coup-ci ; les durées s'apprennent ($DUREES)."
 
@@ -402,8 +406,8 @@ ci_prevol "$TMP/e" || { ci_journaliser "$JOURNAL_DUREES" REFUS "$PORTEE"; exit 2
 
 BUDGET=$(ci_budget_parallele "${REJEU_PARALLELE:-}" "$(nproc 2>/dev/null)" "${CHARGE:-}")
 compte_phase() { awk -F'\t' -v p="$1" '$1 == p' "$TMP/plan" | grep -c .; }
-printf 'Plan : %d étape(s) à jouer — reprise %d · rapide %d · lente %d (mesurée ≥ %d s%s) · %d côte à côte (%s cœurs, charge %s %%, imposable par REJEU_PARALLELE)\n' \
-  "$(grep -c . "$TMP/plan")" "$(compte_phase reprise)" "$(compte_phase rapide)" "$(compte_phase lente)" \
+printf 'Plan : %d étape(s) à jouer — reprise %d · éclair %d · rapide %d · lente %d (mesurée ≥ %d s%s) · %d côte à côte (%s cœurs, charge %s %%, imposable par REJEU_PARALLELE)\n' \
+  "$(grep -c . "$TMP/plan")" "$(compte_phase reprise)" "$(compte_phase eclair)" "$(compte_phase rapide)" "$(compte_phase lente)" \
   "$SEUIL_LENTE" "$([ "$PORTEE" = rapide ] && echo " ; $NB_LENTES confiée(s) à la CI de la PR, \`--complet\` les joue ici")" \
   "$BUDGET" "$(nproc 2>/dev/null || echo ?)" "${CHARGE:-?}"
 echo "───────────────────────────────────────────────────────────────────────────────"

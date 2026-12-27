@@ -1,5 +1,6 @@
 #!/bin/sh
-# Refuse un push sur `dev` ou `main` sans pré-check MEP passé pour CE commit.
+# Refuse un push sur `dev` ou `main` sans pré-check MEP passé pour CE commit, et
+# l'envoi d'une branche de LOT sans rejeu vert de CE code (#4214, plus bas).
 #
 # POURQUOI. Sur ce projet, `auto-deploy.sh` déploie `origin/main` toutes les cinq
 # minutes : **fusionner vers `main` est la mise en production**.
@@ -10,7 +11,12 @@
 # la version sur `dev` sous `SKIP_PRECHECK=1`. Ce hook ne juge donc plus que le push
 # À LA MAIN sur `dev` ou `main`, celui qui contournerait ce chemin : il le refuse
 # sans la trace d'un pré-check passé sur le commit qui part. La branche d'un lot
-# passe sans trace — son pré-check vient après sa CI.
+# passe sans pré-check — il vient après sa CI —, mais pas sans REJEU.
+#
+# LE REJEU D'UN LOT (#4214, 27/12/2026). « Rejeu, puis pousser » était déjà la règle ;
+# rien ne la tenait. Un lot poussé sans elle rend son premier rouge après 13 min de CI,
+# là où le rejeu l'aurait dit en une minute. La trace vaut pour l'ARBRE : un reword, un
+# squash, un rejeu lancé d'une autre copie la gardent.
 #
 # Cet ordre était juste, et il a quand même été enfreint sur trois lots d'affilée
 # les 07 et 08/08/2026, au motif que « s'arrêter au push dev » dispenserait du
@@ -35,11 +41,38 @@ MARQUEUR="$(dossier_git)/precheck-mep.ok"
 
 # stdin : <ref locale> <sha local> <ref distante> <sha distant>
 protege=""
+lots=""
 while read -r _local_ref local_sha remote_ref _remote_sha; do
     [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue  # suppression
     case "$remote_ref" in
         refs/heads/dev|refs/heads/main) protege="$local_sha" ;;
+        refs/heads/*) lots="$lots $local_sha:${remote_ref#refs/heads/}" ;;
     esac
+done
+
+for lot in $lots; do
+    sha=${lot%%:*}; branche=${lot#*:}; court=$(printf '%s' "$sha" | cut -c1-9)
+    #  Rien de neuf : la branche part d'un commit que la CI a déjà jugé.
+    git merge-base --is-ancestor "$sha" refs/remotes/origin/dev 2>/dev/null && continue
+    git merge-base --is-ancestor "$sha" refs/remotes/origin/main 2>/dev/null && continue
+    rejeu=$(rejeu_du_poste "$sha" "$(git rev-parse "$sha^{tree}" 2>/dev/null)")
+    [ "$rejeu" = OK ] && { echo "✓ pre-push : rejeu vert pour $court ($branche)."; continue; }
+    if [ -n "$ENVOI_SANS_REJEU" ]; then
+        printf '%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$branche" "$court" "$ENVOI_SANS_REJEU" \
+            >> "$(dossier_git_commun)/envois-sans-rejeu.log"
+        echo "⚠ pre-push : $branche part SANS rejeu vert — $ENVOI_SANS_REJEU" >&2
+        continue
+    fi
+    [ "$rejeu" = FAIL ] && dit="le rejeu de ce code est ROUGE" || dit="aucun rejeu vert de ce code"
+    echo "" >&2
+    echo "✗ pre-push refusé — $branche ($court) : $dit." >&2
+    echo "" >&2
+    echo "      REJEU_PROPRIETAIRE=\"<lot> #<ticket>\" bash scripts/poste/rejouer-ci.sh --attendre" >&2
+    echo "" >&2
+    echo "  Sauvegarder un travail en cours, ou une urgence — la raison est journalisée :" >&2
+    echo "      ENVOI_SANS_REJEU=\"<raison>\" git push ..." >&2
+    echo "" >&2
+    exit 1
 done
 
 [ -z "$protege" ] && exit 0     # aucune branche surveillée : rien à exiger

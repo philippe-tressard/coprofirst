@@ -35,6 +35,15 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   e2e INCONNU, avec la commande qui répare (`rmdir` de la jonction puis `npm ci`, #1722,
   `ci_node_modules_etat`).
 
+- **L'éclair passe devant** (#4214) : les étapes de quelques secondes qui ont déjà rougi sur ce
+  poste (au moins deux rejeux en trente jours, `ci_deja_rougies`) se jouent en tête, avec ce qui
+  les précède, et leur rouge arrête le rejeu. Aucune liste : le journal `rejeu-durees.log` la dit.
+- **Les tests sans base se jouent aussi au poste** (#4214) : `balayages.sh` y ajoute ceux que rien
+  ne mène à la base (`tests/aides_sans_base`). La CI les joue toujours, dans sa suite.
+- **L'envoi d'un lot exige un rejeu vert** de son arbre, lancé d'une copie quelconque du clone
+  (`rejeu_du_poste`, `lib-depot.sh`). Une sauvegarde en cours de travail :
+  `ENVOI_SANS_REJEU="<raison>" git push …`, consignée dans `envois-sans-rejeu.log`.
+
 ### Le rejeu qui déraille
 - **Gel** (#2270) : une étape au-delà de 4 × sa durée mesurée (20 min au moins) et muette
   depuis 15 min est arrêtée, INCONNU, avec `pg_stat_activity` et la pile des tests bloqués
