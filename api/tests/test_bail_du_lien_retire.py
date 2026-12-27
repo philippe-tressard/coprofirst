@@ -7,7 +7,8 @@ Ce qui est tenu, par les routes de l'administration :
 - ses baux d'un autre lot, et ceux d'un autre bailleur du même lot, ne changent pas ;
 - un lien défait puis refait, un titre changé entre copropriétaire et bailleur, ne coûtent
   rien : même à deux copropriétaires, où personne ne reprendrait le bail à leur place ;
-- le geste s'écrit dans l'historique du bail, avec son auteur.
+- le geste s'écrit dans l'historique du bail, avec son auteur ;
+- le locataire garde son bail, son lot et ses badges : seul le nom du bailleur le quitte.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ from app.utils.resolution_lots import resoudre_imports
 from tests.aides_base import compte
 from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
-from tests.aides_location import lot_neuf, rattacher_au_lot
+from tests.aides_location import lot_neuf, rattacher_au_lot, vigik_du_lot
 
 
 @pytest.fixture()
@@ -112,6 +113,48 @@ def test_retirer_un_locataire_ne_change_pas_le_bailleur(moteur, cs, alice):
         bail = _bail(s, ident, lot)
     assert cs[0].delete(f"/admin/user-lots/{lien}").status_code == 200
     assert _bailleurs(moteur, bail) == [ident]
+
+
+CE_QUE_LIT_LE_LOCATAIRE = (
+    "/lots/mes-lots",
+    "/lots/mes-perimetres",
+    "/acces/mes-vigiks",
+    "/bailleur/mes-acces-recus",
+    "/bailleur/mon-bail",
+    "/bailleur/mes-locations",
+)
+
+
+def _sans_le_bailleur(corps):
+    if isinstance(corps, list):
+        return [_sans_le_bailleur(c) for c in corps]
+    if isinstance(corps, dict):
+        return {c: _sans_le_bailleur(v) for c, v in corps.items() if not c.startswith("bailleur_")}
+    return corps
+
+
+@pytest.mark.parametrize("coproprietaires_restants", [0, 1, 2])
+def test_le_locataire_garde_ses_acces(moteur, cs, alice, coproprietaires_restants):
+    _, ident = alice
+    locataire, loc_id = client_http(moteur, RoleUtilisateur.résident)
+    with Session(moteur) as s:
+        lot = lot_neuf(s, "12")
+        lien = _lien(s, ident, lot)
+        for i in range(coproprietaires_restants):
+            _lien(s, compte(s, prefixe=f"copro{i}").id, lot)
+        _lien(s, loc_id, lot, TypeLien.locataire)
+        bail = _bail(s, ident, lot, locataire_id=loc_id)
+        vigik_du_lot(s, lot, "V-12", bail_id=bail, chez_locataire=True)
+
+    def lu():
+        reponses = {a: locataire.get(a) for a in CE_QUE_LIT_LE_LOCATAIRE}
+        assert {r.status_code for r in reponses.values()} == {200}
+        return {a: _sans_le_bailleur(r.json()) for a, r in reponses.items()}
+
+    avant = lu()
+    assert all(avant.values()), "le témoin : chaque écran montre quelque chose"
+    assert cs[0].delete(f"/admin/user-lots/{lien}").status_code == 200
+    assert lu() == avant
 
 
 def _ligne(s: Session, lot, *occupants: tuple[int, str], **champs) -> int:

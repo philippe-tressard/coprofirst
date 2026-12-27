@@ -48,7 +48,8 @@ def _split_name_candidates(raw_name: Optional[str]) -> list[str]:
     if not raw:
         return []
     # Séparateurs rencontrés dans les imports : ';', '/', '|', '&', '+', ' ET ', ' OU '.
-    parts = re.split(r"\s*(?:;|/|\||&|\+)\s*|\s+(?:et|ou)\s+", raw, flags=re.IGNORECASE)
+    #  Une suite d'espaces ne se lit que depuis son début : le temps reste linéaire.
+    parts = re.split(r"[;/|&+]\s*|(?<!\s)\s+(?:et|ou)\s+", raw, flags=re.IGNORECASE)
     return [p.strip() for p in parts if p and p.strip()]
 
 

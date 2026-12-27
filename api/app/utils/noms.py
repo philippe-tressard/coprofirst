@@ -59,7 +59,7 @@ def nom_affiche(prenom: Optional[str], nom: Optional[str], civilite=None) -> str
 
 #  « SALEIX c/o BOUVET Martine » : un destinataire chez un autre. Le « / » est aussi un
 #  séparateur de personnes (`_split_name_candidates`) : on le traite avant de découper.
-_CHEZ = re.compile(r"\s+c/o\s+", re.IGNORECASE)
+_CHEZ = re.compile(r"(?<!\s)\s+c/o\s+", re.IGNORECASE)
 
 
 def _est_nom_de_famille(mot: str) -> bool:
