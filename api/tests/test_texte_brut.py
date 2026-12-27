@@ -119,7 +119,7 @@ APPELANTS = {
 @pytest.mark.parametrize("motif", ["<", "<b", "<b ", "<b>", "<i>", "<del>", "</b><b"])
 @pytest.mark.parametrize("appelant", APPELANTS)
 def test_chaque_appelant_lit_en_temps_lineaire(appelant, motif):
-    exiger_lineaire(lambda n: APPELANTS[appelant](motif * n), 3_000)
+    exiger_lineaire(lambda n: APPELANTS[appelant](motif * n), 10_000)
 
 
 # ── Le garde-fou : aucune autre écriture ─────────────────────────────────────
