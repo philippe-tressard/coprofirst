@@ -275,6 +275,8 @@ resume="${GITHUB_STEP_SUMMARY:-/dev/null}"
 #  L'explication AVANT les noms : le rejeu garde cette sortie dans `rejeu-ci-echecs/` (#2242).
 [ "$code" -ne 0 ] && sections_echecs < "$journal"
 grep -E "^(FAILED|ERROR) " "$journal" | head -60
+#  Leurs noms à l'alerte d'échec, dont le silence vaut pour une cause (coprofirst-ios#841).
+[ "$code" -ne 0 ] && { python "$(dirname "$0")/signaler_echec_ci.py" --retenir < "$journal" || true; }
 #  `-rfEs` : chaque saut dit sa raison. En CI ils font échouer — les nommer.
 [ "$sauts" -ne 0 ] && { echo "Tests SAUTÉS en CI (#2952) — le compte attendu est zéro :"; grep -E "^SKIPPED " "$journal" | head -40; }
 #  Une suite qui n'a pas tourné montre sa fin : l'erreur de collecte ou

@@ -14,37 +14,57 @@ sur une PR ni une autre branche : son auteur voit le rouge là où il travaille.
 de GitHub Actions (le rejeu du poste, qui ne lit pas les `if:`), rien : code 0.
 
 DÉDOUBLONNAGE : un ticket ouvert par workflow, reconnu à son titre exact ; un échec
-suivant y ajoute un commentaire, au plus un toutes les DELAI_HEURES. Le ticket se
-ferme à la main, avec le passage revenu au vert qui le prouve.
+suivant y ajoute un commentaire. Le ticket se ferme à la main, avec le passage revenu
+au vert qui le prouve.
+
+LE SILENCE vaut DELAI_HEURES pour une CAUSE (`standards/07` §3, coprofirst-ios#841) : le
+job et chaque test tombé, ou le job et son étape quand aucun test ne l'est. Chaque
+écriture porte la marque de ses causes ; seules comptent celles du robot des Actions,
+jamais un commentaire d'une personne ni la date du ticket. Une cause neuve, ou illisible,
+s'écrit tout de suite. Même règle, même marque que `signaler-echec-ci.py` du site ; seule
+la lecture de ce qui est tombé diffère. Les tests tombés : TESTS_TOMBES, dans RUNNER_TEMP, rangés par
+`--retenir` (pytest) et `front/e2e/rapport-tests-tombes.ts` ; l'étape : l'API des Actions.
 
 LA COURSE (#3665, 16/12/2026) : chaque job appelle ce pas, et deux jambes d'une
 matrice qui échouent ensemble lisent toutes deux « aucun ticket » avant que l'une
 ait créé le sien — #3654 et #3655, à une seconde d'écart. Après une création, la
 liste est donc RELUE : le plus ancien ticket du titre est gardé, les autres sont
-fermés en doublon. Celui des deux qui relit en dernier voit forcément les deux.
+fermés en doublon. Celui des deux qui relit en dernier voit forcément les deux ; le job
+dont le ticket se ferme reporte sa cause sur le ticket gardé.
 
     python3 scripts/ci/signaler_echec_ci.py --signaler    # pas final `if: failure()`
+    python3 scripts/ci/signaler_echec_ci.py --retenir < bilan-pytest.txt
     python3 scripts/ci/signaler_echec_ci.py --selftest
 
 🔒 `api/tests/test_alerte_echec_ci.py` : chaque job d'un workflow de `main` ou
 planifié finit par ce pas, avec le droit `issues: write`.
+🔒 `api/tests/test_alerte_ci_causes.py` : le silence par cause.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 SCRIPT = "scripts/ci/signaler_echec_ci.py"
 ETIQUETTES = ("bug", "priorité haute")
 DELAI_HEURES = 12
 PRODUCTION = "refs/heads/main"
 ATTENTE_RELECTURE_S = 5  # laisse au job concurrent le temps de créer le sien
+TESTS_TOMBES = "tests-tombes.txt"  # dans RUNNER_TEMP, un test par ligne
+ROBOT = "github-actions[bot]"  # l'auteur de ce que ce script écrit, et lui seul
+CAUSES_CITEES = 20
+TESTS_MAX = 200  # au-delà, la cause est l'étape : la marque dépasserait un corps GitHub
+#  Un nom de test, jamais un journal capturé (« ERROR    module:fichier.py:12 … »).
+_TOMBE = re.compile(r"^(?:FAILED|ERROR) (\S+\.py(?:::.+?)?)(?: - .*)?$", re.MULTILINE)
 
 
 def titre(workflow: str) -> str:
@@ -66,22 +86,79 @@ def concerne(env: dict) -> tuple[bool, str]:
     )
 
 
-def decider(
-    workflow: str, ouverts: list[dict], maintenant: datetime
-) -> tuple[str, object]:
-    """PURE. ("rien", raison) | ("creer", titre) | ("commenter", numéro)."""
-    for ticket in ouverts:
-        if ticket.get("title") == titre(workflow):
-            vu = datetime.fromisoformat(
-                ticket.get("updatedAt", "1970-01-01T00:00:00Z").replace("Z", "+00:00")
-            )
-            if maintenant - vu < timedelta(hours=DELAI_HEURES):
-                return (
-                    "rien",
-                    f"déjà signalé au ticket {ticket['number']} il y a moins de {DELAI_HEURES} h",
-                )
-            return "commenter", ticket["number"]
-    return "creer", titre(workflow)
+def marque(cause: str) -> str:
+    """Ce qui fait reconnaître une cause dans une écriture : une empreinte, qu'aucun
+    texte de la cause ne peut casser."""
+    return f"<!-- alerte-ci {hashlib.sha256(cause.encode()).hexdigest()[:16]} -->"
+
+
+def tues(causes: list[str], ecrits: list[dict], maintenant: datetime) -> list[str]:
+    """PURE. Les causes que l'alerte a écrites depuis moins de DELAI_HEURES. Le dépôt est
+    public : une marque recopiée par quelqu'un d'autre ne tait rien."""
+    recents = ""
+    for ecrit in ecrits:
+        le = datetime.fromisoformat(ecrit["created_at"].replace("Z", "+00:00"))
+        du_robot = (ecrit.get("user") or {}).get("login") == ROBOT
+        if du_robot and maintenant - le < timedelta(hours=DELAI_HEURES):
+            recents += ecrit.get("body") or ""
+    return [c for c in causes if marque(c) in recents]
+
+
+def a_ecrire(causes: list[str], ecrits: list[dict], maintenant: datetime) -> bool:
+    """PURE. Une cause neuve parmi celles de ce rouge, ou aucune cause lisible."""
+    return not causes or tues(causes, ecrits, maintenant) != causes
+
+
+def tests_tombes(env: dict) -> list[str]:
+    fichier = Path(env.get("RUNNER_TEMP") or os.devnull) / TESTS_TOMBES
+    if not fichier.is_file():
+        return []
+    lignes = fichier.read_text(encoding="utf-8", errors="replace").splitlines()
+    noms = sorted({ligne.strip() for ligne in lignes if ligne.strip()})
+    return noms if len(noms) <= TESTS_MAX else []
+
+
+def retenir(bilan: str, env: dict) -> None:
+    """Range les tests tombés d'un bilan pytest (`-rfE`) là où l'alerte les lira."""
+    noms = _TOMBE.findall(bilan)
+    if noms and env.get("RUNNER_TEMP"):
+        with open(
+            Path(env["RUNNER_TEMP"]) / TESTS_TOMBES, "a", encoding="utf-8"
+        ) as sortie:
+            sortie.write("".join(f"{nom}\n" for nom in noms))
+
+
+def _etapes(env: dict, gh) -> list[dict]:
+    """Les étapes de CE job, reconnu à son runner (`GITHUB_JOB` ne dit pas la jambe d'une
+    matrice). Sans droit `actions` : l'API des Actions d'un dépôt public se lit sans lui."""
+    passage = (
+        f"{env.get('GITHUB_RUN_ID')}/attempts/{env.get('GITHUB_RUN_ATTEMPT') or 1}"
+    )
+    chemin = f"repos/{env['GITHUB_REPOSITORY']}/actions/runs/{passage}/jobs"
+    lus = json.loads(gh(["api", f"{chemin}?per_page=100"]))
+    miens = [
+        j for j in lus["jobs"] if j.get("runner_name") == env.get("RUNNER_NAME", "?")
+    ]
+    return (miens[-1].get("steps") or []) if miens else []
+
+
+def causes_du_rouge(env: dict, gh, dormir) -> list[str]:
+    """« job / test », ou « job / étape » ; vide = illisible, et l'alerte parle."""
+    noms = tests_tombes(env)
+    for essai in range(3 if not noms else 0):  # l'état d'une étape arrive avec retard
+        try:
+            noms = [
+                e["name"]
+                for e in _etapes(env, gh)
+                if e.get("conclusion") in ("failure", "timed_out")
+            ]
+        except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
+            print(f"::warning::signaler_echec_ci : étapes du job illisibles ({e})")
+        if noms:
+            break
+        if essai < 2:
+            dormir(ATTENTE_RELECTURE_S)
+    return [f"{env.get('GITHUB_JOB', '?')} / {nom}" for nom in noms]
 
 
 def doublons(workflow: str, ouverts: list[dict]) -> tuple[int | None, list[int]]:
@@ -91,25 +168,39 @@ def doublons(workflow: str, ouverts: list[dict]) -> tuple[int | None, list[int]]
 
 
 def _lister(gh, depot: str) -> list[dict]:
-    return json.loads(
-        gh(
-            [
-                "issue",
-                "list",
-                "-R",
-                depot,
-                "--state",
-                "open",
-                "--limit",
-                "200",
-                "--json",
-                "number,title,updatedAt",
-            ]
+    demande = "issue list --state open --limit 200 --json number,title -R".split()
+    return json.loads(gh([*demande, depot]))
+
+
+def _ecrits(gh, depot: str, numero: int) -> list[dict]:
+    """Le ticket et ses commentaires. Illisibles : rien n'est réputé déjà signalé."""
+    ticket = f"repos/{depot}/issues/{numero}"
+    try:
+        pages = json.loads(
+            gh(["api", "--paginate", "--slurp", f"{ticket}/comments?per_page=100"])
         )
-    )
+        return [json.loads(gh(["api", ticket])), *(c for page in pages for c in page)]
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        print(f"::warning::signaler_echec_ci : #{numero} illisible ({e})")
+        return []
 
 
-def _fermer_doublons(gh, depot: str, workflow: str, dormir) -> None:
+def _completer(gh, env: dict, numero: int, causes: list[str], maintenant) -> None:
+    """Le commentaire au ticket ouvert, sauf si l'alerte y a déjà dit chaque cause."""
+    depot = env["GITHUB_REPOSITORY"]
+    if a_ecrire(causes, _ecrits(gh, depot, numero), maintenant):
+        gh(["issue", "comment", str(numero), "-R", depot, "--body", corps(env, causes)])
+        print(f"signaler_echec_ci : commentaire ajouté au ticket #{numero}")
+    else:
+        print(
+            f"signaler_echec_ci : même cause déjà signalée au ticket #{numero} "
+            f"il y a moins de {DELAI_HEURES} h"
+        )
+
+
+def _fermer_doublons(
+    gh, depot: str, workflow: str, dormir
+) -> tuple[int | None, list[int]]:
     """Après une création : relire, garder le plus ancien, fermer les autres (#3665).
     Une relecture en panne ne défait rien : le ticket créé reste, l'alerte a eu lieu."""
     dormir(ATTENTE_RELECTURE_S)
@@ -131,28 +222,42 @@ def _fermer_doublons(gh, depot: str, workflow: str, dormir) -> None:
                 ]
             )
             print(f"signaler_echec_ci : #{numero} fermé, doublon de #{garde}")
+        return garde, a_fermer
     except (OSError, ValueError, subprocess.CalledProcessError) as e:
         print(f"::warning::signaler_echec_ci : relecture des doublons impossible ({e})")
+        return None, []
 
 
-def corps(env: dict) -> str:
+def corps(env: dict, causes: list[str]) -> str:
     """L'exécution courante, et elle seule (`standards/07` §4)."""
+    lignes = [f"- `{c.replace('`', '')}`" for c in causes[:CAUSES_CITEES]]
+    if len(causes) > CAUSES_CITEES:
+        lignes.append(f"- … et {len(causes) - CAUSES_CITEES} autre(s)")
+    if not causes:
+        lignes = ["- illisible : l'étape tombée n'a pas pu être lue"]
+    dites = "\n".join(lignes)
     adresse = f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/{env.get('GITHUB_REPOSITORY', '?')}"
     return (
         f"Le workflow « {env.get('GITHUB_WORKFLOW', '?')} » a échoué "
         f"({env.get('GITHUB_EVENT_NAME', '?')}, job `{env.get('GITHUB_JOB', '?')}`, "
         f"commit {env.get('GITHUB_SHA', '?')[:8]}) : "
-        f"{adresse}/actions/runs/{env.get('GITHUB_RUN_ID', '?')}\n\n"
+        f"{adresse}/actions/runs/{env.get('GITHUB_RUN_ID', '?')}\n\nCause :\n{dites}\n\n"
         f"Signalé par `{SCRIPT}`. Un échec suivant du même workflow s'ajoute ici en "
-        f"commentaire ; fermer quand il est revenu au vert, avec le passage qui le prouve."
+        f"commentaire, au plus un par cause toutes les {DELAI_HEURES} h ; fermer quand il est "
+        f"revenu au vert, avec le passage qui le prouve.\n"
+        + "\n".join(map(marque, causes))
     )
 
 
-def signaler(env: dict, gh, dormir=time.sleep) -> int:
-    """gh(arguments) → stdout, ou lève CalledProcessError ; `dormir` : injectés pour l'autotest."""
+def signaler(env: dict, gh, dormir=time.sleep, maintenant=None) -> int:
+    """gh(arguments) → stdout, ou lève CalledProcessError ; injecté, comme `dormir` et l'heure."""
+    maintenant = maintenant or datetime.now(timezone.utc)
     oui, raison = concerne(env)
     if not oui:
         print(f"signaler_echec_ci : rien à signaler ({raison})")
+        if env.get("GITHUB_EVENT_NAME") == "pull_request" and "RUNNER_NAME" in env:
+            #  L'essai de chaque PR : la lecture que le vrai rouge fera, avec le même jeton.
+            _essayer_la_lecture(env, gh)
         return 0
     depot, workflow = env.get("GITHUB_REPOSITORY", ""), env.get("GITHUB_WORKFLOW", "")
     if not depot or not workflow:
@@ -162,13 +267,10 @@ def signaler(env: dict, gh, dormir=time.sleep) -> int:
         return 1
     try:
         ouverts = _lister(gh, depot)
-        geste, valeur = decider(workflow, ouverts, datetime.now(timezone.utc))
-        if geste == "rien":
-            print(f"signaler_echec_ci : {valeur}")
-            return 0
-        if geste == "commenter":
-            gh(["issue", "comment", str(valeur), "-R", depot, "--body", corps(env)])
-            print(f"signaler_echec_ci : commentaire ajouté au ticket #{valeur}")
+        causes = causes_du_rouge(env, gh, dormir)
+        ouvert, _ = doublons(workflow, ouverts)
+        if ouvert is not None:
+            _completer(gh, env, ouvert, causes, maintenant)
             return 0
         base = [
             "issue",
@@ -176,20 +278,33 @@ def signaler(env: dict, gh, dormir=time.sleep) -> int:
             "-R",
             depot,
             "--title",
-            str(valeur),
+            titre(workflow),
             "--body",
-            corps(env),
+            corps(env, causes),
         ]
         try:
-            print(gh(base + [a for e in ETIQUETTES for a in ("--label", e)]).strip())
+            cree = gh(base + [a for e in ETIQUETTES for a in ("--label", e)]).strip()
         except subprocess.CalledProcessError:
             #  Une étiquette renommée ne doit pas taire l'alerte : le ticket part sans elle.
-            print(gh(base).strip())
-        _fermer_doublons(gh, depot, workflow, dormir)
+            cree = gh(base).strip()
+        print(cree)
+        garde, fermes = _fermer_doublons(gh, depot, workflow, dormir)
+        if garde is not None and cree.rsplit("/", 1)[-1] in map(str, fermes):
+            _completer(gh, env, garde, causes, maintenant)
         return 0
     except (OSError, ValueError, subprocess.CalledProcessError) as e:
         print(f"::error::signaler_echec_ci : le ticket n'a pas pu être ouvert ({e})")
         return 1
+
+
+def _essayer_la_lecture(env: dict, gh) -> None:
+    lues, raison = 0, "aucun job à ce runner"
+    try:
+        lues = len(_etapes(env, gh))
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
+        raison = str(e)
+    dit = f"{lues} étapes de ce job lues" if lues else f"cause illisible ({raison})"
+    print(f"{'' if lues else '::warning::'}signaler_echec_ci : essai — {dit}")
 
 
 def _gh_reel(args: list[str]) -> str:
@@ -208,57 +323,24 @@ def autotest() -> int:
         print(f"{'PASS' if ok else 'FAIL'}  {libelle} → {obtenu!r}")
 
     ga = {"GITHUB_ACTIONS": "true"}
-    cas(
-        "push sur main",
-        concerne({**ga, "GITHUB_EVENT_NAME": "push", "GITHUB_REF": PRODUCTION})[0],
-        True,
-    )
-    cas("passage planifié", concerne({**ga, "GITHUB_EVENT_NAME": "schedule"})[0], True)
-    cas(
-        "lancé à la main sur main",
-        concerne(
-            {**ga, "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": PRODUCTION}
-        )[0],
-        True,
-    )
-    cas(
-        "pull request",
-        concerne(
-            {
-                **ga,
-                "GITHUB_EVENT_NAME": "pull_request",
-                "GITHUB_REF": "refs/pull/3/merge",
-            }
-        )[0],
-        False,
-    )
-    cas(
-        "lancé à la main sur une branche",
-        concerne(
-            {
-                **ga,
-                "GITHUB_EVENT_NAME": "workflow_dispatch",
-                "GITHUB_REF": "refs/heads/dev",
-            }
-        )[0],
-        False,
-    )
-    cas(
-        "hors de GitHub Actions (rejeu)",
-        concerne({"GITHUB_EVENT_NAME": "push", "GITHUB_REF": PRODUCTION})[0],
-        False,
-    )
+    for libelle, evenement, ref, attendu in (
+        ("push sur main", "push", PRODUCTION, True),
+        ("passage planifié", "schedule", "", True),
+        ("lancé à la main sur main", "workflow_dispatch", PRODUCTION, True),
+        ("pull request", "pull_request", "refs/pull/3/merge", False),
+        (
+            "lancé à la main sur une branche",
+            "workflow_dispatch",
+            "refs/heads/dev",
+            False,
+        ),
+    ):
+        lu = concerne({**ga, "GITHUB_EVENT_NAME": evenement, "GITHUB_REF": ref})
+        cas(libelle, lu[0], attendu)
+    hors = {"GITHUB_EVENT_NAME": "push", "GITHUB_REF": PRODUCTION}
+    cas("hors de GitHub Actions (rejeu)", concerne(hors)[0], False)
 
-    t = datetime(2026, 11, 24, 12, tzinfo=timezone.utc)
-    hier = [
-        {"number": 7, "title": titre("CI"), "updatedAt": "2026-11-23T06:00:00Z"},
-        {"number": 8, "title": "autre", "updatedAt": "2026-11-24T11:00:00Z"},
-    ]
-    recent = [{"number": 7, "title": titre("CI"), "updatedAt": "2026-11-24T11:30:00Z"}]
-    cas("aucun ticket → créer", decider("CI", [], t)[0], "creer")
-    cas("ticket d'hier → commenter", decider("CI", hier, t), ("commenter", 7))
-    cas("signalé il y a 30 min → rien", decider("CI", recent, t)[0], "rien")
-
+    hier = [{"number": 7, "title": titre("CI")}, {"number": 8, "title": "autre"}]
     env = {
         **ga,
         "GITHUB_REPOSITORY": "o/d",
@@ -292,6 +374,8 @@ def autotest() -> int:
                 if relecture_en_panne:
                     raise subprocess.CalledProcessError(1, "gh")
                 return json.dumps(ouverts if relus is None else relus)
+            if args[0] == "api":  # les causes : `test_alerte_ci_causes.py`
+                return json.dumps({"jobs": []} if "/actions/" in args[-1] else [])
             if refuse_etiquette and "--label" in args:
                 raise subprocess.CalledProcessError(1, "gh")
             return "https://github.com/o/d/issues/9\n"
@@ -327,9 +411,9 @@ def autotest() -> int:
     #  La course (#3665) : deux jobs du même passage créent chacun un ticket à la
     #  même seconde. Celui qui relit en dernier voit les deux et ferme le plus récent.
     deux = [
-        {"number": 3654, "title": titre("CI"), "updatedAt": "2026-12-16T22:12:16Z"},
-        {"number": 3655, "title": titre("CI"), "updatedAt": "2026-12-16T22:12:17Z"},
-        {"number": 3600, "title": "autre", "updatedAt": "2026-12-16T22:00:00Z"},
+        {"number": 3654, "title": titre("CI")},
+        {"number": 3655, "title": titre("CI")},
+        {"number": 3600, "title": "autre"},
     ]
     cas("doublons : le plus ancien est gardé", doublons("CI", deux), (3654, [3655]))
     cas(
@@ -357,7 +441,7 @@ def autotest() -> int:
     )
     cas("gh en panne : sortie 1, jamais un faux succès", simule([], panne=True)[0], 1)
     cas(
-        "PR : aucun appel à gh",
+        "PR sans runner : aucun appel à gh",
         simule([], e={**env, "GITHUB_EVENT_NAME": "pull_request"}),
         (0, []),
     )
@@ -377,8 +461,12 @@ def main() -> int:
     )
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--signaler", action="store_true")
+    g.add_argument("--retenir", action="store_true")
     g.add_argument("--selftest", action="store_true")
     args = p.parse_args()
+    if args.retenir:
+        retenir(sys.stdin.read(), dict(os.environ))
+        return 0
     return autotest() if args.selftest else signaler(dict(os.environ), _gh_reel)
 
 

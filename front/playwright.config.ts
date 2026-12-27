@@ -146,6 +146,7 @@ export default defineConfig({
 		['list'],
 		['html', { open: 'never', outputFolder: 'e2e-rapport' }],
 		['./e2e/rapport-hydratation.ts'],
+		['./e2e/rapport-tests-tombes.ts'],
 	],
 	use: {
 		baseURL: BASE,

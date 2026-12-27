@@ -175,6 +175,24 @@ export function jourIso(d: string | Date = new Date()): string {
 }
 
 /**
+ * « Aujourd'hui » ou « Hier », au CALENDRIER de Paris ; `null` pour tout autre jour.
+ *
+ * Jamais une durée (« moins de 24 heures » rangeait la veille à 15 h 37 sous
+ * « Aujourd'hui », #4173), ni le fuseau de l'appareil. La veille se compte en jours,
+ * à midi : un jour de changement d'heure dure 23 ou 25 heures.
+ */
+export function jourProche(d: string | Date): 'aujourdhui' | 'hier' | null {
+	const date = new Date(d);
+	if (Number.isNaN(date.getTime())) return null;
+	const jour = jourIso(date);
+	const aujourdhui = jourIso();
+	if (jour === aujourdhui) return 'aujourdhui';
+	const [annee, mois, quantieme] = aujourdhui.split('-').map(Number);
+	const veille = jourIso(new Date(Date.UTC(annee, mois - 1, quantieme - 1, 12)));
+	return jour === veille ? 'hier' : null;
+}
+
+/**
  * L'ANNÉE de Paris d'un instant ; sans argument, l'année en cours. Jamais
  * `getFullYear()`, qui lit le fuseau de l'APPAREIL : le 31 décembre à 23 h 30 UTC
  * est déjà l'année suivante à Paris, et un appareil réglé hors de France range

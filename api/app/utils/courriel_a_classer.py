@@ -51,6 +51,7 @@ from app.utils.courriel_decodage import _corps_lisible, _sans_citation
 from app.utils.courriel_fil import _sans_accent, titre_du_fil
 from app.utils.config_site import config_site
 from app.utils.destinataires import membre_syndic_a_l_adresse
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.liens import nom_site
 from app.utils.noms import nom_affiche
 from app.utils.valeurs import valeur
@@ -144,7 +145,7 @@ def apercu(item: CourrielAClasser, longueur: int = 400) -> str:
         return ""
     texte = _sans_citation(_corps_lisible(email.message_from_bytes(item.brut)))
     texte = re.sub(r"\s+", " ", texte).strip()
-    return texte if len(texte) <= longueur else texte[:longueur].rstrip() + "…"
+    return couper_au_mot(texte, longueur)
 
 
 class NonClassable(Exception):
