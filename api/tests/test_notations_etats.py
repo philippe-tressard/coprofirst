@@ -7,7 +7,6 @@ Un avis Mauvais se justifie par un commentaire.
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from pydantic import ValidationError
@@ -16,6 +15,7 @@ from app.models.prestataires import NotationPrestataire, Prestataire
 from app.routers.prestataires import NotationCreate, create_notation, list_notations
 from app.utils.notes_prestataires import ETATS, NOTE_DE_ETAT, etat_de_note
 from tests.aides_badges import _compte
+from tests.aides_hasard import marque_unique
 
 
 def test_chaque_etat_s_ecrit_sur_une_note_que_l_ancienne_lecture_comprend():
@@ -54,7 +54,7 @@ def test_une_saisie_sans_etat_ni_note_est_refusee():
 
 
 def test_la_creation_ecrit_la_note_de_l_etat_et_la_relit(session):
-    suffixe = uuid.uuid4().hex[:6]
+    suffixe = marque_unique(6)
     p = Prestataire(nom=f"Gerber {suffixe}", specialite="serrurerie")
     session.add(p)
     session.commit()
@@ -79,7 +79,7 @@ def test_la_creation_ecrit_la_note_de_l_etat_et_la_relit(session):
 
 def test_chaque_avis_porte_son_exercice_comptable(session):
     """L'écran regroupe les avis par exercice (R3d) : le serveur le calcule, l'écran ne le recopie pas."""
-    suffixe = uuid.uuid4().hex[:6]
+    suffixe = marque_unique(6)
     p = Prestataire(nom=f"Gerber {suffixe}", specialite="serrurerie")
     session.add(p)
     session.commit()

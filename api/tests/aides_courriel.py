@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import io
 import logging
-import uuid
 from datetime import datetime
 
 import pytest
@@ -46,6 +45,7 @@ from app.utils import courriel_boite, courriel_transfert
 from app.utils.courriel_boite import traiter
 from app.utils.courriel_entrant import nouveau_jeton
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
@@ -81,7 +81,7 @@ def scene():
     with Session(engine) as session:
         syndic = compte(
             session,
-            email=f"syndic-{uuid.uuid4().hex[:8]}@syndic.test",
+            email=f"syndic-{marque_unique(8)}@syndic.test",
             prenom="G",
             nom="S",
             roles_json="résident",
@@ -102,7 +102,7 @@ def scene():
         session.commit()
         session.refresh(fiche_syndic)
         ticket = Ticket(
-            numero=f"TK-{uuid.uuid4().hex[:6]}",
+            numero=f"TK-{marque_unique(6)}",
             titre="Fuite",
             description="…",
             categorie="panne",
@@ -185,7 +185,7 @@ def monde(scene, monkeypatch):
     de tout ce que les transferts créent."""
     session, ticket, syndic, cs = scene
     monkeypatch.setattr(courriel_transfert, "domaines_du_site", lambda _session: {"5hostachy.fr"})
-    objet = f"Portillon bloqué {uuid.uuid4().hex[:8]}"
+    objet = f"Portillon bloqué {marque_unique(8)}"
     yield session, ticket, syndic, cs, objet
     crees = session.exec(
         select(Ticket).where(Ticket.auteur_id == cs.id, Ticket.id != ticket.id)
@@ -208,7 +208,7 @@ def _affaires(session, objet):
 
 def _autre_affaire(session, cs, *, statut=StatutTicket.ouvert) -> Ticket:
     t = Ticket(
-        numero=f"TK-{uuid.uuid4().hex[:6]}",
+        numero=f"TK-{marque_unique(6)}",
         titre="Autre",
         description="…",
         categorie="panne",

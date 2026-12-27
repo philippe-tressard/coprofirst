@@ -46,6 +46,7 @@ from tests.aides_base import compte
 
 #  🔴 La purge passe par le code de PRODUCTION : supprimer une ligne sans ce
 #  qui la référence est ce que les clés étrangères refusent (#546).
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
@@ -53,7 +54,7 @@ def _user(role: RoleUtilisateur) -> Utilisateur:
     """Un compte JAMAIS écrit en base — `id` vaut None. Ceux du montage passent par `compte`."""
     return Utilisateur(
         id=None,
-        email=f"{role.value}-{uuid.uuid4().hex[:8]}@exemple.test",
+        email=f"{role.value}-{marque_unique(8)}@exemple.test",
         prenom="Test",
         nom=role.value,
         role=role,

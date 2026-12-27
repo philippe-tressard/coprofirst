@@ -22,7 +22,6 @@ courant à l'inscription, et un gabarit qui suppose ces valeurs produirait
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -43,6 +42,7 @@ from app.utils.annonce_arrivee import (
     libelle_etage,
     titre_annonce,
 )
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 #: Des valeurs qu'on reconnaît à l'œil dans une chaîne — c'est tout leur intérêt.
@@ -57,7 +57,7 @@ SENSIBLES = {
 @pytest.fixture()
 def arrivant():
     with Session(engine) as session:
-        copro = Copropriete(nom=f"Copro-{uuid.uuid4().hex[:4]}", adresse="1 rue Test")
+        copro = Copropriete(nom=f"Copro-{marque_unique(4)}", adresse="1 rue Test")
         session.add(copro)
         session.commit()
         bat = Batiment(numero="3", copropriete_id=copro.id)

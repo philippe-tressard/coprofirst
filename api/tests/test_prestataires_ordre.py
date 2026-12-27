@@ -7,15 +7,15 @@ n'aidait personne. Sans tenir compte de la casse.
 
 from __future__ import annotations
 
-import uuid
 
 from app.models.prestataires import Prestataire
 from app.routers.prestataires import list_prestataires
 from tests.aides_badges import _compte
+from tests.aides_hasard import marque_unique
 
 
 def test_la_liste_est_alphabetique_sans_tenir_compte_de_la_casse(session):
-    suffixe = uuid.uuid4().hex[:6]
+    suffixe = marque_unique(6)
     noms = [f"zeta {suffixe}", f"Alpha {suffixe}", f"mu {suffixe}"]
     for nom in noms:
         session.add(Prestataire(nom=nom, specialite="plomberie"))

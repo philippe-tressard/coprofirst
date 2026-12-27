@@ -52,6 +52,7 @@ from app.utils import horloge
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_appareils import jeton_de_tv
 from tests.aides_base import compte, poser
+from tests.aides_hasard import marque_unique
 from tests.aides_http import client_http
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
@@ -70,7 +71,7 @@ def _affaire(moteur, auteur_id: int, cle: str, **champs) -> int:
     (tid,) = poser(
         moteur,
         Ticket(
-            numero=f"T-{uuid.uuid4().hex[:8]}",
+            numero=f"T-{marque_unique(8)}",
             titre=champs.pop("titre", "Fuite au sous-sol"),
             description="<p>Constat</p>",
             auteur_id=auteur_id,

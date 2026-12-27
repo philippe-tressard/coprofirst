@@ -27,7 +27,6 @@ pour autant. Deux questions différentes, deux mécanismes.
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from sqlmodel import Session, delete
@@ -42,6 +41,7 @@ from app.models.core import (
 from app.routers.documents import list_documents, upload_document
 from app.utils.horloge import maintenant
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 
 
 @pytest.fixture()
@@ -74,7 +74,7 @@ def bibliotheque():
         #  la fixture tourne une fois par test, un numéro en dur passe au premier
         #  et refuse au second.
         porteur_ticket = Ticket(
-            numero=uuid.uuid4().hex[:8],
+            numero=marque_unique(8),
             titre="Fuite au sous-sol",
             description="…",
             auteur_id=admin.id,

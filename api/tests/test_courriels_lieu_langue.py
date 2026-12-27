@@ -14,7 +14,6 @@ puis en anglais : le français est celui d'avant.
 from __future__ import annotations
 
 import json
-import uuid
 
 import pytest
 
@@ -24,6 +23,7 @@ from app.routers.tickets import relance
 from app.routers.tickets.courriels import contexte_ticket_syndic
 from app.utils.email.langue_envoi import resoudre
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 
 LANGUES = ("fr", "en")
 #: Le repli d'un code de bâtiment que l'arbre ne connaît pas (nœud supprimé).
@@ -36,7 +36,7 @@ REPLI = {
 def _affaire(session, perimetre: list[str] | None):
     cs = compte(session, prefixe="cs", roles_json="conseil_syndical")
     ticket = Ticket(
-        numero=f"TK-{uuid.uuid4().hex[:6]}",
+        numero=f"TK-{marque_unique(6)}",
         titre="Porte du hall",
         description="…",
         categorie="panne",

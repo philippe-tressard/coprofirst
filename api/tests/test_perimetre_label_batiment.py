@@ -49,7 +49,6 @@ d'un côté rappelle l'autre.
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from sqlmodel import Session
@@ -61,6 +60,7 @@ from app.models.perimetre import Perimetre
 #  `perimetre.modifie_par_id` sans le modèle `Utilisateur` en mémoire.
 from app.models.core import Utilisateur  # noqa: F401
 from app.utils import perimetres as P
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import monter_batiments, vider_patrimoine, vider_perimetres
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
@@ -69,7 +69,7 @@ pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 @pytest.fixture()
 def arbre_deux_batiments():
     """Deux bâtiments, chacun avec un « Toit » — le cas qui a produit le défaut."""
-    suffixe = uuid.uuid4().hex[:6]
+    suffixe = marque_unique(6)
     codes = []
     with Session(engine) as session:
         #  Par VAGUES : `perimetre` s'auto-référence, un DELETE global viole la
@@ -161,7 +161,7 @@ def arbre_du_ticket():
     espaces, et un nœud transverse (AFUL) qui en porte un — c'est la combinaison
     qui produisait les deux défauts à la fois.
     """
-    suffixe = uuid.uuid4().hex[:6]
+    suffixe = marque_unique(6)
     with Session(engine) as session:
         #  Par VAGUES : `perimetre` s'auto-référence, un DELETE global viole la
         #  clé sur les enfants dès que les clés sont vérifiées (#546).

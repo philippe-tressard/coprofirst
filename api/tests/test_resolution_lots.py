@@ -33,7 +33,6 @@ badges et à ses documents : c'est une décision d'autorisation.
 from __future__ import annotations
 
 import json
-import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -53,6 +52,7 @@ from app.utils.resolution_lots import (
     resoudre_pour_utilisateur,
 )
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 
 
 @pytest.fixture()
@@ -66,7 +66,7 @@ def scene():
     trie AVANT lui.
     """
     with Session(engine) as session:
-        marque = uuid.uuid4().hex[:6]
+        marque = marque_unique(6)
         copro = Copropriete(nom=f"T-{marque}", adresse="1 rue Test")
         session.add(copro)
         session.flush()

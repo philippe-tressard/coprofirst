@@ -26,7 +26,6 @@ dit, sans transmettre laquelle — c'est pourquoi ce n'est pas une chaîne vide.
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -35,9 +34,10 @@ from app.database import engine
 from app.models.core import ConfigSite
 from app.routers.config import MARQUEUR_SECRET, _SECRETS, get_config, get_config_admin
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 
 
-_SECRET_EN_CLAIR = "s3cr3t-de-la-boite-" + uuid.uuid4().hex[:8]
+_SECRET_EN_CLAIR = "s3cr3t-de-la-boite-" + marque_unique(8)
 
 
 @pytest.fixture()
