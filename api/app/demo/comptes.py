@@ -24,6 +24,7 @@ from app.demo.patrimoine import Patrimoine
 from app.demo.personnages import PERSONNAGES
 from app.models.core import TypeLien, UserLot, Utilisateur
 from app.models.roles import RoleUtilisateur, StatutUtilisateur, role_principal
+from app.utils import horloge
 from app.utils.mots_de_passe import verifier_robustesse
 
 #: Le domaine des habitants : `.invalid` est réservé (RFC 2606) — aucun courriel ne
@@ -108,6 +109,10 @@ def _compte(
         actif=True,
         email_verifie=True,
         consentement_rgpd=True,
+        #  Comptes partagés, effacés chaque nuit : la mesure ne désigne personne, et la
+        #  question ne s'y pose pas (`telemetrie_compte.accord_a_demander`, #4226).
+        opt_out_telemetrie=False,
+        telemetrie_repondu_le=horloge.maintenant(),
         onboarding_complete=True,
         batiment_id=appartement.batiment_id if appartement and habite else None,
         etage=appartement.etage if appartement and habite else None,

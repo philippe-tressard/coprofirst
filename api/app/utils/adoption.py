@@ -8,8 +8,8 @@ période aux comptes qui POUVAIENT venir.
 
 ## La règle
 
-- **dénominateur** : les comptes ouverts (`actif`), MOINS ceux qui ont refusé la
-  mesure d'audience — leurs visites ne sont pas enregistrées, les compter
+- **dénominateur** : les comptes ouverts (`actif`), MOINS ceux qui n'ont pas donné leur
+  accord à la mesure (refus, ou pas encore de réponse, #4226) — leurs visites ne sont pas enregistrées, les compter
   ferait baisser le taux par construction. Leur nombre est rendu à côté, pour
   que l'écran le dise ;
 - **numérateur** : ceux de ces comptes qui sont VENUS sur la fenêtre de la

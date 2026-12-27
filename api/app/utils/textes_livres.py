@@ -18,6 +18,8 @@ des colonnes vient de l'appelant, et une f-string SQL est refusée (Ruff S608).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 import sqlalchemy as sa
 
 
@@ -80,6 +82,20 @@ def inserer_apres(
     return remplacer_passage(conn, table, cle, colonne, ancre, ancre + ajout)
 
 
+def remplacer_passages(
+    conn, table: str, cle: dict[str, str], colonne: str, paires: Iterable[tuple[str, str]]
+) -> int:
+    """Remplace chaque passage servi, pour lui-même, sous la forme du texte servi ; rend leur
+    nombre. Déjà remplacé (rejeu), un passage ne change plus."""
+    faits = 0
+    for avant, apres in paires:
+        servi = lire_texte(conn, table, cle, colonne) or ""
+        avant, apres = (selon_forme_servie(servi, p) for p in (avant, apres))
+        if apres not in servi or apres in avant:
+            faits += remplacer_passage(conn, table, cle, colonne, avant, apres)
+    return faits
+
+
 def forme_editeur(puce: str) -> str:
     """Une puce du gabarit (`<li>…</li>`, espaces insécables) telle que l'éditeur
     d'Admin › Pages légales la réécrit : un paragraphe dans la puce, l'espace
@@ -107,6 +123,7 @@ __all__ = [
     "inserer_apres",
     "lire_texte",
     "remplacer_passage",
+    "remplacer_passages",
     "remplacer_si_intact",
     "selon_forme_servie",
 ]

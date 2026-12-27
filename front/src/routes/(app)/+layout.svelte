@@ -19,10 +19,15 @@
 		setTelemetryOptOut,
 	} from '#lib/telemetry.ts';
 	import { lireSourceArrivee } from '#lib/arrivees.ts';
+	import { reponseMesure } from '#lib/accord-mesure.ts';
+	import QuestionMesure from '#lib/components/QuestionMesure.svelte';
 	import PiedDePage from '#lib/components/PiedDePage.svelte';
 	import DecorFete from '#lib/components/DecorFete.svelte';
 	import { lireReglagePied } from '#lib/piedDePage.ts';
 	import { appliquerLangue, estLangue, t } from '#lib/i18n/index.ts';
+
+	/** La question de la mesure d'audience, tant que le compte n'y a pas répondu (#4226). */
+	let questionMesure = false;
 
 	onMount(async () => {
 		const [, meResult] = await Promise.allSettled([
@@ -70,7 +75,8 @@
 		//  Le refus de la mesure d'audience, AVANT le premier envoi (le serveur
 		//  l'honore aussi). Dans les deux sens — sinon le refus d'un compte
 		//  survivrait à sa déconnexion, sur le même onglet, pour le compte suivant.
-		setTelemetryOptOut($currentUser?.opt_out_telemetrie ?? false);
+		setTelemetryOptOut(reponseMesure($currentUser) === 'non');
+		questionMesure = $currentUser?.telemetrie_a_demander ?? false;
 		trackPageView(window.location.pathname);
 	});
 
@@ -116,6 +122,10 @@
 
 <!--  Le décor des jours de fête (#2312) : fixe, derrière le contenu, sur toutes les pages. -->
 <DecorFete />
+
+{#if questionMesure}
+	<QuestionMesure onFermer={() => (questionMesure = false)} />
+{/if}
 
 <style>
 	.app-shell {

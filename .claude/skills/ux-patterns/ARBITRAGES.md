@@ -364,7 +364,14 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : l'erreur rendue par la racine pour tout l'espace connecté, qui emportait le menu. Elle reste pour une adresse inconnue, qui n'a pas de squelette.
 - **Tenu par** : `front/e2e/navigateur-ancien.spec.ts`, `npm run lint:navigateurs-anciens`.
 
-### n° 119 · en vigueur — Un lot au seul nom de famille se propose au conseil, il ne s'ouvre plus seul
+### n° 119 · en vigueur — La mesure d'audience se demande : Oui ou Non, de même poids, à l'ouverture du site
+27/12/2026 · #4226 · l'utilisateur · §15
+- **Décidé** : tant que le compte n'a pas répondu, une boîte pose la question à l'ouverture du site. « Oui, j'accepte » et « Non, je refuse » ont la même apparence, rien n'est choisi d'avance. Oui : les pages vues portent le compte. Non : plus rien n'est mesuré, et ce qui était rattaché s'efface. Sans réponse : la vue est comptée sans le compte ; fermer la boîte n'est pas répondre, elle revient à l'ouverture suivante. La même question, avec la réponse donnée, est au profil.
+- **Pourquoi** : une mesure rattachée au compte demande un accord préalable ; elle se refusait seulement depuis le profil.
+- **Écarté** : la mesure anonyme pour tous (les statistiques par personne sont voulues, pour ceux qui les acceptent) ; la seule case « Refuser » du profil ; un bandeau de cookies (le site n'en pose aucun qui en demande un).
+- **Tenu par** : `api/tests/test_accord_mesure.py`, `front/e2e/accord-mesure.spec.ts`.
+
+### n° 120 · en vigueur — Un lot au seul nom de famille se propose au conseil, il ne s'ouvre plus seul
 27/12/2026 · #4231 · Claude (à confirmer par l'utilisateur avant la fusion) · restreint aux badges la règle du 03/08/2026 « un foyer partage ses accès »
 - **Décidé** : à la validation d'un compte, un lot dont le fichier du syndic nomme la personne en entier (nom et prénom, « NOM Paul et Marie » compris) se rattache seul. Au seul nom de famille, il se propose, nom du fichier à côté, jamais coché d'avance : dans le formulaire de validation, puis sous les lots de la fiche de la personne. Un lot coché donne tout ce que donne le rattachement automatique, badges compris. Un lien déjà posé ne se retire pas.
 - **Pourquoi** : le fichier ne distingue pas un foyer de deux familles du même nom ; le conseil, si.

@@ -9,9 +9,11 @@ préfixe `/telemetry` : l'URL publique ne bouge pas.
 
 La v2.92.0 (#1545) avait retiré `user_id` : le tableau de bord avait perdu ses
 statistiques par utilisateur (actifs, palmarès…), sans l'accord de
-l'utilisateur du produit. Elles sont rétablies (migration 0247), la politique
-de confidentialité dit de nouveau « rattachées à votre compte », et le refus du
+l'utilisateur du produit. Elles sont rétablies (migration 0247), et le refus du
 profil est honoré ICI comme dans le navigateur.
+
+Depuis le 27/12/2026 (#4226), seulement pour qui a répondu OUI à la question de la
+connexion : `utils/telemetrie_compte` porte la règle, avec le cas « pas encore répondu ».
 
 ## La session se lit par `auth/deps.py`, jamais ici (#1595)
 
@@ -61,6 +63,7 @@ from app.utils.gestes_formulaire import (
 )
 from app.utils.mesures_affichage import ACTION_MESURE, enregistrer_mesure
 from app.utils.limiter import LIMITE_COLLECTE_AUDIENCE, limiter
+from app.utils.telemetrie_compte import compte_a_rattacher, refuse_la_mesure
 
 router = APIRouter(prefix="/telemetry", tags=["telemetry"])
 
@@ -110,10 +113,10 @@ def collect(
     session: Session = Depends(get_session),
     user: Utilisateur | None = Depends(utilisateur_ou_anonyme),
 ):
-    """Endpoint de collecte appelé par `sendBeacon` — rattaché au compte s'il y en a un."""
-    if user and user.opt_out_telemetrie:
-        return  # RGPD art. 21 : le refus du profil vaut aussi côté serveur
-    user_id = user.id if user else None
+    """Endpoint de collecte appelé par `sendBeacon` — rattaché au compte qui l'a accepté."""
+    if user and refuse_la_mesure(user):
+        return  # le refus vaut aussi côté serveur
+    user_id = compte_a_rattacher(user)
     now = horloge.maintenant()
     for ev in body.events:
         traitement = TRAITEMENTS_A_PART.get(ev.action)

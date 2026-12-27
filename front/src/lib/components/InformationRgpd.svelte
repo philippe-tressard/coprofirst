@@ -94,7 +94,7 @@
 		<p>
 			<PhraseBalisee
 				phrase={$t(
-					'{libelle} intérêt légitime (art. 6-1-f du RGPD), détaillé dans la politique ; votre consentement, seulement pour publier votre avis sur l’application.',
+					'{libelle} intérêt légitime (art. 6-1-f du RGPD), détaillé dans la politique ; votre consentement, seulement pour publier votre avis sur l’application et pour rattacher la mesure d’audience à votre compte.',
 				)}
 				gras={{ libelle: $t('Base légale :') }}
 			/>

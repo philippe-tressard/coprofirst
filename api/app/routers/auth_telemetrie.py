@@ -64,6 +64,11 @@ def export_telemetrie(
         ],
         "mois_de_presence": list(presences),
         "jour_de_derniere_visite": visite.jour if visite else None,
+        #  L'accord et sa date (#4226) ; une date absente : pas encore répondu.
+        "accord": not user.opt_out_telemetrie,
+        "repondu_le": (
+            user.telemetrie_repondu_le.isoformat() if user.telemetrie_repondu_le else None
+        ),
     }
 
 
@@ -95,9 +100,10 @@ def toggle_opt_out_telemetrie(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    """Activer/désactiver la collecte de télémétrie (RGPD art. 21 — droit d'opposition)."""
-    user.opt_out_telemetrie = body.opt_out_telemetrie
-    session.add(user)
-    if body.opt_out_telemetrie:
-        telemetrie_compte.oublier_derniere_visite(session, user.id)
+    """Donner ou refuser son accord à la mesure rattachée au compte (RGPD art. 6-1-a et 7-3).
+
+    La réponse à la question de la connexion et la case du profil : un seul geste. Un refus
+    efface ce qui était rattaché au compte (#4226).
+    """
+    telemetrie_compte.enregistrer_reponse(session, user, accepte=not body.opt_out_telemetrie)
     session.commit()

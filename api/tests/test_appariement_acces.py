@@ -215,7 +215,7 @@ def test_le_prenom_de_l_import_n_ecarte_jamais():
 
     Depuis #4231, elle vaut pour les BADGES et pour ce qui se PROPOSE. Un LOT, lui, ne
     s'ouvre seul qu'à qui le fichier nomme en entier ; au seul nom de famille, le conseil le
-    coche, et les badges suivent (`test_lots_du_nom.py`, arbitrage n° 119 d'`ux-patterns`).
+    coche, et les badges suivent (`test_lots_du_nom.py`, arbitrage n° 120 d'`ux-patterns`).
 
     ⚠️ NE PAS « corriger » en exigeant le prénom, ni en supprimant
     l'auto-résolution des correspondances par nom seul : ce sont exactement les
