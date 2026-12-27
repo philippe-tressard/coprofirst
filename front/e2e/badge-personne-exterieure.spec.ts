@@ -207,3 +207,22 @@ test('Badges & TC : la personne se lit dans la colonne Porteur, et rendre le bad
 		sans_personne_exterieure: true,
 	});
 });
+
+test('Mes lots & accès : chaque geste sur un accès dit son effet au survol', async ({ page }) => {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/mes-vigiks')
+			return [{ ...MON_BADGE, personne_exterieure: INFIRMIERE }];
+	});
+	await page.goto('/mon-lot/badges');
+	await attendreHydratation(page);
+
+	for (const [nom, aide] of [
+		['Signaler perdu', 'Passer cet accès au statut « Perdu »'],
+		['Modifier la personne', 'Noter la personne extérieure (aidant, proche) qui a cet accès'],
+		['Reprendre', 'La personne a rendu l’accès : sa fiche est effacée'],
+	])
+		await expect(page.getByRole('button', { name: nom, exact: true })).toHaveAttribute(
+			'title',
+			aide,
+		);
+});

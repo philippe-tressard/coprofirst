@@ -159,6 +159,7 @@
 									{#if item.statut === 'actif'}
 										<button
 											class="btn btn-sm btn-outline"
+											title={$t('Passer cet accès au statut « Perdu »')}
 											on:click={() => onSignalerPerdu(item.id)}
 										>
 											{$t('Signaler perdu')}
