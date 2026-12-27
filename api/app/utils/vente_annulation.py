@@ -38,7 +38,10 @@ ANCIENNE = "Cette vente est trop ancienne : ce qu'elle avait changé n'est plus 
 REVENDU = "Un de ces lots a été revendu depuis."
 DISPARU = "Un élément que la vente avait changé a été supprimé depuis."
 MOTIFS: dict[NatureEffet, str] = {
-    NatureEffet.lien_vendeur: "Un vendeur a été rattaché de nouveau à un de ces lots.",
+    #  Le vendeur, mais aussi son agence ou son aidant : la vente les détache ensemble.
+    NatureEffet.lien_vendeur: (
+        "Une personne que la vente avait détachée d'un de ces lots y a été rattachée de nouveau."
+    ),
     NatureEffet.lien_acheteur: "Un acheteur n'est plus rattaché à un de ces lots.",
     NatureEffet.bail: "Un bail de ces lots a changé depuis la vente.",
     NatureEffet.objet: "Un objet remis au locataire a changé depuis la vente.",

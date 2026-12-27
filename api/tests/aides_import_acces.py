@@ -114,4 +114,20 @@ def ligne_a_rattacher(moteur, cas) -> str:
     return route_de(cas, "/resoudre")
 
 
+def seconde_ligne(moteur, cas, *, lot="autre", **champs) -> str:
+    """Une autre ligne du fichier porte le même code ; rend sa route."""
+    t = cas["type"]
+    with Session(moteur) as s:
+        ligne = t.modele_import(
+            nom_proprietaire="MARTIN",
+            lot_id=cas[lot],
+            statut=StatutImport.en_attente,
+            **{t.colonne_code_import: "B1"},
+            **champs,
+        )
+        s.add(ligne)
+        s.commit()
+        return f"/acces/admin/{ROUTES[t.cle]}/{ligne.id}/resoudre"
+
+
 REPRENDRE = [{"chez_locataire": False, "user_locataire_id": None}, {"refuse_par_locataire": True}]

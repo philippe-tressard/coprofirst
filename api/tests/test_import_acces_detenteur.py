@@ -138,7 +138,7 @@ def test_un_bail_d_un_autre_lot_ou_termine_ne_le_rend_pas_present(moteur, http, 
 
 
 def test_parti_d_un_lot_vendu_le_rattacher_au_lot_lui_remet_le_badge(moteur, http, cas):
-    """Le geste que l'écran indique, là où le choisir par le crayon ne suffit pas."""
+    """Le geste que l'écran indique, tant que la ligne n'est pas résolue."""
     route = ligne_a_rattacher(moteur, cas)
     with Session(moteur) as s:
         vente_enregistree(s, [s.get(Lot, cas["lot"])], vendeurs=[s.get(Utilisateur, cas["Durand"])])

@@ -43,12 +43,17 @@ from app.models.core import (
     Lot,
     LotImport,
     StatutLotImport,
-    TypeLien,
     UserLot,
     Utilisateur,
 )
 from app.schemas_communs import CorpsRecu
 from app.utils.coproprietaires_exportes import SEPARATEUR_NOMS, noms_de_fichier
+from app.utils.correction_import_lot import (
+    comptes_nommes,
+    encore_au_lot,
+    lier_les_occupants,
+    suivre_la_correction,
+)
 from app.utils.export_imports import xlsx_des_lots
 from app.utils.export_xlsx import nom_d_export, reponse_classeur
 from app.utils.resolution_lots import (
@@ -60,60 +65,12 @@ from app.utils.recuperer import ou_404, ou_rien
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
 from app.utils.lots_rattaches import (
-    a_quitte_le_lot,
-    lien_compte_lot,
     occupants_de,
     titre_sur_la_ligne,
-    type_lien_de,
 )
-from app.utils.rattachement_locataire import supprimer_lien
 from app.utils.vente_depuis_fichier import comptes_coproprietaires, lecteur_des_perimees
 
 router = APIRouter()
-
-
-def _restes(session: Session, occupants: list[dict], lot_id: int) -> list[dict]:
-    """Les occupants de la ligne, sans ceux qui ont déjà quitté ce lot."""
-    qui = [titre_sur_la_ligne(o) for o in occupants]
-    return [
-        o
-        for o, (user_id, titre) in zip(occupants, qui)
-        if not a_quitte_le_lot(session, user_id, lot_id, titre)
-    ]
-
-
-def _identites(occupants: list[dict]) -> set[int]:
-    return {o["user_id"] for o in occupants if o.get("user_id")}
-
-
-def _lier_utilisateurs(
-    session: Session, entrees: list[dict], lot_id: int, *, choisis: bool = False
-) -> None:
-    """Crée le `UserLot` de chaque utilisateur lié qui n'en a pas encore sur ce lot.
-
-    Écrit deux fois (résolution d'une ligne, puis resynchronisation d'une ligne
-    déjà résolue) jusqu'au 02/10/2026 (#1564). Une entrée sans `user_id` est
-    ignorée, un lien déjà présent n'est jamais dupliqué ; éteint, il ne se rétablit que pour une
-    personne que le conseil vient de choisir (`choisis`).
-    """
-    for entree in entrees:
-        uid = entree.get("user_id")
-        type_lien = type_lien_de(entree.get("type_lien", "propriétaire"))
-        if not uid:
-            continue
-        if type_lien == TypeLien.locataire:
-            #  Le lien ET les badges du lot : la seule porte (#2267). Rattaché
-            #  ici, un locataire avait son lot sans ses Vigik ni ses télécommandes.
-            from app.utils.rattachement_locataire import lier_locataire
-
-            lier_locataire(session, uid, [ou_404(session, Lot, lot_id, "Lot")])
-            continue
-        existant = lien_compte_lot(session, uid, lot_id)
-        if not existant:
-            session.add(UserLot(user_id=uid, lot_id=lot_id, type_lien=type_lien, actif=True))
-        elif choisis and not existant.actif:
-            existant.type_lien, existant.actif = type_lien, True
-            session.add(existant)
 
 
 #  Import staging  endpoints
@@ -307,42 +264,27 @@ def patch_import(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     imp = ou_404(session, LotImport, imp_id, "Import")
-    lot_avant = imp.lot_id
-    autre_lot = body.lot_id is not None and (body.lot_id or None) != lot_avant
-    if body.lot_id is not None:
+    lot_avant, avant = imp.lot_id, occupants_de(imp)
+    #  `null` délie le lot et vide la note ; un champ ABSENT, lui, ne change rien.
+    if "lot_id" in body.model_fields_set:
         imp.lot_id = body.lot_id or None
-    avant = occupants_de(imp)
+    if "notes_admin" in body.model_fields_set:
+        imp.notes_admin = body.notes_admin or None
     if body.utilisateurs is not None:
         imp.utilisateurs_json = json.dumps(
             [{"user_id": u.user_id, "type_lien": u.type_lien} for u in body.utilisateurs],
             ensure_ascii=False,
         )
-    if body.notes_admin is not None:
-        imp.notes_admin = body.notes_admin or None
-    # Recalculer le statut
-    if imp.statut not in (StatutLotImport.resolu, StatutLotImport.ignore):
-        imp.statut = StatutLotImport.lot_lie if imp.lot_id else StatutLotImport.en_attente
-    #  Ligne résolue : les personnes retirées perdent leur lien, les personnes ajoutées le reçoivent.
-    if imp.statut == StatutLotImport.resolu and imp.lot_id and body.utilisateurs is not None:
-        occupants = occupants_de(imp)
-        nommes = _identites(avant)
-        for uid_retire in nommes - _identites(occupants):
-            ul = lien_compte_lot(session, uid_retire, lot_avant) if lot_avant else None
-            #  Éteint, il n'ouvre rien et garde la trace du départ, que l'annulation d'une vente relit.
-            if ul and ul.actif:
-                supprimer_lien(session, ul)
-        #  L'écran renvoie TOUS les occupants, même pour changer la seule note : seuls ceux que ce
-        #  geste ajoute se lient, et la liste dit qui ne l'est pas. Sur un autre lot, la ligne se
-        #  résout comme une neuve.
+    if imp.statut == StatutLotImport.resolu:
+        nommes = comptes_nommes(avant)
         choisis = {
             titre_sur_la_ligne(u.model_dump())
-            for u in body.utilisateurs
+            for u in body.utilisateurs or []
             if (u.user_id not in nommes if u.rattacher is None else u.rattacher)
         }
-        if autre_lot:
-            _lier_utilisateurs(session, _restes(session, occupants, imp.lot_id), imp.lot_id)
-        ajoutes = [o for o in occupants if titre_sur_la_ligne(o) in choisis]
-        _lier_utilisateurs(session, ajoutes, imp.lot_id, choisis=True)
+        suivre_la_correction(session, imp, lot_avant, avant, choisis)
+    elif imp.statut != StatutLotImport.ignore:
+        imp.statut = StatutLotImport.lot_lie if imp.lot_id else StatutLotImport.en_attente
     session.add(imp)
     session.commit()
     session.refresh(imp)
@@ -365,8 +307,8 @@ def resoudre_import(
 
     # 2. Créer les UserLot pour chaque utilisateur lié
     occupants = occupants_de(imp)
-    restes = _restes(session, occupants, lot.id)
-    _lier_utilisateurs(session, restes, lot.id)
+    restes = encore_au_lot(session, occupants, lot.id)
+    lier_les_occupants(session, restes, lot.id)
     #  Retirés de la ligne : s'ils reviennent, les y ajouter les rattache. L'écran le dit.
     partis = [ou_rien(session, Utilisateur, o["user_id"]) for o in occupants if o not in restes]
     imp.utilisateurs_json = json.dumps(restes, ensure_ascii=False)
