@@ -64,12 +64,10 @@ from sqlmodel import Session, select
 
 from app.models.core import StatutImport, Utilisateur
 from app.schemas_communs import CorpsRecu, TexteCourt
-from app.utils.acces_passation import suivre_la_main
+from app.utils.acces_passation import suit_au_lot, suivre_la_main
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
-from app.utils.bailleur_du_lot import etranger_au_lot
 from app.utils.lot_des_imports import trouveur_de_lot
-from app.utils.lots_rattaches import est_au_lot
 from app.utils.rapprochement_noms import _matches_user, _user_keys
 from app.utils.recuperer import ou_404, ou_rien
 from app.utils.resolution_acces import (
@@ -184,9 +182,9 @@ def _place(imp) -> tuple:
     return imp.lot_id, imp.user_proprietaire_id, bool(imp.chez_locataire), locataire
 
 
-def _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id, *, choisi: bool) -> None:
-    """Une ligne résolue corrigée : son badge va où elle le met désormais. `choisi` : son
-    propriétaire vient d'être nommé ; sinon il date du fichier. Sans `commit`."""
+def _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id, choisis) -> None:
+    """Une ligne résolue corrigée : son badge va où elle le met désormais. `choisis` : les champs
+    que ce geste remplit ; les autres datent du fichier. Sans `commit`."""
     meme_lot = objet.lot_id == imp.lot_id
     le_garde = (
         objet.chez_locataire and imp.chez_locataire and objet.user_id == imp.user_locataire_id
@@ -200,11 +198,7 @@ def _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id, *, chois
     #  détenteur est celui que la ligne nomme. `chez_locataire` est reporté depuis le 08/09/2026 :
     #  c'est l'objet que lit le transfert de bail.
     objet.lot_id = imp.lot_id
-    detenteur = detenteur_actuel(session, imp, en_main)
-    du_fichier = detenteur == imp.user_proprietaire_id and not (imp.chez_locataire or choisi)
-    if du_fichier and detenteur and etranger_au_lot(session, detenteur, imp.lot_id):
-        detenteur = None
-    objet.user_id = detenteur
+    objet.user_id = detenteur_actuel(session, imp, en_main, choisis=choisis)
     objet.chez_locataire = chez_le_locataire(imp)
     session.add(objet)
 
@@ -242,6 +236,9 @@ def patch(
         imp.chez_locataire = body.chez_locataire
         if body.chez_locataire and "refuse_par_locataire" in type(imp).model_fields:
             imp.refuse_par_locataire = False  # il l'a pris : le refus d'avant ne vaut plus
+        #  Remis, sans dire à qui : pas à celui que le fichier nommait et qui est parti depuis.
+        if "user_locataire_id" not in body.model_fields_set and locataire_parti(session, imp):
+            imp.user_locataire_id = None
     if body.refuse_par_locataire is not None:
         imp.refuse_par_locataire = body.refuse_par_locataire
         if body.refuse_par_locataire:
@@ -268,12 +265,12 @@ def patch(
     if objet:
         #  Le geste ne corrige que le lot : le badge n'y suit que le locataire de ce lot-là.
         remise_dite = body.model_fields_set & {"chez_locataire", "user_locataire_id"}
-        locataire = imp.user_locataire_id if imp.chez_locataire else None
-        if imp.lot_id != avant[0] and not remise_dite and locataire:
-            imp.chez_locataire = est_au_lot(session, locataire, imp.lot_id)
+        if imp.lot_id != avant[0] and not remise_dite and imp.chez_locataire:
+            imp.chez_locataire = suit_au_lot(session, objet, imp.lot_id)
         if _place(imp) != avant:
-            choisi = imp.user_proprietaire_id != avant[1]
-            _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id, choisi=choisi)
+            _reporter_sur_le_badge(
+                session, type_import, imp, objet, acteur_id, body.model_fields_set
+            )
     else:
         imp.statut = (
             StatutImport.proprietaire_lie if imp.user_proprietaire_id else StatutImport.en_attente

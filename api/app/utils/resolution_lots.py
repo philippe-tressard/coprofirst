@@ -162,6 +162,7 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> None:
     """
     from app.models.core import UserLot, Utilisateur
     from app.utils.rapprochement_noms import _matches_user, _split_name_candidates, _user_keys
+    from app.utils.rattachement_locataire import supprimer_lien
 
     noms_du_classeur = _split_name_candidates(imp.nom_coproprietaire or "")
     for occupant in occupants:
@@ -176,8 +177,10 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> None:
         if noms_du_classeur:
             cles = _user_keys(compte.nom, compte.prenom)
             if not any(_matches_user(nom, cles) for nom in noms_du_classeur):
-                if existant:
-                    session.delete(existant)
+                #  Éteint, il n'ouvre rien et garde la trace d'un départ, que l'annulation d'une
+                #  vente relit (#4129).
+                if existant and existant.actif:
+                    supprimer_lien(session, existant)
                 continue
         if not existant:
             session.add(UserLot(user_id=uid, lot_id=lot.id, type_lien=_lien(type_lien), actif=True))

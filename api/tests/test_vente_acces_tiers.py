@@ -220,7 +220,8 @@ def test_le_lien_du_vendeur_supprime_ne_fait_sortir_personne_d_autre(session_fk)
     rattacher_au_lot(session_fk, vendeur, lot, TypeLien.bailleur)
     nomme = compte_de(session_fk, "Martin")
     agence = _tiers(session_fk, lot, GESTIONNAIRE, TypeLien.mandataire)
-    vendre(session_fk, [lot], [vendeur], [compte_de(session_fk, "Nouveau")])
+    #  L'acheteur n'a pas de compte : un lot à copropriétaire inscrit refuserait déjà « Martin ».
+    vendre(session_fk, [lot], [vendeur], [("Nouveau", "Zoé")])
     for compte in (vendeur, agence):
         session_fk.delete(_lien(session_fk, compte, lot))
     session_fk.commit()

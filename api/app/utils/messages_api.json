@@ -4852,8 +4852,8 @@
       "en": "Something the sale had changed has been deleted since."
     },
     "vente_un_vendeur_a_ete_rattache_de_nouveau_a_un_de_ces_lots": {
-      "fr": "Un vendeur a été rattaché de nouveau à un de ces lots.",
-      "en": "A seller has been linked again to one of these units."
+      "fr": "Une personne que la vente avait détachée d'un de ces lots y a été rattachée de nouveau.",
+      "en": "Someone the sale had unlinked from one of these units has been linked to it again."
     },
     "vente_un_acheteur_n_est_plus_rattache_a_un_de_ces_lots": {
       "fr": "Un acheteur n'est plus rattaché à un de ces lots.",

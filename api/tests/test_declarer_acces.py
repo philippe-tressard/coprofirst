@@ -94,13 +94,25 @@ def test_le_lot_de_l_import_est_repris_sur_l_objet(session, porteur, type_acces)
     assert isinstance(ligne.resolu_le, datetime)
 
 
+def _le_locataire_le_declare(session, type_acces, porteur, ligne, proprietaire) -> None:
+    """Il le déclare : le badge est chez lui, au lot de la ligne, et le propriétaire reste nommé."""
+    from app.routers.acces.resident import _declarer_acces
+
+    session.commit()
+    session.expire_all()
+    objet = session.get(type_acces.modele, _declarer_acces(session, type_acces, "A-42", porteur).id)
+    assert (objet.user_id, objet.chez_locataire) == (porteur.id, True)
+    assert objet.lot_id == ligne.lot_id
+    assert porteurs(session, objet) == {porteur.id, proprietaire.id}
+    assert ligne.user_proprietaire_id == proprietaire.id
+
+
 @pytest.mark.parametrize("type_acces", TYPES)
 @pytest.mark.parametrize("dit_chez_le_locataire", [True, False])
 def test_le_locataire_en_place_qui_declare_son_badge_le_porte(
     session, porteur, type_acces, dit_chez_le_locataire
 ):
     """La ligne nomme encore le propriétaire et l'ancien locataire, parti."""
-    from app.routers.acces.resident import _declarer_acces
     from app.utils.rattachement_locataire import delier_locataire, lier_locataire
 
     proprietaire, ancien = (compte(session, prefixe=p, nom=p) for p in ("durand", "ancien"))
@@ -113,13 +125,7 @@ def test_le_locataire_en_place_qui_declare_son_badge_le_porte(
     ligne.user_proprietaire_id, ligne.user_locataire_id = proprietaire.id, ancien.id
     ligne.chez_locataire, ligne.statut = dit_chez_le_locataire, StatutImport.proprietaire_lie
     session.add(ligne)
-    session.commit()
-    session.expire_all()
-
-    objet = session.get(type_acces.modele, _declarer_acces(session, type_acces, "A-42", porteur).id)
-    assert (objet.user_id, objet.chez_locataire, objet.lot_id) == (porteur.id, True, lot.id)
-    assert porteurs(session, objet) == {porteur.id, proprietaire.id}
-    assert ligne.user_proprietaire_id == proprietaire.id
+    _le_locataire_le_declare(session, type_acces, porteur, ligne, proprietaire)
 
 
 @pytest.mark.parametrize("type_acces", TYPES)
@@ -195,3 +201,25 @@ def test_un_acces_qui_n_est_pas_le_sien_est_introuvable(session, porteur, type_a
     with pytest.raises(HTTPException) as erreur:
         exiger_acces_du_porteur(session, type_acces, resultat.id, autre)
     assert erreur.value.status_code == 404
+
+
+@pytest.mark.parametrize("type_acces", TYPES)
+@pytest.mark.parametrize("lien", ["éteint", "absent"])
+def test_le_locataire_present_par_son_seul_bail_declare_son_badge(
+    session, porteur, type_acces, lien
+):
+    """Le bail le dit au lot ; son lien d'avant, éteint, ne se rallume pas à la signature."""
+    from app.models.bailleur import LocationBail
+    from app.utils.rattachement_locataire import delier_locataire, lier_locataire
+
+    proprietaire = compte(session, prefixe="durand", nom="durand")
+    lot = _lot(session, type_acces, numero="7")
+    _lier(session, proprietaire, lot)
+    if lien == "éteint":
+        lier_locataire(session, porteur.id, [lot])
+        delier_locataire(session, porteur.id, lot.id)
+    session.add(LocationBail(lot_id=lot.id, locataire_id=porteur.id))
+    ligne = _ligne_import(type_acces, "A-42", lot_id=lot.id)
+    ligne.user_proprietaire_id = proprietaire.id
+    session.add(ligne)
+    _le_locataire_le_declare(session, type_acces, porteur, ligne, proprietaire)

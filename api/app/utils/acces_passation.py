@@ -35,7 +35,7 @@ from app.utils.acces_bail import hors_bail_du_lot, remettre, rendre_au_bailleur
 from app.utils.acces_gestes import noter_modifie
 from app.utils.baux_en_cours import clause_en_place, en_attente
 from app.utils.locataire_du_bail import meme_locataire, saisis_au_nom_de
-from app.utils.lots_rattaches import est_au_lot
+from app.utils.lots_rattaches import est_au_lot, loue_le_lot
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES, TypeAcces
 from app.utils.valeurs import valeur
@@ -274,6 +274,38 @@ def suivre_la_main(
     return not le_garde
 
 
+def garde_sa_main(session: Session, objet, imp) -> bool:
+    """Ce badge, déjà au lot de la ligne, est chez un locataire en place : la ligne `imp`, qui dit
+    ce que savait le fichier, ne le lui reprend pas (#4176).
+
+    En place : il loue ce lot, ou un bail le lui a remis. Le fichier peut seulement dire QUI est
+    celui dont on ne sait que la remise, ou que le bail ne connaît que de nom.
+    """
+    if not (objet.chez_locataire and objet.lot_id and objet.lot_id == imp.lot_id):
+        return False
+    nomme = imp.user_locataire_id if imp.chez_locataire else None
+    if objet.bail_id:
+        bail = ou_404(session, LocationBail, objet.bail_id, "Bail")
+        return bool(objet.user_id or not nomme) or not _est_son_locataire(session, bail, nomme)
+    if objet.user_id:
+        return loue_le_lot(session, objet.user_id, objet.lot_id)
+    return not nomme
+
+
+def suit_au_lot(session: Session, objet, lot_id: Optional[int]) -> bool:
+    """On ne corrige que le lot de ce badge « chez le locataire » : l'est-il encore à ce lot-là ?
+
+    Oui si celui qui l'a y est — son compte, ou le nom que porte son bail. Sans compte ni bail, le
+    fichier parlait du locataire du bon lot : c'est celui-là.
+    """
+    if not lot_id:
+        return False
+    if objet.user_id:
+        return est_au_lot(session, objet.user_id, lot_id)
+    bail = session.get(LocationBail, objet.bail_id) if objet.bail_id else None
+    return bail is None or _son_bail_sur(session, bail, lot_id) is not None
+
+
 def _est_son_locataire(session: Session, bail: LocationBail, compte_id: Optional[int]) -> bool:
     """Ce compte est-il le locataire de ce bail — ou répond-il au nom qu'on y a saisi ?"""
     if bail.locataire_id or not compte_id:
@@ -286,10 +318,12 @@ __all__ = [
     "exiger_bail_ouvert",
     "exiger_locataire_seul",
     "exiger_transferable",
+    "garde_sa_main",
     "laisser_a_son_autre_bail",
     "motif_non_transferable",
     "passer_au_suivant",
     "rendre_a_la_fin",
     "reprendre_au_locataire",
+    "suit_au_lot",
     "suivre_la_main",
 ]
