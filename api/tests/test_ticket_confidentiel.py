@@ -23,7 +23,6 @@ une actualité est un ticket, et porte donc ce drapeau-ci.
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
@@ -34,6 +33,7 @@ from app.models.core import StatutTicket, Ticket, Utilisateur
 from app.routers.tickets.mise_a_jour import update_ticket
 from app.schemas import TicketUpdate
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 
@@ -44,7 +44,7 @@ def contexte():
         auteur = compte(session, prefixe="résident", roles_json="résident")
         cs = compte(session, prefixe="conseil_syndical", roles_json="conseil_syndical")
         ticket = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre="Fuite au 3e",
             description="…",
             categorie="panne",

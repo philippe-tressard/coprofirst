@@ -25,7 +25,6 @@ tout (#1096). L'invariant vit dans `tickets/actualite.appliquer_acces`.
 from __future__ import annotations
 
 import json
-import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -35,6 +34,7 @@ from app.models.core import AnnonceHall, Ticket, Utilisateur
 from app.routers.tickets.actualite import appliquer_acces
 from app.utils.whatsapp import TITRE_CONFIDENTIEL, construire_message
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 
 VRAI_TITRE = "Dégât des eaux chez M. Durand"
@@ -54,7 +54,7 @@ def scene():
     with Session(engine) as session:
         auteur = compte(session, prefixe="affiche", prenom="A", nom="H")
         actu = Ticket(
-            numero=f"TK-A{uuid.uuid4().hex[:6]}",
+            numero=f"TK-A{marque_unique(6)}",
             titre=VRAI_TITRE,
             description=VRAI_CONTENU,
             categorie="actualite",

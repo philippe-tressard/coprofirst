@@ -42,7 +42,6 @@ l'auteur — elles restent au conseil : ce fichier en verrouille la TABLE
 
 from __future__ import annotations
 
-import uuid
 
 import pytest
 from sqlmodel import Session
@@ -52,6 +51,7 @@ from app.models.core import RoleUtilisateur, Ticket, Utilisateur
 from app.routers.tickets.commun import OPTIONS_RESERVEES_AU_CS, appliquer_options
 from app.utils.categories_ticket import ticket_urgent
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 from tests.aides_affaire import CorpsOptions
 
@@ -67,7 +67,7 @@ def ticket() -> Ticket:
             role=RoleUtilisateur.résident,
         )
         tk = Ticket(
-            numero=f"T-{uuid.uuid4().hex[:6]}",
+            numero=f"T-{marque_unique(6)}",
             titre="Inondation dans le hall",
             description="<p>L'eau monte.</p>",
             categorie="sinistre",

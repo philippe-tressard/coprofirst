@@ -63,6 +63,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   (`COPIES_ADMISES`, liste qui ne fait que baisser, #2950, #3440). Une fixture partagée vit dans
   l'aide de son domaine et s'importe par son nom (`from tests.aides_http import moteur_fixture  #
   noqa: F401`) ; le faux client httpx et sa réponse : `aides_httpx` (#3441).
+- **Une donnée d'essai au hasard ne porte aucun chiffre** (#4206) : adresse, numéro, titre
+  prennent `aides_hasard.marque_unique(n)` (des consonnes), jamais `uuid4().hex[:n]` — un
+  `resident-41290245@…` contenait le « 902 » qu'un test exigeait absent du document
+  (🔒 motif de `test_aides_de_tests_source_unique.py`).
 - **Un corps ne se lit pas sans son statut** (#3313) : `len(c.get(…).json())`, `assert
   c.get(…).json()`, `not in` et `!=` sur un corps passent sur un refus (un dict non vide).
   Garder la réponse, exiger `status_code`, puis lire le corps (🔒

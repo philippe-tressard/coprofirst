@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import json
 import pathlib
-import uuid
 from datetime import datetime
 
 from app.models.communaute import Idee, PetiteAnnonce, Sondage
 from app.models.core import StatutTicket, StatutUtilisateur, Ticket
 from app.utils.visibility import ticket_visible
 from app.utils.visibility.objets import annonce_visible, idee_visible, sondage_accessible
+from tests.aides_hasard import marque_unique
 
 CAS = json.loads(
     (pathlib.Path(__file__).parent / "donnees" / "lecture_pastille.json").read_text(
@@ -36,7 +36,7 @@ def ticket_du_cas(cas: dict, batiment: int, auteur_id: int) -> Ticket:
     """L'objet tel que la règle le lit — jamais enregistré : seul le verdict compte."""
     perimetre = ["résidence"] if cas["perimetre"] == "global" else [f"bat:{batiment}"]
     return Ticket(
-        numero=f"L-{uuid.uuid4().hex[:6]}",
+        numero=f"L-{marque_unique(6)}",
         titre="Lecture",
         description="…",
         categorie="actualite" if cas["actualite"] else cas["categorie"],
