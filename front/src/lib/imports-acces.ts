@@ -46,6 +46,7 @@ import {
 
 //  Le type vit à côté du client qui le rend (#1572) ; réexporté pour ses lecteurs.
 export type { LotPourBadge };
+import type { Traduire } from '#lib/i18n/index.ts';
 import { parAttribut } from '#lib/table-statuts.ts';
 
 /**  Une ligne de la liste, quel que soit le type d'import — ce que rend `api.list`. */
@@ -94,7 +95,7 @@ export interface ModeleImportAcces {
 		rattacher: () => Promise<RattachementImport>;
 		patch: (id: number, data: unknown) => Promise<LigneImportAccesBrute>;
 		/** L'objet créé diffère d'un type à l'autre ; l'écran ne lit que la ligne. */
-		resoudre: (id: number) => Promise<{ import_id: number }>;
+		resoudre: (id: number) => Promise<{ import_id: number; deja_partis: string[] }>;
 		ignorer: (id: number) => Promise<{ statut: StatutLigneImport }>;
 		/**  Rattrape un import ignoré par erreur. OBLIGATOIRE depuis #576 : les
 		 *   deux objets ont le même cycle d'import, donc les mêmes gestes. */
@@ -102,6 +103,29 @@ export interface ModeleImportAcces {
 		/** 🔒 Administrateur : supprimer une ligne erronée (23/09/2026). */
 		supprimer: (id: number) => Promise<unknown>;
 	};
+}
+
+/** `reprises` : des lignes « résolues » sans lot, rendues au rapprochement (#1338). */
+export function messageAppariement(r: AppariementImport, t: Traduire): string {
+	const faites = t('{n} ligne(s) complétée(s)', { n: r.matches });
+	return r.reprises
+		? `${faites} — ${t('dont {n} résolue(s) sans lot, reprise(s)', { n: r.reprises })}`
+		: faites;
+}
+
+/** Ce que l'écran dit d'un rattachement — et des locataires laissés de côté, déjà partis. */
+export function avecDejaPartis(fait: string, partis: string[], t: Traduire): string {
+	return partis.length
+		? `${fait}. ${t('Déjà parti du lot, donc badge non remis : {noms}. De retour ? Rattachez-le d’abord au lot.', { noms: partis.join(', ') })}`
+		: fait;
+}
+
+/** Les champs de `saisie` qui diffèrent de `avant` — le seul contenu d'une correction. */
+export function changements(
+	avant: Record<string, unknown>,
+	saisie: Record<string, unknown>,
+): Record<string, unknown> {
+	return Object.fromEntries(Object.entries(saisie).filter(([cle, v]) => v !== avant[cle]));
 }
 
 export const IMPORT_TELECOMMANDES: ModeleImportAcces = {

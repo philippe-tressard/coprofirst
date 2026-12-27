@@ -184,7 +184,11 @@ def test_le_rattachement_en_masse_ne_prend_que_les_lignes_au_lot_connu(session, 
     _ligne(session, type_acces, lot=lot, code="B")
     _ligne(session, type_acces, code="C")  # lot inconnu
 
-    assert rattacher_les_reconnues(type_acces, session) == {"rattachees": 2, "restantes": 1}
+    assert rattacher_les_reconnues(type_acces, session) == {
+        "rattachees": 2,
+        "restantes": 1,
+        "deja_partis": [],
+    }
 
 
 @pytest.mark.parametrize("type_acces", TYPES)
