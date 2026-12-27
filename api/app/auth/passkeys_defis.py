@@ -13,9 +13,9 @@ et la même réponse présentée deux fois est refusée la seconde.
   connecter, et un défi d'enregistrement ne vaut que pour le compte qui l'a demandé. Celui
   d'une connexion de l'app par le navigateur (#3905) porte le condensé de son secret.
 - **Cinq minutes** (`DUREE`) : le temps de toucher le capteur, pas davantage.
-- **Aucune tâche de purge** : chaque tirage emporte les défis échus. La table ne
-  grandit donc qu'à la cadence des tirages, que la limite de débit borne
-  (`utils/limiter.LIMITE_DEFI_PASSKEY`).
+- **Chaque tirage emporte les défis échus** (`purger_echus`) : la table ne grandit qu'à la
+  cadence des tirages, que la limite de débit borne (`utils/limiter.LIMITE_DEFI_PASSKEY`).
+  La purge quotidienne (`utils/maintenance`) emporte le dernier, qui resterait sans elle.
 
 Le défi n'est pas un secret : seule la clé privée de l'appareil sait le signer. Il se
 garde en clair, à la différence des jetons (`auth/empreinte_jeton`).
@@ -27,7 +27,7 @@ import base64
 import binascii
 import json
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import NamedTuple
 
 from sqlalchemy import delete
@@ -64,6 +64,11 @@ class DefiServi(NamedTuple):
     condense_app: str | None
 
 
+def purger_echus(session: Session, maintenant: datetime) -> int:
+    """Supprime les défis échus. Ne valide pas la transaction."""
+    return session.exec(delete(DefiPasskey).where(DefiPasskey.expire_le < maintenant)).rowcount or 0
+
+
 def tirer(
     session: Session,
     usage: str,
@@ -74,7 +79,7 @@ def tirer(
     if usage not in USAGES:
         raise ValueError(f"usage de défi inconnu : {usage}")
     maintenant = horloge.maintenant()
-    session.exec(delete(DefiPasskey).where(DefiPasskey.expire_le < maintenant))
+    purger_echus(session, maintenant)
     defi = secrets.token_bytes(32)
     session.add(
         DefiPasskey(
