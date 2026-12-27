@@ -1,4 +1,5 @@
 import { localeCourante, type Traduire } from '#lib/i18n/index.ts';
+import { sansBalises } from '#lib/texte.ts';
 
 /**
  * Supprime toutes les balises HTML d'une chaîne.
@@ -6,7 +7,7 @@ import { localeCourante, type Traduire } from '#lib/i18n/index.ts';
  * Compatible SSR (pas de dépendance DOM).
  */
 export function stripHtml(html: string): string {
-	return decoderEntites(html.replace(/<[^>]*>/g, '')).trim();
+	return decoderEntites(sansBalises(html)).trim();
 }
 
 /** Les entités nommées que produit l'éditeur ; les numériques se décodent toutes. */
