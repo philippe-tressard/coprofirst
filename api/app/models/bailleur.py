@@ -106,6 +106,7 @@ class NatureGeste(str, Enum):
     supprime = "supprime"
     locataire_inscrit = "locataire_inscrit"  # son compte est rattaché au bail
     bailleur_inscrit = "bailleur_inscrit"  # le copropriétaire inscrit reprend le bail
+    bailleur_retire = "bailleur_retire"  # son lien au lot est retiré : le bail reste au lot
     objet_remis = "objet_remis"
     objet_corrige = "objet_corrige"
     objet_rendu = "objet_rendu"

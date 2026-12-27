@@ -81,6 +81,8 @@ _NIVEAUX: dict[str, int] = {
     #  Le conseil publie le nom d'un locataire à toute la résidence (#3935).
     "bienvenue_publiee": logging.WARNING,
     "bail_repris": logging.WARNING,
+    #  L'inverse : son lien au lot retiré, il ne lit ni ne modifie plus le bail.
+    "bail_sans_bailleur": logging.WARNING,
     #  L'acheteur noté sans compte, inscrit depuis, reçoit ses lots (#4129).
     "acheteur_rattache": logging.WARNING,
     #  Le nom qu'on a noté pour lui, corrigé ou effacé à sa demande.

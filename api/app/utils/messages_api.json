@@ -4746,6 +4746,10 @@
     "bail_vente_annulee": {
       "fr": "Vente annulée : le bail revient au vendeur",
       "en": "Sale cancelled: the lease goes back to the seller"
+    },
+    "bail_bailleur_retire_il_n_est_plus_rattache_au_lot": {
+      "fr": "Bailleur retiré : il n'est plus rattaché au lot",
+      "en": "Landlord removed: no longer linked to the unit"
     }
   },
   "ventes": {

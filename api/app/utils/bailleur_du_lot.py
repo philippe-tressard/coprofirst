@@ -20,6 +20,9 @@ ceux d'un propriétaire sans compte (`rattachement_locataire.rendre_acces_declar
 La reprise est un BALAYAGE, rejouable sans effet : elle passe à la validation d'un
 compte (`auto_match_pour_utilisateur`) et à la résolution des imports, les deux gestes
 qui rattachent un copropriétaire à ses lots.
+
+L'inverse est `liberer_les_baux` : le lien d'un copropriétaire retiré, ses baux en cours sur ce
+lot n'ont plus de bailleur. Chaque geste qui retire un lien l'appelle, une fois les liens refaits.
 """
 
 from __future__ import annotations
@@ -104,9 +107,41 @@ def adopter_baux_sans_bailleur(session: Session) -> int:
     return repris
 
 
+def liberer_les_baux(
+    session: Session, compte_id: int, lot_id: int, acteur_id: Optional[int] = None
+) -> int:
+    """Ce compte n'est plus copropriétaire de ce lot : ses baux en cours n'y ont plus de bailleur.
+
+    Rien si un lien de copropriétaire lui reste : l'appelant défait et refait un lien quand son
+    titre change. Rend le nombre de baux libérés ; `adopter_baux_sans_bailleur`, que l'appelant
+    joue ensuite, les donne au seul copropriétaire inscrit. Ne committe pas.
+    """
+    session.flush()
+    lien = lien_compte_lot(session, compte_id, lot_id)
+    if lien and lien.actif and valeur(lien.type_lien) in TYPES_COPROPRIETAIRES:
+        return 0
+    baux = session.exec(
+        select(LocationBail).where(
+            LocationBail.lot_id == lot_id,
+            LocationBail.bailleur_id == compte_id,
+            LocationBail.statut != StatutBail.termine,
+        )
+    ).all()
+    for bail in baux:
+        tracer(session, bail, NatureGeste.bailleur_retire, acteur_id)
+        bail.bailleur_id = None
+        session.add(bail)
+        #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
+        journaliser_securite(
+            "bail_sans_bailleur", acteur_id=acteur_id, cible_id=compte_id, detail=f"bail {bail.id}"
+        )
+    return len(baux)
+
+
 __all__ = [
     "adopter_baux_sans_bailleur",
     "bailleur_du_lot",
     "coproprietaires_des_lots",
     "coproprietaires_inscrits",
+    "liberer_les_baux",
 ]
