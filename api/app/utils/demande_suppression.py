@@ -19,7 +19,8 @@ supprimait un compte, et le droit à l'effacement passait par courriel (#772).
 4. **Le traitement est la purge existante** (`suppression_compte.supprimer_compte`,
    celle de `DELETE /admin/utilisateurs/{id}`), inchangée. Ce qu'elle efface et ce
    qu'elle garde sans nom est dit à la personne AVANT qu'elle demande
-   (`CONSEQUENCES`), servi par l'API : le site et les apps lisent le même texte.
+   (`CONSEQUENCES`), servi par l'API : le site et les apps lisent le même texte,
+   dans la langue de l'interface (section `suppression` du catalogue, #4203).
 5. **La démonstration accepte la demande et n'efface jamais** (`demo.est_demo`) :
    ses comptes sont partagés et publiés — la revue d'Apple y voit le geste aboutir.
 
@@ -46,10 +47,13 @@ from app.utils.cloche import sonner_systeme
 from app.utils.delais_rgpd import DELAI_TRAITEMENT_DEMANDE_JOURS
 from app.utils.destinataires import site_manager_user_id
 from app.utils.journal_securite import journaliser_securite
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture import lire_objet
+from app.utils.messages_api import traduire
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404, present_ou_404
 from app.utils.suppression_compte import supprimer_compte
+from app.utils.textes_legaux.publication import avis_de_traduction
 
 #: Le délai maximal annoncé pour traiter une demande. La politique de
 #: confidentialité le compose de la même constante (`utils/delais_rgpd`,
@@ -73,6 +77,11 @@ CONSEQUENCES: tuple[str, ...] = (
     "et rapports, règles de la résidence, annonces du hall, questions au règlement, "
     "évaluations des prestataires — reste, sans votre nom : il est attribué à "
     "« Ancien résident ».",
+    #  Ce que « sans votre nom » ne couvre pas : la politique le dit, ce texte le taisait (#4203).
+    "Ce que chacun a écrit n'est pas modifié : votre nom peut y rester, la politique de "
+    "confidentialité donne des exemples.",
+    "L'historique des baux et des lots loués, commentaires compris, reste lui aussi, sans "
+    "votre nom d'auteur, pendant la durée que donne la politique de confidentialité.",
     "L'effacement est définitif. Vous pouvez retirer votre demande tant que "
     "l'administration ne l'a pas traitée.",
     f"L'administration de la résidence la traite sous {DELAI_TRAITEMENT_JOURS} jours au plus.",
@@ -145,11 +154,29 @@ def demande_ouverte(session: Session, user_id: int) -> Optional[DemandeSuppressi
     ).first()
 
 
-def etat(session: Session, user: Utilisateur) -> EtatDemandeSuppression:
+def dire_dans_la_langue(phrases: list[str], langue: str = LANGUE_PAR_DEFAUT) -> list[str]:
+    """Ces phrases dans la langue, puis l'avis que le français fait foi. En français, telles quelles.
+
+    🔴 Texte juridique : tout, ou rien. Une phrase sans traduction acceptée laisse la liste
+    entière en français, jamais un mélange (🔒 `test_consequences_suppression_langue.py`).
+    """
+    avis = avis_de_traduction(langue)
+    if avis is None:
+        return phrases
+    traduites = [traduire(p, langue, "suppression") for p in phrases]
+    if any(code is None for _, code in traduites):
+        return phrases
+    return [*(texte for texte, _ in traduites), avis]
+
+
+def etat(
+    session: Session, user: Utilisateur, langue: str = LANGUE_PAR_DEFAUT
+) -> EtatDemandeSuppression:
     ouverte = demande_ouverte(session, user.id)
     chez_eux = [RETRAIT_CHEZ_LE_FOURNISSEUR[x.fournisseur] for x in liens_du_compte(session, user)]
     return EtatDemandeSuppression(
-        demande=lire(ouverte) if ouverte else None, consequences=[*CONSEQUENCES, *chez_eux]
+        demande=lire(ouverte) if ouverte else None,
+        consequences=dire_dans_la_langue([*CONSEQUENCES, *chez_eux], langue),
     )
 
 

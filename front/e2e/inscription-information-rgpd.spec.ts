@@ -6,6 +6,7 @@
  *  personne. Les durées sont tenues par `api/tests/test_inscription_information_rgpd.py`.
  */
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreToutEnAnglais, simulerAnglais } from './anglais';
 
 const POLITIQUE = '**/api/config/legal/politique_confidentialite*';
 const information = '.rgpd-info';
@@ -70,3 +71,41 @@ test('l’essentiel se lit sans geste, le détail s’ouvre au clavier', async (
 	await page.keyboard.press('Enter');
 	await expect(replie).toBeHidden();
 });
+
+/** La politique telle que la sert l'API : traduite, ou restée en français (#4203). */
+const servie = (langue: 'fr' | 'en') => ({
+	cle: 'politique_confidentialite',
+	langue,
+	langue_interface: 'en',
+	fait_foi: 'fr',
+	html:
+		langue === 'en'
+			? '<h2>1. Data controller</h2><p>The data controller is the Example residence.</p>'
+			: '<h2>1. Responsable du traitement</h2><p>Le responsable du traitement est la résidence Exemple.</p>',
+	avis: null,
+	lien_version_qui_fait_foi: null,
+});
+
+for (const langue of ['en', 'fr'] as const)
+	test(`l’encadré se lit en anglais, la politique servie en « ${langue} »`, async ({ page }) => {
+		await simulerAnglais(page, {});
+		const demandes: string[] = [];
+		await page.route(POLITIQUE, (route) => {
+			demandes.push(new URL(route.request().url()).searchParams.get('langue') ?? '');
+			return route.fulfill({ json: servie(langue) });
+		});
+		await page.goto('/auth/inscription');
+		await attendreHydratation(page);
+		const bloc = page.locator(information);
+		await expect(bloc).toContainText('Right to object: you can object at any time');
+		//  Un paragraphe resté en français garde son intitulé anglais, et dit sa langue.
+		await expect(bloc).toHaveText(
+			langue === 'en'
+				? /^\s*The data controller is the Example residence\./
+				: /^\s*Data controller:\s+Le responsable du traitement est la résidence Exemple\./,
+		);
+		await expect(bloc.locator(`span[lang="${langue}"]`)).toHaveCount(1);
+		await expect(bloc).toContainText('the French version is the authoritative one');
+		expect(demandes.at(-1)).toBe('en');
+		await attendreToutEnAnglais(page, 'inscription');
+	});

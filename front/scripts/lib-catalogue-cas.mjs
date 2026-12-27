@@ -390,6 +390,7 @@ export function casCatalogue(verifier) {
 			'{n} mois': '{n} month(s)',
 			'{n} fichier(s)': '{n} file(s)',
 			'{n} lieu(x)': '{n} place(s)',
+			'{libelle} accès, retrait.': '{libelle} access, withdrawals.',
 			'{n} mois|singulier': '{n} month',
 		}).length,
 		2,

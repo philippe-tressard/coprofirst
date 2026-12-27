@@ -27,7 +27,7 @@ def test_la_copie_du_front_porte_quatre_durees():
 @pytest.mark.parametrize(("nom", "valeur"), _NOMS)
 def test_chaque_duree_est_celle_de_la_purge(nom, valeur):
     assert int(valeur) == getattr(regles, nom)
-    assert f"{{{nom}}}" in _ECRAN.read_text("utf-8")
+    assert f": {nom}," in _ECRAN.read_text("utf-8")
 
 
 def test_l_ecran_n_ecrit_ni_duree_ni_responsable():
