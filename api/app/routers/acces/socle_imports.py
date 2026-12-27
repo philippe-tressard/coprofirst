@@ -67,7 +67,8 @@ from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.acces_passation import suit_au_lot, suivre_la_main
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
-from app.utils.lot_des_imports import trouveur_de_lot
+from app.utils.homonymes import foyer_nomme
+from app.utils.lot_des_imports import noter_le_partage, trouveur_de_lot
 from app.utils.nom_valide import cles_de
 from app.utils.rapprochement_noms import _matches_user
 from app.utils.recuperer import ou_404, ou_rien
@@ -148,11 +149,21 @@ def auto_match(type_import: TypeAcces, session: Session) -> dict:
                 for u in utilisateurs
                 if _matches_user(getattr(imp, champ_nom), cles_par_utilisateur[u.id])
             ]
-            if candidats:
+            au_proprietaire = champ_nom == "nom_proprietaire"
+            foyer = foyer_nomme(
+                session,
+                getattr(imp, champ_nom),
+                candidats,
+                proprietaire=au_proprietaire,
+                lot_id=imp.lot_id,
+            )
+            if candidats and au_proprietaire:
+                noter_le_partage(imp, foyer)
+            if foyer:
                 #  Un nom d'Excel désignant un couple rend plusieurs candidats : le
                 #  premier est retenu comme détenteur. L'autre n'a rien à recevoir —
                 #  il porte le badge par le lot, comme conjoint (#1194).
-                setattr(imp, champ_lien, candidats[0].id)
+                setattr(imp, champ_lien, foyer[0].id)
                 change = True
 
         #  La règle du lot unique vit dans `rattacher_lot_unique` — elle était
