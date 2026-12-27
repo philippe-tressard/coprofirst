@@ -27,7 +27,6 @@ from app.models.core import (
     Lot,
     StatutAcces,
     StatutImport,
-    TypeLien,
     Utilisateur,
 )
 from app.routers.acces.resident_schemas import (
@@ -50,6 +49,7 @@ from app.utils.langue import (
     langue_des_envois,
 )
 from app.utils.libelles_lot import nom_du_lot
+from app.utils.lots_rattaches import loue_le_lot
 from app.utils.noms import contexte_personne, nom_affiche
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
 from app.utils.resolution_acces import exiger_code_libre, rattacher
@@ -163,7 +163,9 @@ def _declarer_acces(
             ),
         )
     ).first()
-    if ligne and ligne.lot_id and not est_rattache_au_lot(user, ligne.lot_id):
+    #  Le locataire l'est par son lien ou par son seul bail, qui ne rallume pas un lien éteint.
+    locataire = bool(ligne) and loue_le_lot(session, user.id, ligne.lot_id)
+    if ligne and ligne.lot_id and not (locataire or est_rattache_au_lot(user, ligne.lot_id)):
         raise HTTPException(
             400,
             "Ce code figure au fichier du syndic pour un autre lot : "
@@ -171,7 +173,7 @@ def _declarer_acces(
         )
     if ligne and ligne.lot_id:
         nomme = ligne.user_proprietaire_id
-        if est_rattache_au_lot(user, ligne.lot_id, comme=[TypeLien.locataire.value]):
+        if locataire:
             #  Il l'a en main, quoi que le fichier dise du locataire d'avant.
             ligne.user_locataire_id, ligne.chez_locataire = user.id, True
         #  Le fichier nomme encore le vendeur : le badge est à qui le déclare (#4129).
