@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- *  Le dépliement Unicode qui retire les accents s'écrit dans `#lib/texte`, et
- *  nulle part ailleurs.
+ *  Le dépliement Unicode qui retire les accents et le retrait des balises d'un
+ *  contenu riche s'écrivent dans `#lib/texte`, et nulle part ailleurs.
  *
  *  ## Pourquoi ce contrôle (18/09/2026)
  *
@@ -20,12 +20,15 @@
  *
  *  ## Ce que le contrôle mesure — DEUX choses, et il faut les deux
  *
- *  1. **Le comportement** des trois fonctions, sur le module que le site
+ *  1. **Le comportement** des fonctions, sur le module que le site
  *     embarque et non sur une copie. Un garde-fou qui interdirait de recopier
  *     une mécanique que rien n'éprouve protégerait un endroit unique… et faux.
  *  2. **Qu'aucun fichier de `src/` ne déplie lui-même** : tout appel à
  *     `normalize('NFD')` hors de la source. C'est volontairement grossier — il
  *     ne juge pas ce qu'on en fait, seulement que ce n'est pas réécrit.
+ *
+ *  Le retrait des balises (`sansBalises`, #4230) suit la même règle : il s'écrivait
+ *  à cinq endroits. Sa durée est mesurée aussi : elle suit la longueur du texte.
  *
  *  ⚠️ La liste d'exceptions est VIDE, et c'est le bon moment pour l'ouvrir : le
  *  dépôt est conforme aujourd'hui, les cinq copies ayant été converties dans le
@@ -39,7 +42,14 @@
 import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
-import { contientTousLesMots, replier, sansAccents, slug } from '../src/lib/texte.ts';
+import {
+	contientTousLesMots,
+	porteUneBalise,
+	replier,
+	sansAccents,
+	sansBalises,
+	slug,
+} from '../src/lib/texte.ts';
 import { autotest } from './lib-autotest.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 
@@ -55,6 +65,14 @@ const SOURCE = 'lib/texte.ts';
  *   c'est-à-dire précisément celle qui motive ce contrôle. */
 const DEPLIEMENT = /\.normalize\(\s*['"]NFD['"]\s*\)/;
 
+/**  Le retrait des balises écrit à la main : `<[^>]*>`, `<[^>]+>`, `<[^<>]*>`. */
+const RETRAIT_DES_BALISES = /<\[\^<?>\][*+]>/;
+
+/**  Ce qu'une durée peut coûter sur `LONG` caractères : quelques millisecondes en temps
+ *   linéaire, plus de deux secondes sinon. */
+const LONG = 200_000;
+const DUREE_MAX_MS = 500;
+
 /**
  *  Les fichiers autorisés à déplier eux-mêmes, avec leur motif.
  *
@@ -66,7 +84,7 @@ const EXCEPTIONS = {};
 /**  La décision, PURE — testable sans toucher au disque.
  *   @returns {'ok'|'recopie'} */
 export function verdictTexte(source) {
-	return DEPLIEMENT.test(source) ? 'recopie' : 'ok';
+	return DEPLIEMENT.test(source) || RETRAIT_DES_BALISES.test(source) ? 'recopie' : 'ok';
 }
 
 if (process.argv.includes('--selftest')) {
@@ -85,16 +103,19 @@ if (process.argv.includes('--selftest')) {
 	//  il ne retire rien. Le confondre ferait un faux positif que le contrôle
 	//  finirait par se voir désarmer.
 	t('normalisation NFC', 'ok', "x.normalize('NFC')");
+	t('retrait des balises recopié', 'recopie', "x.replace(/<[^>]+>/g, '')");
+	t('retrait des balises, une par une', 'recopie', "x.replace(/<[^<>]*>/g, ' ')");
+	t('emploi de sansBalises', 'ok', 'sansBalises(x).trim()');
 	//  Le cas zéro : une source vide ne peut pas être fautive.
 	t('source vide', 'ok', '');
-	//  Et le comportement des trois fonctions, dans le même passage : c'est la
+	//  Et le comportement des fonctions, dans le même passage : c'est la
 	//  moitié que le motif ne peut pas voir.
 	const { cas, echecs } = comportement();
-	verifier(`comportement des trois fonctions (${cas} cas)`, [], echecs);
+	verifier(`comportement des fonctions (${cas} cas)`, [], echecs);
 	fin();
 }
 
-/**  Les trois fonctions, éprouvées sur le module EMBARQUÉ par le site.
+/**  Les fonctions, éprouvées sur le module EMBARQUÉ par le site.
  *   @returns le nombre de cas exécutés, et les échecs. */
 function comportement() {
 	const echecs = [];
@@ -151,6 +172,25 @@ function comportement() {
 	v('recherche vide laisse passer', contientTousLesMots('quoi que ce soit', '   '), true);
 	v('texte absent, recherche posée', contientTousLesMots(null, 'x'), false);
 
+	//  Le retrait des balises (#4230) : entités et blancs gardés, un `<` sans `>`
+	//  reste du texte, un `>` dans la suite ferme la balise ouverte.
+	v('balises retirées', sansBalises('<p>Une <b>fuite</b>&nbsp;!</p>'), 'Une fuite&nbsp;!');
+	v('balise jamais fermée', sansBalises('<p>a</p> puis <b'), 'a puis <b');
+	v('texte sans balise', sansBalises('5 > 3'), '5 > 3');
+	v('contenu vide', sansBalises(''), '');
+	v('une balise est présente', porteUneBalise('a <br> b'), true);
+	v('un signe n’est pas une balise', porteUneBalise('3 < 5 > 2'), false);
+	v('une balise jamais fermée n’en est pas une', porteUneBalise('5 > 3 <b'), false);
+
+	for (const motif of ['<', '<b', '<b ', '</b', '<b>'])
+		for (const lire of [sansBalises, porteUneBalise]) {
+			const texte = motif.repeat(LONG / motif.length);
+			const debut = performance.now();
+			lire(texte);
+			const lent = performance.now() - debut > DUREE_MAX_MS;
+			v(`${lire.name} : durée sur « ${motif} » répété`, lent, false);
+		}
+
 	return { cas, echecs };
 }
 
@@ -202,9 +242,9 @@ try {
 } catch {
 	/* absente : traité juste en dessous */
 }
-if (!DEPLIEMENT.test(source)) {
+if (!DEPLIEMENT.test(source) || !/export function sansBalises\(/.test(source)) {
 	console.error(
-		`\n✗ INCONNU : \`${SOURCE}\` ne déplie plus rien.\n\n` +
+		`\n✗ INCONNU : \`${SOURCE}\` ne déplie plus rien, ou ne retire plus les balises.\n\n` +
 			"  Ce contrôle protège UN emplacement ; s'il a disparu, il ne mesure plus\n" +
 			'  la règle, il constate un vide. Vérifier avant de croire le vert.\n',
 	);
@@ -213,13 +253,16 @@ if (!DEPLIEMENT.test(source)) {
 
 if (fautifs.length) {
 	echec = true;
-	console.error(`\n✗ ${fautifs.length} fichier(s) déplient les accents eux-mêmes :\n`);
+	console.error(
+		`\n✗ ${fautifs.length} fichier(s) déplient les accents ou retirent les balises eux-mêmes :\n`,
+	);
 	for (const f of fautifs) console.error(`  ${f}`);
 	console.error(
-		'\n  `#lib/texte` porte les deux notions, et elles ne se confondent pas :\n' +
+		'\n  `#lib/texte` porte ces notions, et elles ne se confondent pas :\n' +
 			'    • `replier(t)` — la forme COMPARABLE (sans accents, minuscules, sans bords)\n' +
 			'    • `slug(t, sep)` — le CODE stocké, immuable une fois posé\n' +
 			'    • `sansAccents(t)` — quand la casse porte un sens (« 1ER », « RDC »)\n' +
+			'    • `sansBalises(html)` — le texte d’un contenu riche, sans ses balises\n' +
 			'  → employer l’une des trois, ou inscrire le fichier dans `EXCEPTIONS`\n' +
 			'    avec son motif.\n',
 	);
@@ -236,6 +279,6 @@ if (perimees.length) {
 if (echec) process.exit(1);
 console.log(
 	`✓ Normalisation de texte : ${casVus} cas de comportement vérifiés, ${tous.length} fichier(s) lus, ` +
-		`le dépliement Unicode ne s'écrit que dans \`${SOURCE}\` — ` +
+		`dépliement Unicode et retrait des balises ne s'écrivent que dans \`${SOURCE}\` — ` +
 		`${Object.keys(EXCEPTIONS).length} exception(s) déclarée(s).`,
 );
