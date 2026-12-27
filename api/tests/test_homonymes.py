@@ -60,7 +60,7 @@ def test_le_nom_de_famille_seul_rend_tout_le_monde(moteur):
         assert porteurs_du_nom(s, "") == []
 
 
-def test_a_la_validation_rien_ne_se_rattache_seul_et_le_conseil_lit_pourquoi(moteur, cs):  # noqa: F811
+def test_a_la_validation_rien_ne_se_rattache_seul_et_le_conseil_lit_pourquoi(moteur, cs):
     with Session(moteur) as s:
         premiere = _anne(s, "premiere")
         lot = lot_neuf(s, "12")
@@ -99,7 +99,7 @@ def test_a_l_import_la_ligne_attend_et_le_lien_pose_reste(moteur):
     assert [lots_du_compte(moteur, i) for i in ids] == [{"12": "propriétaire"}, {}]
 
 
-def test_le_conjoint_que_le_conseil_rattache_retrouve_les_badges_du_lot(moteur, cs):  # noqa: F811
+def test_le_conjoint_que_le_conseil_rattache_retrouve_les_badges_du_lot(moteur, cs):
     """Le fichier ne nomme que Paul, et le badge est déjà au lot."""
     with Session(moteur) as s:
         paul = _anne(s, "paul", prenom="Paul")
