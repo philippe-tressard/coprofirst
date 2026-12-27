@@ -74,6 +74,11 @@ JETONS_RAFRAICHISSEMENT = (
     )
     + " glissants.</li>"
 )
+JETONS_RAFRAICHISSEMENT_EN = (
+    "<li>Refresh tokens: "
+    + duree_conservation(Settings.model_fields["refresh_token_expire_days"].default, " ", "en")
+    + " rolling.</li>"
+)
 
 #: Le code qui connecte l'app depuis le navigateur (#3905, `auth/remise_app`) : ce que le site
 #: en garde, et jusqu'à quand. « Le lendemain » est tenu par la purge quotidienne (#4107).
