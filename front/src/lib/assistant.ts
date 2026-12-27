@@ -19,6 +19,7 @@
  */
 import { derived } from 'svelte/store';
 import { libellePerimetre } from '#lib/apercu-perimetre.ts';
+import { sansBalises } from '#lib/texte.ts';
 import { stripHtml } from '#lib/utils.ts';
 
 /**
@@ -69,7 +70,7 @@ export function peutSolliciter(
 	titre: string | null | undefined,
 	description: string | null | undefined,
 ): boolean {
-	return !!(titre && titre.trim()) || !!(description && description.replace(/<[^>]*>/g, '').trim());
+	return !!(titre && titre.trim()) || !!(description && sansBalises(description).trim());
 }
 
 /**
