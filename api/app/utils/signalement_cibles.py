@@ -40,6 +40,7 @@ from app.models.communaute import (
 from app.models.core import Utilisateur
 from app.models.reglement import QuestionReglement
 from app.models.tickets import Ticket, TicketEvolution
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.liens import lien_element, lien_sondage, lien_ticket
 from app.utils.synthese_affaire.lecture import evolutions_lisibles
 from app.utils.visibility.objets import (
@@ -71,7 +72,7 @@ class Cible:
 
 
 def _court(texte: Optional[str]) -> str:
-    return (texte or "")[:LONGUEUR_APERCU]
+    return couper_au_mot(texte, LONGUEUR_APERCU)
 
 
 def _reponse_visible(session: Session, r: ReponseCommunaute, user: Utilisateur) -> bool:

@@ -39,6 +39,8 @@ Venu de `CLAUDE.md` (#2709). Chaque règle nomme sa porte et le test qui la tien
   `archive_manuel`/`enabled`/`masque`/`visible` couvert par `REGLES` ou déclaré référentiel,
   toute date d'archivage (`archive_le`…) nommée par `REGLES` ou déclarée dans
   `ARCHIVAGES_HORS_REGLES` — l'avis s'y retire par un geste daté (#1568, #2954).
+- **Un extrait se coupe au mot, et le dit** (#4173) : `utils/extrait_texte.couper_au_mot(texte, n)`,
+  « … » compris dans `n`, texte simple ou HTML riche — jamais `texte[:200]`. 🔒 `test_extrait_texte.py`.
 - **Un montant en centimes entiers**, jamais en flottant (socle 06 §7) : `utils/montants.en_centimes`
   et `en_euros`. 🔒 `test_montants_en_centimes.py` (toute colonne flottante déclarée avec ce
   qu'elle mesure). Un montant servi en euros à une app qui le lit encore se calcule depuis les

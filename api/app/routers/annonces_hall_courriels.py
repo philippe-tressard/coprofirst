@@ -42,6 +42,7 @@ from app.utils.destinataires import (
     syndic_puis,
 )
 from app.utils.email import send_email_group
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.stockage import stockage
 from app.utils.liens import lien_ticket
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
@@ -93,7 +94,7 @@ def contexte_annonce_hall(annonce: AnnonceHall, user: Utilisateur) -> dict:
             "perimetre": selon_langue(perimetre_label_liste, perimetres),
             "format": format_libelle(annonce.format_effectif),
             "date": selon_langue(date_longue, horloge.jour_civil(annonce.cree_le)),
-            "apercu": texte_brut(annonce.message)[:APERCU_MAX],
+            "apercu": couper_au_mot(texte_brut(annonce.message), APERCU_MAX),
             "fichier": annonce.pdf_nom,
             #  Le bouton du gabarit est conditionné à cette clé — voir `lien_affiche`.
             "lien": lien_affiche(annonce),

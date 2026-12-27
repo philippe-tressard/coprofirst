@@ -17,7 +17,7 @@
 		defautsDePage,
 	} from '#lib/stores/pageConfig.ts';
 	import { safeRichContent } from '#lib/sanitize.ts';
-	import { fmtTime, fmtDateShort } from '#lib/date.ts';
+	import { fmtTime, fmtDateShort, jourProche } from '#lib/date.ts';
 	import { t, tn, type Traduire } from '#lib/i18n/index.ts';
 
 	$: _pc = getPageConfig($configStore, 'notifications', defautsDePage('notifications'), $t);
@@ -100,23 +100,21 @@
 	 *
 	 *  Ce qui varie entre deux sections est une DONNÉE — un titre, un formateur —
 	 *  et non une raison d'écrire le rendu deux fois. La section porte donc les
-	 *  trois, le gabarit ne connaît plus qu'une carte, et une troisième section
-	 *  (« cette semaine ») coûterait désormais une ligne.
+	 *  trois, et le gabarit ne connaît plus qu'une carte.
+	 *
+	 *  Les jours sont ceux du calendrier de Paris, comme dans le fil (`jourProche`,
+	 *  #4173) : « moins de 24 heures » disait « Aujourd'hui » de la veille.
 	 *
 	 *  ⚠️ Une section vide n'est pas rendue, comme avant : les `{#if …length > 0}`
 	 *  du gabarit se ramènent au filtre ci-dessous.
 	 */
 	function grouper(notifs: Notification[], t: Traduire) {
-		const maintenant = Date.now();
-		const recentes: Notification[] = [];
-		const anciennes: Notification[] = [];
-		for (const n of notifs) {
-			const age = maintenant - new Date(n.cree_le).getTime();
-			(age < 86400000 ? recentes : anciennes).push(n);
-		}
+		const du = (jour: ReturnType<typeof jourProche>) =>
+			notifs.filter((n) => jourProche(n.cree_le) === jour);
 		return [
-			{ titre: t("Aujourd'hui"), notifs: recentes, format: fmtTime, espace: false },
-			{ titre: t('Plus anciennes'), notifs: anciennes, format: fmtDateShort, espace: true },
+			{ titre: t("Aujourd'hui"), notifs: du('aujourdhui'), format: fmtTime },
+			{ titre: t('Hier'), notifs: du('hier'), format: fmtTime },
+			{ titre: t('Plus anciennes'), notifs: du(null), format: fmtDateShort },
 		].filter((section) => section.notifs.length > 0);
 	}
 </script>
@@ -147,8 +145,8 @@
 		messageVide={$t('Vous êtes à jour !')}
 	/>
 {:else}
-	{#each sections as section (section.titre)}
-		<h2 class="section-title" class:section-espacee={section.espace}>{section.titre}</h2>
+	{#each sections as section, rang (section.titre)}
+		<h2 class="section-title" class:section-espacee={rang > 0}>{section.titre}</h2>
 		{#each section.notifs as n (n.id)}
 			<div
 				class="notif-row card"

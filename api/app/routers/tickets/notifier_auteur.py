@@ -15,6 +15,7 @@ from app.schemas import TicketEvolutionCreate
 from app.utils.cloche import sonner
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.etat_affaire import libelle_etat
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.html_sur import html_riche
 from app.utils.messages_api import texte
 from app.utils.liens import lien_ticket
@@ -70,7 +71,7 @@ def _notifier_auteur(
                 to=auteur.email,
                 context={
                     "ticket": base_ticket,
-                    "message": {"contenu": html_riche(body.contenu[:300])},
+                    "message": {"contenu": html_riche(couper_au_mot(body.contenu, 300))},
                     "auteur_action": contexte_personne(user),
                     **contexte_site(cfg),
                 },
@@ -88,6 +89,6 @@ def _notifier_auteur(
         destinataire_id=ticket.auteur_id,
         type="ticket_update",
         titre=titre_notif,
-        corps=(body.contenu or "")[:200],
+        corps=couper_au_mot(body.contenu, 200),
         lien=lien_ticket(ticket.id),
     )
