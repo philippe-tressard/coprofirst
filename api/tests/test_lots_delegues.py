@@ -72,6 +72,20 @@ def _revoquer(session, aidee) -> None:
     session.commit()
 
 
+def _expirer(session, _aidee) -> None:
+    delegation, jour = _delegation(session), horloge.aujourd_hui()
+    delegation.date_fin = jour - timedelta(days=1)
+    session.add(delegation)
+    session.commit()
+    purger(session, horloge.maintenant(), jour)
+
+
+@pytest.fixture(params=[_revoquer, _expirer], ids=["revoquee", "expiree"])
+def finir(request):
+    """Les deux fins d'une délégation."""
+    return request.param
+
+
 def test_la_copie_nomme_sa_delegation_et_s_eteint_avec_elle(cas):
     session, aidee, aidant, _ = cas
     assert _lien(session, aidant).delegation_id == _delegation(session).id
@@ -155,7 +169,7 @@ def test_le_conseil_retire_le_lot_a_la_personne_aidee(moteur):
         assert s.exec(select(UserLot)).all() == []
 
 
-def test_l_aidant_que_le_conseil_rattache_garde_le_lot(cas):
+def test_l_aidant_que_le_conseil_rattache_garde_le_lot(cas, finir):
     session, aidee, aidant, lot = cas
     occupant = {"user_id": aidant.id, "type_lien": "propriétaire"}
     #  Son lien est là, éteint ou non : c'est le geste du conseil qui en fait le sien.
@@ -164,11 +178,11 @@ def test_l_aidant_que_le_conseil_rattache_garde_le_lot(cas):
     session.add(lien)
     session.commit()
     lier_les_occupants(session, [occupant], lot.id, choisis=True)
-    _revoquer(session, aidee)
+    finir(session, aidee)
     assert _lien(session, aidant).actif and _lien(session, aidant).delegation_id is None
 
 
-def test_l_aidant_que_le_fichier_du_lot_nomme_garde_le_lot(cas):
+def test_l_aidant_que_le_fichier_du_lot_nomme_garde_le_lot(cas, finir):
     session, aidee, aidant, lot = cas
     session.add(
         LotImport(
@@ -182,19 +196,19 @@ def test_l_aidant_que_le_fichier_du_lot_nomme_garde_le_lot(cas):
         )
     )
     session.commit()
-    _revoquer(session, aidee)
+    finir(session, aidee)
     lien = _lien(session, aidant)
     assert lien.actif and lien.delegation_id is None
 
 
-def test_un_lien_d_avant_ne_bouge_pas(cas):
+def test_un_lien_d_avant_ne_bouge_pas(cas, finir):
     """Rien ne dit d'où il vient : le site ne devine pas."""
     session, aidee, aidant, _ = cas
     lien = _lien(session, aidant)
     lien.delegation_id = None
     session.add(lien)
     session.commit()
-    _revoquer(session, aidee)
+    finir(session, aidee)
     assert _lien(session, aidant).actif
 
 

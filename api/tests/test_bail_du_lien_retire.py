@@ -87,6 +87,8 @@ def test_le_lien_retire_ses_baux_en_cours_n_ont_plus_de_bailleur(moteur, cs, ali
     assert _bailleurs(moteur, en_cours, termine, ailleurs) == [None, ident, ident]
     assert http.get(f"/bailleur/baux/{en_cours}").status_code == 403
     assert http.patch(f"/bailleur/baux/{en_cours}", json={"notes": "x"}).status_code == 403
+    vus = {b["id"]: b["bailleur_id"] for b in conseil.get("/bailleur/baux-du-conseil").json()}
+    assert vus[en_cours] is None, "le conseil le voit, sans bailleur"
     with Session(moteur) as s:
         (geste,) = s.exec(select(GesteBail).where(GesteBail.bail_id == en_cours)).all()
         assert (geste.geste, geste.acteur_id) == ("bailleur_retire", cs_id)
