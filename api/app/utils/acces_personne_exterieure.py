@@ -181,7 +181,10 @@ def _exiger_saisie_a_soi(donnees: PersonneExterieureBody) -> None:
     neutre et renvoie les quatre champs : il ne s'enregistre pas comme le nom de quelqu'un."""
     neutres = {texte(t, langue).lower() for t in (FONCTION_TUE, NOM_TU) for langue in LANGUES}
     if neutres & {donnees.fonction.lower(), donnees.nom.lower()}:
-        raise HTTPException(422, "Saisissez la fonction et le nom de la personne")
+        raise HTTPException(
+            422,
+            "Remplacez la fonction et le nom affichés par ceux de la personne à qui vous confiez le badge",
+        )
 
 
 def reprendre(session: Session, objet) -> bool:

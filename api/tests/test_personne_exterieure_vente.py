@@ -163,9 +163,16 @@ def test_le_libelle_neutre_renvoye_par_une_app_laisse_la_fiche_intacte(cas, lang
     """Android 0.8.378 et 0.8.400 préremplissent les quatre champs de ce qui leur est servi, et
     les renvoient tous (`FeuilleConfier`) ; iOS 1.4 n'a pas ce geste."""
     cas.vendre()
-    servie = cas.lue(cas.acheteur, **{"Accept-Language": langue})
+    entetes = {"Accept-Language": langue}
+    servie = cas.lue(cas.acheteur, **entetes)
     del servie["masquee"]
-    assert cas.acheteur.put(cas.chemin, json={**servie, **retouche}).status_code == 422
+    refus = cas.acheteur.put(cas.chemin, json={**servie, **retouche}, headers=entetes)
+    #  Les apps affichent cette phrase telle quelle : elle dit quoi faire.
+    consigne = {
+        "fr": "Remplacez la fonction et le nom affichés",
+        "en": "Replace the role and the name shown",
+    }
+    assert refus.status_code == 422 and refus.json()["detail"].startswith(consigne[langue])
     assert cas.lue(cas.reste) == _entiere(INFIRMIERE)
     assert cas.lue(cas.acheteur) == NEUTRE
 
