@@ -70,8 +70,11 @@ TRADUCTIONS_RELUES: dict[tuple[str, str], TraductionRelue] = {
         traduction="0a8fdb782120e99519f3666b973f4c6ecd341ad2612102f6997107511144a09f",
         le="2026-12-26",
     ),
-    #  La politique : retouchée par l'accord à la mesure d'audience (#4226), son anglais
-    #  attend d'être accepté ; l'interface anglaise lit d'ici là le français, et le dit.
+    ("politique_confidentialite", "en"): TraductionRelue(
+        source="8c1f01a860c3f76a3901bf591a69f602727b6f98a46d264e5dbf7639730a4363",
+        traduction="3bf022b9b6c3e2e7ae7363381e060e746b3b3f3fd72836e08204720a911c4fa4",
+        le="2026-12-27",
+    ),
 }
 
 
