@@ -146,15 +146,28 @@ def test_corriger_la_fiche_d_avant_ne_l_ouvre_pas_a_l_acheteur(cas):
 
 def test_l_acheteur_confie_a_quelqu_un_d_autre_sans_rien_lire_de_la_precedente(cas):
     cas.vendre()
-    #  Une app qui préremplit la saisie du libellé neutre ne l'enregistre pas comme un nom.
-    neutre = {**FILS, "nom": NEUTRE["nom"]}
-    assert cas.acheteur.put(cas.chemin, json=neutre).status_code == 422
-    assert cas.lue(cas.reste) == _entiere(INFIRMIERE)
     remis = cas.acheteur.put(cas.chemin, json=FILS)
     assert remis.status_code == 200 and "MERCIER" not in remis.text
     assert cas.lue(cas.acheteur) == cas.lue(cas.reste) == _entiere(FILS)
     with Session(cas.moteur) as s:
         assert [p.nom for p in s.exec(select(PersonneExterieure))] == ["Luc FAURE"]
+
+
+@pytest.mark.parametrize("langue", ["fr", "en"])
+@pytest.mark.parametrize(
+    "retouche",
+    [{}, {"telephone": "06 00 00 00 07"}, {"fonction": "Fils"}, {"nom": "Luc FAURE"}],
+    ids=["telle quelle", "téléphone ajouté", "fonction changée", "nom changé"],
+)
+def test_le_libelle_neutre_renvoye_par_une_app_laisse_la_fiche_intacte(cas, langue, retouche):
+    """Android 0.8.378 et 0.8.400 préremplissent les quatre champs de ce qui leur est servi, et
+    les renvoient tous (`FeuilleConfier`) ; iOS 1.4 n'a pas ce geste."""
+    cas.vendre()
+    servie = cas.lue(cas.acheteur, **{"Accept-Language": langue})
+    del servie["masquee"]
+    assert cas.acheteur.put(cas.chemin, json={**servie, **retouche}).status_code == 422
+    assert cas.lue(cas.reste) == _entiere(INFIRMIERE)
+    assert cas.lue(cas.acheteur) == NEUTRE
 
 
 def test_l_acheteur_reprend_le_badge(cas):
@@ -198,12 +211,19 @@ def test_une_vente_annulee_ne_borne_plus_rien(cas):
     assert cas.lue(cas.acheteur) == _entiere(INFIRMIERE)
 
 
-def test_deux_ans_apres_la_fiche_d_avant_reste_au_conseil(cas):
-    """La vente ne dit plus qui est entré : l'acheteur n'y gagne rien."""
+@pytest.mark.parametrize("d_abord_repris", [False, True])
+def test_deux_ans_apres_la_fiche_d_avant_reste_au_conseil(cas, d_abord_repris):
+    """La vente ne dit plus qui est entré : l'acheteur n'y gagne rien. Le copropriétaire resté
+    perd la lecture, pas les gestes."""
     cas.vendre()
     with Session(cas.moteur) as s:
         effacer_les_ventes_echues(s, horloge.maintenant() + timedelta(days=2 * 365))
         s.commit()
     assert cas.lue(cas.acheteur) == cas.lue(cas.reste) == NEUTRE
+    parc = cas.cs.get(f"/acces/admin/{_MES[cas.type.cle].removeprefix('mes-')}").json()
+    assert parc[0]["personne_exterieure"]["nom"] == INFIRMIERE["nom"]
+    if d_abord_repris:
+        assert cas.reste.delete(cas.chemin).status_code == 204
+        assert cas.lue(cas.acheteur) is cas.lue(cas.reste) is None
     assert cas.reste.put(cas.chemin, json=FILS).status_code == 200
     assert cas.lue(cas.acheteur) == cas.lue(cas.reste) == _entiere(FILS)

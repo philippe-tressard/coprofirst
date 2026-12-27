@@ -177,10 +177,10 @@ def remettre(
 
 
 def _exiger_saisie_a_soi(donnees: PersonneExterieureBody) -> None:
-    """Une app qui ignore `masquee` préremplit la saisie du libellé neutre : il ne s'enregistre
-    pas comme le nom de quelqu'un."""
-    neutres = {texte(t, langue) for t in (FONCTION_TUE, NOM_TU) for langue in LANGUES}
-    if neutres & {donnees.fonction, donnees.nom}:
+    """Une app qui ignore `masquee` (Android 0.8.378 et 0.8.400) préremplit la saisie du libellé
+    neutre et renvoie les quatre champs : il ne s'enregistre pas comme le nom de quelqu'un."""
+    neutres = {texte(t, langue).lower() for t in (FONCTION_TUE, NOM_TU) for langue in LANGUES}
+    if neutres & {donnees.fonction.lower(), donnees.nom.lower()}:
         raise HTTPException(422, "Saisissez la fonction et le nom de la personne")
 
 
