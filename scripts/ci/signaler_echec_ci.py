@@ -61,8 +61,10 @@ ATTENTE_RELECTURE_S = 5  # laisse au job concurrent le temps de créer le sien
 TESTS_TOMBES = "tests-tombes.txt"  # dans RUNNER_TEMP, un test par ligne
 ROBOT = "github-actions[bot]"  # l'auteur de ce que ce script écrit, et lui seul
 CAUSES_CITEES = 20
+TESTS_MAX = 200  # au-delà, la cause est l'étape : la marque dépasserait un corps GitHub
 _MARQUE = re.compile(r"<!-- alerte-ci : ([0-9a-f ]+) -->")
-_TOMBE = re.compile(r"^(?:FAILED|ERROR) (.+?)(?: - .*)?$", re.MULTILINE)
+#  Un nom de test, jamais un journal capturé (« ERROR    module:fichier.py:12 … »).
+_TOMBE = re.compile(r"^(?:FAILED|ERROR) (\S+\.py(?:::.+?)?)(?: - .*)?$", re.MULTILINE)
 
 
 def titre(workflow: str) -> str:
@@ -113,7 +115,8 @@ def tests_tombes(env: dict) -> list[str]:
     if not fichier.is_file():
         return []
     lignes = fichier.read_text(encoding="utf-8", errors="replace").splitlines()
-    return sorted({ligne.strip() for ligne in lignes if ligne.strip()})
+    noms = sorted({ligne.strip() for ligne in lignes if ligne.strip()})
+    return noms if len(noms) <= TESTS_MAX else []
 
 
 def retenir(bilan: str, env: dict) -> None:
@@ -132,14 +135,8 @@ def _etapes(env: dict, gh) -> list[dict]:
     passage = (
         f"{env.get('GITHUB_RUN_ID')}/attempts/{env.get('GITHUB_RUN_ATTEMPT') or 1}"
     )
-    lus = json.loads(
-        gh(
-            [
-                "api",
-                f"repos/{env['GITHUB_REPOSITORY']}/actions/runs/{passage}/jobs?per_page=100",
-            ]
-        )
-    )
+    chemin = f"repos/{env['GITHUB_REPOSITORY']}/actions/runs/{passage}/jobs"
+    lus = json.loads(gh(["api", f"{chemin}?per_page=100"]))
     miens = [
         j for j in lus["jobs"] if j.get("runner_name") == env.get("RUNNER_NAME", "?")
     ]

@@ -178,6 +178,13 @@ def test_un_test_neuf_parmi_des_connus_ecrit(rouge):
     assert rouge("Lancer pytest", "a::deux", "a::trois", apres=HEURE) == 2
 
 
+def test_une_suite_entiere_tombee_a_l_etape_pour_cause(rouge, github):
+    """Des milliers d'empreintes feraient refuser le corps par GitHub : l'alerte se tairait."""
+    rouge("Lancer pytest", *(f"tests/test_a.py::test_{i}" for i in range(6000)))
+    assert "`build › Lancer pytest`" in github.tickets[0]["body"]
+    assert len(github.tickets[0]["body"]) < 65_536
+
+
 def test_une_cause_illisible_ecrit_et_le_dit(rouge, github):
     rouge(None)
     assert rouge(None, apres=HEURE) == 2
@@ -237,6 +244,8 @@ def test_les_tests_tombes_se_lisent_dans_le_bilan_de_pytest(tmp_path):
     bilan = (
         "FAILED tests/test_a.py::test_un[é-1] - AssertionError: x - y\n"
         "ERROR tests/test_b.py::test_deux\n"
+        "ERROR tests/test_c.py - ImportError\n"
+        "ERROR    app.utils.x:x.py:12 affaire 7f3a\n"
         "2 failed, 5 passed in 3.1s\nFAILED_ailleurs\n"
     )
     alerte.retenir(bilan, {"RUNNER_TEMP": str(tmp_path)})
@@ -244,6 +253,7 @@ def test_les_tests_tombes_se_lisent_dans_le_bilan_de_pytest(tmp_path):
     assert alerte.tests_tombes({"RUNNER_TEMP": str(tmp_path)}) == [
         "tests/test_a.py::test_un[é-1]",
         "tests/test_b.py::test_deux",
+        "tests/test_c.py",
         "tests/test_c.py::test_trois",
     ]
     alerte.retenir(bilan, {})  # hors de la CI : rien à ranger, rien qui lève
