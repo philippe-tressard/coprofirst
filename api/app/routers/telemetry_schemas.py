@@ -234,3 +234,19 @@ class TableauTelemetrie(BaseModel):
     filtre_gestionnaire: FiltreGestionnaire
     #: La répartition des vues par canal d'accès (14/11/2026).
     canaux: list[PartCanal] = []
+
+
+class Repondant(BaseModel):
+    """Un compte qui a répondu à la question de la mesure d'audience, et quand."""
+
+    user_id: int
+    nom: str
+    repondu_le: datetime
+
+
+class ReponsesMesure(BaseModel):
+    """`GET /telemetry/reponses` — qui accepte et qui refuse la mesure (#4257)."""
+
+    acceptent: list[Repondant]
+    refusent: list[Repondant]
+    sans_reponse: int

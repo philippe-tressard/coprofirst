@@ -15,8 +15,8 @@ from sqlmodel import Session
 from app.auth.deps import require_admin
 from app.database import get_session
 from app.models.core import Utilisateur
-from app.routers.telemetry_schemas import TableauTelemetrie
-from app.utils import horloge
+from app.routers.telemetry_schemas import ReponsesMesure, TableauTelemetrie
+from app.utils import horloge, telemetrie_compte
 from app.utils.langue import langue_de_la_requete
 from app.utils.telemetrie_calculs import _palmares
 from app.utils.telemetrie_tableau import fiches_utilisateurs, tableau, top_utilisateurs
@@ -41,6 +41,15 @@ def dashboard(
     gestionnaire=sans → sans les vues du gestionnaire du site, si le filtre est proposé
     """
     return tableau(session, scope, gestionnaire, langue_de_la_requete(request))
+
+
+@router.get("/reponses", response_model=ReponsesMesure)
+def reponses(
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_admin),
+):
+    """Qui accepte et qui refuse la mesure d'audience — quelle que soit la portée consultée."""
+    return telemetrie_compte.reponses(session)
 
 
 @router.get("/users-active")

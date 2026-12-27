@@ -236,3 +236,16 @@ export interface TableauTelemetrie {
 	/** Les vues par canal d'accès : site web, app Apple… (14/11/2026). */
 	canaux?: PartCanal[];
 }
+
+/** `GET /telemetry/reponses` — qui accepte et qui refuse la mesure d'audience (#4257). */
+export interface Repondant {
+	user_id: number;
+	nom: string;
+	repondu_le: string;
+}
+
+export interface ReponsesMesure {
+	acceptent: Repondant[];
+	refusent: Repondant[];
+	sans_reponse: number;
+}

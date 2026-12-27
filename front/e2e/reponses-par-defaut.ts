@@ -91,6 +91,7 @@ export const EQUIPEMENTS_TEMOINS = (
  * exception que rien n'écoutait (#1475). Chacune reprend le type de son client.
  */
 export const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
+	'/api/telemetry/reponses': { acceptent: [], refusent: [], sans_reponse: 0 },
 	//  `Equipement[]` : le cache des équipements, chargé par la mise en page (#2442).
 	'/api/equipements': EQUIPEMENTS_TEMOINS,
 	'/api/tickets/referentiels': REFERENTIELS_TEMOINS, // l'état qui clôt (fusion, #2511)

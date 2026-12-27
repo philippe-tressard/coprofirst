@@ -19,7 +19,9 @@ from sqlmodel import Session, select
 from app.models.core import Utilisateur
 from app.models.telemetrie import DerniereVisite, PresenceMensuelle, TelemetryEvent
 from app.utils import horloge
+from app.utils.comptes import comptes_ouverts
 from app.utils.demo import est_demo
+from app.utils.noms import nom_affiche
 
 
 def refuse_la_mesure(user: Utilisateur) -> bool:
@@ -39,6 +41,33 @@ def accord_a_demander(user: Utilisateur) -> bool:
     """La question reste-t-elle à poser ? Jamais en démo : ses comptes sont partagés, la
     réponse d'un visiteur vaudrait pour tous les autres."""
     return user.telemetrie_repondu_le is None and not est_demo()
+
+
+def reponses(session: Session) -> dict:
+    """Qui accepte, qui refuse, parmi les comptes ouverts, par nom (#4257). Un compte sans
+    réponse datée n'est ni l'un ni l'autre : il n'est que compté."""
+    ouverts = comptes_ouverts(session)
+    dates = [c for c in ouverts if c.telemetrie_repondu_le is not None]
+
+    def lignes(refus: bool) -> list[dict]:
+        choisis = [c for c in dates if refuse_la_mesure(c) is refus]
+        return sorted(
+            (
+                {
+                    "user_id": c.id,
+                    "nom": nom_affiche(c.prenom, c.nom),
+                    "repondu_le": c.telemetrie_repondu_le,
+                }
+                for c in choisis
+            ),
+            key=lambda ligne: ligne["nom"].casefold(),
+        )
+
+    return {
+        "acceptent": lignes(False),
+        "refusent": lignes(True),
+        "sans_reponse": len(ouverts) - len(dates),
+    }
 
 
 def enregistrer_reponse(session: Session, user: Utilisateur, *, accepte: bool) -> None:
