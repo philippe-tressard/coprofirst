@@ -98,7 +98,7 @@ def nom_du_dossier(session: Session, user_id: int) -> str | None:
         .order_by(TicketEvolution.id.desc())
     ).all()
     for texte in [*suites, ticket.description]:
-        if trouve := re.search(re.escape(_INSCRIRE) + "<strong>(.+?)</strong>", texte or ""):
+        if trouve := re.search(re.escape(_INSCRIRE) + "<strong>([^<]+)</strong>", texte or ""):
             return unescape(trouve[1])
     return None
 

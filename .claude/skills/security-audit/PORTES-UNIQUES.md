@@ -53,6 +53,12 @@ refuse la copie.
   `#lib/sanitize.ts`). Le corps d'un courriel s'échappe ; un champ riche y entre par
   `html_riche(…)` ou `| safe`, redéfini pour assainir. 🔒 `test_html_sur.py` (charge hostile
   dans chaque variable de chaque modèle ; `Markup(x)` refusé hors de la porte).
+- **L'expéditeur d'un courriel reçu** (#4236) : lu une fois, sur l'en-tête brut
+  (`utils/courriel_expediteur`), par `courriel_authenticite.verifier_expediteur`, qui le rend
+  avec son verdict (`Authenticite.expediteur`) ; les en-têtes que la relève transmet ne le
+  portent plus. Un message qui ne désigne pas UN expéditeur est refusé, le motif au journal.
+  🔒 `test_courriel_expediteur.py` (aucun autre module ne nomme l'en-tête, exceptions
+  déclarées dans `AUTRES_EMPLOIS`).
 - **Courriel reçu lu par le modèle** (#2369) : `utils/ia_courriel.lire_un_courriel` cadre le
   texte et ajoute une consigne de non-obéissance que l'administration ne retire pas ; sa sortie
   se juge par `sortie_conforme` (aucun mot absent du courriel, aucune marque du cadre, pas plus

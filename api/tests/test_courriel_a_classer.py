@@ -20,7 +20,6 @@ from app.models.courriel import CourrielAClasser, CourrielReleve
 from app.models.tickets import StatutTicket
 from app.routers import courriels_affaires as route
 from app.utils import courriel_a_classer as a_classer
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import A_CLASSER, IGNORE, REFUSE
 from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _AUTH_OK,
@@ -28,6 +27,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     monde,
     _notifs,
     scene,
+    traiter,
 )
 from tests.aides_purge import purger_ligne
 from tests.conftest import requete_de_test

@@ -125,7 +125,7 @@ def nouveau_jeton() -> str:
 #: « Dossier » (#3643, 16/12/2026) : le mot des sujets depuis ; « affaire » reste, les
 #: courriels déjà envoyés le portent — un mot retiré d'ici ne se rajoute qu'après coup.
 _SUJET_NUMERO = re.compile(
-    r"(?:dossier|affaire|ticket|case)\s*#?\s*(TK-[0-9A-Za-z]{4,12})", re.IGNORECASE
+    r"(?:dossier|affaire|ticket|case)\s*(?:#\s*)?(TK-[0-9A-Za-z]{4,12})", re.IGNORECASE
 )
 
 

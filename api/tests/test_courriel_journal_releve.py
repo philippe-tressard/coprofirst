@@ -24,11 +24,10 @@ from app.database import engine
 from app.models.core import StatutTicket
 from app.models.courriel import CourrielReleve, RelanceCourriel
 from app.utils import horloge
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_entrant import nouveau_jeton
 from app.utils.courriel_ingestion import A_CLASSER, ACCEPTE, IGNORE, REFUSE, RELANCE
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
-from tests.aides_courriel import _AUTH_OK, _entetes_reponse, scene  # noqa: F401 — fixture
+from tests.aides_courriel import _AUTH_OK, _entetes_reponse, scene, traiter  # noqa: F401 — fixture
 from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
 

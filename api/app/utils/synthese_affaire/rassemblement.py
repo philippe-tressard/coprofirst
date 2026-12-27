@@ -24,7 +24,6 @@ compte syndic ou d'un courriel entrant ».
 
 from __future__ import annotations
 
-import re
 from datetime import datetime
 from typing import Callable, Optional
 
@@ -93,7 +92,7 @@ def _evolutions(session: Session, ticket_id: int) -> list[TicketEvolution]:
 
 #: « État : Ouvert → Chez le syndic » — ce qu'une CORRECTION écrit quand l'état
 #: change par la fiche (`routers/tickets/mise_a_jour`), et non par une Suite.
-_ETAT_CORRIGE = re.compile(r"État : (.+?) → (.+?)(?: ; |$)")
+_ETAT_DIT, _VERS, _PUIS = "État : ", " → ", " ; "
 
 
 def etat_corrige(e: TicketEvolution) -> Optional[tuple[str, str]]:
@@ -108,11 +107,12 @@ def etat_corrige(e: TicketEvolution) -> Optional[tuple[str, str]]:
 
     if not est_correction(e):
         return None
-    trouve = _ETAT_CORRIGE.search(texte_brut(e.contenu or ""))
-    if not trouve:
+    _, _, dit = texte_brut(e.contenu or "").partition(_ETAT_DIT)
+    quitte, vers, suite = dit.partition(_VERS)
+    if not vers:
         return None
     codes = {libelle: code for code, libelle in STATUT_LABELS.items()}
-    avant, apres = (codes.get(x.strip()) for x in trouve.groups())
+    avant, apres = (codes.get(x.strip()) for x in (quitte, suite.partition(_PUIS)[0]))
     return (avant, apres) if avant and apres else None
 
 
