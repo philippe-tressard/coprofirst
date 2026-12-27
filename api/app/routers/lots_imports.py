@@ -50,7 +50,7 @@ from app.models.core import (
 from app.schemas_communs import CorpsRecu
 from app.utils.coproprietaires_exportes import SEPARATEUR_NOMS, noms_de_fichier
 from app.utils.export_imports import xlsx_des_lots
-from app.utils.export_xlsx import nom_date, reponse_classeur
+from app.utils.export_xlsx import nom_d_export, reponse_classeur
 from app.utils.resolution_lots import (
     lot_de_import_ou_409,
     rapprocher_imports,
@@ -264,7 +264,7 @@ def exporter_les_lots(
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Les lots et leurs copropriétaires d'aujourd'hui, au format de l'import (#4030)."""
-    return reponse_classeur(xlsx_des_lots(session), nom_date("import-lots"))
+    return reponse_classeur(xlsx_des_lots(session), nom_d_export("lots"))
 
 
 @router.get("/admin/imports/stats")
