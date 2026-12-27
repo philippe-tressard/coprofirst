@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import NamedTuple, Optional
 
-from sqlalchemy import delete, or_, update
+from sqlalchemy import and_, delete, or_, update
 from sqlmodel import Session, col, select
 
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
@@ -178,6 +178,30 @@ def sorti_par_une_vente(session: Session, compte_id: int, lot_id: int) -> bool:
     return any(vente.id in en_cause for vente in ventes_en_vigueur(session, lot_id))
 
 
+def tenu_d_une_vente(session: Session, lien: UserLot) -> bool:
+    """Ce lien vient d'une vente du lot, non annulée : l'acheteur, ou le vendeur — son agence, son
+    aidant — resté locataire. D'une vente de plus de deux ans, qui ne dit plus qui, on le suppose.
+    """
+    ventes = ventes_en_vigueur(session, lien.lot_id)
+    if any(vente.dernier_lien is None for vente in ventes):
+        return True
+    if valeur(lien.type_lien) == TypeLien.locataire.value:
+        origine = and_(
+            VenteEffet.nature == NatureEffet.lien_vendeur.value,
+            VenteEffet.lien_id == lien.id,
+            VenteEffet.apres == TypeLien.locataire.value,
+        )
+    else:
+        #  Par son compte : un titre corrigé depuis refait le lien.
+        origine = VenteEffet.nature == NatureEffet.lien_acheteur.value
+    effet = select(VenteEffet.id).where(
+        col(VenteEffet.vente_id).in_([vente.id for vente in ventes]),
+        VenteEffet.compte_id == lien.user_id,
+        origine,
+    )
+    return session.exec(effet).first() is not None
+
+
 def changer_de_profil(
     session: Session, compte: Utilisateur, statut: StatutUtilisateur, vente_id: int, acteur_id: int
 ) -> None:
@@ -293,6 +317,7 @@ __all__ = [
     "parties_de",
     "purger_ventes",
     "sorti_par_une_vente",
+    "tenu_d_une_vente",
     "ventes_en_vigueur",
     "ventes_par_lot",
 ]

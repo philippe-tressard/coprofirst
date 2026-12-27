@@ -5,10 +5,14 @@ Une ligne RÉSOLUE a déjà posé des liens. La corriger les fait suivre :
 | Le geste | Ce qui suit |
 |---|---|
 | une personne retirée de la ligne | son lien à ce lot se défait |
-| un autre lot | les liens passent au nouveau lot ; celui qu'une autre ligne de l'ancien porte y reste |
+| un autre lot | elle rattache au nouveau, et défait les liens à l'ancien |
 | le lot délié | les liens se défont, et la ligne revient en attente : rien ne la relirait « résolue » sans lot |
 | un autre titre pour une personne rattachée | son lien prend ce titre, et ses badges suivent |
 | une personne ajoutée | elle est rattachée, fût-elle déjà partie : c'est un choix |
+
+Quitter un lot ne défait que ce que la ligne y tenait seule : le lien d'une vente, d'un bail en place
+ou d'une autre ligne y reste, avec ses badges (`_a_une_autre_origine`). Une arrivée déclarée n'en est
+pas une : elle ne donne aucun droit et ne nomme le lot qu'en texte libre.
 
 L'écran renvoie TOUS les occupants, même pour changer la seule note : un compte que la ligne nommait
 déjà garde sa situation, lien éteint ou absent compris, et la liste le montre.
@@ -19,6 +23,7 @@ from __future__ import annotations
 from sqlmodel import Session, select
 
 from app.models.core import Lot, LotImport, StatutLotImport, TypeLien, UserLot
+from app.utils.acces_bail import baux_en_cours_du_locataire
 from app.utils.lots_rattaches import (
     a_quitte_le_lot,
     lien_compte_lot,
@@ -28,6 +33,7 @@ from app.utils.lots_rattaches import (
 from app.utils.rattachement_locataire import lier_locataire, supprimer_lien
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
+from app.utils.ventes import tenu_d_une_vente
 
 
 def encore_au_lot(session: Session, occupants: list[dict], lot_id: int) -> list[dict]:
@@ -76,6 +82,17 @@ def _nomme_par_une_autre(session: Session, imp: LotImport, uid: int, lot_id: int
     return any(uid in comptes_nommes(occupants_de(ligne)) for ligne in session.exec(autres).all())
 
 
+def _a_une_autre_origine(session: Session, imp: LotImport, lien: UserLot) -> bool:
+    """Ce lien à un lot que la ligne quitte ne vient pas d'elle seule : il y reste."""
+    if valeur(lien.type_lien) == TypeLien.locataire.value and any(
+        bail.lot_id == lien.lot_id for bail in baux_en_cours_du_locataire(session, lien.user_id)
+    ):
+        return True
+    return tenu_d_une_vente(session, lien) or _nomme_par_une_autre(
+        session, imp, lien.user_id, lien.lot_id
+    )
+
+
 def _changer_les_titres(
     session: Session, imp: LotImport, avant: list[dict], occupants: list[dict]
 ) -> None:
@@ -107,11 +124,14 @@ def suivre_la_correction(
     occupants, autre_lot = occupants_de(imp), imp.lot_id != lot_avant
     restent = comptes_nommes(occupants)
     for uid in sorted(comptes_nommes(avant)) if lot_avant else ():
-        if uid in restent and (not autre_lot or _nomme_par_une_autre(session, imp, uid, lot_avant)):
+        if uid in restent and not autre_lot:
             continue
         lien = lien_compte_lot(session, uid, lot_avant)
         #  Éteint, il n'ouvre rien et garde la trace du départ, que l'annulation d'une vente relit.
-        if lien and lien.actif:
+        if not lien or not lien.actif:
+            continue
+        #  Retirée de la ligne sur le même lot, c'est un choix : son lien se défait toujours.
+        if not (autre_lot and _a_une_autre_origine(session, imp, lien)):
             supprimer_lien(session, lien)
     if not imp.lot_id:
         imp.statut, imp.resolu_le = StatutLotImport.en_attente, None

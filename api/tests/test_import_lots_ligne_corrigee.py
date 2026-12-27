@@ -8,6 +8,7 @@ import json
 import pytest
 from sqlmodel import Session, select
 
+from app.models.bailleur import LocationBail
 from app.models.copropriete import Lot, TypeLot
 from app.models.core import (
     LotImport,
@@ -15,13 +16,18 @@ from app.models.core import (
     StatutLotImport,
     StatutUtilisateur,
     UserLot,
+    Utilisateur,
 )
+from app.models.ventes import Vente, VenteEffet, VentePartie
+from app.utils import horloge
 from app.utils.rattachement_locataire import lier_locataire
 from app.utils.resolution_lots import resoudre_imports
 from app.utils.types_acces import TYPES_ACCES
 from tests.aides_base import compte
 from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_location import conseil
+from tests.aides_vente import compte_de, vendre
 
 
 @pytest.fixture()
@@ -141,6 +147,88 @@ def test_delier_le_lot_defait_les_liens_et_remet_la_ligne_en_attente(moteur, htt
     assert len(vue["utilisateurs"]) == 2, "la ligne garde qui elle nomme"
     assert _liens(moteur, resolue) == set()
     assert _mains(moteur, resolue) == {"B12": A_PERSONNE, "B14": A_PERSONNE}
+
+
+def _lien_d(s, resolue, qui) -> UserLot:
+    return s.exec(
+        select(UserLot).where(UserLot.user_id == resolue[qui], UserLot.lot_id == resolue["lot"])
+    ).one()
+
+
+def _bail(s, resolue) -> str:
+    s.add(LocationBail(lot_id=resolue["lot"], locataire_id=resolue["paul"]))
+    return "paul"
+
+
+def _achat(s, resolue) -> str:
+    lot, ancien = s.get(Lot, resolue["lot"]), compte_de(s, "Ancien")
+    s.add(UserLot(user_id=ancien.id, lot_id=lot.id, type_lien="propriétaire"))
+    s.commit()
+    vendre(s, [lot], [ancien], [s.get(Utilisateur, resolue["zoe"])], acteur=conseil(s))
+    return "zoe"
+
+
+def _vendeur_reste(s, resolue) -> str:
+    """Paul a vendu et reste locataire : c'est la vente qui le dit."""
+    lot, paul = s.get(Lot, resolue["lot"]), s.get(Utilisateur, resolue["paul"])
+    _lien_d(s, resolue, "paul").type_lien = "propriétaire"
+    s.commit()
+    suite = {"devenirs": [{"compte_id": paul.id, "devenir": "locataire"}]}
+    vendre(s, [lot], [paul], [("Nouveau", "Ada")], acteur=conseil(s), **suite)
+    lier_locataire(s, paul.id, [lot])
+    return "paul"
+
+
+def _achat_ancien(s, resolue) -> str:
+    """Deux ans après, la vente ne sait plus qui a acheté : on ne retire pas le lot."""
+    _achat(s, resolue)
+    for modele in (VenteEffet, VentePartie):
+        for reste in s.exec(select(modele)).all():
+            s.delete(reste)
+    s.exec(select(Vente)).one().dernier_lien = None
+    return "tous"
+
+
+def _achat_annule(s, resolue) -> None:
+    _achat(s, resolue)
+    s.exec(select(Vente)).one().annulee_le = horloge.maintenant()
+
+
+def _bail_termine(s, resolue) -> None:
+    s.add(LocationBail(lot_id=resolue["lot"], locataire_id=resolue["paul"], statut="termine"))
+
+
+ORIGINES = [_bail, _achat, _vendeur_reste, _achat_ancien, _achat_annule, _bail_termine]
+
+
+@pytest.mark.parametrize("vers", ["autre", None], ids=["autre-lot", "non-lie"])
+@pytest.mark.parametrize("origine", ORIGINES, ids=lambda f: f.__name__.strip("_"))
+def test_un_lien_venu_d_ailleurs_reste_a_l_ancien_lot(moteur, http, resolue, origine, vers):
+    """Un bail en place ou une vente enregistrée le tient : corriger la ligne ne le défait pas."""
+    with Session(moteur) as s:
+        garde = origine(s, resolue)
+        s.commit()
+    titres = {"paul": "locataire", "zoe": "bailleur"}
+    _enregistrer(http, resolue, lot_id=resolue[vers] if vers else None)
+    restent = {(q, "lot", t) for q, t in titres.items() if garde in (q, "tous")}
+    suivent = {(q, vers, t) for q, t in titres.items()} if vers else set()
+    assert _liens(moteur, resolue) == restent | suivent
+    b12 = A_LUI if garde in ("paul", "tous") else A_PERSONNE
+    assert _mains(moteur, resolue) == {"B12": b12, "B14": A_LUI if vers else A_PERSONNE}
+
+
+@pytest.mark.parametrize("meme_lot, reste", [(True, False), (False, True)])
+def test_retirer_une_personne_ne_defait_que_son_lien_au_lot_de_la_ligne(
+    moteur, http, resolue, meme_lot, reste
+):
+    """Sur le même lot, c'est un choix. La ligne partie sur un autre, elle n'y dit plus rien."""
+    with Session(moteur) as s:
+        _bail(s, resolue)
+        s.commit()
+    zoe = [{"user_id": resolue["zoe"], "type_lien": "bailleur", "rattacher": False}]
+    _enregistrer(http, resolue, utilisateurs=zoe, lot_id=resolue["lot" if meme_lot else "autre"])
+    assert (("paul", "lot", "locataire") in _liens(moteur, resolue)) == reste
+    assert _mains(moteur, resolue)["B12"] == (A_LUI if reste else A_PERSONNE)
 
 
 def test_ne_pas_parler_du_lot_ne_le_delie_pas(moteur, http, resolue):
