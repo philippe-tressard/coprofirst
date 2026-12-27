@@ -348,6 +348,8 @@ precheck_point_legal
 precheck_point_pr
 precheck_point_alertes
 precheck_point_porteurs
+. "$RACINE_DEPOT/scripts/lib/lib-precheck-site.sh"    # 26 — les pages de coprofirst.fr (#4219)
+precheck_point_site
 
 . "$RACINE_DEPOT/scripts/lib/lib-precheck-infra.sh"
 precheck_points_infra
