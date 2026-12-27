@@ -69,6 +69,9 @@ export const ARRIVEE: Record<string, string> = {
 	'Lots à ce nom de famille': 'Units under this surname',
 	'Le fichier du syndic met ces lots à ce nom de famille, sans nommer cette personne en entier. Cochez ceux qui sont à elle :':
 		"The managing agent's file lists these units under this surname, without naming this person in full. Tick those that belong to them:",
+	'Une autre personne porte le même nom et le même prénom. Cochez les lots de celle dont voici le compte :':
+		'Another person has the same surname and first name. Tick the units of the person whose account this is:',
+	'Portent aussi ce nom :': 'Also have this surname:',
 	'Les lots à ce nom de famille n’ont pas pu être lus.':
 		'The units under this surname could not be read.',
 	'Rattacher ces lots': 'Link these units',

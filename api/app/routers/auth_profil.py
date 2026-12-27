@@ -46,9 +46,7 @@ from app.utils.etages import etage_admis
 from app.utils.demandes_profil import DemandeModifRead, lire_demande
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils import langue
-from app.utils.nom_valide import ancien_nom, changer_son_nom
-from app.utils.noms import nom_affiche
-from app.utils.rattachement_bailleur import prevenir_gestionnaire
+from app.utils.nom_change_avis import changer_et_prevenir
 from app.utils.saisie_affaire import choix_a_enregistrer
 from app.utils.verification_adresse import demander_changement_adresse
 from app.utils.societe_du_compte import changer_societe
@@ -127,17 +125,7 @@ def update_me(
             background_tasks=background_tasks,
             request=request,
         )
-    deja_en_attente = ancien_nom(user)
-    changer_son_nom(user, body.nom, body.prenom)
-    if not deja_en_attente and (avant := ancien_nom(user)):
-        #  Une fois, au premier changement : tant qu'il n'est pas confirmé, la liste le dit.
-        prevenir_gestionnaire(
-            session,
-            "Un compte a changé de nom",
-            f"{avant} s'appelle désormais {nom_affiche(user.prenom, user.nom)}. Confirmez ce nom "
-            "sur son compte pour qu'il serve à reconnaître ses lots.",
-            lien="/admin?onglet=utilisateurs",
-        )
+    changer_et_prevenir(session, user, body.nom, body.prenom)
     if body.telephone is not None:
         user.telephone = body.telephone
     if body.societe is not None:

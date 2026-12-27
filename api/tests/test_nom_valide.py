@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import ast
 import json
-from pathlib import Path
 
 import pytest
 from sqlmodel import Session, select
@@ -24,14 +23,15 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
-from app.utils.nom_valide import ancien_nom, changer_son_nom, cles_de, nom_de
+from app.models.gouvernance import GenreCivilite, MembreCS
+from app.utils.homonymes import a_un_homonyme
+from app.utils.nom_valide import ancien_nom, changer_son_nom, cles_de, confirmer, nom_de
 from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from tests.aides_base import compte
 from tests.aides_http import client_http
 from tests.aides_location import lot_neuf, rattacher_au_lot
+from tests.aides_sources import modules_app
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
-
-APP = Path(__file__).resolve().parents[1] / "app"
 
 
 def _personne() -> Utilisateur:
@@ -117,6 +117,46 @@ def test_le_gestionnaire_l_apprend_une_fois(moteur):
     assert titres == ["Un compte a changé de nom"]
 
 
+def _avis_du_conseil(moteur, membre: int) -> list[str]:
+    with Session(moteur) as s:
+        lus = s.exec(select(Notification).where(Notification.destinataire_id == membre))
+        return [n.titre for n in lus if "même nom" in n.titre]
+
+
+@pytest.mark.parametrize("meme_foyer", [False, True], ids=["deux foyers", "un foyer"])
+def test_un_nouveau_nom_deja_porte_se_signale_au_conseil(moteur, meme_foyer):
+    http, ident = client_http(moteur, RoleUtilisateur.propriétaire)
+    _, membre = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    with Session(moteur) as s:
+        autre = compte(s, prefixe="autre", nom="Durand", prenom="Anne")
+        moi = s.get(Utilisateur, ident)
+        moi.prenom = "Anne"
+        s.add(MembreCS(genre=GenreCivilite.mme, prenom="Reine", nom="Martin", user_id=membre))
+        lot = lot_neuf(s, "12")
+        rattacher_au_lot(s, autre, lot, TypeLien.propriétaire)
+        if meme_foyer:
+            rattacher_au_lot(s, moi, lot, TypeLien.propriétaire)
+        s.commit()
+    #  Un autre nom d'abord, puis celui d'un homonyme ; le réenregistrer ne sonne pas deux fois.
+    for nom in ("Martin", "Durand", "Durand"):
+        assert http.patch("/auth/me", json={"nom": nom}).status_code == 200
+    attendus = [] if meme_foyer else ["Deux personnes portent le même nom"]
+    assert _avis_du_conseil(moteur, membre) == attendus
+
+
+def test_un_homonyme_se_juge_au_nom_valide(moteur):
+    """Prendre le nom d'un autre ne le prive pas des siens."""
+    with Session(moteur) as s:
+        vraie = compte(s, prefixe="vraie", nom="Durand", prenom="Anne")
+        autre = compte(s, prefixe="autre", nom="Martin", prenom="Luc")
+        changer_son_nom(autre, "Durand", "Anne")
+        s.flush()
+        assert not a_un_homonyme(s, vraie)
+        confirmer(autre)
+        s.flush()
+        assert a_un_homonyme(s, vraie)
+
+
 def test_un_lien_reste_quand_le_fichier_prend_le_nouveau_nom(moteur):
     """Personne ne perd son lot parce que le syndic a connu son nouveau nom avant l'administration."""
     with Session(moteur) as s:
@@ -148,8 +188,8 @@ def test_le_nom_d_un_compte_ne_s_ecrit_que_par_la_porte():
     """L'affectation directe et la boucle `setattr`, sur une variable qui porte un compte."""
     comptes = {"user", "compte", "utilisateur", "current_user", "u", "moi", "cible", "locataire"}
     ecrit = set()
-    for fichier in APP.rglob("*.py"):
-        for n in ast.walk(ast.parse(fichier.read_text(encoding="utf-8"))):
+    for module in modules_app(minimum=100):
+        for n in ast.walk(module.arbre):
             cibles = n.targets if isinstance(n, ast.Assign) else []
             direct = any(
                 isinstance(c, ast.Attribute)
@@ -164,7 +204,7 @@ def test_le_nom_d_un_compte_ne_s_ecrit_que_par_la_porte():
                 and ast.unparse(n.args[0]) in comptes
             )
             if direct or boucle:
-                ecrit.add(fichier.relative_to(APP).as_posix())
+                ecrit.add(module.rel)
     assert ecrit == ECRIVAINS, "changer un nom passe par `nom_valide.changer_son_nom`"
 
 
@@ -209,6 +249,8 @@ DECLARES = {
     ("utils/vente_depuis_fichier.py", "a"): "un acheteur sans compte",
     ("utils/vente_acheteurs.py", "partie"): "un acheteur sans compte",
     ("utils/resolution_lots.py", "compte"): "garder un lien déjà posé : la ligne attend le conseil",
+    ("utils/nom_change_avis.py", "compte"): "le nom que la personne vient de prendre : rien ne "
+    "s'attribue, le conseil est prévenu",
     ("utils/bienvenue_locataire.py", "user"): "un accueil déjà fait : il tait une annonce",
 }
 
@@ -217,9 +259,9 @@ def test_aucun_rapprochement_ne_lit_le_nom_affiche_d_un_compte():
     """Ne voit pas un nom passé en argument à une aide : `auto_match_service.count_lots_for_user`
     compte pour l'écran du conseil les lots d'un compte EN ATTENTE, dont le nom affiché est le bon."""
     lus = set()
-    for fichier in APP.rglob("*.py"):
-        rel = fichier.relative_to(APP).as_posix()
-        for noeud in ast.walk(ast.parse(fichier.read_text(encoding="utf-8"))):
+    for module in modules_app(minimum=100):
+        rel = module.rel
+        for noeud in ast.walk(module.arbre):
             if not (isinstance(noeud, ast.Call) and getattr(noeud.func, "id", "") in COMPARAISONS):
                 continue
             for arg in noeud.args:

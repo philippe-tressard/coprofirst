@@ -17,11 +17,10 @@ from app.models.core import StatutUtilisateur, UserLot, Utilisateur
 from app.models.delegations import Delegation, StatutDelegation
 from app.utils import horloge
 from app.utils.cloche import sonner_systeme
-from app.utils.comptes import est_compte_technique
+from app.utils.homonymes import porteurs_du_nom
 from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
 from app.utils.noms import nom_affiche
 from app.utils.porteurs_acces import acces_de
-from app.utils.nom_valide import cle_de
 from app.utils.rapprochement_noms import _cle_de_nom
 from app.utils.types_acces import TELECOMMANDE, VIGIK
 
@@ -29,14 +28,9 @@ LIEN = "/delegations"
 
 
 def _au_nom_de(session: Session, compte: Utilisateur) -> list[Utilisateur]:
-    """Les comptes ouverts qui portent le nom et le prénom déclarés, sans le sien."""
-    cherche = (_cle_de_nom(compte.nom_aide), _cle_de_nom(compte.prenom_aide))
-    ouverts = session.exec(select(Utilisateur).where(col(Utilisateur.actif).is_(True))).all()
-    return [
-        c
-        for c in ouverts
-        if c.id != compte.id and not est_compte_technique(c) and cle_de(c) == cherche
-    ]
+    """Les comptes ouverts qui portent le nom et le prénom déclarés, sans le sien. Deux, même d'un
+    seul foyer : c'est au conseil de dire lequel."""
+    return porteurs_du_nom(session, compte.nom_aide, compte.prenom_aide or "", sauf=compte.id)
 
 
 def _copier_les_lots(session: Session, delegation: Delegation) -> int:

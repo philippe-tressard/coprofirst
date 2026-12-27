@@ -52,6 +52,19 @@ export interface LigneProposee {
 	nom_du_lot: string;
 }
 
+/** Une autre personne du même nom de famille ; `identique` : du même prénom aussi. */
+export interface PorteurDuNom {
+	nom_affiche: string;
+	lots: string[];
+	identique: boolean;
+}
+
+/** Les lots que le nom ne suffit pas à attribuer, et qui d'autre le porte. */
+export interface LotsAuNom {
+	lignes: LigneProposee[];
+	porteurs: PorteurDuNom[];
+}
+
 /** Les mêmes réponses, pour le conseil : les lots que chaque numéro désigne en plus. */
 export interface ArriveeDuConseil extends ArriveeDeclaree {
 	/** L'empreinte des réponses lues : renvoyée en complétant, pour ne pas ranimer ce qu'elle a effacé. */
@@ -70,11 +83,11 @@ export const arrivees = {
 	/** Ce bien est réglé ; `null` : toute la déclaration. */
 	traiter: (id: number, bienId: number | null) =>
 		api.post<ArriveeDuConseil>(`/admin/utilisateurs/${id}/arrivee/traiter`, { bien_id: bienId }),
-	/** Les lots que le fichier met au seul nom de famille de cette personne. */
-	lotsDuNom: (id: number) => api.get<LigneProposee[]>(`/admin/utilisateurs/${id}/lots-du-nom`),
+	/** Les lots que le nom de cette personne ne suffit pas à lui attribuer. */
+	lotsDuNom: (id: number) => api.get<LotsAuNom>(`/admin/utilisateurs/${id}/lots-du-nom`),
 	/** Ces lots sont bien les siens ; rend ceux qui restent proposés. */
 	confirmerLotsDuNom: (id: number, importIds: number[]) =>
-		api.post<LigneProposee[]>(`/admin/utilisateurs/${id}/lots-du-nom/confirmer`, {
+		api.post<LotsAuNom>(`/admin/utilisateurs/${id}/lots-du-nom/confirmer`, {
 			import_ids: importIds,
 		}),
 	/** Ces lignes du fichier, au nom de la société déclarée, sont bien les lots de ce compte. */

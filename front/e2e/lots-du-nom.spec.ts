@@ -1,5 +1,5 @@
 /*
- *  **Les lots au seul nom de famille : le conseil dit lesquels sont à cette personne** (#4231).
+ *  **Les lots au seul nom de famille, ou d'un homonyme : le conseil dit lesquels sont à cette personne** (#4231).
  *
  *  Ce que le test tient :
  *    1. à la validation, ils se proposent, jamais cochés d'avance, et le serveur reçoit les cochés —
@@ -7,10 +7,11 @@
  *    2. un mandataire, qui n'a pas de question d'arrivée, les voit aussi ;
  *    3. une liste qui n'a pas pu se lire ne part pas : le serveur sait que rien n'a été montré ;
  *    4. sur la fiche, le bouton les rattache et la fiche se relit ; compte fermé : rien ;
- *    5. rien ne déborde en largeur au téléphone (`@mise-en-page`).
+ *    5. qui d'autre porte ce nom se lit avec ses lots, et un homonyme se dit (27/12/2026) ;
+ *    6. rien ne déborde en largeur au téléphone (`@mise-en-page`).
  */
 import type { Page } from '@playwright/test';
-import type { LigneProposee } from '../src/lib/api';
+import type { LigneProposee, LotsAuNom } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 import { FICHE_PERSONNE } from './fiches-conseil-donnees';
@@ -21,6 +22,10 @@ const PAUL: LigneProposee = {
 	nom_du_lot: 'AP 214',
 };
 const SEUL: LigneProposee = { import_id: 41, nom_du_fichier: 'NOUVEAU', nom_du_lot: 'CA 12' };
+const PROPOSITION: LotsAuNom = {
+	lignes: [PAUL, SEUL],
+	porteurs: [{ nom_affiche: 'Paul NOUVEAU', lots: ['Logement 321 (lot 312)'], identique: false }],
+};
 const LISTE = '/api/admin/utilisateurs/8/lots-du-nom';
 const TRAITER = '/api/admin/comptes/8/traiter';
 
@@ -33,11 +38,16 @@ function releverEnvois(page: Page, chemin: string): unknown[] {
 	return envois;
 }
 
-async function ouvrirValidation(page: Page, statut = 'copropriétaire_résident', panne = false) {
+async function ouvrirValidation(
+	page: Page,
+	statut = 'copropriétaire_résident',
+	panne = false,
+	proposition = PROPOSITION,
+) {
 	const compte = { ...MEMBRE_CS, id: 8, nom_affiche: 'Zoé NOUVEAU', statut };
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/admin/comptes-en-attente') return [compte];
-		if (chemin === LISTE) return [PAUL, SEUL];
+		if (chemin === LISTE) return proposition;
 		if (chemin === TRAITER) return {};
 	});
 	if (panne)
@@ -74,6 +84,21 @@ for (const statut of ['copropriétaire_résident', 'mandataire'])
 		await expect.poll(() => envois).toEqual([{ action: 'valider', import_ids: [40] }]);
 	});
 
+test('le conseil lit qui d’autre porte ce nom, avec ses lots', async ({ page }) => {
+	await ouvrirValidation(page);
+	await expect(page.getByText('Portent aussi ce nom :')).toBeVisible();
+	await expect(page.getByText(/Paul NOUVEAU.*Logement 321/)).toBeVisible();
+	await expect(page.getByText(/sans nommer cette personne en entier/)).toBeVisible();
+});
+
+test('un homonyme : la phrase le dit, et rien n’est coché', async ({ page }) => {
+	const porteurs = [{ nom_affiche: 'Zoé NOUVEAU', lots: [], identique: true }];
+	await ouvrirValidation(page, undefined, false, { lignes: [PAUL], porteurs });
+	await expect(page.getByText(/porte le même nom et le même prénom/)).toBeVisible();
+	await expect(page.getByText(/Zoé NOUVEAU.*Aucun lot/)).toBeVisible();
+	await expect(groupe(page).getByRole('checkbox')).not.toBeChecked();
+});
+
 test('aucun coché : une liste vide part', async ({ page }) => {
 	const envois = await ouvrirValidation(page);
 	await expect(groupe(page)).toBeVisible();
@@ -97,8 +122,9 @@ async function ouvrirFiche(page: Page, actif: boolean) {
 			lectures.push(chemin);
 			return fiche;
 		}
-		if (chemin === '/api/admin/utilisateurs/7/lots-du-nom') return [PAUL, SEUL];
-		if (chemin === '/api/admin/utilisateurs/7/lots-du-nom/confirmer') return [SEUL];
+		if (chemin === '/api/admin/utilisateurs/7/lots-du-nom') return PROPOSITION;
+		if (chemin === '/api/admin/utilisateurs/7/lots-du-nom/confirmer')
+			return { ...PROPOSITION, lignes: [SEUL] };
 	});
 	await page.goto('/espace-cs/fiches?personne=7');
 	await attendreHydratation(page);
