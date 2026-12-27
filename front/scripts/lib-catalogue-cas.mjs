@@ -336,15 +336,21 @@ export function casCatalogue(verifier) {
 	//  Les clés à contexte (#3382).
 	verifier(
 		'le contexte d’une clé : un mot collé à la barre, rien d’autre',
-		['Titre|rubrique', 'Titre', 'A | B', 'Copropriétaire | Locataire', 'X|Rubrique'].map(
-			contexteDe,
-		),
-		['rubrique', null, null, null, null],
+		[
+			'Titre|rubrique',
+			'Titre',
+			'A | B',
+			'Copropriétaire | Locataire',
+			'X|Rubrique',
+			'A |b',
+			'|b',
+		].map(contexteDe),
+		['rubrique', null, null, null, null, null, null],
 	);
 	verifier(
 		'le français perd le contexte, et seulement lui',
-		['Titre|rubrique', 'A | B'].map(sansContexte),
-		['Titre', 'A | B'],
+		['Titre|rubrique', 'A | B', 'A |b', '|b'].map(sansContexte),
+		['Titre', 'A | B', 'A |b', '|b'],
 	);
 	const declarees = {
 		'Titre|rubrique': { raison: 'r', fichiers: ['affiche.svelte'] },

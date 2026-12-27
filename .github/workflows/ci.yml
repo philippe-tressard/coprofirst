@@ -2141,6 +2141,14 @@ jobs:
         working-directory: front
         run: npm run lint:sw
 
+      # Garde-fou des navigateurs anciens (#4191) : APRÈS le build, car une dépendance
+      # peut apporter la faute autant que la source. Une seule regex `(?<=…)`, inconnue de
+      # Safari avant la 16.4, faisait refuser le module dont dépend le squelette racine :
+      # un iPad ancien ne voyait plus que « Le site n'a pas pu s'afficher », le serveur en 200.
+      - name: Le bundle se lit sur un Safari ancien (plancher déclaré)
+        working-directory: front
+        run: npm run lint:navigateurs-anciens
+
       # Garde-fou P3 : APRÈS le build, pour la même raison que celui du service
       # worker — il inspecte l'ARTEFACT livré, pas une ligne de configuration.
       #

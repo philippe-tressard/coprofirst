@@ -15,14 +15,18 @@
  *  contexte et les fichiers où chacune sert.
  */
 
-const MOTIF = /(?<=\S)\|([a-z][a-z-]*)$/;
+//  🔴 Le caractère d'avant la barre est CAPTURÉ, jamais lu par un lookbehind `(?<=…)` : Safari
+//  ne le connaît que depuis la 16.4, et avant, c'est une erreur de syntaxe — le module entier
+//  est refusé, et avec lui le squelette racine : un iPad ancien ne voyait plus que « Le site
+//  n'a pas pu s'afficher » (#4191). 🔒 `npm run lint:navigateurs-anciens`, sur le bundle.
+const MOTIF = /(\S)\|([a-z][a-z-]*)$/;
 
 /** Le contexte d'une clé (`'rubrique'` pour `'Titre|rubrique'`), `null` sans contexte. */
 export function contexteDe(cle: string): string | null {
-	return MOTIF.exec(cle)?.[1] ?? null;
+	return MOTIF.exec(cle)?.[2] ?? null;
 }
 
 /** La clé sans son contexte : le texte français affiché. */
 export function sansContexte(cle: string): string {
-	return cle.replace(MOTIF, '');
+	return cle.replace(MOTIF, '$1');
 }

@@ -1,8 +1,9 @@
 /**
  * Ce build est-il celui de cette source ? (#2976)
  *
- * Cinq contrôles lisent le build du front (`build/`, `.svelte-kit/output/`) :
- * `lint:poids-ouverture`, `lint:version-servie`, `lint:csp`, `lint:sw`, `e2e:sw`.
+ * Six contrôles lisent le build du front (`build/`, `.svelte-kit/output/`) :
+ * `lint:poids-ouverture`, `lint:version-servie`, `lint:csp`, `lint:sw`,
+ * `lint:navigateurs-anciens`, `e2e:sw`.
  * Lancés seuls au poste sur le build d'une version précédente, ils jugeaient ce
  * build-là sans le dire : `lint:poids-ouverture` rendait « ✓ », et
  * `lint:version-servie` accusait son extracteur (« il capture autre chose que la
