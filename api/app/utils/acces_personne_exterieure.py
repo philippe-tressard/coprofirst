@@ -19,7 +19,7 @@ SANS compte : l'infirmière, le fils, le plombier venu chez un résident. Le mot
 | ce qui la rattache | le badge, qui RESTE au lot : il ouvre ce que le lot ouvre |
 | ce qu'elle exclut | le prestataire, le compte « en main », la remise au locataire |
 | qui la remet ou la reprend | le conseil, et les copropriétaires du lot (`auth/appartenance`) |
-| qui la lit | les mêmes — jamais un constat, un journal, une cloche, une affaire |
+| qui la lit | les mêmes — jamais un constat, un journal, une cloche, une affaire ; après une vente, `visibility/personne_exterieure` |
 | quand elle s'efface | à la reprise, à la suppression du badge, et dès que le badge change de mains |
 
 🔒 **Une fiche par badge.** Elle naît à la remise et meurt avec elle : aucune fiche ne
@@ -51,7 +51,11 @@ from app.models.acces import (
     PersonneExterieure,
     StatutAcces,
 )
+from app.models.core import Utilisateur
 from app.schemas_communs import CorpsRecu
+from app.utils.langue import LANGUES
+from app.utils.messages_api import texte
+from app.utils.visibility import lecteur_des_fiches
 
 
 class PersonneExterieureBody(CorpsRecu):
@@ -91,10 +95,28 @@ class PersonneExterieureOut(BaseModel):
     nom: str
     telephone: Optional[str] = None
     courriel: Optional[str] = None
+    #: Le lecteur ne lit pas cette fiche (`visibility/personne_exterieure`) : `fonction` et
+    #: `nom` portent un libellé neutre, que ni l'écran ni l'app ne reprend dans la saisie.
+    masquee: bool = False
+
+
+#: Ce que lit, à la place de la fonction et du nom, qui n'a pas à les lire (#4181). Servi dans
+#: les deux champs existants : les apps en circulation le montrent sans le savoir.
+FONCTION_TUE = "Confié avant la vente"
+NOM_TU = "nom connu du conseil syndical"
 
 
 def _lire(personne: PersonneExterieure) -> PersonneExterieureOut:
     return PersonneExterieureOut.model_validate(personne, from_attributes=True)
+
+
+def _taire(personne: PersonneExterieure, langue: str) -> PersonneExterieureOut:
+    return PersonneExterieureOut(
+        id=personne.id,
+        fonction=texte(FONCTION_TUE, langue),
+        nom=texte(NOM_TU, langue),
+        masquee=True,
+    )
 
 
 def exiger_remissible(objet) -> None:
@@ -121,9 +143,12 @@ def exiger_seule_main(
         )
 
 
-def remettre(session: Session, objet, donnees: PersonneExterieureBody) -> PersonneExterieure:
+def remettre(
+    session: Session, objet, donnees: PersonneExterieureBody, auteur: Utilisateur
+) -> PersonneExterieure:
     """Remet le badge à cette personne — ou corrige la fiche de celle qui l'a déjà.
 
+    Qui ne lit pas la fiche en place n'en corrige rien : la sienne la remplace, et il la lit.
     Le compte qui l'avait en main la lui laisse : une main à la fois. Ne committe pas.
     """
     exiger_remissible(objet)
@@ -132,6 +157,11 @@ def remettre(session: Session, objet, donnees: PersonneExterieureBody) -> Person
         if objet.personne_exterieure_id
         else None
     )
+    if personne and not lecteur_des_fiches(session, auteur)(objet.lot_id, personne):
+        _exiger_saisie_a_soi(donnees)
+        reprendre(session, objet)
+        session.flush()
+        personne = None
     if personne is None:
         personne = PersonneExterieure(**donnees.model_dump())
         session.add(personne)
@@ -144,6 +174,14 @@ def remettre(session: Session, objet, donnees: PersonneExterieureBody) -> Person
     objet.personne_exterieure_id = personne.id
     session.add(objet)
     return personne
+
+
+def _exiger_saisie_a_soi(donnees: PersonneExterieureBody) -> None:
+    """Une app qui ignore `masquee` préremplit la saisie du libellé neutre : il ne s'enregistre
+    pas comme le nom de quelqu'un."""
+    neutres = {texte(t, langue) for t in (FONCTION_TUE, NOM_TU) for langue in LANGUES}
+    if neutres & {donnees.fonction, donnees.nom}:
+        raise HTTPException(422, "Saisissez la fonction et le nom de la personne")
 
 
 def reprendre(session: Session, objet) -> bool:
@@ -159,27 +197,37 @@ def reprendre(session: Session, objet) -> bool:
 
 
 def corriger_personne(
-    session: Session, objet, personne: Optional[PersonneExterieureBody], sans: bool
+    session: Session,
+    objet,
+    personne: Optional[PersonneExterieureBody],
+    sans: bool,
+    auteur: Utilisateur,
 ) -> None:
     """La saisie du parc (création et correction) : la confier, ou la reprendre (`sans`).
 
     Après le lot et le statut, que la remise lit (`exiger_remissible`)."""
     if personne:
-        remettre(session, objet, personne)
+        remettre(session, objet, personne, auteur)
     elif sans:
         reprendre(session, objet)
 
 
-def personnes_des(session: Session, objets) -> dict[int, PersonneExterieureOut]:
-    """`{id du badge: sa personne extérieure}` pour ces badges — lus une fois (#1838)."""
+def personnes_des(
+    session: Session, objets, lecteur: Optional[Utilisateur], langue: str
+) -> dict[int, PersonneExterieureOut]:
+    """`{id du badge: sa personne extérieure}` pour ces badges, telle que CE lecteur la lit —
+    lues une fois (#1838)."""
     from app.utils.recuperer import precharger
 
     ids = {o.personne_exterieure_id for o in objets if o.personne_exterieure_id}
     if not ids:
         return {}
-    fiches = {p.id: _lire(p) for p in precharger(session, PersonneExterieure, ids)}
+    fiches = {p.id: p for p in precharger(session, PersonneExterieure, ids)}
+    lit = lecteur_des_fiches(session, lecteur)
     return {
-        o.id: fiches[o.personne_exterieure_id] for o in objets if o.personne_exterieure_id in fiches
+        o.id: _lire(p) if lit(o.lot_id, p) else _taire(p, langue)
+        for o in objets
+        if (p := fiches.get(o.personne_exterieure_id))
     }
 
 

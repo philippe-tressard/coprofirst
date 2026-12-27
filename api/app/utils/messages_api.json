@@ -152,6 +152,10 @@
       "fr": "Une personne extérieure a le badge en main : ni porteur ni prestataire",
       "en": "An outside person holds the access fob: no holder and no contractor"
     },
+    "saisissez_la_fonction_et_le_nom_de_la_personne": {
+      "fr": "Saisissez la fonction et le nom de la personne",
+      "en": "Enter the person's role and name"
+    },
     "adresse_electronique_invalide": {
       "fr": "adresse électronique invalide",
       "en": "invalid email address"
@@ -2440,6 +2444,8 @@
     }
   },
   "textes": {
+    "Confié avant la vente": "Handed over before the sale",
+    "nom connu du conseil syndical": "name known to the co-owners' council",
     "« {ligne} » : « {valeur} » n'est pas un nom de domaine": "“{ligne}”: “{valeur}” is not a domain name",
     "« {ligne} » : écrire « domaine de l'expéditeur = signataire »": "“{ligne}”: write “sender's domain = signer”",
     "« {ligne} » : un domaine signe déjà pour lui-même": "“{ligne}”: a domain already signs for itself",

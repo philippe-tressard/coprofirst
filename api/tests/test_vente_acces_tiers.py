@@ -346,7 +346,7 @@ def test_au_bout_de_deux_ans_le_lien_eteint_de_l_aidant_s_efface_celui_du_vendeu
 def _confier(session, lot):
     badge = vigik_du_lot(session, lot, "V-9")
     qui = PersonneExterieureBody(fonction="infirmière", nom="Mme Dupont", telephone="0100000000")
-    remettre(session, badge, qui)
+    remettre(session, badge, qui, conseil(session))
     session.commit()
     return badge
 

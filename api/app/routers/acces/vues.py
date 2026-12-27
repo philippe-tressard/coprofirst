@@ -163,7 +163,7 @@ class AccesPorteur(AvecPerimetreLibelle):
     ) -> list["AccesPorteur"]:
         """La liste, dans l'ordre reçu — le tri appartient à l'appelant ; le lieu, dans la
         langue du lecteur (#3534)."""
-        personnes = personnes_des(session, objets)
+        personnes = personnes_des(session, objets, lecteur, langue)
         return [
             cls(
                 **cls.champs_communs(session, type_acces, o, langue),
@@ -245,7 +245,7 @@ def acces_admin_out(
     #  les personnes connues : comparable d'une liste à l'autre.
     colonne = colonne_porteurs(session, objets)
     #  Les auteurs des modifications, lus en une fois pour toute la liste (#1838).
-    personnes = personnes_des(session, objets)  # lues une fois pour la liste
+    personnes = personnes_des(session, objets, lecteur, langue)  # lues une fois pour la liste
     #  Le locataire du bail qui l'a en main, de même.
     locataires = noms_affiches(
         session, precharger(session, LocationBail, {o.bail_id for o in objets if o.bail_id})
