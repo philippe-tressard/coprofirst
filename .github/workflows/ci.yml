@@ -722,6 +722,7 @@ jobs:
           # Point 21 : les textes légaux SERVIS ne portent plus « À RENSEIGNER »
           # (#1585) — réponse vide ou mauvaise → INCONNU, jamais OK.
           bash scripts/lib/lib-precheck-legal.sh    --selftest
+          bash scripts/lib/lib-precheck-site.sh     --selftest
           # Le mode --post-mep (#1282) : P1 (déployé) et P3 (version servie),
           # dont les cas zéro — un journal illisible ne rend jamais OK.
           bash scripts/lib/lib-precheck-post.sh     --selftest

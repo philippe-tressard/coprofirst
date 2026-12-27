@@ -66,6 +66,7 @@ P3|pied de page du site : illisible de cette machine ; la version annoncée (P3b
 17|nœud : crontabs et unités systemd installées
 18|nœud : le marqueur d'images du standby
 22|nœud : la réplication se lit dans chaque base
+26|pages de coprofirst.fr : les copies du site et des deux apps sont au poste ; ce robot ne change aucun des faits cités
 24|alertes Dependabot : l'App n'a pas ce droit ; le robot ne livre pas de dépendance
 P3d|la démo : une autre installation, qui ne se met pas à jour avec ce train
 P1|nœud : la ligne « Déployé: » de l'actif ; la version publiée (P3, P3b) la remplace
