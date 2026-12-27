@@ -4965,5 +4965,43 @@
       "fr": "La politique de confidentialité dit qui est responsable de ces données, par quelles entreprises elles passent et dans quels pays : {lien}",
       "en": "The privacy policy says who is responsible for these data, which companies they pass through and in which countries: {lien}"
     }
+  },
+  "suppression": {
+    "suppression_donnees": {
+      "fr": "Votre compte et vos données personnelles sont effacés : profil, liens à vos lots, demandes de badge et de modification, notifications, sessions et appareils, petites annonces, avis, délégations et mandats, baux de vos lots, signalements et masques, réponses sur votre arrivée ou votre achat, suivi de votre départ, historique de navigation.",
+      "en": "Your account and your personal data are erased: profile, links to your units, requests for access fobs and for changes to your profile, notifications, sessions and devices, classified ads, review of the application, delegations and mandates, leases of your units, issues you reported about other people's posts and choices to hide what a person posts, answers about your arrival or your purchase, follow-up record of your departure, browsing history."
+    },
+    "suppression_badges": {
+      "fr": "Les badges d'accès restent attachés à leur lot : seul le lien à votre nom est retiré.",
+      "en": "Access fobs remain attached to their unit: only the link to your name is removed."
+    },
+    "suppression_garde": {
+      "fr": "Ce que vous avez écrit ou publié dans la vie collective de la résidence — dossiers et leurs messages, consultations et votes, idées et soutiens, réponses dans les échanges, documents et rapports, règles de la résidence, annonces du hall, questions au règlement, évaluations des prestataires — reste, sans votre nom : il est attribué à « Ancien résident ».",
+      "en": "What you have written or published in the community life of the residence — cases and their messages, polls and votes, ideas and support for ideas, replies in discussions, documents and reports, residence rules, hall notices, questions about the co-ownership rules, contractor ratings — remains, without your name: it is attributed to “Previous resident”."
+    },
+    "suppression_noms": {
+      "fr": "Ce que chacun a écrit n'est pas modifié : votre nom peut y rester, la politique de confidentialité donne des exemples.",
+      "en": "What each person wrote is not changed: your name may remain in it; the privacy policy gives examples."
+    },
+    "suppression_historique": {
+      "fr": "L'historique des baux et des lots loués, commentaires compris, reste lui aussi, sans votre nom d'auteur, pendant la durée que donne la politique de confidentialité.",
+      "en": "The history of leases and rented units, comments included, also remains, without your name as author, for the period given in the privacy policy."
+    },
+    "suppression_definitif": {
+      "fr": "L'effacement est définitif. Vous pouvez retirer votre demande tant que l'administration ne l'a pas traitée.",
+      "en": "Erasure is permanent. You can withdraw your request until the administration has handled it."
+    },
+    "suppression_delai": {
+      "fr": "L'administration de la résidence la traite sous {jours} jours au plus.",
+      "en": "The residence's administration handles it within {jours} days at most."
+    },
+    "suppression_google": {
+      "fr": "Votre lien à Google est effacé ici, pas chez Google. Pour y retirer ce site : dans votre compte Google, page « Applications associées ».",
+      "en": "Your link to Google is erased here, not at Google. To remove this site there: in your Google Account, “Linked apps” page."
+    },
+    "suppression_apple": {
+      "fr": "Votre lien à Apple est effacé ici, pas chez Apple. Pour y retirer ce site : sur iPhone, Réglages › votre nom › Se connecter avec Apple ; sinon, sur account.apple.com.",
+      "en": "Your link to Apple is erased here, not at Apple. To remove this site there: on iPhone, Settings › your name › Sign in with Apple; otherwise, at account.apple.com."
+    }
   }
 }

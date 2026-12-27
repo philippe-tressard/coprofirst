@@ -107,6 +107,27 @@ export const AUTH: Record<string, string> = {
 	'Ex. 3': 'E.g. 3',
 	'0 = rez-de-chaussée, 2 = 2ème étage. Sert à vous situer auprès de vos voisins dans l’annonce de bienvenue publiée à votre arrivée ; votre e-mail et votre téléphone n’y figurent jamais.':
 		'0 = ground floor, 2 = 2nd floor. Used to place you among your neighbours in the welcome announcement published when you arrive; your email and phone number never appear in it.',
+	//  L'encadré RGPD, texte JURIDIQUE (#4203) : accepté au mot près, le français fait foi.
+	'Responsable du traitement :': 'Data controller:',
+	'{libelle} son nom et son adresse sont au point 1 de la politique de confidentialité.':
+		'{libelle} the name and address are given in point 1 of the privacy policy.',
+	'Finalité :': 'Purposes:',
+	'{libelle} gestion de la copropriété, échanges entre les résidents et avec le conseil syndical, sécurité du site, mesure de son audience.':
+		"{libelle} management of the co-owned building, communication between residents and with the co-owners' council, site security, audience measurement.",
+	'Droit d’opposition :': 'Right to object:',
+	'{libelle} vous pouvez à tout moment vous opposer aux traitements fondés sur l’intérêt légitime, pour une raison tenant à votre situation particulière ; la politique dit comment. La mesure d’audience se refuse depuis votre profil, sans raison à donner.':
+		'{libelle} you can object at any time, on grounds relating to your particular situation, to processing based on legitimate interest; the policy says how. Audience measurement can be refused from your profile, without giving a reason.',
+	'Vos autres droits :': 'Your other rights:',
+	'{libelle} accès, rectification, effacement, limitation, portabilité, retrait du consentement, réclamation auprès de la CNIL. La politique dit comment les exercer, et qui lit vos données.':
+		'{libelle} access, rectification, erasure, restriction, portability, withdrawal of consent, complaint to the CNIL (the French data protection authority). The policy says how to exercise them, and who reads your data.',
+	'Base légale :': 'Legal basis:',
+	'{libelle} intérêt légitime (art. 6-1-f du RGPD), détaillé dans la politique ; votre consentement, seulement pour publier votre avis sur l’application.':
+		'{libelle} legitimate interest (Article 6(1)(f) of the GDPR), detailed in the policy; your consent, only to publish your review of the application.',
+	'Conservation :': 'Retention:',
+	'{libelle} un compte resté {inactivite} ans sans connexion reçoit un avertissement par courriel, puis il est supprimé {preavis} jours plus tard s’il ne s’est pas reconnecté. Une inscription restée sans réponse est supprimée {attente} mois après la demande, un compte refusé {refus} jours après le refus. Vos contributions à la vie commune restent à la copropriété, votre nom d’auteur remplacé par « Ancien résident ». Ce que chacun a écrit n’est pas modifié : votre nom peut y rester, la politique donne des exemples. Vos petites annonces et votre avis sur l’application sont supprimés.':
+		'{libelle} an account that remains {inactivite} years without logging in receives a warning by e-mail, then it is deleted {preavis} days later if it has not logged in again. A registration left unanswered is deleted {attente} months after the request, a refused account {refus} days after the refusal. Your contributions to community life remain with the co-owned building, your name as their author being replaced by “Previous resident”. What each person wrote is not changed: your name may remain in it; the policy gives examples. Your classified ads and your review of the application are deleted.',
+	'Voir le détail': 'See the details',
+	'Voir la politique complète': 'See the full policy',
 	"J'ai lu la {politique}": 'I have read the {politique}',
 	'politique de confidentialité': 'privacy policy',
 	'Création…': 'Creating…',

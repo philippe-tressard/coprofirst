@@ -151,6 +151,11 @@ export const PROFIL: Record<string, string> = {
 	'Votre mot de passe, pour confirmer': 'Your password, to confirm',
 	'Motif (facultatif)': 'Reason (optional)',
 	'Confirmer la demande': 'Confirm the request',
+	//  Textes JURIDIQUES (#4203) : acceptés au mot près, le français fait foi.
+	"Conformément au RGPD, vous pouvez exercer vos droits d'accès, de rectification, d'effacement, de limitation et d'opposition, et votre droit à la portabilité des données traitées avec votre consentement, en écrivant au responsable du traitement à l'adresse indiquée dans la {politique}. Votre accord pour publier un avis se retire à tout moment depuis l'onglet Avis. En cas de litige, vous pouvez saisir la CNIL.":
+		'Under the GDPR, you can exercise your rights of access, rectification, erasure, restriction and objection, and your right to the portability of the data processed with your consent, by writing to the data controller at the address given in the {politique}. You can withdraw your consent to the publication of a review at any time from the Feedback tab. In the event of a dispute, you can lodge a complaint with the CNIL (the French data protection authority).',
+	'Cette traduction de courtoisie est donnée pour information : la version française fait foi.':
+		'This courtesy translation is provided for information only: the French version is the authoritative one.',
 	'Collecte de statistiques désactivée.': 'Statistics collection turned off.',
 	'Collecte de statistiques réactivée.': 'Statistics collection turned back on.',
 	'Erreur lors de la mise à jour.': 'Error while updating.',

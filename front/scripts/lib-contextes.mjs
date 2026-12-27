@@ -18,10 +18,11 @@ export const SINGULIER = 'singulier';
 /**
  * Les noms que le français n'accorde pas (« 1 mois », « 3 mois ») et qui finissent une clé à
  * nombre — derrière eux, une fin, une ponctuation ou une parenthèse : « {n} avis retenus »
- * s'accorde par son participe, et sa paire `$tn` existe déjà.
+ * s'accorde par son participe, et sa paire `$tn` existe déjà. `{libelle}` est un intitulé mis
+ * en valeur (`PhraseBalisee`), jamais un nombre : « {libelle} accès, … » (#4203).
  */
 const INVARIABLES =
-	/\{(\w+)\} (?:avis|mois|fois|prix|choix|cas|temps|pays|poids|devis|refus|accès)(?=$|[).,;:])/;
+	/\{(?!libelle\})(\w+)\} (?:avis|mois|fois|prix|choix|cas|temps|pays|poids|devis|refus|accès)(?=$|[).,;:])/;
 
 /**
  * Un nom invariable en français et accordé en anglais (#3333) — deux fautes :
