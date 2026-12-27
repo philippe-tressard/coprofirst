@@ -42,8 +42,10 @@ from app.models.core import (
 )
 from app.models.courriel import FilCourriel, MessageVerse, VersementCourriel
 from app.utils import courriel_boite, courriel_transfert
-from app.utils.courriel_boite import traiter
+from app.utils.courriel_authenticite import NON_VERIFIE, Authenticite
 from app.utils.courriel_entrant import nouveau_jeton
+from app.utils.courriel_expediteur import expediteur_de
+from app.utils.courriel_ingestion import examiner as _examiner
 from tests.aides_base import compte
 from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
@@ -61,6 +63,28 @@ def image_png(largeur: int, hauteur: int | None = None) -> bytes:
 #: Le verdict d'authenticité, tel que la relève le calcule sur les octets reçus
 #: (`courriel_authenticite.verifier_expediteur`) — jamais un en-tête du message.
 _AUTH_OK = (True, "signé par syndic.test")
+
+
+def _comme_la_releve(entetes: dict, options: dict) -> tuple[dict, dict]:
+    """Ce que la relève transmet : l'expéditeur, lu par le vérificateur, accompagne le
+    verdict `(vrai, motif)`, et les autres en-têtes ne le portent plus. Sans verdict, le
+    message est celui que rien ne prouve."""
+    ok, motif = options.get("authentification") or (NON_VERIFIE.ok, NON_VERIFIE.motif)
+    lu = Authenticite(ok, motif, expediteur_de(entetes["From"]))
+    options = options | {"authentification": lu}
+    return {k: v for k, v in entetes.items() if k != "From"}, options
+
+
+def traiter(session, entetes, *args, **options):
+    """`courriel_boite.traiter`, nourri comme par la relève."""
+    entetes, options = _comme_la_releve(entetes, options)
+    return courriel_boite.traiter(session, entetes, *args, **options)
+
+
+def examiner(entetes, **options):
+    """`courriel_ingestion.examiner`, nourri comme par la relève."""
+    entetes, options = _comme_la_releve(entetes, options)
+    return _examiner(entetes, **options)
 
 
 def _adresse_a_jeton(jeton: str) -> str:

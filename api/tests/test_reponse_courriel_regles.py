@@ -21,7 +21,6 @@ import pytest
 
 from app.models.tickets import StatutTicket
 from app.utils import courriel_transfert, llm
-from app.utils.courriel_boite import traiter
 from app.utils.courriel_decodage import _corps_lisible, _sans_citation, transfert_dans
 from app.utils.courriel_ingestion import ACCEPTE, IGNORE
 from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
@@ -30,6 +29,7 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _evolutions,
     _notifs,
     scene,
+    traiter,
 )
 
 _ENVOI = datetime(2026, 9, 28, 14, 37)
