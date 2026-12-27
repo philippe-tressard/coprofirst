@@ -60,6 +60,11 @@ CONSTANTES: dict[str, Constante] = {
         "LONGUEUR_MIN_MOT_DE_PASSE",
         "le nombre de caractères qu'un mot de passe doit atteindre (#2755)",
     ),
+    "longueurMaxMotDePasse": Constante(
+        "app.utils.mots_de_passe",
+        "LONGUEUR_MAX_MOT_DE_PASSE",
+        "le nombre de caractères qu'un nouveau mot de passe ne dépasse pas",
+    ),
     "motifMotDePasseAChanger": Constante(
         "app.auth.mot_de_passe_a_changer",
         "MOTIF",

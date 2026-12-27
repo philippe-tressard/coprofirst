@@ -1,4 +1,4 @@
-"""La longueur minimale d'un mot de passe : une source au serveur, une copie au front (#2763).
+"""Les longueurs d'un mot de passe : une source au serveur, une copie au front (#2763).
 
 ## Pourquoi ce test existe (16/11/2026)
 
@@ -16,7 +16,7 @@ test la compare au serveur — le motif de `test_avis_seuils_front.py`.
 
 ## Ce qu'il tient, dans les deux sens (`standards/05` §9 bis)
 
-1. la copie du front dit la valeur du serveur ;
+1. la copie du front dit la valeur du serveur, pour le minimum et le maximum ;
 2. aucun fichier de `front/src` ne réécrit la règle en chiffres : `longueurMini={8}`,
    `pwd.length < 8`, « 8 caractères minimum ». Le seuil et ses messages se lisent
    dans la constante.
@@ -29,7 +29,7 @@ from pathlib import Path
 
 import pytest
 
-from app.utils.mots_de_passe import LONGUEUR_MIN_MOT_DE_PASSE
+from app.utils import mots_de_passe
 
 _SRC = Path(__file__).resolve().parents[2] / "front" / "src"
 _SOURCE = _SRC / "lib" / "mots-de-passe.ts"
@@ -75,13 +75,14 @@ def _fichiers_front() -> list[Path]:
     return sorted(p for p in _SRC.rglob("*") if p.suffix in {".svelte", ".ts", ".js"})
 
 
-def test_la_copie_du_front_est_la_valeur_du_serveur():
+@pytest.mark.parametrize("nom", [_NOM, "LONGUEUR_MAX_MOT_DE_PASSE"])
+def test_la_copie_du_front_est_la_valeur_du_serveur(nom):
     source = _SOURCE.read_text(encoding="utf-8")
-    trouve = re.search(rf"export const {_NOM} = (\d+);", source)
-    assert trouve, f"{_NOM} introuvable dans {_SOURCE.name} : le contrôle ne mesure plus rien"
-    assert int(trouve.group(1)) == LONGUEUR_MIN_MOT_DE_PASSE, (
-        f"Le front annonce {trouve.group(1)} caractères, le serveur en exige "
-        f"{LONGUEUR_MIN_MOT_DE_PASSE} : corriger `front/src/lib/mots-de-passe.ts`."
+    trouve = re.search(rf"export const {nom} = (\d+);", source)
+    assert trouve, f"{nom} introuvable dans {_SOURCE.name} : le contrôle ne mesure plus rien"
+    assert int(trouve.group(1)) == getattr(mots_de_passe, nom), (
+        f"{nom} vaut {trouve.group(1)} au front, {getattr(mots_de_passe, nom)} au serveur : "
+        "corriger `front/src/lib/mots-de-passe.ts`."
     )
 
 
