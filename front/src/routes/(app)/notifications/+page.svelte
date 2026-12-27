@@ -109,8 +109,12 @@
 	 *  du gabarit se ramènent au filtre ci-dessous.
 	 */
 	function grouper(notifs: Notification[], t: Traduire) {
-		const du = (jour: ReturnType<typeof jourProche>) =>
-			notifs.filter((n) => jourProche(n.cree_le) === jour);
+		//  L'horloge de l'appareil peut retarder au passage de minuit : une alerte « à
+		//  venir » vient d'arriver, elle est d'aujourd'hui.
+		const maintenant = new Date();
+		const jourDe = (n: Notification) =>
+			new Date(n.cree_le) > maintenant ? 'aujourdhui' : jourProche(n.cree_le);
+		const du = (jour: ReturnType<typeof jourProche>) => notifs.filter((n) => jourDe(n) === jour);
 		return [
 			{ titre: t("Aujourd'hui"), notifs: du('aujourdhui'), format: fmtTime },
 			{ titre: t('Hier'), notifs: du('hier'), format: fmtTime },

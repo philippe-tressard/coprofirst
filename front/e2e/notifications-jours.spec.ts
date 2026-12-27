@@ -64,6 +64,14 @@ for (const [nom, maintenant, hier, avant] of [
 	});
 }
 
+test('un appareil dont l’horloge retarde garde sous « Aujourd’hui » ce qui vient d’arriver', async ({
+	page,
+}) => {
+	//  23:59 pour l'appareil, 00:00:30 pour le serveur.
+	await ouvrir(page, '2026-12-26T22:59:00Z', ['2026-12-26T23:00:30Z']);
+	expect(await lues(page)).toEqual(["Aujourd'hui", '00:00']);
+});
+
 test('le fil dit le même jour que la page', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-26T23:10:00Z'));
 	const element = (id: string, date: string) => ({
