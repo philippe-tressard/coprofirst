@@ -68,6 +68,9 @@ export interface PersonneExterieure {
 	nom: string;
 	telephone: string | null;
 	courriel: string | null;
+	/** Entré dans le lot par une vente, le lecteur ne lit pas cette fiche (#4181) : `fonction`
+	 *  et `nom` portent un libellé neutre, SERVI, qui ne se reprend pas dans la saisie. */
+	masquee?: boolean;
 }
 
 /**  Ce qu'on saisit d'elle — `PersonneExterieureBody` : un champ facultatif vide

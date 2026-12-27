@@ -4,8 +4,8 @@ Un passage, après celui de l'arrivée déclarée (0427), sous l'ancre exacte �
 l'administrateur a réécrit ne change pas. Données seules : l'image précédente lit la même clé
 (#1757).
 
-Revision ID: 0429
-Revises: 0428
+Revision ID: 0431
+Revises: 0430
 """
 
 from alembic import op
@@ -13,8 +13,8 @@ from alembic import op
 from app.seed.contenus_legaux_depart import PASSAGES_DEPART
 from app.utils.textes_livres import lire_texte, remplacer_passage, selon_forme_servie
 
-revision = "0429"
-down_revision = "0428"
+revision = "0431"
+down_revision = "0430"
 branch_labels = None
 depends_on = None
 

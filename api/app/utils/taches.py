@@ -84,6 +84,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "compte trente jours après (#4132, `utils/depart_compte`) — un ancien locataire ou "
     "copropriétaire garde son compte sans limite, contre ce qu'annonce la politique de "
     "confidentialité",
+    "purges_quotidiennes": "l'effacement quotidien des courriels, relèves, jetons, appareils, "
+    "relances, délégations et noms importés échus (#4107) — hors de la référence, plus rien "
+    "n'efface : les durées annoncées par la politique de confidentialité redeviennent fictives",
     "purge_ventes": "l'effacement, deux ans après une vente, de qui a vendu et acheté, et des notes "
     "du vendeur dès qu'elle ne s'annule plus (#4129) — les durées annoncées par la politique de "
     "confidentialité redeviennent fictives",
@@ -170,6 +173,7 @@ TACHES_DE_LA_PLATEFORME: dict[str, str] = {
 TACHES_HORS_DEMO: dict[str, str] = {
     "purge_comptes_inactifs": "supprime des comptes ; la remise à zéro nocturne la remplace",
     "fermeture_comptes_partis": "ferme des comptes et leur écrit",
+    "purges_quotidiennes": "efface des données d'exemple ; la remise à zéro nocturne la remplace",
     "backup": "rien à sauvegarder : la démo se régénère chaque nuit",
     "courriel_reponses": "relève IMAP : un appel sortant",
     "synthese_affaires": "appel à l'IA et courriel au conseil",

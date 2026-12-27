@@ -143,9 +143,10 @@ def test_chaque_tache_hors_demo_est_une_tache_declaree():
 
 
 def test_en_demo_les_taches_hors_demo_sont_retirees(en_demo):
-    planif = _planificateur([*taches.TACHES_PERMANENTES, "backup_rattrapage"])
+    rattrapages = {"backup_rattrapage", "purges_quotidiennes_rattrapage"}
+    planif = _planificateur([*taches.TACHES_PERMANENTES, *rattrapages])
     retirees = taches.retirer_hors_demo(planif)
-    assert set(retirees) == set(taches.TACHES_HORS_DEMO) | {"backup_rattrapage"}
+    assert set(retirees) == set(taches.TACHES_HORS_DEMO) | rattrapages
     restantes = {job.id for job in planif.get_jobs()}
     assert {"bail_installation", "sante_plateforme"} <= restantes, (
         "le registre (M11) et les alertes de plateforme restent voulus en démo"

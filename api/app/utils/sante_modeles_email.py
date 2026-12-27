@@ -71,6 +71,7 @@ from app.utils.email.variables import (  # réexport historique
     ModeleIllisible,
     variables_de,
 )
+from app.utils.extrait_texte import couper_au_mot
 
 
 def _extrait(modele, largeur: int = 70) -> str:
@@ -86,8 +87,7 @@ def _extrait(modele, largeur: int = 70) -> str:
     """
 
     def court(valeur: str | None) -> str:
-        texte = " ".join((valeur or "").split())
-        return (texte[:largeur] + "…") if len(texte) > largeur else (texte or "(vide)")
+        return couper_au_mot(" ".join((valeur or "").split()), largeur) or "(vide)"
 
     return f"Servi — objet : « {court(modele.sujet)} » · corps : « {court(modele.corps_html)} »"
 

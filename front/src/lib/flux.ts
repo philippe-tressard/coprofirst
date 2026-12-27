@@ -18,7 +18,7 @@ import type { EtiquetteFil, FluxItem } from '#lib/api/index.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
 import { equipLabel } from '#lib/equipements.ts';
 import { parAttribut } from '#lib/table-statuts.ts';
-import { fmtDateLong } from '#lib/date.ts';
+import { fmtDateLong, jourProche } from '#lib/date.ts';
 import { natureDe } from '#lib/tickets-categories.ts';
 import type { ClasseGouttiere } from '#lib/gouttiere.ts';
 
@@ -432,19 +432,10 @@ const HIER = 'Hier';
 
 export function grouperParJour(items: FluxItem[]): GroupeDuFil[] {
 	const groupes = new Map<string, FluxItem[]>();
-	const aujourdhui = new Date();
-	aujourdhui.setHours(0, 0, 0, 0);
-	const hier = new Date(aujourdhui);
-	hier.setDate(hier.getDate() - 1);
+	const intitules = { aujourdhui: AUJOURDHUI, hier: HIER };
 	for (const item of items) {
-		const jour = new Date(item.date);
-		jour.setHours(0, 0, 0, 0);
-		const label =
-			jour.getTime() === aujourdhui.getTime()
-				? AUJOURDHUI
-				: jour.getTime() === hier.getTime()
-					? HIER
-					: fmtDateLong(item.date);
+		const jour = jourProche(item.date);
+		const label = jour ? intitules[jour] : fmtDateLong(item.date);
 		if (!groupes.has(label)) groupes.set(label, []);
 		groupes.get(label)!.push(item);
 	}

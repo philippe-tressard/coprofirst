@@ -3,16 +3,16 @@
 Table neuve : l'image précédente l'ignore, revenir en arrière reste un changement
 d'image (#1757).
 
-Revision ID: 0428
-Revises: 0427
+Revision ID: 0430
+Revises: 0429
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0428"
-down_revision = "0427"
+revision = "0430"
+down_revision = "0429"
 branch_labels = None
 depends_on = None
 

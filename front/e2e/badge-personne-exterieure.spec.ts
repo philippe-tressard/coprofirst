@@ -135,6 +135,35 @@ test('Mes lots & accès : la personne extérieure se lit, et « Reprendre » eff
 	await expect.poll(() => reprises.length).toBe(1);
 });
 
+test('Mes lots & accès : confié avant la vente, le badge se lit sans la personne et se confie à une autre', async ({
+	page,
+}) => {
+	const nomTu = 'nom connu du conseil syndical';
+	const neutre: PersonneExterieure = {
+		id: 3,
+		fonction: 'Confié avant la vente',
+		nom: nomTu,
+		telephone: null,
+		courriel: null,
+		masquee: true,
+	};
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/mes-vigiks') return [{ ...MON_BADGE, personne_exterieure: neutre }];
+	});
+	await page.goto('/mon-lot/badges');
+	await attendreHydratation(page);
+
+	await expect(
+		page.getByText('Confié avant la vente — nom connu du conseil syndical'),
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Reprendre', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Modifier la personne' })).toHaveCount(0);
+	//  Le libellé neutre n'entre pas dans la saisie.
+	await page.getByRole('button', { name: 'Confier', exact: true }).click();
+	await expect(page.locator('#confier-vigik-8-fonction')).toHaveValue('');
+	await expect(page.locator('#confier-vigik-8-nom')).toHaveValue('');
+});
+
 const BADGE_CONFIE: AccesAdmin = {
 	...MON_BADGE,
 	personne_exterieure: INFIRMIERE,

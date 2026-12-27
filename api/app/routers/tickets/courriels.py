@@ -22,6 +22,7 @@ from app.models.core import (
     TicketEvolution,
     Utilisateur,
 )
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.photos import parse_photos
 from app.utils.categories_ticket import libelle_categorie, ticket_urgent
 from app.utils.copie_auteur import destinataires_et_copie
@@ -334,7 +335,7 @@ def _alerter_bug(
             destinataire_id=gestionnaire,
             type="ticket_update",
             titre=f"Bogue signalé : {ticket.titre}",
-            corps=ticket.description[:200],
+            corps=couper_au_mot(ticket.description, 200),
             lien=lien_ticket(ticket.id),
         )
     cfg = config_site(session, "notify_ticket_bug_email", "site_email", "site_manager_user_id")

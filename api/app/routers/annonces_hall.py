@@ -37,6 +37,7 @@ from app.routers.annonces_hall_courriels import (
     _envoyer_email_annonce,
     _partager_sur_le_groupe,
 )
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.perimetres import (
     parse_json_perimetres,
     perimetre_defaut_liste,
@@ -148,7 +149,7 @@ def _to_read(
     return lire_objet(
         AnnonceHallRead,
         annonce,
-        apercu=texte_brut(annonce.message)[:APERCU_MAX],
+        apercu=couper_au_mot(texte_brut(annonce.message), APERCU_MAX),
         perimetre_cible=perimetres,
         perimetre_label=perimetre_label_liste(perimetres, langue),
         format_label=format_libelle(annonce.format_effectif),

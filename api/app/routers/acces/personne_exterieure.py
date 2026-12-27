@@ -39,7 +39,7 @@ def remettre_a_une_personne_exterieure(
 ):
     """Remet le badge à cette personne — ou corrige la fiche de celle qui l'a en main."""
     objet = exiger_badge_a_remettre(session, type_acces, objet_id, user)
-    personne = remettre(session, objet, body)
+    personne = remettre(session, objet, body, user)
     noter_modifie(objet, user)
     session.add(objet)
     session.commit()

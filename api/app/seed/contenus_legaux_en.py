@@ -15,13 +15,14 @@ La marque « À RENSEIGNER » reste écrite en français : elle s'adresse à l'a
 la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
-from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed import contenus_legaux_arrivee as arrivee
 from app.seed.contenus_legaux_depart import DEPART_DE_LA_RESIDENCE_EN
 from app.seed import contenus_legaux_vente as vente
+from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN, JETONS_RAFRAICHISSEMENT_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
 from app.seed.contenus_legaux_destinataires import HISTORIQUE_LOCATIONS_EN
+from app.seed.contenus_legaux_durees import DUREES_ANNONCEES_EN
 from app.seed.contenus_legaux_notifications import NOTIFICATIONS_PUSH_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
@@ -374,10 +375,9 @@ _CONSERVATION = (
     "resident”. Its classified ads, delegations and requests leave with it. The texts are "
     "not rewritten; to have a passage that identifies you removed, write to the address "
     "given in point\xa01.</li>"
-    "<li>Refresh tokens: "
-    + duree_conservation(Settings.model_fields["refresh_token_expire_days"].default, " ", "en")
-    + " rolling.</li>"
-    "<li>Backups: a copy of the database and of the uploaded files is made every day, and "
+    + JETONS_RAFRAICHISSEMENT_EN
+    + CODE_CONNEXION_APP_EN
+    + "<li>Backups: a copy of the database and of the uploaded files is made every day, and "
     f"each server keeps the <strong>{VERSIONS_SAUVEGARDE}\xa0most recent</strong> — a number "
     "the administration can set —, then replaces them. Full exports of the co-owned "
     "building, made at the administration's request, keep only the "
@@ -403,7 +403,8 @@ _CONSERVATION = (
     f"<strong>{_duree(CONSERVATION_COURRIELS_JOURS)}</strong> to follow up notifications, "
     "then <strong>deleted automatically</strong>. Earlier erasure can be obtained on request "
     "at the address in point\xa01.</li>"
-    "<li>Log of replies received by e-mail: sender's address, subject, date and outcome — "
+    + DUREES_ANNONCEES_EN
+    + "<li>Log of replies received by e-mail: sender's address, subject, date and outcome — "
     "added to the case, refused, set aside or to be filed —, <strong>never the text of the "
     "message</strong>, except for an authenticated message from a known correspondent that "
     "no case designates: it is kept in full, attachments included, until the co-owners' council "

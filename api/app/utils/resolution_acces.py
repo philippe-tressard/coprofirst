@@ -26,14 +26,18 @@ un code déjà connu se rattache donc à l'objet existant au lieu d'en créer un
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from app.utils import horloge
 
 from fastapi import HTTPException
 from sqlmodel import Session, or_, select
 
 from app.models.core import StatutAcces, StatutImport, Utilisateur
+from app.utils.acces_passation import garde_sa_main, suivre_la_main
 from app.utils.acces_possession import chez_le_locataire, possesseur
-from app.utils.lots_rattaches import a_quitte_le_lot
+from app.utils.bailleur_du_lot import etranger_au_lot
+from app.utils.lots_rattaches import a_quitte_le_lot, est_au_lot, loue_le_lot
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_rien
 from app.utils.ventes import sorti_par_une_vente
@@ -91,16 +95,31 @@ def peut_se_rattacher(type_acces, imp) -> bool:
     )
 
 
-def detenteur_actuel(session: Session, imp, en_main: int | None = None) -> int | None:
-    """Qui détient le badge de cette ligne — jamais celui qu'une vente en a sorti depuis (#4129).
+def detenteur_actuel(
+    session: Session, imp, en_main: int | None = None, *, choisis: Collection[str] = ()
+) -> int | None:
+    """Qui détient le badge de cette ligne aujourd'hui — la seule porte pour l'écrire d'après elle.
 
-    La seule porte pour écrire le détenteur d'après une ligne : `possesseur` ne connaît que
-    le fichier, qui nomme encore le vendeur. `en_main` : qui a le badge de ce lot aujourd'hui, hors
-    locataire, et le garde quand la ligne ne vaut plus.
+    `possesseur` ne connaît que le fichier ; ce qu'il dit ne vaut plus pour :
+
+    - celui qu'une vente a sorti du lot depuis (#4129) : `en_main`, qui a le badge de ce lot hors
+      locataire, le garde ;
+    - un propriétaire étranger à un lot qui a ses copropriétaires inscrits (#4169, #4176).
+
+    `choisis` : les champs que le conseil vient de remplir. Son choix d'un locataire vaut même sur
+    un lot vendu, celui d'un propriétaire même s'il n'est pas encore rattaché.
     """
     detenteur = possesseur(imp)
-    if detenteur and imp.lot_id and sorti_par_une_vente(session, detenteur, imp.lot_id):
+    if not detenteur or not imp.lot_id:
+        return detenteur
+    choisi = ("user_locataire_id" if imp.chez_locataire else "user_proprietaire_id") in choisis
+    #  Revenu par un bail, son lien d'avant reste éteint.
+    if imp.chez_locataire and (choisi or est_au_lot(session, detenteur, imp.lot_id)):
+        return detenteur
+    if sorti_par_une_vente(session, detenteur, imp.lot_id):
         return en_main if en_main != detenteur else None
+    if not (imp.chez_locataire or choisi) and etranger_au_lot(session, detenteur, imp.lot_id):
+        return None
     return detenteur
 
 
@@ -126,7 +145,24 @@ def _sans_le_parti(session: Session, imp, objet) -> None:
     imp.user_locataire_id = objet.user_id if imp.chez_locataire else None
 
 
-def rattacher(type_acces, imp, session: Session):
+def _a_defaut(session: Session, imp, objet) -> int | None:
+    """La ligne ne donne le badge à personne qui soit du lot : à qui, alors ?
+
+    Au vendeur qu'elle nomme encore, s'il est resté locataire. Sinon, celui qui l'avait le garde,
+    s'il peut l'avoir là où elle le met : un propriétaire n'est pas « le locataire », ni l'inverse,
+    et celui d'un autre lot ne devient pas porteur de celui-ci."""
+    if not imp.chez_locataire and loue_le_lot(session, imp.user_proprietaire_id, imp.lot_id):
+        return imp.user_proprietaire_id
+    if not objet.user_id or bool(objet.chez_locataire) != bool(imp.chez_locataire):
+        return None
+    if imp.chez_locataire or objet.lot_id == imp.lot_id:
+        return objet.user_id
+    if est_au_lot(session, objet.user_id, imp.lot_id):
+        return objet.user_id
+    return None if etranger_au_lot(session, objet.user_id, imp.lot_id) else objet.user_id
+
+
+def rattacher(type_acces, imp, session: Session, acteur_id: int | None = None):
     """Pose le badge de cette ligne sur son lot, et rend l'objet. Sans `commit`."""
     if imp.statut == StatutImport.resolu:
         raise HTTPException(400, "Import déjà résolu")
@@ -142,10 +178,16 @@ def rattacher(type_acces, imp, session: Session):
     objet = session.exec(select(modele).where(modele.code == code)).first()
     if objet is None:
         objet = modele(code=code, statut=StatutAcces.actif)
-    if locataire_parti(session, imp):
+    if garde_sa_main(session, objet, imp):
+        aligner_sur_le_badge(imp, objet)
+    elif locataire_parti(session, imp):
         _sans_le_parti(session, imp, objet)
     else:
-        objet.user_id = detenteur_actuel(session, imp) or objet.user_id
+        objet.user_id = detenteur_actuel(session, imp) or _a_defaut(session, imp, objet)
+    en_main, locataire = objet.user_id, objet.user_id if imp.chez_locataire else None
+    if suivre_la_main(session, type_acces.cle, objet, imp, locataire, acteur_id):
+        en_main = detenteur_actuel(session, imp)  # jamais l'ancien locataire, ni son bailleur
+    objet.user_id = en_main
     objet.lot_id = imp.lot_id
     objet.chez_locataire = chez_le_locataire(imp)
     #  🔴 Ce que le badge OUVRE, déduit de son lot comme partout ailleurs : le
@@ -245,7 +287,7 @@ def changer_de_main(session: Session, type_acces, objet, user_id: int | None, ac
     synchroniser_import(session, type_acces, objet)
 
 
-def rattacher_les_reconnues(type_acces, session: Session) -> dict:
+def rattacher_les_reconnues(type_acces, session: Session, acteur_id: int | None = None) -> dict:
     """Le rattachement en masse : toutes les lignes dont le lot est connu."""
     modele = type_acces.modele_import
     lignes = session.exec(
@@ -257,7 +299,7 @@ def rattacher_les_reconnues(type_acces, session: Session) -> dict:
     for imp in lignes:
         if peut_se_rattacher(type_acces, imp):
             partis.append(locataire_parti(session, imp))
-            rattacher(type_acces, imp, session)
+            rattacher(type_acces, imp, session, acteur_id)
             rattachees += 1
     session.commit()
     return {

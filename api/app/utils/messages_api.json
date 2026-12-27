@@ -152,6 +152,10 @@
       "fr": "Une personne extérieure a le badge en main : ni porteur ni prestataire",
       "en": "An outside person holds the access fob: no holder and no contractor"
     },
+    "remplacez_la_fonction_et_le_nom_affiches": {
+      "fr": "Remplacez la fonction et le nom affichés par ceux de la personne à qui vous confiez le badge",
+      "en": "Replace the role and the name shown with those of the person you are handing the access fob to"
+    },
     "adresse_electronique_invalide": {
       "fr": "adresse électronique invalide",
       "en": "invalid email address"
@@ -2452,6 +2456,8 @@
     }
   },
   "textes": {
+    "Confié avant la vente": "Handed over before the sale",
+    "nom connu du conseil syndical": "name known to the co-owners' council",
     "« {ligne} » : « {valeur} » n'est pas un nom de domaine": "“{ligne}”: “{valeur}” is not a domain name",
     "« {ligne} » : écrire « domaine de l'expéditeur = signataire »": "“{ligne}”: write “sender's domain = signer”",
     "« {ligne} » : un domaine signe déjà pour lui-même": "“{ligne}”: a domain already signs for itself",
@@ -4896,8 +4902,8 @@
       "en": "Something the sale had changed has been deleted since."
     },
     "vente_un_vendeur_a_ete_rattache_de_nouveau_a_un_de_ces_lots": {
-      "fr": "Un vendeur a été rattaché de nouveau à un de ces lots.",
-      "en": "A seller has been linked again to one of these units."
+      "fr": "Une personne que la vente avait détachée d'un de ces lots y a été rattachée de nouveau.",
+      "en": "Someone the sale had unlinked from one of these units has been linked to it again."
     },
     "vente_un_acheteur_n_est_plus_rattache_a_un_de_ces_lots": {
       "fr": "Un acheteur n'est plus rattaché à un de ces lots.",
