@@ -118,6 +118,7 @@ def test_les_champs_facultatifs_se_vident_et_les_obligatoires_se_refusent(type_a
             "nom": "Luc FAURE",
             "telephone": None,
             "courriel": None,
+            "masquee": False,
         }
         for corps in (
             {"fonction": "", "nom": "Luc FAURE"},

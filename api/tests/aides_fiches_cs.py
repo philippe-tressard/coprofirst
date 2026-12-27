@@ -70,6 +70,7 @@ def dossier_d_essai(moteur) -> dict:
             PersonneExterieureBody(
                 fonction="Infirmière", nom="Inès <DUPONT>", telephone="06 00 00 00 03"
             ),
+            claire,
         )
         sondage = Sondage(question="Repeindre le hall ?")
         s.add_all([badge, sondage])
