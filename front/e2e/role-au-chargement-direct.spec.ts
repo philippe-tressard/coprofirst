@@ -50,9 +50,12 @@ test('badges : un locataire reçoit les accès remis par son bailleur', async ({
 	await expect.poll(() => appels).toContain('/api/bailleur/mes-acces-recus');
 });
 
-test('profil : le refus de la télémétrie est coché s’il a été posé', async ({ page }) => {
+test('profil : la réponse donnée à la mesure d’audience se lit au chargement direct', async ({
+	page,
+}) => {
 	await ouvrir(page, '/profil', { ...MEMBRE_CS, opt_out_telemetrie: true });
-	await expect(
-		page.getByRole('checkbox', { name: /Refuser la collecte de statistiques/ }),
-	).toBeChecked();
+	await expect(page.getByRole('button', { name: 'Non, je refuse' })).toHaveAttribute(
+		'aria-pressed',
+		'true',
+	);
 });

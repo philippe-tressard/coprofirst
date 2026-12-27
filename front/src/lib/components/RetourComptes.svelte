@@ -112,8 +112,8 @@
 			)}
 			{#if retour.refus}
 				{$tn(
-					'{n} compte a refusé la mesure d’audience : exclu du calcul.',
-					'{n} comptes ont refusé la mesure d’audience : exclus du calcul.',
+					'{n} compte n’a pas donné son accord à la mesure d’audience : exclu du calcul.',
+					'{n} comptes n’ont pas donné leur accord à la mesure d’audience : exclus du calcul.',
 					retour.refus,
 					{ n: fmtNombre(retour.refus) },
 				)}

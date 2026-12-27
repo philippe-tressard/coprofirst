@@ -5,6 +5,7 @@ canal d'accès (`contenus_legaux_canal`) et la base légale (`contenus_legaux_ba
 Le gabarit et les migrations la lisent ici. Chaque durée se compose de la constante de la purge.
 """
 
+from app.seed import contenus_legaux_accord as accord
 from app.utils.dates_fr import duree_conservation
 from app.utils.erreurs_navigateur import CONSERVATION_JOURS as CONSERVATION_MESURES_JOURS
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -20,8 +21,8 @@ def duree_insecable(jours: int) -> str:
     return duree_conservation(jours, "\xa0", langue=LANGUE_PAR_DEFAUT)
 
 
-#: La mesure d'audience, telle que le code la collecte : RATTACHÉE AU COMPTE
-#: (`telemetry_event.user_id`). Portées dans le texte servi par les migrations 0246
+#: La mesure d'audience, telle que le code la collecte : RATTACHÉE AU COMPTE qui l'a accepté
+#: (`telemetry_event.user_id`, #4226). Portées dans le texte servi par les migrations 0246
 #: et 0247.
 #:
 #: ⚠️ La 0246 (#1545) les avait passées « sans identifiant » en retirant la
@@ -30,10 +31,9 @@ def duree_insecable(jours: int) -> str:
 #: Le texte doit dire ce que fait le code : rattachée au compte, refusable,
 #: exportable et effaçable depuis le profil.
 TELEMETRIE_COLLECTE = (
-    "<li><strong>Mesure d'audience interne (télémétrie) :</strong> pages et onglets "
-    "consultés, rattachés à votre compte. Elle montre à l'administration du site quels écrans "
-    "servent, qui utilise le site et quels comptes ne viennent plus. Elle n'alimente aucune "
-    "publicité et ne quitte pas l'application. "
+    "<li><strong>Mesure d'audience interne (télémétrie) :</strong> "
+    + accord.COLLECTE
+    + " aucune publicité et ne quitte pas l'application. "
     "Vous pouvez la <strong>refuser</strong> et <strong>effacer</strong> votre historique "
     "depuis <em>Mon profil</em>, rubrique <em>Vos droits (RGPD)</em>.</li>"
 )
@@ -103,6 +103,6 @@ TELEMETRIE_DERNIERE_VISITE = (
     "<li>Jour de votre dernière visite\xa0: <strong>un seul jour</strong>, ni page ni heure, "
     "pour repérer les comptes qui ne viennent plus\xa0; effacé après "
     f"<strong>{duree_conservation(RETENTION_DAILY_JOURS, langue=LANGUE_PAR_DEFAUT)}</strong> "
-    "sans visite. Il n'est pas tenu si vous refusez la mesure d'audience, et l'effacement "
+    "sans visite. " + accord.VISITE + " l'effacement "
     "demandé depuis votre profil l'emporte aussi.</li>"
 )

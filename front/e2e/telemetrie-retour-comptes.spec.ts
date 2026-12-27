@@ -73,7 +73,9 @@ test('dormants par seuil, liste nominative et retour des arrivants', async ({ pa
 	);
 
 	await expect(section.getByRole('row', { name: /Taux de retour\s+50 %/ })).toBeVisible();
-	await expect(section.getByText('1 compte a refusé la mesure d’audience')).toBeVisible();
+	await expect(
+		section.getByText('1 compte n’a pas donné son accord à la mesure d’audience'),
+	).toBeVisible();
 });
 
 test('aucun compte mesuré : la section ne se déplie pas', async ({ page }) => {

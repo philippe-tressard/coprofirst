@@ -67,7 +67,7 @@ export interface Adoption {
 	/** Ce que couvre la fenêtre : « aujourd’hui », « 30 derniers jours », « 12 derniers mois ». */
 	periode: string;
 	global: LigneAdoption;
-	/** Comptes qui ont refusé la mesure d'audience, exclus du calcul. */
+	/** Comptes sans accord à la mesure d'audience (refus, ou pas encore de réponse), exclus du calcul. */
 	refus: number;
 	par_profil: LigneAdoption[];
 	par_type: LigneAdoption[];
@@ -202,7 +202,7 @@ export interface RetourArrivants {
 /** Comptes dormants et retour des arrivants (#1629) — `utils/retour_comptes.retour_comptes`. */
 export interface RetourComptes {
 	comptes_mesures: number;
-	/** Comptes qui ont refusé la mesure d'audience, exclus des deux calculs. */
+	/** Comptes sans accord à la mesure d'audience (refus, ou pas encore de réponse), exclus des deux calculs. */
 	refus: number;
 	dormants: { seuil: number; nombre: number }[];
 	liste_dormants: CompteDormant[];
