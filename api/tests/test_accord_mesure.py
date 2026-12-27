@@ -6,6 +6,8 @@ l'historique s'efface ; pas encore répondu — la vue est comptée sans identif
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from sqlmodel import Session, select
 
@@ -102,7 +104,9 @@ def test_le_palmares_ne_nomme_que_les_comptes_qui_ont_accepte(moteur):
         for ident in (oui, muet):
             s.add(TelemetryEvent(user_id=ident, page="/"))
         s.commit()
-        assert [ligne[0] for ligne in top_utilisateurs(s, horloge.aujourd_hui())] == [oui]
+        #  Un instant UTC, pas le jour de Paris : entre minuit et une heure, il était à venir.
+        depuis = horloge.maintenant() - timedelta(days=1)
+        assert [ligne[0] for ligne in top_utilisateurs(s, depuis)] == [oui]
 
 
 @pytest.mark.parametrize(("demo", "attendu"), [(False, True), (True, False)])
