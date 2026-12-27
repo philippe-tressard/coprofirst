@@ -71,9 +71,30 @@ def _annonce_aide(aide: dict[str, Any], utilisateur) -> Annonce:
             parts.append("délégation créée")
         return Annonce(ton="success", texte=" — ".join(parts))
     nom = nom_affiche(utilisateur.prenom_aide, utilisateur.nom_aide)
+    if aide.get("homonymes"):
+        return Annonce(
+            ton="warning",
+            texte=f"⚠️ Plusieurs comptes portent le nom « {nom} » : aucun n'a été choisi. "
+            "Créez la délégation vous-même.",
+        )
     return Annonce(
         ton="warning",
         texte=f"⚠️ Copropriétaire aidé(e) « {nom} » non trouvé(e). Affectation manuelle requise.",
+    )
+
+
+def _annonce_a_confirmer(auto: dict[str, Any]) -> Optional[Annonce]:
+    """Des lots au seul nom de famille, que l'écran du conseil n'a pas montrés : une app validait
+    le compte sans les voir, et la personne restait sans eux."""
+    reste = auto.get("lots_a_confirmer") or 0
+    if reste <= 0:
+        return None
+    resolus = auto.get("lots_resolus") or 0
+    fait = f"{resolus} lot(s) résolu(s) automatiquement. " if resolus else ""
+    return Annonce(
+        ton="warning",
+        texte=f"{fait}⚠️ {reste} lot(s) du fichier portent ce nom de famille : à confirmer sur "
+        "le site, dans la fiche de cette personne.",
     )
 
 
@@ -93,6 +114,8 @@ def annonce_validation(auto: dict[str, Any], utilisateur) -> Annonce:
     locataire = _annonce_locataire(auto, utilisateur.statut)
     if locataire:
         return _prefixer("Compte activé", locataire)
+    if a_confirmer := _annonce_a_confirmer(auto):
+        return _prefixer("Compte activé", a_confirmer)
     resolus = auto.get("lots_resolus") or 0
     if resolus > 0:
         return Annonce(
@@ -115,6 +138,8 @@ def annonce_relance(auto: dict[str, Any], utilisateur) -> Annonce:
     locataire = _annonce_locataire(auto, utilisateur.statut)
     if locataire:
         return _prefixer(nom, locataire)
+    if a_confirmer := _annonce_a_confirmer(auto):
+        return _prefixer(nom, a_confirmer)
     resolus = auto.get("lots_resolus") or 0
     if resolus > 0:
         return Annonce(ton="success", texte=f"{nom} — {resolus} lot(s) résolu(s) automatiquement.")

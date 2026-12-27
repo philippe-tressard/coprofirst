@@ -66,7 +66,13 @@ export const ARRIVEE: Record<string, string> = {
 	'Lots au nom de la société déclarée': 'Units in the name of the company stated',
 	'Le fichier du syndic met ces lots au nom de cette société. Cochez ceux qui sont à cette personne :':
 		"The managing agent's file lists these units under this company. Tick those that belong to this person:",
+	'Lots à ce nom de famille': 'Units under this surname',
+	'Le fichier du syndic met ces lots à ce nom de famille, sans nommer cette personne en entier. Cochez ceux qui sont à elle :':
+		"The managing agent's file lists these units under this surname, without naming this person in full. Tick those that belong to them:",
+	'Les lots à ce nom de famille n’ont pas pu être lus.':
+		'The units under this surname could not be read.',
 	'Rattacher ces lots': 'Link these units',
+	'Lots rattachés à ce compte.': 'The units are linked to this account.',
 	'Lots de la société rattachés à ce compte.': "The company's units are linked to this account.",
 	'Les lots de la société ne sont pas rattachés : {erreur}':
 		"The company's units are not linked: {erreur}",

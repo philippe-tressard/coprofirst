@@ -89,6 +89,8 @@ _NIVEAUX: dict[str, int] = {
     "acheteur_renomme": logging.WARNING,
     #  Le conseil confirme qu'une société du fichier est celle d'un compte (#4130) : il en a les lots.
     "rattachement_societe": logging.WARNING,
+    #  Le conseil confirme les lots du fichier au seul nom de famille d'un compte.
+    "rattachement_nom": logging.WARNING,
     "vente_enregistree": logging.WARNING,
     "vente_annulee": logging.WARNING,
     "rattachement_bail_saisi": logging.WARNING,

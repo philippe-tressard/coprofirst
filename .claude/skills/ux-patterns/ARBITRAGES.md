@@ -363,3 +363,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « même si une fonctionnalité [ne marche pas], mettre un message mais pas interdire l'accès ». Un résident sur iPad ancien ne voyait plus que « Le site n'a pas pu s'afficher ».
 - **Écarté** : l'erreur rendue par la racine pour tout l'espace connecté, qui emportait le menu. Elle reste pour une adresse inconnue, qui n'a pas de squelette.
 - **Tenu par** : `front/e2e/navigateur-ancien.spec.ts`, `npm run lint:navigateurs-anciens`.
+
+### n° 119 · en vigueur — Un lot au seul nom de famille se propose au conseil, il ne s'ouvre plus seul
+27/12/2026 · #4231 · Claude (à confirmer par l'utilisateur avant la fusion) · restreint aux badges la règle du 03/08/2026 « un foyer partage ses accès »
+- **Décidé** : à la validation d'un compte, un lot dont le fichier du syndic nomme la personne en entier (nom et prénom, « NOM Paul et Marie » compris) se rattache seul. Au seul nom de famille, il se propose, nom du fichier à côté, jamais coché d'avance : dans le formulaire de validation, puis sous les lots de la fiche de la personne. Un lot coché donne tout ce que donne le rattachement automatique, badges compris. Un lien déjà posé ne se retire pas.
+- **Pourquoi** : le fichier ne distingue pas un foyer de deux familles du même nom ; le conseil, si.
+- **Écarté** : refuser la validation tant que rien n'est coché — les apps ne montrent pas ces lots ; l'annonce qu'elles affichent dit qu'il en reste à confirmer sur le site.
+- **Tenu par** : `api/tests/test_lots_du_nom.py`, `front/e2e/lots-du-nom.spec.ts`.

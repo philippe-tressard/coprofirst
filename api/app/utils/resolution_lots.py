@@ -148,7 +148,7 @@ def lot_de_import(session: Session, imp, index: dict | None = None):
     return index[emplacement]
 
 
-def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> None:
+def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
     """Crée les `UserLot` des occupants copropriétaires — et RETIRE les faux.
 
     🔴 Le garde-fou anti-pollution, que l'une des deux voies n'avait pas.
@@ -159,12 +159,22 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> None:
 
     Le nom du compte est donc confronté à la ligne du classeur, et un lien qui ne
     correspond plus est **supprimé**, pas seulement ignoré.
+
+    Deux exigences, exprès : RETIRER demande que même le nom de famille ait disparu — le
+    conjoint rattaché le reste —, POSER demande le nom et le prénom. Rend vrai si un occupant
+    n'a que le nom de famille : c'est au conseil de dire si ce lot est le sien (`lots_du_nom`).
     """
     from app.models.core import UserLot, Utilisateur
-    from app.utils.rapprochement_noms import _matches_user, _split_name_candidates, _user_keys
     from app.utils.bailleur_du_lot import liberer_les_baux
+    from app.utils.rapprochement_noms import (
+        _matches_user,
+        _split_name_candidates,
+        _user_keys,
+        nomme_la_personne,
+    )
     from app.utils.rattachement_locataire import supprimer_lien
 
+    a_confirmer = False
     noms_du_classeur = _split_name_candidates(imp.nom_coproprietaire or "")
     for occupant in occupants:
         uid = occupant.get("user_id")
@@ -184,8 +194,14 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> None:
                     supprimer_lien(session, existant)
                     liberer_les_baux(session, uid, lot.id)
                 continue
+            if not existant and not nomme_la_personne(
+                imp.nom_coproprietaire, compte.nom, compte.prenom
+            ):
+                a_confirmer = True
+                continue
         if not existant:
             session.add(UserLot(user_id=uid, lot_id=lot.id, type_lien=_lien(type_lien), actif=True))
+    return a_confirmer
 
 
 def resoudre_imports(session: Session, *, pour_user=None) -> dict:
@@ -240,8 +256,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
         try:
             lot = lot_de_import(session, imp, index)
             #  Le nom d'avant une vente ne juge plus un lien : ni posé, ni retiré (#4128).
-            if not perimee(imp):
-                _poser_liens(session, imp, lot, occupants)
+            a_confirmer = not perimee(imp) and _poser_liens(session, imp, lot, occupants)
         except Exception as exc:  # noqa: BLE001
             #  Une ligne fautive est rapportée, les autres passent : un import
             #  qui s'arrête à la première erreur oblige à recommencer autant de
@@ -249,6 +264,14 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
             stats["erreurs"].append(f"lot {imp.numero} : {exc}")
             continue
         imp.lot_id = lot.id
+        if a_confirmer:
+            #  Le lien des autres est posé ; la ligne reste à l'écran du conseil.
+            imp.statut = StatutLotImport.lot_lie
+            session.add(imp)
+            session.flush()
+            du_compte = pour_user is not None and lien_compte_lot(session, pour_user.id, lot.id)
+            stats["resolus" if du_compte else "hors_perimetre"] += 1
+            continue
         imp.statut = StatutLotImport.resolu
         imp.resolu_le = horloge.maintenant()
         session.add(imp)
@@ -294,11 +317,10 @@ def rapprocher_imports(session: Session) -> int:
     ⚠️ Elle ne committe pas, pour la même raison que `resoudre_imports`.
     """
     from app.models.core import LotImport, StatutLotImport, Utilisateur
-    from app.utils.rapprochement_noms import _matches_user, _split_name_candidates, _user_keys
+    from app.utils.rapprochement_noms import nomme_la_personne
 
     comptes = session.exec(select(Utilisateur)).all()
     par_emplacement = index_des_lots(session)
-    cles_par_compte = {c.id: _user_keys(c.nom, c.prenom) for c in comptes}
 
     attente = session.exec(
         select(LotImport).where(LotImport.statut == StatutLotImport.en_attente)
@@ -317,15 +339,12 @@ def rapprocher_imports(session: Session) -> int:
         #  Les occupants ne sont cherchés que si la ligne n'en porte aucun : un
         #  rapprochement déjà fait — ou corrigé à la main — ne se réécrit pas.
         if not occupants_de(imp) and imp.nom_coproprietaire and not perimee(imp):
-            trouves: list[dict] = []
-            vus: set[int] = set()
-            for nom in _split_name_candidates(imp.nom_coproprietaire):
-                for compte in comptes:
-                    if compte.id in vus or perimee(imp, compte):
-                        continue
-                    if _matches_user(nom, cles_par_compte[compte.id]):
-                        trouves.append({"user_id": compte.id, "type_lien": "propriétaire"})
-                        vus.add(compte.id)
+            trouves = [
+                {"user_id": c.id, "type_lien": "propriétaire"}
+                for c in comptes
+                if nomme_la_personne(imp.nom_coproprietaire, c.nom, c.prenom)
+                and not perimee(imp, c)
+            ]
             if trouves:
                 imp.utilisateurs_json = json.dumps(trouves, ensure_ascii=False)
                 change = True

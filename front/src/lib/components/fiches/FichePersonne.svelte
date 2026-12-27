@@ -29,6 +29,7 @@
 	import { questionsDe } from '#lib/arrivee-declaree.ts';
 	import CadreFiche from './CadreFiche.svelte';
 	import ChampsFiche from './ChampsFiche.svelte';
+	import LotsDuNomARattacher from './LotsDuNomARattacher.svelte';
 	import PersonneFiche from './PersonneFiche.svelte';
 	import SectionArrivee from './SectionArrivee.svelte';
 	import SectionFiche from './SectionFiche.svelte';
@@ -39,6 +40,8 @@
 	import TableParticipationFiche from './TableParticipationFiche.svelte';
 
 	export let fiche: FichePersonne | MaFiche;
+	/** Un geste du conseil a changé les lots : relire la fiche. */
+	export let onChange: () => void = () => {};
 
 	$: aVerifier = 'a_verifier' in fiche ? fiche.a_verifier : null;
 	$: soi = aVerifier === null;
@@ -115,7 +118,11 @@
 		</ChampsFiche>
 	</SectionFiche>
 
-	<SectionsLotsEtBaux {fiche} {sections} {soi} />
+	<SectionsLotsEtBaux {fiche} {sections} {soi}>
+		{#if !soi && c.actif}
+			{#key c.id}<LotsDuNomARattacher compteId={c.id} onRattaches={onChange} />{/key}
+		{/if}
+	</SectionsLotsEtBaux>
 
 	{#if avecArrivee}
 		<SectionFiche {sections} code="arrivee">

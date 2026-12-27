@@ -119,6 +119,33 @@ def _matches_user(raw_name: str, user_keys: set[str]) -> bool:
 _CIVILITES = {"m", "mr", "monsieur", "mme", "madame", "mlle", "mademoiselle"}
 
 
+def nomme_la_personne(cellule: Optional[str], nom: Optional[str], prenom: Optional[str]) -> bool:
+    """La cellule du fichier nomme-t-elle CETTE personne, nom ET prénom, sans rien d'autre ?
+
+    Plus stricte que `_matches_user`, qui rapproche un foyer : ici, on ouvre un lot. « MARTIN
+    Jean-Pierre » n'est pas Jean Martin. Le nom de famille se partage entre les personnes d'une
+    même cellule : « MARTIN Jean et Marie », « Jean et Marie MARTIN ».
+    """
+    n, p = _cle_de_nom(nom), _cle_de_nom(prenom)
+    if not n or not p:
+        return False
+    candidats = [
+        " ".join(m for m in _cle_de_nom(c).split() if m not in _CIVILITES)
+        for c in _split_name_candidates(cellule)
+    ]
+    compacts = {f"{n}{p}".replace(" ", ""), f"{p}{n}".replace(" ", "")}
+    if any(c.replace(" ", "") in compacts for c in candidats):
+        return True
+    if p not in candidats:
+        return False
+    rang = candidats.index(p)
+    #  Le nom ouvre une personne citée AVANT, ou ferme une personne citée APRÈS : ailleurs, il
+    #  serait un prénom (« DURAND Martin et Jean »).
+    return any(f"{c} ".startswith(f"{n} ") for c in candidats[:rang]) or any(
+        f" {c}".endswith(f" {n}") for c in candidats[rang + 1 :]
+    )
+
+
 def rien_que_son_nom(saisi: Optional[str], prenom: Optional[str], nom: Optional[str]) -> bool:
     """Ce nom saisi ne dit-il QUE cette personne ? — tous ses mots, civilité mise à part, sont
     dans son prénom ou son nom. Un nom de famille seul, oui ; « M. et Mme X » ou un autre

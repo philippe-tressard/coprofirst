@@ -99,7 +99,7 @@ def scene():
         session.commit()
 
 
-def _import(bat, numero: str, occupants: list[dict], nom="MERCIER") -> LotImport:
+def _import(bat, numero: str, occupants: list[dict], nom="MERCIER Alix") -> LotImport:
     return LotImport(
         batiment_id=bat.id,
         numero=numero,

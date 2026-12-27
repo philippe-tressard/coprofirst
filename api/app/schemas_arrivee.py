@@ -79,8 +79,9 @@ class ArriveeLue(BaseModel):
     biens: list[BienLu] = []
 
 
-class LigneDeSociete(BaseModel):
-    """Une ligne du fichier des lots au nom de la société déclarée : proposée, jamais appliquée."""
+class LigneProposee(BaseModel):
+    """Une ligne du fichier des lots, au nom de la société déclarée ou au seul nom de famille :
+    proposée au conseil, jamais appliquée."""
 
     import_id: int
     nom_du_fichier: str
@@ -91,4 +92,4 @@ class ArriveeDuConseil(ArriveeLue):
     #: L'empreinte de ces réponses, à renvoyer en les complétant. Vide : aucune.
     version: str = ""
     biens: list[BienATraiter] = []
-    lignes_de_la_societe: list[LigneDeSociete] = []
+    lignes_de_la_societe: list[LigneProposee] = []
