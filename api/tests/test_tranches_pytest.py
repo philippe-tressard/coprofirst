@@ -7,7 +7,7 @@ tranches. Ce test tient ce qui le rendrait faux :
 - la répartition (`aides_tranche.repartir`) : chaque test dans une tranche et une seule ;
 - le compte (`compte_tranches.compter`) : une tranche absente, un test perdu, joué deux fois
   ou retenu sans être joué, chacun rend rouge ;
-- la décision (`compte_tranches.decider`) : hors des deux cas nommés, rien d'autre que
+- la décision (`compte_tranches.decider`) : hors des trois cas nommés, rien d'autre que
   `success` n'est vert ;
 - le câblage : verdict sous `always()`, qui lit CHAQUE job dont il dépend, et des tranches
   numérotées de 1 à N.
@@ -153,6 +153,12 @@ def test_sans_releve_ou_releve_illisible_le_verdict_est_rouge(tmp_path, capsys):
         (("failure", "success", "true", ""), "rouge"),
         (("skipped", "skipped", "false", ""), "rouge"),
         (("failure", "skipped", "true", "oui"), "rouge"),
+        #  Jouée par le lot à la version près (#4215) : seul le saut des tranches s'excuse.
+        (("success", "skipped", "true", "lot"), "vert"),
+        (("failure", "skipped", "true", "lot"), "rouge"),
+        (("skipped", "skipped", "true", "lot"), "rouge"),
+        (("success", "cancelled", "true", "lot"), "rouge"),
+        (("success", "failure", "true", "lot"), "rouge"),
         (("", "", "", ""), "rouge"),
     ],
 )
@@ -172,7 +178,8 @@ def test_le_job_requis_juge_toutes_ses_tranches(fichier):
     (juge,) = [e for e in verdict["steps"] if e.get("uses") == "./.github/actions/verdict-pytest"]
     assert "if" not in juge and "continue-on-error" not in juge
     besoins = verdict["needs"] if isinstance(verdict["needs"], list) else [verdict["needs"]]
-    for besoin in set(besoins) - {"arbre"}:
+    #  `arbre` et `lot` ne jugent rien : en échec, ils ne prouvent rien et tout joue.
+    for besoin in set(besoins) - {"arbre", "lot"}:
         assert f"${{{{ needs.{besoin}.result }}}}" in juge["with"].values(), besoin
     assert "continue-on-error" not in tranches
     assert tranches["strategy"]["fail-fast"] is False

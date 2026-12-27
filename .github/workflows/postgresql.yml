@@ -16,6 +16,11 @@ name: PostgreSQL
 #  dont la graine est au résumé : un schéma par test, et les cœurs de l'exécuteur
 #  (le nombre de workers : `workers_suite` dans le script). Et en TRANCHES (#4063) :
 #  un exécuteur par tranche, puis le job au nom requis, qui les juge et compte les tests.
+#
+#  UNE MEP NE REJOUE PAS LA SUITE DE SON LOT (#4215) : quand l'arbre est celui du lot, au
+#  numéro de version près, et que la PR du lot l'a jouée verte depuis moins de trois jours,
+#  les tranches sont sautées. Les tests qui LISENT la version jouent toujours, à part.
+#  Sans preuve lue : tout joue (`scripts/ci/arbre_du_lot.py`).
 on:
   push:
     branches: [main]
@@ -34,8 +39,78 @@ permissions:
   contents: read
 
 jobs:
+  lot:
+    name: Suite déjà jouée par le lot ?
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read  # les marques et les exécutions du lot
+      pull-requests: read  # la PR que ce push de `main` a fusionnée
+      issues: write  # l'alerte d'échec ouvre un ticket (#2988)
+    timeout-minutes: 5
+    outputs:
+      suite-pytest: ${{ steps.lot.outputs['suite-pytest'] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: |
+            scripts/ci
+            .github/actions
+
+      - name: L'arbre du lot, à la version près
+        id: lot
+        uses: ./.github/actions/arbre-du-lot
+
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
+      - name: Alerte d'échec
+        if: failure()
+        uses: ./.github/actions/alerte-echec
+
+  version:
+    name: Tests qui lisent la version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write  # l'alerte d'échec ouvre un ticket (#2988)
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:17.12  # comme les tranches, ci-dessous
+        env:
+          POSTGRES_USER: essai
+          POSTGRES_PASSWORD: essai
+          POSTGRES_DB: essai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U essai" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0  # comme les tranches
+
+      - name: Python, rendu PDF et dépendances de l'API
+        timeout-minutes: 12  # deux tentatives d'apt de 5 min (`apt-ci.sh`, #3193)
+        uses: ./.github/actions/preparer-pytest
+
+      #  Reconnus à ce qu'ils lisent (`tests/aides_version.py`), jamais par une liste. Aucun
+      #  test retenu : pytest sort en 5, et le pas échoue.
+      - name: Tests qui lisent la version
+        working-directory: api
+        run: python -m pytest -m lit_la_version -q
+
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
+      - name: Alerte d'échec
+        if: failure()
+        uses: ./.github/actions/alerte-echec
+
   tranches:
     name: Suite entière — tranche ${{ matrix.tranche }}
+    needs: lot
+    #  `!cancelled()` : le job `lot` en échec ne rend rien, et la suite joue.
+    if: ${{ !cancelled() && needs.lot.outputs['suite-pytest'] != 'oui' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -104,7 +179,7 @@ jobs:
 
   mesure:
     name: Suite pytest sur PostgreSQL
-    needs: tranches
+    needs: [lot, version, tranches]
     if: always()  # sauté, GitHub le compterait comme un succès
     runs-on: ubuntu-24.04
     permissions:
@@ -125,6 +200,8 @@ jobs:
         uses: ./.github/actions/verdict-pytest
         with:
           tranches: ${{ needs.tranches.result }}
+          controles: ${{ needs.version.result }}
+          deja_vert: ${{ needs.lot.outputs['suite-pytest'] == 'oui' && 'lot' || '' }}
 
       #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec

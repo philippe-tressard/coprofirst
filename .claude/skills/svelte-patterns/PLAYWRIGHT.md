@@ -35,7 +35,7 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
   `Date.now()` ni `new Date()` (`lint:e2e-mise-en-page`, hors code joué dans la page). Une
   heure que le navigateur tient à son horloge réelle — l'échéance d'un cookie à `Max-Age`,
   que `page.clock` n'avance pas — se compare à `Date.now()`, déclarée dans `HEURE_REELLE`.
-  🔒 Deux tranches de la CI rejouent la suite deux ans plus tard (`E2E_AVANCE_JOURS=730`,
+  🔒 Quatre tranches de la CI rejouent la suite deux ans plus tard (`E2E_AVANCE_JOURS=730`,
   bureau seul) — sur la PR `dev → main`, chaque nuit sur `main` et à la demande, plus sur une
   PR de lot (#3454, `scripts/ci/tranche-e2e.sh`). Un rouge y bloque donc le TRAIN : un lot qui
   écrit ou change un spec daté la joue avant sa PR —

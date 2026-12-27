@@ -84,7 +84,9 @@ def test_arbre_cherche_exactement_les_jobs_qui_le_guettent():
     cherches = re.search(r'JOBS="([^"]+)"', corps)
     assert cherches, "le job arbre ne dit pas quels jobs il cherche"
     assert sorted(cherches.group(1).split()) == _guettes(jobs)
-    assert sorted(k for k in arbre["outputs"] if k != "arbre") == _guettes(jobs)
+    #  `e2e-ordinaire` : la preuve du LOT, lue par les tranches elles-mêmes (#4215).
+    hors_jobs = {"arbre", "e2e-ordinaire"}
+    assert sorted(k for k in arbre["outputs"] if k not in hors_jobs) == _guettes(jobs)
     #  `issues: write` : l'alerte d'échec de son dernier pas (#2988).
     #  `pull-requests: read` : la base d'une PR déjà fusionnée, au push de `main` (#3464).
     assert arbre["permissions"] == {

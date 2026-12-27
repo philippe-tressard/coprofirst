@@ -463,6 +463,9 @@ def pytest_collection_modifyitems(config, items):
     from tests.aides_balayages import marquer
 
     marquer(items, pytest.mark.balayage)
+    from tests.aides_version import marquer as marquer_la_version
+
+    marquer_la_version(items, pytest.mark.lit_la_version)
     from tests.aides_poste import retirer_les_tests_du_poste
 
     retirer_les_tests_du_poste(config, items, os.environ.get("CI"))

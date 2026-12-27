@@ -36,6 +36,8 @@ BALAYAGES = "scripts/ci/balayages.sh"
 DECLARATION = "BALAYAGES_DEJA_JOUES"
 CONDITION_CI = "github.base_ref == 'dev' || github.event_name == 'workflow_dispatch'"
 
+CONDITION_LOT = "${{ !cancelled() && needs.lot.outputs['suite-pytest'] != 'oui' }}"
+
 
 def _flux(nom: str) -> dict:
     return yaml.safe_load((WORKFLOWS / nom).read_text(encoding="utf-8"))
@@ -73,7 +75,11 @@ def test_postgresql_yml_joue_la_suite_pour_main_seulement():
     assert on["pull_request"]["branches"] == ["main"]
     job = _tranches(flux, "Suite pytest sur PostgreSQL")
     etape = _etape_suite(job)
-    assert "if" not in etape and "if" not in job, "la suite y tourne sans condition"
+    #  Une seule condition : le lot a déjà joué la suite sur cet arbre, à la version près
+    #  (#4215, 🔒 `test_ci_arbre_du_lot.py`).
+    assert "if" not in etape and job["if"] == CONDITION_LOT, (
+        "la suite y tourne sans autre condition"
+    )
     assert job["env"]["TESTS_BASE_URL"].startswith("postgresql+psycopg://")
 
 
