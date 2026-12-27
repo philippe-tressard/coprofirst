@@ -155,8 +155,6 @@ GESTES_SENSIBLES = {
     "le bailleur d'un bail saisi par le conseil (#3778) : les badges lui reviendront",
     ("utils/bailleur_du_lot.py", "liberer_les_baux"): "un compte dont le lien au lot est retiré "
     "n'en est plus le bailleur : il ne lit ni ne modifie plus ses baux",
-    ("utils/aide_du_compte.py", "_deleguer"): "la délégation active posée à la validation d'un "
-    "aidant : il lit dès maintenant à la place de la personne aidée",
     ("routers/admin/comptes.py", "_journaliser_les_lots"): "le conseil confirme que les lots du "
     "fichier au seul nom de famille d'un compte sont les siens : il les reçoit",
     ("routers/admin/arrivees.py", "confirmer_societe"): "le conseil confirme que la société "

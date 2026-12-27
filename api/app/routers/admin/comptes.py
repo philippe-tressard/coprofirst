@@ -160,6 +160,7 @@ def traiter_compte(
     # Auto-match sur les 3 systèmes d'import dès qu'un compte est validé
     auto_match_result: dict[str, Any] = {}
     lots_confirmes: list[int] = []
+    mandant_id: int | None = None  # délégation posée d'office (aidant)
     if body.action == "valider":
         from app.utils.auto_match_service import (
             auto_match_pour_utilisateur,
@@ -182,6 +183,7 @@ def traiter_compte(
 
         fait = rattacher_l_aide(session, user, admin.id, background_tasks)
         if fait is not None:
+            mandant_id = fait.pop("mandant_id", None)
             auto_match_result["aide_match"] = fait
 
     session.commit()
@@ -192,6 +194,14 @@ def traiter_compte(
         acteur_id=admin.id,
         cible_id=user.id,
     )
+    if mandant_id is not None:
+        #  Posée d'office ET active : l'aidant lit dès maintenant à la place de la personne aidée.
+        journaliser_securite(
+            "delegation_creee",
+            acteur_id=admin.id,
+            cible_id=mandant_id,
+            detail=f"aidant={user.id} automatique",
+        )
     _journaliser_les_lots(admin.id, user.id, lots_confirmes)
     session.refresh(user)
     return CompteTraiteResult(

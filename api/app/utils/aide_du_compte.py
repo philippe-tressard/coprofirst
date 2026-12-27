@@ -17,7 +17,6 @@ from app.models.core import StatutUtilisateur, UserLot, Utilisateur
 from app.models.delegations import Delegation, StatutDelegation
 from app.utils.cloche import sonner_systeme
 from app.utils.comptes import est_compte_technique
-from app.utils.journal_securite import journaliser_securite
 from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
 from app.utils.noms import nom_affiche
 from app.utils.porteurs_acces import acces_de
@@ -76,13 +75,6 @@ def _deleguer(session: Session, aide: Utilisateur, aidant: Utilisateur, acteur_i
             statut=StatutDelegation.active,
         )
     )
-    #  Active : l'aidant lit dès maintenant à la place de la personne aidée.
-    journaliser_securite(
-        "delegation_creee",
-        acteur_id=acteur_id,
-        cible_id=aide.id,
-        detail=f"aidant={aidant.id} automatique",
-    )
     return True
 
 
@@ -90,7 +82,8 @@ def rattacher_l_aide(
     session: Session, compte: Utilisateur, acteur_id: int, background_tasks: BackgroundTasks
 ) -> dict[str, Any] | None:
     """Ce qui a été fait pour la personne aidée, ou `None` si ce compte n'en déclare pas.
-    Ne committe pas."""
+    `mandant_id` : la personne dont la délégation vient d'être créée, que l'appelant retire du
+    résultat et journalise. Ne committe pas."""
     if (
         compte.statut not in (StatutUtilisateur.aidant, StatutUtilisateur.mandataire)
         or not _cle_de_nom(compte.nom_aide)
@@ -123,6 +116,7 @@ def rattacher_l_aide(
         "delegation": _deleguer(session, aide, compte, acteur_id),
     }
     if fait["delegation"]:
+        fait["mandant_id"] = aide.id
         _prevenir(session, aide, compte, background_tasks)
     return fait
 
