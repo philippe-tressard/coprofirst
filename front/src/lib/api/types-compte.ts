@@ -33,6 +33,8 @@ export interface User {
 	/** Compte créé par Google ou Apple, sans mot de passe (#3775) : servi à son titulaire. */
 	sans_mot_de_passe?: boolean;
 	opt_out_telemetrie?: boolean;
+	/** La question de la mesure d'audience attend sa réponse (#4226) : servi au titulaire. */
+	telemetrie_a_demander?: boolean;
 	// Modération de la Communauté, que `UserRead` renvoie : déclarés pour que TypeScript
 	// vérifie le nom du champ — une faute de frappe rouvrait l'accès à un membre banni.
 	communaute_interdit?: boolean;
