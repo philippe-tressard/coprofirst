@@ -18,7 +18,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed import contenus_legaux_arrivee as arrivee
-from app.seed.contenus_legaux_depart import DEPART_DE_LA_RESIDENCE_EN
+from app.seed.contenus_legaux_depart import DATE_AU_JOURNAL_EN, DEPART_DE_LA_RESIDENCE_EN
 from app.seed import contenus_legaux_vente as vente
 from app.seed.contenus_legaux_assistant import A_RENSEIGNER_EN, ASSISTANT_EN
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN, JETONS_RAFRAICHISSEMENT_EN
@@ -189,9 +189,9 @@ _COLLECTE = (
     "is used to spot forms that discourage. Refusing audience measurement also stops it.</li>"
     "<li><strong>Security log:</strong> refused logins, changes of password, address or "
     "role, bans and decisions on an account, with the <strong>identifier</strong> of the "
-    "account concerned — never its address or a password. It is used to trace the origin "
-    "of suspicious access. It is written in the server's technical logs, which are rotated "
-    "by size and at each update of the application.</li>"
+    f"account concerned — never its address or a password.{DATE_AU_JOURNAL_EN} "
+    "It is used to trace the origin of suspicious access. It is written in the server's "
+    "technical logs, which are rotated by size and at each update of the application.</li>"
     + PERSONNES_SANS_COMPTE_EN.replace(
         LEURS_DROITS_EN, vente.ACHETEUR_SANS_COMPTE_EN + LEURS_DROITS_EN
     )

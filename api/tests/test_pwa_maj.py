@@ -97,6 +97,10 @@ def test_une_verification_periodique_cherche_les_nouvelles_versions():
         "MajDisponible.svelte ne contrôle plus périodiquement l'arrivée d'une "
         "nouvelle version (setInterval + registration.update())."
     )
+    assert "verificateurDeVersion(() => registration.update())" in composant, (
+        "registration.update() ne passe plus par `verificateurDeVersion` : au réveil "
+        "d'un ordinateur sans réseau, son rejet remonte à la télémétrie comme une panne."
+    )
     assert "visibilitychange" in composant, (
         "MajDisponible.svelte ne contrôle plus au retour sur l'onglet — c'est le cas "
         "principal : un onglet laissé ouvert en arrière-plan toute la nuit."

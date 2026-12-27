@@ -3,6 +3,7 @@
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { navigating, updated } from '$app/state';
 	import { t } from '#lib/i18n/index.ts';
+	import { verificateurDeVersion } from '#lib/verification-version.ts';
 
 	// Mise à jour de l'application — appliquée d'elle-même, sans rien demander.
 	//
@@ -204,10 +205,7 @@
 						onRegisteredSW(_url, registration) {
 							if (!registration) return;
 
-							const verifier = () => {
-								// Hors ligne, `update()` échoue sans rien apprendre
-								if (navigator.onLine) void registration.update();
-							};
+							const verifier = verificateurDeVersion(() => registration.update());
 							const minuteur = setInterval(verifier, INTERVALLE_MS);
 
 							// L'onglet passe en arrière-plan : moment idéal pour appliquer une
@@ -215,7 +213,7 @@
 							// c'est le cas d'une page ouverte toute la nuit.
 							const surVisibilite = () => {
 								if (document.visibilityState === 'hidden') appliquerAutomatiquement();
-								else verifier();
+								else void verifier();
 							};
 							document.addEventListener('visibilitychange', surVisibilite);
 

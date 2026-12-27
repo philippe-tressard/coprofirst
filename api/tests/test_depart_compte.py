@@ -15,6 +15,8 @@ from app.models.departs import DepartCompte
 from app.models.gouvernance import MembreCS, MembreSyndic
 from app.models.reglages import ConfigSite
 from app.models.roles import ROLE_OPERATEUR, RoleUtilisateur
+from app.seed.contenus_legaux import DEFAULT_LEGAL
+from app.seed.contenus_legaux_depart import DATE_AU_JOURNAL
 from app.utils import fin_de_bail, horloge, taches
 from app.utils.depart_compte import message, regles
 from app.utils.depart_compte.tache import ID_TACHE, fermer_les_comptes_partis
@@ -115,7 +117,11 @@ def test_il_se_ferme_trente_jours_apres_le_message(session, passer, caplog):
     session.refresh(qui)
     assert not qui.actif and qui.compte_ferme_le and _ligne(session, qui).ferme_le
     assert not session.exec(select(Appareil)).all()
-    assert "compte_desactive" in caplog.text and "Ancien" not in caplog.text
+    #  La politique le dit (`DATE_AU_JOURNAL`) : l'identifiant, la date du départ, jamais un nom.
+    (ligne,) = [m for m in caplog.messages if "compte_desactive" in m]
+    assert f"départ du {_jour(45).isoformat()}" in ligne and str(qui.id) in ligne
+    assert DATE_AU_JOURNAL in DEFAULT_LEGAL["politique_confidentialite"]
+    assert "Ancien" not in caplog.text
     assert passer()["fermes"] == 0
 
 

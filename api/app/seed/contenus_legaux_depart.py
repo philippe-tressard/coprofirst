@@ -43,7 +43,26 @@ DEPART_DE_LA_RESIDENCE_EN = (
     f"{_annees('en')} after it was deactivated.</li>"
 )
 
+#: « 2. Données collectées », dans « Journal de sécurité » : la date que `fermeture` y écrit. Texte
+#: accepté le 27/12/2026 ; l'ancre est la phrase qui la précède, posée par la migration 0433.
+JAMAIS_SON_ADRESSE = "jamais son adresse ni un mot de passe."
+DATE_AU_JOURNAL = (
+    " Quand un compte est désactivé après un départ de la résidence, la date de ce départ y "
+    "figure aussi."
+)
+DATE_AU_JOURNAL_EN = (
+    " When an account is deactivated after its holder leaves the residence, the date of that "
+    "departure is also recorded."
+)
+
 #: (passage d'avant, passage servi), sous la forme du gabarit : ce que la migration pose.
 PASSAGES_DEPART = ((CONSERVATION_ARRIVEE, CONSERVATION_ARRIVEE + DEPART_DE_LA_RESIDENCE),)
 
-__all__ = ["DEPART_DE_LA_RESIDENCE", "DEPART_DE_LA_RESIDENCE_EN", "PASSAGES_DEPART"]
+__all__ = [
+    "DATE_AU_JOURNAL",
+    "DATE_AU_JOURNAL_EN",
+    "DEPART_DE_LA_RESIDENCE",
+    "DEPART_DE_LA_RESIDENCE_EN",
+    "JAMAIS_SON_ADRESSE",
+    "PASSAGES_DEPART",
+]
