@@ -68,7 +68,9 @@
 	</div>
 {:else}
 	<button class="btn btn-sm btn-outline" on:click={onOuvrir}>
-		{item.personne_exterieure ? $t('Modifier la personne') : $t('Confier')}
+		{item.personne_exterieure && !item.personne_exterieure.masquee
+			? $t('Modifier la personne')
+			: $t('Confier')}
 	</button>
 	{#if item.personne_exterieure}
 		<button class="btn btn-sm btn-outline" on:click={reprendre}>{$t('Reprendre')}</button>

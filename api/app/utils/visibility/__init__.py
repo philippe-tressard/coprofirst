@@ -105,6 +105,7 @@ from .documents import (
     reserve_a_l_admin,
 )
 from .contrats import notes_du_contrat
+from .personne_exterieure import lecteur_des_fiches
 from .tantiemes import LIENS_QUI_LISENT_LES_TANTIEMES, lit_les_tantiemes
 from .trace_droits import trace_droits, trace_lecture_par_defaut
 from .noms_proteges import (
@@ -190,6 +191,7 @@ __all__ = [
     "notes_du_contrat",
     #  Les tantièmes d'un lot : selon la nature du lien.
     "LIENS_QUI_LISENT_LES_TANTIEMES",
+    "lecteur_des_fiches",
     "lit_les_tantiemes",
     "trace_droits",
     #  Le droit de lire un fichier servi en direct : celui de son porteur (#2154).
