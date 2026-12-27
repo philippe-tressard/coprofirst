@@ -30,7 +30,7 @@ de `baux` et de `utils/fin_de_bail`, appelés, jamais recopiés.
 from datetime import date
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import Field, model_validator
 from sqlmodel import Session, select
 
@@ -50,6 +50,7 @@ from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
 from app.utils.locataire_du_bail import rattacher_compte
 from app.utils.recuperer import ou_404
+from app.utils.sortie_avis import prevenir
 
 from .baux import exiger_locataire, modifier_bail
 from .commun import BailArrivantOut, BailTerminer, BailUpdate, lire_baux
@@ -125,6 +126,7 @@ def enregistrer_arrivant(
     data: ArrivantCreate,
     user: Utilisateur = Depends(require_cs_or_admin),
     session: Session = Depends(get_session),
+    taches: BackgroundTasks = None,  # injectée par FastAPI
 ):
     """Le conseil enregistre le locataire arrivant de ces lots — et termine les baux qu'il remplace."""
     lots = [ou_404(session, Lot, lot_id, "Lot") for lot_id in dict.fromkeys(data.lot_ids)]
@@ -155,7 +157,7 @@ def enregistrer_arrivant(
     session.flush()
     for bail in crees:
         tracer_creation(session, bail, user.id)
-    remplacer(session, anciens, crees, data.date_entree, user)
+    prevenir(session, taches, remplacer(session, anciens, crees, data.date_entree, user))
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(
         "arrivant_saisi",
@@ -192,10 +194,11 @@ def terminer_arrivant(
     data: BailTerminer,
     user: Utilisateur = Depends(require_cs_or_admin),
     session: Session = Depends(get_session),
+    taches: BackgroundTasks = None,  # injectée par FastAPI
 ):
     """Conseil / admin : terminer un bail, qu'il ait un bailleur ou non."""
     bail = ou_404(session, LocationBail, bail_id, "Bail")
-    mettre_fin(session, bail, data.date_sortie_reelle, user)
+    prevenir(session, taches, mettre_fin(session, bail, data.date_sortie_reelle, user))
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail], BailArrivantOut)[0]
@@ -206,10 +209,11 @@ def annuler_sortie_d_arrivant(
     bail_id: int,
     user: Utilisateur = Depends(require_cs_or_admin),
     session: Session = Depends(get_session),
+    taches: BackgroundTasks = None,  # injectée par FastAPI
 ):
     """Conseil / admin : annuler une sortie enregistrée d'avance (#4132)."""
     bail = ou_404(session, LocationBail, bail_id, "Bail")
-    annuler_sortie(session, bail, user)
+    prevenir(session, taches, annuler_sortie(session, bail, user))
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail], BailArrivantOut)[0]

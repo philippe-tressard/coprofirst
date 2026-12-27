@@ -29,6 +29,8 @@ code=$?
 tail -n 25 <<<"$sortie"
 passes=$(grep -oE '[0-9]+ passed' <<<"$sortie" | tail -1 | grep -oE '[0-9]+')
 if [ "$code" -ne 0 ]; then
+    #  Les noms à l'alerte d'échec, dont le silence vaut pour une cause (coprofirst-ios#841).
+    python ../scripts/ci/signaler_echec_ci.py --retenir <<<"$sortie" || true
     echo "✗ Un balayage échoue SANS base. Si c'est la base qui lui manque, le test se"
     echo "  déclare : @pytest.mark.avec_base (#3172, #4003)."
     exit "$code"

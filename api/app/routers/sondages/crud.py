@@ -5,6 +5,7 @@ lui-même — `participation`, dont les chemins sont nus, le reçoit du paquet.
 """
 
 import json
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.masquage import auteur_servi, auteurs_masques, garder
 from app.utils import horloge
 
@@ -261,6 +262,7 @@ def create_sondage(
     #  d'accès, qui ne connaissait donc ni les périmètres transverses ni le CS.
     #  `sondage_accessible` est désormais la seule à en décider.
     residents = comptes_ouverts(session, sauf=user.id)
+    question = couper_au_mot(s.question, 60)
     for r in residents:
         if not sondage_accessible(s, r):
             continue
@@ -268,7 +270,7 @@ def create_sondage(
             session,
             destinataire_id=r.id,
             type="sondage",
-            titre=f"📊 Nouveau sondage : {s.question[:60]}",
+            titre=f"📊 Nouveau sondage : {question}",
             corps="Votre avis compte — participez au sondage.",
             lien=lien_sondage(s.id),
         )

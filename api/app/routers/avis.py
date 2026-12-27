@@ -43,6 +43,7 @@ from app.routers.avis_schemas import (
 )
 from app.routers.prestataires_archivage import Archivage
 from app.utils import horloge
+from app.utils.extrait_texte import couper_au_mot
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.avis import (
     auteurs_de,
@@ -298,7 +299,7 @@ def repondre(
             destinataire_id=avis.auteur_id,
             type="communaute_reponse",
             titre="Réponse à votre avis",
-            corps=avis.titre[:200],
+            corps=couper_au_mot(avis.titre, 200),
             lien=lien_element(PREFIXE_LIEN, avis.id),
         )
         session.commit()

@@ -13,7 +13,7 @@ from typing import List, Optional
 
 from app.utils import horloge
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlmodel import Session, col, func, or_, select
 
 from app.auth.adresse_compte import adresse_masquee, compte_par_adresse
@@ -36,6 +36,7 @@ from app.utils.historique_bail import (
 from app.utils.lecture import lire_objet
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
 from app.utils.recuperer import ou_404, ou_rien, present_ou_404
+from app.utils.sortie_avis import prevenir
 from app.schemas_nom_servi import NomServi
 
 from .commun import BailCreateMulti, BailOut, BailTerminer, BailUpdate, lire_baux
@@ -100,13 +101,14 @@ def supprimer_bail(
     bail_id: int,
     user: Utilisateur = Depends(require_cs_or_admin),
     session: Session = Depends(get_session),
+    taches: BackgroundTasks = None,  # injectée par FastAPI
 ):
     """Admin / CS : supprimer un bail et ses objets associés."""
     bail = ou_404(session, LocationBail, bail_id, "Bail")
     #  Libérer les accès confiés au locataire — la même règle qu'à la fin du bail.
     rendre_au_bailleur(session, bail, acteur_id=user.id)
     #  Un arrivant saisi par erreur : la sortie que son arrivée avait écrite se défait (#4132).
-    defaire_l_arrivee(session, bail, user)
+    prevenir(session, taches, defaire_l_arrivee(session, bail, user))
     #  L'historique survit au bail (#3974) : ce geste-ci en est la dernière ligne.
     tracer(session, bail, NatureGeste.supprime, user.id)
     # Supprimer les objets remis
@@ -300,9 +302,10 @@ def terminer_bail(
     data: BailTerminer,
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    taches: BackgroundTasks = None,  # injectée par FastAPI
 ):
     bail = bail_avec_bailleur(session, bail_id, user)
-    mettre_fin(session, bail, data.date_sortie_reelle, user)
+    prevenir(session, taches, mettre_fin(session, bail, data.date_sortie_reelle, user))
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail])[0]
@@ -313,10 +316,11 @@ def annuler_sortie_du_bail(
     bail_id: int,
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    taches: BackgroundTasks = None,  # injectée par FastAPI
 ):
     """Le locataire reste : la sortie enregistrée d'avance s'annule (#4132)."""
     bail = bail_avec_bailleur(session, bail_id, user)
-    annuler_sortie(session, bail, user)
+    prevenir(session, taches, annuler_sortie(session, bail, user))
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail])[0]

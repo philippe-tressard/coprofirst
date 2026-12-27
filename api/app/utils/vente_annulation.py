@@ -114,7 +114,10 @@ def _comme_la_vente_l_a_laisse(
     if nature == NatureEffet.objet:
         return not cible.notes
     if nature == NatureEffet.badge:
-        return cible.user_id is None and cible.modifie_le == vente.enregistree_le
+        intact = cible.user_id is None and cible.modifie_le == vente.enregistree_le
+        #  Corriger une ligne d'import ne date pas de geste : la place du badge le dit (#4169).
+        en_place = not cible.chez_locataire and cible.lot_id in _lots(session, vente.id)
+        return intact and en_place
     if nature == NatureEffet.mandat:
         return not cible.actif
     if nature == NatureEffet.commande:

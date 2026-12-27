@@ -60,7 +60,12 @@ from app.utils.noms import nom_affiche
 from app.utils.rattachement_bailleur import deja_rattache, prevenir_gestionnaire
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
-from app.utils.lots_rattaches import lien_compte_lot, retirer_des_lignes, type_lien_de
+from app.utils.lots_rattaches import (
+    lien_compte_lot,
+    loue_le_lot,
+    retirer_des_lignes,
+    type_lien_de,
+)
 from app.utils.acces_bail import baux_en_cours_du_locataire
 from app.utils.baux_en_cours import en_attente
 
@@ -130,7 +135,9 @@ def _acces_remissibles(session: Session, lot_ids: list[int]):
                 t.modele.personne_exterieure_id == None,  # noqa: E711
             )
         ).all():
-            if natures.get(objet.lot_id) in t.types_lot:
+            #  Un colocataire en place garde celui qu'il a en main.
+            d_un_autre = objet.chez_locataire and loue_le_lot(session, objet.user_id, objet.lot_id)
+            if natures.get(objet.lot_id) in t.types_lot and not d_un_autre:
                 yield t, objet
 
 

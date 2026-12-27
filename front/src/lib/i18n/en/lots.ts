@@ -228,6 +228,7 @@ export const LOTS: Record<string, string> = {
 		'Move-out recorded: access kept up to and including {date}',
 	'Le locataire garde son lot et ses badges jusqu’au {date} inclus.':
 		'The tenant keeps the unit and its access fobs up to and including {date}.',
+	'S’il a un compte, il en est averti.': 'If they have an account, they are told.',
 	'Impossible de lire les lots de votre propriétaire': "Could not read your landlord's units",
 	'{n} badge Vigik': '{n} Vigik access fob',
 	'{n} badges Vigik': '{n} Vigik access fobs',

@@ -13,8 +13,9 @@ from app.models.ventes import Vente
 from app.routers.admin.fiches_pdf import html_fiche_lot
 from app.routers.admin.fiches_schemas import FicheLot
 from app.utils import horloge
+from app.utils.email.langue_envoi import resoudre
 from tests.aides_base import compte
-from tests.aides_envois import courriels  # noqa: F401 — la fixture
+from tests.aides_envois import courriels, rendre  # noqa: F401 — la fixture
 from tests.aides_http import (
     client_http,
     moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
@@ -128,6 +129,8 @@ def test_chacun_l_apprend_une_fois_dans_sa_langue(moteur, ids, courriels):
     vente_id = _vendre(http, ids, "place", "logement")
     assert [code for code, _, _ in courriels] == ["vente_lot"] * 3
     par_nom = {c["destinataire"]["nom"]: c for _, _, c in courriels}
+    #  Les noms des lots se lisent APRÈS la requête : figés, jamais relus par l'envoi.
+    assert all("112" in resoudre(c, "fr")["lots"] for c in par_nom.values())
     assert {nom: c["role"] for nom, c in par_nom.items()} == {
         "Ancien": "vendeur",
         "Nouveau": "acheteur",
@@ -157,17 +160,7 @@ def test_chacun_l_apprend_une_fois_dans_sa_langue(moteur, ids, courriels):
     ],
 )
 def test_le_courriel_dit_a_chacun_ce_qui_le_concerne(role, annulee, dit, ne_dit_pas):
-    from app.models.exploitation import ModeleEmail
-    from app.seed.emails import EMAIL_TEMPLATES
-    from app.utils.email import composer_email
-
-    _c, libelle, sujet, corps, _d = next(t for t in EMAIL_TEMPLATES if t[0] == "vente_lot")
     contexte = {
-        "annee": 2026,
-        "app": {"url": "https://exemple.test"},
-        "residence": {"nom": "Les Tilleuls"},
-        "reference_copro": "",
-        "prefixe_copro": "",
         "destinataire": {"prenom": "Alix", "nom": "Durand"},
         "role": role,
         "lots": "Logement 12",
@@ -176,14 +169,7 @@ def test_le_courriel_dit_a_chacun_ce_qui_le_concerne(role, annulee, dit, ne_dit_
         "a_rendre": "Vigik V-1" if role == "vendeur" and not annulee else "",
         "demande_refusee": role == "vendeur" and not annulee,
     }
-    objet, rendu = composer_email(
-        ModeleEmail(code="vente_lot", libelle=libelle, sujet=sujet, corps_html=corps),
-        contexte,
-        site_nom="Les Tilleuls",
-        site_url="https://exemple.test",
-        email_footer="",
-        langue="fr",
-    )[:2]
+    objet, rendu = rendre("vente_lot", contexte)
     assert objet.startswith("Vente annulée" if annulee else "Vente enregistrée")
     assert dit in rendu and ne_dit_pas not in rendu
 
