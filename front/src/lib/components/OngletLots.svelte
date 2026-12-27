@@ -10,9 +10,8 @@
   - Un périmètre DÉRIVÉ se recalcule (« Recalculer les périmètres »), il ne se
     retire pas ; un périmètre POSÉ À LA MAIN survit au recalcul et se retire.
   - Un seul lot déplié à la fois (`#lib/accordeon`).
-  - La porte ou la place se corrige sur la ligne dépliée (#3860) : l'import la
-    réécrit depuis son fichier. L'étage aussi (#4217) : l'import ne le réécrit que si son
-    fichier donne un niveau. Le nom courant s'y saisit (#3959), et un import le garde.
+  - Le nom courant, la porte ou la place et l'étage se corrigent sur la ligne dépliée :
+    `DesignationLot`.
   - Les clés de charges telles que le syndic les appelle : `ReglageDesCles` (#2252).
   - Le plan de la résidence, situé par le cadastre et l'IGN : `SituerResidence` (#3930).
 -->
@@ -22,6 +21,7 @@
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import ConstatsLots from '#lib/components/ConstatsLots.svelte';
+	import DesignationLot from '#lib/components/DesignationLot.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
@@ -43,7 +43,7 @@
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
-	import { ETAGE_MAX, ETAGE_MIN, fusionnerParId, nombreOuNull } from '#lib/utils.ts';
+	import { fusionnerParId } from '#lib/utils.ts';
 
 	let lots: MonLot[] = [];
 	let constats: ConstatPatrimoine[] = [];
@@ -58,10 +58,6 @@
 	let ajoutPerimetre = '';
 	let ajoutRelation: string = 'desservi_par';
 	let ajout = false;
-	type Champ = 'nom' | 'porte' | 'etage';
-	/** Le champ de quel lot s'enregistre. */
-	let enCours: { champ: Champ; id: number } | null = null;
-	$: occupe = (champ: Champ, id: number) => enCours?.champ === champ && enCours.id === id;
 
 	let OPTIONS_RELATION: { val: string; label: string }[];
 	$: OPTIONS_RELATION = [
@@ -104,61 +100,9 @@
 		}
 	}
 
-	/** Enregistre un champ de la ligne dépliée, et reporte ce que l'API rend dans la liste.
-	 *  Le lot est relu au retour : deux champs quittés coup sur coup ne s'effacent pas. */
-	async function corriger(
-		champ: Champ,
-		id: number,
-		envoi: () => Promise<Partial<MonLot>>,
-		succes: string,
-	) {
-		enCours = { champ, id };
-		try {
-			const rendu = await envoi();
-			lots = fusionnerParId(lots, id, rendu);
-			toast('success', succes);
-		} catch (e) {
-			toast('error', messageErreur(e));
-		} finally {
-			enCours = null;
-		}
-	}
-
-	const corrigerPorte = (lot: MonLot, saisie: string) =>
-		corriger(
-			'porte',
-			lot.id,
-			() => lotsAdmin.corrigerPorte(lot.id, saisie),
-			$t('Porte ou place du lot {numero} enregistrée', { numero: lot.numero }),
-		);
-
-	const nommer = (lot: MonLot, saisie: string) =>
-		corriger(
-			'nom',
-			lot.id,
-			() => lotsAdmin.nommer(lot.id, saisie),
-			$t('Nom courant du lot {numero} enregistré', { numero: lot.numero }),
-		);
-
-	/** L'étage (#4217). Un champ numérique illisible (« - ») se lit vide : l'envoyer
-	 *  effacerait l'étage, d'où le contrôle du navigateur d'abord. */
-	function corrigerEtage(lot: MonLot, saisie: HTMLInputElement) {
-		if (!saisie.checkValidity()) {
-			toast(
-				'error',
-				$t('Étage attendu : un nombre entier, de {min} à {max}.', {
-					min: ETAGE_MIN,
-					max: ETAGE_MAX,
-				}),
-			);
-			return;
-		}
-		return corriger(
-			'etage',
-			lot.id,
-			() => lotsAdmin.corrigerEtage(lot.id, nombreOuNull(saisie.value)),
-			$t('Étage du lot {numero} enregistré', { numero: lot.numero }),
-		);
+	/** Reporte dans la liste ce que l'API rend d'une correction (`DesignationLot`). */
+	function corriger(id: number, rendu: Partial<MonLot>) {
+		lots = fusionnerParId(lots, id, rendu);
 	}
 
 	function idDuCode(code: string): number | undefined {
@@ -305,65 +249,7 @@
 							<tr>
 								<td colspan="7">
 									<div class="carte-corps">
-										<div class="field porte saisie-au-doigt">
-											<label for="lot-nom-{l.id}">{$t('Nom courant')}</label>
-											<input
-												id="lot-nom-{l.id}"
-												type="text"
-												maxlength="60"
-												value={l.nom_courant ?? ''}
-												disabled={occupe('nom', l.id)}
-												aria-describedby="lot-nom-aide-{l.id}"
-												on:change={(e) => nommer(l, e.currentTarget.value)}
-											/>
-											<p class="aide" id="lot-nom-aide-{l.id}">
-												{$t(
-													'Le nom que les résidents emploient, affiché avec le numéro du lot. Enregistré en quittant le champ ; un import de l’état descriptif le garde.',
-												)}
-											</p>
-											{#if l.designation_reglement}
-												<p class="aide">
-													{$t('Désignation du règlement : {designation}', {
-														designation: l.designation_reglement,
-													})}
-												</p>
-											{/if}
-										</div>
-										<div class="field porte saisie-au-doigt">
-											<label for="lot-porte-{l.id}">{$t('Porte ou place')}</label>
-											<input
-												id="lot-porte-{l.id}"
-												type="text"
-												value={l.numero_usage ?? ''}
-												disabled={occupe('porte', l.id)}
-												aria-describedby="lot-porte-aide-{l.id}"
-												on:change={(e) => corrigerPorte(l, e.currentTarget.value)}
-											/>
-											<p class="aide" id="lot-porte-aide-{l.id}">
-												{$t(
-													'Enregistrée en quittant le champ. Un prochain import de l’état descriptif la réécrit depuis son fichier : corrigez-le aussi.',
-												)}
-											</p>
-										</div>
-										<div class="field porte saisie-au-doigt">
-											<label for="lot-etage-{l.id}">{$t('Étage')}</label>
-											<input
-												id="lot-etage-{l.id}"
-												type="number"
-												step="1"
-												min={ETAGE_MIN}
-												max={ETAGE_MAX}
-												value={l.etage ?? ''}
-												disabled={occupe('etage', l.id)}
-												aria-describedby="lot-etage-aide-{l.id}"
-												on:change={(e) => corrigerEtage(l, e.currentTarget)}
-											/>
-											<p class="aide" id="lot-etage-aide-{l.id}">
-												{$t(
-													'0 = rez-de-chaussée, -1 = premier sous-sol ; vide, l’étage n’est pas connu. Enregistré en quittant le champ. Un prochain import de l’état descriptif le réécrit si son fichier donne un niveau.',
-												)}
-											</p>
-										</div>
+										<DesignationLot lot={l} onCorrige={corriger} />
 										<ul class="perimetres">
 											{#each l.perimetres as p (p.code + p.relation)}
 												<li>
@@ -453,9 +339,6 @@
 	.nom-lot {
 		font-weight: 600;
 		overflow-wrap: anywhere;
-	}
-	.porte {
-		margin-bottom: 0.75rem;
 	}
 	.perimetres {
 		list-style: none;
