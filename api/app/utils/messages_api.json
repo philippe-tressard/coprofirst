@@ -2467,8 +2467,8 @@
       "en": "This list has changed: read it again, then answer for each line."
     },
     "mot_de_passe_attendu": {
-      "fr": "Ce geste demande votre mot de passe : déconnectez-vous, reconnectez-vous, puis recommencez.",
-      "en": "This action requires your password: sign out, sign back in, then try again."
+      "fr": "Ce geste demande votre mot de passe. Dans l’app : déconnectez-vous, reconnectez-vous, puis recommencez — ou faites-le depuis le site.",
+      "en": "This action requires your password. In the app: sign out, sign back in, then try again — or do it from the website."
     }
   },
   "textes": {

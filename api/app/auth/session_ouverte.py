@@ -60,7 +60,7 @@ def ouvrir_session(
     maintenant: Optional[datetime] = None,
     session_id: Optional[str] = None,
     *,
-    origine: Optional[str] = None,
+    origine: Optional[str],
 ) -> None:
     """Émet les jetons de `user`, garde l'EMPREINTE du rafraîchissement, pose les cookies.
 
@@ -69,7 +69,7 @@ def ouvrir_session(
     la portent : la déconnexion la ferme en entier (`fermer_session`).
 
     `origine` : d'où elle s'ouvre (`auth/origine_session`) ; une rotation repasse celle du jeton
-    présenté. Omise, elle reste inconnue, et les gestes sensibles redemandent le mot de passe.
+    présenté, `None` compris. Obligatoire : une voie d'entrée qui l'oublie ne démarre pas.
 
     Marque aussi l'activité du compte : une session ouverte ou renouvelée dit que
     le résident est là, et remet à zéro un avertissement de purge (#1580).
