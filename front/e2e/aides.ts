@@ -5,7 +5,7 @@ import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { testAvecHorloge as base } from './horloge';
 import { pageTombee } from './page-tombee';
 import { compteServi, reponseApercu } from './referentiels-temoins';
-import { ARRIVEE_NON_DITE, REPONSES_PAR_DEFAUT } from './reponses-par-defaut';
+import { ARRIVEE_NON_DITE, AUCUN_LOT_DU_NOM, REPONSES_PAR_DEFAUT } from './reponses-par-defaut';
 
 export { EQUIPEMENTS_TEMOINS, TABLEAU_TELEMETRIE_VIDE } from './reponses-par-defaut';
 
@@ -152,6 +152,7 @@ export async function simulerApi(
 				if (chemin === '/api/auth/me') corps = MEMBRE_CS;
 				else if (chemin in REPONSES_PAR_DEFAUT) corps = REPONSES_PAR_DEFAUT[chemin];
 				else if (chemin.endsWith('/arrivee')) corps = ARRIVEE_NON_DITE;
+				else if (chemin.endsWith('/lots-du-nom')) corps = AUCUN_LOT_DU_NOM;
 				else if (/config|pages|parametres|sante|epingles/.test(chemin)) corps = {};
 				else corps = [];
 			}
