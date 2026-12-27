@@ -4,14 +4,14 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.schemas import UserRead
-from app.schemas_arrivee import LigneProposee
+from app.schemas_arrivee import LotsDuNom
 from app.schemas_communs import CorpsRecu
 from app.utils import arrivee_declaree, lots_du_nom
 from app.utils.aide_du_compte import rattacher_l_aide
@@ -23,6 +23,7 @@ from app.utils.comptes import (
     marquer_decide,
 )
 from typing import Any
+from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
 from app.utils.cloche import sonner_systeme
 from app.utils.journal_securite import journaliser_securite
@@ -221,27 +222,27 @@ def _journaliser_les_lots(acteur_id: int, cible_id: int, lots: list[int]) -> Non
         )
 
 
-@router.get("/utilisateurs/{utilisateur_id}/lots-du-nom", response_model=list[LigneProposee])
+@router.get("/utilisateurs/{utilisateur_id}/lots-du-nom", response_model=LotsDuNom)
 def lire_lots_du_nom(
     utilisateur_id: int,
+    request: Request,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
-    """Les lots que le fichier met au seul nom de famille de cette personne : à confirmer."""
-    return lots_du_nom.proposer(
-        session, ou_404(session, Utilisateur, utilisateur_id, "Utilisateur")
-    )
+    """Les lots que le nom de cette personne ne suffit pas à lui attribuer, et qui d'autre le
+    porte : à confirmer."""
+    compte = ou_404(session, Utilisateur, utilisateur_id, "Utilisateur")
+    return lots_du_nom.proposer(session, compte, langue_de_la_requete(request))
 
 
 class LotsDuNomConfirmes(CorpsRecu):
     import_ids: list[int] = Field(min_length=1, max_length=100)
 
 
-@router.post(
-    "/utilisateurs/{utilisateur_id}/lots-du-nom/confirmer", response_model=list[LigneProposee]
-)
+@router.post("/utilisateurs/{utilisateur_id}/lots-du-nom/confirmer", response_model=LotsDuNom)
 def confirmer_lots_du_nom(
     utilisateur_id: int,
+    request: Request,
     body: LotsDuNomConfirmes,
     session: Session = Depends(get_session),
     conseil: Utilisateur = Depends(require_cs_or_admin),
@@ -251,7 +252,7 @@ def confirmer_lots_du_nom(
     lots = lots_du_nom.confirmer(session, compte, body.import_ids)["lots"]
     session.commit()
     _journaliser_les_lots(conseil.id, utilisateur_id, lots)
-    return lots_du_nom.proposer(session, compte)
+    return lots_du_nom.proposer(session, compte, langue_de_la_requete(request))
 
 
 @router.post("/utilisateurs/{user_id}/auto-match", status_code=200, response_model=AutoMatchRelance)

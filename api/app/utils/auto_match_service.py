@@ -176,8 +176,12 @@ def _auto_match_vigik(user, session: Session) -> int:
 def _auto_match_lots(user, session: Session) -> int:
     """Les lots dont le fichier nomme cette personne, nom ET prénom. Le nom de famille seul est
     proposé au conseil (`utils/lots_du_nom`), jamais appliqué : un lot ouvre ses badges, ses
-    documents et ses charges."""
+    documents et ses charges. De même si une personne d'un autre foyer a ce nom et ce prénom."""
     from app.models.core import LotImport, StatutLotImport, UserLot
+    from app.utils.homonymes import a_un_homonyme
+
+    if a_un_homonyme(session, user):
+        return 0
 
     #  Un lot vendu depuis le fichier ne revient pas à celui qu'il nomme (#4128).
     perimee = lecteur_des_perimees(session)

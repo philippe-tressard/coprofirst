@@ -88,6 +88,22 @@ class LigneProposee(BaseModel):
     nom_du_lot: str
 
 
+class PorteurDuNom(BaseModel):
+    """Une autre personne du même nom de famille, et ses lots : de quoi arbitrer."""
+
+    nom_affiche: str
+    lots: list[str]
+    #: Elle porte aussi le même prénom.
+    identique: bool
+
+
+class LotsDuNom(BaseModel):
+    """Les lots que le nom ne suffit pas à attribuer, et qui d'autre le porte."""
+
+    lignes: list[LigneProposee]
+    porteurs: list[PorteurDuNom]
+
+
 class ArriveeDuConseil(ArriveeLue):
     #: L'empreinte de ces réponses, à renvoyer en les complétant. Vide : aucune.
     version: str = ""

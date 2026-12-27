@@ -120,7 +120,7 @@ def _valider(cs, user_id: int, **corps) -> dict:
 def _proposes(cs, user_id: int) -> list[str]:
     r = cs.get(f"/admin/utilisateurs/{user_id}/lots-du-nom")
     assert r.status_code == 200, r.text
-    return [ligne["nom_du_fichier"] for ligne in r.json()]
+    return [ligne["nom_du_fichier"] for ligne in r.json()["lignes"]]
 
 
 @pytest.mark.parametrize("avec_lot", [False, True], ids=["en attente", "déjà résolue"])
@@ -183,7 +183,7 @@ def test_un_lot_coche_plus_tard_sur_la_fiche(moteur, cs):
     assert _lots(moteur, marie) == {}
     r = cs.post(adresse, json={"import_ids": [paul]})
     assert r.status_code == 200, r.text
-    assert [ligne["import_id"] for ligne in r.json()] == [seul]
+    assert [ligne["import_id"] for ligne in r.json()["lignes"]] == [seul]
     assert _lots(moteur, marie) == {"1": "propriétaire"}
 
 

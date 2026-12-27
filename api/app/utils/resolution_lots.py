@@ -162,10 +162,12 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
 
     Deux exigences, exprès : RETIRER demande que même le nom de famille ait disparu — le
     conjoint rattaché le reste —, POSER demande le nom et le prénom. Rend vrai si un occupant
-    n'a que le nom de famille : c'est au conseil de dire si ce lot est le sien (`lots_du_nom`).
+    n'a que le nom de famille, ou un homonyme d'un autre foyer : c'est au conseil de dire si ce
+    lot est le sien (`lots_du_nom`).
     """
     from app.models.core import UserLot, Utilisateur
     from app.utils.bailleur_du_lot import liberer_les_baux
+    from app.utils.homonymes import a_un_homonyme
     from app.utils.rapprochement_noms import (
         _matches_user,
         _split_name_candidates,
@@ -194,8 +196,9 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
                     supprimer_lien(session, existant)
                     liberer_les_baux(session, uid, lot.id)
                 continue
-            if not existant and not nomme_la_personne(
-                imp.nom_coproprietaire, compte.nom, compte.prenom
+            if not existant and (
+                not nomme_la_personne(imp.nom_coproprietaire, compte.nom, compte.prenom)
+                or a_un_homonyme(session, compte)
             ):
                 a_confirmer = True
                 continue
@@ -317,6 +320,7 @@ def rapprocher_imports(session: Session) -> int:
     ⚠️ Elle ne committe pas, pour la même raison que `resoudre_imports`.
     """
     from app.models.core import LotImport, StatutLotImport, Utilisateur
+    from app.utils.homonymes import a_un_homonyme
     from app.utils.rapprochement_noms import nomme_la_personne
 
     comptes = session.exec(select(Utilisateur)).all()
@@ -344,6 +348,7 @@ def rapprocher_imports(session: Session) -> int:
                 for c in comptes
                 if nomme_la_personne(imp.nom_coproprietaire, c.nom, c.prenom)
                 and not perimee(imp, c)
+                and not a_un_homonyme(session, c)
             ]
             if trouves:
                 imp.utilisateurs_json = json.dumps(trouves, ensure_ascii=False)
