@@ -24,6 +24,8 @@
 - **Une demande anonyme écrit une ligne** : la demande est plafonnée par visiteur
   (`LIMITE_APPAIRAGE`), les échues se purgent à chaque demande, et au-delà de
   `DEMANDES_EN_COURS_MAX` en attente, la demande est refusée.
+- **Une demande confirmée suit les sessions du compte** : `revoquer_sessions` la retire
+  avec ses TV.
 
 🔒 `tests/test_ecrans.py`, `tests/test_televisions.py`.
 """
@@ -168,9 +170,10 @@ def echanger(
     if not code_appareil:
         return None, None, INCONNU
     demande = session.exec(
-        select(AppairageEcran).where(
-            AppairageEcran.empreinte_code_appareil == empreinte(code_appareil)
-        )
+        select(AppairageEcran)
+        .where(AppairageEcran.empreinte_code_appareil == empreinte(code_appareil))
+        #  La ligne se prend : `revoquer_sessions` la retire, et l'un attend l'autre.
+        .with_for_update()
     ).first()
     if demande is None or demande.expire_le <= maintenant:
         return None, None, INCONNU

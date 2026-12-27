@@ -1,3 +1,5 @@
+import { sansBalises } from '#lib/texte.ts';
+
 //  Présentation des publications : ce qui ne dépend ni du DOM ni d'un store, et
 //  qui n'avait donc rien à faire dans `actualites/+page.svelte`.
 //
@@ -18,7 +20,7 @@
  * L'éditeur rend toujours du balisage, même vide : tester la chaîne brute
  * laisserait passer un formulaire vide.
  */
-export const richEmpty = (html: string) => !html || html.replace(/<[^>]+>/g, '').trim() === '';
+export const richEmpty = (html: string) => !html || sansBalises(html).trim() === '';
 
 /**
  *  Combien d'entrées un sélecteur de PRÉ-REMPLISSAGE propose au plus.
