@@ -2457,6 +2457,14 @@
     "mot_de_passe_trop_courant": {
       "fr": "Ce mot de passe est trop courant : choisissez-en un que personne ne devinerait.",
       "en": "This password is too common: choose one that nobody would guess."
+    },
+    "liste_changee_a_relire": {
+      "fr": "Cette liste a changé : relisez-la, puis répondez pour chaque ligne.",
+      "en": "This list has changed: read it again, then answer for each line."
+    },
+    "mot_de_passe_attendu": {
+      "fr": "Ce geste demande votre mot de passe : déconnectez-vous, reconnectez-vous, puis recommencez.",
+      "en": "This action requires your password: sign out, sign back in, then try again."
     }
   },
   "textes": {

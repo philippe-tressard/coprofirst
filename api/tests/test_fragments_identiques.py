@@ -83,7 +83,9 @@ from app.seed import EMAIL_TEMPLATES
 #: ⬇️ Mise à jour le 26/12/2026 (#4132) : un modèle AJOUTÉ, `sortie_locataire`, posé par le seed.
 #: ⬇️ Mise à jour le 27/12/2026 (#4132) : un modèle AJOUTÉ, `compte_fermeture_depart`, de même.
 #: Les autres corps sont inchangés.
-EMPREINTE = "dd097d04a5e8629fb5db4308b641db0797076937cdae83d98841adf225c50ec4"
+#: ⬇️ Mise à jour le 27/12/2026 (#4231) : deux modèles AJOUTÉS, `role_donne_avis` et
+#: `moyens_d_entree_avis`, posés par le seed. Les autres corps sont inchangés.
+EMPREINTE = "6c6a8f200a2cf89de980e73c2ddd32a06e2c3c1ac05903d332285a19dff2ddc4"
 NOMBRE_ATTENDU = 46  # + role_donne_avis, moyens_d_entree_avis (#4231), compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),

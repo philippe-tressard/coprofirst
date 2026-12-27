@@ -117,7 +117,7 @@ INTENTIONS_PAR_MODELE: dict[str, str] = {
     "passkey_ajoutee_avis": "information",
     "identite_externe_ajoutee_avis": "information",
     "role_donne_avis": "information",
-    "moyens_d_entree_avis": "action",
+    "moyens_d_entree_avis": "action_requise",
     #  La suppression de son compte (#2699) : l'accusé, puis l'effacement fait.
     "suppression_compte_demandee": "information",
     "suppression_compte_effectuee": "information",
