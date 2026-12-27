@@ -1,11 +1,14 @@
-"""Les traductions des textes légaux : servies seulement relues par un juriste (#3303).
+"""Les traductions des textes légaux : servies seulement relues (#3303).
 
 ## La décision
 
 Philippe, 09/12/2026 (#3291) : la version française fait foi, et l'interface anglaise le
-dit ; les traductions des textes juridiques sont relues par un juriste avant
-publication, et d'ici là ces textes restent servis en français. Ce qu'une copropriété
-réécrit reste dans la langue où elle l'a écrit.
+dit ; une traduction est relue avant publication, et d'ici là ces textes restent servis en
+français. Ce qu'une copropriété réécrit reste dans la langue où elle l'a écrit.
+
+La relecture était celle d'un juriste ; elle ne l'est plus depuis le 26/12/2026 (Philippe,
+#3303). Elle se fait deux fois, séparément, face au français, puis Philippe accepte le
+texte. La traduction se dit de COURTOISIE, et n'est **jamais** dite relue par un juriste.
 
 ## La porte
 
@@ -22,14 +25,16 @@ textes sont écrits à la main, est dans ce cas).
 
 ## Le geste qui ouvre
 
-Un juriste relit `DEFAULT_LEGAL_EN` face à `DEFAULT_LEGAL` ; Philippe le confirme ;
-alors seulement on inscrit les lignes que rend `lignes_a_inscrire("AAAA-MM-JJ")`, le
-jour de la relecture — une fonction pure, sans base ni configuration :
+`DEFAULT_LEGAL_EN` est relu deux fois, séparément, face à `DEFAULT_LEGAL` ; Philippe
+accepte le texte ; alors seulement on inscrit les lignes que rend `lignes_a_inscrire("AAAA-MM-JJ")`, le
+jour de l'accord — une fonction pure, sans base ni configuration :
 
     from app.utils.textes_legaux.traductions import lignes_a_inscrire
     print("\\n".join(lignes_a_inscrire("AAAA-MM-JJ")))
 
-et on retire le test qui tient la porte fermée (`test_textes_legaux_langues.py`).
+Un français retouché ensuite rend sa ligne caduque : `test_textes_legaux_langues.py` échoue
+jusqu'à ce que la traduction retouchée soit acceptée à son tour, ou la ligne retirée —
+l'interface anglaise relit alors le français, et le dit.
 """
 
 from __future__ import annotations
@@ -54,12 +59,23 @@ class TraductionRelue:
     source: str
     #: L'empreinte de la traduction relue.
     traduction: str
-    #: Le jour de la relecture par le juriste (AAAA-MM-JJ).
+    #: Le jour où Philippe a accepté le texte relu (AAAA-MM-JJ).
     le: str
 
 
-#: Les traductions relues, par (clé, langue). VIDE : aucune n'est publiée (#3303).
-TRADUCTIONS_RELUES: dict[tuple[str, str], TraductionRelue] = {}
+#: Les traductions relues, par (clé, langue), au jour où Philippe a accepté le texte (#3303).
+TRADUCTIONS_RELUES: dict[tuple[str, str], TraductionRelue] = {
+    ("mentions_legales", "en"): TraductionRelue(
+        source="d4259dd24182d10cbb3fa51610cbdfc104cf20228cd8d639f60e3e82b1c7d61e",
+        traduction="0a8fdb782120e99519f3666b973f4c6ecd341ad2612102f6997107511144a09f",
+        le="2026-12-26",
+    ),
+    ("politique_confidentialite", "en"): TraductionRelue(
+        source="319bde43dd69238a43be1258fa1ff651eb2a642e17e0bc22193c5b40cb28d208",
+        traduction="87658e86541ed8bd22efc54010cd768e0c4e9f63c1c536a51848ebb9a33d84d6",
+        le="2026-12-27",
+    ),
+}
 
 
 def traduction_publiee(cle: str, langue: str, source_francaise: str) -> str | None:

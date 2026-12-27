@@ -31,7 +31,7 @@ ouvert : `total` compte donc des onglets touchés, pas des répétitions.
 
 `CONSERVATION_JOURS`, purgés par l'agrégation quotidienne
 (`telemetry_aggregation`) — ce que dit la politique de confidentialité
-(`seed/contenus_legaux.TELEMETRIE_ERREURS`).
+(`seed/contenus_legaux_telemetrie.TELEMETRIE_ERREURS`).
 """
 
 from datetime import date, datetime, timedelta

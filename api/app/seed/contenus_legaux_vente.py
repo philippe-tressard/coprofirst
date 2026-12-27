@@ -6,7 +6,7 @@ fait (`utils/vente_*`, `utils/purge_ventes`) : changer l'un change l'autre. La d
 compose de la constante que la purge applique.
 
 Lu par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la migration de la politique (texte
-servi). L'anglais n'est servi que relu par un juriste (`utils/textes_legaux/traductions`).
+servi). L'anglais n'est servi que relu et accepté (`utils/textes_legaux/traductions`).
 """
 
 from app.seed.contenus_legaux_destinataires import (

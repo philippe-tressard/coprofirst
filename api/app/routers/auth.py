@@ -118,7 +118,7 @@ def register(
             raise HTTPException(400, "Le nom et prénom du copropriétaire aidé sont obligatoires.")
     arrivee_declaree.refuser_date_absurde(body.arrivee)
     if not body.consentement_rgpd:
-        raise HTTPException(400, "Le consentement RGPD est obligatoire.")
+        raise HTTPException(400, "Vous devez confirmer avoir lu la politique de confidentialité.")
     #  Sans identité prouvée, le mot de passe est exigé : un compte sans mot de passe ne naît
     #  qu'au bout d'un parcours vérifié (#3775).
     if body.password or not body.identite_externe:

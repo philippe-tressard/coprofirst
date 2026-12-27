@@ -8,7 +8,7 @@ c'est la première question qu'on se pose devant « connexion par empreinte ».
 `DONNEES_TECHNIQUES_V49`, la rédaction d'avant, reste pour la migration 0382 qui la
 remplace dans le texte servi. Une seule rédaction en cours, lue par
 `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la migration. La version anglaise vit
-dans `contenus_legaux_en`, qui n'est servie que relue par un juriste (#3303).
+dans `contenus_legaux_en`, qui n'est servie que relue (#3303).
 """
 
 #: La rédaction jusqu’à la v4.9 : jetons et date de connexion.

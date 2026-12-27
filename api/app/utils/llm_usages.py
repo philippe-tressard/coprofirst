@@ -215,15 +215,15 @@ USAGES: dict[str, Usage] = {
         max_jetons_defaut=2_000,
     ),
     #  Le second usage AUTOMATIQUE (#1643, 03/10/2026) : la tâche permanente
-    #  le déclenche trente minutes après la clôture d'une affaire du carnet.
+    #  le déclenche trente minutes après la clôture d'une affaire, sauf un bug.
     #  Coupé, la Suite naît vide, en brouillon, et le conseil la rédige.
     #  L'effort d'origine (« moyen ») est posé par la migration 0255.
     USAGE_SYNTHESE_AFFAIRE: Usage(
         code=USAGE_SYNTHESE_AFFAIRE,
         libelle="Synthèse d'un dossier clos",
         description=(
-            "Automatique : trente minutes après la clôture d'un dossier du carnet "
-            "d'entretien, l'assistant en rédige la synthèse — récit, difficultés, "
+            "Automatique : trente minutes après la clôture d'un dossier, sauf un bug, "
+            "l'assistant en rédige la synthèse — récit, difficultés, "
             "amélioration suggérée — à partir du fil et des métriques calculées. Le "
             "conseil syndical la relit, la relance ou la valide ; ni les messages "
             "internes ni les pièces jointes ne sont transmis."

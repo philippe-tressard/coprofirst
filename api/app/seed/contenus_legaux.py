@@ -37,6 +37,9 @@ Chaque durée annoncée se compose de la constante qui l'applique, par
 changement de la purge (#2959).
 """
 
+from app.seed import contenus_legaux_assistant as assistant
+from app.seed import contenus_legaux_bases as bases
+from app.seed.contenus_legaux_bases import TELEMETRIE_BASE_LEGALE
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
@@ -56,6 +59,15 @@ from app.seed.contenus_legaux_etat_descriptif import LECTURE_ETAT_DESCRIPTIF
 from app.seed.contenus_legaux_sauvegardes import SAUVEGARDES, SERVEUR_DE_SECOURS
 from app.seed.contenus_legaux_suivi_affaires import RESUME_ET_FUSION
 from app.seed.contenus_legaux_canal import TELEMETRIE_ACCES
+from app.seed.contenus_legaux_telemetrie import (
+    TELEMETRIE_ARRIVEES,
+    TELEMETRIE_COLLECTE,
+    TELEMETRIE_CONSERVATION,
+    TELEMETRIE_DERNIERE_VISITE,
+    TELEMETRIE_ERREURS,
+    TELEMETRIE_GESTES,
+    TELEMETRIE_PERFORMANCE,
+)
 from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
 
 #  La phrase du point 6 sur ce qu'un compte fait depuis son profil (#2699) : elle
@@ -74,6 +86,7 @@ from app.seed.contenus_legaux_vente import (
 from app.seed.contenus_legaux_notifications import (
     CONSERVATION_NOTIFICATIONS_SERVIE,
     NOTIFICATIONS_PUSH_SERVIES,
+    passer,
 )
 from app.seed.contenus_legaux_identite import (
     DESTINATAIRES,
@@ -86,26 +99,14 @@ from app.seed.contenus_legaux_identite import (
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP, JETONS_RAFRAICHISSEMENT
 from app.seed.contenus_legaux_durees import DUREES_ANNONCEES
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
-from app.utils.dates_fr import duree_conservation
-from app.utils.erreurs_navigateur import CONSERVATION_JOURS as CONSERVATION_MESURES_JOURS
+from app.seed.contenus_legaux_telemetrie import duree_insecable as _duree
 from app.utils.maintenance import CONSERVATION_COURRIELS_JOURS
-from app.utils.telemetry_aggregation import (
-    RETENTION_DAILY_JOURS,
-    RETENTION_EVENEMENTS_JOURS,
-    RETENTION_MONTHLY_JOURS,
-)
 from app.utils.purge_comptes.regles import (
     DELAI_ATTENTE_MOIS,
     DELAI_AVANT_SUPPRESSION_JOURS,
     DELAI_REFUS_JOURS,
     INACTIVITE_ANS,
 )
-from app.utils.langue import LANGUE_PAR_DEFAUT
-
-
-#: Une durée, l'espace insécable entre le nombre et l'unité.
-def _duree(jours: int) -> str:
-    return duree_conservation(jours, "\xa0", langue=LANGUE_PAR_DEFAUT)
 
 
 #: La conservation des comptes (#1580, arbitrée le 04/10/2026). L'ancienne phrase
@@ -234,64 +235,6 @@ COURRIELS_TRANSFERES = (
     "dans un dossier réservé au conseil syndical."
 )
 
-#: La mesure d'audience, telle que le code la collecte : RATTACHÉE AU COMPTE
-#: (`telemetry_event.user_id`). Portées dans le texte servi par les migrations 0246
-#: et 0247.
-#:
-#: ⚠️ La 0246 (#1545) les avait passées « sans identifiant » en retirant la
-#: colonne ; la 0247 les rétablit le même jour avec elle — le retrait supprimait
-#: les statistiques par utilisateur sans l'accord de l'utilisateur du produit.
-#: Le texte doit dire ce que fait le code : rattachée au compte, refusable,
-#: exportable et effaçable depuis le profil.
-TELEMETRIE_COLLECTE = (
-    "<li><strong>Mesure d'audience interne (télémétrie) :</strong> pages consultées et "
-    "actions effectuées, rattachées à votre compte. Elle sert à savoir quels écrans servent, "
-    "et à rien d'autre : elle n'alimente aucune publicité et ne quitte pas l'application. "
-    "Vous pouvez la <strong>refuser</strong> et <strong>effacer</strong> votre historique "
-    "depuis <em>Mon profil</em>, rubrique <em>Vos droits (RGPD)</em>.</li>"
-)
-#: Les erreurs vues dans le navigateur (#1631) : comptées par page, SANS
-#: rattachement au compte (`utils/erreurs_navigateur`). Insérée dans le texte servi
-#: par la migration 0251.
-TELEMETRIE_ERREURS = (
-    "<li><strong>Erreurs techniques rencontrées à l'écran\xa0:</strong> le type d'erreur et la "
-    "page où elle survient, comptés par jour <strong>sans rattachement à votre compte</strong> "
-    f"et conservés {_duree(CONSERVATION_MESURES_JOURS)}. Ils servent à corriger les pannes que personne ne signale. "
-    "Votre refus de la mesure d'audience les coupe aussi.</li>"
-)
-#: Les durées d'affichage des écrans (#1632) : par page, SANS rattachement au
-#: compte (`utils/mesures_affichage`). Insérée dans le texte servi par la migration
-#: 0252 ; la 0282 y a ajouté l'affichage des données (#1846).
-TELEMETRIE_PERFORMANCE = (
-    "<li><strong>Durées d'affichage des écrans\xa0:</strong> le temps d'ouverture du site, "
-    "de passage d'un écran à l'autre et d'affichage de ses données, par page, mesurés dans "
-    "votre navigateur "
-    "<strong>sans rattachement à votre compte</strong> et conservés "
-    f"{_duree(CONSERVATION_MESURES_JOURS)}. Elles servent "
-    "à savoir quels écrans sont lents. Votre refus de la mesure d'audience les coupe aussi.</li>"
-)
-#: Les arrivées par notification (#1634) : le canal (et le modèle d'un courriel)
-#: lu dans le lien, joint à la vue de page — donc RATTACHÉ AU COMPTE comme elle.
-#: Insérée dans le texte servi par la migration 0262, juste après
-#: `TELEMETRIE_PERFORMANCE` ; la migration 0336 la lit.
-TELEMETRIE_ARRIVEES = (
-    "<li><strong>Notification qui vous amène\xa0:</strong> quand vous ouvrez le site depuis un "
-    "courriel ou depuis le groupe WhatsApp de la résidence, le lien porte ce canal — et, pour "
-    "un courriel, son type —, jamais votre adresse ni votre identité. Il est joint à la page "
-    "consultée, comme le reste de la mesure d'audience rattachée à votre compte, et conservé "
-    f"{_duree(RETENTION_EVENEMENTS_JOURS)}. Il sert à savoir quelles notifications font venir. Votre refus de la mesure "
-    "d'audience le coupe aussi.</li>"
-)
-#: Les gestes aboutis (#1633) : ouvertures et envois des formulaires, comptés par
-#: jour SANS rattachement au compte (`utils/gestes_formulaire`). Insérée dans le
-#: texte servi par la migration 0261, juste après `TELEMETRIE_PERFORMANCE`.
-TELEMETRIE_GESTES = (
-    "<li><strong>Formulaires ouverts et envoyés\xa0:</strong> pour quelques formulaires (créer "
-    "un dossier, répondre, voter, déposer un document), le nombre de fois où ils sont ouverts "
-    "puis envoyés, compté par jour <strong>sans rattachement à votre compte</strong> et sans "
-    f"rien de ce que vous y saisissez, conservé {_duree(CONSERVATION_MESURES_JOURS)}. Il sert à repérer les formulaires "
-    "qui découragent. Votre refus de la mesure d'audience le coupe aussi.</li>"
-)
 #: Le journal de sécurité (#1580) : `utils/journal_securite` écrit, pour chaque geste
 #: sensible, une ligne qui porte l'IDENTIFIANT du compte — jamais l'adresse ni un
 #: secret. La politique ne le nommait pas. Sa durée n'est pas une durée choisie :
@@ -324,38 +267,6 @@ RECEPTION_COURRIELS = (
     "courriels transférés au site arrivent dans une boîte hébergée chez un service de "
     "messagerie, que l'application relève régulièrement\xa0; ce service conserve les messages "
     "reçus selon ses propres règles. <strong>À RENSEIGNER</strong>\xa0: lequel.</li>"
-)
-TELEMETRIE_BASE_LEGALE = (
-    "<li><strong>Mesure d'audience interne</strong> — base : intérêt légitime "
-    "(art. 6-1-f) à savoir quels écrans servent et à qui ; vous pouvez vous y "
-    "opposer et effacer votre historique depuis votre profil (art. 17 et 21).</li>"
-)
-#: La conservation, telle que le code la pratique. Jusqu'au 03/10/2026, après
-#: les 30 jours d'évènements détaillés il ne restait que des agrégats sans
-#: compte ; depuis la 0254, le seul fait « ce compte est venu ce mois-là »
-#: (`PresenceMensuelle`) est gardé 12 mois, pour que la vue Année de
-#: « Qui vient » existe. Le texte le dit depuis la migration 0254. Les durées sont
-#: celles des purges de `utils/telemetry_aggregation` : la présence mensuelle et les
-#: agrégats par jour partagent `RETENTION_DAILY_JOURS`.
-TELEMETRIE_CONSERVATION = (
-    "<li>Mesure d'audience\xa0: événements détaillés "
-    f"<strong>{_duree(RETENTION_EVENEMENTS_JOURS)}</strong>\xa0; ensuite, "
-    f"pendant <strong>{_duree(RETENTION_DAILY_JOURS)}</strong>, seulement les mois où "
-    "votre compte est venu — ni page, ni heure —, et des agrégats sans compte, par jour "
-    f"pendant {_duree(RETENTION_DAILY_JOURS)} et par mois pendant "
-    f"{_duree(RETENTION_MONTHLY_JOURS)}. L'effacement demandé depuis votre profil est immédiat et porte sur "
-    "le tout.</li>"
-)
-#: Le jour de la dernière visite (#1629) : `DerniereVisite`, un jour par compte,
-#: pour repérer les comptes qui ne viennent plus, purgé avec les agrégats par jour.
-#: Insérée dans le texte servi par la migration 0260, juste après
-#: `TELEMETRIE_CONSERVATION`.
-TELEMETRIE_DERNIERE_VISITE = (
-    "<li>Jour de votre dernière visite\xa0: <strong>un seul jour</strong>, ni page ni heure, "
-    "pour repérer les comptes qui ne viennent plus\xa0; effacé après "
-    f"<strong>{duree_conservation(RETENTION_DAILY_JOURS, langue=LANGUE_PAR_DEFAUT)}</strong> "
-    "sans visite. Il n'est pas tenu si vous refusez la mesure d'audience, et l'effacement "
-    "demandé depuis votre profil l'emporte aussi.</li>"
 )
 
 DEFAULT_LEGAL = {
@@ -395,11 +306,9 @@ DEFAULT_LEGAL = {
         + PERSONNES_EXTERIEURES
         + VENTE_D_UN_LOT
         + ARRIVEE_RECENTE
-        + "</ul><h2>3. Finalités et bases légales</h2><ul><li><strong>Gestion de la copropriété</strong> — base\xa0: "
-        "intérêt légitime (art.\xa06-1-f).</li><li><strong>Authentification et sécurité</strong> — "
-        "base\xa0: intérêt légitime (art.\xa06-1-f).</li><li><strong>Communication résidents/CS</strong> — "
-        "base\xa0: exécution du contrat (art.\xa06-1-b).</li><li><strong>E-mails transactionnels</strong> —"
-        " base\xa0: intérêt légitime / consentement.</li>"
+        + "</ul><h2>3. Finalités et bases légales</h2><ul>"
+        + "".join(neuve for _, neuve in bases.BASES_LEGALES)
+        + bases.COURRIELS
         + AVIS_SITE_PRESENTATION
         + TELEMETRIE_BASE_LEGALE
         + "</ul>"
@@ -421,15 +330,20 @@ DEFAULT_LEGAL = {
         "synthèse d'un contrat, le texte concerné — et, pour un contrat, le <strong>contenu des "
         "documents joints</strong> — est transmis au service de modèle de langage configuré. "
         "<strong>À RENSEIGNER</strong>\xa0: lequel, et depuis quel pays il opère. "
-        + QUESTION_REGLEMENT
+        + QUESTION_REGLEMENT.replace(assistant.NOM_JAMAIS_TRANSMIS, assistant.QUESTION_TELLE_QUELLE)
         + NOMS_PROTEGES
         + DECISIONS_AG
         + LECTURE_ETAT_DESCRIPTIF
-        + RESUME_ET_FUSION
-        + ASSISTANT_TROIS_AUTOMATIQUES
+        + passer(RESUME_ET_FUSION, assistant.RESUME_EXACT)
+        + ASSISTANT_TROIS_AUTOMATIQUES.replace(
+            assistant.TROIS_AUTOMATIQUES, assistant.QUATRE_AUTOMATIQUES
+        )
         + COURRIELS_TRANSFERES
-        + SYNTHESE_AFFAIRE_CLOSE
+        + passer(SYNTHESE_AFFAIRE_CLOSE, assistant.SYNTHESE_EXACTE).replace(
+            assistant.SECONDE, assistant.DEUXIEME
+        )
         + CAPTURES_BUG
+        + assistant.PV_AUTOMATIQUE
         + "</li>"
         + ACHEMINEMENT_COURRIELS
         + RECEPTION_COURRIELS
@@ -439,7 +353,7 @@ DEFAULT_LEGAL = {
         + FIN_DES_TIERS
         + "<ul><li>"
         + CONSERVATION_COMPTES
-        + ANONYMISATION_CONTENUS
+        + ANONYMISATION_CONTENUS.replace(bases.TEXTES_NON_REECRITS, bases.SON_NOM_PEUT_RESTER)
         + "</li>"
         + JETONS_RAFRAICHISSEMENT
         + CODE_CONNEXION_APP
@@ -459,16 +373,19 @@ DEFAULT_LEGAL = {
         + CONSERVATION_ARRIVEE
         + DEPART_DE_LA_RESIDENCE
         + CONSERVATION_PERSONNES_EXTERIEURES
-        + CONSERVATION_DONNEES
+        + CONSERVATION_DONNEES.replace(bases.AUTEUR_TRANSFERE_ANCIEN, bases.AUTEUR_TRANSFERE)
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
         "des droits d'accès (art.\xa015), rectification (art.\xa016), "
         + EFFACEMENT
         + LIMITATION
-        + "portabilité (art.\xa020), opposition (art.\xa021) et retrait du consentement (art.\xa07-3). Pour les exercer, "
+        + bases.LISTE_DES_DROITS
+        + " et retrait du consentement (art.\xa07-3). Pour les exercer, "
         "écrivez à l'adresse indiquée au point 1 — cette voie doit rester ouverte même sans compte, y"
         " compris après sa suppression. "
         + DROITS_DEPUIS_LE_PROFIL
-        + " En cas de litige\xa0: <strong>CNIL</strong> — www.cnil.fr.</p><h2>7. Cookies</h2><p>"
+        + " En cas de litige\xa0: <strong>CNIL</strong> — www.cnil.fr.</p>"
+        + bases.OPPOSITION
+        + "<h2>7. Cookies</h2><p>"
         + COOKIES
         + " Aucun cookie publicitaire ou de traçage.</p>"
     ),

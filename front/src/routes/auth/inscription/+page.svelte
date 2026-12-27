@@ -13,9 +13,9 @@
 	import EnteteAuthentification from '#lib/components/EnteteAuthentification.svelte';
 	import EntreeParFournisseur from '#lib/components/EntreeParFournisseur.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
+	import InformationRgpd from '#lib/components/InformationRgpd.svelte';
 
 	import { lireInscription, oublierInscription, type InscriptionProuvee } from '#lib/identites.ts';
-	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { LIBELLES_STATUT, STATUTS_INSCRIPTION } from '#lib/roles.ts';
 	import { aRepondu, arriveeAEnvoyer, saisieDepuis } from '#lib/arrivee-declaree.ts';
 	import BlocArrivee from '#lib/components/arrivee/BlocArrivee.svelte';
@@ -77,7 +77,7 @@
 
 	async function submit() {
 		if (!consentement_rgpd) {
-			error = $t('Vous devez accepter la politique de confidentialité pour continuer.');
+			error = $t('Vous devez confirmer avoir lu la politique de confidentialité pour continuer.');
 			return;
 		}
 		error = '';
@@ -340,25 +340,12 @@
 				<BlocArrivee {statut} bind:saisie={arrivee} />
 
 				<div class="rgpd-box">
-					<!--  L’information RGPD est un texte JURIDIQUE : il reste en français, qui fait foi,
-					      jusqu’à la traduction relue par un juriste (#3291, décision 3 ; lot 8, #3303).
-					      `lang="fr"` le dit au lecteur d’écran et à `lint:catalogue`. -->
-					<p class="rgpd-info" lang="fr">
-						<strong>Responsable du traitement :</strong> l’administrateur de {_siteNom} (CS de la copropriété).<br
-						/>
-						<strong>Finalité :</strong> Gestion de la copropriété (Art. 6.1.b RGPD).<br />
-						<strong>Conservation :</strong> Durée de résidence + 3 ans.<br />
-						<a href="/politique-de-confidentialite" target="_blank" rel="noopener">
-							Voir la politique complète
-						</a>{SEPARATEUR.point}<a href="/mentions-legales" target="_blank" rel="noopener">
-							Mentions légales
-						</a>
-					</p>
+					<InformationRgpd />
 
 					<label class="checkbox-field">
 						<input type="checkbox" bind:checked={consentement_rgpd} required />
 						<PhraseBalisee
-							phrase={$t("J'ai lu et j'accepte la {politique}")}
+							phrase={$t("J'ai lu la {politique}")}
 							liens={{
 								politique: {
 									href: '/politique-de-confidentialite',
@@ -434,13 +421,6 @@
 		border-radius: var(--radius);
 		padding: 0.75rem;
 		margin-bottom: 1rem;
-	}
-
-	.rgpd-info {
-		font-size: var(--fs-sm);
-		color: var(--color-text-muted);
-		margin-bottom: 0.5rem;
-		line-height: 1.5;
 	}
 
 	/*  Seule divergence conservée, avec son motif : le libellé des conditions

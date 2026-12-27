@@ -42,7 +42,7 @@ export interface TextesLegauxSource {
 }
 
 /**  `GET /config/legal/{cle}` — une page légale dans la langue de son lecteur (#3303).
- *   La traduction n'est servie que relue par un juriste ; sinon le français, la version
+ *   La traduction n'est servie que relue ; sinon le français, la version
  *   qui fait foi, et `avis` le dit dans la langue de l'interface (texte servi par l'API). */
 export interface TexteLegalServi {
 	cle: string;

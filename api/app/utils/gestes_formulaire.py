@@ -32,7 +32,7 @@ taux sont pris à la même source.
 `erreurs_navigateur.CONSERVATION_JOURS` — celle des erreurs, pas une seconde
 valeur —, purgés par l'agrégation quotidienne (`telemetry_aggregation`, par
 `erreurs_navigateur.purger_releves_du_navigateur`) — ce que dit la politique de confidentialité
-(`seed/contenus_legaux.TELEMETRIE_GESTES`).
+(`seed/contenus_legaux_telemetrie.TELEMETRIE_GESTES`).
 """
 
 import re

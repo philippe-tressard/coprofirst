@@ -113,3 +113,15 @@ def _matches_user(raw_name: str, user_keys: set[str]) -> bool:
             if len(w) > 3 and w in user_keys:
                 return True
     return False
+
+
+#: Les civilités, sous leur clé de comparaison : elles ne désignent personne.
+_CIVILITES = {"m", "mr", "monsieur", "mme", "madame", "mlle", "mademoiselle"}
+
+
+def rien_que_son_nom(saisi: Optional[str], prenom: Optional[str], nom: Optional[str]) -> bool:
+    """Ce nom saisi ne dit-il QUE cette personne ? — tous ses mots, civilité mise à part, sont
+    dans son prénom ou son nom. Un nom de famille seul, oui ; « M. et Mme X » ou un autre
+    prénom, non. Plus strict que `_matches_user`, qui rapproche : ici, on efface (#3303)."""
+    mots = set(_cle_de_nom(saisi).split()) - _CIVILITES
+    return mots <= set(f"{_cle_de_nom(prenom)} {_cle_de_nom(nom)}".split())

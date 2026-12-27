@@ -64,8 +64,8 @@
 	</button>
 	{#if disclaimerOpen}
 		<!--  🌐 Le texte juridique reste en français, et le dit (`lang="fr"`, #3300) : une
-		      traduction engagerait la responsabilité du syndicat sans relecture d'un
-		      juriste — la règle des textes légaux (`utils/textes_legaux/traductions`). -->
+		      traduction engagerait la responsabilité du syndicat sans relecture
+		      — la règle des textes légaux (`utils/textes_legaux/traductions`). -->
 		<p lang="fr">
 			Le dépôt d'un dossier marqué <strong>{GLYPHE_URGENCE} Urgent</strong> dans cette application a
 			pour seul objet la
