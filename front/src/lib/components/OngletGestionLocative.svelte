@@ -402,6 +402,7 @@
 											{$t('Le locataire garde son lot et ses badges jusqu’au {date} inclus.', {
 												date: fmtDateShort(dateSortie),
 											})}
+											{$t('S’il a un compte, il en est averti.')}
 										</p>
 									{/if}
 								</GesteEnPlace>

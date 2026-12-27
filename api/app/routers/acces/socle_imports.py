@@ -62,12 +62,12 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from app.models.bailleur import LocationBail
 from app.models.core import StatutImport, Utilisateur
 from app.schemas_communs import CorpsRecu, TexteCourt
-from app.utils.acces_bail import rendre_au_bailleur
+from app.utils.acces_passation import suivre_la_main
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
+from app.utils.bailleur_du_lot import etranger_au_lot
 from app.utils.lot_des_imports import trouveur_de_lot
 from app.utils.lots_rattaches import est_au_lot
 from app.utils.rapprochement_noms import _matches_user, _user_keys
@@ -184,8 +184,9 @@ def _place(imp) -> tuple:
     return imp.lot_id, imp.user_proprietaire_id, bool(imp.chez_locataire), locataire
 
 
-def _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id) -> None:
-    """Une ligne résolue corrigée : son badge va où elle le met désormais. Sans `commit`."""
+def _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id, *, choisi: bool) -> None:
+    """Une ligne résolue corrigée : son badge va où elle le met désormais. `choisi` : son
+    propriétaire vient d'être nommé ; sinon il date du fichier. Sans `commit`."""
     meme_lot = objet.lot_id == imp.lot_id
     le_garde = (
         objet.chez_locataire and imp.chez_locataire and objet.user_id == imp.user_locataire_id
@@ -193,15 +194,17 @@ def _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id) -> None:
     if meme_lot and le_garde:
         return
     en_main = objet.user_id if meme_lot and not objet.chez_locataire else None
-    bail = ou_rien(session, LocationBail, objet.bail_id)
-    if bail:
-        #  Le bail qui l'avait remis ne le compte plus, et sa trace le dit.
-        rendre_au_bailleur(session, bail, {type_import.cle: [objet.id]}, acteur_id)
+    locataire = imp.user_locataire_id if imp.chez_locataire else None
+    suivre_la_main(session, type_import.cle, objet, imp, locataire, acteur_id)
     #  Le lot de l'import EST celui du badge (#1194) : le délier ici délie le badge, et le
     #  détenteur est celui que la ligne nomme. `chez_locataire` est reporté depuis le 08/09/2026 :
     #  c'est l'objet que lit le transfert de bail.
     objet.lot_id = imp.lot_id
-    objet.user_id = detenteur_actuel(session, imp, en_main)
+    detenteur = detenteur_actuel(session, imp, en_main)
+    du_fichier = detenteur == imp.user_proprietaire_id and not (imp.chez_locataire or choisi)
+    if du_fichier and detenteur and etranger_au_lot(session, detenteur, imp.lot_id):
+        detenteur = None
+    objet.user_id = detenteur
     objet.chez_locataire = chez_le_locataire(imp)
     session.add(objet)
 
@@ -269,7 +272,8 @@ def patch(
         if imp.lot_id != avant[0] and not remise_dite and locataire:
             imp.chez_locataire = est_au_lot(session, locataire, imp.lot_id)
         if _place(imp) != avant:
-            _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id)
+            choisi = imp.user_proprietaire_id != avant[1]
+            _reporter_sur_le_badge(session, type_import, imp, objet, acteur_id, choisi=choisi)
     else:
         imp.statut = (
             StatutImport.proprietaire_lie if imp.user_proprietaire_id else StatutImport.en_attente
@@ -281,11 +285,13 @@ def patch(
     return imp
 
 
-def resoudre(type_import: TypeAcces, import_id: int, session: Session) -> dict:
+def resoudre(
+    type_import: TypeAcces, import_id: int, session: Session, acteur_id: int | None = None
+) -> dict:
     """Rattache le badge d'une ligne à son lot — la règle : `utils/resolution_acces`."""
     imp = _charger(type_import, import_id, session)
     parti = locataire_parti(session, imp)
-    objet = rattacher(type_import, imp, session)
+    objet = rattacher(type_import, imp, session, acteur_id)
     session.commit()
     session.refresh(objet)
     #  La clé de sortie garde le nom de l'objet : le front lit `telecommande` ou

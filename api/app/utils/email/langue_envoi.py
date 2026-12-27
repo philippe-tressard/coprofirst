@@ -31,7 +31,7 @@ différemment selon la langue — une date en toutes lettres, un libellé — s'
 (`resoudre`). En français, la valeur est celle d'aujourd'hui, à l'octet.
 Ses arguments sont des VALEURS, jamais un objet de la base : le rendu a lieu dans une tâche
 de fond, la session close et ses objets expirés — `DetachedInstanceError`, et le courriel ne
-part pas (`commun.evolution_figee`, 🔒 `test_historique_courriel_langue.py`).
+part pas (`figee`, `commun.evolution_figee`, 🔒 `test_historique_courriel_langue.py`).
 
 🔒 `tests/test_contexte_courriel_langue.py` refuse un libellé (`libelle…`, `…label…`) ou une
 table de libellés lue en direct, posés hors `selon_langue` dans un contexte de courriel ; un
@@ -46,7 +46,7 @@ from typing import Any, Callable, Iterable
 from sqlmodel import Session
 
 from app.models.core import ModeleEmail, Utilisateur
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_des_envois
+from app.utils.langue import LANGUE_PAR_DEFAUT, LANGUES, langue_des_envois
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,17 @@ class SelonLangue:
 
 def selon_langue(fonction: Callable[..., Any], *args: Any) -> SelonLangue:
     return SelonLangue(fonction, args)
+
+
+def figee(fonction: Callable[..., Any], *args: Any) -> SelonLangue:
+    """La même, calculée TOUT DE SUITE dans chaque langue : pour un objet de la base, que le
+    rendu relirait depuis la boucle, ou session close."""
+    dites = {langue: fonction(*args, langue=langue) for langue in LANGUES}
+    return SelonLangue(_dite, (dites,))
+
+
+def _dite(dites: dict[str, Any], langue: str = LANGUE_PAR_DEFAUT) -> Any:
+    return dites[langue]
 
 
 def resoudre(valeur: Any, langue: str) -> Any:
