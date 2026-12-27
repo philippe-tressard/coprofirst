@@ -120,6 +120,8 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("PUT", "/admin/utilisateurs/{utilisateur_id}/arrivee"),
             ("POST", "/admin/utilisateurs/{utilisateur_id}/arrivee/traiter"),
             ("POST", "/admin/utilisateurs/{utilisateur_id}/societe/confirmer"),
+            #  De même pour les lots au nom de la personne (#4231).
+            ("POST", "/admin/utilisateurs/{utilisateur_id}/lots-du-nom/confirmer"),
         ),
     ),
     Famille(

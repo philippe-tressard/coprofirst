@@ -250,6 +250,9 @@ export const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
 	},
 };
 
+/** Aucun lot au nom de la personne (`LotsAuNom`) : la forme que sert la vraie route (#4231). */
+export const AUCUN_LOT_DU_NOM = { lignes: [], porteurs: [] };
+
 /** Personne n'a rien dit de son arrivée ni de son achat (#4130) : le compte lui-même, et le conseil. */
 export const ARRIVEE_NON_DITE: ArriveeDuConseil = {
 	renseignee: false,
