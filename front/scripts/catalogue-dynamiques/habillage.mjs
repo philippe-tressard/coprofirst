@@ -33,7 +33,7 @@ export function declarations({ lire, valeur }) {
 				Object.values(valeur('src/lib/bandeaux-installation.ts', 'BANDEAU_SUSPENDUE', true)),
 		},
 		{
-			fichier: 'routes/+error.svelte',
+			fichier: 'lib/components/CarteErreur.svelte',
 			raison:
 				'le titre et la phrase d’une page d’erreur (#lib/erreur-page) ; un message propre ' +
 				'à la route reste dans sa langue',

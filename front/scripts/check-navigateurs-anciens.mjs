@@ -13,16 +13,16 @@
  *
  * ## Ce qui est mesuré
  *
- * L'ARTEFACT, pas `src/` : une dépendance peut apporter la même faute. Vite n'y suffit pas — sa
- * cible par défaut est Safari 16.4, et aucune cible ne sait récrire un lookbehind (esbuild le
- * passe en `new RegExp()`, qui échoue à l'exécution au lieu de l'analyse).
+ * L'ARTEFACT, pas `src/` : une dépendance peut apporter la même faute. La cible de construction
+ * (`CIBLES`, `vite.config.ts`) récrit la syntaxe trop récente, sauf un lookbehind, qu'aucun outil
+ * ne sait récrire (esbuild le passe en `new RegExp()`, qui échoue à l'exécution).
  * Chaque fichier est écrit deux fois par esbuild : sans cible, puis pour le plancher. Un texte
  * identique dit que rien n'a dû être récrit ; une différence nomme la syntaxe en trop.
  *
  * ## Ce que ce contrôle ne prouve PAS
  *
  *  - une MÉTHODE absente (`Array.prototype.at`, `Object.hasOwn`, `findLast`) : ce n'est pas de la
- *    syntaxe. Le plancher est justement la version qui les apporte toutes les trois ;
+ *    syntaxe. `#lib/compat-navigateurs` pose ces trois-là (`e2e/navigateur-ancien.spec.ts`) ;
  *  - une regex bâtie d'une CHAÎNE (`new RegExp('(?<=…)')`) : `marked` en porte une, sous `try`,
  *    et s'en passe si elle est refusée.
  *
@@ -40,8 +40,8 @@ import { fichiersSources } from './lib-source-unique.mjs';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const CLIENT = join(RACINE, 'build', 'client');
 
-/** Le plus ancien navigateur servi : iPadOS 15.4, que reçoit tout iPad depuis l'iPad Air 2. */
-export const PLANCHER = 'safari15.4';
+/** Le plus ancien navigateur servi : le Safari de `CIBLES` (`vite.config.ts`), iPadOS 14.5. */
+export const PLANCHER = 'safari14.1';
 
 /** Les lignes que le plancher oblige à récrire — vide : le fichier s'y lit tel quel. PURE. */
 export async function lignesTropRecentes(code) {
@@ -67,6 +67,11 @@ async function selftest() {
 		'bloc statique de classe (Safari 16.4) → refusé',
 		true,
 		(await compte('class A { static { f(); } }')) > 0,
+	);
+	verifier(
+		'méthode privée (Safari 15.0, le moteur de Svelte) → refusée',
+		true,
+		(await compte('class A { #m() {} n() { this.#m(); } }')) > 0,
 	);
 	verifier('`??=` et `?.` → admis', 0, await compte('a ??= b?.c;'));
 	verifier('lookbehind en chaîne → hors de portée', 0, await compte("RegExp('(?<=a)b');"));
@@ -102,7 +107,7 @@ async function mesurer() {
 			`\n  Un navigateur ancien refuse le module ENTIER : si le squelette en dépend, tout le` +
 				`\n  site est remplacé par « Le site n'a pas pu s'afficher » (#4191).` +
 				`\n  Un lookbehind \`(?<=…)\` se récrit par un groupe capturé. Pour une autre syntaxe,` +
-				`\n  venue d'une dépendance, poser \`build.target\` dans vite.config.ts.\n`,
+				`\n  venue d'une dépendance, voir \`CIBLES\` dans vite.config.ts.\n`,
 		);
 		return 1;
 	}

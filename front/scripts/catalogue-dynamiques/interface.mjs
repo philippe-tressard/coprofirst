@@ -52,7 +52,7 @@ export function declarations({ lire, valeur, SOURCE }) {
 				[...lire('src/lib/raccourcis.ts').matchAll(/^\t\tlibelle: '([^']+)'/gm)].map((m) => m[1]),
 		},
 		{
-			fichier: 'routes/+error.svelte',
+			fichier: 'lib/components/CarteErreur.svelte',
 			raison:
 				'le message d’une adresse sans onglet (`resoudreOnglet`, #lib/deepLink), que la page ' +
 				'd’erreur rend par `page.error.message`',
