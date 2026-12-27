@@ -19,6 +19,7 @@ from app.utils.arrivees_notification import SOURCE_WHATSAPP, etiqueter_lien
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import est_perimetre_par_defaut, perimetre_label
+from app.utils.texte_brut import sans_balises
 
 #: La signature d'un message quand la configuration n'en porte pas — **neutre**.
 #:
@@ -79,6 +80,18 @@ def _entete(titre: str, urgente: bool, perimetre_cible: str | list | None) -> st
     return f"📢 🔹 {perimetre_label} — *{titre}*"
 
 
+def _marquer(texte: str, balises: str, marque: str) -> str:
+    """PURE. `<b>mot</b>` → `*mot*` : le texte d'une paire, entre deux marques WhatsApp.
+
+    Après la dernière fermante, aucune paire ne se forme : on ne l'y cherche pas, et le
+    temps reste proportionnel à la longueur du texte.
+    """
+    fermante = rf"</(?:{balises})>"
+    fin = max((m.end() for m in re.finditer(fermante, texte, re.IGNORECASE)), default=0)
+    paire = re.compile(rf"<(?:{balises})(?:\s[^<>]*)?>(.+?){fermante}", re.IGNORECASE | re.DOTALL)
+    return paire.sub(rf"{marque}\1{marque}", texte[:fin]) + texte[fin:]
+
+
 def _build_message(
     titre: str,
     contenu: str,
@@ -104,29 +117,14 @@ def _build_message(
     header = _entete(titre, urgente, perimetre_cible)
 
     # Contenu : convertir le formatage HTML en markdown WhatsApp
-    # Gras : <b>, <strong>  → *texte*
-    text = re.sub(
-        r"<(b|strong)(\s[^>]*)?>(.+?)</(b|strong)>",
-        r"*\3*",
-        contenu,
-        flags=re.IGNORECASE | re.DOTALL,
-    )
-    # Italique : <i>, <em>  → _texte_
-    text = re.sub(
-        r"<(i|em)(\s[^>]*)?>(.+?)</(i|em)>", r"_\3_", text, flags=re.IGNORECASE | re.DOTALL
-    )
-    # Barré : <s>, <strike>, <del>  → ~texte~
-    text = re.sub(
-        r"<(s|strike|del)(\s[^>]*)?>(.+?)</(s|strike|del)>",
-        r"~\3~",
-        text,
-        flags=re.IGNORECASE | re.DOTALL,
-    )
+    text = _marquer(contenu, "b|strong", "*")
+    text = _marquer(text, "i|em", "_")
+    text = _marquer(text, "s|strike|del", "~")
     # Saut de ligne : <br>, </p>
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
     text = re.sub(r"</p>", "\n", text, flags=re.IGNORECASE)
     # Supprimer les balises HTML restantes
-    text = re.sub(r"<[^>]+>", "", text)
+    text = sans_balises(text, "")
     # Décoder les entités HTML (&nbsp; → espace, &amp; → &, etc.)
     text = html.unescape(text)
     # Remplacer les espaces insécables résiduels par des espaces normaux
