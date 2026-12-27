@@ -84,6 +84,7 @@ const LIT_LE_BUILD =
 const NON_REJOUES = {
 	'check-audit.mjs': 'interroge le registre npm (`npm audit`) ; lit l’arbre de dépendances',
 	'check-csp-servie.mjs': LIT_LE_BUILD,
+	'check-navigateurs-anciens.mjs': LIT_LE_BUILD,
 	'check-sw-enregistre.mjs': LIT_LE_BUILD,
 	'check-sw-url.mjs': LIT_LE_BUILD,
 	'check-version-servie.mjs': LIT_LE_BUILD,
