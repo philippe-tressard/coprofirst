@@ -6,7 +6,8 @@ import type { Page } from '@playwright/test';
 import { expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { lotsEnvoyes, viderLaFile } from './mesure-audience';
 
-const A_REPONDRE = { ...MEMBRE_CS, opt_out_telemetrie: true, telemetrie_a_demander: true };
+const SANS_REPONSE = { ...MEMBRE_CS, opt_out_telemetrie: true, telemetrie_a_demander: true };
+const A_REPONDRE = { ...SANS_REPONSE, telemetrie_question_a_poser: true };
 const boite = (page: Page) => page.getByRole('dialog', { name: 'Mesure d’audience' });
 
 /** Un compte dont la réponse s'enregistre ; rend les corps reçus par le serveur. */
@@ -19,7 +20,19 @@ async function ouvrir(page: Page, compte: object, chemin = '/tableau-de-bord') {
 		(route) => {
 			const corps = JSON.parse(route.request().postData() ?? '{}');
 			reponses.push(corps);
-			courant = { ...courant, ...corps, telemetrie_a_demander: false };
+			courant = {
+				...courant,
+				...corps,
+				telemetrie_a_demander: false,
+				telemetrie_question_a_poser: false,
+			};
+			return route.fulfill({ status: 204 });
+		},
+	);
+	await page.route(
+		(url) => url.pathname === '/api/auth/question-mesure/fermer',
+		(route) => {
+			courant = { ...courant, telemetrie_question_a_poser: false };
 			return route.fulfill({ status: 204 });
 		},
 	);
@@ -68,7 +81,7 @@ test('sur un petit téléphone, les deux réponses se voient à l’ouverture', 
 });
 
 test('au profil, les droits et la question ne sont écrits qu’une fois', async ({ page }) => {
-	await ouvrir(page, { ...A_REPONDRE, telemetrie_a_demander: false }, '/profil');
+	await ouvrir(page, SANS_REPONSE, '/profil');
 	await expect(page.getByRole('heading', { name: 'Vos droits (RGPD)' })).toHaveCount(1);
 	await expect(page.getByText('Vous restez libre de votre réponse.')).toHaveCount(1);
 });
@@ -91,13 +104,27 @@ test('« Oui » n’emporte pas les pages vues avant la réponse', async ({ page
 	expect(envois.filter((e) => e.action === 'view')).toEqual([]);
 });
 
-test('fermer n’est pas répondre : la question revient à l’ouverture suivante', async ({ page }) => {
+test('à la première connexion, rien n’est demandé', async ({ page }) => {
+	await ouvrir(page, SANS_REPONSE);
+	await expect(page.getByRole('link', { name: 'Accueil' }).first()).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await expect(boite(page)).toHaveCount(0);
+});
+
+test('fermer n’est pas répondre : la question ne revient plus, le profil garde le choix', async ({
+	page,
+}) => {
 	const { reponses } = await ouvrir(page, A_REPONDRE);
+	const fermeture = page.waitForResponse('**/api/auth/question-mesure/fermer');
 	await boite(page).getByRole('button', { name: 'Fermer' }).click();
 	await expect(boite(page)).toHaveCount(0);
+	await fermeture;
+	await page.goto('/profil');
+	//  Sans réponse, aucune des deux n'est montrée comme choisie.
+	for (const nom of ['Oui, j’accepte', 'Non, je refuse'])
+		await expect(page.getByRole('button', { name: nom })).toHaveAttribute('aria-pressed', 'false');
+	await expect(boite(page)).toHaveCount(0);
 	expect(reponses).toEqual([]);
-	await page.reload();
-	await expect(boite(page)).toBeVisible();
 });
 
 test('qui a répondu n’est plus interrogé, et change d’avis au profil', async ({ page }) => {

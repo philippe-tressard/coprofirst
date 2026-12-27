@@ -6,11 +6,13 @@ l'historique s'efface ; pas encore répondu — la vue est comptée sans identif
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
+from fastapi import Response
 from sqlmodel import Session, select
 
+from app.auth.session_ouverte import ouvrir_session
 from app.models.core import Utilisateur
 from app.models.roles import RoleUtilisateur
 from app.models.telemetrie import DerniereVisite, PresenceMensuelle, TelemetryEvent
@@ -22,6 +24,9 @@ from tests.aides_http import (
     moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
 )
 
+#: UTC naïf : le 28 à 23 h 30 UTC est déjà le 29 à Paris, l'hiver.
+LUNDI_MATIN, LUNDI_SOIR = datetime(2026, 12, 28, 8), datetime(2026, 12, 28, 22)
+MARDI_A_PARIS = datetime(2026, 12, 28, 23, 30)
 SANS_REPONSE = {"opt_out_telemetrie": True, "telemetrie_repondu_le": None}
 VUE = {"events": [{"page": "/tableau-de-bord"}]}
 
@@ -113,3 +118,50 @@ def test_le_palmares_ne_nomme_que_les_comptes_qui_ont_accepte(moteur):
 def test_la_demo_ne_pose_pas_la_question(monkeypatch, demo, attendu):
     monkeypatch.setattr(telemetrie_compte, "est_demo", lambda: demo)
     assert telemetrie_compte.accord_a_demander(Utilisateur(**SANS_REPONSE)) is attendu
+
+
+def _venir(moteur, ident: int, quand: datetime) -> None:
+    """Une connexion, ou le renouvellement de session d'un compte resté connecté."""
+    with Session(moteur) as s:
+        ouvrir_session(s, s.get(Utilisateur, ident), Response(), quand)
+
+
+def _question(http) -> bool:
+    return http.get("/auth/me").json()["telemetrie_question_a_poser"]
+
+
+def test_la_question_attend_une_visite_d_un_autre_jour(moteur):
+    """Le jour civil est celui de Paris, pas celui du serveur."""
+    http, moi = client_http(moteur, RoleUtilisateur.résident, **SANS_REPONSE)
+    for quand, attendue in [(LUNDI_MATIN, False), (LUNDI_SOIR, False), (MARDI_A_PARIS, True)]:
+        _venir(moteur, moi, quand)
+        assert _question(http) is attendue, quand
+    #  Ni répondue ni fermée : elle reste, même le même jour.
+    _venir(moteur, moi, MARDI_A_PARIS)
+    assert _question(http) is True
+
+
+def test_fermee_la_question_ne_revient_plus_et_rien_n_est_accepte(moteur):
+    http, moi = client_http(
+        moteur, RoleUtilisateur.résident, telemetrie_question="a_poser", **SANS_REPONSE
+    )
+    assert _question(http) is True
+    assert http.post("/auth/question-mesure/fermer").status_code == 204
+    for quand in (LUNDI_MATIN, MARDI_A_PARIS):
+        _venir(moteur, moi, quand)
+        assert _question(http) is False
+    #  Fermer n'est pas répondre : toujours comptée sans le compte, et le choix reste ouvert.
+    assert http.get("/auth/me").json()["telemetrie_a_demander"] is True
+    http.post("/telemetry/collect", json=VUE)
+    assert _vues(moteur) == [None]
+    _repondre(http, accepte=True)
+    http.post("/telemetry/collect", json=VUE)
+    assert _vues(moteur) == [None, moi]
+
+
+def test_qui_a_repondu_au_profil_n_est_pas_interroge(moteur):
+    http, moi = client_http(moteur, RoleUtilisateur.résident, **SANS_REPONSE)
+    _repondre(http, accepte=False)
+    for quand in (LUNDI_MATIN, MARDI_A_PARIS):
+        _venir(moteur, moi, quand)
+    assert _question(http) is False

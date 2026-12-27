@@ -240,6 +240,8 @@ export const auth = {
 	effacerTelemetrie: () => api.delete('/auth/me/telemetrie'),
 	toggleOptOutTelemetrie: (data: { opt_out_telemetrie: boolean }) =>
 		api.patch('/auth/me/opt-out-telemetrie', data),
+	/** Fermer la question sans y répondre : elle ne revient plus (#4255). */
+	fermerQuestionMesure: () => api.post<void>('/auth/question-mesure/fermer', {}),
 };
 
 export const tickets = {

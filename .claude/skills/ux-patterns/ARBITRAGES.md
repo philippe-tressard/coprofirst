@@ -370,4 +370,5 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : une mesure rattachée au compte demande un accord préalable ; elle se refusait seulement depuis le profil.
 - **Écarté** : la mesure anonyme pour tous (les statistiques par personne sont voulues, pour ceux qui les acceptent) ; la seule case « Refuser » du profil ; un bandeau de cookies (le site n'en pose aucun qui en demande un).
 - **Complété** (28/12/2026, #4255) : la boîte et le profil disent à quoi sert un Oui, sans presser ; la boîte montre aussi « Vos droits (RGPD) », le texte du profil (`TexteDroitsRgpd`), APRÈS les deux réponses, qui restent visibles à l'ouverture sur un petit téléphone.
+- **Moment** (28/12/2026, #4255) : la boîte ne vient plus dès la première connexion mais à une visite d'un autre jour (à Paris), une seule fois. Fermée, elle ne revient plus — au lieu de « à l'ouverture suivante » ci-dessus — et le compte reste sans réponse. Le serveur en décide (`telemetrie_question_a_poser`), rien n'est gardé sur l'appareil.
 - **Tenu par** : `api/tests/test_accord_mesure.py`, `front/e2e/accord-mesure.spec.ts`.
