@@ -68,6 +68,8 @@ def _sous_sol(admin, ids) -> None:
 def _moi(base, *lots, role=RoleUtilisateur.résident):
     http, ident = client_http(base, role)
     with Session(base) as s:
+        #  L'adresse porte les chiffres des lots voisins : tirée au hasard, elle le faisait parfois.
+        s.get(Utilisateur, ident).email = f"resident-1902903-{ident}@exemple.test"
         for lot_id in lots:
             s.add(
                 UserLot(user_id=ident, lot_id=lot_id, type_lien=TypeLien.propriétaire, actif=True)
@@ -85,6 +87,11 @@ def _html(base, ident, langue="fr") -> str:
             langue=langue,
             niveaux=niveaux_de_mes_lots(s, ident, langue),
         )
+
+
+def _nomme(html: str, numero: str) -> bool:
+    """Ce numéro de lot s'y lit, entier — pas ses chiffres au milieu d'une adresse."""
+    return re.search(rf"\b{numero}\b", html) is not None
 
 
 def _plans(html: str) -> list[str]:
@@ -113,7 +120,7 @@ def test_mon_etage_se_montre_et_les_voisins_se_taisent(scene):
     )
     assert "Mon lot" in plan and "Autres lots" in plan
     #  Le voisin n'a que sa forme, dans tout le document ; rien ne s'y écrit sans être échappé.
-    assert "902" not in html and "<b>des Lilas" not in html
+    assert _nomme(html, "901") and not _nomme(html, "902") and "<b>des Lilas" not in html
     assert "ne vaut ni mesurage, ni titre" in html
 
 
@@ -139,7 +146,7 @@ def test_une_piece_partagee_le_dit(scene):
     _etage(admin, ids, ids["l3"])
     _, moi = _moi(base, ids["l1"])
     html = _html(base, moi)
-    assert "la pièce dessinée réunit plusieurs lots" in html and "903" not in html
+    assert "la pièce dessinée réunit plusieurs lots" in html and not _nomme(html, "903")
 
 
 def test_un_sous_sol_se_montre_par_batiment(desservie):
