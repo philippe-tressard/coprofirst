@@ -88,10 +88,10 @@ def auto_match_imports(
 @router.post("/admin/imports/rattacher")
 def rattacher_imports(
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_admin),
+    admin: Utilisateur = Depends(require_admin),
 ):
     """Le rattachement en masse : chaque ligne dont le lot est connu (#1194)."""
-    return rattacher_les_reconnues(TELECOMMANDE, session)
+    return rattacher_les_reconnues(TELECOMMANDE, session, admin.id)
 
 
 @router.patch("/admin/imports/{import_id}")
@@ -117,7 +117,7 @@ def resoudre_import(
     Ses porteurs s'en déduisent : les copropriétaires du lot, conjoint compris,
     et le locataire si elle lui a été remise (`utils/porteurs_acces`).
     """
-    return socle_imports.resoudre(TELECOMMANDE, import_id, session)
+    return socle_imports.resoudre(TELECOMMANDE, import_id, session, admin.id)
 
 
 #  ── Les gestes de STATUT d'un import, écrits UNE fois (#576) ────────────────

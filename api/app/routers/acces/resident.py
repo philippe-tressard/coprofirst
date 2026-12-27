@@ -177,7 +177,7 @@ def _declarer_acces(
         #  Le fichier nomme encore le vendeur : le badge est à qui le déclare (#4129).
         elif nomme is None or sorti_par_une_vente(session, nomme, ligne.lot_id):
             ligne.user_proprietaire_id = user.id
-        objet = rattacher(type_acces, ligne, session)
+        objet = rattacher(type_acces, ligne, session, user.id)
     else:
         objet = type_acces.modele(
             code=code,
