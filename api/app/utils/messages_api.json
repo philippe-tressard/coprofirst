@@ -2450,6 +2450,10 @@
       "fr": "Texte trop long : {maximum} caractères au maximum.",
       "en": "Text too long: {maximum} characters at most."
     },
+    "mot_de_passe_trop_long": {
+      "fr": "Le mot de passe ne doit pas dépasser {longueur_max_mot_de_passe} caractères.",
+      "en": "The password must not exceed {longueur_max_mot_de_passe} characters."
+    },
     "mot_de_passe_trop_courant": {
       "fr": "Ce mot de passe est trop courant : choisissez-en un que personne ne devinerait.",
       "en": "This password is too common: choose one that nobody would guess."

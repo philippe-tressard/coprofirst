@@ -22,7 +22,11 @@
 <script lang="ts">
 	import ChampMotDePasse from './ChampMotDePasse.svelte';
 	import MotDePasseActuel from './MotDePasseActuel.svelte';
-	import { LONGUEUR_MIN_MOT_DE_PASSE } from '#lib/mots-de-passe.ts';
+	import {
+		LONGUEUR_MAX_MOT_DE_PASSE,
+		LONGUEUR_MIN_MOT_DE_PASSE,
+		motDePasseTropLong,
+	} from '#lib/mots-de-passe.ts';
 	import { auth as authApi } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from './Toast.svelte';
@@ -54,9 +58,13 @@
 				? $t('Le nouveau mot de passe doit faire {n} caractères au minimum.', {
 						n: LONGUEUR_MIN_MOT_DE_PASSE,
 					})
-				: pwdNouv !== pwdConf
-					? $t('Les deux saisies du nouveau mot de passe doivent être identiques.')
-					: '';
+				: motDePasseTropLong(pwdNouv)
+					? $t('Le mot de passe ne doit pas dépasser {n} caractères.', {
+							n: LONGUEUR_MAX_MOT_DE_PASSE,
+						})
+					: pwdNouv !== pwdConf
+						? $t('Les deux saisies du nouveau mot de passe doivent être identiques.')
+						: '';
 	$: formulaireValide = aideAction === '';
 
 	async function changePassword() {
