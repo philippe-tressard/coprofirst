@@ -20,12 +20,22 @@ from app.schemas_arrivee import PorteurDuNom
 from app.utils.comptes import comptes_ouverts, est_compte_technique
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.lots_rattaches import est_au_lot, liens_actifs_de, lots_du_compte
-from app.utils.nom_valide import cle_de, nom_de
+from app.utils.nom_valide import cle_de, cles_de, nom_de
 from app.utils.noms import nom_affiche
 from app.utils.rapprochement_noms import _cle_de_nom, nomme_la_personne
 
 #: Les liens de qui possède le lot, ou le gère pour lui.
 _TITRES = (TypeLien.propriétaire, TypeLien.bailleur, TypeLien.mandataire)
+
+
+def comptes_nommables(
+    session: Session, *, sauf: int | None = None
+) -> list[tuple[Utilisateur, set[str]]]:
+    """Les comptes qu'un nom peut désigner — ouverts, et d'une personne —, avec leurs clés de
+    rapprochement. Un compte fermé, en attente ou technique ne compte jamais pour un foyer."""
+    return [
+        (c, cles_de(c)) for c in comptes_ouverts(session, sauf=sauf) if not est_compte_technique(c)
+    ]
 
 
 def porteurs_du_nom(
@@ -37,10 +47,8 @@ def porteurs_du_nom(
         return []
     return [
         c
-        for c in comptes_ouverts(session, sauf=sauf)
-        if cle_de(c)[0] == cherche
-        and (prenom is None or cle_de(c)[1] == cherche_prenom)
-        and not est_compte_technique(c)
+        for c, _ in comptes_nommables(session, sauf=sauf)
+        if cle_de(c)[0] == cherche and (prenom is None or cle_de(c)[1] == cherche_prenom)
     ]
 
 
@@ -90,7 +98,7 @@ def foyer_nomme(
     soit le prénom du fichier. Deux foyers : le lot de la ligne les départage, sinon le nom entier,
     sinon le conseil.
     """
-    retenus = [c for c in candidats if c.actif] or list(candidats)
+    retenus = list(candidats)
     if len(retenus) > 1 and proprietaire:
         a_un_titre = [
             c
@@ -118,4 +126,11 @@ def decrire(session: Session, compte: Utilisateur, langue: str) -> list[PorteurD
     ]
 
 
-__all__ = ["a_un_homonyme", "d_un_autre_foyer", "decrire", "foyer_nomme", "porteurs_du_nom"]
+__all__ = [
+    "a_un_homonyme",
+    "comptes_nommables",
+    "d_un_autre_foyer",
+    "decrire",
+    "foyer_nomme",
+    "porteurs_du_nom",
+]

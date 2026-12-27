@@ -45,10 +45,9 @@ from sqlmodel import Session, select
 
 from app.models.copropriete import Lot
 from app.models.core import LotImport
-from app.utils.comptes import comptes_ouverts
-from app.utils.homonymes import foyer_nomme
+from app.utils.homonymes import comptes_nommables, foyer_nomme
 from app.utils.import_xlsx import NOTE_NOM_PARTAGE, normaliser
-from app.utils.nom_valide import cles_de, nom_de
+from app.utils.nom_valide import nom_de
 from app.utils.rapprochement_noms import _cle_de_nom, _matches_user, nomme_la_personne
 from app.utils.tri_naturel import cle_naturelle
 from app.utils.valeurs import valeur
@@ -187,7 +186,7 @@ def _par_coproprietaire(session: Session, nature: str) -> Callable[[object], int
         )
         return ordre[0] if ordre else None
 
-    comptes = [(c, cles_de(c)) for c in comptes_ouverts(session)]
+    comptes = comptes_nommables(session)
 
     def partage(nom: str) -> bool:
         """Deux foyers inscrits portent ce nom. Le fichier départage encore un nom entier qui

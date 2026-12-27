@@ -22,6 +22,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.routers.acces.socle_imports import auto_match
+from app.utils import homonymes
 from app.utils.auto_match_service import _auto_match_acces
 from app.utils.import_xlsx import NOTE_NOM_PARTAGE
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
@@ -175,7 +176,7 @@ def test_ce_qui_est_attribue_ne_bouge_pas_et_la_note_du_conseil_non_plus(moteur)
         assert annotee.notes_admin == "Vu avec le syndic"
 
 
-def test_la_note_part_quand_le_foyer_se_trouve(moteur):
+def test_la_note_part_quand_le_foyer_se_trouve(moteur, rapprocher):
     with Session(moteur) as s:
         lot = _parking(s, "12")
         _personne(s, "Anne", lot)
@@ -186,7 +187,40 @@ def test_la_note_part_quand_le_foyer_se_trouve(moteur):
         #  Le conseil le dit : Paul est aussi au lot 12.
         rattacher_au_lot(s, paul, lot, TypeLien.propriétaire)
         s.commit()
-        auto_match(TELECOMMANDE, s)
+        rapprocher(s, TELECOMMANDE, paul)
         assert ligne.user_proprietaire_id is not None
         assert ligne.notes_admin is None
         assert s.exec(select(TELECOMMANDE.modele_import)).one().id == ligne.id
+
+
+@pytest.mark.parametrize("cas", ["ferme", "technique"])
+def test_un_compte_qui_n_est_pas_un_voisin_ne_fait_pas_un_second_foyer(
+    moteur, rapprocher, acces, cas, monkeypatch
+):
+    with Session(moteur) as s:
+        lot = _parking(s, "12", "DURAND")
+        anne = _personne(s, "Anne", lot)
+        paul = _personne(s, "Paul", _parking(s, "14"))
+        if cas == "ferme":
+            paul.actif = False
+            s.add(paul)
+        else:
+            monkeypatch.setattr(homonymes, "est_compte_technique", lambda c: c.id == paul.id)
+        ligne = _ligne(s, acces, "DURAND")
+        rapprocher(s, acces, anne)
+        assert (ligne.user_proprietaire_id, ligne.lot_id) == (anne.id, lot.id)
+        assert ligne.notes_admin is None
+
+
+def test_un_compte_en_attente_recoit_ses_badges_a_sa_validation(moteur, acces):
+    """L'import ne donne rien à un compte que le conseil n'a pas encore admis."""
+    with Session(moteur) as s:
+        anne = _personne(s, "Anne")
+        anne.actif = False
+        s.add(anne)
+        ligne = _ligne(s, acces, "DURAND")
+        auto_match(acces, s)
+        assert ligne.user_proprietaire_id is None
+        anne.actif = True
+        _par_la_validation(s, acces, anne)
+        assert ligne.user_proprietaire_id == anne.id

@@ -62,14 +62,13 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from app.models.core import StatutImport, Utilisateur
+from app.models.core import StatutImport
 from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.acces_passation import suit_au_lot, suivre_la_main
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
-from app.utils.homonymes import foyer_nomme
+from app.utils.homonymes import comptes_nommables, foyer_nomme
 from app.utils.lot_des_imports import noter_le_partage, trouveur_de_lot
-from app.utils.nom_valide import cles_de
 from app.utils.rapprochement_noms import _matches_user
 from app.utils.recuperer import ou_404, ou_rien
 from app.utils.resolution_acces import (
@@ -127,11 +126,9 @@ def auto_match(type_import: TypeAcces, session: Session) -> dict:
             modele.statut.in_([StatutImport.en_attente, StatutImport.proprietaire_lie])
         )
     ).all()
-    utilisateurs = session.exec(select(Utilisateur)).all()
 
-    #  Pré-calcul des clés d'appariement : sans lui, `_user_keys` serait rappelée
-    #  pour chaque utilisateur à chaque ligne d'import.
-    cles_par_utilisateur: dict[int, set[str]] = {u.id: cles_de(u) for u in utilisateurs}
+    #  Lus une fois, avec leurs clés : l'appariement les relit à chaque ligne d'import.
+    comptes = comptes_nommables(session)
 
     etape_lot = trouveur_de_lot(type_import, session)
     apparies = 0
@@ -145,9 +142,7 @@ def auto_match(type_import: TypeAcces, session: Session) -> dict:
             if getattr(imp, champ_lien) or not getattr(imp, champ_nom):
                 continue
             candidats = [
-                u
-                for u in utilisateurs
-                if _matches_user(getattr(imp, champ_nom), cles_par_utilisateur[u.id])
+                compte for compte, cles in comptes if _matches_user(getattr(imp, champ_nom), cles)
             ]
             au_proprietaire = champ_nom == "nom_proprietaire"
             foyer = foyer_nomme(
