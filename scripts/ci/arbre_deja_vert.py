@@ -122,6 +122,15 @@ def _reussi(jobs: list[dict], nom: str, etape: str | None) -> str | None:
     return None
 
 
+def _tranche_retenue(nom: str, regle: dict[str, str]) -> bool:
+    """`seules` : les seules tranches qui portent ce mot ; `sauf` : toutes les autres."""
+    if not nom.startswith(regle["tranches"]):
+        return False
+    if "seules" in regle:
+        return regle["seules"] in nom
+    return "sauf" not in regle or regle["sauf"] not in nom
+
+
 def _secondes(horodatage: str) -> float | None:
     from datetime import datetime
 
@@ -167,14 +176,16 @@ def juger(
     base_ancetre: bool | None,
     arbre: str,
     depot_id: int,
+    regle: dict[str, str] | None = None,
 ) -> str | None:
     """Le motif pour lequel `execution` NE prouve PAS que `arbre` est vert pour `job`,
     ou None si elle le prouve. PURE : tout ce qu'elle lit lui est passé.
 
     `arbre_execution` : l'arbre du commit de tête, recalculé par l'API git.
     `base_ancetre` : pour une PR, la base enregistrée est-elle un ancêtre de la tête.
+    `regle` : une règle qui n'exige qu'une PARTIE des tranches (`arbre_du_lot.py`).
     """
-    regle = JOBS_REQUIS.get(job)
+    regle = regle or JOBS_REQUIS.get(job)
     if regle is None:
         return f"job {job!r} inconnu du juge"
     if not _SHA.match(arbre or ""):
@@ -201,7 +212,7 @@ def juger(
     if motif:
         return motif
     if "tranches" in regle:
-        tranches = [j for j in jobs if (j.get("name") or "").startswith(regle["tranches"])]
+        tranches = [j for j in jobs if _tranche_retenue(j.get("name") or "", regle)]
         if not tranches:
             return "aucune tranche dans l'exécution"
         rouges = [j["name"] for j in tranches if j.get("conclusion") != "success"]
@@ -302,7 +313,14 @@ def _base_ancetre(depot: str, execution: dict, jeton: str) -> bool | None:
     return True
 
 
-def prouver(job: str, arbre: str, depot: str, depot_id: int, jeton: str) -> tuple[int | None, str]:
+def prouver(
+    job: str,
+    arbre: str,
+    depot: str,
+    depot_id: int,
+    jeton: str,
+    regle: dict[str, str] | None = None,
+) -> tuple[int | None, str]:
     """(exécution qui prouve, ou None ; ce qui a été constaté)."""
     index = _lire(f"/repos/{depot}/actions/artifacts?name={nom_de_marque(job, arbre)}", jeton)
     candidats: list[int] = []
@@ -324,7 +342,7 @@ def prouver(job: str, arbre: str, depot: str, depot_id: int, jeton: str) -> tupl
             else None
         )
         arbre_exe = _arbre_du_commit(depot, execution.get("head_sha", ""), jeton)
-        motif = juger(job, execution, jobs, arbre_exe, base, arbre, depot_id)
+        motif = juger(job, execution, jobs, arbre_exe, base, arbre, depot_id, regle)
         if motif is None:
             return identifiant, f"arbre déjà jugé vert par l'exécution {identifiant}"
         motifs.append(f"{identifiant} : {motif}")

@@ -1,0 +1,29 @@
+# Le lot qui part en production a-t-il déjà passé ces suites, à la version près ? (#4215)
+#
+# Rend `oui` ou `non` par preuve ; vide (étape en échec) se lit `non` : la suite joue. Règles
+# et cas refusés : `scripts/ci/arbre_du_lot.py`. Deux appelants : `ci.yml` (navigateur) et
+# `postgresql.yml` (pytest). 🔒 `api/tests/test_ci_arbre_du_lot.py`.
+#
+# Le job appelant récupère le dépôt et porte `actions: read` et `pull-requests: read`.
+name: L'arbre du lot, à la version près
+description: Cherche l'exécution du lot qui a jugé cet arbre, au numéro de version près.
+outputs:
+  e2e-ordinaire:
+    description: "« oui » : les tranches de navigateur que le lot a jouées valent"
+    value: ${{ steps.juge.outputs['e2e-ordinaire'] }}
+  suite-pytest:
+    description: "« oui » : la suite pytest que le lot a jouée vaut"
+    value: ${{ steps.juge.outputs['suite-pytest'] }}
+  e2e-frontend:
+    description: "« oui » au push de main : la PR a joué la suite avancée, le lot les autres"
+    value: ${{ steps.juge.outputs['e2e-frontend'] }}
+runs:
+  using: composite
+  steps:
+    - id: juge
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3 scripts/ci/arbre_du_lot.py --selftest
+        ARBRE=$(git rev-parse 'HEAD^{tree}') python3 scripts/ci/arbre_du_lot.py chercher

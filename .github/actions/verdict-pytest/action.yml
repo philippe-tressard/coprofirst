@@ -17,7 +17,7 @@ inputs:
     description: "« false » quand un autre workflow joue la suite pour cet événement"
     default: "true"
   deja_vert:
-    description: "« oui » quand l'arbre est déjà jugé vert"
+    description: "« oui » : arbre déjà jugé vert ; « lot » : suite jouée par le lot, à la version près"
     default: ""
 runs:
   using: composite
