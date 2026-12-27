@@ -103,8 +103,8 @@ if (process.argv.includes('--selftest')) {
 	//  il ne retire rien. Le confondre ferait un faux positif que le contrôle
 	//  finirait par se voir désarmer.
 	t('normalisation NFC', 'ok', "x.normalize('NFC')");
-	t('retrait des balises recopié', 'recopie', "x.replace(/<[^>]*>/g, '')");
-	t('retrait des balises, une par une', 'recopie', "x.replace(/<[^<>]+>/g, ' ')");
+	t('retrait des balises recopié', 'recopie', "x.replace(/<[^>]+>/g, '')");
+	t('retrait des balises, une par une', 'recopie', "x.replace(/<[^<>]*>/g, ' ')");
 	t('emploi de sansBalises', 'ok', 'sansBalises(x).trim()');
 	//  Le cas zéro : une source vide ne peut pas être fautive.
 	t('source vide', 'ok', '');
