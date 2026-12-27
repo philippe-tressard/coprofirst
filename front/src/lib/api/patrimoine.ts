@@ -103,6 +103,8 @@ export interface LigneImportLot {
 		user_id: number | null;
 		/** `propriétaire` ou `locataire`. */
 		type_lien: string;
+		/** Faux : la ligne résolue le nomme, sans lien actif avec le lot. */
+		rattache: boolean;
 		utilisateur: { id: number; prenom: string; nom: string; nom_affiche: string } | null;
 	}[];
 	notes_admin: string | null;
@@ -363,12 +365,12 @@ export const lots = {
 		id: number,
 		data: {
 			lot_id?: number | null;
-			utilisateurs?: { user_id: number; type_lien: string }[];
+			utilisateurs?: { user_id: number; type_lien: string; rattacher?: boolean }[];
 			notes_admin?: string | null;
 		},
 	) => api.patch<LigneImportLot>(`/lots/admin/imports/${id}`, data),
 	resoudreImport: (id: number) =>
-		api.post<{ ok: boolean; lot_id: number; nb_liens: number }>(
+		api.post<{ ok: boolean; lot_id: number; nb_liens: number; deja_partis: string[] }>(
 			`/lots/admin/imports/${id}/resoudre`,
 			{},
 		),

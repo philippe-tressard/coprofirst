@@ -16,14 +16,15 @@ from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, Field
+from app.schemas_communs import CorpsRecu, TexteCourt
 
 from app.utils.assiste_ia import AssisteIAEntree
 from app.utils.perimetres import perimetre_defaut_liste
 from app.utils.perimetres.servi import AvecPerimetreLibelle
 
 
-class AnnonceHallBase(BaseModel):
-    titre: str
+class AnnonceHallBase(CorpsRecu):
+    titre: TexteCourt
     message: str
     perimetre_cible: list[str] = Field(default_factory=perimetre_defaut_liste)
     format_demande: str = "auto"
@@ -51,7 +52,7 @@ class AnnonceHallCreate(AnnonceHallBase, AssisteIAEntree):
     envoyer_auteur: bool = False
 
 
-class AnnonceHallArchive(BaseModel):
+class AnnonceHallArchive(CorpsRecu):
     """« Archiver » ou « Restaurer » une affiche : la DÉCISION HUMAINE, et elle seule.
 
     En LECTURE (`_to_read`), une affiche porte deux états : `archivee`, l'état

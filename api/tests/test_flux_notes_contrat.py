@@ -50,6 +50,9 @@ AUTRES_NOTES = {
     "routers/bailleur/arrivants.py",
     "routers/admin/fiches_assemblage.py",
     "routers/admin/fiches_pdf_blocs.py",
+    "utils/vente_apercu.py",
+    "utils/vente_geste.py",
+    "utils/vente_annulation.py",
 }
 
 

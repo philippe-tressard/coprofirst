@@ -251,6 +251,8 @@ export interface AppariementImport {
 /** Le rattachement en masse (`resolution_acces.rattacher_les_reconnues`). */
 export interface RattachementImport {
 	rattachees: number;
+	/** Les locataires que ces lignes nomment et qui ont déjà quitté leur lot. */
+	deja_partis: string[];
 	restantes: number;
 }
 
@@ -396,7 +398,7 @@ export const acces = {
 	patchImportVigik: (id: number, data: unknown) =>
 		api.patch<LigneImportVigikBrute>(`/acces/admin/imports-vigik/${id}`, data),
 	resoudreImportVigik: (id: number) =>
-		api.post<{ vigik: ObjetAccesBrut; import_id: number }>(
+		api.post<{ vigik: ObjetAccesBrut; import_id: number; deja_partis: string[] }>(
 			`/acces/admin/imports-vigik/${id}/resoudre`,
 			{},
 		),
@@ -423,7 +425,7 @@ export const acces = {
 	patchImportTC: (id: number, data: unknown) =>
 		api.patch<LigneImportTelecommandeBrute>(`/acces/admin/imports/${id}`, data),
 	resoudreImportTC: (id: number) =>
-		api.post<{ telecommande: ObjetAccesBrut; import_id: number }>(
+		api.post<{ telecommande: ObjetAccesBrut; import_id: number; deja_partis: string[] }>(
 			`/acces/admin/imports/${id}/resoudre`,
 			{},
 		),

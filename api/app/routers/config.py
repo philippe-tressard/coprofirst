@@ -9,7 +9,6 @@ from app.utils import horloge
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
 from app.auth.deps import require_admin
@@ -20,6 +19,7 @@ from app.utils.services import (
 )
 from app.database import get_session
 from app.models.core import ConfigSite, Utilisateur
+from app.schemas_communs import CorpsRecu, TexteCourt, TexteLong
 from app.utils.destinataires import peut_gerer_le_site
 from app.utils import demo, pied_de_page, reglages, whatsapp
 from app.utils.config_publique import CLES_LUES, cles_calculees
@@ -148,7 +148,7 @@ def get_config_admin(
 
 @router.put("")
 def save_config(
-    data: Dict[str, str],
+    data: Dict[str, TexteLong],
     user: Utilisateur = Depends(require_admin),
     session: Session = Depends(get_session),
 ):
@@ -187,8 +187,8 @@ def save_config(
 # ── WhatsApp scheduled messages ──────────────────────────────────────
 
 
-class WhatsAppScheduledUpdate(BaseModel):
-    label: str | None = None
+class WhatsAppScheduledUpdate(CorpsRecu):
+    label: TexteCourt | None = None
     message: str | None = None
     cron_rule: str | None = None
     enabled: bool | None = None
@@ -270,7 +270,7 @@ def list_whatsapp_logs(
     ]
 
 
-class WhatsAppTestPayload(BaseModel):
+class WhatsAppTestPayload(CorpsRecu):
     message: str
 
 

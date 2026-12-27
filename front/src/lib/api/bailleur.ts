@@ -267,6 +267,7 @@ export const bailleur = {
 	updateBail: (id: number, data: unknown) => api.patch<Bail>(`/bailleur/baux/${id}`, data),
 	terminerBail: (id: number, data: unknown) =>
 		api.post<Bail>(`/bailleur/baux/${id}/terminer`, data),
+	annulerSortieBail: (id: number) => api.post<Bail>(`/bailleur/baux/${id}/annuler-sortie`),
 	//  ✅ Ces deux méthodes ont porté la déclaration « sans appelant » de #806
 	//  pendant quelques heures : rien ne les appelait, et il était donc impossible
 	//  d'enregistrer un objet remis dans l'inventaire d'un bail — ni d'en corriger
@@ -297,6 +298,7 @@ export const bailleur = {
 		api.patch<Bail>(`/bailleur/arrivants/${id}`, data),
 	terminerArrivant: (id: number, data: unknown) =>
 		api.post<Bail>(`/bailleur/arrivants/${id}/terminer`, data),
+	annulerSortieArrivant: (id: number) => api.post<Bail>(`/bailleur/arrivants/${id}/annuler-sortie`),
 	/**  Le message de bienvenue, une fois par personne ; `whatsapp` dit s'il part au groupe. */
 	publierBienvenue: (id: number, data: { partager_whatsapp: boolean }) =>
 		api.post<{ ticket_id: number; whatsapp: boolean }>(`/bailleur/arrivants/${id}/bienvenue`, data),

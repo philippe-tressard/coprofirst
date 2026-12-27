@@ -15,7 +15,7 @@ import json
 import math
 from typing import Annotated, Optional
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import AfterValidator, Field, model_validator
 from sqlmodel import Session, func, select
 
 from app.models.copropriete import Lot
@@ -30,6 +30,7 @@ from app.models.plan import (
     PlanZone,
     PlanZoneLot,
 )
+from app.schemas_communs import CorpsRecu
 from app.utils.etages import ETAGE_MAX, ETAGE_MIN
 from app.utils.plan import aires, geo
 from app.utils.plan.niveaux import (
@@ -81,7 +82,7 @@ PolygoneSaisi = Annotated[
 TexteCourt = Annotated[str, Field(max_length=40)]
 
 
-class ZoneSaisie(BaseModel):
+class ZoneSaisie(CorpsRecu):
     nature: NatureZone
     nom: TexteCourt = ""
     points: PolygoneSaisi
@@ -103,7 +104,7 @@ class ZoneSaisie(BaseModel):
         return self
 
 
-class SigneSaisi(BaseModel):
+class SigneSaisi(CorpsRecu):
     nature: NatureSigne
     point: PointSaisi
     angle: AngleSigne = 0
@@ -115,14 +116,14 @@ class SigneSaisi(BaseModel):
         return self
 
 
-class OrientationsSaisies(BaseModel):
+class OrientationsSaisies(CorpsRecu):
     haut: TexteCourt = ""
     droite: TexteCourt = ""
     bas: TexteCourt = ""
     gauche: TexteCourt = ""
 
 
-class NiveauSaisi(BaseModel):
+class NiveauSaisi(CorpsRecu):
     #: La révision que l'éditeur a lue.
     revision: int
     contours: list[PolygoneSaisi] = Field(min_length=1, max_length=20)
@@ -132,7 +133,7 @@ class NiveauSaisi(BaseModel):
     signes: Optional[list[SigneSaisi]] = Field(default=None, max_length=MAX_SIGNES)
 
 
-class NiveauNeuf(BaseModel):
+class NiveauNeuf(CorpsRecu):
     batiment_id: Optional[int] = None
     etage: int = Field(ge=ETAGE_MIN, le=ETAGE_MAX)
     #: Un niveau du même bâtiment, dont on reprend le dessin sans ses lots.

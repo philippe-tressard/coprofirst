@@ -41,10 +41,12 @@ from __future__ import annotations
 import json
 from app.utils import horloge
 
+from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
-from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import lien_compte_lot, occupants_de
+from app.utils.recuperer import ou_rien
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
 #: Les liens qui donnent droit à une résolution automatique.
@@ -67,15 +69,6 @@ def _lien(valeur: str):
         return TypeLien(valeur)
     except ValueError:
         return TypeLien.propriétaire
-
-
-def _occupants(imp) -> list[dict]:
-    """Les occupants d'une ligne d'import, ou `[]` si le JSON est illisible."""
-    try:
-        valeur = json.loads(imp.utilisateurs_json or "[]")
-    except (ValueError, TypeError):
-        return []
-    return valeur if isinstance(valeur, list) else []
 
 
 def index_des_lots(session: Session) -> dict:
@@ -113,6 +106,16 @@ def _place_existe(session: Session, imp) -> bool:
 
     places = select(Lot.id).where(Lot.type == TypeLot.parking, Lot.numero == imp.numero)
     return session.exec(places).first() is not None
+
+
+def lot_de_import_ou_409(session: Session, imp):
+    """`lot_de_import` pour le geste d'une personne : une place ambiguë lui est rendue à choisir."""
+    try:
+        return lot_de_import(session, imp)
+    except PlaceAmbigue as exc:
+        raise HTTPException(
+            409, "Plusieurs places portent ce numéro : choisissez le lot d'abord"
+        ) from exc
 
 
 def lot_de_import(session: Session, imp, index: dict | None = None):
@@ -191,7 +194,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     ⚠️ **Ne committe pas.** L'appelant décide de la portée de sa transaction : la
     validation d'un compte enchaîne d'autres écritures dans la même.
     """
-    from app.models.core import LotImport, StatutLotImport
+    from app.models.core import LotImport, StatutLotImport, Utilisateur
 
     imports = session.exec(
         select(LotImport).where(
@@ -202,8 +205,19 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     stats: dict = {"resolus": 0, "sans_occupant": 0, "hors_perimetre": 0, "erreurs": []}
     index = index_des_lots(session)
     perimee = lecteur_des_perimees(session)
+
+    def a_la_main(imp, occupants: list[dict]) -> bool:
+        """Après une vente, elle rattacherait un compte neuf qui n'est pas l'acheteur (#4129)."""
+        comptes = [
+            ou_rien(session, Utilisateur, o.get("user_id"))
+            for o in occupants
+            if o.get("type_lien", "propriétaire") in TYPES_COPROPRIETAIRES
+            and not (o.get("user_id") and lien_compte_lot(session, o["user_id"], imp.lot_id))
+        ]
+        return not perimee(imp) and any(c and perimee(imp, c) for c in comptes)
+
     for imp in imports:
-        occupants = _occupants(imp)
+        occupants = occupants_de(imp)
         if not occupants:
             stats["sans_occupant"] += 1
             continue
@@ -212,6 +226,10 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
             and o.get("type_lien", "propriétaire") in TYPES_COPROPRIETAIRES
             for o in occupants
         ):
+            stats["hors_perimetre"] += 1
+            continue
+        if a_la_main(imp, occupants):
+            #  Laissée au conseil, qui la valide : rien ne dit que ce compte n'a pas vendu.
             stats["hors_perimetre"] += 1
             continue
         try:
@@ -233,7 +251,12 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     #  Un copropriétaire vient peut-être d'être rattaché au lot d'un locataire
     #  arrivant que le conseil a saisi : il en reprend le bail (#3778).
     from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
+    from app.utils.vente_acheteurs import rattacher_acheteurs
 
+    session.flush()
+    #  L'acheteur d'une vente enregistrée s'est peut-être inscrit (#4129) : avant les baux,
+    #  dont il devient le bailleur.
+    stats["acheteurs_rattaches"] = rattacher_acheteurs(session)
     session.flush()
     stats["baux_repris"] = adopter_baux_sans_bailleur(session)
     return stats
@@ -288,12 +311,14 @@ def rapprocher_imports(session: Session) -> int:
                 change = True
         #  Les occupants ne sont cherchés que si la ligne n'en porte aucun : un
         #  rapprochement déjà fait — ou corrigé à la main — ne se réécrit pas.
-        if not _occupants(imp) and imp.nom_coproprietaire and not perimee(imp):
+        if not occupants_de(imp) and imp.nom_coproprietaire and not perimee(imp):
             trouves: list[dict] = []
             vus: set[int] = set()
             for nom in _split_name_candidates(imp.nom_coproprietaire):
                 for compte in comptes:
-                    if compte.id not in vus and _matches_user(nom, cles_par_compte[compte.id]):
+                    if compte.id in vus or perimee(imp, compte):
+                        continue
+                    if _matches_user(nom, cles_par_compte[compte.id]):
                         trouves.append({"user_id": compte.id, "type_lien": "propriétaire"})
                         vus.add(compte.id)
             if trouves:
@@ -302,7 +327,7 @@ def rapprocher_imports(session: Session) -> int:
         if change:
             if imp.lot_id:
                 imp.statut = StatutLotImport.lot_lie
-            elif _occupants(imp):
+            elif occupants_de(imp):
                 imp.statut = StatutLotImport.utilisateur_lie
             else:
                 imp.statut = StatutLotImport.en_attente
@@ -313,6 +338,7 @@ def rapprocher_imports(session: Session) -> int:
 
 __all__ = [
     "PlaceAmbigue",
+    "lot_de_import_ou_409",
     "TYPES_COPROPRIETAIRES",
     "index_des_lots",
     "lot_de_import",

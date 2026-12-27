@@ -19,7 +19,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.routers.acces.parc import type_acces_demande
 from app.utils.export_imports import xlsx_des_badges
-from app.utils.export_xlsx import nom_date, reponse_classeur
+from app.utils.export_xlsx import nom_d_export, reponse_classeur
 from app.utils.types_acces import TypeAcces
 
 router = APIRouter()
@@ -36,6 +36,4 @@ def exporter_au_format_d_import(
     session: Session = Depends(get_session),
 ):
     """Les badges d'un type tels qu'ils sont aujourd'hui, dans les colonnes de l'import."""
-    return reponse_classeur(
-        xlsx_des_badges(session, type_acces), nom_date(f"import-{type_acces.cle}")
-    )
+    return reponse_classeur(xlsx_des_badges(session, type_acces), nom_d_export(type_acces.cle))

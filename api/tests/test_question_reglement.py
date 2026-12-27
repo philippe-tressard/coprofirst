@@ -34,7 +34,7 @@ from app.models.core import (
 )
 from app.utils.description_format import ReponseIllisible
 from app.utils.question_reglement.extraits import verifier
-from app.utils.question_reglement.format import lire_reponse
+from app.utils.question_reglement.format import construire_message, lire_reponse
 from app.utils.question_reglement.documents import CODE_REGLEMENT_PUBLIE
 from app.utils.question_reglement.texte import CODE_CATEGORIE, preparer
 from tests.aides_http import client_http
@@ -343,3 +343,14 @@ def test_poser_une_question_ne_lit_pas_la_base_sur_la_boucle(moteur, assistant):
         reponse = admin.post("/reglement/questions", json={"question": "Puis-je ?"})
     assert reponse.status_code == 201, reponse.text
     exiger_aucune(vues)
+
+
+def test_le_champ_previent_que_la_question_part_telle_quelle(moteur, assistant):
+    """#4131 : dit par l'API, dans la langue du lecteur — et vrai, rien ne la transforme."""
+    http, _ = client_http(moteur, RoleUtilisateur.admin)
+    fr = http.get("/reglement").json()["avertissement_question"]
+    en = http.get("/reglement", headers={"accept-language": "en"}).json()
+    assert fr.startswith("Votre question part telle quelle à l'assistant")
+    assert en["avertissement_question"].startswith("Your question is sent to the assistant")
+    question = "Alice DURAND peut-elle fermer son balcon ?"
+    assert construire_message("Règlement", question).endswith(f"Question : {question}")

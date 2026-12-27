@@ -106,7 +106,7 @@ commande avec `log_min_messages` à la place de `session_replication_role`.
 3. Vérifier, avant de servir :
 
    ```bash
-   docker compose exec -u app api python -m app.installation_commune.verifier
+   docker compose run --rm --no-deps -u app --entrypoint python api -m app.installation_commune.verifier
    ```
 
    Il liste chaque copropriété, son alias et son adresse — ou les règles violées.

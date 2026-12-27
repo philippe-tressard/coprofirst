@@ -49,6 +49,7 @@ const ligneLot = (id: number, statut: LigneImportLot['statut']): LigneImportLot 
 	utilisateurs: ['propriétaire', 'locataire'].map((type_lien, i) => ({
 		user_id: i ? null : 21,
 		type_lien,
+		rattache: true,
 		utilisateur: i
 			? null
 			: {

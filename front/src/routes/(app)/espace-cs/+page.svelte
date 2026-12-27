@@ -7,7 +7,7 @@
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	//  ⏱ L'onglet Annuaire et la boîte de validation attendent un geste :
 	//  chargés à leur affichage (#1844).
-	import { validerCompte } from '#lib/comptes.ts';
+	import { demandeVierge, validerCompte } from '#lib/comptes.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import ChargementPartiel from '#lib/components/ChargementPartiel.svelte';
 	import { essayer, messagePartiel } from '#lib/chargement.ts';
@@ -115,19 +115,15 @@
 	// -- Validations handlers -----------------------------------------------
 	// Validation + Nouvel Arrivant
 	let cvModal: User | null = null;
-	let cvNewArrivant = false;
-	let cvBatiment = '';
-	let cvAncienResident = '';
+	let cvDemande = demandeVierge();
 	let cvSubmitting = false;
 
 	function openCSValidation(user: User) {
 		cvModal = user;
-		cvNewArrivant = false;
 		//  La saisie part au serveur avec la validation (`validerCompte`) : elle reste en
 		//  français, la langue des envois de la copropriété — seul l'affichage se traduit (#3301).
 		const numero = user.batiment_id ? numerosBatiment[user.batiment_id] : undefined;
-		cvBatiment = numero ? `Bât. ${numero}` : '';
-		cvAncienResident = '';
+		cvDemande = demandeVierge(numero ? `Bât. ${numero}` : '');
 	}
 
 	//  🔴 Le geste vit dans `#lib/comptes` (12/09/2026). Cet écran en portait sa
@@ -140,11 +136,7 @@
 		const u = cvModal;
 		cvSubmitting = true;
 		try {
-			const annonces = await validerCompte(u, {
-				nouvelArrivant: cvNewArrivant,
-				batiment: cvBatiment,
-				ancienResident: cvAncienResident,
-			});
+			const annonces = await validerCompte(u, cvDemande);
 			comptesEnAttente = comptesEnAttente.filter((x) => x.id !== u.id);
 			for (const a of annonces) toast(a.ton, a.texte);
 			cvModal = null;
@@ -276,9 +268,7 @@
 									<ValidationCompte
 										utilisateur={user}
 										enCours={cvSubmitting}
-										bind:nouvelArrivant={cvNewArrivant}
-										bind:batiment={cvBatiment}
-										bind:ancienResident={cvAncienResident}
+										bind:demande={cvDemande}
 										onAnnuler={() => (cvModal = null)}
 										onValider={confirmerCSValidation}
 									/>

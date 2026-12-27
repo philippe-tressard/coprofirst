@@ -117,6 +117,10 @@ const TAILLE_LIBRE = {
 	'pa-cat': 'pictogramme de catégorie en tête de ligne (PastillesAffaire) — un émoji, pas du texte',
 	'infobulle-bulle':
 		'la bulle de PastilleLecture (Infobulle), ouverte au toucher, posée SOUS la ligne',
+	//  Un `<button>` n'hérite pas seul de la taille : sans `font-size: inherit`, un texte
+	//  nu y garde les 13,33 px du navigateur. La taille reste celle de la ligne (26/12/2026).
+	'infobulle-bouton':
+		'le déclencheur d’Infobulle, un <button> : `inherit` rend la taille de la ligne',
 	//  `NotationsPrestataire` a deux modes : `resume` (le badge ★, dans la ligne)
 	//  et la liste des avis, rendue dans le CORPS de la carte. Le contrôle lit le
 	//  composant entier ; ces trois classes n'appartiennent qu'au second mode.

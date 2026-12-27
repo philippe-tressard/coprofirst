@@ -51,10 +51,12 @@
 		nomLocataire,
 		parPersonne,
 		refusBailNeuf,
+		suiteDeLaSuppression,
+		type ArrivantDeclare,
 		type LotsDuConseil,
 	} from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
-	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import { messageErreur, relireApresEcriture, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { fmtDateShort, jourIso } from '#lib/date.ts';
 
@@ -103,6 +105,15 @@
 	 *   les charge selon le rôle. */
 	export let lireBaux: () => Promise<Bail[]> | null;
 
+	/** Le locataire qui a déclaré son arrivée (#4130) : le nouveau bail s'ouvre avec lui. */
+	export let declare: ArrivantDeclare | null = null;
+	$: if (declare) ouvrirPour(declare);
+	function ouvrirPour(d: ArrivantDeclare) {
+		newBail = champsLocataire({ date_entree: d.dateEntree });
+		newBailLotIds = new Set(d.lotId ? [d.lotId] : []);
+		showNewBail = true;
+	}
+
 	let newBail = champsLocataire();
 	let savingBail = false;
 	let newBailLocataireId: number | null = null;
@@ -124,6 +135,7 @@
 			const relus = conseil ? lireBaux() : null; //  le remplacé est terminé
 			baux = relus ? await relus : [...nouvellesBaux, ...baux];
 			showNewBail = false;
+			declare = null;
 			newBailLotIds = new Set();
 			newBail = champsLocataire();
 			//  L'état de la RECHERCHE de locataire vit dans `FormulaireBail` : il
@@ -165,6 +177,12 @@
 		});
 	}
 
+	/**  Le locataire reste (#4132) : rien n'avait bougé, le bail reprend tel quel. */
+	const annulerSortie = (bail: Bail) =>
+		tenter(async () => {
+			baux = remplacerParId(baux, await routes.annulerSortie(bail.id));
+		}, $t('Sortie annulée'));
+
 	/**  Supprimer un bail (conseil syndical) — confirmé par `SUPPRESSION`, comme
 	 *   toute suppression définitive (`lint:suppression-confirmee`). La modale
 	 *   écrite ici à la main en était la dernière copie avec celle des comptes. */
@@ -176,7 +194,13 @@
 			$t('Bail supprimé'),
 			async () => {
 				await bailApi.supprimerBail(bail.id);
-				baux = baux.filter((b) => b.id !== bail.id);
+				const avant = baux;
+				baux = avant.filter((b) => b.id !== bail.id);
+				await relireApresEcriture(async () => {
+					baux = (await lireBaux()) ?? baux;
+					const suite = suiteDeLaSuppression(bail, avant, baux, $t);
+					if (suite) toast('info', suite);
+				});
 			},
 		);
 	}
@@ -261,7 +285,11 @@
 			bind:bail={newBail}
 			bind:locataireId={newBailLocataireId}
 			enregistrement={savingBail}
-			on:annuler={() => (showNewBail = false)}
+			compteDeclare={declare?.compte ?? null}
+			on:annuler={() => {
+				showNewBail = false;
+				declare = null;
+			}}
 			on:enregistrer={creerBail}
 		/>
 	{/if}
@@ -322,6 +350,11 @@
 										title={$t('Affecter automatiquement les accès recommandés')}
 									>
 										🪄 {$t('Auto')}
+									</button>
+								{/if}
+								{#if (bail.date_sortie_reelle ?? '') > jourIso()}
+									<button class="btn btn-xs btn-outline" on:click={() => annulerSortie(bail)}>
+										{$t('Annuler la sortie')}
 									</button>
 								{/if}
 								<!--  Le MODE se lit sur le bouton qui l'a ouvert

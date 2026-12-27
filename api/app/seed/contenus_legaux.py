@@ -57,11 +57,7 @@ from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
 from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
 from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
 from app.seed.contenus_legaux_signalements import CAPTURES_BUG, SIGNALEMENTS_EDITEUR
-from app.seed.contenus_legaux_destinataires import (
-    CONSERVATION_BAUX_FIN,
-    CONSERVATION_HISTORIQUE_LOCATIONS,
-    PERSONNES_SANS_COMPTE_POINTS,
-)
+from app.seed.contenus_legaux_destinataires import CONSERVATION_BAUX_FIN
 from app.seed.contenus_legaux_personnes_exterieures import (
     CONSERVATION_PERSONNES_EXTERIEURES,
     PERSONNES_EXTERIEURES,
@@ -85,6 +81,15 @@ from app.seed.contenus_legaux_bases import (
     OPPOSITION,
     SON_NOM_PEUT_RESTER,
     TEXTES_NON_REECRITS,
+)
+from app.seed.contenus_legaux_arrivee import ARRIVEE_RECENTE, CONSERVATION_ARRIVEE
+from app.seed.contenus_legaux_vente import (
+    CONSERVATION_HISTORIQUE_VENTE,
+    CONSERVATION_VENTES,
+    EFFACEMENT,
+    LIMITATION,
+    PERSONNES_SANS_COMPTE_VENTE,
+    VENTE_D_UN_LOT,
 )
 from app.seed.contenus_legaux_notifications import (
     CONSERVATION_NOTIFICATIONS_SERVIE,
@@ -408,8 +413,10 @@ DEFAULT_LEGAL = {
         + TELEMETRIE_ACCES
         + TELEMETRIE_GESTES
         + JOURNAL_SECURITE
-        + PERSONNES_SANS_COMPTE_POINTS
+        + PERSONNES_SANS_COMPTE_VENTE
         + PERSONNES_EXTERIEURES
+        + VENTE_D_UN_LOT
+        + ARRIVEE_RECENTE
         + "</ul><h2>3. Finalités et bases légales</h2><ul>"
         + "".join(neuve for _, neuve in BASES_LEGALES)
         + COURRIELS
@@ -468,11 +475,15 @@ DEFAULT_LEGAL = {
         + CONSERVATION_RELEVES
         + CONSERVATION_NOTIFICATIONS_SERVIE
         + CONSERVATION_BAUX_FIN
-        + CONSERVATION_HISTORIQUE_LOCATIONS
+        + CONSERVATION_HISTORIQUE_VENTE
+        + CONSERVATION_VENTES
+        + CONSERVATION_ARRIVEE
         + CONSERVATION_PERSONNES_EXTERIEURES
         + CONSERVATION_DONNEES.replace(AUTEUR_TRANSFERE_ANCIEN, AUTEUR_TRANSFERE)
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
         "des droits d'accès (art.\xa015), rectification (art.\xa016), "
+        + EFFACEMENT
+        + LIMITATION
         + LISTE_DES_DROITS
         + " et retrait du consentement (art.\xa07-3). Pour les exercer, "
         "écrivez à l'adresse indiquée au point 1 — cette voie doit rester ouverte même sans compte, y"

@@ -28,7 +28,7 @@ from html import escape
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
@@ -36,6 +36,7 @@ from app.database import get_session
 from app.models.core import Ticket, Utilisateur
 from app.models.prestataires import Prestataire
 from app.models.tickets import CategorieTicket, StatutTicket
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.courriel_entrant import nouveau_jeton
 from app.utils.intervenant import FREQUENCES, contrat_valide
 from app.utils.prestataires_affaire import liste_demandee, poser
@@ -49,12 +50,12 @@ router = APIRouter()
 LOT_MAX = 200
 
 
-class VisiteDuLot(BaseModel):
+class VisiteDuLot(CorpsRecu):
     """Une visite planifiée — et RIEN d'autre : aucun champ de diffusion."""
 
     model_config = ConfigDict(extra="forbid")
 
-    titre: str
+    titre: TexteCourt
     description: Optional[str] = None
     debut: datetime
     perimetre_cible: list[str] = []
@@ -67,7 +68,7 @@ class VisiteDuLot(BaseModel):
     frequence_valeur: Optional[int] = None
 
 
-class LotDeVisites(BaseModel):
+class LotDeVisites(CorpsRecu):
     model_config = ConfigDict(extra="forbid")
 
     affaires: list[VisiteDuLot]

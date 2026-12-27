@@ -18,6 +18,8 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 
 from app.config import Settings
 from app.seed import contenus_legaux_appareils as appareils
+from app.seed import contenus_legaux_arrivee as arrivee
+from app.seed import contenus_legaux_vente as vente
 from app.seed.contenus_legaux_assistant import A_RENSEIGNER_EN, ASSISTANT_EN
 from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP_EN
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
@@ -31,6 +33,7 @@ from app.seed.contenus_legaux_cookies import COOKIES_EN
 from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_EN,
     CONSERVATION_HISTORIQUE_LOCATIONS_EN,
+    LEURS_DROITS_EN,
     PERSONNES_SANS_COMPTE_EN,
 )
 from app.seed.contenus_legaux_durees import DUREES_ANNONCEES_EN
@@ -189,8 +192,12 @@ _COLLECTE = (
     "account concerned — never its address or a password. It is used to trace the origin "
     "of suspicious access. It is written in the server's technical logs, which are rotated "
     "by size and at each update of the application.</li>"
-    + PERSONNES_SANS_COMPTE_EN
+    + PERSONNES_SANS_COMPTE_EN.replace(
+        LEURS_DROITS_EN, vente.ACHETEUR_SANS_COMPTE_EN + LEURS_DROITS_EN
+    )
     + PERSONNES_EXTERIEURES_EN
+    + vente.VENTE_D_UN_LOT_EN
+    + arrivee.ARRIVEE_RECENTE_EN
     + "</ul>"
 )
 
@@ -370,7 +377,11 @@ _CONSERVATION = (
     f"with this registration; it stops working no later than {_jours(ABANDON_JOURS)} after it "
     "was created, and is then erased.</li>"
     + CONSERVATION_BAUX_EN
-    + CONSERVATION_HISTORIQUE_LOCATIONS_EN
+    + CONSERVATION_HISTORIQUE_LOCATIONS_EN.removesuffix("</li>")
+    + vente.BAIL_D_UN_LOT_VENDU_EN
+    + "</li>"
+    + vente.CONSERVATION_VENTES_EN
+    + arrivee.CONSERVATION_ARRIVEE_EN
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"
@@ -378,7 +389,8 @@ _CONSERVATION = (
 
 _DROITS_ET_COOKIES = (
     "<h2>6. Your rights</h2><p>Under the GDPR you have the rights of access (Article\xa015), "
-    "rectification (Article\xa016), "
+    "rectification (Article\xa016), erasure (Article\xa017), "
+    + vente.LIMITATION_EN
     + LISTE_DES_DROITS_EN
     + " and withdrawal of consent (Article\xa07(3)). To exercise them, write to the "
     "address given in point 1 — this channel must remain open even without an account, "

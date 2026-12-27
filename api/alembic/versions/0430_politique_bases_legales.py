@@ -6,8 +6,8 @@ point 6, et la quatrième transmission automatique, qui ne s'ajoute que si le co
 est encore là — sinon la phrase annoncerait trois et en citerait quatre. « Télémétrie d'usage »
 n'existe que chez 5hostachy.fr. Données seules : l'image précédente lit la même clé (#1757).
 
-Revision ID: 0426
-Revises: 0425
+Revision ID: 0430
+Revises: 0429
 """
 
 from alembic import op
@@ -45,8 +45,8 @@ from app.seed.contenus_legaux_bases import (
 from app.seed.contenus_legaux_signalements import CAPTURES_BUG
 from app.utils.textes_livres import lire_texte, remplacer_passage, selon_forme_servie
 
-revision = "0426"
-down_revision = "0425"
+revision = "0430"
+down_revision = "0429"
 branch_labels = None
 depends_on = None
 

@@ -79,7 +79,8 @@
 				prenom,
 				nom,
 				telephone: telephone || null,
-				societe: societe || null,
+				//  Vidée, elle s'efface : une valeur `null` serait ignorée (#4130).
+				societe: societe.trim(),
 				fonction: fonction || null,
 				...(emailChanged ? { email, mot_de_passe_actuel: motDePasseAdresse } : {}),
 			});

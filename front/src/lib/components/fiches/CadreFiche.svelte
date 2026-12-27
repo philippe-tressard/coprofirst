@@ -132,9 +132,9 @@
 	.sommaire ol {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.2rem 1.25rem;
+		gap: 0.2rem 1.6rem;
 		margin: 1rem 0 0;
-		padding-left: 1.25rem;
+		padding-left: 1.6rem;
 		font-size: var(--fs-sm);
 	}
 	.sommaire a {

@@ -174,6 +174,8 @@ CONSERVATION_HISTORIQUE_LOCATIONS = (
 
 #: L'anglais des trois puces d'aujourd'hui, lu par `contenus_legaux_en` : à côté du français
 #: qu'il traduit, pour qu'une retouche de l'un montre l'autre (#3303).
+#: Où l'acheteur d'un lot se nomme, comme en français (#4129).
+LEURS_DROITS_EN = "These people have the same rights"
 PERSONNES_SANS_COMPTE_EN = (
     "<li><strong>People without an account:</strong> a landlord co-owner, or the co-owners' "
     "council when a tenant moves in, may record the identity of that tenant (surname, first "
@@ -220,6 +222,7 @@ __all__ = [
     "CONSERVATION_HISTORIQUE_BAUX",
     "CONSERVATION_HISTORIQUE_LOCATIONS",
     "CONSERVATION_HISTORIQUE_LOCATIONS_EN",
+    "LEURS_DROITS_EN",
     "PERSONNES_SANS_COMPTE",
     "PERSONNES_SANS_COMPTE_ARRIVANT",
     "PERSONNES_SANS_COMPTE_EN",

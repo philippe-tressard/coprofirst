@@ -75,11 +75,11 @@ test('dès 3 lettres, sans bouton, et sans retenir personne', async ({ page }) =
 	expect(demandes).toEqual([]);
 
 	await proposer();
-	await expect(bloc.locator('.locataire-selected')).toHaveCount(0);
+	await expect(bloc.locator('.compte-retenu')).toHaveCount(0);
 	expect(demandes).toEqual(['mar']);
 
 	await proposition.click();
-	await expect(bloc.locator('.locataire-selected')).toContainText('Jeanne MARTIN');
+	await expect(bloc.locator('.compte-retenu')).toContainText('Jeanne MARTIN');
 	expect(await envoye(page)).toBe(77);
 });
 
@@ -88,7 +88,7 @@ test('Entrée cherche même deux lettres et retient le seul résultat', async ({
 	await champ.fill('ma');
 	await champ.press('Enter');
 	await page.clock.runFor(1000);
-	await expect(bloc.locator('.locataire-selected')).toContainText('Jeanne MARTIN');
+	await expect(bloc.locator('.compte-retenu')).toContainText('Jeanne MARTIN');
 	expect(demandes).toEqual(['ma']);
 });
 

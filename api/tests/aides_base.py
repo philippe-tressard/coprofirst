@@ -131,6 +131,21 @@ def compte(session: Session, *, prefixe: str = "compte", **champs) -> Utilisateu
     return u
 
 
+def sauvegarde_reussie(session: Session):
+    """Une sauvegarde aboutie il y a une heure : ce qu'exige une commande qui efface."""
+    from datetime import timedelta
+
+    from app.models.sauvegarde import HistoriqueSauvegarde, StatutSauvegarde
+    from app.utils import horloge
+
+    ligne = HistoriqueSauvegarde(
+        statut=StatutSauvegarde.reussie, terminee_le=horloge.maintenant() - timedelta(hours=1)
+    )
+    session.add(ligne)
+    session.commit()
+    return ligne
+
+
 @pytest.fixture()
 def administrateur(session) -> Utilisateur:
     """Un administrateur ACTIF : le lecteur de qui lit tout, pour un test qui appelle une
@@ -211,3 +226,29 @@ def rattacher_un_lot(session: Session, ident: int, **champs):
     session.add(UserLot(user_id=ident, lot_id=lot.id, type_lien=TypeLien.propriétaire, actif=True))
     session.commit()
     return lot
+
+
+#: Une clé de maintenance d'essai, à la longueur exigée.
+CLE_MAINTENANCE = "cle-de-test-de-maintenance-de-trente-deux-caracteres"
+
+
+@pytest.fixture
+def entetes_cle(monkeypatch):
+    """Pose une clé de maintenance d'essai et rend l'en-tête qui la porte."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "maintenance_key", CLE_MAINTENANCE)
+    return {"x-maintenance-key": CLE_MAINTENANCE}
+
+
+@pytest.fixture
+def client(session):
+    """L'API servie sur la session du test ; le test désigne ensuite qui est connecté."""
+    from fastapi.testclient import TestClient
+
+    from app.database import get_session
+    from app.main import app
+
+    app.dependency_overrides[get_session] = lambda: session
+    yield TestClient(app)
+    app.dependency_overrides.clear()

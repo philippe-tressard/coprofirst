@@ -114,6 +114,8 @@ class NatureGeste(str, Enum):
     rendu_par_locataire = "rendu_par_locataire"  # il rend le lot à son bailleur (#4055)
     retire = "retire"  # le bailleur retire le lot à un locataire rattaché sans bail
     commente = "commente"
+    vendu = "vendu"  # le lot est vendu : le bail continue avec le nouveau copropriétaire (#4129)
+    vente_annulee = "vente_annulee"
 
 
 class MotifRetour(str, Enum):

@@ -38,7 +38,8 @@
 #:         Cloudflare sort au lieu d'entrer — le déclarer évite de crier si Caddy
 #:         ou un autre service y écoutait un jour ;
 #:   8080  List-dons, autre projet qui cohabite sur rpi2 (mémoire
-#:         `project_listdons_cohabite_sur_rpi2`) ; retiré quand List-dons#79 le ferme ;
+#:         `project_listdons_cohabite_sur_rpi2`) ; reste ouvert, pour ne plus que rediriger
+#:         vers HTTPS (List-dons#79) ;
 #:   8443  List-dons en HTTPS sur le LAN (Caddy `tls internal`, List-dons#48,
 #:         v0.2.22), sur rpi2 seulement comme 8080 (#3600).
 #: Tout ce que `docker-compose.yml` publie sur toutes les interfaces doit y

@@ -17,6 +17,7 @@ from app.models.core import (
     StatutUtilisateur,
     Utilisateur,
 )
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404
@@ -90,7 +91,7 @@ def list_demandes_profil(
     return result
 
 
-class DemandeProfilAction(BaseModel):
+class DemandeProfilAction(CorpsRecu):
     action: str  # approuver | rejeter
     motif_refus: str | None = None
 

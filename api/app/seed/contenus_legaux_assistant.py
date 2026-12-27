@@ -7,7 +7,7 @@ Deux phrases servies étaient fausses :
 - « Trois transmissions sont automatiques » : la tâche `transcription_pv` en est une quatrième.
 
 Les phrases d'avant restent dans leurs modules, FIGÉES : des migrations livrées s'y ancrent.
-La 0426 les remplace dans le texte servi.
+La 0430 les remplace dans le texte servi.
 
 « Les personnes désignées par leur rôle » ne vaut que pour l'AUTEUR de chaque texte et, depuis
 #4137, pour la ligne « Mail reçu de … » (`synthese_affaire/correspondants`). Les textes partent

@@ -4,8 +4,6 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-import json
-
 from typing import Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
@@ -21,11 +19,13 @@ from app.models.core import (
     CommandeAcces,
     Lot,
     StatutCommande,
-    TypeLien,
     UserLot,
     Utilisateur,
 )
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge, messages_api
+from app.utils.lots_rattaches import retirer_des_lignes
+from app.utils.rattachement_locataire import supprimer_lien
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404, precharger
 from app.utils.valeurs import valeur
@@ -114,7 +114,7 @@ def list_commandes_acces(
     return result
 
 
-class CommandeAction(BaseModel):
+class CommandeAction(CorpsRecu):
     action: str  # accepter | refuser
     motif_refus: str | None = None
     #: Les codes des badges remis, s'ils sont connus à l'acceptation (#1194).
@@ -347,26 +347,9 @@ def supprimer_user_lot(
     Nettoie aussi utilisateurs_json dans les LotImport correspondants pour
     éviter que l'auto-match recrée le lien au prochain passage."""
     ul = ou_404(session, UserLot, user_lot_id, "Association user-lot")
-    uid_supprime = ul.user_id
-    lot_id_supprime = ul.lot_id
-    #  Un locataire qui s'était déclaré sur ce lot rend les badges qu'il s'était
-    #  remis : défaire le lien sans eux laisserait le badge « chez le locataire »
-    #  d'un lot qui n'en a plus (`utils/rattachement_locataire`).
-    if valeur(ul.type_lien) == TypeLien.locataire.value:
-        from app.utils.rattachement_locataire import rendre_acces_declares
-
-        rendre_acces_declares(session, uid_supprime, lot_id_supprime)
-    session.delete(ul)
-    # Retirer ce user de l'utilisateurs_json de tout import lié à ce lot
-    from app.models.core import LotImport
-
-    imports_lies = session.exec(select(LotImport).where(LotImport.lot_id == lot_id_supprime)).all()
-    for imp in imports_lies:
-        users = json.loads(imp.utilisateurs_json or "[]")
-        nouveau = [e for e in users if e.get("user_id") != uid_supprime]
-        if len(nouveau) != len(users):
-            imp.utilisateurs_json = json.dumps(nouveau, ensure_ascii=False)
-            session.add(imp)
+    uid_supprime, lot_id_supprime = ul.user_id, ul.lot_id
+    supprimer_lien(session, ul)
+    retirer_des_lignes(session, uid_supprime, lot_id_supprime)
     session.commit()
     return {"ok": True, "deleted_id": user_lot_id}
 

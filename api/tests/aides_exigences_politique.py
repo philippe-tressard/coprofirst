@@ -208,6 +208,18 @@ EXIGENCES = [
         ("jour de votre dernière visite",),
     ),
     (
+        #  #4129 : le nom de l'acheteur sans compte, noté par le conseil.
+        "l'acheteur d'un lot, noté par le conseil",
+        ("models/ventes.py", "class VentePartie"),
+        ("vente d'un lot",),
+    ),
+    (
+        #  #4130 : l'ancien copropriétaire n'a peut-être pas de compte, et n'a rien demandé.
+        "l'ancien copropriétaire, nommé par l'acheteur qui s'inscrit",
+        ("models/arrivees.py", "class ArriveeDeclaree"),
+        ("ancien copropriétaire",),
+    ),
+    (
         #  #1580 : l'identifiant du compte dans chaque ligne du journal de sécurité.
         "le journal de sécurité",
         ("utils/journal_securite.py", "def journaliser_securite"),

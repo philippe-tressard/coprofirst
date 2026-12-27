@@ -15,7 +15,7 @@ Les courriels ont un intérêt par nature d'envoi : le compte, et la vie de la r
 bâtiment, donc sans elle. La portabilité (art. 20) ne vaut
 que pour un traitement fondé sur le consentement ou un contrat : le consentement seul, ici.
 
-Les `*_ANCIEN` sont les lignes d'avant, FIGÉES : la migration 0426 les remplace exactement
+Les `*_ANCIEN` sont les lignes d'avant, FIGÉES : la migration 0430 les remplace exactement
 dans le texte servi, chacune si elle est restée identique.
 
 ⚠️ **Projet, à faire relire**, comme les autres rubriques (`standards/14`).
@@ -91,13 +91,11 @@ COLLECTE = (
 INTERET_MESURE_ANCIEN = "à savoir quels écrans servent et à qui"
 INTERET_MESURE = "à savoir quels écrans servent et qui utilise le site"
 
-#: Dans la phrase qui énumère les droits, au point 6.
-LISTE_DES_DROITS_ANCIEN = (
-    "effacement (art.\xa017), portabilité (art.\xa020), opposition (art.\xa021)"
-)
+#: Dans la phrase qui énumère les droits, au point 6, après la limitation
+#: (`contenus_legaux_vente.LIMITATION`, #4129).
+LISTE_DES_DROITS_ANCIEN = "portabilité (art.\xa020), opposition (art.\xa021)"
 LISTE_DES_DROITS = (
-    "effacement (art.\xa017), limitation du traitement (art.\xa018), portabilité "
-    "(art.\xa020) des données que vous avez fournies et dont le traitement repose sur votre "
+    "portabilité (art.\xa020) des données que vous avez fournies et dont le traitement repose sur votre "
     "consentement, opposition (art.\xa021)"
 )
 
@@ -155,8 +153,7 @@ COURRIELS_EN = (
 )
 
 LISTE_DES_DROITS_EN = (
-    "erasure (Article\xa017), restriction of processing (Article\xa018), portability "
-    "(Article\xa020) of the data you have provided and whose processing is based on your "
+    "portability (Article\xa020) of the data you have provided and whose processing is based on your "
     "consent, objection (Article\xa021)"
 )
 

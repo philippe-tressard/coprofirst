@@ -28,19 +28,22 @@ from app.utils.declenchement import normaliser
 from app.auth.cle_maintenance import exiger_cle_maintenance
 from app.database import get_session
 from app.models.core import HistoriqueEmail, HistoriqueMaintenance
+from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.sante_taches import STATUT_EN_COURS
 
 from .exploitation import _purger_anciens_rapports
 from app.utils.conservation_copie import accuser_copies
 from app.utils.maintenance import purger
+from app.utils.nettoyage_images import compter_sans_decoder
 from app.utils.recuperer import present_ou_404
 from app.utils.limiter import LIMITE_CLE_PARTAGEE, limiter
+from app.utils.rangement_racine import ranger_la_racine
 
 router = APIRouter()
 
 
-class RapportMaintenance(BaseModel):
-    statut: str = "succes"
+class RapportMaintenance(CorpsRecu):
+    statut: TexteCourt = "succes"
     tokens_supprimes: int = 0
     taille_db_octets: Optional[int] = None
     duree_secondes: Optional[int] = None
@@ -51,8 +54,8 @@ class RapportMaintenance(BaseModel):
     # Ajoutés en v2.32 — un rapport sans ces champs reste valide (défauts
     # identiques au comportement d'avant), donc un nœud dont le script n'a pas
     # encore été redéployé continue d'être accepté.
-    tache: str = "maintenance"
-    noeud: Optional[str] = None  # rpi1 | rpi2
+    tache: TexteCourt = "maintenance"
+    noeud: Optional[TexteCourt] = None  # rpi1 | rpi2
     portee: str = "applicative"  # applicative | hygiene_locale
     details: Optional[dict] = None  # chiffres propres à la tâche
 
@@ -183,9 +186,9 @@ def maintenance_rapport(
     return entry
 
 
-class BattementTache(BaseModel):
-    tache: str
-    noeud: str
+class BattementTache(CorpsRecu):
+    tache: TexteCourt
+    noeud: TexteCourt
     #  #1805 : les constats DU PASSAGE. Absents (script pas encore redéployé),
     #  la ligne garde les siens ; présents, ils la remplacent avec `erreur`.
     details: Optional[dict] = None
@@ -282,7 +285,7 @@ def maintenance_bail(
     )
 
 
-class CopiesArchivesAffaires(BaseModel):
+class CopiesArchivesAffaires(CorpsRecu):
     #: nom de l'archive → empreinte SHA-256 de la copie sur le PC
     copies: dict[str, str]
 
@@ -321,6 +324,37 @@ def maintenance_purges(
     exiger_cle_maintenance(x_maintenance_key)
     comptes, erreurs = purger()
     return {"comptes": comptes, "erreurs": erreurs}
+
+
+@router.post("/maintenance/compte-racine")
+@limiter.limit(LIMITE_CLE_PARTAGEE)
+def maintenance_compte_racine(
+    request: Request,
+    x_maintenance_key: Optional[str] = Header(default=None, alias="x-maintenance-key"),
+    session: Session = Depends(get_session),
+):
+    """Les copies à la racine, COMPTÉES pour le rapport hebdomadaire (#4142).
+
+    Aucun paramètre : la clé partagée ne sait rien effacer."""
+    exiger_cle_maintenance(x_maintenance_key)
+    compte = ranger_la_racine(session)
+    return {
+        "comptes": {cle: compte[cle] for cle in ("fichiers", "retirables")},
+        "erreurs": [],
+    }
+
+
+@router.post("/maintenance/compte-images")
+@limiter.limit(LIMITE_CLE_PARTAGEE)
+def maintenance_compte_images(
+    request: Request,
+    x_maintenance_key: Optional[str] = Header(default=None, alias="x-maintenance-key"),
+):
+    """Les images que le retrait des métadonnées toucherait au plus, COMPTÉES (#4159).
+
+    Aucun paramètre : la clé partagée ne sait rien appliquer."""
+    exiger_cle_maintenance(x_maintenance_key)
+    return compter_sans_decoder()
 
 
 @router.get("/emails/echecs-recents")

@@ -25,6 +25,7 @@ from app.auth.jetons_tv import TELEVISIONS_PAR_COMPTE, place_pour_une_television
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.ecrans import Television
+from app.schemas_communs import CorpsRecu
 from app.utils import horloge
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_PREFERENCE, LIMITE_SECRET_EPROUVE, limiter
@@ -33,7 +34,7 @@ from app.utils.recuperer import present_ou_404
 router = APIRouter(prefix="/televisions", tags=["televisions"])
 
 
-class TelevisionDemandee(BaseModel):
+class TelevisionDemandee(CorpsRecu):
     """Ce que le profil envoie : le code affiché par la TV, et le nom qu'on lui donne."""
 
     model_config = ConfigDict(extra="forbid")

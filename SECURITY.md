@@ -41,9 +41,11 @@ qu'un correctif livré sans ces étapes n'est pas un correctif livré.
 ## Dispositifs en place
 
 - **Authentification** : jeton JWT en témoin `HttpOnly` · `Secure` ·
-  `SameSite=strict`, mots de passe hachés avec bcrypt.
+  `SameSite=strict`, mots de passe hachés avec bcrypt ; un mot de passe parmi les
+  plus courants est refusé quand on le choisit.
 - **Limitation de débit** : slowapi sur toute route qui éprouve un secret (mot de passe, clé partagée des tâches planifiées) et sur les routes d'authentification, une limite nommée par intention.
-- **Validation des entrées** : schémas Pydantic et SQLModel.
+- **Validation des entrées** : schémas Pydantic et SQLModel, chaque texte reçu avec une
+  longueur maximale.
 - **Origines croisées** : liste blanche explicite, jamais de joker avec témoins.
 - **Injection HTML** : assainissement DOMPurify sur tout contenu rédigé par un
   utilisateur. Un contrôle d'intégration refuse un rendu qui contourne
@@ -56,6 +58,9 @@ qu'un correctif livré sans ces étapes n'est pas un correctif livré.
   le rendu serveur.
 - **Conteneurs** : aucun processus applicatif ne tourne en `root`, et un contrôle
   d'intégration le vérifie.
+- **Secrets** : un commit qui en contient un est refusé sur le poste, et le dépôt entier est
+  relu à chaque demande de fusion ; la marche à suivre pour remplacer chaque clé est écrite
+  ([docs/remplacer-une-cle.md](docs/remplacer-une-cle.md)).
 - **Dépendances** : audit à chaque demande de fusion, côté Python et côté Node,
   avec des dérogations **nominatives** et datées — jamais un seuil relevé en bloc.
 
