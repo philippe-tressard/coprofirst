@@ -146,6 +146,8 @@ export interface GestesRoles {
 	conseil_syndical: GesteRole;
 	admin: GesteRole;
 	operateur: GesteRole;
+	/** Les rôles qu'on ne donne qu'avec son mot de passe. */
+	sous_preuve?: string[];
 }
 
 /**  `POST /admin/utilisateurs/{id}/accueil-arrivant`. */

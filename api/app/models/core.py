@@ -107,6 +107,9 @@ class Utilisateur(SQLModel, table=True):
     #  initiaux, retiré par `utils/mots_de_passe.poser_mot_de_passe`. Tant qu'il tient,
     #  le compte ne fait que changer son mot de passe (`auth/mot_de_passe_a_changer`).
     mot_de_passe_a_changer: bool = Field(default=False)
+    #  Son mot de passe a été réinitialisé, et ses passkeys ou ses liens Google et Apple restent
+    #  à garder ou retirer (`auth/moyens_d_entree`).
+    moyens_a_revoir: bool = Field(default=False)
     #  Compte créé après le lot 1b des passkeys (#3775) : posé par l'inscription et le seed,
     #  jamais sur un compte d'avant (migration 0385). S'il porte le rôle Admin, sa passkey
     #  est exigée à chaque connexion (`auth/passkey_admin`).

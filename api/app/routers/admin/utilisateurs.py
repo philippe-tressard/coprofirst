@@ -11,7 +11,8 @@ appelle aussi — une seule façon de supprimer un compte.
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
-from app.auth.deps import require_admin, require_cs_or_admin
+from app.auth.deps import origine_de_ma_session, require_admin, require_cs_or_admin
+from app.auth.preuve_identite import exiger_preuve_du_site
 from app.database import get_session
 from app.utils.journal_securite import journaliser_securite
 from app.models.core import (
@@ -20,6 +21,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas import UserRead
+from app.utils.avis_role import prevenir_du_role
 from app.utils.comptes import (
     condition_hors_comptes_techniques,
     marquer_decide,
@@ -44,6 +46,7 @@ from app.utils.verification_adresse import demander_changement_adresse
 
 from app.utils.gestes_roles import (
     ROLES_JAMAIS_VACANTS,
+    ROLES_SOUS_PREUVE,
     GestesRoles,
     gestes_roles,
     refus_operateur,
@@ -122,6 +125,11 @@ class RoleAction(CorpsRecu):
     role: str  # résident | conseil_syndical | admin | operateur
 
 
+class RoleDonne(RoleAction):
+    #  Exigé d'une session du site pour un rôle de `ROLES_SOUS_PREUVE`, jugé dès qu'il est envoyé.
+    mot_de_passe_actuel: str | None = None
+
+
 def _role_demande(nom: str) -> RoleUtilisateur | str:
     """Le rôle que nomme le corps : un rôle de la copropriété, ou l'opérateur.
 
@@ -172,10 +180,13 @@ def _exiger_un_autre_titulaire(
 
 @router.post("/utilisateurs/{user_id}/ajouter-role", response_model=UserRead)
 def ajouter_role(
+    request: Request,
     user_id: int,
-    body: RoleAction,
+    body: RoleDonne,
+    background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_admin),
+    origine: str | None = Depends(origine_de_ma_session),
 ):
     """Ajouter un rôle à un utilisateur sans retirer les existants."""
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
@@ -183,6 +194,9 @@ def ajouter_role(
         raise HTTPException(400, "Impossible de modifier un compte inactif.")
     role = _role_demande(body.role)
     _exiger_geste_operateur(user, role, retrait=False)
+    sous_preuve = valeur(role) in ROLES_SOUS_PREUVE
+    if sous_preuve or body.mot_de_passe_actuel is not None:
+        exiger_preuve_du_site(request, admin, body.mot_de_passe_actuel, origine, "rôle donné")
     user.ajouter_role(role)
     #  🔴 En WARNING : c'est le geste qui donne des droits. La `Notification` part
     #  au concerné et ne dit pas QUI a agi — le journal, lui, nomme l'admin.
@@ -198,6 +212,8 @@ def ajouter_role(
         lien="/profil",
     )
     session.add(user)
+    if sous_preuve:
+        prevenir_du_role(session, user, role, admin, background_tasks)
     session.commit()
     session.refresh(user)
     from app.schemas import UserRead

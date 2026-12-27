@@ -23,11 +23,12 @@ from datetime import timedelta
 import pytest
 from sqlmodel import Session
 
+from app.auth.origine_session import APP
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.roles import ROLE_OPERATEUR
 from app.utils import horloge
 from tests.aides_base import compte
-from tests.aides_http import base_http, client_http
+from tests.aides_http import base_http, client_http, session_ouverte
 
 ROLES = ("conseil_syndical", "admin", ROLE_OPERATEUR)
 
@@ -60,7 +61,7 @@ def _jeu(moteur) -> dict[str, int]:
 def _servis(http) -> dict[int, dict]:
     r = http.get("/admin/utilisateurs")
     assert r.status_code == 200, r.text
-    return {u["id"]: u["gestes_roles"] for u in r.json()}
+    return {u["id"]: {role: u["gestes_roles"][role] for role in ROLES} for u in r.json()}
 
 
 def _cas() -> list[tuple[str, str]]:
@@ -72,6 +73,7 @@ def _cas() -> list[tuple[str, str]]:
 def test_le_geste_servi_est_celui_que_la_route_admet(nom, role):
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=f"admin,{ROLE_OPERATEUR}")
+        session_ouverte(moteur, http, moi, APP)
         ids = {**_jeu(moteur), "moi": moi}
         geste = _servis(http)[ids[nom]][role]
 
@@ -100,6 +102,7 @@ def test_les_gestes_attendus_du_jeu():
     """Le relevé lui-même, pour qu'une règle qui ne servirait plus rien échoue aussi."""
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=f"admin,{ROLE_OPERATEUR}")
+        session_ouverte(moteur, http, moi, APP)
         ids = {**_jeu(moteur), "moi": moi}
         servis = _servis(http)
     assert servis[ids["copro"]] == {
@@ -139,7 +142,8 @@ def test_le_conseil_syndical_ne_recoit_aucun_geste():
 )
 def test_le_bannissement_est_juge_a_l_heure_du_serveur(interdit, jusqu_au, banni):
     with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.admin)
+        http, moi = client_http(moteur, RoleUtilisateur.admin)
+        session_ouverte(moteur, http, moi, APP)
         with Session(moteur) as s:
             cible = compte(
                 s,

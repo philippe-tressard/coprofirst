@@ -59,6 +59,16 @@ CONTEXTES = {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "fournisseur": "Google",
     },
+    "role_donne_avis": {
+        "destinataire": {"prenom": "Prénom", "nom": "Nom"},
+        "personne": {"affiche": "Prénom NOM"},
+        "acteur": {"affiche": "Prénom NOM"},
+        "role": {"libelle": "Administrateur"},
+    },
+    "moyens_d_entree_avis": {
+        "destinataire": {"prenom": "Prénom", "nom": "Nom"},
+        "moyens": ["téléphone", "Google"],
+    },
     "suppression_compte_demandee": {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "delai_jours": 30,

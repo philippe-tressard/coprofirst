@@ -23,6 +23,9 @@
 	export let titre: string;
 	/**  Ce compte doit-il encore passer par ici ? Lu sur le compte servi. */
 	export let doitPasser: (moi: User) => boolean;
+	/**  L'API n'y tient pas : « Plus tard » laisse entrer, et l'écran revient à la prochaine
+	 *   connexion (`#lib/moyens-d-entree`). */
+	export let remettable = false;
 
 	let pret = false;
 	let deconnexionEnCours = false;
@@ -59,14 +62,18 @@
 	{#if pret}
 		<slot {entrer} />
 		<div class="btn-wrapper">
-			<button
-				type="button"
-				class="btn btn-outline"
-				disabled={deconnexionEnCours}
-				on:click={seDeconnecter}
-			>
-				{$t('Se déconnecter')}
-			</button>
+			{#if remettable}
+				<button type="button" class="btn btn-outline" on:click={entrer}>{$t('Plus tard')}</button>
+			{:else}
+				<button
+					type="button"
+					class="btn btn-outline"
+					disabled={deconnexionEnCours}
+					on:click={seDeconnecter}
+				>
+					{$t('Se déconnecter')}
+				</button>
+			{/if}
 		</div>
 	{/if}
 </CadreAuthentification>

@@ -20,7 +20,7 @@ type Geste = 'ajouter' | 'retirer' | null;
 
 /**  Ce que le serveur SERT pour ce compte — écrit par cas, jamais recalculé ici. */
 function gestes(admin: Geste, operateur: Geste, cs: Geste = 'ajouter') {
-	return { conseil_syndical: cs, admin, operateur };
+	return { conseil_syndical: cs, admin, operateur, sous_preuve: ['admin', 'operateur'] };
 }
 
 function ligne(
@@ -132,4 +132,48 @@ test('un admin qui n’est pas opérateur accorde le rôle, à lui-même compris
 	await expect(rangee(page, 'Alice').getByRole('button', { name: '+ Opérateur' })).toBeVisible();
 	//  Bruno est le seul opérateur : il le reste.
 	await expect(rangee(page, 'Bruno').getByRole('button', { name: /Opérateur/ })).toHaveCount(0);
+});
+
+test('un rôle d’administration demande le mot de passe, et le redemande s’il est faux', async ({
+	page,
+}) => {
+	await ouvrir(page, OPERATEUR);
+	const envois: unknown[] = [];
+	await page.route('**/api/admin/utilisateurs/31/ajouter-role', async (route) => {
+		envois.push(route.request().postDataJSON());
+		if (envois.length === 1)
+			return route.fulfill({ status: 400, json: { detail: 'Mot de passe incorrect' } });
+		return route.fulfill({
+			status: 200,
+			json: { ...COMPTES[1], roles: ['propriétaire', 'admin', 'operateur'] },
+		});
+	});
+	await rangee(page, 'Alice').getByRole('button', { name: '+ Opérateur' }).click();
+	const boite = page.getByRole('dialog');
+	await expect(boite).toContainText('Tous les administrateurs en seront prévenus par courriel.');
+	const confirmer = boite.getByRole('button', { name: 'Confirmer' });
+	await expect(confirmer).toBeDisabled();
+	await boite.locator('#role-mot-de-passe').fill('Faux-2026');
+	await confirmer.click();
+	await expect(page.getByText('Mot de passe incorrect')).toBeVisible();
+	await boite.locator('#role-mot-de-passe').fill('Mot-De-Passe-2026');
+	await confirmer.click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	expect(envois).toEqual([
+		{ role: 'operateur', mot_de_passe_actuel: 'Faux-2026' },
+		{ role: 'operateur', mot_de_passe_actuel: 'Mot-De-Passe-2026' },
+	]);
+});
+
+test('le conseil syndical se donne, et tout rôle se retire, sans mot de passe', async ({
+	page,
+}) => {
+	await ouvrir(page, OPERATEUR);
+	for (const geste of ['+ CS', '– Admin']) {
+		await rangee(page, 'Alice').getByRole('button', { name: geste }).click();
+		const boite = page.getByRole('dialog');
+		await expect(boite.locator('#role-mot-de-passe')).toHaveCount(0);
+		await expect(boite.getByRole('button', { name: 'Confirmer' })).toBeEnabled();
+		await boite.getByRole('button', { name: 'Annuler' }).click();
+	}
 });

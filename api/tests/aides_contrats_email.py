@@ -102,6 +102,8 @@ EXPECTED_VARS: dict[str, set[str]] = {
     #  L'avis d'une passkey ajoutée au compte (#3775).
     "passkey_ajoutee_avis": {"destinataire", "passkey_nom"},
     "identite_externe_ajoutee_avis": {"destinataire", "fournisseur"},
+    "role_donne_avis": {"destinataire", "personne", "acteur", "role"},
+    "moyens_d_entree_avis": {"destinataire", "moyens"},
     #  Le lien de secours de l'administrateur qui doit présenter sa passkey (#3775, lot 1b).
     "passkeys_lien_de_secours": {"destinataire", "lien"},
     #  La suppression de son compte (#2699) : l'accusé dit le délai, l'effacement rien de plus.

@@ -84,7 +84,7 @@ from app.seed import EMAIL_TEMPLATES
 #: ⬇️ Mise à jour le 27/12/2026 (#4132) : un modèle AJOUTÉ, `compte_fermeture_depart`, de même.
 #: Les autres corps sont inchangés.
 EMPREINTE = "dd097d04a5e8629fb5db4308b641db0797076937cdae83d98841adf225c50ec4"
-NOMBRE_ATTENDU = 44  # + compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
+NOMBRE_ATTENDU = 46  # + role_donne_avis, moyens_d_entree_avis (#4231), compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
 #  point_conseil_valide (#2082), suppression_compte_demandee et

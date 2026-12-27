@@ -31,6 +31,7 @@ from app.auth.jwt import verify_password
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.passkeys_avis import envoyer_le_lien_de_secours, prevenir_de_l_ajout
 from app.auth.preuve_identite import exiger_preuve
+from app.auth.origine_session import origine_de_la_connexion
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.database import get_session
 from app.models.core import Utilisateur
@@ -189,7 +190,7 @@ def entrer_par_passkey(
     session.commit()
     exiger_compte_ouvert(user)
     #  `ouvrir_session` committe : le compteur et la date d'usage de la passkey partent avec.
-    ouvrir_session(session, user, response)
+    ouvrir_session(session, user, response, origine=origine_de_la_connexion(request))
     return construire_user_read(user, session, request)
 
 

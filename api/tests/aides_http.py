@@ -19,13 +19,15 @@ from __future__ import annotations
 from contextlib import contextmanager
 
 import pytest
+from fastapi import Response
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.auth.jwt import creer_jeton_acces
+from app.auth.session_ouverte import ouvrir_session
 from app.database import get_session
 from app.main import app
-from app.models.core import RoleUtilisateur
+from app.models.core import RoleUtilisateur, Utilisateur
 from app.utils.limiter import limiter
 from tests.aides_base import compte, moteur_de_test
 
@@ -86,6 +88,19 @@ def client_http(moteur, role: RoleUtilisateur | None, **champs) -> tuple[TestCli
         ).id
     http.cookies.set("access_token", creer_jeton_acces(ident, "x"))
     return http, ident
+
+
+def session_ouverte(moteur, http: TestClient, ident: int, origine: str | None = None) -> TestClient:
+    """Donne à `http` une VRAIE session de ce compte — les cookies d'`ouvrir_session` —, ouverte
+    depuis `origine` (`auth/origine_session`)."""
+    with Session(moteur) as s:
+        reponse = Response()
+        ouvrir_session(s, s.get(Utilisateur, ident), reponse, origine=origine)
+    http.cookies.clear()
+    for entete in reponse.headers.getlist("set-cookie"):
+        nom, valeur = entete.split(";", 1)[0].split("=", 1)
+        http.cookies.set(nom, valeur)
+    return http
 
 
 def client_au_jeton(moteur, brut: str):

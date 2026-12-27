@@ -17,6 +17,7 @@ from app.routers import (
     auth_arrivee,
     auth_identites,
     auth_mot_de_passe,
+    auth_moyens,
     auth_passkeys,
     auth_profil,
     auth_telemetrie,
@@ -29,6 +30,7 @@ from app.routers import (
 ROUTEURS = (
     auth,
     auth_mot_de_passe,
+    auth_moyens,
     auth_passkeys,
     auth_identites,
     identites_retour,

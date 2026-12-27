@@ -29,7 +29,7 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from sqlmodel import Session, select
 
 from app.auth.empreinte_jeton import empreinte
@@ -156,12 +156,16 @@ def test_un_jeton_ne_sert_QU_UNE_fois(utilisateur):
     with Session(engine) as session:
         prt = _jeton(session, utilisateur.id)
         reset_password(
-            _Requete(), PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe=VALIDE), session
+            _Requete(),
+            PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe=VALIDE),
+            BackgroundTasks(),
+            session,
         )
         with pytest.raises(HTTPException) as levee:
             reset_password(
                 _Requete(),
                 PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe="Autre-Mdp2"),
+                BackgroundTasks(),
                 session,
             )
         assert levee.value.status_code == 400
@@ -177,6 +181,7 @@ def test_un_jeton_EXPIRE_est_refuse(utilisateur):
             reset_password(
                 _Requete(),
                 PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe=VALIDE),
+                BackgroundTasks(),
                 session,
             )
         assert levee.value.status_code == 400
@@ -189,6 +194,7 @@ def test_un_jeton_INCONNU_est_refuse(utilisateur):
             reset_password(
                 _Requete(),
                 PasswordResetConfirm(token="jeton-inexistant", nouveau_mot_de_passe=VALIDE),
+                BackgroundTasks(),
                 session,
             )
 
@@ -206,6 +212,7 @@ def test_un_compte_DESACTIVE_ne_se_reinitialise_pas(utilisateur):
                 reset_password(
                     _Requete(),
                     PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe=VALIDE),
+                    BackgroundTasks(),
                     session,
                 )
         finally:
@@ -221,7 +228,10 @@ def test_le_mot_de_passe_change_et_l_ancien_ne_vaut_plus(utilisateur):
     with Session(engine) as session:
         prt = _jeton(session, utilisateur.id)
         reset_password(
-            _Requete(), PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe=VALIDE), session
+            _Requete(),
+            PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe=VALIDE),
+            BackgroundTasks(),
+            session,
         )
         u = session.get(Utilisateur, utilisateur.id)
         session.refresh(u)
@@ -259,7 +269,10 @@ def test_TOUTES_les_sessions_actives_sont_REVOQUEES(utilisateur):
         session.commit()
 
         reset_password(
-            _Requete(), PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe=VALIDE), session
+            _Requete(),
+            PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe=VALIDE),
+            BackgroundTasks(),
+            session,
         )
 
         restantes = session.exec(
@@ -283,6 +296,7 @@ def test_un_mot_de_passe_FAIBLE_est_refuse_AVANT_de_consommer_le_jeton(utilisate
             reset_password(
                 _Requete(),
                 PasswordResetConfirm(token=_brut(prt), nouveau_mot_de_passe="faible"),
+                BackgroundTasks(),
                 session,
             )
         session.refresh(prt)

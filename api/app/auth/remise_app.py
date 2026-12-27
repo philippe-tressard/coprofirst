@@ -40,6 +40,7 @@ from app.auth import passkeys, passkeys_defis, pkce
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jetons_rafraichissement import fermer_session_designee, nouvelle_session
 from app.auth.jwt import empreinte_du_compte
+from app.auth.origine_session import APP
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.models.connexion_app import CodeConnexionApp
 from app.models.core import Utilisateur
@@ -160,5 +161,5 @@ def echanger(session: Session, code: str, verificateur: str, response: Response)
         session.commit()
         raise
     #  `ouvrir_session` committe : la consommation du code part avec les jetons.
-    ouvrir_session(session, user, response, maintenant, session_id)
+    ouvrir_session(session, user, response, maintenant, session_id, origine=APP)
     return user

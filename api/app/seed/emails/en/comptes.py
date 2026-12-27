@@ -51,6 +51,24 @@ MODELES: dict[str, tuple[str, str]] = {
         '<p style="margin:0 0 12px">If this was you, there is nothing to do.</p>'
         '<p style="margin:0;font-size:13px;color:#5A6070">If you did not link it, sign in, remove it from your profile, change your password and inform the co-owners’ council.</p>',
     ),
+    "role_donne_avis": (
+        "An account has been given the {{ role.libelle }} role — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">{{ personne.affiche }} has been given the {{ role.libelle }} role</h2>'
+        '<p style="margin:0 0 12px">Hello {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px"><strong>{{ acteur.affiche }}</strong> has just given the <strong>{{ role.libelle }}</strong> role to <strong>{{ personne.affiche }}</strong> on <strong>{{ residence.nom }}</strong>.</p>'
+        '<p style="margin:0 0 12px">If this was planned, there is nothing to do.</p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">Otherwise, remove this role in Admin, under the Users tab, and tell the person who gave it: someone else may be using their account.</p>',
+    ),
+    "moyens_d_entree_avis": (
+        "Your password has been reset — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Your password has been reset</h2>'
+        '<p style="margin:0 0 12px">Hello {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px">Your password on <strong>{{ residence.nom }}</strong> has just been reset. The following can still open your account without it:</p>'
+        '<ul style="margin:0 0 12px;padding-left:20px">{% for moyen in moyens %}<li><strong>{{ moyen }}</strong></li>{% endfor %}</ul>'
+        '<p style="margin:0 0 12px">For each line, say whether you keep it or remove it. You will also be asked the next time you sign in.</p>'
+        '<p style="text-align:center;margin:0 0 16px"><a href="{{ app.url }}/auth/moyens-d-entree" style="display:inline-block;background:#1E3A5F;color:#ffffff;font-weight:600;font-size:15px;padding:12px 32px;border-radius:6px;text-decoration:none">Keep or remove</a></p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">If you did not ask for this reset, someone may be reading your emails: change your email password and inform the co-owners’ council.</p>',
+    ),
     "passkeys_lien_de_secours": (
         "Remove the passkeys from your account — {{ residence.nom }}",
         '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Remove the passkeys from your account</h2>'

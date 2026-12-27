@@ -173,6 +173,8 @@ _NIVEAUX: dict[str, int] = {
     #  — c'est ce que poserait d'abord qui a pris le compte. Son retrait ferme la fenêtre.
     "passkey_ajoutee": logging.WARNING,
     "passkey_retiree": logging.INFO,
+    #  Ce que la personne garde ou retire après une réinitialisation.
+    "moyens_d_entree_revus": logging.INFO,
     #  Google ou Apple lié au compte (#3775, lot 2) : même nature, même niveau.
     "identite_externe_ajoutee": logging.WARNING,
     "identite_externe_retiree": logging.INFO,

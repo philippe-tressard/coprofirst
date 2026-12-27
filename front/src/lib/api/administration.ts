@@ -141,8 +141,9 @@ export const admin = {
 	//  ET endpoint : elle « remplaçait tous les rôles par un seul », donnée pour
 	//  de la « compatibilité ascendante » — avec rien, aucun appelant nulle part.
 	//  Le produit a des rôles MULTIPLES ; ces deux gestes-ci sont les vrais.
-	ajouterRole: (id: number, role: string) =>
-		api.post<User>(`/admin/utilisateurs/${id}/ajouter-role`, { role }),
+	/**  Le mot de passe de qui agit, pour un rôle de `gestes_roles.sous_preuve`. */
+	ajouterRole: (id: number, role: string, mot_de_passe_actuel?: string) =>
+		api.post<User>(`/admin/utilisateurs/${id}/ajouter-role`, { role, mot_de_passe_actuel }),
 	retirerRole: (id: number, role: string) =>
 		api.post<User>(`/admin/utilisateurs/${id}/retirer-role`, { role }),
 	// Demandes de modification de profil

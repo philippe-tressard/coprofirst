@@ -18,20 +18,18 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from fastapi import Response
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jwt import empreinte_du_compte, hash_password
 from app.auth.preuve_identite import SANS_MOT_DE_PASSE
-from app.auth.session_ouverte import ouvrir_session
 from app.main import app
 from app.models.core import PasswordResetToken, Utilisateur
 from app.utils import horloge
 from app.utils.mots_de_passe import IDENTIFIANTS_INCORRECTS, poser_mot_de_passe
 from tests.aides_base import compte
-from tests.aides_http import connecter
+from tests.aides_http import connecter, session_ouverte
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_sources import appelants
 
@@ -60,12 +58,8 @@ def _connecte_sans_mot_de_passe(moteur) -> tuple[TestClient, int]:
     http = TestClient(app, base_url=ADRESSE)
     with Session(moteur) as s:
         user = compte(s, prefixe="sansmdp", hashed_password=None, email_verifie=True)
-        identifiant, reponse = user.id, Response()
-        ouvrir_session(s, user, reponse)
-    for entete in reponse.headers.getlist("set-cookie"):
-        nom, valeur = entete.split(";", 1)[0].split("=", 1)
-        http.cookies.set(nom, valeur)
-    return http, identifiant
+        identifiant = user.id
+    return session_ouverte(moteur, http, identifiant), identifiant
 
 
 def test_sa_session_se_lit_et_se_renouvelle(moteur):
