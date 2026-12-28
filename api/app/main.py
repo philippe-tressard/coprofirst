@@ -79,6 +79,7 @@ from app.routers import (
     delegations,
     telemetry,
     telemetry_collecte,
+    mesure_audience,
     flux,
 )
 from app.routers import uploads, faq, signalements, annonces_hall, patrimoine
@@ -421,6 +422,7 @@ app.include_router(diagnostics.router)
 app.include_router(regles_residence.router)
 app.include_router(delegations.router)
 app.include_router(telemetry.router)
+app.include_router(mesure_audience.router)
 app.include_router(telemetry_collecte.router)
 app.include_router(flux.router)
 app.include_router(signalements.router)

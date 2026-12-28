@@ -5,7 +5,7 @@
  * Oui : les pages vues portent le compte. Non : plus rien ne part. Pas encore répondu
  * (`telemetrie_a_demander`) : elles partent, et le serveur les compte sans le compte.
  */
-import { auth as authApi, type User } from '#lib/api/index.ts';
+import { auth as authApi, questionMesure, type User } from '#lib/api/index.ts';
 import { setUser } from '#lib/stores/auth.ts';
 import { setTelemetryOptOut } from '#lib/telemetry.ts';
 
@@ -31,4 +31,12 @@ export async function repondreMesure(compte: Compte | null, accepte: boolean): P
 	}
 	setTelemetryOptOut(!accepte);
 	setUser(await authApi.me());
+}
+
+/**
+ * Ferme la question sans y répondre : le serveur ne la reposera plus (#4255). Un échec ne se
+ * dit pas à qui vient de fermer une fenêtre — elle lui reviendrait simplement une autre fois.
+ */
+export function fermerQuestionMesure(): void {
+	questionMesure.fermer().catch((e) => console.warn('Question non fermée', e));
 }
