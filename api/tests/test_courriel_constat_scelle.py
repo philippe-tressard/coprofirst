@@ -61,6 +61,19 @@ def _verdict(brut: bytes, cle, constat: str = CONSTAT_OVH, **options):
     )
 
 
+def _debut(brut: bytes) -> str:
+    """Le début de la première signature du message, tel que `header.b` le cite."""
+    return brut.split(b" b=", 1)[1][:8].decode()
+
+
+def _constat_reel(brut: bytes, domaine: str = "syndic.test") -> str:
+    """Ce qu'OVH scelle pour CE message : la forme relevée en production, au nom de son
+    signataire et citant le début de sa signature."""
+    return CONSTAT_OVH.replace("VCjE1XXA", _debut(brut)).replace(
+        "header.d=syndic.test header.i=@syndic.test", f"header.d={domaine} header.i=@{domaine}"
+    )
+
+
 # ── 1. La grammaire ───────────────────────────────────────────────────────────
 
 
@@ -124,12 +137,9 @@ def test_le_debut_de_signature_dit_laquelle_a_ete_constatee(cle):
     faible = signer(_message(), "syndic.test", cle[0], length=True)
     deux = signer(faible, "syndic.test", cle[0])
 
-    def debut(brut: bytes) -> str:
-        return brut.split(b" b=", 1)[1][:8].decode()
-
     un_echec = "dkim=fail header.d=syndic.test"
-    assert _verdict(deux, cle, f"{PASSE} header.b={debut(deux)}; {un_echec}").ok
-    assert not _verdict(deux, cle, f"{PASSE} header.b={debut(faible)}; {un_echec}").ok
+    assert _verdict(deux, cle, f"{PASSE} header.b={_debut(deux)}; {un_echec}").ok
+    assert not _verdict(deux, cle, f"{PASSE} header.b={_debut(faible)}; {un_echec}").ok
     #  Rien ne dit laquelle : toutes doivent tenir.
     assert not _verdict(deux, cle, f"{PASSE}; {un_echec}").ok
 
@@ -137,12 +147,19 @@ def test_le_debut_de_signature_dit_laquelle_a_ete_constatee(cle):
 def test_une_signature_illisible_ne_se_confond_pas_avec_la_bonne(cle):
     bonne = signer(_message(), "syndic.test", cle[0])
     brut = b"DKIM-Signature: v=1; v=1; d=syndic.test\r\n" + bonne
-    debut = bonne.split(b" b=", 1)[1][:8].decode()
-    assert _verdict(brut, cle, f"{PASSE} header.b={debut}").ok
+    assert _verdict(brut, cle, f"{PASSE} header.b={_debut(bonne)}").ok
     assert not _verdict(brut, cle, PASSE).ok
 
 
 # ── 3. Les trois parcours, de la boîte au dossier ─────────────────────────────
+#
+# Avec le constat tel qu'il arrive en production : il cite le début de la signature reçue.
+
+
+def test_le_constat_reel_designe_la_signature_du_message(cle):
+    brut = signer(_message(), "syndic.test", cle[0])
+    assert _resultats_dkim(_constat_reel(brut)) == [(True, "syndic.test", _debut(brut))]
+    assert _debut(brut) != "VCjE1XXA"
 
 
 def test_la_reponse_du_syndic_redirigee_entre_au_dossier(scene, relever, cle, monkeypatch):
@@ -151,7 +168,7 @@ def test_la_reponse_du_syndic_redirigee_entre_au_dossier(scene, relever, cle, mo
         _message(syndic.email, f"Re: Affaire #{ticket.numero} - Porte"), "syndic.test", cle[0]
     )
     dns_du_site(monkeypatch, dns_redirection(cle))
-    ligne = relever(rediriger(brut, cle))
+    ligne = relever(rediriger(brut, cle, constat=_constat_reel(brut)))
     assert ligne.decision == ACCEPTE, ligne.motif
     assert "Nous intervenons jeudi." in _evolutions(session, ticket)[-1].contenu
 
@@ -168,7 +185,7 @@ def test_la_reponse_d_un_signataire_delegue_redirigee(delegue, scene, relever, c
     )
     dns_du_site(monkeypatch, dns_redirection(cle, signataire=signataire))
     try:
-        ligne = relever(rediriger(brut, cle, constat=f"dkim=pass header.d={signataire}"))
+        ligne = relever(rediriger(brut, cle, constat=_constat_reel(brut, signataire)))
     finally:
         if delegue:
             session.delete(session.get(ConfigSite, CLE_DELEGATIONS))
@@ -185,7 +202,7 @@ def test_un_fil_transfere_par_le_conseil_redirige_ouvre_son_dossier(
     corps = _fil(syndic.email, objet).replace("\n", "\r\n") + ".\r\n.fin\r\n"
     brut = signer(_message(cs.email, f"TR: RE: {objet}", corps), domaine, cle[0])
     dns_du_site(monkeypatch, dns_redirection(cle, signataire=domaine))
-    ligne = relever(rediriger(brut, cle, constat=f"dkim=pass header.d={domaine}"))
+    ligne = relever(rediriger(brut, cle, constat=_constat_reel(brut, domaine)))
     assert ligne.decision == ACCEPTE, ligne.motif
     [affaire] = _affaires(session, objet)
     assert session.exec(
