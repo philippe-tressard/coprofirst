@@ -183,6 +183,25 @@ def test_une_migration_neuve_ne_recopie_aucune_aide():
     assert not mortes, f"lecture(s) admise(s) qui ne servent plus — à retirer : {mortes}"
 
 
+#: Un texte légal servi, et un geste qui demande une vraie base.
+_TEXTE_LEGAL = re.compile(r"politique_confidentialite|mentions_legales")
+_STRUCTURE = re.compile(r"\bop\.(add|alter|create|drop)_|\binspect\(|colonnes_presentes")
+
+
+def test_une_migration_de_texte_legal_ne_touche_pas_la_structure():
+    """Le pré-check (point 0h) rejoue en mémoire, sans base, toute migration qui nomme un texte
+    légal : y mêler la structure le rend INCONNU et arrête la mise en ligne (#4287)."""
+    versions = pathlib.Path(__file__).resolve().parents[1] / "alembic" / "versions"
+    melees = [
+        chemin.name
+        for chemin in versions.glob("*.py")
+        if int(chemin.name[:4]) > 438
+        and _TEXTE_LEGAL.search(source := chemin.read_text(encoding="utf-8"))
+        and _STRUCTURE.search(source)
+    ]
+    assert not melees, f"à couper en deux, structure puis texte : {melees}"
+
+
 def test_l_empreinte_des_aides_sait_REFUSER():
     """Le cas fautif d'abord : les copies figées sont vues, et une neuve est refusée."""
     migrations = _migrations()
