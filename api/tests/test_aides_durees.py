@@ -14,9 +14,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests import aides_durees
 from tests.aides_durees import (
     CROISSANCE_ADMISE,
-    MESURES_AVANT_ECHEC,
     SILENCE_COMPTE,
     Ecoute,
     boucle_ecoutee,
@@ -170,38 +170,82 @@ def test_un_cout_constant_ne_croit_pas():
 def geste_simule(monkeypatch):
     """Un geste au coût écrit d'avance, sur une horloge simulée : aucune machine n'y joue.
 
-    `cout(taille, passage)` rend des secondes ; `passage` compte les mesures de cette taille.
+    `cout(taille, instant, depuis)` rend des secondes : l'heure où le geste commence, et le
+    temps écoulé depuis le début de la mesure en cours.
     """
 
     def preparer(cout):
-        horloge, passages, derniere = [0.0], {}, [None]
-        monkeypatch.setattr(
-            "tests.aides_durees.time", SimpleNamespace(thread_time=lambda: horloge[0])
-        )
+        horloge, lue = [0.0], [0.0]
+
+        def lire() -> float:
+            lue[0] = horloge[0]
+            return horloge[0]
 
         def geste(taille: int) -> None:
-            if derniere[0] != taille:
-                passages[taille] = passages.get(taille, 0) + 1
-                derniere[0] = taille
-            horloge[0] += cout(taille, passages[taille])
+            horloge[0] += cout(taille, horloge[0], horloge[0] - lue[0])
 
-        return geste, passages
+        monkeypatch.setattr("tests.aides_durees.time", SimpleNamespace(thread_time=lire))
+        return geste
 
     return preparer
 
 
+#: Un voisin occupe le cœur et ralentit tout, sauf un répit d'une milliseconde.
+REPIT, RALENTI = 0.001, 2.6
+
+
+def _avec_un_voisin(travail: float, depuis: float) -> float:
+    """Le temps que prend `travail` (s), la mesure ayant commencé avec le répit.
+
+    C'est ce que garde le moindre de nombreux essais : le plus favorable, sans hasard.
+    """
+    vite = min(travail, max(REPIT - depuis, 0))
+    return vite + (travail - vite) * RALENTI
+
+
+def _mesure_d_avant(geste, petite: int, grande: int) -> float:
+    """La mesure jusqu'au 28/12/2026 : vingt fois la grande, puis vingt fois la petite SEULE."""
+    moindres = dict.fromkeys((grande, petite), float("inf"))
+    for taille in (grande, petite) * 3:
+        for _ in range(20):
+            debut = aides_durees.time.thread_time()
+            geste(taille)
+            moindres[taille] = min(moindres[taille], aides_durees.time.thread_time() - debut)
+    return moindres[grande] / moindres[petite]
+
+
+def test_un_voisin_sur_le_meme_coeur_faisait_echouer_un_cout_lineaire(geste_simule):
+    """🔴 Le faux rouge du 28/12/2026 (#4282) : « 4 fois plus longue, 8 fois plus », trois
+    mesures de suite, sur une lecture linéaire. La petite tenait dans un répit du voisin."""
+    geste = geste_simule(lambda n, _instant, depuis: _avec_un_voisin(n * 0.8e-6, depuis))
+    assert _mesure_d_avant(geste, 1_000, 4_000) >= CROISSANCE_ADMISE
+    exiger_lineaire(geste, 1_000)
+
+
+#: De la petite qui tient cinq fois dans le répit à celle qui dure cinq fois plus que lui.
+DUREES_DE_LA_PETITE = [0.0002, 0.0004, 0.0006, 0.0008, 0.00095, 0.001, 0.002, 0.005]
+
+
+@pytest.mark.parametrize("duree", DUREES_DE_LA_PETITE)
+def test_un_voisin_ne_change_aucun_verdict(geste_simule, duree):
+    """Ni l'un ni l'autre n'approche du seuil : quatre d'un côté, seize de l'autre."""
+    lineaire = geste_simule(lambda n, _instant, depuis: _avec_un_voisin(duree * n / 1_000, depuis))
+    assert croissance(lineaire, 1_000, 4_000) < 0.75 * CROISSANCE_ADMISE
+    quadratique = geste_simule(
+        lambda n, _instant, depuis: _avec_un_voisin(duree * (n / 1_000) ** 2, depuis)
+    )
+    assert croissance(quadratique, 1_000, 4_000) > 1.5 * CROISSANCE_ADMISE
+
+
 def test_un_bruit_passager_ne_fait_pas_echouer_un_cout_lineaire(geste_simule):
-    """🔴 Le faux rouge du 27/12/2026 : « 4 fois plus longue, 9 fois plus » sur un geste
-    linéaire de moins d'une milliseconde."""
-    geste, passages = geste_simule(
-        lambda n, passage: n * 1e-6 * (2.25 if n == 4_000 and passage == 1 else 1)
+    """Le faux rouge du 27/12/2026 (#4230) : une machine lente le temps des premiers tours."""
+    geste = geste_simule(
+        lambda n, instant, _depuis: n * 1e-6 * (2.25 if n == 4_000 and instant < 0.1 else 1)
     )
     exiger_lineaire(geste, 1_000)
-    assert passages == {4_000: 2, 1_000: 2}
 
 
-def test_un_cout_quadratique_echoue_a_chaque_mesure(geste_simule):
-    geste, passages = geste_simule(lambda n, _passage: n * n * 1e-9)
+def test_un_cout_quadratique_echoue_a_chaque_tour(geste_simule):
+    geste = geste_simule(lambda n, _instant, _depuis: n * n * 1e-9)
     with pytest.raises(AssertionError, match="coûte 16 fois plus"):
         exiger_lineaire(geste, 1_000)
-    assert passages == {4_000: MESURES_AVANT_ECHEC, 1_000: MESURES_AVANT_ECHEC}
