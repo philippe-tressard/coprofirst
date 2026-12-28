@@ -27,6 +27,7 @@ from app.config import get_settings
 from app.models.core import RefreshToken, Utilisateur
 from app.utils import horloge
 from app.utils.purge_comptes.regles import marquer_activite
+from app.utils.telemetrie_compte import noter_visite
 
 settings = get_settings()
 
@@ -59,6 +60,8 @@ def ouvrir_session(
     response: Response,
     maintenant: Optional[datetime] = None,
     session_id: Optional[str] = None,
+    *,
+    origine: Optional[str],
 ) -> None:
     """Émet les jetons de `user`, garde l'EMPREINTE du rafraîchissement, pose les cookies.
 
@@ -66,12 +69,16 @@ def ouvrir_session(
     absente, c'est une connexion, et une session neuve est tirée. Les deux jetons
     la portent : la déconnexion la ferme en entier (`fermer_session`).
 
+    `origine` : d'où elle s'ouvre (`auth/origine_session`) ; une rotation repasse celle du jeton
+    présenté, `None` compris. Obligatoire : une voie d'entrée qui l'oublie ne démarre pas.
+
     Marque aussi l'activité du compte : une session ouverte ou renouvelée dit que
     le résident est là, et remet à zéro un avertissement de purge (#1580).
     Committe la session.
     """
     maintenant = maintenant or horloge.maintenant()
     session_id = session_id or nouvelle_session()
+    noter_visite(user, maintenant)  # avant : elle lit la venue précédente (#4255)
     marquer_activite(user, maintenant)
     session.add(user)
 
@@ -82,6 +89,7 @@ def ouvrir_session(
             token=empreinte(refresh),
             expires_at=maintenant + timedelta(days=settings.refresh_token_expire_days),
             session_id=session_id,
+            origine=origine,
         )
     )
     session.commit()

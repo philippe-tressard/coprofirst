@@ -18,6 +18,7 @@ from fastapi import Request
 from sqlmodel import Session
 
 from app.auth import passkey_admin
+from app.auth.moyens_d_entree import a_revoir
 from app.models.core import Batiment, Utilisateur
 from app.schemas import DelegationAidant, UserRead
 from app.utils.batiments import libelle_batiment
@@ -27,7 +28,7 @@ from app.utils.logement import libelle_logement
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.messages_api import traduire
 from app.utils.noms import nom_affiche
-from app.utils.telemetrie_compte import accord_a_demander
+from app.utils.telemetrie_compte import accord_a_demander, question_a_poser
 
 
 def construire_user_read(
@@ -78,8 +79,10 @@ def construire_user_read(
     lecture.passkey_a_enregistrer = lecture.passkey_exigee and passkey_admin.passkey_a_enregistrer(
         session, user
     )
+    lecture.moyens_a_revoir = a_revoir(session, user)
     lecture.sans_mot_de_passe = user.hashed_password is None
     lecture.telemetrie_a_demander = accord_a_demander(user)
+    lecture.telemetrie_question_a_poser = question_a_poser(user)
     lecture.regle_autres_batiments_mail = autres_batiments_a_un_effet(session, user.id)
     #  Le logement, nommé par le serveur pour le site ET l'app iOS (#2500).
     lecture.libelle_logement = (

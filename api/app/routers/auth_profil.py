@@ -46,6 +46,7 @@ from app.utils.etages import etage_admis
 from app.utils.demandes_profil import DemandeModifRead, lire_demande
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils import langue
+from app.utils.nom_change_avis import changer_et_prevenir
 from app.utils.saisie_affaire import choix_a_enregistrer
 from app.utils.verification_adresse import demander_changement_adresse
 from app.utils.societe_du_compte import changer_societe
@@ -124,10 +125,6 @@ def update_me(
             background_tasks=background_tasks,
             request=request,
         )
-    if body.prenom is not None:
-        user.prenom = body.prenom
-    if body.nom is not None:
-        user.nom = body.nom
     if body.telephone is not None:
         user.telephone = body.telephone
     if body.societe is not None:
@@ -181,6 +178,9 @@ def update_me(
         if body.demarche_arrivant not in ("nouvel_arrivant", "deja_resident"):
             raise HTTPException(400, "Valeur invalide pour demarche_arrivant")
         user.demarche_arrivant = body.demarche_arrivant
+    #  EN DERNIER : l'avis au conseil lit la base, ce qui y écrit déjà le nom ; un refus
+    #  ci-dessus ne laisse donc rien derrière lui (🔒 `test_langue_utilisateur.py`).
+    changer_et_prevenir(session, user, body.nom, body.prenom)
     session.add(user)
     session.commit()
     session.refresh(user)

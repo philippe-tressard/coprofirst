@@ -32,9 +32,14 @@ export interface User {
 	passkey_a_enregistrer?: boolean;
 	/** Compte créé par Google ou Apple, sans mot de passe (#3775) : servi à son titulaire. */
 	sans_mot_de_passe?: boolean;
+	/** Son mot de passe a été réinitialisé : ses passkeys et ses comptes liés restent à garder ou
+	 *  retirer (`#lib/moyens-d-entree`). Servi à son titulaire. */
+	moyens_a_revoir?: boolean;
 	opt_out_telemetrie?: boolean;
 	/** La question de la mesure d'audience attend sa réponse (#4226) : servi au titulaire. */
 	telemetrie_a_demander?: boolean;
+	/** Sa fenêtre s'affiche à cette ouverture du site (#4255) : ni à la première connexion, ni une fois fermée. */
+	telemetrie_question_a_poser?: boolean;
 	// Modération de la Communauté, que `UserRead` renvoie : déclarés pour que TypeScript
 	// vérifie le nom du champ — une faute de frappe rouvrait l'accès à un membre banni.
 	communaute_interdit?: boolean;

@@ -15,6 +15,8 @@
 
 	/** Appelé une fois la réponse enregistrée. */
 	export let onRepondu: () => void = () => {};
+	/** Dans la boîte de l'ouverture : les réponses restent visibles pendant qu'on défile (#4255). */
+	export let enBoite = false;
 
 	let envoi = false;
 	$: reponse = reponseMesure($currentUser);
@@ -48,7 +50,13 @@
 		'Si vous répondez « Non », plus rien n’est mesuré et ce qui était rattaché à votre compte est effacé. Rien d’autre ne change sur le site. Vous pouvez changer d’avis à tout moment dans votre profil.',
 	)}
 </p>
-<div class="reponses" role="group" aria-label={$t('Votre réponse')}>
+<!--  À quoi sert un Oui (#4255) : dit, sans presser. Les deux réponses gardent leur poids. -->
+<p class="texte-accord">
+	{$t(
+		'Votre accord aide à voir ce qui sert vraiment et à améliorer le site. Sans ces informations, ce sera plus difficile. Vous restez libre de votre réponse.',
+	)}
+</p>
+<div class="reponses" class:en-boite={enBoite} role="group" aria-label={$t('Votre réponse')}>
 	<button
 		type="button"
 		class="btn btn-outline"
@@ -78,6 +86,14 @@
 		display: flex;
 		gap: 0.5rem;
 		flex-wrap: wrap;
+	}
+	/*  Collées au bas de la boîte tant que leur place est plus bas : un petit téléphone les
+	    montre d'emblée, le texte défile derrière elles. */
+	.reponses.en-boite {
+		position: sticky;
+		bottom: 0;
+		padding-block: 0.5rem;
+		background: var(--color-surface);
 	}
 	.reponses .btn {
 		flex: 1 1 9rem;

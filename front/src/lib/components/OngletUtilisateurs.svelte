@@ -34,7 +34,6 @@
 	import FiltresUtilisateurs from '#lib/components/FiltresUtilisateurs.svelte';
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import FormulaireUtilisateur from '#lib/components/FormulaireUtilisateur.svelte';
-	import Modale from '#lib/components/Modale.svelte';
 	import QuestionRole from '#lib/components/QuestionRole.svelte';
 	import ModaleAccueilArrivant from '#lib/components/ModaleAccueilArrivant.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -80,7 +79,7 @@
 		roleEnCours = { user: u, role, action };
 	}
 
-	async function confirmerRole() {
+	async function confirmerRole(motDePasse?: string) {
 		if (!roleEnCours) return;
 		const { user, role, action } = roleEnCours;
 		try {
@@ -90,7 +89,7 @@
 			//  la plus tenace du contournement — la chaîne recopiée ne ressemble
 			//  même plus à une route.
 			const updated = await (action === 'ajouter'
-				? adminApi.ajouterRole(user.id, role)
+				? adminApi.ajouterRole(user.id, role, motDePasse)
 				: adminApi.retirerRole(user.id, role));
 			const valeurs = { role: libelleRole(role, $t), nom: user.nom_affiche };
 			toast(
@@ -109,10 +108,10 @@
 			if ($currentUser && user.id === $currentUser.id) {
 				setUser({ ...$currentUser, role: updated.role, roles: updated.roles });
 			}
-		} catch (e) {
-			toast('error', messageErreur(e));
-		} finally {
 			roleEnCours = null;
+		} catch (e) {
+			//  La boîte reste ouverte : un mot de passe mal tapé se reprend.
+			toast('error', messageErreur(e));
 		}
 	}
 
@@ -134,6 +133,7 @@
 				...(changee ? { mot_de_passe_actuel: motDePasseAdmin } : {}),
 			});
 			utilisateurs = utilisateurs.map((u) => (u.id === editUser!.id ? { ...u, ...updated } : u));
+			if (editUser.ancien_nom) await recharger(); // confirmé ou corrigé : la liste seule le sert
 			toast(
 				'success',
 				changee
@@ -234,6 +234,11 @@
 						<tr class:row-cs={aRole(u, 'conseil_syndical')} class:row-inactive={!u.actif}>
 							<td class="nom-compte">
 								{u.nom_affiche}
+								{#if u.ancien_nom}
+									<div class="precision-compte">
+										{$t('A changé de nom, avant : {nom}', { nom: u.ancien_nom })}
+									</div>
+								{/if}
 								{#if u.statut === 'locataire' && u.nom_proprietaire}
 									<div class="precision-compte">
 										{$t('🏠 Bailleur : {nom}', { nom: u.nom_proprietaire })}
@@ -370,17 +375,11 @@
 
 <!-- Modal de confirmation rôle -->
 {#if roleEnCours}
-	<Modale
-		titre={$t('Confirmer')}
-		classeBoite="modal-box card modal-sm"
-		on:fermer={() => (roleEnCours = null)}
-	>
-		<QuestionRole demande={roleEnCours} />
-		<div class="modal-footer">
-			<button class="btn btn-outline" on:click={() => (roleEnCours = null)}>{$t('Annuler')}</button>
-			<button class="btn btn-primary" on:click={confirmerRole}>{$t('Confirmer')}</button>
-		</div>
-	</Modale>
+	<QuestionRole
+		demande={roleEnCours}
+		onAnnuler={() => (roleEnCours = null)}
+		onConfirmer={confirmerRole}
+	/>
 {/if}
 
 <!-- Modal édition utilisateur -->
@@ -394,6 +393,7 @@
 		<FormulaireUtilisateur
 			bind:editForm
 			adresseActuelle={editUser.email}
+			ancienNom={editUser.ancien_nom}
 			bind:motDePasse={motDePasseAdmin}
 			statutLabels={LIBELLES_STATUT_ABREGE}
 			{batimentsList}
@@ -420,18 +420,6 @@
 	    inactif » le dit en toutes lettres. */
 	.row-inactive {
 		background: var(--color-neutre-fond);
-	}
-	/*  La charte porte fond, bordure, rayon, curseur et couleur ;
-    seuls la taille et le remplissage sont propres a cet ecran (#607, 28/08/2026). */
-	.btn-outline {
-		font-size: var(--fs-sm);
-		padding: 0.3rem 0.7rem;
-	}
-	@media (hover: hover) and (pointer: fine) {
-		.btn-outline:hover {
-			border-color: var(--color-primary);
-			color: var(--color-primary);
-		}
 	}
 	.user-tags {
 		display: flex;

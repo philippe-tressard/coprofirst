@@ -34,6 +34,16 @@ export const AUTH: Record<string, string> = {
 	'Ce lien n’est plus valable : demandez-en un nouveau depuis la page de connexion.':
 		'This link is no longer valid: request a new one from the sign-in page.',
 	'Passkey perdue': 'Lost passkey',
+	//  Après une réinitialisation (#4231).
+	'Ce qui ouvre votre compte': 'What opens your account',
+	'Votre mot de passe a été réinitialisé. Voici ce qui ouvre encore votre compte sans lui : gardez ce que vous reconnaissez, retirez le reste.':
+		'Your password has been reset. The following can still open your account without it: keep what you recognise, remove the rest.',
+	'Passkey « {nom} »': 'Passkey “{nom}”',
+	'Compte {nom}': '{nom} account',
+	'Retirer une ligne déconnecte vos autres appareils ; vos TV et montres devront être appairées de nouveau.':
+		'Removing a line signs out your other devices; your TVs and watches will need to be paired again.',
+	'Votre nouveau mot de passe': 'Your new password',
+	'Vos réponses sont enregistrées.': 'Your answers have been saved.',
 	'Les passkeys de votre compte sont retirées, et ses sessions fermées. Connectez-vous avec votre mot de passe : une nouvelle passkey vous sera demandée.':
 		'Your account’s passkeys have been removed and its sessions closed. Sign in with your password: you will be asked for a new passkey.',
 	'Ce bouton retire toutes les passkeys de votre compte d’administrateur et ferme ses sessions ouvertes. Vous enregistrerez ensuite une nouvelle passkey sur l’appareil que vous avez en main.':

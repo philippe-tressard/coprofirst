@@ -69,6 +69,9 @@ class UserRead(NomServi):
     #  Créé par Google ou Apple (#3775) : l'écran offre d'en choisir un au lieu de le
     #  redemander. Servi au TITULAIRE, comme les deux précédents ; ailleurs, faux.
     sans_mot_de_passe: bool = False
+    #  Ses passkeys et ses liens restent à garder ou retirer après une réinitialisation
+    #  (`auth/moyens_d_entree`). Servi au TITULAIRE ; ailleurs, faux. Ne ferme rien.
+    moyens_a_revoir: bool = False
     onboarding_complete: bool
     onboarding_etape: int
     photo_url: Optional[str] = None
@@ -104,6 +107,9 @@ class UserRead(NomServi):
     #  La question « rattacher mes pages vues à mon compte ? » reste à poser (#4226).
     #  Servi au TITULAIRE (`utils/lecture_utilisateur`) ; ailleurs, faux.
     telemetrie_a_demander: bool = False
+    #  La fenêtre de cette question s'affiche-t-elle à l'ouverture (#4255) ? Pas à la
+    #  première connexion, et plus jamais une fois fermée. Même service, même défaut.
+    telemetrie_question_a_poser: bool = False
     communaute_interdit: bool = False
     communaute_ban_count: int = 0
     communaute_ban_jusqu_au: Optional[datetime] = None

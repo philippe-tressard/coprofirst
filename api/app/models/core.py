@@ -75,16 +75,6 @@ from app.models.tickets import (  # noqa: E402
 )
 
 
-#  `TypePrestataire` est partie avec son modèle dans `models/prestataires.py` ;
-#  elle est réimportée plus bas, avec lui. `TypeEquipement` est devenue une
-#  table administrée (`models/equipements`, #2442).
-#  `StatutDevis` a suivi la prestation ponctuelle (#603) et n'existe plus.
-
-
-#  `FaqItem` et `RegleResidence` vivent dans `models/residence.py` depuis le
-#  30/10/2026 (#2316) ; ré-exportées plus bas, avec les autres.
-
-
 # ──────────────────────────────────────────────
 #  Utilisateurs
 # ──────────────────────────────────────────────
@@ -95,6 +85,9 @@ class Utilisateur(CumulRoles, SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     nom: str
     prenom: str
+    #  Le nom que le conseil a validé, quand la personne l'a changé depuis (`utils/nom_valide`).
+    nom_valide: Optional[str] = None
+    prenom_valide: Optional[str] = None
     email: str = Field(unique=True, index=True)
     telephone: Optional[str] = None
     hashed_password: Optional[str] = None
@@ -107,6 +100,9 @@ class Utilisateur(CumulRoles, SQLModel, table=True):
     #  initiaux, retiré par `utils/mots_de_passe.poser_mot_de_passe`. Tant qu'il tient,
     #  le compte ne fait que changer son mot de passe (`auth/mot_de_passe_a_changer`).
     mot_de_passe_a_changer: bool = Field(default=False)
+    #  Son mot de passe a été réinitialisé, et ses passkeys ou ses liens Google et Apple restent
+    #  à garder ou retirer (`auth/moyens_d_entree`).
+    moyens_a_revoir: bool = Field(default=False)
     #  Compte créé après le lot 1b des passkeys (#3775) : posé par l'inscription et le seed,
     #  jamais sur un compte d'avant (migration 0385). S'il porte le rôle Admin, sa passkey
     #  est exigée à chaque connexion (`auth/passkey_admin`).
@@ -139,6 +135,9 @@ class Utilisateur(CumulRoles, SQLModel, table=True):
     #  Lues par `utils/telemetrie_compte`, écrites par `routers/auth_telemetrie`.
     opt_out_telemetrie: bool = Field(default=True)
     telemetrie_repondu_le: Optional[NaiveDatetime] = Field(default=None)
+    #  Où en est la QUESTION (#4255) : `None` jamais venue, `a_poser`, `fermee` sans
+    #  réponse. Lue et écrite par `utils/telemetrie_compte`.
+    telemetrie_question: Optional[str] = Field(default=None)
     communaute_interdit: bool = Field(default=False)  # ban permanent (2e infraction)
     communaute_ban_count: int = Field(default=0)  # 0=jamais banni, 1=1er ban, 2+=permanent
     communaute_ban_jusqu_au: Optional[NaiveDatetime] = Field(default=None)  # fin du ban temporaire
@@ -186,6 +185,11 @@ class UserLot(SQLModel, table=True):
     type_lien: TypeLien = TypeLien.propriétaire
     quote_part: Optional[float] = None  # en millièmes
     actif: bool = True
+    #  La COPIE du lien de la personne qu'il aide : elle s'éteint avec cette délégation
+    #  (`utils/lots_delegues`). Vide : ce lot est le sien.
+    delegation_id: Optional[int] = Field(
+        default=None, foreign_key="delegation.id", index=True, ondelete="SET NULL"
+    )
 
     utilisateur: Optional[Utilisateur] = Relationship(back_populates="user_lots")
     lot: Optional[Lot] = Relationship(back_populates="user_lots")

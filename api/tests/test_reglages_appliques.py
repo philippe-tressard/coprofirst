@@ -13,7 +13,8 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi import HTTPException
@@ -24,9 +25,12 @@ from app.models.perimetre import Perimetre
 from app.routers.patrimoine import PerimetreUpdate, lister_perimetres, modifier_perimetre
 from app.utils import horloge
 from app.utils.acces_choix import codes_autorises, fixer_acces
+from app.utils.courriel_authenticite import Authenticite
+from app.utils.courriel_ingestion import examiner
 from app.utils.courriel_reglages import plancher_de_releve
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
 from tests.aides_http import base_http, client_http
+from tests.aides_tables_front import FRONT_LIB
 
 
 class _Admin:
@@ -96,15 +100,48 @@ def test_sans_le_champ_les_acces_fixes_ne_bougent_pas(session):
 
 def test_sans_plancher_la_releve_commence_aujourd_hui_et_le_garde(session):
     plancher = plancher_de_releve(session, {})
-    jour = horloge.aujourd_hui().isoformat()
-    assert plancher == datetime.fromisoformat(jour)
-    assert session.get(ConfigSite, "imap_plancher").valeur == jour
+    assert plancher == horloge.debut_du_jour_utc()
+    assert session.get(ConfigSite, "imap_plancher").valeur == horloge.aujourd_hui().isoformat()
 
 
 def test_un_plancher_saisi_est_respecte(session):
     plancher = plancher_de_releve(session, {"imap_plancher": "2026-09-02"})
-    assert plancher == datetime(2026, 9, 2)
+    assert plancher == datetime(2026, 9, 1, 22, 0), "minuit de Paris, en UTC"
     assert session.get(ConfigSite, "imap_plancher") is None
+
+
+@pytest.mark.parametrize(
+    ("instant", "jour"),
+    [
+        (datetime(2026, 12, 27, 23, 22), "2026-12-28"),  # 0 h 22 l'hiver
+        (datetime(2027, 7, 14, 22, 5), "2027-07-15"),  # 0 h 05 l'été
+        (datetime(2027, 7, 14, 23, 55), "2027-07-15"),  # 1 h 55 l'été
+    ],
+)
+def test_une_releve_allumee_juste_apres_minuit_lit_ce_qui_arrive(
+    session, monkeypatch, instant, jour
+):
+    monkeypatch.setattr(horloge, "maintenant", lambda: instant)
+    premiere = plancher_de_releve(session, {})
+    assert session.get(ConfigSite, "imap_plancher").valeur == jour
+    #  La relève suivante relit la date posée : même borne.
+    assert plancher_de_releve(session, {"imap_plancher": jour}) == premiere
+    ok = Authenticite(True, "", "gestion@syndic.test")
+
+    def motif(recu_le):
+        return examiner({}, recu_le=recu_le, plancher=premiere, authentification=ok).motif
+
+    anterieur = "antérieur à la date de mise en service"
+    assert motif(instant) != anterieur
+    assert motif(premiere) != anterieur
+    assert motif(premiere - timedelta(minutes=1)) == anterieur
+
+
+def test_l_ecran_ne_propose_aucune_date_de_son_cru():
+    """Une date écrite dans l'écran partait en base au premier enregistrement (#2060)."""
+    ecran = (FRONT_LIB / "components" / "SectionReceptionReponses.svelte").read_text("utf-8")
+    assert "imap_plancher" in ecran
+    assert not re.search(r"""['"]\d{4}-\d{2}-\d{2}['"]""", ecran)
 
 
 # ── Seuil « récent » de l'accueil ────────────────────────────────────────────

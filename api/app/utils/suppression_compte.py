@@ -57,6 +57,7 @@ from app.utils.acces_bail import objets_remis
 from app.utils.entete_compte_supprime import retirer_le_nom
 from app.utils.historique_bail import tracer
 from app.utils.fichiers_sans_porteur import effacer_apres_validation
+from app.utils.lots_delegues import eteindre
 from app.utils.photos import parse_photos
 from app.utils.purge_referentielle import purger
 from app.utils.rapprochement_noms import rien_que_son_nom
@@ -214,6 +215,9 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
                     )
                     imp.resolu_le = None
                 session.add(imp)
+
+    #  Son aidant tenait ces lots de lui : sans délégation, la copie passerait pour la sienne.
+    eteindre(session)
 
     # 3. Commandes d'accès
     for c in session.exec(select(CommandeAcces).where(CommandeAcces.user_id == user_id)).all():

@@ -134,10 +134,10 @@ def exiger_passkey_a_la_connexion(session: Session, user: Utilisateur) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=PASSKEY_EXIGEE)
 
 
-def exiger_une_passkey_restante(session: Session, user: Utilisateur) -> None:
+def exiger_une_passkey_restante(session: Session, user: Utilisateur, *, retirees: int = 1) -> None:
     """409 avant de retirer la dernière passkey d'un compte qui en exige une : il
     retomberait au premier temps, où le mot de passe seul en pose une nouvelle."""
-    if passkey_exigee(user) and len(passkeys.passkeys_du_compte(session, user)) <= 1:
+    if passkey_exigee(user) and len(passkeys.passkeys_du_compte(session, user)) <= retirees:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=DERNIERE_PASSKEY)
 
 

@@ -369,6 +369,8 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Décidé** : tant que le compte n'a pas répondu, une boîte pose la question à l'ouverture du site. « Oui, j'accepte » et « Non, je refuse » ont la même apparence, rien n'est choisi d'avance. Oui : les pages vues portent le compte. Non : plus rien n'est mesuré, et ce qui était rattaché s'efface. Sans réponse : la vue est comptée sans le compte ; fermer la boîte n'est pas répondre, elle revient à l'ouverture suivante. La même question, avec la réponse donnée, est au profil.
 - **Pourquoi** : une mesure rattachée au compte demande un accord préalable ; elle se refusait seulement depuis le profil.
 - **Écarté** : la mesure anonyme pour tous (les statistiques par personne sont voulues, pour ceux qui les acceptent) ; la seule case « Refuser » du profil ; un bandeau de cookies (le site n'en pose aucun qui en demande un).
+- **Complété** (28/12/2026, #4255) : la boîte et le profil disent à quoi sert un Oui, sans presser ; la boîte montre aussi « Vos droits (RGPD) », le texte du profil (`TexteDroitsRgpd`), APRÈS les deux réponses, qui restent visibles à l'ouverture sur un petit téléphone.
+- **Moment** (28/12/2026, #4255) : la boîte ne vient plus dès la première connexion mais à une visite d'un autre jour (à Paris), une seule fois. Fermée, elle ne revient plus — au lieu de « à l'ouverture suivante » ci-dessus — et le compte reste sans réponse. Le serveur en décide (`telemetrie_question_a_poser`), rien n'est gardé sur l'appareil.
 - **Tenu par** : `api/tests/test_accord_mesure.py`, `front/e2e/accord-mesure.spec.ts`.
 
 ### n° 120 · en vigueur — Un lot au seul nom de famille se propose au conseil, il ne s'ouvre plus seul
