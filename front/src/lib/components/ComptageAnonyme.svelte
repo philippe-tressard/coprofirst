@@ -3,7 +3,7 @@
   compteurs non croisés. Le seuil est appliqué par l'API, qui sert aussi les libellés.
 -->
 <script lang="ts">
-	import { admin as adminApi } from '#lib/api/index.ts';
+	import { mesureAudience } from '#lib/api/index.ts';
 	import type { ComptageAnonyme } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
@@ -14,7 +14,7 @@
 
 	async function charger() {
 		try {
-			comptage = await adminApi.telemetryAnonymes();
+			comptage = await mesureAudience.anonymes();
 		} catch (e) {
 			erreur = messageErreur(e, $t('Visites anonymes indisponibles pour le moment.'));
 		}

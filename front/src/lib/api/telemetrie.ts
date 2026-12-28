@@ -271,3 +271,9 @@ export interface ComptageAnonyme {
 	acces: LigneAnonyme[];
 	appareils: LigneAnonyme[];
 }
+
+/** Ce que l'onglet Télémétrie dit des réponses à la question (#4257, #4287). */
+export const mesureAudience = {
+	reponses: () => api.get<ReponsesMesure>('/mesure-audience/reponses'),
+	anonymes: () => api.get<ComptageAnonyme>('/mesure-audience/anonymes'),
+};
