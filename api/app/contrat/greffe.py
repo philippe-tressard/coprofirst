@@ -316,12 +316,16 @@ def envois_perdus(greffes: list[dict], openapi: dict) -> list[str]:
 CLES_PLANCHER_ENV = ("PLANCHER", "AU_DESSUS", "GREFFES", "CHAMPS", "FACULTATIFS")
 
 
+#: Celles qu'on lit : la greffe, et les routes que l'app ne compile pas (`ecartees`, #3271).
+CLES_LUES = (*CLES_PLANCHER_ENV, "ECARTEES")
+
+
 def lire_plancher_env(texte: str) -> dict[str, str]:
-    """PURE. Les affectations de `CLES_PLANCHER_ENV` d'un `plancher.env` (shell), sans les
+    """PURE. Les affectations de `CLES_LUES` d'un `plancher.env` (shell), sans les
     commentaires."""
     valeurs = {}
     for ligne in texte.splitlines():
-        m = re.match(rf"^({'|'.join(CLES_PLANCHER_ENV)})=(.*)$", ligne)
+        m = re.match(rf"^({'|'.join(CLES_LUES)})=(.*)$", ligne)
         if m:
             valeurs[m.group(1)] = " ".join(shlex.split(m.group(2), comments=True))
     return valeurs

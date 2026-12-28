@@ -23,6 +23,10 @@ de la release, que la purge retire (`purge-paquets.sh`) ; et la greffe déclaré
   relues hors du client ne se lisent nulle part (`greffe.LIMITE_IOS`).
 Une greffe oubliée dans la déclaration ne serait protégée par rien.
 
+Les routes dépréciées qu'une version ne compile pas (`ECARTEES` des mêmes fichiers, #3271,
+`app/contrat/ecartees.py`) se confrontent de même au dépôt de l'app, dans les deux sens : une
+route écartée à tort se retirerait sous une app qui l'emploie.
+
 Une version peut se déclarer AVANT son étiquette (#4008, `app/contrat/annonces.py`) : ses
 sources se lisent alors au commit annoncé, et la sortie dit « déclarée, pas encore
 étiquetée ».
@@ -56,6 +60,7 @@ sys.path[:0] = [str(RACINE / "api"), str(RACINE / "scripts" / "ci")]
 
 from app.contrat import annonces as an  # noqa: E402
 from app.contrat import circulation as circ  # noqa: E402
+from app.contrat import ecartees as ec  # noqa: E402
 from app.contrat import greffe as gr  # noqa: E402
 from app.utils import horloge  # noqa: E402
 from app.utils.dates_fr import date_courte  # noqa: E402
@@ -227,13 +232,18 @@ def greffes_hors_depot(attendues: tuple[an.Annonce, ...] = ()) -> list[str]:
 def _greffes_au_depot(v: circ.VersionPubliee, revision: str, sources: SourcesDeLApp) -> list[str]:
     if v.app == "coprofirst-android":
         valeurs = gr.lire_plancher_env(sources.lire(revision, "contrat/plancher.env"))
-        return gr.ecarts_au_depot(v.nom, revision, v.plancher, v.greffes, valeurs)
+        lues = tuple(valeurs.get(ec.CLE, "").split())
+        return gr.ecarts_au_depot(
+            v.nom, revision, v.plancher, v.greffes, valeurs
+        ) + ec.ecarts_au_depot(v.nom, revision, v.ecartees, lues)
     if v.app == "coprofirst-ios":
+        plancher_py = sources.lire(revision, "scripts/generateurs/_plancher.py")
         plancher_lu, portes = gr.lire_depot_ios(
-            sources.lire(revision, "scripts/generateurs/_plancher.py"),
-            sources.lire(revision, "scripts/generateurs/contrat.py"),
+            plancher_py, sources.lire(revision, "scripts/generateurs/contrat.py")
         )
-        return gr.ecarts_au_depot_ios(v.nom, v.plancher, v.greffes, plancher_lu, portes)
+        return gr.ecarts_au_depot_ios(
+            v.nom, v.plancher, v.greffes, plancher_lu, portes
+        ) + ec.ecarts_au_depot(v.nom, revision, v.ecartees, ec.lire_ios(plancher_py))
     return []
 
 
@@ -296,6 +306,7 @@ def main() -> int:
             lambda: etiquettes_et_annonces(lues),
             planchers_faux,
             greffes_fausses,
+            circ.ecartees_fausses,
             lambda: greffes_hors_depot(attendues),
         ):
             for e in juger():
@@ -317,7 +328,7 @@ def main() -> int:
     en_attente = f", dont {len(attendues)} déclarée, pas encore étiquetée" if attendues else ""
     print(
         f"OK — {len(circ.EN_CIRCULATION)} version(s) en circulation{en_attente} : étiquettes, "
-        "planchers et greffes concordants"
+        "planchers, greffes et routes écartées concordants"
     )
     print(f"LIMITE — iOS : {gr.LIMITE_IOS}")
     return 0

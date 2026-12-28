@@ -17,7 +17,8 @@ que cette version circule. Le jugement est celui du contrat lui-même
 `circulation/<app>-<version>.json`, la référence du serveur à son plancher, à l'octet
 (`git show <plancher>:api/app/contrat/reference.json`), augmenté de ce que la version
 GREFFE au-dessus de son plancher, figé à part (`<app>-<version>.au-dessus.json`,
-`greffe.py`, #3722, #3748). Ce que ce juge ne voit pas est déclaré, et vérifié aveugle :
+`greffe.py`, #3722, #3748), moins les routes dépréciées qu'elle déclare ne pas compiler
+(`ecartees.py`, #3271). Ce que ce juge ne voit pas est déclaré, et vérifié aveugle :
 `inventaire.LIMITES` (#2970).
 
 ## Ce qui est « publié » (#2919, tranché le 23/11/2026)
@@ -57,6 +58,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
+from app.contrat import ecartees as ec
 from app.contrat import greffe as gr
 from app.contrat import inventaire as inv
 from app.contrat.versions_publiees import EN_CIRCULATION, VersionPubliee
@@ -99,8 +101,31 @@ def greffes_figees(version: VersionPubliee) -> list[dict]:
 
 
 def contrat_promis(version: VersionPubliee) -> dict[str, dict]:
-    """Ce que la version compile : le figé de son plancher, augmenté de ses greffes."""
-    return gr.promis(contrat_fige(version)["operations"], greffes_figees(version))
+    """Ce que la version compile : le figé de son plancher, augmenté de ses greffes, puis
+    sans les routes qu'elle écarte — une greffe peut augmenter la réponse de l'une d'elles."""
+    promis = gr.promis(contrat_fige(version)["operations"], greffes_figees(version))
+    return ec.sans_ecartees(promis, version.ecartees)
+
+
+def ecartees_fausses(versions: tuple[VersionPubliee, ...] | None = None) -> list[str]:
+    """Les routes écartées qu'une déclaration ne peut pas écarter (`ecartees.mal_declarees`)."""
+    versions = EN_CIRCULATION if versions is None else versions
+    return [
+        refus
+        for v in versions
+        if v.ecartees
+        for refus in ec.mal_declarees(v.nom, v.ecartees, contrat_fige(v)["operations"], v.greffes)
+    ]
+
+
+def envois_perdus(version: VersionPubliee, openapi: dict) -> list[str]:
+    """Les champs que la version écrit et que le serveur ne lit plus (`greffe.envois_perdus`),
+    hors des routes qu'elle ne compile pas."""
+    figees = [
+        {**g, "envois": ec.sans_ecartees(g.get("envois", {}), version.ecartees)}
+        for g in greffes_figees(version)
+    ]
+    return gr.envois_perdus(figees, openapi)
 
 
 def ruptures(

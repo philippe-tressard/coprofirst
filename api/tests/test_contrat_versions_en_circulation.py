@@ -35,7 +35,7 @@ def test_aucune_version_publiee_n_est_cassee(courant):
 @pytest.mark.parametrize("version", circ.EN_CIRCULATION, ids=lambda v: v.nom)
 def test_retirer_une_route_d_une_version_publiee_fait_passer_le_controle_au_rouge(courant, version):
     """Faute injectée sur le VRAI contrat : une route que cette version a compilée disparaît."""
-    retiree = sorted(circ.contrat_fige(version)["operations"])[0]
+    retiree = sorted(circ.contrat_promis(version))[0]
     ampute = {k: op for k, op in courant.items() if k != retiree}
     assert any(retiree in m for m in circ.ruptures(ampute, (version,)))
 
@@ -89,7 +89,7 @@ def test_le_serveur_lit_encore_ce_que_chaque_version_envoie():
     for v in circ.EN_CIRCULATION:
         figees = circ.greffes_figees(v)
         envois += sum(len(c) for g in figees for c in g.get("envois", {}).values())
-        assert gr.envois_perdus(figees, openapi) == [], v.nom
+        assert circ.envois_perdus(v, openapi) == [], v.nom
     assert envois, "cas zéro : aucun envoi figé, le contrôle ne lirait rien"
 
 
