@@ -5,7 +5,8 @@ Rétention, par table :
     la page et l'heure
   - Agrégation journalière (telemetry_daily) : 12 mois, en DEUX séries
     (`gestionnaire` : le gestionnaire du site, les autres)
-  - Agrégation mensuelle (telemetry_monthly) : 10 ans, mêmes deux séries
+  - Agrégation mensuelle (telemetry_monthly) : 10 ans, mêmes deux séries, et le nombre de
+    personnes venues dans le mois (`utils/telemetrie_presence`)
   - Vues par canal d'accès (audience_canal_jour, audience_canal_mois) : 12 mois et
     10 ans, comme les deux agrégats (0335, `utils/telemetrie_canaux`)
   - Présence mensuelle (presence_mensuelle) : 12 mois — par compte et par mois,
@@ -54,8 +55,14 @@ from app.models.core import (
     TelemetryEvent,
     TelemetryMonthly,
 )
-from app.models.telemetrie import ErreurNavigateur, GesteFormulaire, MesureAffichage
-from app.utils import horloge, telemetrie_canaux
+from app.models.telemetrie import (
+    PAGE_TOTAL,
+    RETENTION_DAILY_JOURS,
+    ErreurNavigateur,
+    GesteFormulaire,
+    MesureAffichage,
+)
+from app.utils import horloge, telemetrie_canaux, telemetrie_presence
 from app.utils.declenchement import AUTOMATIQUE
 from app.utils.destinataires import site_manager_user_id
 from app.utils.erreurs_navigateur import purger_releves_du_navigateur
@@ -67,11 +74,8 @@ logger = logging.getLogger(__name__)
 
 _PARIS = horloge.TZ_PARIS
 
-#: La page « total du jour » des agrégats : une ligne par série et par jour.
-PAGE_TOTAL = "__total__"
 #: Ce que vivent les évènements bruts, et la présence au-delà (en jours).
 RETENTION_EVENEMENTS_JOURS = 30
-RETENTION_DAILY_JOURS = 365
 RETENTION_MONTHLY_JOURS = 3650
 #: Un jour non distingué ne se réagrège que si ses évènements sont TOUS encore
 #: là : la purge est glissante (maintenant − 30 jours), on garde deux jours de marge.
@@ -204,7 +208,13 @@ def _mois_suivant(mois: str) -> str:
 
 def _agreger_mois(session: Session, mois_str: str) -> bool:
     """(Ré)écrit les lignes de `telemetry_monthly` d'UN mois depuis le journalier ; True si des vues."""
-    session.exec(delete(TelemetryMonthly).where(TelemetryMonthly.mois == mois_str))
+    #  Sauf le nombre de personnes, compté une fois : la présence a pu s'effacer depuis.
+    session.exec(
+        delete(TelemetryMonthly).where(
+            TelemetryMonthly.mois == mois_str,
+            TelemetryMonthly.action != telemetrie_presence.ACTION_VENUS,
+        )
+    )
     telemetrie_canaux.agreger_mois(session, mois_str)
     rows = session.exec(
         select(
@@ -212,8 +222,9 @@ def _agreger_mois(session: Session, mois_str: str) -> bool:
             TelemetryDaily.action,
             TelemetryDaily.gestionnaire,
             func.sum(TelemetryDaily.total),
-            #  Approximation assumée : la somme des uniques quotidiens compte deux
-            #  fois qui revient deux jours. Acceptable pour une tendance mensuelle.
+            #  Un CUMUL de jours, pas des personnes : qui revient deux jours y compte deux
+            #  fois. Les personnes : `telemetrie_presence` ; par PAGE, le cumul s'affiche
+            #  encore (Année, Total) : rien ne garde qui a lu quoi (`_cumul_par_page`).
             func.sum(TelemetryDaily.utilisateurs_uniques),
         )
         .where(TelemetryDaily.jour.startswith(mois_str))
@@ -322,6 +333,10 @@ def run_telemetry_aggregation(entry_id: int | None = None) -> dict:
             for mois in _mois_a_agreger(session, now_paris):
                 if _agreger_mois(session, mois):
                     rapport["mois_agreges"] += 1
+            #  Compté une fois pour toutes : si le journalier a échoué, la présence de ses
+            #  derniers jours manque, et le compte attend la nuit suivante.
+            if not rapport["erreurs"]:
+                telemetrie_presence.compter_les_mois_finis(session, now_paris, gestionnaire_id)
             session.commit()
         except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas l'agrégation
             rapport["erreurs"].append(f"agrégation monthly: {exc}")
@@ -408,51 +423,6 @@ def run_telemetry_aggregation(entry_id: int | None = None) -> dict:
 
     rapport["duree_secondes"] = duree
     return rapport
-
-
-def derniere_agregation_reussie(session) -> Optional[datetime]:
-    """L'horodatage de la dernière agrégation qui a abouti, ou `None`.
-
-    Le fait qu'interroge le rattrapage — la RÈGLE, elle, vit dans
-    `utils/rattrapage.py` et sert aussi la sauvegarde (#876). Elle était écrite
-    ici, et le commentaire de `main.py` annonçait déjà qu'elle « ne concerne pas
-    que la télémétrie » : elle n'a servi qu'à elle pendant une journée.
-    """
-    ligne = session.exec(
-        select(HistoriqueTelemetrie)
-        .where(HistoriqueTelemetrie.statut == "succes")
-        .order_by(HistoriqueTelemetrie.cree_le.desc())
-        .limit(1)
-    ).first()
-    return ligne.cree_le if ligne else None
-
-
-def reagregation_en_attente(session: Session) -> bool:
-    """Reste-t-il un jour récent dont l'agrégat ne distingue pas le gestionnaire ?
-
-    Après la mise en production du filtre « sans le gestionnaire du site », les
-    lignes déjà agrégées portent `None` jusqu'au PROCHAIN passage de 02:00 : la
-    vue Mois lisait zéro vue du gestionnaire, donc ne proposait pas le filtre —
-    toute la journée de la mise en production (03/10/2026, signalé à l'écran).
-    Les évènements de ces jours existent encore : on les réagrège sans attendre.
-    """
-    plancher = (_paris_now() - timedelta(days=REAGREGATION_JOURS)).strftime("%Y-%m-%d")
-    return (
-        session.exec(
-            select(TelemetryDaily.id)
-            .where(TelemetryDaily.gestionnaire.is_(None), TelemetryDaily.jour >= plancher)
-            .limit(1)
-        ).first()
-        is not None
-    )
-
-
-def derniere_agregation_ou_rejeu(session: Session) -> Optional[datetime]:
-    """Le fait qu'interroge le rattrapage : `derniere_agregation_reussie`, ou `None`
-    (« rien n'a abouti », donc on rejoue) tant qu'une réagrégation est en attente."""
-    if reagregation_en_attente(session):
-        return None
-    return derniere_agregation_reussie(session)
 
 
 def run_telemetry_aggregation_cron() -> dict:

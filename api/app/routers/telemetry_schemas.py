@@ -58,7 +58,8 @@ class IndicateursTelemetrie(BaseModel):
 
 
 class Baton(BaseModel):
-    """Un bâton du graphique ; `uniques` est absent du graphique par année."""
+    """Un bâton du graphique ; `uniques` est nul par année, et pour un mois dont les
+    personnes n'ont pas été comptées (`utils/telemetrie_presence`)."""
 
     label: str
     total: int

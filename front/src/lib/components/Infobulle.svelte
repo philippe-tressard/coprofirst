@@ -140,6 +140,10 @@
 		    garde la sienne. */
 		font-size: inherit;
 		line-height: inherit;
+		/*  Dans un en-tête de colonne en capitales, le mot garde les capitales de ses
+		    voisins (un bouton les perd) ; la bulle, elle, se lit comme une phrase. */
+		text-transform: inherit;
+		letter-spacing: inherit;
 	}
 	/*  La bulle reste dans la carte : ancrée sous le déclencheur, bornée à la
 	    largeur de l'écran moins la gouttière. */
@@ -159,6 +163,8 @@
 		font-weight: 400;
 		line-height: 1.4;
 		color: var(--color-text);
+		text-transform: none;
+		letter-spacing: normal;
 		text-align: left;
 		white-space: normal;
 		transform-origin: 0 0;
