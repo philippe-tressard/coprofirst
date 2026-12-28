@@ -81,7 +81,8 @@ def test_le_type_demande_est_un_type_d_acces(moteur, envois, type_demande, atten
     poser(moteur, UserLot(user_id=ident, lot_id=lot_id, type_lien=TypeLien.locataire, actif=True))
     reponse = http.post("/acces/commandes", json={"lot_id": lot_id, "type": type_demande})
     assert reponse.status_code == attendu, reponse.text
-    assert len(http.get("/acces/mes-commandes").json()) == (attendu == 201)
+    mes_commandes = http.get("/acces/mes-commandes")
+    assert (mes_commandes.status_code, len(mes_commandes.json())) == (200, int(attendu == 201))
     assert len(envois) == (attendu == 201)
 
 
