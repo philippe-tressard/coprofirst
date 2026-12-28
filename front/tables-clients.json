@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.92.0",
+  "version": "1.93.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4467,6 +4467,15 @@
         "Ce que l'application sait aujourd'hui, dans les colonnes que l'import relit.": "What the application knows today, in the columns the import reads back.",
         "Les badges perdus n'y sont pas : le format n'a pas de colonne pour le dire.": "Lost access fobs are left out: the format has no column to say so.",
         "Une télécommande n'y dit pas sa place, seulement son copropriétaire.": "A remote control does not state its parking space there, only its co-owner.",
+        "Réponses indisponibles pour le moment.": "Answers unavailable for now.",
+        "Refusent la mesure": "Refuse measurement",
+        "Acceptent la mesure": "Accept measurement",
+        "{n} accepte": "{n} accepts",
+        "{n} acceptent": "{n} accept",
+        "{n} refuse": "{n} refuses",
+        "{n} refusent": "{n} refuse",
+        "Sans réponse : {n}": "No answer: {n}",
+        "Réponse du": "Answered on",
         "{titre} à relire": "{titre} to be reviewed",
         "Relecture déclarée le {date}, sur le texte enregistré.": "Legal review declared on {date}, on the saved text.",
         "Aucune relecture déclarée, ou texte modifié depuis la dernière.": "No legal review declared, or text changed since the last one.",
