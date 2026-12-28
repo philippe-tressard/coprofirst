@@ -97,7 +97,7 @@ class StatutDemandeSuppression(str, Enum):
 
 
 class DemandeSuppressionCompte(SQLModel, table=True):
-    """Une personne demande l'effacement de SON compte ; l'administration le traite (#2699).
+    """La suppression de SON compte (#2699), immédiate depuis le 28/12/2026 ; restent les demandes d'avant.
 
     Même famille que les deux files ci-dessus : une demande déposée par un
     résident, qui attend un geste de l'administration. La référence au compte
