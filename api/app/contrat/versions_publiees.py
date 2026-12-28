@@ -2,7 +2,8 @@
 
 Une entrée par version distribuée, recopiée du dépôt de l'app à son étiquette. La règle —
 ce qui est « publié », quand une version sort, ce qui la casse — vit dans `circulation`,
-qui lit cette liste ; ce qu'une version greffe au-dessus de son plancher, dans `greffe`.
+qui lit cette liste ; ce qu'une version greffe au-dessus de son plancher, dans `greffe` ;
+les routes dépréciées qu'elle ne compile pas, dans `ecartees`.
 """
 
 from __future__ import annotations
@@ -28,6 +29,9 @@ class VersionPubliee:
     #: Ce qu'elle greffe au-dessus de son plancher, recopié de son dépôt à l'étiquette
     #: (`greffe.py`) ; figé dans `fichier_greffes`.
     greffes: tuple[Greffe, ...] = ()
+    #: Les chemins dépréciés de son plancher qu'elle ne compile pas, recopiés de son dépôt à
+    #: l'étiquette (`ECARTEES`, `ecartees.py`) : le contrat promis ne les porte plus.
+    ecartees: tuple[str, ...] = ()
 
     @property
     def nom(self) -> str:

@@ -133,40 +133,54 @@ async def boucle_ecoutee() -> AsyncIterator[Ecoute]:
 
 
 #: Un coût linéaire quadruple avec la taille, un coût quadratique fait seize fois plus.
+#: Mesuré le 28/12/2026 au poste (12 cœurs), avec 0, 12 et 30 processus voisins, les
+#: `TOURS_AVANT_ECHEC` tours joués — ce qui décide d'un rouge : linéaire 5,0 au plus (240
+#: mesures), quadratique 12,4 au moins (240 mesures). 8 est au milieu, en rapport (#4282).
 FACTEUR_LINEAIRE = 4
 CROISSANCE_ADMISE = 8
-#: Combien de fois une croissance trop forte se mesure avant de faire échouer un test.
-MESURES_AVANT_ECHEC = 3
+#: Combien de tours avant de croire une mesure, puis avant de faire échouer un test.
+TOURS = 5
+TOURS_AVANT_ECHEC = 60
+#: Le temps de calcul (s) au-delà duquel on n'insiste plus, les premiers tours faits.
+CALCUL_AVANT_ECHEC = 1.0
 
 
 def croissance(geste: Callable[[int], object], petite: int, grande: int) -> float:
     """Combien de fois `geste(grande)` coûte `geste(petite)`, en temps de calcul du fil.
 
     Le temps de CALCUL (`thread_time`) ne compte ni l'attente d'un cœur ni les autres
-    processus ; le moindre des essais écarte ce qui reste (un ramasse-miettes, un cache
-    froid). Vingt essais, ou trois quand le geste est lent : le défaut ne dure pas.
+    processus, mais un voisin sur le même cœur le ralentit. Chaque taille garde donc son
+    moindre coût, mesuré par des fenêtres de MÊME DURÉE, à tour de rôle : la petite se répète
+    autant de fois qu'il faut pour durer autant que la grande. Mesurée seule, elle tenait dans
+    un répit trop court pour la grande, et un coût linéaire paraissait doubler (#4282).
 
-    Au-delà de `CROISSANCE_ADMISE`, les deux tailles se mesurent encore avant de conclure, et
-    chacune garde son moindre coût (#4230) : le bruit ne fait qu'ajouter du temps, donc il
-    s'efface, et un coût quadratique reste seize fois plus fort à chaque mesure.
+    Au-delà de `CROISSANCE_ADMISE`, les tours continuent avant de conclure (#4230) : le bruit
+    ne fait qu'ajouter du temps, donc il s'efface, et un coût quadratique reste seize fois
+    plus fort à chaque tour.
     """
 
-    def cout(taille: int) -> float:
-        mesures: list[float] = []
-        while len(mesures) < 3 or (len(mesures) < 20 and sum(mesures) < 0.2):
-            debut = time.thread_time()
+    def cout(taille: int, fois: int = 1) -> float:
+        debut = time.thread_time()
+        for _ in range(fois):
             geste(taille)
-            mesures.append(time.thread_time() - debut)
-        return min(mesures)
+        return max(time.thread_time() - debut, 1e-9)
 
+    #  Un premier passage, cache froid, ne sert qu'à régler la durée des fenêtres.
+    fois = max(1, round(cout(grande) / cout(petite)))
     moindre_grande = moindre_petite = float("inf")
-    for _ in range(MESURES_AVANT_ECHEC):
-        moindre_grande = min(moindre_grande, cout(grande))
-        moindre_petite = min(moindre_petite, cout(petite))
+    calcul, tour = 0.0, 0
+    while True:
+        tour += 1
+        longue, courtes = cout(grande), cout(petite, fois)
+        moindre_grande = min(moindre_grande, longue)
+        moindre_petite = min(moindre_petite, courtes / fois)
         facteur = moindre_grande / max(moindre_petite, 1e-6)
-        if facteur < CROISSANCE_ADMISE:
-            break
-    return facteur
+        calcul += longue + courtes
+        if tour >= TOURS and (
+            facteur < CROISSANCE_ADMISE or tour >= TOURS_AVANT_ECHEC or calcul > CALCUL_AVANT_ECHEC
+        ):
+            return facteur
+        fois = max(1, round(facteur))
 
 
 def exiger_lineaire(geste: Callable[[int], object], petite: int) -> None:

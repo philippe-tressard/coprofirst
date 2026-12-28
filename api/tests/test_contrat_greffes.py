@@ -2,12 +2,13 @@
 
 `greffe.extraire` tire la greffe déclarée d'une release : ses routes entières, et les
 chemins de réponse qu'un champ facultatif ajoute aux opérations de l'app. Il refuse ce
-qui ne protégerait rien ou mentirait ; `greffe.ecarts_au_depot` refuse une déclaration
+qui ne protégerait rien ou mentirait ; `depots_des_apps.ecarts_au_depot` refuse une déclaration
 qui n'est pas celle du dépôt de l'app.
 """
 
 from __future__ import annotations
 
+from app.contrat import depots_des_apps as da
 from app.contrat import greffe as gr
 from app.contrat import inventaire as inv
 
@@ -122,28 +123,28 @@ CHAMPS="Fiche.neuf Fiche.autre"
 
 
 def test_le_plancher_env_se_lit_sans_ses_commentaires():
-    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
+    valeurs = da.lire_plancher_env(PLANCHER_ENV)
     assert valeurs["PLANCHER"] == "v3.155.0"
     assert valeurs["CHAMPS"] == "Fiche.neuf Fiche.autre"
-    assert gr.lire_plancher_env('AU_DESSUS=""\nGREFFES=""')["AU_DESSUS"] == ""
+    assert da.lire_plancher_env('AU_DESSUS=""\nGREFFES=""')["AU_DESSUS"] == ""
 
 
 def test_une_autre_ligne_du_plancher_env_ne_rend_pas_le_controle_inconnu():
     """Seules les clés de la greffe se lisent : une RAISON mal citée n'y est pour rien."""
-    valeurs = gr.lire_plancher_env("RAISON=l'installation connue\n" + PLANCHER_ENV)
+    valeurs = da.lire_plancher_env("RAISON=l'installation connue\n" + PLANCHER_ENV)
     assert valeurs["PLANCHER"] == "v3.155.0"
     assert "RAISON" not in valeurs
 
 
 def test_une_declaration_conforme_au_depot_passe():
     greffe = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
-    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
-    assert gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs) == []
+    valeurs = da.lire_plancher_env(PLANCHER_ENV)
+    assert da.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs) == []
 
 
 def test_une_greffe_oubliee_dans_la_declaration_est_refusee():
-    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
-    ecarts = gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (), valeurs)
+    valeurs = da.lire_plancher_env(PLANCHER_ENV)
+    ecarts = da.ecarts_au_depot("app 1", "v1", "v3.155.0", (), valeurs)
     assert [e.split(" déclaré")[0] for e in ecarts] == [
         "app 1 : AU_DESSUS",
         "app 1 : GREFFES",
@@ -152,20 +153,20 @@ def test_une_greffe_oubliee_dans_la_declaration_est_refusee():
 
 
 def test_un_champ_greffe_manquant_ou_un_plancher_faux_est_refuse():
-    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
+    valeurs = da.lire_plancher_env(PLANCHER_ENV)
     partielle = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf",))
-    assert gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (partielle,), valeurs) == [
+    assert da.ecarts_au_depot("app 1", "v1", "v3.155.0", (partielle,), valeurs) == [
         "app 1 : CHAMPS déclaré « Fiche.neuf », « Fiche.neuf Fiche.autre » à l'étiquette v1 "
         "(contrat/plancher.env)"
     ]
     complete = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
-    assert len(gr.ecarts_au_depot("app 1", "v1", "v3.109.0", (complete,), valeurs)) == 1
+    assert len(da.ecarts_au_depot("app 1", "v1", "v3.109.0", (complete,), valeurs)) == 1
 
 
 def test_un_facultatif_different_du_depot_est_refuse():
     greffe = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
-    valeurs = gr.lire_plancher_env(PLANCHER_ENV + 'FACULTATIFS="Fiche.neuf"\n')
-    ecarts = gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs)
+    valeurs = da.lire_plancher_env(PLANCHER_ENV + 'FACULTATIFS="Fiche.neuf"\n')
+    ecarts = da.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs)
     assert [e.split(" déclaré")[0] for e in ecarts] == ["app 1 : FACULTATIFS"]
 
 
@@ -342,8 +343,8 @@ def test_une_reponse_declaree_absente_du_fige_est_refusee():
 
 def test_l_android_ne_declare_ni_reponses_ni_jetons():
     greffe = gr.Greffe("v3.158.1", jetons=("GET /flux",))
-    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
-    assert gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs) == [
+    valeurs = da.lire_plancher_env(PLANCHER_ENV)
+    assert da.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs) == [
         "app 1 : `plancher.env` ne porte ni réponses ni jetons — greffe à revoir"
     ]
 
@@ -361,25 +362,25 @@ AU_DESSUS_DU_PLANCHER: dict[str, tuple[str, str, tuple[str, ...]]] = {
 
 
 def test_le_depot_ios_se_lit_sans_l_importer():
-    plancher, portes = gr.lire_depot_ios(PLANCHER_PY, CONTRAT_PY)
+    plancher, portes = da.lire_depot_ios(PLANCHER_PY, CONTRAT_PY)
     assert plancher == "v3.126.10"
     assert portes["agenda"] == ("v3.128.0", "raison", ("/tickets/{ticket_id}/agenda",))
-    assert gr.lire_depot_ios(PLANCHER_PY, "X = 1\n")[1] == {}
+    assert da.lire_depot_ios(PLANCHER_PY, "X = 1\n")[1] == {}
 
 
 def test_une_declaration_ios_conforme_passe_et_un_oubli_est_refuse():
-    plancher, portes = gr.lire_depot_ios(PLANCHER_PY, CONTRAT_PY)
+    plancher, portes = da.lire_depot_ios(PLANCHER_PY, CONTRAT_PY)
     complete = (
         gr.Greffe("v3.128.0", ("/tickets/{ticket_id}/agenda",)),
         gr.Greffe("v3.132.0", jetons=("GET /flux",)),
     )
-    assert gr.ecarts_au_depot_ios("ios 1", "v3.126.10", complete, plancher, portes) == []
-    assert gr.ecarts_au_depot_ios("ios 1", "v3.126.10", (), plancher, portes) == [
+    assert da.ecarts_au_depot_ios("ios 1", "v3.126.10", complete, plancher, portes) == []
+    assert da.ecarts_au_depot_ios("ios 1", "v3.126.10", (), plancher, portes) == [
         "ios 1 : route /tickets/{ticket_id}/agenda (v3.128.0) greffée au dépôt, non déclarée",
         "ios 1 : porte mesureParJeton (v3.132.0) sans route, sans greffe déclarée à son étiquette",
     ]
     inventee = complete + (gr.Greffe("v3.131.0", ("/televisions",)),)
-    assert gr.ecarts_au_depot_ios("ios 1", "v3.109.0", inventee, plancher, portes) == [
+    assert da.ecarts_au_depot_ios("ios 1", "v3.109.0", inventee, plancher, portes) == [
         "ios 1 : plancher déclaré « v3.109.0 », « v3.126.10 » au dépôt",
         "ios 1 : route /televisions (v3.131.0) déclarée, absente du dépôt",
     ]
@@ -389,6 +390,6 @@ def test_une_porte_ios_qui_n_ouvre_qu_une_page_du_site_se_declare():
     """« Départs » (1.5) : l'app n'appelle aucune route, elle renvoie à une page du site."""
     portes = {"departs": ("v4.56.0", "raison", ())}
     page = (gr.Greffe("v4.56.0", pages=("/espace-cs",)),)
-    assert gr.ecarts_au_depot_ios("ios 1", "v4.44.0", page, "v4.44.0", portes) == []
+    assert da.ecarts_au_depot_ios("ios 1", "v4.44.0", page, "v4.44.0", portes) == []
     muette = (gr.Greffe("v4.56.0"),)
-    assert len(gr.ecarts_au_depot_ios("ios 1", "v4.44.0", muette, "v4.44.0", portes)) == 1
+    assert len(da.ecarts_au_depot_ios("ios 1", "v4.44.0", muette, "v4.44.0", portes)) == 1
