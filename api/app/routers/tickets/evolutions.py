@@ -40,10 +40,11 @@ from app.utils.valeurs import valeur
 from app.utils.nature_affaire import est_actualite
 from app.utils.fichiers import chemins_locaux
 from app.utils.assiste_ia import marquer as marquer_assiste_ia
-from app.utils.photos import photos_internes, photos_json
+from app.utils.photos import parse_photos, photos_internes, photos_json
 from app.utils.recuperer import ou_404
 from app.utils.synthese_affaire.lecture import evolutions_lisibles
 from app.utils.visibility import reservee_au_conseil, ticket_visible
+from app.utils.visibility.fichiers import pieces_admises
 
 from .commun import (
     STATUT_LABELS,
@@ -134,7 +135,8 @@ def update_evolution(
     if body.contenu is not None:
         evol.contenu = body.contenu
     if body.fichiers_urls is not None:
-        evol.fichiers_urls = photos_json(body.fichiers_urls)
+        deja = parse_photos(evol.fichiers_urls)
+        evol.fichiers_urls = photos_json(pieces_admises(session, user, body.fichiers_urls, deja))
     marquer_assiste_ia(evol, body)
     ticket = ou_404(session, Ticket, ticket_id, "Ticket")
     refuser_si_absorbee(ticket)  # corriger la Suite de fusion la rouvrirait (#1704)
@@ -290,6 +292,7 @@ def add_evolution(
     if body.type == "etat":
         refuser_etat(ticket, body.nouveau_statut, est_cs=est_moderateur(user))
 
+    body.fichiers_urls = pieces_admises(session, user, body.fichiers_urls)
     ancien_statut = etat_de_la_suite(ticket) if body.type == "etat" else None
     evol = TicketEvolution(
         ticket_id=ticket_id,

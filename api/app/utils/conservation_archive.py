@@ -41,6 +41,7 @@ from sqlmodel import Session, col, select
 from app import contexte
 from app.models.conservation import ArchiveAffaires
 from app.utils.categories_ticket import libelle_categorie
+from app.utils.export_xlsx import texte_inerte
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.conservation_affaires import Contenu, Echeance
 from app.utils.dates_fr import date_courte
@@ -165,10 +166,10 @@ def sommaire_csv(lignes: list[list[str]], pieces: list[Piece]) -> str:
     sortie = io.StringIO()
     ecrivain = csv.writer(sortie, delimiter=";")
     ecrivain.writerow(COLONNES)
-    ecrivain.writerows(lignes)
+    ecrivain.writerows([texte_inerte(c) for c in ligne] for ligne in lignes)
     ecrivain.writerow([])
     ecrivain.writerow(["Fichier", "Octets", "SHA-256"])
-    ecrivain.writerows([p.nom, p.octets, p.empreinte] for p in pieces)
+    ecrivain.writerows([texte_inerte(p.nom), p.octets, p.empreinte] for p in pieces)
     return sortie.getvalue()
 
 

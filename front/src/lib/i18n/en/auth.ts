@@ -203,6 +203,9 @@ export const AUTH: Record<string, string> = {
 	'Vérification e-mail': 'Email verification',
 	'Vérification de l’adresse e-mail': 'Email address verification',
 	'Vérification en cours…': 'Verifying…',
+	'Pressez ce bouton pour confirmer que cette adresse e-mail est la vôtre.':
+		'Press this button to confirm that this email address is yours.',
+	'Confirmer mon adresse': 'Confirm my address',
 	'Nouvelle adresse confirmée !': 'New address confirmed!',
 	'C’est désormais avec elle que vous vous connectez, et elle qui reçoit les courriels du site.':
 		'From now on you sign in with it, and it receives the site’s emails.',

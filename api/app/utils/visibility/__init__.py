@@ -123,6 +123,7 @@ from .fichiers import (
     exiger_fichier_lisible,
     fichier_lisible,
     message_lisible,
+    pieces_admises,
     porteurs_du_fichier,
 )
 from .defauts_affaire import (
@@ -202,6 +203,8 @@ __all__ = [
     "exiger_fichier_lisible",
     "fichier_lisible",
     "message_lisible",
+    #  Citer un fichier exige de le lire (#4235).
+    "pieces_admises",
     "porteurs_du_fichier",
     "trace_lecture_par_defaut",
 ]

@@ -30,6 +30,9 @@ from app.utils.fichiers import TYPE_XLSX
 
 Cellule = Union[str, int, None]
 
+#: Ce qu'un tableur lit comme le début d'une formule.
+_DEBUTS_DE_FORMULE = ("=", "+", "-", "@")
+
 #: Les bornes d'une largeur calculée, en caractères.
 _LARGEUR_MIN, _LARGEUR_MAX = 10, 48
 
@@ -51,6 +54,15 @@ def _largeurs(feuille: Feuille) -> list[int]:
         max(_LARGEUR_MIN, min(_LARGEUR_MAX, 2 + max(len(str(v or "")) for v in colonne)))
         for colonne in colonnes
     ]
+
+
+def texte_inerte(valeur: object) -> object:
+    """Une cellule de CSV qu'aucun tableur ne calcule : le CSV n'a pas de type, et un texte qui
+    commence comme une formule en devient une à l'ouverture. L'apostrophe le garde en texte
+    (#4235) ; dans un classeur, la cellule est typée (`classeur`)."""
+    if isinstance(valeur, str) and valeur.lstrip()[:1] in _DEBUTS_DE_FORMULE:
+        return f"'{valeur}"
+    return valeur
 
 
 def classeur(*feuilles: Feuille) -> bytes:

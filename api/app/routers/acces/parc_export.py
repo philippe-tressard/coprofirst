@@ -53,7 +53,7 @@ from app.utils.batiment_des_acces import batiments_des_acces, rang_batiment
 from app.utils.batiments import libelle_batiment
 from app.utils.dates_fr import date_courte
 from app.utils.en_tete_fichier import en_tete_fichier
-from app.utils.export_xlsx import Feuille, classeur, nom_date, reponse_classeur
+from app.utils.export_xlsx import Feuille, classeur, nom_date, reponse_classeur, texte_inerte
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.types_acces import TypeAcces, libelle_type_acces
 
@@ -117,7 +117,9 @@ def csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
     tampon = io.StringIO()
     graveur = csv.writer(tampon, delimiter=";", lineterminator="\r\n")
     graveur.writerow(COLONNES_EXPORT)
-    graveur.writerows(lignes_du_parc(session, type_acces))
+    graveur.writerows(
+        [texte_inerte(c) for c in ligne] for ligne in lignes_du_parc(session, type_acces)
+    )
     #  ⚠️ `\ufeff` en tête : c'est le BOM, une donnée du fichier produit — le dépôt
     #  refuse les BOM dans ses SOURCES, ce qui est une autre question.
     return "\ufeff" + tampon.getvalue()
