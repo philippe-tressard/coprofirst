@@ -221,11 +221,10 @@ def test_le_prenom_de_l_import_n_ecarte_jamais():
     l'auto-résolution des correspondances par nom seul : ce sont exactement les
     cas de famille ci-dessus. Ce test existe pour empêcher ce faux correctif.
 
-    Cas résiduel, non traitable par le code : deux foyers SANS LIEN portant le
-    même nom de famille, dans des lots différents. Les fichiers d'import ne
-    portent aucune colonne de lot (télécommandes : propriétaire, locataire,
-    référence — Vigik : idem), donc le nom est la seule clé disponible. Seul un
-    fichier plus riche fourni par le syndic lèverait l'ambiguïté.
+    Deux foyers SANS LIEN portant le même nom de famille : la clé les désigne
+    tous les deux, et c'est `homonymes.foyer_nomme` qui tranche ensuite — par le
+    lot de la ligne, le nom entier, sinon le conseil (27/12/2026, #4232,
+    `test_badges_a_nom_partage.py`).
     """
     cles = _user_keys("Martin", "Jean")
     for saisie in ("MARTIN Pierre", "MARTIN Sophie", "Pierre MARTIN"):
