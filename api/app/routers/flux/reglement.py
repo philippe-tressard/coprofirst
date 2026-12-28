@@ -18,6 +18,7 @@ disparaît) »*.
 from sqlmodel import col, select
 
 from app.auth.deps import question_reglement_visible
+from app.auth.retenues import CLE_QUESTION_DU_LECTEUR
 from app.models.reglement import QuestionReglement
 from app.utils.liens import lien_element
 from app.utils.messages_api import formuler
@@ -70,5 +71,7 @@ def _item(ctx: ContexteFlux, q: QuestionReglement, masque: MasqueNoms) -> FluxIt
             #  …et son TON, que la capsule lit (#2505) : l'app iOS aussi.
             "verdict_ton": ton_verdict(q.verdict),
             "auteur": auteur_nom(ctx.session, q.auteur_id),
+            #  La TV du salon ne montre que les siennes (`jetons_appareil.PORTEES`).
+            CLE_QUESTION_DU_LECTEUR: q.auteur_id is not None and q.auteur_id == ctx.user.id,
         },
     )

@@ -17,7 +17,9 @@ l'administrateur y serait enfermé dehors.
    de passe temporaire (`auth/mot_de_passe_a_changer`, même table de chemins admis, même
    défaut fermé). Elle ne sert qu'à enregistrer la passkey (`MOTIF`, `ROUTES_ADMISES`). Le
    mot de passe temporaire se change d'abord : sa route est admise ici aussi.
-2. **Une passkey enregistrée** : le mot de passe seul n'ouvre plus rien
+2. **Une passkey enregistrée** : le mot de passe seul n'ouvre plus rien, et les sessions
+   qu'il avait ouvertes se ferment (`fermer_les_sessions_sans_passkey`) — de même quand le
+   rôle Admin arrive à un compte qui a déjà la sienne
    (`exiger_passkey_a_la_connexion`) — on entre par `POST /auth/passkeys/connexion`. La
    dernière passkey ne se retire pas (`exiger_une_passkey_restante`).
 3. **L'appareil perdu** : un lien envoyé à l'adresse du compte, sur la preuve du mot de
@@ -42,7 +44,7 @@ from sqlmodel import Session, select
 
 from app.auth import passkeys
 from app.auth.empreinte_jeton import empreinte
-from app.auth.jetons_rafraichissement import revoquer_sessions
+from app.auth.jetons_rafraichissement import fermer_les_connexions, revoquer_sessions
 from app.auth.jwt import creer_jeton_court, decode_token, empreinte_du_compte
 from app.auth.mot_de_passe_a_changer import chemin_demande
 from app.models.core import RoleUtilisateur, Utilisateur
@@ -139,6 +141,24 @@ def exiger_une_passkey_restante(session: Session, user: Utilisateur, *, retirees
     retomberait au premier temps, où le mot de passe seul en pose une nouvelle."""
     if passkey_exigee(user) and len(passkeys.passkeys_du_compte(session, user)) <= retirees:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=DERNIERE_PASSKEY)
+
+
+def fermer_les_sessions_sans_passkey(
+    session: Session, user: Utilisateur, jeton_courant: str | None = None
+) -> int:
+    """La passkey vient d'être exigée de ce compte, ou enregistrée : ses autres sessions, ouvertes
+    par le mot de passe seul, se ferment. Rend leur nombre.
+
+    Un compte qui n'en exige pas garde les siennes, qu'il ait une passkey ou non. Ne valide pas
+    la transaction."""
+    if not (passkey_exigee(user) and a_une_passkey(session, user)):
+        return 0
+    fermees = fermer_les_connexions(session, user.id, sauf=jeton_courant)
+    if fermees:
+        journaliser_securite(
+            "session_fermee", cible_id=user.id, detail=f"jetons={fermees} passkey exigée"
+        )
+    return fermees
 
 
 def _empreinte_des_passkeys(session: Session, user: Utilisateur) -> str:

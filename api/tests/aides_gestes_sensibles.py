@@ -136,6 +136,8 @@ GESTES_SENSIBLES = {
     "de ses liens après une réinitialisation (#4231)",
     ("auth/passkey_admin.py", "exiger_passkey_a_la_connexion"): "le mot de passe seul présenté "
     "par un administrateur qui doit entrer par sa passkey (#3775, lot 1b) : refusé",
+    ("auth/passkey_admin.py", "fermer_les_sessions_sans_passkey"): "les sessions ouvertes par le "
+    "mot de passe seul, fermées quand la passkey devient exigée",
     ("auth/passkey_admin.py", "servir_secours"): "le lien de secours servi : toutes les "
     "passkeys de l'administrateur retirées et ses sessions fermées (#3775, lot 1b)",
     ("routers/auth_passkeys.py", "demander_le_lien_de_secours"): "le lien de secours demandé "

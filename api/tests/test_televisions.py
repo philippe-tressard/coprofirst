@@ -32,6 +32,7 @@ from app.auth.jetons_appareil import PORTEES
 from app.auth.jetons_rafraichissement import revoquer_sessions
 from app.auth.jetons_tv import TELEVISIONS_PAR_COMPTE
 from app.auth.jwt import hash_password
+from app.auth.retenues import projeter
 from app.main import app
 from app.models.core import (
     CommentaireSondage,
@@ -52,6 +53,7 @@ from app.utils import horloge
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_appareils import jeton_de_tv
 from tests.aides_base import compte, poser
+from tests.aides_envois import courriels  # noqa: F401 — la fixture
 from tests.aides_hasard import marque_unique
 from tests.aides_http import client_http
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
@@ -156,7 +158,7 @@ def test_la_tv_recoit_ce_que_recoit_le_telephone_du_meme_compte(moteur, role):
         #  `test_aucune_donnee_d_une_personne_ne_sort_vers_la_tv`.
         r = jetons_appareil.retenue("tv", "GET", chemin)
         recu_hors, attendu_hors = (
-            (jetons_appareil.projeter(r, recu.json()), jetons_appareil.projeter(r, attendu.json()))
+            (projeter(r, recu.json()), projeter(r, attendu.json()))
             if r
             else (recu.json(), attendu.json())
         )
@@ -225,6 +227,16 @@ def test_les_fichiers_suivent_la_regle_du_porteur(moteur):
     assert code(tv, contenu["cachee"]) == code(telephone, contenu["cachee"]) == 404
     #  Hors d'une installation commune, la route des fichiers ne sert rien — à personne.
     assert tv.get(f"/uploads/{contenu['lisible']}").status_code == 404
+
+
+def test_la_personne_est_prevenue_d_une_tv_appairee(moteur, courriels):
+    personne, ident = client_http(moteur, RoleUtilisateur.résident)
+    jeton_de_tv(moteur, personne, nom="Salon")
+    with Session(moteur) as s:
+        adresse = s.get(Utilisateur, ident).email
+    ((code, a, contexte),) = courriels
+    assert (code, a) == ("television_appairee_avis", adresse)
+    assert contexte["television_nom"] == "Salon"
 
 
 def test_la_reponse_d_appairage_dit_la_portee(moteur):

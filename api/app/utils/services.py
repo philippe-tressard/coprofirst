@@ -272,6 +272,7 @@ COURRIELS_DE_SECURITE = frozenset(
         "verification_email",
         "adresse_changement_avis",
         "passkey_ajoutee_avis",
+        "television_appairee_avis",
         "identite_externe_ajoutee_avis",
         "delegation_ouverte_avis",
         "role_donne_avis",

@@ -14,7 +14,7 @@ conseil ne les voit pas. Les règles propres à la TV vivent dans `auth/jetons_t
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session, select
 
@@ -22,6 +22,7 @@ from app.auth import appairage_ecran
 from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user
 from app.auth.jetons_tv import TELEVISIONS_PAR_COMPTE, place_pour_une_television
+from app.auth.televisions_avis import prevenir_de_l_appairage
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.ecrans import Television
@@ -66,11 +67,13 @@ class TelevisionLue(BaseModel):
 def appairer_television(
     request: Request,
     body: TelevisionDemandee,
+    background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
     """La personne saisit le code court affiché par sa TV, et la nomme. La TV lira ensuite
-    ce que ce compte voit — la cloche, le Fil, la Communauté —, sans rien écrire."""
+    ce que ce compte voit — la cloche, le Fil, la Communauté —, sans rien écrire. Un courriel le
+    lui dit : si ce n'est pas elle, elle le saura."""
     maintenant = horloge.maintenant()
     if not place_pour_une_television(session, user.id, maintenant):
         raise HTTPException(
@@ -87,7 +90,9 @@ def appairer_television(
     journaliser_securite(
         "television_appairee", acteur_id=user.id, cible_id=user.id, detail=f"demande {demande.id}"
     )
-    return TelevisionConfirmee(nom=demande.nom or "")
+    nom = demande.nom or ""
+    prevenir_de_l_appairage(session, user, nom, background_tasks)
+    return TelevisionConfirmee(nom=nom)
 
 
 @router.get("", response_model=list[TelevisionLue])

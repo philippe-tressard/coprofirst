@@ -101,6 +101,7 @@ EXPECTED_VARS: dict[str, set[str]] = {
     "adresse_changement_avis": {"destinataire", "nouvelle_adresse", "par_un_administrateur"},
     #  L'avis d'une passkey ajoutée au compte (#3775).
     "passkey_ajoutee_avis": {"destinataire", "passkey_nom"},
+    "television_appairee_avis": {"destinataire", "television_nom"},
     "identite_externe_ajoutee_avis": {"destinataire", "fournisseur"},
     #  La délégation posée à la validation d'un aidant.
     "delegation_ouverte_avis": {"destinataire", "aidant"},

@@ -59,6 +59,19 @@ session : la déconnexion ne révoque que lui, et son jeton d'accès expire seul
 🔒 `test_deconnexion_session.py` (le parcours), `test_jeton_rejoue.py` (aucune
 révocation écrite hors de ce module).
 
+## Un rejeu ne compte que tant que SA session vit (28/12/2026)
+
+La réaction ferme la session du porteur légitime et celle du voleur : elle vaut quand
+l'une d'elles est ouverte. Une session déjà fermée — déconnexion, mot de passe posé,
+premier rejeu — n'a plus rien à fermer, et son vieux jeton reçoit un 401 simple.
+
+## Un échange et une fermeture s'attendent (28/12/2026)
+
+Tous deux prennent la ligne du COMPTE (`verrouiller_le_compte`) avant de lire ses jetons :
+le jeton neuf d'un échange en cours tombe avec les autres, et un échange qui a attendu relit
+le sien. L'ordre des verrous est le même partout — code d'app et appairage, compte, jetons —,
+sans quoi deux gestes s'attendraient l'un l'autre. 🔒 `test_fermeture_et_echange.py`.
+
 ## La purge garde les jetons échangés jusqu'à leur expiration
 
 Sans eux, rien ne reconnaît le jeton rejoué : il devient « inconnu », donc un
@@ -92,6 +105,31 @@ DELAI_GRACE_ROTATION = timedelta(minutes=2)
 def nouvelle_session() -> str:
     """L'identifiant d'une session neuve : 128 bits de `secrets`, jamais `random`."""
     return secrets.token_urlsafe(16)
+
+
+def verrouiller_le_compte(session: Session, user_id: int) -> None:
+    """Prend la ligne du compte jusqu'à la fin de la transaction. `key_share` : une ligne qui
+    le cite (une TV, un jeton) s'insère quand même."""
+    session.exec(
+        select(Utilisateur.id).where(Utilisateur.id == user_id).with_for_update(key_share=True)
+    ).first()
+
+
+def relire_sous_verrou(session: Session, jeton: RefreshToken) -> Optional[RefreshToken]:
+    """Le jeton présenté, relu une fois le compte pris — `None` s'il a cessé de valoir pendant
+    l'attente : session fermée, ou jeton purgé.
+
+    Échangé pendant l'attente, il vaut encore : deux onglets qui s'éveillent ensemble présentent
+    le même, et chacun repart avec un jeton de la MÊME session. Un rejeu ultérieur les ferme."""
+    verrouiller_le_compte(session, jeton.user_id)
+    relu = session.exec(
+        select(RefreshToken)
+        .where(RefreshToken.id == jeton.id)
+        .execution_options(populate_existing=True)
+    ).first()
+    if relu is None or (relu.revoked and relu.remplace_le is None):
+        return None
+    return relu
 
 
 def remplacer(session: Session, jeton: RefreshToken, maintenant: datetime) -> str:
@@ -157,6 +195,7 @@ def fermer_session_designee(session: Session, user_id: int, session_id: str) -> 
     """Révoque les jetons d'UNE session du compte, désignée par son identifiant ; rend leur
     nombre. La déconnexion la lit sur le cookie ; un code d'app rejoué, sur sa ligne
     (`auth/remise_app`). Ne valide pas la transaction."""
+    verrouiller_le_compte(session, user_id)
     jetons = session.exec(
         select(RefreshToken).where(
             RefreshToken.user_id == user_id,
@@ -170,13 +209,38 @@ def fermer_session_designee(session: Session, user_id: int, session_id: str) -> 
     return len(jetons)
 
 
-def est_rejoue(jeton: RefreshToken, maintenant: datetime) -> bool:
-    """Ce jeton a été échangé, et il revient après le délai de grâce."""
+def est_rejoue(session: Session, jeton: RefreshToken, maintenant: datetime) -> bool:
+    """Ce jeton a été échangé, il revient après le délai de grâce, et sa session est ouverte.
+    Un jeton SANS session (émis avant le 23/11/2026) se juge sur l'échange seul."""
     return (
         jeton.revoked
         and jeton.remplace_le is not None
         and maintenant - jeton.remplace_le > DELAI_GRACE_ROTATION
+        and (jeton.session_id is None or session_encore_ouverte(session, jeton.session_id))
     )
+
+
+def fermer_les_connexions(session: Session, user_id: int, sauf: Optional[str] = None) -> int:
+    """Révoque les jetons encore actifs du compte, sauf `sauf` (le jeton BRUT de la session
+    appelante) ; rend leur nombre. Ses appareils restent : c'est la preuve d'entrée qui change,
+    pas la main qui tient le compte (`revoquer_sessions` retire tout). Ne valide pas la
+    transaction."""
+    verrouiller_le_compte(session, user_id)
+    actifs = session.exec(
+        select(RefreshToken).where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.revoked == False,  # noqa: E712
+        )
+    ).all()
+    revoques = 0
+    garde = empreinte(sauf) if sauf is not None else None
+    for jeton in actifs:
+        if garde is not None and jeton.token == garde:
+            continue
+        jeton.revoked = True
+        session.add(jeton)
+        revoques += 1
+    return revoques
 
 
 def revoquer_sessions(session: Session, user_id: int, sauf: Optional[str] = None) -> int:
@@ -200,27 +264,19 @@ def revoquer_sessions(session: Session, user_id: int, sauf: Optional[str] = None
     """
     #  EN PREMIER, code d'app et appairage : un échange en cours tient sa ligne. L'attendre ici
     #  fait lire ensuite, avec les autres, le jeton ou la TV qu'il vient d'émettre.
-    session.exec(
-        delete(CodeConnexionApp).where(
-            CodeConnexionApp.utilisateur_id == user_id, CodeConnexionApp.servi_le.is_(None)
+    #  Sans `autoflush` : le compte que l'appelant a modifié s'écrirait d'abord, donc se
+    #  verrouillerait avant eux.
+    with session.no_autoflush:
+        session.exec(
+            delete(CodeConnexionApp).where(
+                CodeConnexionApp.utilisateur_id == user_id, CodeConnexionApp.servi_le.is_(None)
+            )
         )
-    )
-    for appareils in (AppairageEcran, Appareil, JetonMontre, Television):
-        retirer_du_compte(session, appareils, user_id)
-    actifs = session.exec(
-        select(RefreshToken).where(
-            RefreshToken.user_id == user_id,
-            RefreshToken.revoked == False,  # noqa: E712
-        )
-    ).all()
-    revoques = 0
-    garde = empreinte(sauf) if sauf is not None else None
-    for jeton in actifs:
-        if garde is not None and jeton.token == garde:
-            continue
-        jeton.revoked = True
-        session.add(jeton)
-        revoques += 1
+        retirer_du_compte(session, AppairageEcran, user_id)
+        revoques = fermer_les_connexions(session, user_id, sauf)
+        #  Le compte est pris : ces appareils-là se lisent après l'échange qui les faisait naître.
+        for appareils in (Appareil, JetonMontre, Television):
+            retirer_du_compte(session, appareils, user_id)
     return revoques
 
 
@@ -231,12 +287,13 @@ def fermer_apres_rejeu(session: Session, user_id: int) -> int:
     L'incrément s'écrit en SQL (`generation_sessions + 1`) : deux rejeux
     simultanés en font deux, jamais un seul perdu. Ne valide pas la transaction.
     """
+    revoques = revoquer_sessions(session, user_id)
     session.exec(
         update(Utilisateur)
         .where(Utilisateur.id == user_id)
         .values(generation_sessions=Utilisateur.generation_sessions + 1)
     )
-    return revoquer_sessions(session, user_id)
+    return revoques
 
 
 def purger(session: Session, maintenant: datetime) -> int:

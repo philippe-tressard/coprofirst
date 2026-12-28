@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -21,6 +20,7 @@ from app.models.core import RoleUtilisateur
 from app.models.ecrans import Television
 from app.utils import horloge
 from tests.aides_base import compte
+from tests.aides_concurrence import attend, au_moment_de_valider
 from tests.aides_http import client_http, connecter
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
@@ -87,8 +87,7 @@ def test_un_echange_attend_la_fermeture_des_sessions_en_cours(moteur):
     with ThreadPoolExecutor(1) as fil, Session(moteur) as s:
         revoquer_sessions(s, ident)
         attente = fil.submit(echange)
-        with pytest.raises(TimeoutError):
-            attente.result(timeout=0.5)
+        attend(attente)
         s.commit()
         assert attente.result(timeout=10) == (None, None, appairage_ecran.INCONNU)
     assert _televisions(moteur, ident) == []
@@ -105,17 +104,7 @@ def test_la_fermeture_des_sessions_attend_un_echange_en_cours(moteur, monkeypatc
             s.commit()
 
     with ThreadPoolExecutor(1) as fil, Session(moteur) as s:
-        valider = s.commit
-
-        def commit():
-            s.flush()
-            fermeture = fil.submit(ferme)
-            with pytest.raises(TimeoutError):
-                fermeture.result(timeout=0.5)
-            valider()
-            fermeture.result(timeout=10)
-
-        monkeypatch.setattr(s, "commit", commit)
+        au_moment_de_valider(monkeypatch, s, fil, ferme)
         monkeypatch.setattr(s, "refresh", lambda _: None)
         appairage_ecran.echanger(s, code, horloge.maintenant())
     assert _televisions(moteur, ident) == []

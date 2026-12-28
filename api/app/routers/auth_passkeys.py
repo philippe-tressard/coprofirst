@@ -27,7 +27,7 @@ from app.auth import passkey_admin, passkeys
 from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user
 from app.auth.identites_externes import exiger_un_autre_moyen
-from app.auth.jwt import verify_password
+from app.auth.jwt import eprouver_mot_de_passe
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.passkeys_avis import envoyer_le_lien_de_secours, prevenir_de_l_ajout
 from app.auth.preuve_identite import exiger_preuve
@@ -123,9 +123,11 @@ def enregistrer_une_passkey(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    refresh_token: str | None = Cookie(default=None),
 ):
     """Garde la passkey que l'appareil vient de créer pour le défi tiré, et prévient
     la personne par courriel — si ce n'est pas elle, elle le saura."""
+    attendue = passkey_admin.passkey_a_enregistrer(session, user)
     try:
         passkey = passkeys.enregistrer(session, user, body.reponse, body.nom)
     except HTTPException:
@@ -133,6 +135,8 @@ def enregistrer_une_passkey(
         session.commit()
         raise
     lue = PasskeyLue.model_validate(passkey)
+    if attendue:
+        passkey_admin.fermer_les_sessions_sans_passkey(session, user, refresh_token)
     prevenir_de_l_ajout(session, user, lue.nom, background_tasks)
     session.commit()
     return lue
@@ -206,11 +210,8 @@ def demander_le_lien_de_secours(
     pour retirer ses passkeys. Le refus d'un mot de passe faux est celui de la connexion ;
     un compte qui n'exige pas de passkey ne reçoit rien, sans que la réponse le dise."""
     user = compte_par_adresse(session, body.email)
-    if (
-        user is None
-        or not user.hashed_password
-        or not verify_password(body.mot_de_passe, user.hashed_password)
-    ):
+    prouve = eprouver_mot_de_passe(body.mot_de_passe, user.hashed_password if user else None)
+    if user is None or not prouve:
         journaliser_securite(
             "connexion_refusee", cible_id=user.id if user else None, detail="lien de secours"
         )

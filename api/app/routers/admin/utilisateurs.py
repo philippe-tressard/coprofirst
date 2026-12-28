@@ -12,6 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 from app.auth.deps import origine_de_ma_session, require_admin, require_cs_or_admin
+from app.auth.passkey_admin import fermer_les_sessions_sans_passkey
 from app.auth.preuve_identite import exiger_preuve_du_site
 from app.database import get_session
 from app.utils.journal_securite import journaliser_securite
@@ -27,7 +28,6 @@ from app.utils.comptes import (
     refuser_statut_technique,
     condition_hors_comptes_techniques,
     marquer_decide,
-    comptes_ouverts,
 )
 from app.utils.fermeture_compte import desactiver
 from app.utils.liaisons_comptes import Liaisons
@@ -48,9 +48,10 @@ from app.utils.cloche import sonner_systeme
 from app.utils.verification_adresse import demander_changement_adresse
 
 from app.utils.gestes_roles import (
-    ROLES_JAMAIS_VACANTS,
     ROLES_SOUS_PREUVE,
     GestesRoles,
+    exiger_fermeture_permise,
+    exiger_un_autre_titulaire,
     gestes_roles,
     refus_operateur,
     titulaires,
@@ -163,27 +164,6 @@ def _exiger_geste_operateur(
         raise HTTPException(*refus)
 
 
-def _exiger_un_autre_titulaire(
-    session: Session, cible: Utilisateur, role: RoleUtilisateur | str
-) -> None:
-    """Refuse de retirer un rôle de `ROLES_JAMAIS_VACANTS` à son dernier titulaire actif.
-
-    Lu en Python, par `has_role` : un `roles_json` vide retombe sur la colonne
-    `role`, qu'un filtre SQL sur la chaîne ne verrait pas.
-    """
-    nom = valeur(role)
-    if nom not in ROLES_JAMAIS_VACANTS:
-        return
-    autres = comptes_ouverts(session, sauf=cible.id)
-    if not any(u.has_role(nom) for u in autres):
-        raise HTTPException(
-            400,
-            #  Refus levé en français, traduit entier par le catalogue (`messages_api`, #3392).
-            f"Il ne resterait plus aucun compte {libelle_role(role, langue=LANGUE_PAR_DEFAUT)} : "
-            "accordez d'abord ce rôle à un autre compte.",
-        )
-
-
 @router.post("/utilisateurs/{user_id}/ajouter-role", response_model=UserRead)
 def ajouter_role(
     request: Request,
@@ -204,6 +184,9 @@ def ajouter_role(
     if sous_preuve or body.mot_de_passe_actuel is not None:
         exiger_preuve_du_site(request, admin, body.mot_de_passe_actuel, origine, "rôle donné")
     user.ajouter_role(role)
+    if role == RoleUtilisateur.admin:
+        #  Sa passkey lui est exigée désormais : une session ouverte sans elle ne suffit plus.
+        fermer_les_sessions_sans_passkey(session, user)
     #  🔴 En WARNING : c'est le geste qui donne des droits. La `Notification` part
     #  au concerné et ne dit pas QUI a agi — le journal, lui, nomme l'admin.
     journaliser_securite("role_ajoute", acteur_id=admin.id, cible_id=user.id, detail=valeur(role))
@@ -237,7 +220,7 @@ def retirer_role(
     """Retirer un rôle d'un utilisateur (le rôle 'résident' ne peut pas être retiré).
 
     À soi-même compris : Admin et Opérateur se quittent, sauf par leur dernier
-    titulaire actif (`_exiger_un_autre_titulaire`).
+    titulaire actif (`gestes_roles.exiger_un_autre_titulaire`).
     """
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
     if body.role == RoleUtilisateur.résident.value:
@@ -246,7 +229,7 @@ def retirer_role(
         )
     role = _role_demande(body.role)
     _exiger_geste_operateur(user, role, retrait=True)
-    _exiger_un_autre_titulaire(session, user, role)
+    exiger_un_autre_titulaire(session, user, role)
     user.retirer_role(role)
     journaliser_securite("role_retire", acteur_id=admin.id, cible_id=user.id, detail=valeur(role))
     sonner_systeme(
@@ -317,6 +300,9 @@ def modifier_utilisateur(
     if body.statut is not None:
         refuser_statut_technique(body.statut, user.statut)
     bascule_actif = body.actif is not None and body.actif != user.actif
+    if body.actif is False:
+        #  Avant toute écriture : la fiche recopiée le dirait déjà fermé.
+        exiger_fermeture_permise(session, user)
     if body.email is not None:
         demander_changement_adresse(
             session,
@@ -374,7 +360,7 @@ def supprimer_utilisateur(
     Nettoie toutes les interactions liées : lots, tokens, accès, notifications, votes, baux, etc."""
     if admin.id == user_id:
         raise HTTPException(400, "Vous ne pouvez pas supprimer votre propre compte.")
-    ou_404(session, Utilisateur, user_id, "Utilisateur")
+    exiger_fermeture_permise(session, ou_404(session, Utilisateur, user_id, "Utilisateur"))
 
     #  Le corps de l'effacement vit dans `utils/suppression_compte` depuis #1580 :
     #  la purge des comptes inactifs l'appelle aussi, et une seconde écriture

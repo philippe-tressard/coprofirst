@@ -121,6 +121,11 @@ def est_courant(mot_de_passe: str) -> bool:
     mot = _minuscules_sans_accent(mot_de_passe)
     if any(_est_prevu(r) for r in _racines(mot)):
         return True
-    #  « A12345678! » : presque aucune lettre, et des chiffres qui se suivent.
-    chiffres = re.sub(r"\D", "", mot)
-    return len(re.sub(r"[^a-z]", "", mot)) <= 2 and len(chiffres) >= 4 and _est_prevu(chiffres)
+    lettres, chiffres = re.sub(r"[^a-z]", "", mot), re.sub(r"\D", "", mot)
+    #  « A12345678! », « Abc12345! » : presque aucune lettre, et des chiffres qui se suivent.
+    if len(lettres) <= 3 and len(chiffres) >= 4 and _est_prevu(chiffres):
+        return True
+    #  « Abc2026! », « Aaa1987! » : trois lettres prévues, et une année au plus. Plus de chiffres,
+    #  que rien n'enchaîne, et le mot de passe ne se devine pas.
+    prevues = len(set(lettres)) == 1 or any(lettres in suite for suite in _SUITES)
+    return len(lettres) == 3 and len(chiffres) <= 4 and prevues

@@ -130,7 +130,11 @@ def test_l_epreuve_du_mot_de_passe_n_a_qu_une_porte():
     """Une cinquième copie de l'épreuve oublierait le compte sans mot de passe."""
     admis = {
         "auth/preuve_identite.py",  # la porte
-        "routers/auth_passkeys.py",  # le lien de secours : personne n'est connecté
+        "auth/jwt.py",  # l'épreuve qu'un compte absent refuse au même prix, ci-dessous
         "utils/mots_de_passe.py",  # « est-ce l'ancien ? », jamais une épreuve
     }
     assert {module for module, _ in appelants("verify_password")} == admis
+    #  Le lien de secours : personne n'est connecté.
+    assert {module for module, _ in appelants("eprouver_mot_de_passe")} == {
+        "routers/auth_passkeys.py"
+    }

@@ -26,6 +26,7 @@ from app.utils.journal_securite import journaliser_securite
 from app.utils.leurres import est_adresse_leurre
 from app.auth.jwt import (
     decode_token,
+    eprouver_dans_le_vide,
     hash_password,
     verify_and_rehash,
 )
@@ -40,6 +41,7 @@ from app.auth.jetons_rafraichissement import (
     est_rejoue,
     fermer_apres_rejeu,
     fermer_session,
+    relire_sous_verrou,
     remplacer,
 )
 from app import contexte
@@ -237,12 +239,14 @@ def login(
     if est_adresse_leurre(body.email):
         #  Le faux compte (#2365) : personne de légitime ne s'y connecte. Le même
         #  401 qu'un mauvais mot de passe — rien ne dit au visiteur qu'il est vu.
+        eprouver_dans_le_vide()
         journaliser_securite("connexion_leurre")
         raise HTTPException(status_code=401, detail=IDENTIFIANTS_INCORRECTS)
     user = compte_par_adresse(session, body.email)
     if not user or not user.hashed_password:
         #  🔴 L'adresse essayée ne s'écrit PAS dans le journal (#777) : la ligne dit
         #  qu'une tentative a échoué sur un compte inconnu, et cela suffit.
+        eprouver_dans_le_vide()
         journaliser_securite("connexion_refusee", detail="compte inconnu")
         raise HTTPException(status_code=401, detail=IDENTIFIANTS_INCORRECTS)
     valid, new_hash = verify_and_rehash(body.password, user.hashed_password)
@@ -279,7 +283,7 @@ def refresh(
         select(RefreshToken).where(RefreshToken.token == empreinte(refresh_token))
     ).first()
     maintenant = horloge.maintenant()
-    if stored and est_rejoue(stored, maintenant):
+    if stored and est_rejoue(session, stored, maintenant):
         #  Un jeton déjà échangé qui revient : le porteur légitime ou un voleur,
         #  on ne sait pas lequel — toutes les sessions ferment, jetons d'accès
         #  compris (#2481). Même réponse qu'une session expirée : le voleur
@@ -291,6 +295,10 @@ def refresh(
         )
         raise HTTPException(401, "Session expirée. Reconnectez-vous.")
     if not stored or stored.revoked or stored.expires_at < maintenant:
+        raise HTTPException(401, "Session expirée. Reconnectez-vous.")
+    #  Une fermeture en cours se termine d'abord : elle emporte ce jeton, ou celui qu'il devient.
+    stored = relire_sous_verrou(session, stored)
+    if stored is None:
         raise HTTPException(401, "Session expirée. Reconnectez-vous.")
 
     user = session.get(Utilisateur, stored.user_id)

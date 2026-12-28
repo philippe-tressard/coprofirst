@@ -55,6 +55,10 @@ CONTEXTES = {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "passkey_nom": "téléphone",
     },
+    "television_appairee_avis": {
+        "destinataire": {"prenom": "Prénom", "nom": "Nom"},
+        "television_nom": "Salon",
+    },
     "identite_externe_ajoutee_avis": {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "fournisseur": "Google",
