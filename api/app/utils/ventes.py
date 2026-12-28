@@ -23,7 +23,7 @@ from sqlmodel import Session, col, select
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
 from app.utils.arrivee_declaree import vente_enregistree
-from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import lien_compte_lot, poser_titre
 from app.utils.mes_batiments import invalider_cache
 from app.utils.roles_du_statut import changer_statut
 from app.utils.valeurs import valeur
@@ -235,7 +235,8 @@ def poser_lien_coproprietaire(
     lien = lien_compte_lot(session, compte.id, lot_id)
     avant = f"{valeur(lien.type_lien)}{'' if lien.actif else INACTIF}" if lien else None
     lien = lien or UserLot(user_id=compte.id, lot_id=lot_id)
-    lien.type_lien, lien.actif = nature, True
+    tenu_de = lien.delegation_id
+    poser_titre(lien, nature)
     session.add(lien)
     session.flush()
     vente_enregistree(session, compte.id, lot_id)
@@ -247,6 +248,7 @@ def poser_lien_coproprietaire(
             compte_id=compte.id,
             avant=avant,
             apres=nature.value,
+            delegation_id=tenu_de,
         )
     )
     invalider_cache(compte.id)

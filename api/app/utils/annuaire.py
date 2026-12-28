@@ -272,6 +272,7 @@ def rapprochement(session: Session, nom: Optional[str], *, localiser: bool = Tru
     from app.models.core import LotImport
     from app.models.copropriete import Lot
     from app.utils.import_xlsx import etage_de_lot
+    from app.utils.nom_valide import cle_de
     from app.utils.rapprochement_noms import _cle_de_nom
     from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
@@ -285,7 +286,7 @@ def rapprochement(session: Session, nom: Optional[str], *, localiser: bool = Tru
             for u in session.exec(
                 select(Utilisateur).where(Utilisateur.actif == True).order_by(Utilisateur.id)  # noqa: E712
             ).all()
-            if _cle_de_nom(u.nom) == cle
+            if cle_de(u)[0] == cle
         ),
         None,
     )

@@ -16,6 +16,7 @@ from app.auth.deps_appareil import (  # noqa: F401 — réexportés
 from app.auth.jetons_rafraichissement import session_encore_ouverte
 from app.auth.jwt import decode_token, empreinte_du_compte
 from app.auth.mot_de_passe_a_changer import exiger_mot_de_passe_change
+from app.auth.origine_session import origine_de
 from app.auth.passkey_admin import exiger_passkey_enregistree
 from app.database import get_session
 from app.utils.nature_affaire import est_actualite
@@ -63,6 +64,15 @@ def _get_current_user(
             detail="Session invalidée — reconnectez-vous.",
         )
     return user
+
+
+def origine_de_ma_session(
+    access_token: str | None = Cookie(default=None), session: Session = Depends(get_session)
+) -> str | None:
+    """`site`, `app`, ou `None` si elle est inconnue (`auth/origine_session`). Ne juge pas le
+    jeton : la route prend aussi la dépendance qui le fait."""
+    sid = (decode_token(access_token or "") or {}).get("sid")
+    return origine_de(session, sid) if isinstance(sid, str) else None
 
 
 def get_current_user(

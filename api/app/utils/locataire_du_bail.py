@@ -39,7 +39,8 @@ from app.models.bailleur import NatureGeste
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils.historique_bail import tracer
 from app.utils.noms import cle_de_personne, nom_affiche
-from app.utils.rapprochement_noms import _matches_user, _user_keys
+from app.utils.nom_valide import cles_de
+from app.utils.rapprochement_noms import _matches_user
 from app.utils.recuperer import precharger
 
 #: Les coordonnées saisies par un tiers, que l'inscription remplace.
@@ -159,7 +160,7 @@ def _cle(bail: LocationBail, nom: str) -> str:
 
 def saisis_au_nom_de(user: Utilisateur, baux: Iterable[LocationBail]) -> list[LocationBail]:
     """Parmi ces baux sans compte, ceux dont le nom saisi répond à celui de cette personne."""
-    cles = _user_keys(user.nom or "", user.prenom or "")
+    cles = cles_de(user)
     return [
         b
         for b in baux

@@ -34,6 +34,7 @@ from app.models.courriel import RelanceCourriel, ReponseRelance, VersementCourri
 from app.models.delegations import Delegation, StatutDelegation
 from app.models.lot_import import LotImport
 from app.models.points_conseil import VALIDE, PointConseil, PresentPoint
+from app.utils.lots_delegues import eteindre
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +181,8 @@ def purger(session: Session, maintenant: datetime, aujourd_hui: date) -> dict[st
         .values(premier_nom=None, premier_adresse=None)
     ).rowcount
 
+    #  La date de fin est passée depuis hier, sans qu'aucun geste ne le dise.
+    eteindre(session)
     motifs = session.execute(
         update(Delegation)
         .where(_fin_avant(maintenant, aujourd_hui), Delegation.motif != "")

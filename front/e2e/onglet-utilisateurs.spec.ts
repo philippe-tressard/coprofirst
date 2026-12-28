@@ -86,6 +86,44 @@ test('le bouton 🏠 ouvre l’accueil de l’arrivant, avec ses deux champs', a
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+//  Un nom changé par la personne ne la rapproche de rien avant que l'administration le confirme
+//  (`utils/nom_valide`) : la liste dit l'ancien, et seule la case cochée confirme le nouveau.
+for (const confirme of [true, false])
+	test(`un nom changé par la personne : ${confirme ? 'confirmé' : 'laissé en attente'}`, async ({
+		page,
+	}) => {
+		let recu: Record<string, unknown> | null = null;
+		let ancien: string | null = 'Jean PERRIN';
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/auth/me') return ADMIN;
+			if (chemin === '/api/admin/utilisateurs')
+				return [{ ...COMPTES[0], ancien_nom: ancien }, COMPTES[1]];
+		});
+		await page.route(
+			(url) => url.pathname === '/api/admin/utilisateurs/21',
+			(route) => {
+				recu = route.request().postDataJSON() as Record<string, unknown>;
+				if (recu.nom_confirme) ancien = null;
+				return route.fulfill({ json: COMPTES[0] });
+			},
+		);
+		await page.goto('/admin?onglet=utilisateurs');
+		await attendreHydratation(page);
+
+		const avis = page.getByText('A changé de nom, avant : Jean PERRIN');
+		await expect(avis).toHaveCount(1);
+		await page
+			.locator('tr', { hasText: 'Jeanne MARTIN' })
+			.getByRole('button', { name: 'Modifier', exact: true })
+			.click();
+		const caseNom = page.getByLabel('Confirmer son nouveau nom (avant : Jean PERRIN)');
+		await expect(caseNom).not.toBeChecked();
+		if (confirme) await caseNom.check();
+		await page.getByRole('button', { name: 'Enregistrer' }).click();
+		await expect.poll(() => recu?.nom_confirme).toBe(confirme);
+		await expect(avis).toHaveCount(confirme ? 0 : 1);
+	});
+
 //  🔴 Sur téléphone, le tableau dépassait l'écran et ses dernières colonnes
 //  (rôles, actions) étaient inatteignables : la carte posait `overflow: hidden`,
 //  qui annulait le défilement que `.card` reçoit sous 767 px (22/10/2026). On

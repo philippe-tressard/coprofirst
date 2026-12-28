@@ -5,7 +5,7 @@ comptes, et l'image précédente l'ignore (#1757). Un compte qui avait fermé la
 elle n'en a laissé aucune trace : elle lui revient une fois, à une visite d'un autre jour.
 
 Revision ID: 0438
-Revises: 0435
+Revises: 0437
 """
 
 import sqlalchemy as sa
@@ -15,7 +15,7 @@ from alembic import op
 from app.utils.colonnes_presentes import colonnes_presentes
 
 revision = "0438"
-down_revision = "0435"
+down_revision = "0437"
 branch_labels = None
 depends_on = None
 

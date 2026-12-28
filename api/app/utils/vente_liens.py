@@ -5,6 +5,9 @@ la COPIE du lien de la personne qu'il aide, posée à la validation de son compt
 (`routers/admin/comptes`) — son type dit alors « propriétaire » ou « bailleur ». Un fils peut aussi
 aider sa mère ET posséder une part : rien, dans les données, ne distingue ce lien d'une copie.
 
+Ce que le site sait : `UserLot.delegation_id` marque la copie posée depuis le 27/12/2026
+(`utils/lots_delegues`), quel que soit le profil du compte. Il ne dit rien des liens d'avant.
+
 La vente éteint l'accès de qui gérait ou aidait pour le vendeur : la politique de confidentialité
 le dit. Quand le site ne sait pas pour qui, il ne devine pas, il demande au conseil — et rien ne
 s'enregistre sans réponse.
@@ -31,6 +34,7 @@ from sqlmodel import Session, col, select
 
 from app.models.core import Mandat, StatutUtilisateur, TypeLien, UserLot, Utilisateur
 from app.models.delegations import Delegation, StatutDelegation
+from app.utils.nom_valide import cle_de
 from app.utils.rapprochement_noms import _cle_de_nom
 
 COPROPRIETAIRES = (TypeLien.propriétaire, TypeLien.bailleur)
@@ -39,6 +43,10 @@ COPROPRIETAIRES = (TypeLien.propriétaire, TypeLien.bailleur)
 _POUR_AUTRUI = (StatutUtilisateur.mandataire, StatutUtilisateur.aidant)
 
 Ligne = tuple[UserLot, Utilisateur]
+
+
+def _peut_etre_pour_autrui(lien: UserLot, compte: Utilisateur) -> bool:
+    return compte.statut in _POUR_AUTRUI or lien.delegation_id is not None
 
 
 @dataclass
@@ -71,11 +79,11 @@ def copies_presumees(lignes: Iterable[Ligne]) -> set[int]:
     gestionnaire, sur un lot qui a un autre copropriétaire. Seul sur le lot, il en est le
     propriétaire. `lignes` : TOUS les liens de copropriétaire de ces lots."""
     lignes = list(lignes)
-    pour_soi = {lien.lot_id for lien, compte in lignes if compte.statut not in _POUR_AUTRUI}
+    pour_soi = {lien.lot_id for lien, compte in lignes if not _peut_etre_pour_autrui(lien, compte)}
     return {
         lien.id
         for lien, compte in lignes
-        if compte.statut in _POUR_AUTRUI and lien.lot_id in pour_soi
+        if _peut_etre_pour_autrui(lien, compte) and lien.lot_id in pour_soi
     }
 
 
@@ -110,7 +118,7 @@ class _Relations:
             and (
                 (compte.id, lot_id, p.id) in self.mandats
                 or (compte.id, p.id) in self.delegations
-                or (all(dite) and dite == (_cle_de_nom(p.nom), _cle_de_nom(p.prenom)))
+                or (all(dite) and dite == cle_de(p))
             )
         }
 
@@ -135,7 +143,7 @@ def classer(
     for lien, compte in liens_ouverts(session, COPROPRIETAIRES, sur_ces_lots):
         if compte.id in ids:
             continue
-        if compte.statut in _POUR_AUTRUI:
+        if _peut_etre_pour_autrui(lien, compte):
             douteux.append((True, (lien, compte)))
         else:
             restants[lien.lot_id].append(compte)

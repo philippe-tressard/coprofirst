@@ -18,7 +18,8 @@ from app.schemas_arrivee import LotsDuNom
 from app.utils import homonymes
 from app.utils.arrivee_declaree import COPRO
 from app.utils.lignes_proposees import decrire, lignes_a_proposer, rattacher_les_lignes
-from app.utils.rapprochement_noms import _matches_user, _user_keys, nomme_la_personne
+from app.utils.nom_valide import cles_de, nom_de
+from app.utils.rapprochement_noms import _matches_user, nomme_la_personne
 
 #: À qui un lot du fichier peut revenir. Un locataire tient le sien de son bail, un aidant de
 #: la personne qu'il aide.
@@ -29,16 +30,14 @@ def lignes_du_nom(session: Session, compte: Utilisateur) -> list[LotImport]:
     """Les lignes qui portent son nom de famille, que ce compte n'a pas encore."""
     if compte.statut not in CONCERNES:
         return []
-    cles = _user_keys(compte.nom, compte.prenom)
+    cles = cles_de(compte)
     seul_de_son_nom = not homonymes.a_un_homonyme(session, compte)
 
     def porte_son_nom(cellule: str) -> bool:
         #  Avant la validation, qui rattache seule les lignes à son nom et son prénom, il n'y a
         #  rien à en dire.
         deja_dit = (
-            not compte.actif
-            and seul_de_son_nom
-            and nomme_la_personne(cellule, compte.nom, compte.prenom)
+            not compte.actif and seul_de_son_nom and nomme_la_personne(cellule, *nom_de(compte))
         )
         return _matches_user(cellule, cles) and not deja_dit
 

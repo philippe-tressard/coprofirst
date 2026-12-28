@@ -37,14 +37,15 @@ from sqlmodel import Session, select
 
 from app.models.core import LotImport, StatutLotImport, UserLot, Utilisateur
 from app.utils.comptes import est_compte_technique
-from app.utils.rapprochement_noms import _cle_de_nom, _matches_user, _user_keys
+from app.utils.nom_valide import cle_de, cles_de
+from app.utils.rapprochement_noms import _cle_de_nom, _matches_user
 from app.utils.vente_liens import COPROPRIETAIRES
 from app.utils.ventes import DerniereVente, Identite, dernieres_ventes
 
 
 def est_nomme(nom_du_fichier: Optional[str], compte: Utilisateur | Identite) -> bool:
     """Le fichier nomme-t-il ce compte, ou cette personne sans compte ?"""
-    if _matches_user(nom_du_fichier or "", _user_keys(compte.nom, compte.prenom)):
+    if _matches_user(nom_du_fichier or "", cles_de(compte)):
         return True
     #  Une SCI au fichier, son gérant pour compte : c'est le même copropriétaire.
     societe = _cle_de_nom(compte.societe)
@@ -106,7 +107,7 @@ def _a_rattacher_a_la_main(
     oublié ses parties, deux ans après."""
     if vente is None:
         return False
-    lui = (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
+    lui = cle_de(compte)
     if any(lui == (_cle_de_nom(a.nom), _cle_de_nom(a.prenom)) for a in vente.acheteurs):
         return False
     if ligne.importe_le is None or ligne.importe_le <= vente.enregistree_le:
