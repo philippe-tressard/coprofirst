@@ -51,8 +51,7 @@ export interface DemandeSuppressionTraitee {
 }
 
 export const suppressionCompte = {
-	etat: () =>
-		api.get<EtatDemandeSuppression>('/auth/demande-suppression?effacement_immediat=true'),
+	etat: () => api.get<EtatDemandeSuppression>('/auth/demande-suppression?effacement_immediat=true'),
 	/** Efface aussitôt. 400 : mot de passe faux ; 409 : une demande est déjà en cours. */
 	demander: (data: {
 		mot_de_passe: string;
