@@ -1,4 +1,5 @@
 import { api, BASE } from './client';
+import type { ChampsStandBy } from '#lib/stand-by.ts';
 import type {
 	AnnonceHall,
 	AnnonceHallInput,
@@ -301,12 +302,10 @@ export const tickets = {
 	//  n'en parle pas — le serveur ne touche alors pas à celui du ticket (#497).
 	addEvolution: (
 		id: number,
-		data: {
+		data: ChampsStandBy & {
 			type: string;
 			contenu?: string;
 			nouveau_statut?: string;
-			stand_by?: boolean;
-			stand_by_reprise?: string;
 			fichiers_urls?: string[];
 			email_externe?: string;
 			partager_whatsapp?: boolean;

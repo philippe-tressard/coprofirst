@@ -26,7 +26,7 @@ entrée.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 
 from pydantic import BaseModel, computed_field, field_validator
@@ -82,6 +82,8 @@ class AffaireServie(LibellesDansLaLangue, BaseModel):
     agenda_propose: bool = False
     #: ⏸ Jour de reprise d'un dossier en stand-by (#4298) ; `None` hors pause.
     stand_by_reprise: Optional[date] = None
+    #: 📅 Passage « à confirmer » (#4298) : la date de fin proposée à la clôture.
+    a_confirmer_le: Optional[datetime] = None
 
     @field_validator("stand_by_reprise")
     @classmethod

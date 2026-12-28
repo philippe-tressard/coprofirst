@@ -310,18 +310,12 @@ def add_evolution(
 
     #  🔴 Le périmètre déclaré devient celui du TICKET (#497).
     #
-    #  Un ticket se signale avec ce qu'on sait au moment où on le signale — donc
-    #  souvent le périmètre le plus large, parce qu'on ignore d'où ça vient. Puis
-    #  on cherche : « bâtiment 2 » devient « bât. 2, 3ᵉ étage, cage B ».
+    #  Un ticket se signale large ; puis « bâtiment 2 » devient « bât. 2, 3ᵉ étage, cage B ».
     #
-    #  Le reporter ici plutôt que de le recalculer à la lecture rend justes, du
-    #  même coup et SANS LES TOUCHER, toutes les vues qui lisent déjà
-    #  `ticket.perimetre_cible` : les cartes, les listes, les e-mails, et le
-    #  message WhatsApp envoyé quelques lignes plus bas. L'historique du
-    #  resserrement, lui, reste sur chaque évolution.
+    #  Reporté ici, il rend justes toutes les vues qui lisent `ticket.perimetre_cible`
+    #  (cartes, listes, e-mails, message WhatsApp) ; l'historique reste sur chaque évolution.
     #
-    #  ⚠️ `body.perimetre_cible` vide ou absent ne touche à RIEN : une évolution
-    #  qui ne parle pas du périmètre ne l'élargit pas à la résidence entière.
+    #  ⚠️ Vide ou absent, il ne touche à RIEN : la résidence entière n'est pas un défaut.
     if body.perimetre_cible:
         ticket.perimetre_cible = json.dumps(body.perimetre_cible, ensure_ascii=False)
         ticket.mis_a_jour_le = horloge.maintenant()
@@ -331,7 +325,14 @@ def add_evolution(
     appliquer_sections_suite(session, ticket, evol, body, user)
 
     if body.type == "etat":
-        appliquer_statut(session, ticket, evol, body.nouveau_statut, horloge.maintenant())
+        appliquer_statut(
+            session,
+            ticket,
+            evol,
+            body.nouveau_statut,
+            horloge.maintenant(),
+            date_fin=body.date_fin,
+        )
     appliquer_stand_by(session, ticket, evol, body, user)
     #  🔀 Une Suite qui CLÔT peut absorber des affaires liées (#1704).
     absorbees = []

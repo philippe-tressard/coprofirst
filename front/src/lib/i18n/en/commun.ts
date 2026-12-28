@@ -36,6 +36,7 @@ export const COMMUN: Record<string, string> = {
 	'Chargement…': 'Loading…',
 	'Chez le prestataire': 'With the contractor',
 	'À confirmer': 'To be confirmed',
+	'❔ À confirmer': '❔ To be confirmed',
 	'En stand-by': 'On hold',
 	'Date de reprise': 'Resume date',
 	'Stand-by jusqu’au {jour}': 'On hold until {jour}',

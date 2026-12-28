@@ -24,6 +24,7 @@ from app.utils.fusion_affaires import (
     prevenir_auteurs,
     refuser_si_absorbee,
 )
+from app.utils.cloture_a_confirmer import dater_l_etat
 from app.utils import horloge
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -160,6 +161,7 @@ def update_ticket(
         poser_liens(session, ticket, body.affaires_liees, user)
 
     ancien_statut = ticket.statut
+    fin = None  # la date de fin retenue, à dire à l'Historique (#4298)
     suivi_avant = ticket.suivi_actualite  # l'état du suivi d'une actualité, s'il change
     #  L'etat des CANAUX avant modification. La Diffusion est rouverte a
     #  l'edition depuis le 18/08/2026 (arbitrage utilisateur) : le conseil
@@ -224,6 +226,7 @@ def update_ticket(
                 valeur(ancien_statut) not in STATUTS_TICKET_CLOS or ticket.ferme_le is None
             ):
                 ticket.ferme_le = horloge.maintenant()
+            fin = dater_l_etat(ticket, ancien_statut, horloge.maintenant(), body.date_fin)
         if body.priorite is not None:
             ticket.priorite = body.priorite
 
@@ -378,6 +381,7 @@ def update_ticket(
             f"{STATUT_LABELS.get(ticket.suivi_actualite or '', 'Aucun')}",
         )
         etat_a_change = True
+    changes += [fin] if fin else []
     if changes:
         #  Le préfixe et son assemblage viennent de `app/utils/corrections.py` :
         #  la chaîne était écrite quatre fois, et le fil avait besoin d'un

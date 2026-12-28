@@ -59,6 +59,7 @@ export const STATUTS_TICKET: readonly StatutTicket[] = [
 		emoji: '\u{1F7E0}',
 		badge: 'badge-yellow',
 	},
+	{ value: 'a_confirmer', label: 'À confirmer', emoji: '❔', badge: 'badge-yellow' },
 	{ value: 'résolu', label: 'Résolu', emoji: '\u{1F7E2}', badge: 'badge-green' },
 	{ value: 'annulé', label: 'Annulé', emoji: '⚫', badge: 'badge-gray' },
 ];
@@ -90,13 +91,7 @@ export const STATUTS_TICKET_SANS_CYCLE: Record<string, { label: string; badge: s
 	publie: { label: 'Publiée', badge: 'badge-blue' },
 };
 
-//: Affichable, pas encore proposé (#4298) — `STATUTS_TICKET_PREPARES` côté serveur.
-export const STATUTS_TICKET_PREPARES: Record<string, { label: string; badge: string }> = {
-	a_confirmer: { label: 'À confirmer', badge: 'badge-yellow' },
-};
-
 export const STATUT_TICKET_LABELS: Record<string, string> = {
-	...Object.fromEntries(Object.entries(STATUTS_TICKET_PREPARES).map(([v, h]) => [v, h.label])),
 	...Object.fromEntries(STATUTS_TICKET.map((s) => [s.value, s.label])),
 	...Object.fromEntries(Object.entries(STATUTS_TICKET_HISTORIQUES).map(([v, h]) => [v, h.label])),
 	...Object.fromEntries(Object.entries(STATUTS_TICKET_SANS_CYCLE).map(([v, h]) => [v, h.label])),
@@ -106,7 +101,6 @@ export const STATUT_TICKET_BADGE: Record<string, string> = {
 	...Object.fromEntries(STATUTS_TICKET.map((s) => [s.value, s.badge])),
 	...Object.fromEntries(Object.entries(STATUTS_TICKET_HISTORIQUES).map(([v, h]) => [v, h.badge])),
 	...Object.fromEntries(Object.entries(STATUTS_TICKET_SANS_CYCLE).map(([v, h]) => [v, h.badge])),
-	...Object.fromEntries(Object.entries(STATUTS_TICKET_PREPARES).map(([v, h]) => [v, h.badge])),
 };
 
 //: Un ticket dans l'un de ces états ne demande plus de suivi : il quitte la liste
@@ -151,7 +145,7 @@ export const GROUPES_SUIVI: readonly {
 	{
 		value: 'en_cours',
 		label: '\u{1F7E1} En cours',
-		statuts: ['en_ag', 'en_cours', 'chez_prestataire'],
+		statuts: ['en_ag', 'en_cours', 'chez_prestataire', 'a_confirmer'],
 	},
 ];
 

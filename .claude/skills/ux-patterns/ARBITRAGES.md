@@ -395,3 +395,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : un dossier en attente n'a pas changé de mains ; un état de plus perdrait qui doit agir.
 - **Écarté** : un état « stand-by » dans le cycle.
 - **Tenu par** : `api/tests/test_stand_by.py`, `front/e2e/case-montree-charge-envoyee.spec.ts`.
+
+### n° 123 · en vigueur — « À confirmer » : la date de fin est celle du passage
+28/12/2026 · #4298 · l'utilisateur (date) ; coordination (apps et lecture) · non écrit dans `SKILL.md`
+- **Décidé** : sortir de « À confirmer » vers « Résolu » ou « Annulé » date la fin du jour de la mise à confirmer ; le conseil peut dire aujourd'hui ou un autre jour depuis l'ouverture, et l'Historique écrit la date retenue. Aucune clôture automatique. L'état est servi `proposable: false` et `a_proposer: true` (les apps installées ne savent pas l'envoyer). Une Étude & travaux reste lue des copropriétaires en y entrant.
+- **Pourquoi** : on ignore quand les travaux ont été faits ; le passage à confirmer est la date la plus proche connue.
+- **Écarté** : dater du jour de la clôture ; refermer la lecture à l'entrée.
+- **Tenu par** : `api/tests/test_a_confirmer.py`, `front/e2e/case-montree-charge-envoyee.spec.ts`.

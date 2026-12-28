@@ -44,13 +44,9 @@ _MODULE_FRONT = _FRONT_SRC / "lib" / "tickets.ts"
 _VALEURS = {s.value for s in StatutTicket}
 #: Ce que l'écran PROPOSE : l'énumération, moins l'état sans cycle (#1091) —
 #: `publie` s'affiche, il ne se choisit pas ; seule la catégorie y mène.
-from app.models.tickets import STATUTS_TICKET_PREPARES, STATUTS_TICKET_SANS_CYCLE  # noqa: E402
+from app.models.tickets import STATUTS_TICKET_SANS_CYCLE  # noqa: E402
 
-_PROPOSABLES = [
-    s.value
-    for s in StatutTicket
-    if s.value not in (*STATUTS_TICKET_SANS_CYCLE, *STATUTS_TICKET_PREPARES)
-]
+_PROPOSABLES = [s.value for s in StatutTicket if s.value not in STATUTS_TICKET_SANS_CYCLE]
 
 
 # ── Ce que l'écran propose ────────────────────────────────────────────────────
@@ -87,9 +83,7 @@ def test_chaque_option_est_acceptee_par_les_deux_endpoints(valeur):
     TicketEvolutionCreate(type="etat", nouveau_statut=valeur)
 
 
-@pytest.mark.parametrize(
-    "valeur", ["a_confirmer", "fermé", "ferme", "resolu", "n'importe quoi", ""]
-)
+@pytest.mark.parametrize("valeur", ["fermé", "ferme", "resolu", "n'importe quoi", ""])
 def test_les_deux_endpoints_refusent_ce_qui_nest_pas_un_etat(valeur):
     """Y compris `fermé` : accepté en lecture, jamais en écriture.
 
