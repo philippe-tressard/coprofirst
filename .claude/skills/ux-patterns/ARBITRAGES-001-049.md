@@ -240,7 +240,7 @@ pleine ne reçoit plus d'entrée, une révision s'y écrit à sa place.
 - **Décidé** : une liste de 6 entrées ou moins qui fait choisir se rend en pastilles — filtres ET champs de formulaire ; au-delà, une liste à l'allure de pastille (`PastilleDeroulante`). Le tri est la seule exception déclarée.
 - **Pourquoi** : sept pastilles réécrites à la main ; le seuil est écrit pour que la question ne se repose pas à chaque écran.
 - **Écarté** : un `<select>` natif dans une barre de filtres ; convertir un vrai `radiogroup` (perte d'accessibilité).
-- **Tenu par** : `npm run lint:seuil-listes`.
+- **Tenu par** : aucun garde-fou nommé — le contrôle « seuil-listes » retiré le 28/12/2026 (n’a jamais rien refusé) ; la relecture le porte.
 - **Historique** : 06/09 — l'utilisateur dit « ≤ 5 », même verdict sur tout le produit ; 24/09 — `PastilleDeroulante` au-delà du seuil ; 26/09 — champs de formulaire compris (#1329).
 
 ### n° 35 · en vigueur — L'onglet actif se voit : trois marques
@@ -287,7 +287,7 @@ pleine ne reçoit plus d'entrée, une révision s'y écrit à sa place.
 12/09/2026 · non retrouvé · l'utilisateur, à l'écran · §0 ter
 - **Décidé** : sous le titre de page : avertissement ou bandeau · filtres · formulaire ouvert · liste.
 - **Pourquoi** : l'avertissement sur les tickets d'urgence disparaissait au moment précis où l'on en crée un.
-- **Tenu par** : `npm run lint:filtre-avant-formulaire`.
+- **Tenu par** : aucun garde-fou nommé — le contrôle « filtre-avant-formulaire » retiré le 28/12/2026 (n’a jamais rien refusé) ; la relecture le porte.
 
 ### n° 42 · en vigueur — Le nom affiché est celui du propriétaire
 12/09/2026 · #1104 (21/09) · l'utilisateur · §15

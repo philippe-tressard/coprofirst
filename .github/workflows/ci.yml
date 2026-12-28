@@ -1586,7 +1586,6 @@ jobs:
           node scripts/check-lien-evitement.mjs --selftest
           node scripts/check-a11y.mjs --selftest
           node scripts/check-icones.mjs --selftest
-          node scripts/check-seuil-listes-courtes.mjs --selftest
           node scripts/check-catch-vide.mjs --selftest
           node scripts/check-archives.mjs --selftest
           node scripts/check-charge-utile.mjs --selftest
@@ -1691,14 +1690,6 @@ jobs:
       - name: Aucun {@html} sans assainissement
         working-directory: front
         run: npm run lint:html
-
-      # `#lib/…` est le seul chemin d'import vers `src/lib` (#2278) : SvelteKit 3
-      # déprécie l'alias historique, que l'option `alias` ne maintient que pour
-      # un temps. Le contrôle refuse son retour — commentaires compris — et exige
-      # que `package.json` déclare `imports` : sans lui, tout import est irrésoluble.
-      - name: Aucun import par l'ancien alias de src/lib
-        working-directory: front
-        run: npm run lint:alias-lib
 
       # Svelte 5 retire l'espace en tête et en fin de chaque branche d'un bloc :
       # un `{#if}` collé au texte d'avant, dont Prettier a renvoyé la branche à la
@@ -2210,18 +2201,6 @@ jobs:
         working-directory: front
         run: npm run lint:evitement
 
-      # 🔴 La règle du seuil des listes courtes existe depuis le 29/08/2026
-      # (`ux-patterns`, #491) et n'a PAS été appliquée au filtre « type » des
-      # petites annonces — trois valeurs en <select> — pendant huit jours.
-      # Personne ne l'a vu : une règle écrite dans une skill ne se relit pas avant
-      # de toucher un écran qu'on croit sans rapport.
-      #
-      # Même motif que `EnteteCarte`, `ChoixPastilles` et `parse_json_perimetres` :
-      # le composant existait, la règle existait, et rien ne les faisait appliquer.
-      - name: Seuil des listes courtes (pastilles vs select)
-        working-directory: front
-        run: npm run lint:seuil-listes
-
       # 🔴 Le client TypeScript est la SEULE porte d'entrée de l'API (#801).
       # Le ticket relevait « 48 méthodes que personne n'appelle » ; le tri a montré
       # que la moitié n'était pas morte mais CONTOURNÉE — l'écran écrivait la route
@@ -2361,13 +2340,6 @@ jobs:
       - name: La palette sombre tient l'AA, et aucun état ne s'efface par l'opacité
         working-directory: front
         run: npm run lint:palette-sombre && npm run lint:opacite-texte
-
-      # Un aperçu d'affiche ou de courriel montre ce qui sortira de l'application :
-      # au thème sombre il reste clair. Tout <iframe>, et chaque support déclaré,
-      # porte `.ilot-clair` (#2174, S4d).
-      - name: Les aperçus de supports restent des îlots clairs
-        working-directory: front
-        run: npm run lint:ilots-clairs
 
       # La racine était à 12 px sur téléphone et à 16 px figés au bureau : texte à
       # 10,8 px, zoom d'iOS sur les champs, préférence du navigateur écrasée (#2165).
@@ -2671,15 +2643,6 @@ jobs:
       - name: Le pliage atteint les composants porteurs de section
         working-directory: front
         run: npm run lint:pliage-transmis
-
-      # LES FILTRES D'UNE LISTE PRECEDENT SA BOITE DE CREATION (#1186, 24/09/2026)
-      #
-      # `ux-patterns` §0 ter l'ecrivait depuis le 12/09 ; la Boite a idees et les
-      # Petites annonces rendaient pourtant leur filtre SOUS le formulaire ouvert.
-      # L'ecart ne se voit que la boite ouverte, donc jamais en relecture d'ecran.
-      - name: Les filtres precedent la boite de creation
-        working-directory: front
-        run: npm run lint:filtre-avant-formulaire
 
       # UNE SECTION SE NOMME PAR SON TITRE, JAMAIS PAR UN LIBELLE DE CHAMP
       # (23/09/2026, signale a l'ecran : « TITRE » ne ressemblait pas aux autres

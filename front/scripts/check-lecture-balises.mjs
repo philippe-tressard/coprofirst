@@ -6,7 +6,7 @@
  *
  * ## Le défaut (#3445, 13/12/2026)
  *
- * `lint:workflow` et `lint:seuil-listes` isolaient une balise par
+ * `lint:workflow` et `lint:seuil-listes` (retiré depuis) isolaient une balise par
  * `/<Balise\b([^>]*)>/`. Depuis que la traduction enveloppe les options d'une
  * liste (`options={X.map((o) => ({ ...o, label: $t(o.label) }))}`, #3300), la
  * capture s'arrêtait au `>` de `=>` : le premier annonçait trois rangées sur
@@ -41,7 +41,7 @@ const ICI = dirname(fileURLToPath(import.meta.url));
  *  `blocsStyle` adossé à `BLOC_STYLE` (57, #3575), puis le 16/12 vingt-deux lectures passées par
  *  `balisesOuvrantes` et `blocsStyle` (35, #3450), puis `check-styles-en-ligne` passé par
  *  `blanchirBlocs` (34, #3450) — il ne fait que baisser. */
-export const PLAFOND = 34;
+export const PLAFOND = 33;
 
 /** Cas zéro : `front/scripts` portait 239 scripts `.mjs` le 13/12/2026. */
 const SCRIPTS_MINIMUM = 150;

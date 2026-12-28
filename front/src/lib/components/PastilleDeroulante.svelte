@@ -29,7 +29,7 @@
     voir sans lire son libellé ;
   - un **tri** (`tri`) : un ORDRE, jamais vide, donc jamais « retenu » ; il
     porte l'icône ⇅ et se cale à droite de la barre. Il est la seule exception
-    au seuil (`lint:seuil-listes`) : trier n'est pas filtrer, et trois pastilles
+    au seuil (`ux-patterns` §0) : trier n'est pas filtrer, et trois pastilles
     de tri à côté de quatre pastilles de type se liraient comme un seul filtre.
 -->
 <script lang="ts">

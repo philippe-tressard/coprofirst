@@ -52,7 +52,7 @@
 	export let valeurs: Record<string, string> = {};
 
 	//  ⚠️ Trois entrées : le seuil des listes courtes (≤ 6) impose des pastilles,
-	//  pas un `<select>` (`ux-patterns`, `lint:seuil-listes`).
+	//  pas un `<select>` (`ux-patterns` §0).
 	//  Les noms de fournisseur et de modèle restent tels quels ; seuls les mots de
 	//  l'écran suivent la langue (#3301).
 	$: FOURNISSEURS = [

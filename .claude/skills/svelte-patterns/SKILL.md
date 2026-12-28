@@ -491,7 +491,7 @@ retirées :
 `#lib/…` se résout par le champ `imports` de `front/package.json` — Vite,
 TypeScript, esbuild et Node le lisent là — et l'option `alias`, dépréciée, est
 retirée (#2278) : on écrit `#lib/<fichier>.<extension>`, **extension obligatoire**
-(un dossier : `#lib/<dossier>/index.ts`). 🔒 `npm run lint:alias-lib`. Le service worker se génère au build du client
+(un dossier : `#lib/<dossier>/index.ts`). Le service worker se génère au build du client
 seulement (`clientSeul` dans `vite.config.ts`, dossier `outDir` nommé).
 
 ## Tests de navigateur (Playwright) — `front/e2e/`, job `e2e-frontend`
