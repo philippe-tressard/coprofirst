@@ -22,7 +22,7 @@ Refusé (`mal_declarees`), jugé sur le contrat figé du plancher, celui que l'a
 - un chemin absent du plancher — il ne protège ni ne libère rien ;
 - un chemin dont une opération n'y est pas dépréciée : une app s'en sert peut-être, et le
   générateur ne l'en avertissait pas ;
-- un chemin dont la version déclare par ailleurs se servir (réponse relue, jeton d'appareil).
+- un chemin dont la version déclare par ailleurs se servir (réponse relue, jeton d'appareil, corps greffé).
 
 Un chemin s'écarte à l'identique, jamais par préfixe : `/ecrans` ne dit rien de
 `/ecrans/appairage`, que l'app TV garde. 🔒 `tests/test_contrat_ecartees.py`.
@@ -30,7 +30,8 @@ Un chemin s'écarte à l'identique, jamais par préfixe : `/ecrans` ne dit rien 
 
 from __future__ import annotations
 
-from app.contrat.greffe import Greffe, _affectation, _chemin
+from app.contrat.depots_des_apps import _affectation
+from app.contrat.greffe import Greffe, _chemin
 
 CLE = "ECARTEES"
 
@@ -44,9 +45,11 @@ def mal_declarees(
     nom: str, chemins: tuple[str, ...], plancher: dict[str, dict], greffes: tuple[Greffe, ...]
 ) -> list[str]:
     """PURE. Les chemins qu'une version ne peut pas écarter, et pourquoi. Vide = conforme."""
-    employees = {_chemin(cible.partition(" → ")[0]) for g in greffes for cible in g.reponses} | {
-        _chemin(op) for g in greffes for op in g.jetons
-    }
+    employees = (
+        {_chemin(cible.partition(" → ")[0]) for g in greffes for cible in g.reponses}
+        | {_chemin(op) for g in greffes for op in g.jetons}
+        | {chemin for g in greffes for chemin in g.corps}
+    )
     refus = []
     for chemin in chemins:
         operations = {op: x for op, x in plancher.items() if _chemin(op) == chemin}

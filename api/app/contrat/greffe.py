@@ -32,6 +32,10 @@ Ce qu'une greffe fige, pris à la release `au_dessus` :
 - un ENVOI (`Schéma.champ` d'un corps de requête, l'Android, #4007) : le champ que l'app
   écrit, par opération (`envois`). L'inventaire ne tient pas les entrées facultatives
   (`inventaire.LIMITES`) : `envois_perdus` le cherche dans le corps que le serveur sert.
+- un CORPS (`corps`, la clé `CORPS` de l'Android, #4281) : une route du plancher dont le corps
+  prend au-dessus un schéma neuf, celui du plancher plus des champs facultatifs. Tous ses
+  champs se figent dans `envois`, ceux du plancher compris. Que le reste du schéma n'ait pas
+  changé, le build de l'app le juge : la référence ne nomme pas les schémas.
 - une PAGE du site (`pages`, `/espace-cs`, l'iOS) : ce qu'ouvre une porte sans
   route. Elle ne fige rien — le contrat ne tient pas les pages — ; elle doit exister au front.
 Les autres nouveautés de la release sur ces opérations n'en sont pas : l'app ne les a pas
@@ -54,16 +58,14 @@ qu'aucun corps ne porte.
 donc `reference.json` à chacune, restent. La CI (`verifier`) ne lit donc QUE les deux
 références : routes, réponses et jetons se recalculent à l'identique ; les chemins d'un
 champ doivent être au-dessus du plancher, au type de `au_dessus`, et nommer un champ
-déclaré. 🔒 `tests/test_contrat_greffes.py` ; la concordance avec le dépôt de l'app :
+déclaré ; d'un corps, elle ne sait que les champs requis, et qu'un facultatif s'y ajoute. 🔒 `tests/test_contrat_greffes.py` ; la concordance avec le dépôt de l'app :
 `scripts/check_versions_en_circulation.py` (CI).
 """
 
 from __future__ import annotations
 
-import ast
 import copy
 import re
-import shlex
 from dataclasses import dataclass, replace
 
 from app.contrat import inventaire as inv
@@ -82,6 +84,7 @@ class Greffe:
     #: référence : plus strict que l'app, sans risque pour elle
     facultatifs: tuple[str, ...] = ()
     pages: tuple[str, ...] = ()  #: les pages du site qu'ouvre une porte sans route (l'iOS)
+    corps: tuple[str, ...] = ()  #: les routes du PLANCHER dont le corps prend un schéma neuf
 
 
 def _chemin(operation: str) -> str:
@@ -153,6 +156,62 @@ def _jetons(g: Greffe, plancher: dict, reference: dict) -> tuple[list[str], list
     return sorted(jetons), refus
 
 
+def _requis(operation: dict) -> set[str]:
+    """Les champs qu'un corps exige, tels que la référence les dit."""
+    return {e.removeprefix("corps.") for e in operation["entree"] if e.startswith("corps.")}
+
+
+def _corps_refuses(g: Greffe, plancher: dict, reference: dict) -> list[str]:
+    """PURE. Les routes de `corps` qu'une version ne peut pas greffer, par les références seules."""
+    refus = []
+    for chemin in g.corps:
+        operations = [op for op in plancher if _chemin(op) == chemin]
+        if not operations:
+            refus.append(
+                f"corps {chemin} : la route n'est pas au plancher — une route neuve se greffe"
+            )
+        for op in operations:
+            if op not in reference:
+                refus.append(f"corps {op} : absente de {g.au_dessus}")
+                continue
+            exiges = _requis(reference[op]) - _requis(plancher[op])
+            refus += [
+                f"corps {op} : {c} requis à {g.au_dessus}, pas au plancher" for c in sorted(exiges)
+            ]
+    return refus
+
+
+def _envois_des_corps(g: Greffe, plancher: dict, openapi: dict) -> tuple[dict, list[str]]:
+    """Tous les champs que chaque corps greffé prend à `au_dessus`."""
+    envois, refus = {}, []
+    for chemin in g.corps:
+        lus = {
+            op: sorted(set().union(*_corps(openapi, op).values()))
+            for op in plancher
+            if _chemin(op) == chemin
+        }
+        lus = {op: champs for op, champs in lus.items() if champs}
+        if not lus:
+            refus.append(f"corps {chemin} : aucun champ lu à {g.au_dessus}")
+        envois.update(lus)
+    return envois, refus
+
+
+def _corps_mal_figes(g: Greffe, plancher: dict, envois: dict) -> list[str]:
+    """PURE. Ce qui manque au figé d'un corps greffé : un champ requis, ou celui qui le greffe."""
+    ecarts = []
+    for chemin in g.corps:
+        figes = {op: set(champs) for op, champs in envois.items() if _chemin(op) == chemin}
+        if not any(champs - _requis(plancher[op]) for op, champs in figes.items()):
+            ecarts.append(f"corps {chemin} : aucun champ au-dessus du plancher n'est figé")
+        ecarts += [
+            f"corps {op} : {c} requis, absent du figé"
+            for op, champs in sorted(figes.items())
+            for c in sorted(_requis(plancher[op]) - champs)
+        ]
+    return ecarts
+
+
 def _champs(g: Greffe, plancher: dict, reference: dict, openapi: dict, routes: dict):
     reponses: dict[str, dict[str, str]] = {}
     envois: dict[str, list[str]] = {}
@@ -204,7 +263,7 @@ def extraire(
 ) -> tuple[dict, list[str]]:
     """PURE. La greffe figée, et les refus : `plancher` est le contrat figé de la version,
     `reference` et `openapi` ceux de la release `au_dessus` (`openapi` n'est lu que pour
-    les `champs`).
+    les `champs` et les `corps`).
 
     Rend `({"au_dessus", "operations", "reponses", "jetons"}, refus)` — `operations` : les
     routes greffées, entières ; `reponses` : par opération, les chemins de réponse
@@ -213,15 +272,18 @@ def extraire(
     operations, refus = _routes(greffe, plancher, reference)
     reponses, r = _reponses(greffe, plancher, reference)
     jetons, rj = _jetons(greffe, plancher, reference)
-    refus += r + rj
+    refus += r + rj + _corps_refuses(greffe, plancher, reference)
     envois: dict[str, list[str]] = {}
-    if greffe.champs and openapi is None:
+    if greffe.champs + greffe.corps and openapi is None:
         refus.append(
-            f"champs {' '.join(greffe.champs)} : l'openapi.json de {greffe.au_dessus} manque"
+            f"champs {' '.join(greffe.champs + greffe.corps)} : l'openapi.json de "
+            f"{greffe.au_dessus} manque"
         )
-    elif greffe.champs:
+    elif greffe.champs + greffe.corps:
         par_champ, envois, rc = _champs(greffe, plancher, reference, openapi, operations)
-        refus += rc
+        entiers, re_ = _envois_des_corps(greffe, plancher, openapi)
+        envois.update(entiers)
+        refus += rc + re_
         for op, chemins in par_champ.items():
             reponses.setdefault(op, {}).update(chemins)
     fige = {"au_dessus": greffe.au_dessus, "operations": operations, "reponses": reponses}
@@ -237,7 +299,8 @@ def verifier(
 ) -> list[str]:
     """PURE. Ce qui sépare la greffe figée de ce que la référence de `au_dessus` en donne —
     sans l'`openapi.json` de la release, que la purge retire. Vide = conforme."""
-    attendu, refus = extraire(replace(greffe, champs=()), plancher, reference, None)
+    attendu, refus = extraire(replace(greffe, champs=(), corps=()), plancher, reference, None)
+    refus += _corps_refuses(greffe, plancher, reference)
     if refus:
         return refus
     ecarts = [
@@ -258,8 +321,9 @@ def verifier(
         f"envoi {op} ← {c} : opération inconnue de l'app, ou champ non déclaré"
         for op, champs in fige.get("envois", {}).items()
         for c in champs
-        if op not in {**plancher, **fige["operations"]} or c not in noms
-    ]
+        if op not in {**plancher, **fige["operations"]}
+        or (c not in noms and _chemin(op) not in greffe.corps)
+    ] + _corps_mal_figes(greffe, plancher, fige.get("envois", {}))
     for op, chemins in fige["reponses"].items():
         for c, t in chemins.items():
             if attendu["reponses"].get(op, {}).get(c) == t:
@@ -311,52 +375,6 @@ def envois_perdus(greffes: list[dict], openapi: dict) -> list[str]:
     ]
 
 
-#: Les clés d'un `plancher.env` que la déclaration recopie ; les autres (RAISON…) ne se
-#: lisent pas : une citation mal fermée y rendrait tout le contrôle INCONNU.
-CLES_PLANCHER_ENV = ("PLANCHER", "AU_DESSUS", "GREFFES", "CHAMPS", "FACULTATIFS")
-
-
-#: Celles qu'on lit : la greffe, et les routes que l'app ne compile pas (`ecartees`, #3271).
-CLES_LUES = (*CLES_PLANCHER_ENV, "ECARTEES")
-
-
-def lire_plancher_env(texte: str) -> dict[str, str]:
-    """PURE. Les affectations de `CLES_LUES` d'un `plancher.env` (shell), sans les
-    commentaires."""
-    valeurs = {}
-    for ligne in texte.splitlines():
-        m = re.match(rf"^({'|'.join(CLES_LUES)})=(.*)$", ligne)
-        if m:
-            valeurs[m.group(1)] = " ".join(shlex.split(m.group(2), comments=True))
-    return valeurs
-
-
-def ecarts_au_depot(
-    nom: str, etiquette: str, plancher: str, greffes: tuple[Greffe, ...], valeurs: dict[str, str]
-) -> list[str]:
-    """PURE. Ce qui sépare la déclaration d'une version Android de son `plancher.env` lu à
-    l'étiquette (`lire_plancher_env`) : le plancher, et la greffe — absente des deux, ou
-    la même."""
-    if len(greffes) > 1:
-        return [f"{nom} : plusieurs greffes déclarées, `plancher.env` n'en porte qu'une"]
-    if any(g.reponses or g.jetons for g in greffes):
-        return [f"{nom} : `plancher.env` ne porte ni réponses ni jetons — greffe à revoir"]
-    declare = dict.fromkeys(CLES_PLANCHER_ENV, "") | {"PLANCHER": plancher}
-    for g in greffes:
-        declare.update(
-            AU_DESSUS=g.au_dessus,
-            GREFFES=" ".join(g.chemins),
-            CHAMPS=" ".join(g.champs),
-            FACULTATIFS=" ".join(g.facultatifs),
-        )
-    return [
-        f"{nom} : {cle} déclaré « {attendu} », « {valeurs.get(cle, '')} » à l'étiquette "
-        f"{etiquette} (contrat/plancher.env)"
-        for cle, attendu in declare.items()
-        if valeurs.get(cle, "") != attendu
-    ]
-
-
 def refiger(
     greffe: Greffe,
     existants: list[dict],
@@ -366,67 +384,12 @@ def refiger(
 ) -> tuple[dict, list[str]]:
     """Le figé d'une greffe pour `--figer-greffes` : l'existant de même `au_dessus` s'il est
     conforme (`verifier`), sinon extrait — l'`openapi.json` de la release n'est lu
-    (`lire_openapi()`) que pour des `champs` à extraire : une release purgée ne bloque pas
+    (`lire_openapi()`) que pour des `champs` ou des `corps` à extraire : une release purgée ne bloque pas
     le figement des autres greffes (#3748)."""
     for fige in existants:
         if fige.get("au_dessus") == greffe.au_dessus and not verifier(
             greffe, fige, plancher, reference
         ):
             return fige, []
-    return extraire(greffe, plancher, reference, lire_openapi() if greffe.champs else None)
-
-
-#: Ce que le dépôt de l'iOS ne déclare pas de façon lisible : les champs relus par
-#: `Relecture.auDessusDuPlancher` vivent dans le code Swift. Leur relevé, à l'étiquette,
-#: se fait à la main, et la CI ne le tient PAS (#3748).
-LIMITE_IOS = (
-    "les réponses relues hors du client (`Relecture.auDessusDuPlancher`) se relèvent à la "
-    "main dans le Swift de l'étiquette : la CI ne compare que le plancher et les routes"
-)
-
-
-def _affectation(texte: str, nom: str):
-    for noeud in ast.parse(texte).body:
-        cibles = (
-            noeud.targets if isinstance(noeud, ast.Assign) else [getattr(noeud, "target", None)]
-        )
-        if any(isinstance(c, ast.Name) and c.id == nom for c in cibles) and noeud.value:
-            return ast.literal_eval(noeud.value)
-    return None
-
-
-def lire_depot_ios(plancher_py: str, contrat_py: str) -> tuple[str, dict]:
-    """PURE. `(VERSION, AU_DESSUS_DU_PLANCHER)` de l'iOS, lus dans le source à l'étiquette
-    (`scripts/generateurs/_plancher.py`, `contrat.py`), par l'arbre syntaxique — jamais
-    importés. Un dictionnaire absent vaut vide."""
-    return _affectation(plancher_py, "VERSION") or "", _affectation(
-        contrat_py, "AU_DESSUS_DU_PLANCHER"
-    ) or {}
-
-
-def ecarts_au_depot_ios(
-    nom: str, plancher: str, greffes: tuple[Greffe, ...], plancher_lu: str, portes: dict
-) -> list[str]:
-    """PURE. Ce qui sépare la déclaration d'une version iOS de son dépôt à l'étiquette : le
-    plancher, et chaque route greffée par porte (`AU_DESSUS_DU_PLANCHER`, porte →
-    (étiquette, raison, chemins)) ; une porte sans chemin (le jeton d'un appareil, une
-    page du site) veut une greffe déclarée à son étiquette. Les réponses : `LIMITE_IOS`."""
-    ecarts = []
-    if plancher_lu != plancher:
-        ecarts.append(f"{nom} : plancher déclaré « {plancher} », « {plancher_lu} » au dépôt")
-    lues = {(e, c) for e, _, chemins in portes.values() for c in chemins}
-    declarees = {(g.au_dessus, c) for g in greffes for c in g.chemins}
-    ecarts += [
-        f"{nom} : route {c} ({e}) greffée au dépôt, non déclarée"
-        for e, c in sorted(lues - declarees)
-    ]
-    ecarts += [
-        f"{nom} : route {c} ({e}) déclarée, absente du dépôt" for e, c in sorted(declarees - lues)
-    ]
-    ecarts += [
-        f"{nom} : porte {porte} ({e}) sans route, sans greffe déclarée à son étiquette"
-        for porte, (e, _, chemins) in sorted(portes.items())
-        if not chemins
-        and not any(g.au_dessus == e and (g.jetons or g.reponses or g.pages) for g in greffes)
-    ]
-    return ecarts
+    openapi = lire_openapi() if greffe.champs + greffe.corps else None
+    return extraire(greffe, plancher, reference, openapi)

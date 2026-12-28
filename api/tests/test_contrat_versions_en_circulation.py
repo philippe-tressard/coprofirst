@@ -77,7 +77,7 @@ def test_chaque_greffe_figee_est_celle_declaree():
         assert [g["au_dessus"] for g in figees] == [g.au_dessus for g in v.greffes], v.nom
         for g, declaree in zip(figees, v.greffes, strict=True):
             assert set(g) - {"envois"} == {"au_dessus", "operations", "reponses", "jetons"}, v.nom
-            fige = g["operations"] or g["reponses"] or g["jetons"]
+            fige = g["operations"] or g["reponses"] or g["jetons"] or g.get("envois")
             assert fige or declaree.pages, f"{v.nom} : greffe vide"
 
 

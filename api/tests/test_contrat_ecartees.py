@@ -112,6 +112,7 @@ def test_une_route_dont_l_app_dit_se_servir_ne_s_ecarte_pas(version):
     for greffe in (
         gr.Greffe("v9.9.9", reponses=("GET /vieille → $.neuf",)),
         gr.Greffe("v9.9.9", jetons=("GET /vieille",)),
+        gr.Greffe("v9.9.9", corps=("/vieille",)),
     ):
         assert circ.ecartees_fausses((version("/vieille", greffe=greffe),)) == [
             "app-essai 9.9 : route écartée /vieille, dont une greffe dit que l'app se sert"

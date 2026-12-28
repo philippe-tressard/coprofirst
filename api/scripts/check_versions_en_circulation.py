@@ -17,10 +17,10 @@ aussi : chaque fichier `<app>-<version>.au-dessus.json` doit être ce que la ré
 de `au_dessus` en donne (`greffe.verifier`) — la référence seule, jamais l'`openapi.json`
 de la release, que la purge retire (`purge-paquets.sh`) ; et la greffe déclarée doit
 être celle du dépôt de l'app à l'étiquette :
-- l'Android : `PLANCHER`, `AU_DESSUS`, `GREFFES` et `CHAMPS` de `contrat/plancher.env` ;
+- l'Android : `PLANCHER`, `AU_DESSUS`, `GREFFES`, `CHAMPS`, `CORPS` et `FACULTATIFS` de `contrat/plancher.env` ;
 - l'iOS : `VERSION` de `scripts/generateurs/_plancher.py` et les routes des portes de
   `AU_DESSUS_DU_PLANCHER` (`contrat.py`), lus par l'arbre syntaxique ; ses réponses
-  relues hors du client ne se lisent nulle part (`greffe.LIMITE_IOS`).
+  relues hors du client ne se lisent nulle part (`depots_des_apps.LIMITE_IOS`).
 Une greffe oubliée dans la déclaration ne serait protégée par rien.
 
 Les routes dépréciées qu'une version ne compile pas (`ECARTEES` des mêmes fichiers, #3271,
@@ -41,7 +41,7 @@ Usage (depuis `api/`, dans la CI : job « Tests Python ») :
     0 = conforme · 1 = écart · 2 = INCONNU
     python scripts/check_versions_en_circulation.py --figer-greffes
     écrit le fichier figé des greffes de chaque version qui en déclare : un figé conforme
-    se garde, l'`openapi.json` de la release n'est lu que pour extraire des `champs`
+    se garde, l'`openapi.json` de la release n'est lu que pour extraire des `champs` ou des `corps`
 """
 
 from __future__ import annotations
@@ -60,6 +60,7 @@ sys.path[:0] = [str(RACINE / "api"), str(RACINE / "scripts" / "ci")]
 
 from app.contrat import annonces as an  # noqa: E402
 from app.contrat import circulation as circ  # noqa: E402
+from app.contrat import depots_des_apps as da  # noqa: E402
 from app.contrat import ecartees as ec  # noqa: E402
 from app.contrat import greffe as gr  # noqa: E402
 from app.utils import horloge  # noqa: E402
@@ -231,17 +232,17 @@ def greffes_hors_depot(attendues: tuple[an.Annonce, ...] = ()) -> list[str]:
 
 def _greffes_au_depot(v: circ.VersionPubliee, revision: str, sources: SourcesDeLApp) -> list[str]:
     if v.app == "coprofirst-android":
-        valeurs = gr.lire_plancher_env(sources.lire(revision, "contrat/plancher.env"))
+        valeurs = da.lire_plancher_env(sources.lire(revision, "contrat/plancher.env"))
         lues = tuple(valeurs.get(ec.CLE, "").split())
-        return gr.ecarts_au_depot(
+        return da.ecarts_au_depot(
             v.nom, revision, v.plancher, v.greffes, valeurs
         ) + ec.ecarts_au_depot(v.nom, revision, v.ecartees, lues)
     if v.app == "coprofirst-ios":
         plancher_py = sources.lire(revision, "scripts/generateurs/_plancher.py")
-        plancher_lu, portes = gr.lire_depot_ios(
+        plancher_lu, portes = da.lire_depot_ios(
             plancher_py, sources.lire(revision, "scripts/generateurs/contrat.py")
         )
-        return gr.ecarts_au_depot_ios(
+        return da.ecarts_au_depot_ios(
             v.nom, v.plancher, v.greffes, plancher_lu, portes
         ) + ec.ecarts_au_depot(v.nom, revision, v.ecartees, ec.lire_ios(plancher_py))
     return []
@@ -330,7 +331,7 @@ def main() -> int:
         f"OK — {len(circ.EN_CIRCULATION)} version(s) en circulation{en_attente} : étiquettes, "
         "planchers, greffes et routes écartées concordants"
     )
-    print(f"LIMITE — iOS : {gr.LIMITE_IOS}")
+    print(f"LIMITE — iOS : {da.LIMITE_IOS}")
     return 0
 
 
