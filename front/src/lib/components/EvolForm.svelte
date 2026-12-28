@@ -55,6 +55,7 @@
 		typeDeLEntree,
 		entreeEnregistrable,
 		etatInitialEntree,
+		contenuRicheVide,
 		sectionsDeLaSuite,
 		type ChargeUtileEvolution,
 		aideDuCommentaire,
@@ -70,6 +71,8 @@
 	import { entreeNommee } from '#lib/apercu-perimetre.ts';
 	import type { DemandeApercuSuite } from '#lib/apercu.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
+	import { champsStandBy } from '#lib/stand-by.ts';
+	import { STATUTS_TICKET_CLOS } from '#lib/tickets.ts';
 	import { avecNouvelEtat, type ContexteAssistant } from '#lib/assistant.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -94,6 +97,7 @@
 	export let statutLabels: Record<string, string> = {};
 	/** Statut actuel de l'objet parent (badge à droite de l'intitulé) */
 	export let currentStatut = '';
+	export let standBy: string | null | undefined = undefined; // ⏸ reprise · `null` · non offerte
 	/**  🔴 L'ENTITÉ dont ce fil est le quatrième état (#463) : c'est ELLE qui dit
 	 *   quelles sections existent, plus les cinq écrans chacun de son côté (trois
 	 *   recopiaient `sectionPresente(TICKET, 'evolution', …)`, deux passaient `true`
@@ -179,6 +183,14 @@
 	let assisteIA = false; // une proposition de l'assistant a été appliquée (#985)
 	let nouveauStatut = initialStatut;
 	let evolType: 'commentaire' | 'etat' = 'commentaire';
+	let coche = !!standBy;
+	let reprise = standBy ?? '';
+	//  Choisir un autre état décoche ; revenir à l'état courant rend la coche d'origine.
+	let etatVu = nouveauStatut;
+	$: if (nouveauStatut !== etatVu) {
+		etatVu = nouveauStatut;
+		coche = typeDeLEntree(nouveauStatut, currentStatut) === 'commentaire' && !!standBy;
+	}
 	let partagerWhatsapp = false;
 	let envoyerSyndic = defaultEnvoyerSyndic;
 	let envoyerCs = defaultEnvoyerCs;
@@ -257,10 +269,16 @@
 	//  Le commentaire est REQUIS quand l'entrée n'apporte que lui : sans texte ni
 	//  changement d'état, l'entrée ne dirait rien. Pas de mention « (optionnel) » :
 	//  l'absence d'astérisque suffit (`ux-patterns` §9).
-	$: contenuRequis = !editMode && evolType === 'commentaire';
+	$: avecStandBy =
+		standBy !== undefined && !STATUTS_TICKET_CLOS.includes(nouveauStatut || currentStatut);
+	$: pause = avecStandBy ? champsStandBy(standBy ?? null, coche, reprise, evolType === 'etat') : {};
+	$: contenuRequis = !editMode && (evolType === 'commentaire' || !!pause.stand_by);
 	//  Le NOUVEL état complète le contexte de l'assistant — seul ce formulaire le connaît (#985).
 	$: assistantEffectif = avecNouvelEtat(assistant, evolType, nouveauStatut, statutLabels);
-	$: canSubmit = !saving && entreeEnregistrable(evolType, contenu, allFichiersUrls.length);
+	$: canSubmit =
+		!saving &&
+		entreeEnregistrable(evolType, contenu, allFichiersUrls.length) &&
+		(!pause.stand_by || (!!pause.stand_by_reprise && !contenuRicheVide(contenu)));
 
 	// ── Aperçu avant diffusion (#498) ─────────────────────────────────────────
 	//  🔴 La saisie est PASSÉE à l'appelant (`DemandeApercuSuite`).
@@ -300,6 +318,7 @@
 			nouveau_statut: evolType === 'etat' ? nouveauStatut : undefined,
 			corrige_suivi: editMode && sectionWorkflow ? true : undefined,
 			fichiers_urls: allFichiersUrls,
+			...pause,
 			affaires_liees: affairesLiees.length ? affairesLiees.map((a) => a.id) : undefined,
 			partager_whatsapp: sections.diffusion ? partagerWhatsapp : undefined,
 			envoyer_syndic: sections.diffusion ? envoyerSyndic : undefined,
@@ -339,6 +358,9 @@
 			courant={currentStatut}
 			bind:nouveauStatut
 			badge={editMode ? '' : libelleStatutActuel}
+			{avecStandBy}
+			bind:coche
+			bind:reprise
 		/>
 	{/if}
 

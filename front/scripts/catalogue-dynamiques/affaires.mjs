@@ -28,9 +28,11 @@ export function declarations({ lire, valeur }) {
 	/** Les libellés du workflow (`STATUT_TICKET_LABELS`, #lib/tickets) : ses trois tables. */
 	const statuts = () => [
 		...tickets().map((s) => s.label),
-		...['STATUTS_TICKET_HISTORIQUES', 'STATUTS_TICKET_SANS_CYCLE'].flatMap((nom) =>
-			Object.values(valeur('src/lib/tickets.ts', nom, true)).map((s) => s.label),
-		),
+		...[
+			'STATUTS_TICKET_HISTORIQUES',
+			'STATUTS_TICKET_SANS_CYCLE',
+			'STATUTS_TICKET_PREPARES',
+		].flatMap((nom) => Object.values(valeur('src/lib/tickets.ts', nom, true)).map((s) => s.label)),
 	];
 	/** Les options d'état, pastille comprise (`STATUT_TICKET_OPTIONS`, #lib/tickets). */
 	const optionsStatut = () => tickets().map((s) => `${s.emoji} ${s.label}`);

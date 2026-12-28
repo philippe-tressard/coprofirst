@@ -123,6 +123,9 @@ export interface ChargeUtileEvolution {
 	type: string;
 	contenu?: string;
 	nouveau_statut?: string;
+	/** ⏸ La coche « stand-by » (`#lib/stand-by`) — absente, la Suite n'en dit rien. */
+	stand_by?: boolean;
+	stand_by_reprise?: string;
 	fichiers_urls?: string[];
 	/** Les affaires à LIER — une Suite ajoute, elle ne retire rien (#1342). */
 	affaires_liees?: number[];
@@ -191,6 +194,8 @@ const HORS_CORRECTION = new Set<string>([
 	'type',
 	'nouveau_statut',
 	'corrige_suivi',
+	'stand_by',
+	'stand_by_reprise',
 ]);
 
 /**

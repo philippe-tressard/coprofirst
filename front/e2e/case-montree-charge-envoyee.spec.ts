@@ -344,3 +344,48 @@ test('Nouvelle actualité : une date sans heure est signalée, rien ne part', as
 	await expect(formulaire.getByRole('alert').filter({ hasText: /Date incomplète/ })).toHaveCount(0);
 	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ debut: '2026-11-05T10:00' });
 });
+
+//  ⏸ La coche « stand-by » d'une Suite (#4298) : elle part avec sa date, et choisir
+//  un autre état la décoche.
+test('« Ajouter une suite » : le stand-by part avec sa date, un autre état le décoche', async ({
+	page,
+}) => {
+	const envois: unknown[] = [];
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/tickets/7')
+			return { ...AFFAIRE, statut: 'en_cours', peut_changer_etat: true, peut_repondre: true };
+	});
+	await page.route(
+		(url) => url.pathname === '/api/tickets/7/evolutions',
+		(route) => {
+			if (route.request().method() !== 'POST') return route.fallback();
+			envois.push(route.request().postDataJSON());
+			return route.fulfill({
+				status: 201,
+				contentType: 'application/json',
+				body: JSON.stringify({ id: 91, ticket_id: 7, type: 'etat', fichiers_urls: [] }),
+			});
+		},
+	);
+	await page.goto('/tickets/7');
+	await attendreHydratation(page);
+	await page.getByRole('button', { name: 'Ajouter une suite' }).first().click();
+	const formulaire = page.getByRole('group', { name: 'Ajouter une suite' });
+	const coche = formulaire.getByRole('checkbox', { name: /En stand-by/ });
+
+	await coche.check();
+	await formulaire.getByRole('button', { name: /Chez le prestataire/ }).click();
+	await expect(coche).not.toBeChecked();
+
+	await coche.check();
+	await formulaire.getByLabel(/Date de reprise/).fill('2099-01-15');
+	await formulaire.getByRole('textbox', { name: /Commentaire/ }).fill('Devis attendu');
+	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+	await expect.poll(() => envois.length).toBe(1);
+	expect(envois[0]).toMatchObject({
+		type: 'etat',
+		nouveau_statut: 'chez_prestataire',
+		stand_by: true,
+		stand_by_reprise: '2099-01-15',
+	});
+});

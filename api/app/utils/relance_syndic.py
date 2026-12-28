@@ -32,6 +32,7 @@ from sqlmodel import Session, col, select
 from app.models.core import STATUTS_TICKET_ACTIFS, ConfigSite, Ticket, TicketEvolution
 from app.utils.affaire_absorbee import pas_absorbee
 from app.utils.entretien_periodique import condition_periodique
+from app.utils.stand_by import condition_hors_stand_by
 
 #: Délai par défaut, en jours, sans avancée avant qu'une affaire soit éligible.
 DELAI_DEFAUT_J = 30
@@ -52,6 +53,7 @@ def conditions_relancable() -> tuple:
         ~col(Ticket.archive_manuel),
         pas_absorbee(),
         not_(condition_periodique()),
+        condition_hors_stand_by(),
     )
 
 
