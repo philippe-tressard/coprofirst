@@ -99,6 +99,7 @@ _PUBLICS_ASSUMES = {
     ("routers/auth.py", "refresh"),
     ("routers/auth.py", "logout"),
     ("routers/auth.py", "verify_email"),
+    ("routers/auth.py", "confirmer_email"),  # le même lien, servi par le bouton (#4235)
     ("routers/auth.py", "resend_verification"),
     #  Le bloc « mot de passe » a quitté `auth.py` le 14/08/2026 (modularité) : ces
     #  deux exemptions ont suivi le code, sans changer de nature. Qui a perdu son

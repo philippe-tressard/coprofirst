@@ -95,7 +95,7 @@ def _acces_json(
 
 
 def _tracer_sur_ticket(
-    session: Session, ticket, auteur: Utilisateur, type_acces: TypeAcces, objet, verbe: str
+    session: Session, ticket, auteur: Utilisateur, type_acces: TypeAcces, verbe: str
 ) -> None:
     """Le geste s'inscrit dans le fil du ticket dont le numéro a été saisi.
 
@@ -106,17 +106,16 @@ def _tracer_sur_ticket(
     ⚠️ Le type est `commentaire` : ce geste ne fait pas avancer le ticket, il
     raconte ce qui a été fait. Choisir `etat` inscrirait une transition qui n'a
     pas eu lieu.
+
+    🔒 Ni le code ni les portes (#4235) : ils se lisent au registre des accès.
     """
     if ticket is None:
         return
-    perimetre = parse_json_perimetres(objet.perimetre_cible)
-    #  En français, comme « non précisé » et la phrase qui le porte (#3528).
-    portee = perimetre_label(perimetre, LANGUE_PAR_DEFAUT) if perimetre else "non précisé"
     session.add(
         TicketEvolution(
             ticket_id=ticket.id,
             type="commentaire",
-            contenu=(f"{type_acces.libelle} {objet.code} {verbe} — accès : {portee}."),
+            contenu=f"{type_acces.libelle} {verbe}.",
             auteur_id=auteur.id,
         )
     )

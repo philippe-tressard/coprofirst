@@ -15,6 +15,7 @@ ne nomme personne. Une idée et un sondage ne servent leur auteur qu'à lui-mêm
 from __future__ import annotations
 
 import ast
+from datetime import timedelta
 
 import pytest
 from sqlmodel import Session
@@ -28,7 +29,7 @@ from app.models.communaute import (
 )
 from app.models.core import RoleUtilisateur
 from app.models.tickets import MessageTicket, TicketEvolution
-from app.utils import masquage
+from app.utils import horloge, masquage
 from app.utils.limiter import LIMITE_PREFERENCE
 from tests.aides_base import compte, poser
 from tests.aides_http import (
@@ -143,6 +144,36 @@ def test_les_suites_et_messages_du_masque_quittent_l_affaire_qui_reste(moteur):
     assert "Du voisin" not in suites and "D'un autre" in suites
     assert http.get(f"/tickets/{affaire}/messages").json() == []
     assert http.get(f"/tickets/{affaire}").status_code == 200
+
+
+def test_la_carte_du_fil_dit_l_entree_d_avant(moteur):
+    """#4235 : l'affaire reste au fil, sans le texte ni les pièces de qui ce lecteur a
+    masqué ; un autre lecteur voit la dernière entrée."""
+    http, _ = client_http(moteur, RoleUtilisateur.propriétaire)
+    autre, _ = client_http(moteur, RoleUtilisateur.propriétaire)
+    voisin = _voisin(moteur)
+    affaire = affaire_ouverte(moteur, "Fuite au 3e")
+    seule = affaire_ouverte(moteur, "Porte du hall")
+    poser(
+        moteur,
+        TicketEvolution(ticket_id=affaire, type="commentaire", contenu="D'un autre"),
+        TicketEvolution(
+            ticket_id=affaire,
+            type="commentaire",
+            contenu="Du voisin",
+            auteur_id=voisin,
+            cree_le=horloge.maintenant() + timedelta(minutes=1),
+        ),
+        TicketEvolution(ticket_id=seule, type="reponse", contenu="Du voisin", auteur_id=voisin),
+    )
+
+    def cartes(client) -> dict[str, str | None]:
+        items = client.get("/flux").json()["items"]
+        return {i["titre"]: i["meta"].get("evol_contenu") for i in items}
+
+    http.post("/masquages", json={"auteur_id": voisin})
+    assert cartes(http) == {"Fuite au 3e": "D'un autre", "Porte du hall": None}
+    assert cartes(autre) == {"Fuite au 3e": "Du voisin", "Porte du hall": "Du voisin"}
 
 
 def test_un_masque_devenu_conseiller_redevient_visible(moteur):

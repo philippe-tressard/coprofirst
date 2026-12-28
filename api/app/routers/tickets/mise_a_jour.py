@@ -57,7 +57,9 @@ from app.utils.valeurs import valeur
 from app.utils.fichiers import chemins_locaux
 from app.utils.liens import lien_ticket
 from app.utils.recuperer import ou_404
+from app.utils.photos import parse_photos
 from app.utils.visibility import reservee_au_conseil
+from app.utils.visibility.fichiers import pieces_admises
 from app.utils.alerte_actualite import sonner_l_alerte
 
 from .actualite import appliquer_acces, diffuser_actualite
@@ -262,6 +264,11 @@ def update_ticket(
         #  La règle est celle que l'écran lit : `peut_modifier` s'APPELLE (#2508, #2942).
         if not peut_modifier(ticket, user):
             raise HTTPException(403, "Modification impossible : le ticket n'est plus ouvert")
+        #  Ce que l'affaire cite déjà se garde, d'où qu'il vienne ; le reste se lit d'abord (#4235).
+        deja = parse_photos(ticket.photos_urls) + parse_photos(ticket.fichiers_urls)
+        for champ in ("photos_urls", "fichiers_urls"):
+            if (recues := getattr(body, champ)) is not None:
+                setattr(body, champ, pieces_admises(session, user, recues, deja))
         changes += _appliquer_contenu(body, ticket, est_cs=is_cs_admin)
         if est_bug(ticket.categorie):  # le périmètre d'un bogue est verrouillé (#1191)
             ticket.perimetre_cible = perimetre_bug()

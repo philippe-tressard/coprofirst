@@ -118,12 +118,14 @@ def _auto_match_acces(user, session: Session, type_acces: TypeAcces) -> int:
     — celui de l'écran : il exige le LOT, plus un compte. Aucune attribution
     n'est écrite, les porteurs se déduisent du lot.
     """
-    from app.utils.lot_des_imports import trouveur_de_lot
+    from app.utils.homonymes import comptes_nommables, foyer_nomme
+    from app.utils.lot_des_imports import noter_le_partage, trouveur_de_lot
     from app.utils.resolution_acces import peut_se_rattacher, rattacher
 
     etape_lot = trouveur_de_lot(type_acces, session)
     modele_import = type_acces.modele_import
     cles = cles_de(user)
+    autres = comptes_nommables(session, sauf=user.id)
     imports = session.exec(
         select(modele_import).where(
             modele_import.statut.in_([StatutImport.en_attente, StatutImport.proprietaire_lie])
@@ -139,12 +141,21 @@ def _auto_match_acces(user, session: Session, type_acces: TypeAcces) -> int:
         ):
             if getattr(imp, champ_lien) or not getattr(imp, champ_nom):
                 continue
-            if _matches_user(getattr(imp, champ_nom), cles):
+            nom = getattr(imp, champ_nom)
+            if not _matches_user(nom, cles):
+                continue
+            etape_lot(imp)
+            #  Un nom que deux foyers portent ne désigne personne (`utils/homonymes`).
+            memes = [c for c, siennes in autres if _matches_user(nom, siennes)] + [user]
+            au_proprietaire = champ_nom == "nom_proprietaire"
+            foyer = foyer_nomme(
+                session, nom, memes, proprietaire=au_proprietaire, lot_id=imp.lot_id
+            )
+            if user in foyer:
                 setattr(imp, champ_lien, user.id)
                 change = True
-
-        if change:
-            etape_lot(imp)
+            if au_proprietaire:
+                noter_le_partage(imp, foyer)
 
         if not change:
             continue

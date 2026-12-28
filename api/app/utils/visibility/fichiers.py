@@ -44,7 +44,7 @@ toute colonne qui cite un fichier (`photos.COLONNES_DE_FICHIERS`) a son porteur 
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from sqlalchemy import Integer, literal, union_all
@@ -58,9 +58,9 @@ from app.models.evenement import Evenement, EvenementEvolution
 from app.models.fichiers_recus import FichierRecu
 from app.models.plan import PlanPhoto
 from app.models.tickets import MessageTicket, Ticket, TicketEvolution
-from app.utils.photos import DOSSIERS_DES_PIECES_JOINTES, parse_photos
+from app.utils.photos import DOSSIERS_DES_PIECES_JOINTES, parse_photos, photos_internes
 from app.utils.recuperer import present_ou_404
-from app.utils.stockage import JAMAIS_SERVIS, PREFIXE_URL
+from app.utils.stockage import JAMAIS_SERVIS, PREFIXE_URL, cle_de_url
 from app.utils.visibility.objets import annonce_visible, evenement_visible, ticket_visible
 
 #: Les dossiers sans objet porteur à juger — et pourquoi (arbitrage du 23/10/2026).
@@ -192,6 +192,24 @@ def fichier_lisible(session: Session, user: Utilisateur, cle: str) -> bool:
     if recu is not None and recu.auteur_id is not None:
         return recu.auteur_id == user.id
     return est_moderateur(user)
+
+
+def pieces_admises(
+    session: Session,
+    user: Utilisateur,
+    urls: Iterable[str] | None,
+    deja: Iterable[str] = (),
+) -> list[str]:
+    """Les adresses que cet utilisateur peut joindre à un objet : celles qu'il lit
+    (`fichier_lisible`, #4235). `deja` — ce que l'objet cite — se garde : corriger un texte ne retire pas les pièces d'un autre.
+
+    S'applique une fois au corps reçu, avant tout usage. 🔒 `test_pieces_citees.py`."""
+    gardees = set(deja)
+    return [
+        u
+        for u in photos_internes(list(urls or []))
+        if u in gardees or fichier_lisible(session, user, cle_de_url(u) or "")
+    ]
 
 
 def exiger_fichier_lisible(session: Session, user: Utilisateur, cle: str | None) -> None:

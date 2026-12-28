@@ -240,6 +240,7 @@ Toute la configuration se fait via le fichier `.env` (voir [.env.example](.env.e
 
 - JWT avec cookies HttpOnly / Secure / SameSite=strict
 - Hachage bcrypt des mots de passe
+- **Liens reçus par courriel** — à usage unique, gardés par leur empreinte ; l'adresse se confirme par un bouton de la page, jamais à l'ouverture du lien
 - **Passkeys (WebAuthn)**, en plus du mot de passe — liées au nom de domaine de l'installation, vérification de la personne exigée, défi à usage unique tenu par le serveur (`api/app/auth/passkeys.py`) ; exigées de l'administrateur créé depuis le lot 1b (`api/app/auth/passkey_admin.py`)
 - **Google et Apple (OpenID Connect)**, désactivés sans identifiants au `.env` — code échangé de serveur à serveur, `state`, `nonce` et PKCE, seul l'identifiant opaque du compte est gardé (`api/app/auth/oidc.py`, `api/app/auth/identites_externes.py` ; [spécification](specs/architecture/connexion-google-apple.md))
 - **Autorisation centralisée** — dans `api/app/auth/` : les dépendances d'accès (`deps.py`), les règles d'appartenance — « cet objet est-il le mien ? » (`appartenance.py`), l'opérateur de la plateforme (`operateur.py`) et les jetons d'appareil (`jetons_appareil.py`) ; chaque endpoint en dépend, les rares exceptions publiques sont énumérées et justifiées (vérifié en CI)

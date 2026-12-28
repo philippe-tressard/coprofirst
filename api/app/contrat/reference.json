@@ -1,6 +1,6 @@
 {
-"version": "4.35.0",
-"empreinte": "86b22ef3b533a44bc6b68b355b8cd73bb39e8e913a77d41d5185669c054f7f18",
+"version": "4.36.0",
+"empreinte": "627722e7601a153c16f828ca7f13f53815a71079fc9c1133f46cd7f5c2d4ac35",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string", "$[].objets": "liste?", "$[].objets[]": "string"}},
@@ -213,7 +213,8 @@
   "POST /auth/reinitialiser-mot-de-passe": {"deprecie": false, "entree": ["corps", "corps.nouveau_mot_de_passe", "corps.token"], "reponse": {}},
   "POST /auth/renvoyer-verification": {"deprecie": false, "entree": ["corps", "corps.email"], "reponse": {}},
   "GET /auth/verifier-acces": {"deprecie": false, "entree": [], "jeton_appareil": true, "reponse": {}},
-  "GET /auth/verifier-email": {"deprecie": false, "entree": ["query:token"], "reponse": {"$": "libre"}},
+  "GET /auth/verifier-email": {"deprecie": true, "entree": ["query:token"], "reponse": {"$": "libre"}},
+  "POST /auth/verifier-email": {"deprecie": false, "entree": ["corps", "corps.token"], "reponse": {"$": "libre"}},
   "GET /avis": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.avis": "liste", "$.avis[]": "objet", "$.avis[].archivee": "boolean?", "$.avis[].auteur_nom": "string?", "$.avis[].auteur_role": "string?", "$.avis[].consentement_publication": "boolean?", "$.avis[].cree_le": "string(date-time)", "$.avis[].description": "string", "$.avis[].est_auteur": "boolean?", "$.avis[].id": "integer", "$.avis[].lu_de_tous": "boolean?", "$.avis[].mis_a_jour_le": "string(date-time)?", "$.avis[].note": "integer", "$.avis[].publiable": "boolean?", "$.avis[].publication_validee": "boolean?", "$.avis[].remarque": "string?", "$.avis[].reponse": "string?", "$.avis[].reponse_le": "string(date-time)?", "$.avis[].restaurable": "boolean?", "$.avis[].titre": "string", "$.gestionnaire": "boolean", "$.mon_avis_id": "integer?"}},
   "POST /avis": {"deprecie": false, "entree": ["corps", "corps.description", "corps.note", "corps.titre"], "reponse": {"$": "objet", "$.archivee": "boolean?", "$.auteur_nom": "string?", "$.auteur_role": "string?", "$.consentement_publication": "boolean?", "$.cree_le": "string(date-time)", "$.description": "string", "$.est_auteur": "boolean?", "$.id": "integer", "$.lu_de_tous": "boolean?", "$.mis_a_jour_le": "string(date-time)?", "$.note": "integer", "$.publiable": "boolean?", "$.publication_validee": "boolean?", "$.remarque": "string?", "$.reponse": "string?", "$.reponse_le": "string(date-time)?", "$.restaurable": "boolean?", "$.titre": "string"}},
   "GET /avis/export": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
