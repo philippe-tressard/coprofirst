@@ -78,10 +78,9 @@ def _cumul_par_page(lignes, uniques=None) -> dict[str, dict]:
     deux colonnes « uniques » côte à côte dans l'écran, dont une seule mérite
     son nom.
 
-    ⚠️ La divergence est CONSERVÉE, pas corrigée : la trancher change des
-    chiffres affichés, et cela se décide devant l'écran. Elle est désormais
-    NOMMÉE par le paramètre — `uniques` fourni = décompte distinct, absent =
-    cumul. C'est la seule façon de ne pas la refaire par inadvertance.
+    ⚠️ Les deux restent, et l'écran les nomme (#4263, arbitrage n° 121) : `uniques` fourni =
+    décompte distinct, « Utilisateurs » ; absent = cumul, « Utilisateurs cumulés ». Par page,
+    rien ne garde qui a lu quoi au-delà de 30 jours : le vrai nombre n'existe pas.
     """
     cumul: dict[str, dict] = {}
     for ligne in lignes:
