@@ -42,6 +42,7 @@
 	import { BADGE_PRIORITE, PRIORITE_BREVE, estActualite, optionsEnBadge } from '#lib/tickets.ts';
 	import type { Ticket } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { fmtDate } from '#lib/date.ts';
 
 	/** L'affaire — une carte la passe entière, le fil ses seuls champs de ligne. */
 	export let affaire: Ticket;
@@ -71,6 +72,11 @@
 		<Badge teinte={BADGE_PRIORITE[affaire.priorite] ?? 'badge-gray'}>
 			{$t(PRIORITE_BREVE[affaire.priorite])}
 		</Badge>
+	{/if}
+	{#if affaire.stand_by_reprise}
+		<span class="badge badge-gray">
+			⏸ {$t('Stand-by jusqu’au {jour}', { jour: fmtDate(affaire.stand_by_reprise) })}
+		</span>
 	{/if}
 	{#each marqueurs as opt (opt.cle)}
 		<span class="badge badge-gray" title={$t(opt.aide)}>{opt.glyphe} {$t(opt.etat)}</span>

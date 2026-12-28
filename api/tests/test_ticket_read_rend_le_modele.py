@@ -25,7 +25,7 @@ quelle. On pose sur chacune une valeur qui n'est pas son défaut, et on relit.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from app.models.core import Ticket
 from app.routers.tickets.commun import ticket_read
@@ -55,7 +55,8 @@ def _valeur_non_defaut(nom: str, type_col) -> object:
     if py is datetime:
         return datetime(2026, 10, 1, 9, 30)
     if py is date:
-        return date(2026, 10, 2)
+        #  À venir : une reprise de stand-by passée se tait à la lecture (#4298).
+        return horloge.aujourd_hui() + timedelta(days=30)
     if py is str:
         return None  # posées par la fabrique ci-dessous quand elles comptent
     return None

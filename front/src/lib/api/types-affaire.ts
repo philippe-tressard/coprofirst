@@ -186,6 +186,8 @@ export interface Ticket extends PorteSaisiPourLu {
 	categorie_libelle: string;
 	/** « Chez le syndic » — la valeur brute si elle est inconnue. */
 	statut_libelle: string;
+	/** ⏸ Jour de reprise d'un dossier en stand-by, `null` hors pause. */
+	stand_by_reprise?: string | null;
 	/** L'état du suivi d'une actualité en clair — vide sans suivi (#2633). */
 	suivi_actualite_libelle: string;
 	/** Résolue ou annulée : elle quitte le suivi. */

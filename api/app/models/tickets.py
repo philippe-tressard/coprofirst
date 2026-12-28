@@ -25,6 +25,7 @@ appelants n'a une ligne à changer, comme pour `copropriete.py` (13/08),
 `communaute.py` (16/08) et `validations.py` (17/08).
 """
 
+from datetime import date
 from enum import Enum
 from typing import TYPE_CHECKING, List, Optional
 
@@ -70,6 +71,8 @@ class StatutTicket(str, Enum):
     en_ag = "en_ag"
     en_cours = "en_cours"
     chez_prestataire = "chez_prestataire"
+    #  Avant la clôture, tant qu'on ignore si les travaux sont faits (#4298).
+    a_confirmer = "a_confirmer"
     résolu = "résolu"
     annulé = "annulé"
     #  🔴 HORS du workflow (#1091, 23/09/2026) : l'état d'une affaire de
@@ -101,6 +104,10 @@ STATUTS_ETUDE_OUVERTE: frozenset[str] = frozenset(
 #: L'état sans cycle — ni actif, ni clos, jamais proposé (#1091). Déclaré ici
 #: comme les valeurs historiques le sont plus bas : affichable, pas saisissable.
 STATUTS_TICKET_SANS_CYCLE: tuple[str, ...] = (StatutTicket.publie.value,)
+
+#: Dans le type de la base, lu par le code, mais ni proposé ni accepté : la version
+#: d'avant doit savoir le lire avant qu'une ligne le porte (#1757, #4298).
+STATUTS_TICKET_PREPARES: tuple[str, ...] = (StatutTicket.a_confirmer.value,)
 
 STATUTS_TICKET_ACTIFS: tuple[str, ...] = tuple(
     s.value
@@ -328,6 +335,9 @@ class Ticket(SaisiPourMixin, AssisteIAMixin, IntervenantMixin, table=True):
     #  couvre le besoin —, elle n'était plus ni saisie ni lue.
     debut: Optional[NaiveDatetime] = None
     fin: Optional[NaiveDatetime] = None
+    #: ⏸ En stand-by jusqu'à ce jour (#4298) — une pause, pas un état : la règle
+    #: et ses gestes vivent dans `utils/stand_by`.
+    stand_by_reprise: Optional[date] = None
     #  Intervenant, récurrence et équipement : `IntervenantMixin` (#1097).
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     mis_a_jour_le: NaiveDatetime = Field(default_factory=horloge.maintenant)

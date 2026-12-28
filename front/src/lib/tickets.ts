@@ -74,26 +74,29 @@ export const STATUT_TICKET_OPTIONS = STATUTS_TICKET.map((s) => ({
 	label: `${s.emoji} ${s.label}`,
 }));
 
-//: `fermé` n'est plus un état depuis le 17/08/2026 (migration 0149), mais le fil
-//: d'évolutions d'un ticket ancien raconte encore « Ouvert → Fermé ». Il reste
-//: donc **affichable**, et n'est jamais proposable : il n'apparaît ni dans
-//: `STATUTS_TICKET`, ni dans les options, ni dans les états clos.
+//: `fermé` n'est plus un état (migration 0149), mais un fil ancien le raconte encore :
+//: **affichable**, jamais proposé.
 //  🔒 Table PUBLIÉE aux clients (`tables-clients.json`, #2634) — littérale ; la retirer
 //  ou en changer la forme s'annonce (`npm run lint:tables-clients`).
 export const STATUTS_TICKET_HISTORIQUES: Record<string, { label: string; badge: string }> = {
 	fermé: { label: 'Fermé', badge: 'badge-gray' },
 };
 
-//: L'état SANS CYCLE d'une affaire de catégorie « Actualité » (#1091) : affichable,
-//: jamais proposé — seule la catégorie y mène. Pendant de `STATUTS_TICKET_SANS_CYCLE`
-//: côté serveur ; `test_statuts_tickets.py` tient la concordance.
+//: L'état SANS CYCLE d'une « Actualité » (#1091) : affichable, seule la catégorie y mène.
+//: Pendant de `STATUTS_TICKET_SANS_CYCLE` ; `test_statuts_tickets.py` tient la concordance.
 //  🔒 Table PUBLIÉE aux clients (`tables-clients.json`, #2634) — littérale ; la retirer
 //  ou en changer la forme s'annonce (`npm run lint:tables-clients`).
 export const STATUTS_TICKET_SANS_CYCLE: Record<string, { label: string; badge: string }> = {
 	publie: { label: 'Publiée', badge: 'badge-blue' },
 };
 
+//: Affichable, pas encore proposé (#4298) — `STATUTS_TICKET_PREPARES` côté serveur.
+export const STATUTS_TICKET_PREPARES: Record<string, { label: string; badge: string }> = {
+	a_confirmer: { label: 'À confirmer', badge: 'badge-yellow' },
+};
+
 export const STATUT_TICKET_LABELS: Record<string, string> = {
+	...Object.fromEntries(Object.entries(STATUTS_TICKET_PREPARES).map(([v, h]) => [v, h.label])),
 	...Object.fromEntries(STATUTS_TICKET.map((s) => [s.value, s.label])),
 	...Object.fromEntries(Object.entries(STATUTS_TICKET_HISTORIQUES).map(([v, h]) => [v, h.label])),
 	...Object.fromEntries(Object.entries(STATUTS_TICKET_SANS_CYCLE).map(([v, h]) => [v, h.label])),
@@ -103,6 +106,7 @@ export const STATUT_TICKET_BADGE: Record<string, string> = {
 	...Object.fromEntries(STATUTS_TICKET.map((s) => [s.value, s.badge])),
 	...Object.fromEntries(Object.entries(STATUTS_TICKET_HISTORIQUES).map(([v, h]) => [v, h.badge])),
 	...Object.fromEntries(Object.entries(STATUTS_TICKET_SANS_CYCLE).map(([v, h]) => [v, h.badge])),
+	...Object.fromEntries(Object.entries(STATUTS_TICKET_PREPARES).map(([v, h]) => [v, h.badge])),
 };
 
 //: Un ticket dans l'un de ces états ne demande plus de suivi : il quitte la liste

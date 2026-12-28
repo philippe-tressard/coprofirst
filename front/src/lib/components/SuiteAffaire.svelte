@@ -132,6 +132,7 @@
 	statutOptions={etatsDeLaSuite(ticket, $estModerateur)}
 	statutLabels={STATUT_TICKET_LABELS}
 	currentStatut={evol ? (evol.statut_avant ?? etatCourant) : etatCourant}
+	standBy={!correction && !actu && $estModerateur ? (ticket.stand_by_reprise ?? null) : undefined}
 	initialStatut={evol?.type === 'etat' ? (evol.nouveau_statut ?? '') : ''}
 	entite={TICKET}
 	affaireLiable={$estModerateur ? ticket.id : null}

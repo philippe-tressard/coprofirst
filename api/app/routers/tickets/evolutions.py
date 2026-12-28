@@ -52,6 +52,7 @@ from .commun import (
 )
 from .suite_sections import (
     appliquer_sections_suite,
+    appliquer_stand_by,
     appliquer_statut,
     corriger_suivi,
 )
@@ -69,12 +70,9 @@ from app.utils.fusion_affaires import (
 
 router = APIRouter()
 
-#  `_STATUTS_ADMIS = ("ouvert", "en_cours", "résolu", "fermé")` vivait ici, et
-#  refusait `annulé` depuis le tout premier commit — le jour où les écrans se
-#  sont mis à le proposer, le même geste réussissait depuis la fiche du ticket
-#  et échouait depuis la liste (#415). La liste ne revient pas : le type
-#  `StatutTicket` porté par `TicketEvolutionCreate.nouveau_statut` valide, et il
-#  est le seul à le faire.
+#  `_STATUTS_ADMIS` vivait ici, et refusait `annulé` que les écrans proposaient
+#  (#415). La liste ne revient pas : le type porté par
+#  `TicketEvolutionCreate.nouveau_statut` valide, et il est le seul à le faire.
 
 
 @router.get("/{ticket_id}/evolutions", response_model=list[TicketEvolutionRead])
@@ -334,6 +332,7 @@ def add_evolution(
 
     if body.type == "etat":
         appliquer_statut(session, ticket, evol, body.nouveau_statut, horloge.maintenant())
+    appliquer_stand_by(session, ticket, evol, body, user)
     #  🔀 Une Suite qui CLÔT peut absorber des affaires liées (#1704).
     absorbees = []
     if body.fusionner and valeur(ticket.statut) in STATUTS_TICKET_CLOS and body.type == "etat":
