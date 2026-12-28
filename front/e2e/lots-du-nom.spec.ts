@@ -12,7 +12,7 @@
  *    7. liste changée entre-temps : au refus du serveur, sa phrase, la liste relue sur place et les
  *       lots encore proposés toujours cochés ; rien n'est relu sur une panne de réseau (#4297).
  */
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import type { LigneProposee, LotsAuNom } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { ARRIVEE_NON_DITE } from './reponses-par-defaut';
@@ -41,6 +41,14 @@ function releverEnvois(page: Page, chemin: string): unknown[] {
 	return envois;
 }
 
+/** Le serveur refuse, avec sa phrase et, s'il en sert un, son code. */
+const refuser = (route: Route, detail: string, code?: string) =>
+	route.fulfill({
+		status: 409,
+		contentType: 'application/json',
+		body: JSON.stringify({ detail, code }),
+	});
+
 async function ouvrirValidation(
 	page: Page,
 	statut = 'copropriétaire_résident',
@@ -53,14 +61,7 @@ async function ouvrirValidation(
 		if (chemin === LISTE) return proposition;
 		if (chemin === TRAITER) return {};
 	});
-	if (panne)
-		await page.route(`**${LISTE}`, (route) =>
-			route.fulfill({
-				status: 409,
-				contentType: 'application/json',
-				body: JSON.stringify({ detail: 'Lecture refusée' }),
-			}),
-		);
+	if (panne) await page.route(`**${LISTE}`, (route) => refuser(route, 'Lecture refusée'));
 	const envois = releverEnvois(page, TRAITER);
 	await page.goto('/espace-cs');
 	await attendreHydratation(page);
@@ -197,11 +198,7 @@ async function perimer(
 	await page.route(`**${envoi}`, (route) => {
 		refuse = true;
 		if (reseau) return route.abort();
-		return route.fulfill({
-			status: 409,
-			contentType: 'application/json',
-			body: JSON.stringify({ detail: 'Relisez-les', code }),
-		});
+		return refuser(route, 'Relisez-les', code);
 	});
 	await page.route(`**${liste}`, (route) => {
 		if (!refuse) return route.fallback();
@@ -215,6 +212,11 @@ const AUTRE: LigneProposee = { import_id: 42, nom_du_fichier: 'NOUVEAU', nom_du_
 const RELUE: LotsAuNom = { lignes: [PAUL, AUTRE], porteurs: [] };
 const PERIME_NOM = 'ces_lots_ne_sont_plus_proposes_pour_ce_nom_relisez_les';
 
+async function cocherLesDeux(cases: ReturnType<typeof groupe>) {
+	await cases.getByRole('checkbox', { name: /AP 214/ }).check();
+	await cases.getByRole('checkbox', { name: /CA 12/ }).check();
+}
+
 async function attendreLaListeRelue(page: Page, cases: ReturnType<typeof groupe>) {
 	await expect(page.getByText('Relisez-les')).toBeVisible();
 	await expect(cases.getByRole('checkbox', { name: /PK 7/ })).not.toBeChecked();
@@ -226,10 +228,7 @@ test('liste périmée, sur la fiche : relue sur place, le coché reste', async (
 	await ouvrirFiche(page, true);
 	const envoi = '/api/admin/utilisateurs/7/lots-du-nom/confirmer';
 	await perimer(page, envoi, '/api/admin/utilisateurs/7/lots-du-nom', RELUE, PERIME_NOM);
-	await groupe(page)
-		.getByRole('checkbox', { name: /AP 214/ })
-		.check();
-	await groupe(page).getByRole('checkbox', { name: /CA 12/ }).check();
+	await cocherLesDeux(groupe(page));
 	await page.getByRole('button', { name: 'Rattacher ces lots' }).click();
 	await attendreLaListeRelue(page, groupe(page));
 });
@@ -237,10 +236,7 @@ test('liste périmée, sur la fiche : relue sur place, le coché reste', async (
 test('liste périmée, à la validation : relue sans fermer la boîte', async ({ page }) => {
 	await ouvrirValidation(page);
 	await perimer(page, TRAITER, LISTE, RELUE, PERIME_NOM);
-	await groupe(page)
-		.getByRole('checkbox', { name: /AP 214/ })
-		.check();
-	await groupe(page).getByRole('checkbox', { name: /CA 12/ }).check();
+	await cocherLesDeux(groupe(page));
 	await page.getByRole('button', { name: 'Enregistrer' }).click();
 	await attendreLaListeRelue(page, groupe(page));
 });
@@ -261,8 +257,7 @@ test('liste périmée, lots d’une société : relue aussi', async ({ page }) =
 	await page.reload();
 	await attendreHydratation(page);
 	const cases = page.getByRole('group', { name: 'Lots au nom de la société déclarée' });
-	await cases.getByRole('checkbox', { name: /AP 214/ }).check();
-	await cases.getByRole('checkbox', { name: /CA 12/ }).check();
+	await cocherLesDeux(cases);
 	await cases.locator('xpath=following-sibling::button[1]').click();
 	await attendreLaListeRelue(page, cases);
 });
