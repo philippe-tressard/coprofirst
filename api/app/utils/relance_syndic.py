@@ -44,8 +44,8 @@ def delai_relance_jours(session: Session) -> int:
     return int(cfg.valeur) if cfg else DELAI_DEFAUT_J
 
 
-def conditions_relancable() -> tuple:
-    """Les conditions SQL « affaire à relancer »."""
+def conditions_suivies() -> tuple:
+    """Les conditions SQL « affaire en cours de suivi » — en stand-by comprise."""
     return (
         #  ACTIFS, pas « non clos » : une actualité (`publie`) n'est pas une
         #  affaire suivie — elle n'a ni cycle ni syndic à relancer (#1091).
@@ -53,8 +53,12 @@ def conditions_relancable() -> tuple:
         ~col(Ticket.archive_manuel),
         pas_absorbee(),
         not_(condition_periodique()),
-        condition_hors_stand_by(),
     )
+
+
+def conditions_relancable() -> tuple:
+    """Les conditions SQL « affaire à relancer » : suivie, et pas en stand-by (#4298)."""
+    return (*conditions_suivies(), condition_hors_stand_by())
 
 
 def relances_envoyees(session: Session, ids) -> dict[int, list]:

@@ -22,6 +22,12 @@
 		<label for="{idPrefixe}-reprise">
 			{$t('Date de reprise')}<EtoileRequis vide={!reprise} />
 		</label>
-		<input id="{idPrefixe}-reprise" type="date" min={jourIso()} bind:value={reprise} required />
+		<input
+			id="{idPrefixe}-reprise"
+			type="date"
+			min={jourIso(new Date(Date.now() + 86_400_000))}
+			bind:value={reprise}
+			required
+		/>
 	</div>
 {/if}

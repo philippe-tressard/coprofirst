@@ -114,6 +114,7 @@ CHAMPS_PASTILLES = (
     "statut_libelle",  # servi par `TicketRead` (#2633) : le badge d'état le lit
     "a_la_main",  # servi par `TicketRead` : le pied de la gouttière le lit
     "close",  # servi par `TicketRead` (#2511) : le fil ne recalcule pas « close »
+    "stand_by_reprise",  # ⏸ la pastille du stand-by (#4298)
     "suivi_actualite",  # l'état d'une actualité suivie (10/10/2026)
     "suivi_actualite_libelle",  # …en clair (#2633)
     "priorite",

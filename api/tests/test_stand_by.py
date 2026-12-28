@@ -18,7 +18,8 @@ from app.models.core import Ticket, TicketEvolution
 from app.routers.tickets.evolutions import add_evolution
 from app.schemas import TicketEvolutionCreate, TicketUpdate
 from app.utils import horloge
-from app.utils.relance_syndic import ids_relancables
+from app.utils.nature_affaire import statut_pour
+from app.utils.relance_syndic import conditions_relancable, conditions_suivies, ids_relancables
 from app.utils.stand_by import reprise_en_cours
 from tests.aides_fil import cs, nettoyer_affaires  # noqa: F401
 from tests.aides_hasard import marque_unique
@@ -127,3 +128,19 @@ def test_refus(cs, statut, champs):
 def test_a_confirmer_est_prepare_mais_pas_ouvert():
     with pytest.raises(ValidationError):
         TicketUpdate(statut="a_confirmer")
+    #  La création prend une chaîne libre : sa liste blanche est `statut_pour`.
+    assert statut_pour("panne", "a_confirmer", est_cs=True) == "ouvert"
+
+
+def test_le_crayon_leve_la_pause_et_le_suivi_la_garde(cs):
+    with Session(engine) as session:
+        ticket = _affaire(session, cs.id)
+        _pause(session, cs, ticket)
+        assert len(conditions_relancable()) == len(conditions_suivies()) + 1
+        suivies = select(Ticket.id).where(Ticket.id == ticket.id, *conditions_suivies())
+        assert session.exec(suivies).all() == [ticket.id]
+        ticket.statut = "en_ag"  # l'écriture directe : correction, fusion, lot
+        session.add(ticket)
+        session.commit()
+        session.refresh(ticket)
+        assert ticket.stand_by_reprise is None

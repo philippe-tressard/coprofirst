@@ -23,9 +23,8 @@ def upgrade() -> None:
     bind = op.get_bind()
     if "stand_by_reprise" not in colonnes_presentes(bind, "ticket"):
         op.add_column("ticket", sa.Column("stand_by_reprise", sa.Date(), nullable=True))
-    #  `ALTER TYPE … ADD VALUE` se valide hors de la transaction de la migration.
-    with op.get_context().autocommit_block():
-        op.execute("ALTER TYPE statutticket ADD VALUE IF NOT EXISTS 'a_confirmer'")
+    #  PostgreSQL 17 admet l'ajout dans la transaction tant que rien n'emploie la valeur.
+    op.execute("ALTER TYPE statutticket ADD VALUE IF NOT EXISTS 'a_confirmer'")
 
 
 def downgrade() -> None:

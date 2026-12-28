@@ -68,7 +68,7 @@ from app.utils.perimetres import (
     perimetre_defaut_liste,
     perimetre_label,
 )
-from app.utils.relance_syndic import conditions_relancable, delai_relance_jours, relances_envoyees
+from app.utils.relance_syndic import conditions_suivies, delai_relance_jours, relances_envoyees
 from app.utils.suivi_affaires import repartition
 from app.utils.suivi_affaires.repartition import CLE_RACINE, Barre, cle_batiment
 from app.utils.valeurs import valeur
@@ -325,7 +325,7 @@ def releve(
     #  l'écran vivent dans le paquet des routeurs de tickets.
     from app.routers.tickets.commun import STATUT_LABELS
 
-    conditions = conditions_entretien_en_cours() if entretien else conditions_relancable()
+    conditions = conditions_entretien_en_cours() if entretien else conditions_suivies()
     en_plus = [i for i in inclure if i is not None]
     #  Une affaire du point absorbée par une fusion (#2083) le quitte : son
     #  suivi se poursuit dans celle qui l'a absorbée, qui la cite.
