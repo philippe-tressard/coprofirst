@@ -21,10 +21,14 @@ from sqlmodel import Session, select
 from app.auth import oidc
 from app.auth.jwt import creer_jeton_acces, hash_password
 from app.config import get_settings
-from app.models.core import RoleUtilisateur, Utilisateur
+from app.models.core import ConfigSite, Notification, RoleUtilisateur, Utilisateur
 from app.models.identites import IdentiteExterne
 from app.models.validations import DemandeSuppressionCompte
-from app.utils.demande_suppression import CONSEQUENCES, RETRAIT_CHEZ_LE_FOURNISSEUR
+from app.utils.demande_suppression import (
+    CONSEQUENCES,
+    CONSEQUENCES_DEMANDE,
+    RETRAIT_CHEZ_LE_FOURNISSEUR,
+)
 from app.utils.delais_rgpd import DELAI_TRAITEMENT_DEMANDE_JOURS
 from tests.aides_http import base_http, client_http
 
@@ -66,11 +70,11 @@ def test_un_compte_lie_lit_ou_retirer_l_autorisation_chez_le_fournisseur(moteur)
     Apple demande alors de diriger la personne vers le retrait manuel (TN3194, #3905)."""
     assert set(RETRAIT_CHEZ_LE_FOURNISSEUR) == oidc.CODES
     http, ident = _resident(moteur)
-    assert http.get(ROUTE).json()["consequences"] == list(CONSEQUENCES)
+    assert http.get(ROUTE).json()["consequences"] == list(CONSEQUENCES_DEMANDE)
     with Session(moteur) as s:
         s.add(IdentiteExterne(utilisateur_id=ident, fournisseur="apple", sujet="sujet-essai"))
         s.commit()
-    attendu = [*CONSEQUENCES, RETRAIT_CHEZ_LE_FOURNISSEUR["apple"]]
+    attendu = [*CONSEQUENCES_DEMANDE, RETRAIT_CHEZ_LE_FOURNISSEUR["apple"]]
     assert http.get(ROUTE).json()["consequences"] == attendu
 
 
@@ -82,7 +86,14 @@ def test_la_demande_se_cree_puis_se_relit(moteur):
     assert demande["statut"] == "ouverte"
     assert demande["traitee_le"] is None
     assert demande["delai_annonce_jours"] == DELAI_TRAITEMENT_DEMANDE_JOURS
-    assert set(demande) == {"id", "statut", "cree_le", "traitee_le", "delai_annonce_jours"}
+    assert set(demande) == {
+        "id",
+        "statut",
+        "cree_le",
+        "traitee_le",
+        "delai_annonce_jours",
+        "compte_efface",
+    }
     assert http.get(ROUTE).json()["demande"] == demande
 
 
@@ -179,9 +190,73 @@ def test_la_demande_et_le_retrait_sont_journalises_sans_adresse(moteur, caplog):
     assert "@" not in caplog.text
 
 
-def test_la_politique_annonce_le_delai_servi():
+def _existe(moteur, ident: int) -> bool:
+    with Session(moteur) as s:
+        return s.get(Utilisateur, ident) is not None
+
+
+def test_le_client_qui_l_annonce_efface_aussitot(moteur, caplog):
+    http, ident = _resident(moteur)
+    with caplog.at_level(logging.INFO, logger="securite"):
+        reponse = _demander(http, effacement_immediat=True, motif="Je déménage")
+    assert reponse.status_code == 201, reponse.text
+    assert reponse.json()["statut"] == "traitee"
+    assert reponse.json()["compte_efface"] is True
+    assert "access_token" in reponse.headers.get("set-cookie", "")
+    assert not _existe(moteur, ident)
+    with Session(moteur) as s:
+        assert not s.exec(select(DemandeSuppressionCompte)).all()
+    for ligne in ("suppression_demandee", "suppression_traitee", "compte_supprime"):
+        assert ligne in caplog.text
+    assert "@" not in caplog.text
+
+
+def test_la_raison_parvient_au_gestionnaire_sans_nom(moteur):
+    _, admin_id = client_http(moteur, RoleUtilisateur.admin)
+    with Session(moteur) as s:
+        s.add(ConfigSite(cle="site_manager_user_id", valeur=str(admin_id)))
+        s.commit()
+    http, ident = _resident(moteur)
+    assert (
+        _demander(http, effacement_immediat=True, raison="vente", motif="Acte signé").status_code
+        == 201
+    )
+    with Session(moteur) as s:
+        (avis,) = s.exec(select(Notification).where(Notification.destinataire_id == admin_id)).all()
+        assert avis.corps == "Raison donnée par la personne : Vente — Acte signé"
+
+
+def test_le_dernier_administrateur_ne_s_efface_pas(moteur):
+    """La même garde que l'administration : un rôle qui ne doit pas rester vacant."""
+    empreinte = hash_password(SECRET)
+    http, ident = client_http(moteur, RoleUtilisateur.admin, hashed_password=empreinte)
+    http.cookies.set("access_token", creer_jeton_acces(ident, empreinte))
+    refus = _demander(http, effacement_immediat=True)
+    assert refus.status_code in (400, 409), refus.text
+    assert _existe(moteur, ident)
+    with Session(moteur) as s:
+        assert not s.exec(select(DemandeSuppressionCompte)).all()
+
+
+def test_la_demonstration_n_efface_jamais_meme_aussitot(moteur, monkeypatch):
+    http, ident = _resident(moteur)
+    monkeypatch.setattr(get_settings(), "mode_demo", "oui")
+    reponse = _demander(http, effacement_immediat=True)
+    assert reponse.json()["compte_efface"] is False
+    assert _existe(moteur, ident)
+
+
+def test_chaque_client_lit_le_texte_de_ce_qu_il_fera(moteur):
+    """Une app installée dépose une demande : elle ne doit pas lire « sans retour arrière »."""
+    http, _ = _resident(moteur)
+    assert http.get(ROUTE).json()["consequences"] == list(CONSEQUENCES_DEMANDE)
+    immediat = http.get(ROUTE, params={"effacement_immediat": True})
+    assert immediat.json()["consequences"] == list(CONSEQUENCES)
+    assert "sans retour arrière" in immediat.json()["consequences"][0]
+
+
+def test_la_politique_dit_l_effacement_immediat():
     from app.seed import DEFAULT_LEGAL
 
     politique = DEFAULT_LEGAL["politique_confidentialite"]
-    assert "demander la suppression de leur compte" in politique
-    assert f"{DELAI_TRAITEMENT_DEMANDE_JOURS}\xa0jours au plus" in politique
+    assert "supprimer leur compte</strong> : l'effacement est immédiat" in politique

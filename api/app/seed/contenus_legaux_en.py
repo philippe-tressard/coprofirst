@@ -394,8 +394,9 @@ _DROITS_ET_COOKIES = (
     "address given in point 1 — this channel must remain open even without an account, "
     "including after its deletion. Account holders may also use the application's "
     "messaging, export and erase their data from their profile, and "
-    "<strong>request the deletion of their account</strong> there, which the residence's "
-    f"administration handles within {_jours(DELAI_TRAITEMENT_DEMANDE_JOURS)} at most. In "
+    "<strong>delete their account</strong> there: erasure is immediate. From "
+    "a version of the mobile app that does not offer this yet, the request is handled by the "
+    f"residence's administration within {_jours(DELAI_TRAITEMENT_DEMANDE_JOURS)} at most. In "
     "the event of a dispute: the <strong>CNIL</strong> (the French data protection authority) — "
     "www.cnil.fr.</p>" + OPPOSITION_EN + COOKIES_EN
 )
