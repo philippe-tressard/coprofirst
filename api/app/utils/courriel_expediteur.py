@@ -88,9 +88,9 @@ def _en_tete(brut: bytes) -> bytes:
     return vues[0]
 
 
-def _masque(valeur: str) -> str:
+def masquer(valeur: str) -> str:
     """`valeur`, ses textes entre guillemets, ses commentaires et ses mots encodés masqués, à
-    la même longueur."""
+    la même longueur. Lève `ExpediteurIllisible` si l'un d'eux ne se ferme pas."""
     masque, cite, profondeur, i = list(valeur), False, 0, 0
     while i < len(valeur):
         c = valeur[i]
@@ -116,7 +116,7 @@ def _masque(valeur: str) -> str:
 
 def _partager(valeur: str) -> tuple[str, str]:
     """`(nom brut, adresse)` d'un en-tête d'expéditeur, encore encodé."""
-    masque = _masque(valeur)
+    masque = masquer(valeur)
     commentaire = "".join(c for c, m in zip(valeur, masque) if m == _COMMENTAIRE).strip("() ")
     ouvre, ferme = masque.find("<"), masque.find(">")
     if ouvre < 0:
