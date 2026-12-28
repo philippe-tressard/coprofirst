@@ -35,6 +35,7 @@ from app.utils.textes_livres import (
     remplacer_si_intact,
 )
 from tests.aides_base import moteur_de_test
+from tests.aides_migrations import sources_des_chaines
 from tests.aides_sources import empreinte_du_corps
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
@@ -191,12 +192,12 @@ _STRUCTURE = re.compile(r"\bop\.(add|alter|create|drop)_|\binspect\(|colonnes_pr
 def test_une_migration_de_texte_legal_ne_touche_pas_la_structure():
     """Le pré-check (point 0h) rejoue en mémoire, sans base, toute migration qui nomme un texte
     légal : y mêler la structure le rend INCONNU et arrête la mise en ligne (#4287)."""
-    versions = pathlib.Path(__file__).resolve().parents[1] / "alembic" / "versions"
     melees = [
-        chemin.name
-        for chemin in versions.glob("*.py")
-        if int(chemin.name[:4]) > 438
-        and _TEXTE_LEGAL.search(source := chemin.read_text(encoding="utf-8"))
+        nom
+        for nom, source in sources_des_chaines().items()
+        if int(nom.split("/")[1][:4]) > 438
+        and nom.startswith("copropriete/")
+        and _TEXTE_LEGAL.search(source)
         and _STRUCTURE.search(source)
     ]
     assert not melees, f"à couper en deux, structure puis texte : {melees}"
