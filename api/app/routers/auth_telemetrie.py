@@ -107,3 +107,18 @@ def toggle_opt_out_telemetrie(
     """
     telemetrie_compte.enregistrer_reponse(session, user, accepte=not body.opt_out_telemetrie)
     session.commit()
+
+
+@router.post("/question-mesure/fermer", status_code=204)
+@limiter.limit(LIMITE_PREFERENCE)
+def fermer_question_mesure(
+    request: Request,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(get_current_user),
+):
+    """Fermer la question sans y répondre (#4255) : elle ne revient plus, rien n'est accepté.
+
+    Les pages vues restent comptées sans le compte ; le choix reste ouvert au profil.
+    """
+    telemetrie_compte.fermer_la_question(session, user)
+    session.commit()

@@ -112,4 +112,13 @@ export const ADMIN_7: Record<string, string> = {
 		'Lost access fobs are left out: the format has no column to say so.',
 	"Une télécommande n'y dit pas sa place, seulement son copropriétaire.":
 		'A remote control does not state its parking space there, only its co-owner.',
+	'Réponses indisponibles pour le moment.': 'Answers unavailable for now.',
+	'Refusent la mesure': 'Refuse measurement',
+	'Acceptent la mesure': 'Accept measurement',
+	'{n} accepte': '{n} accepts',
+	'{n} acceptent': '{n} accept',
+	'{n} refuse': '{n} refuses',
+	'{n} refusent': '{n} refuse',
+	'Sans réponse : {n}': 'No answer: {n}',
+	'Réponse du': 'Answered on',
 };
