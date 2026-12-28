@@ -133,6 +133,9 @@ async def boucle_ecoutee() -> AsyncIterator[Ecoute]:
 
 
 #: Un coût linéaire quadruple avec la taille, un coût quadratique fait seize fois plus.
+#: Mesuré le 28/12/2026 au poste (12 cœurs), avec 0, 12 et 30 processus voisins, les
+#: `TOURS_AVANT_ECHEC` tours joués — ce qui décide d'un rouge : linéaire 5,0 au plus (240
+#: mesures), quadratique 12,4 au moins (240 mesures). 8 est au milieu, en rapport (#4282).
 FACTEUR_LINEAIRE = 4
 CROISSANCE_ADMISE = 8
 #: Combien de tours avant de croire une mesure, puis avant de faire échouer un test.
