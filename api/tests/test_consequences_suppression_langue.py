@@ -12,7 +12,6 @@ import pytest
 from app.utils import messages_api
 from app.utils.demande_suppression import (
     CONSEQUENCES,
-    CONSEQUENCES_DEMANDE,
     RAISONS,
     RETRAIT_CHEZ_LE_FOURNISSEUR,
     dire_dans_la_langue,
@@ -20,10 +19,7 @@ from app.utils.demande_suppression import (
 from app.utils.textes_legaux.publication import avis_de_traduction
 from tests.aides_compose import RACINE
 
-PHRASES = [
-    *dict.fromkeys([*CONSEQUENCES, *CONSEQUENCES_DEMANDE]),
-    *RETRAIT_CHEZ_LE_FOURNISSEUR.values(),
-]
+PHRASES = [*CONSEQUENCES, *RETRAIT_CHEZ_LE_FOURNISSEUR.values()]
 #: La liste des raisons partage la section, sans être une phrase du texte à accepter.
 CHOIX = list(RAISONS.values())
 

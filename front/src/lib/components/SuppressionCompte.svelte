@@ -50,7 +50,6 @@
 		try {
 			const { compte_efface } = await suppressionCompte.demander({
 				mot_de_passe: motDePasse,
-				effacement_immediat: true,
 				raison: raison || null,
 				motif: motif.trim() || null,
 			});

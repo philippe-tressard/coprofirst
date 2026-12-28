@@ -2805,10 +2805,6 @@
     "Zone": "Plan area"
   },
   "notifications": {
-    "demande_de_suppression_de_compte": {
-      "fr": "Demande de suppression de compte",
-      "en": "Account deletion request"
-    },
     "un_compte_a_ete_supprime_par_son_titulaire": {
       "fr": "Un compte a été supprimé par son titulaire",
       "en": "An account was deleted by its owner"
@@ -5067,17 +5063,9 @@
       "fr": "L'historique des baux et des lots loués, commentaires compris, reste lui aussi, sans votre nom d'auteur, pendant la durée que donne la politique de confidentialité.",
       "en": "The history of leases and rented units, comments included, also remains, without your name as author, for the period given in the privacy policy."
     },
-    "suppression_immediate": {
+    "suppression_definitif": {
       "fr": "La suppression est prise en compte immédiatement, sans retour arrière.",
       "en": "Deletion takes effect immediately and cannot be undone."
-    },
-    "suppression_definitif": {
-      "fr": "L'effacement est définitif. Vous pouvez retirer votre demande tant que l'administration ne l'a pas traitée.",
-      "en": "Erasure is permanent. You can withdraw your request until the administration has handled it."
-    },
-    "suppression_delai": {
-      "fr": "L'administration de la résidence la traite sous {jours} jours au plus.",
-      "en": "The residence's administration handles it within {jours} days at most."
     },
     "suppression_raison_vente": {
       "fr": "Vente",
