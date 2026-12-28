@@ -12,11 +12,7 @@ import { api, BASE, buildQuery, postFormData } from './client';
 import type { CommandeAccesEnAttente, CommandeTraitee } from './acces';
 import type { ConsommationIA, UsageIA } from './assistant';
 import type { ServiceCopropriete } from './services';
-import type {
-	FiltreGestionnaire,
-	PorteeTelemetrie,
-	TableauTelemetrie,
-} from './telemetrie';
+import type { FiltreGestionnaire, PorteeTelemetrie, TableauTelemetrie } from './telemetrie';
 import type { User } from './types';
 import type { ConstatTextesLegaux, TexteLegalServi, TextesLegauxSource } from './textes-legaux';
 import type {
