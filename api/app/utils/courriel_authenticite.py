@@ -57,6 +57,10 @@ principale, et à trois conditions — sans quoi le sceau ne prouverait rien :
 - le domaine qu'elle déclare signataire est **aligné** sur le `From:`, comme
   pour une signature lue directement.
 
+Le constat se lit selon sa grammaire (guillemets et commentaires compris), et il ne
+dispense de rien : la signature qu'il cite doit être dans le message, et tenir les mêmes
+règles que celle qu'on vérifie soi-même (`_ecart`, #4234).
+
 ## INCONNU n'est pas REFUSÉ
 
 Un DNS injoignable ne dit rien de l'expéditeur. `VerificationReportee` laisse
@@ -70,6 +74,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections import Counter
 from email.utils import parseaddr
 from typing import NamedTuple
 
@@ -81,6 +86,7 @@ from app.utils.courriel_expediteur import (
     EXPEDITEUR_INCONNU,
     ExpediteurIllisible,
     lire_expediteur,
+    masquer,
 )
 
 logger = logging.getLogger(__name__)
@@ -114,8 +120,12 @@ _DELAI_DNS = 5
 #: avec sa raison, et nulle part ailleurs.
 SCELLEURS_DE_CONFIANCE = frozenset({"mail.ovh.net"})
 
-#: `dkim=pass … header.d=<domaine>` dans un segment d'`Authentication-Results`.
-_DKIM_PASS = re.compile(r"^\s*dkim\s*=\s*pass\b.*?\bheader\.d\s*=\s*([a-z0-9.-]+)", re.I)
+#: `dkim=<résultat>` en tête d'un segment d'`Authentication-Results`, et ses propriétés :
+#: `header.d` (le domaine signataire), `header.b` (le début de la signature, RFC 6008).
+_DKIM_RESULTAT = re.compile(r"^\s*dkim\s*=\s*([a-z]+)", re.I)
+_DKIM_PROPRIETE = re.compile(r"(?<![\w.-])header\.([db])\s*=\s*([\w.+/=-]+)", re.I)
+#: En deçà, le début d'une signature n'en désigne pas une seule (RFC 6008 §4).
+_DEBUT_DE_SIGNATURE = 8
 _INSTANCE = re.compile(rb"(?:^|;)\s*i\s*=\s*(\d+)\s*(?:;|$)")
 _ENTETES_SIGNES = re.compile(rb"(?:^|;)\s*h\s*=\s*([^;]*)")
 
@@ -201,10 +211,77 @@ def _ams_signe_from(arc: dkim.ARC, instance: int) -> bool:
     return False
 
 
-def constat_de_redirection(brut: bytes, *, dnsfunc=_txt) -> tuple[str, list[str]] | None:
+def _resultats_dkim(constat: str) -> list[tuple[bool, str, str]]:
+    """Les résultats DKIM d'un constat : `(valide, domaine, début de la signature)`.
+
+    Un point-virgule entre guillemets ou en commentaire ne sépare rien : c'est du texte. Un
+    constat dont les guillemets ne se ferment pas ne dit rien.
+    """
+    try:
+        masque = masquer(constat)
+    except ExpediteurIllisible:
+        return []
+    resultats = []
+    for segment in masque.split(";"):
+        resultat = _DKIM_RESULTAT.match(segment)
+        lues = _DKIM_PROPRIETE.findall(segment) if resultat else []
+        domaines = [v.lower().rstrip(".") for nom, v in lues if nom.lower() == "d"]
+        if len(domaines) == 1:
+            debut = next((v for nom, v in lues if nom.lower() == "b"), "")
+            resultats.append((resultat.group(1).lower() == "pass", domaines[0], debut))
+    return resultats
+
+
+def _signatures_constatees(entetes, constat: str) -> list[tuple[str, str | None]]:
+    """Les signatures que le constat dit valides ET que le message porte :
+    `(domaine, écart)`, l'écart valant None quand la signature tient nos règles.
+
+    Le constat dit qu'une signature était juste, pas ce qu'elle couvre : `_ecart` le juge ici
+    comme pour une signature lue directement. `header.b` désigne laquelle ; sans lui, toutes
+    celles du domaine doivent tenir.
+    """
+    signatures: dict[str, list[dict]] = {}
+    illisible = False
+    for nom, valeur in entetes:
+        if nom.strip().lower() != b"dkim-signature":
+            continue
+        try:
+            champs = dkim.util.parse_tag_value(re.sub(rb"\s+", b"", valeur))
+        except dkim.util.InvalidTagValueList:
+            illisible = True
+            continue
+        domaine = champs.get(b"d", b"").decode("ascii", "replace").lower().rstrip(".")
+        signatures.setdefault(domaine, []).append(champs)
+
+    resultats = _resultats_dkim(constat)
+    annonces = Counter(domaine for _valide, domaine, _debut in resultats)
+    lues = []
+    for valide, domaine, debut in resultats:
+        portees = signatures.get(domaine, [])
+        #  Plus de résultats que de signatures : l'un d'eux ne parle pas de ce message.
+        if not valide or not portees or annonces[domaine] > len(portees) + illisible:
+            continue
+        citees = [
+            s
+            for s in portees
+            if len(debut) >= _DEBUT_DE_SIGNATURE
+            and s.get(b"b", b"").decode("ascii", "replace").startswith(debut)
+        ]
+        ecarts = {
+            _ecart(s, s.get(b"h", b"").lower().split(b":"), False, True) for s in citees or portees
+        } - {None}
+        if illisible and not citees:
+            ecarts.add("modifiee")
+        lues.append((domaine, min(ecarts, key=_ORDRE_ECARTS.index) if ecarts else None))
+    return lues
+
+
+def constat_de_redirection(
+    brut: bytes, *, dnsfunc=_txt
+) -> tuple[str, list[tuple[str, str | None]]] | None:
     """Ce que le serveur de réception a constaté AVANT de rediriger le message :
-    `(scelleur, domaines dont la signature DKIM était valide)`, ou None si aucun
-    constat digne de foi n'accompagne le message.
+    `(scelleur, signatures valides à l'arrivée)` — `_signatures_constatees` —, ou None si
+    aucun constat digne de foi n'accompagne le message.
 
     Lève `VerificationReportee` si le DNS ne répond pas.
     """
@@ -227,12 +304,7 @@ def constat_de_redirection(brut: bytes, *, dnsfunc=_txt) -> tuple[str, list[str]
     if not _ams_signe_from(arc, dernier["instance"]):
         return None
     constat = dernier.get("aar-value", b"").decode("utf-8", "replace")
-    domaines = []
-    for segment in constat.split(";"):
-        trouve = _DKIM_PASS.match(segment)
-        if trouve:
-            domaines.append(trouve.group(1).lower().rstrip("."))
-    return scelleur, domaines
+    return scelleur, _signatures_constatees(arc.headers, constat)
 
 
 def repond_de(signataire: str, expediteur: str, delegues: frozenset = frozenset()) -> bool:
@@ -269,11 +341,14 @@ def verifier_expediteur(
     #  redirection. Seul le constat scellé par le serveur de réception le dit.
     constat = constat_de_redirection(brut, dnsfunc=dnsfunc)
     if constat:
-        scelleur, domaines = constat
-        for signataire in domaines:
-            if repond_de(signataire, expediteur, delegues):
+        scelleur, signatures = constat
+        for signataire, ecart in signatures:
+            if not repond_de(signataire, expediteur, delegues):
+                continue
+            if ecart is None:
                 motif = f"signé par {signataire}, constaté par {scelleur} avant la redirection"
                 return Authenticite(True, motif, lu)
+            motif = MOTIFS_ECART[ecart]
     return Authenticite(False, motif, lu)
 
 

@@ -10,7 +10,7 @@ peut plus être découpé, renommé ni supprimé sans casser ceux qui s'en
 servent, et rien ne le signale à celui qui le touche. Elles vivent ici, comme
 `aides_affaire.py` et `aides_badges.py`.
 
-⚠️ `scene`, `monde`, `journal` et `imap_actif` sont des FIXTURES : un fichier de
+⚠️ `scene`, `monde`, `journal`, `relever` et `imap_actif` sont des FIXTURES : un fichier de
 tests les IMPORTE pour que pytest les trouve — et `monde` demande `scene`, que
 l'importeur doit donc importer aussi.
 
@@ -40,7 +40,7 @@ from app.models.core import (
     TicketEvolution,
     Utilisateur,
 )
-from app.models.courriel import FilCourriel, MessageVerse, VersementCourriel
+from app.models.courriel import CourrielReleve, FilCourriel, MessageVerse, VersementCourriel
 from app.utils import courriel_boite, courriel_transfert
 from app.utils.courriel_authenticite import NON_VERIFIE, Authenticite
 from app.utils.courriel_entrant import nouveau_jeton
@@ -252,6 +252,44 @@ def _transferer(session, cs, objet, corps, *, sujet=None, auth=_AUTH_OK):
         corps,
         _RELEVE,
         authentification=auth,
+    )
+
+
+# ── Relever une boîte d'un seul message ───────────────────────────────────────
+
+
+@pytest.fixture()
+def relever(scene, imap_actif, monkeypatch):
+    """Relève une boîte d'un seul message ; rend la ligne du journal."""
+    session, *_ = scene
+    avant = set(session.exec(select(CourrielReleve.id)).all())
+
+    def geste(brut: bytes) -> CourrielReleve:
+        class _Boite:
+            def __getattr__(self, _nom):
+                return lambda *_a, **_k: ("OK", [b"1"])
+
+            def fetch(self, *_a):
+                return ("OK", [(b"1", brut)])
+
+        monkeypatch.setattr(courriel_boite.imaplib, "IMAP4_SSL", lambda *_a, **_k: _Boite())
+        courriel_boite.relever()
+        session.expire_all()
+        [ligne] = [r for r in session.exec(select(CourrielReleve)).all() if r.id not in avant]
+        return ligne
+
+    yield geste
+    for ligne in session.exec(select(CourrielReleve)).all():
+        if ligne.id not in avant:
+            session.delete(ligne)
+    session.commit()
+
+
+def dns_du_site(monkeypatch, dns):
+    """La relève vérifie pour de bon ; seul le DNS est celui du test."""
+    reel = courriel_boite.verifier_expediteur
+    monkeypatch.setattr(
+        courriel_boite, "verifier_expediteur", lambda brut, **k: reel(brut, **k | {"dnsfunc": dns})
     )
 
 
