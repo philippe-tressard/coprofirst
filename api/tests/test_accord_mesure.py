@@ -12,6 +12,7 @@ import pytest
 from fastapi import Response
 from sqlmodel import Session, select
 
+from app.auth.origine_session import SITE
 from app.auth.session_ouverte import ouvrir_session
 from app.models.core import Utilisateur
 from app.models.roles import RoleUtilisateur
@@ -122,7 +123,7 @@ def test_la_demo_ne_pose_pas_la_question(monkeypatch, demo, attendu):
 def _venir(moteur, ident: int, quand: datetime) -> None:
     """Une connexion, ou le renouvellement de session d'un compte resté connecté."""
     with Session(moteur) as s:
-        ouvrir_session(s, s.get(Utilisateur, ident), Response(), quand)
+        ouvrir_session(s, s.get(Utilisateur, ident), Response(), quand, origine=SITE)
 
 
 def _question(http) -> bool:
