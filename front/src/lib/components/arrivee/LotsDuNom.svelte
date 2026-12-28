@@ -12,6 +12,7 @@
 	import { arrivees, type LotsAuNom } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { apresListePerimee } from '#lib/lots-perimes.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import LignesProposees from './LignesProposees.svelte';
 
@@ -25,7 +26,12 @@
 	$: retenus = proposition ? coches : null;
 	$: homonyme = proposition?.porteurs.some((p) => p.identique);
 
-	onMount(async () => {
+	onMount(() => {
+		void lire();
+		return apresListePerimee(lire);
+	});
+
+	async function lire() {
 		const illisible = $t('Les lots à ce nom de famille n’ont pas pu être lus.');
 		try {
 			proposition = await arrivees.lotsDuNom(compteId);
@@ -33,7 +39,7 @@
 		} catch (e) {
 			erreur = messageErreur(e, illisible);
 		}
-	});
+	}
 </script>
 
 {#if erreur}

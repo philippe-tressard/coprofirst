@@ -16,4 +16,7 @@ export const REFUS = {
 	passkeyExigee: 'passkey_exigee_a_la_connexion',
 	/** L'identité Google ou Apple prouvée ne vaut plus pour s'inscrire (`auth/identites_externes`). */
 	inscriptionEchue: 'connexion_externe_inscription_echue',
+	/** Les lots proposés pour un nom ou une société ont changé depuis leur lecture (#4297). */
+	lotsDuNomPerimes: 'ces_lots_ne_sont_plus_proposes_pour_ce_nom_relisez_les',
+	lotsSocietePerimes: 'ces_lots_ne_sont_plus_proposes_pour_cette_societe_relisez_les',
 } as const;

@@ -8,11 +8,14 @@
  *    3. une liste qui n'a pas pu se lire ne part pas : le serveur sait que rien n'a été montré ;
  *    4. sur la fiche, le bouton les rattache et la fiche se relit ; compte fermé : rien ;
  *    5. qui d'autre porte ce nom se lit avec ses lots, et un homonyme se dit (27/12/2026) ;
- *    6. rien ne déborde en largeur au téléphone (`@mise-en-page`).
+ *    6. rien ne déborde en largeur au téléphone (`@mise-en-page`) ;
+ *    7. liste changée entre-temps : au refus du serveur, sa phrase, la liste relue sur place et les
+ *       lots encore proposés toujours cochés ; rien n'est relu sur une panne de réseau (#4297).
  */
 import type { Page } from '@playwright/test';
 import type { LigneProposee, LotsAuNom } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { ARRIVEE_NON_DITE } from './reponses-par-defaut';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 import { FICHE_PERSONNE } from './fiches-conseil-donnees';
 
@@ -178,4 +181,100 @@ test('la proposition tient dans la largeur @mise-en-page', async ({ page }) => {
 	await expect(groupe(page)).toBeVisible();
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);
+});
+
+/** Le serveur refuse l'envoi et, dès lors, propose `apres` ; `reseau` : l'envoi n'arrive pas. */
+async function perimer(
+	page: Page,
+	envoi: string,
+	liste: string,
+	apres: unknown,
+	code: string,
+	reseau = false,
+) {
+	const lectures = { apresRefus: 0 };
+	let refuse = false;
+	await page.route(`**${envoi}`, (route) => {
+		refuse = true;
+		if (reseau) return route.abort();
+		return route.fulfill({
+			status: 409,
+			contentType: 'application/json',
+			body: JSON.stringify({ detail: 'Relisez-les', code }),
+		});
+	});
+	await page.route(`**${liste}`, (route) => {
+		if (!refuse) return route.fallback();
+		lectures.apresRefus += 1;
+		return route.fulfill({ contentType: 'application/json', body: JSON.stringify(apres) });
+	});
+	return lectures;
+}
+
+const AUTRE: LigneProposee = { import_id: 42, nom_du_fichier: 'NOUVEAU', nom_du_lot: 'PK 7' };
+const RELUE: LotsAuNom = { lignes: [PAUL, AUTRE], porteurs: [] };
+const PERIME_NOM = 'ces_lots_ne_sont_plus_proposes_pour_ce_nom_relisez_les';
+
+async function attendreLaListeRelue(page: Page, cases: ReturnType<typeof groupe>) {
+	await expect(page.getByText('Relisez-les')).toBeVisible();
+	await expect(cases.getByRole('checkbox', { name: /PK 7/ })).not.toBeChecked();
+	await expect(cases.getByRole('checkbox', { name: /AP 214/ })).toBeChecked();
+	await expect(cases.getByRole('checkbox', { name: /CA 12/ })).toHaveCount(0);
+}
+
+test('liste périmée, sur la fiche : relue sur place, le coché reste', async ({ page }) => {
+	await ouvrirFiche(page, true);
+	const envoi = '/api/admin/utilisateurs/7/lots-du-nom/confirmer';
+	await perimer(page, envoi, '/api/admin/utilisateurs/7/lots-du-nom', RELUE, PERIME_NOM);
+	await groupe(page)
+		.getByRole('checkbox', { name: /AP 214/ })
+		.check();
+	await groupe(page).getByRole('checkbox', { name: /CA 12/ }).check();
+	await page.getByRole('button', { name: 'Rattacher ces lots' }).click();
+	await attendreLaListeRelue(page, groupe(page));
+});
+
+test('liste périmée, à la validation : relue sans fermer la boîte', async ({ page }) => {
+	await ouvrirValidation(page);
+	await perimer(page, TRAITER, LISTE, RELUE, PERIME_NOM);
+	await groupe(page)
+		.getByRole('checkbox', { name: /AP 214/ })
+		.check();
+	await groupe(page).getByRole('checkbox', { name: /CA 12/ }).check();
+	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	await attendreLaListeRelue(page, groupe(page));
+});
+
+test('liste périmée, lots d’une société : relue aussi', async ({ page }) => {
+	const arrivee = { ...ARRIVEE_NON_DITE, renseignee: true, societe: 'SCI LES TILLEULS' };
+	const envoi = '/api/admin/utilisateurs/7/societe/confirmer';
+	await ouvrirFiche(page, true);
+	await page.route('**/api/admin/utilisateurs/7/arrivee', (route) =>
+		route.fulfill({
+			contentType: 'application/json',
+			body: JSON.stringify({ ...arrivee, lignes_de_la_societe: [PAUL, SEUL] }),
+		}),
+	);
+	const relue = { ...arrivee, lignes_de_la_societe: [PAUL, AUTRE] };
+	const code = 'ces_lots_ne_sont_plus_proposes_pour_cette_societe_relisez_les';
+	await perimer(page, envoi, '/api/admin/utilisateurs/7/arrivee', relue, code);
+	await page.reload();
+	await attendreHydratation(page);
+	const cases = page.getByRole('group', { name: 'Lots au nom de la société déclarée' });
+	await cases.getByRole('checkbox', { name: /AP 214/ }).check();
+	await cases.getByRole('checkbox', { name: /CA 12/ }).check();
+	await cases.locator('xpath=following-sibling::button[1]').click();
+	await attendreLaListeRelue(page, cases);
+});
+
+test('panne de réseau : rien n’est relu', async ({ page }) => {
+	await ouvrirFiche(page, true);
+	const envoi = '/api/admin/utilisateurs/7/lots-du-nom/confirmer';
+	const liste = '/api/admin/utilisateurs/7/lots-du-nom';
+	const lectures = await perimer(page, envoi, liste, RELUE, PERIME_NOM, true);
+	await groupe(page).getByRole('checkbox', { name: /CA 12/ }).check();
+	await page.getByRole('button', { name: 'Rattacher ces lots' }).click();
+	await expect(page.getByText(/Impossible de joindre le serveur/)).toBeVisible();
+	await expect(groupe(page).getByRole('checkbox', { name: /CA 12/ })).toBeChecked();
+	expect(lectures.apresRefus).toBe(0);
 });
