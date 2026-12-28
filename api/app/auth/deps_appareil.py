@@ -15,11 +15,11 @@ from app.auth.jetons_appareil import (
     JetonLu,
     jeton_lu,
     noter_lecture,
-    projeter,
     retenue,
     route_ouverte,
 )
 from app.auth.mot_de_passe_a_changer import chemin_demande
+from app.auth.retenues import projeter
 from app.models.core import Utilisateur
 from app.utils import horloge
 

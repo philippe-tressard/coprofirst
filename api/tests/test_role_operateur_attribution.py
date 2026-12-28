@@ -1,7 +1,7 @@
 """Les rôles Opérateur et Admin s'accordent et se retirent dans Admin › Utilisateurs.
 
-Les règles vivent dans `routers/admin/utilisateurs` (`_exiger_geste_operateur`,
-`_exiger_un_autre_titulaire`) ; ce fichier les éprouve par la route, comme
+Les règles vivent dans `routers/admin/utilisateurs` (`_exiger_geste_operateur`) et
+`utils/gestes_roles` (`exiger_un_autre_titulaire`) ; ce fichier les éprouve par la route, comme
 l'écran les emploie :
 
 - tout administrateur accorde ou retire Opérateur, à lui-même compris

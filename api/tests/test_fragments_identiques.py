@@ -86,8 +86,9 @@ from app.seed import EMAIL_TEMPLATES
 #: Les autres corps sont inchangés.
 #: ⬇️ Mise à jour le 27/12/2026 (#4231) : deux modèles AJOUTÉS, `role_donne_avis` et
 #: `moyens_d_entree_avis`, posés par le seed. Les autres corps sont inchangés.
-EMPREINTE = "b7da123d5aebcfebe958a87766b873e377d1f910ccb66e232acb6e530e77a4a1"
-NOMBRE_ATTENDU = 47  # + delegation_ouverte_avis, role_donne_avis, moyens_d_entree_avis (#4231), compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
+#: ⬇️ Mise à jour le 28/12/2026 (#4231) : un modèle AJOUTÉ, `television_appairee_avis`, de même.
+EMPREINTE = "b02c825348da6e0b3eca338e4137519d70f8c7136cfc363ff2c6f67fec7f25d3"
+NOMBRE_ATTENDU = 48  # + television_appairee_avis, delegation_ouverte_avis, role_donne_avis, moyens_d_entree_avis (#4231), compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
 #  point_conseil_valide (#2082), suppression_compte_demandee et

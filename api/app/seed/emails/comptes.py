@@ -64,6 +64,19 @@ MODELES = [
         False,
     ),
     (
+        #  Une TV appairée lit ce que lit le compte, un mois après chaque lecture. Sans bouton,
+        #  pour la raison dite de l'avis de passkey.
+        "television_appairee_avis",
+        "TV appairée",
+        "Une TV a été appairée à votre compte — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">TV appairée à votre compte</h2>'
+        '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px">Une TV nommée <strong>{{ television_nom }}</strong> vient d’être appairée à votre compte sur <strong>{{ residence.nom }}</strong>. Elle affiche vos alertes, le Fil et la Communauté, tels que vous les voyez, et ne peut rien modifier.</p>'
+        '<p style="margin:0 0 12px">Si c’est bien vous, vous n’avez rien à faire.</p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">Si vous n’êtes pas à l’origine de cet appairage, connectez-vous, retirez cette TV depuis votre profil, changez votre mot de passe et prévenez le conseil syndical.</p>',
+        False,
+    ),
+    (
         #  Google ou Apple LIÉ au compte (#3775) : même famille que l'avis de passkey, et
         #  sans bouton pour la même raison.
         "identite_externe_ajoutee_avis",

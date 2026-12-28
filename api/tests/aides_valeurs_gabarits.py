@@ -100,7 +100,7 @@ VALEURS_TRADUITES: dict[str, tuple[Source, ...] | Callable[[], Textes]] = {
     "utils/resolution_acces.py:{libelle} {code} déjà enregistré:libelle": (
         _libelles_des_types_d_acces
     ),
-    "routers/admin/utilisateurs.py:Il ne resterait plus aucun compte {libelle_role} : accordez "
+    "utils/gestes_roles.py:Il ne resterait plus aucun compte {libelle_role} : accordez "
     "d'abord ce rôle à un autre compte.:libelle_role": _libelles_des_roles,
     "utils/question_reglement/production.py:Réponse de l'assistant illisible : {exc}:exc": (
         _messages_de_reponse_illisible

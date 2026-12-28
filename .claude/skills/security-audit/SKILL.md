@@ -222,7 +222,9 @@ prudent.
    Les **jetons d'accès** du compte tombent au geste suivant : le rejeu incrémente
    `generation_sessions`, qui entre dans leur empreinte (`fermer_apres_rejeu`,
    #2481 — 🔒 `test_client_hors_navigateur.py`).
-   Un jeton fermé par une déconnexion ou un mot de passe posé ne déclenche rien.
+   Un jeton fermé par une déconnexion ou un mot de passe posé ne déclenche rien, ni celui
+   d'une session qui n'est plus ouverte. Échange et fermeture prennent d'abord la ligne du
+   compte, et s'attendent (🔒 `test_fermeture_et_echange.py`).
    La règle, la purge qui garde les jetons échangés et le délai vivent dans
    `app/auth/jetons_rafraichissement.py` — 🔒 `test_jeton_rejoue.py` éprouve les
    trois révocations et refuse une purge, un échange ou une révocation (`.revoked`)

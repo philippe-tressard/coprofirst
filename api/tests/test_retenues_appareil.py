@@ -17,7 +17,13 @@ from __future__ import annotations
 import inspect
 import pathlib
 
-from app.auth.jetons_appareil import PORTEES, Retenue, _route_de, projeter
+from app.auth.jetons_appareil import PORTEES, _route_de
+from app.auth.retenues import (
+    CLE_QUESTION_DU_LECTEUR,
+    Retenue,
+    projeter,
+    question_d_un_autre,
+)
 from app.main import app
 from tests.aides_sources import APP, atteint, operations_montees
 
@@ -32,7 +38,10 @@ def test_la_retenue_de_la_tv_est_declaree_dans_la_table():
         ),
         ("GET", "/idees"): Retenue(absents=frozenset({"[].mon_vote", "[].reponses"})),
         ("GET", "/annonces"): Retenue(absents=frozenset({"[].reponses"})),
-        ("GET", "/flux"): Retenue(nuls=frozenset({"sante.prochains[].description"})),
+        ("GET", "/flux"): Retenue(
+            nuls=frozenset({"sante.prochains[].description", "items[].meta.evol_contenu"}),
+            elements={"items": question_d_un_autre},
+        ),
     }
     assert PORTEES["montre"].retenues == {}
     for nom, portee in PORTEES.items():
@@ -65,6 +74,18 @@ def test_une_reponse_en_liste_se_projette_element_par_element():
     assert projeter(retenue, corps) == [{"a": None, "c": [{"e": 4}]}, {"a": None}]
     #  Un objet n'est pas une liste : `[]` en tête ne le touche pas.
     assert projeter(retenue, {"a": 1, "b": 2}) == {"a": 1, "b": 2}
+
+
+def test_la_question_d_une_autre_personne_part_entiere():
+    siennes = {"type": "question_reglement", "meta": {CLE_QUESTION_DU_LECTEUR: True}}
+    autres = {"type": "question_reglement", "meta": {CLE_QUESTION_DU_LECTEUR: False}}
+    muette = {"type": "question_reglement", "meta": {}}
+    dossier = {"type": "ticket", "meta": {}}
+    corps = {"items": [siennes, autres, muette, dossier]}
+    retenue = Retenue(elements={"items": question_d_un_autre})
+    assert projeter(retenue, corps) == {"items": [siennes, dossier]}
+    #  Une réponse sans cette liste passe telle quelle.
+    assert projeter(retenue, {"autre": 1}) == {"autre": 1}
 
 
 def test_une_retenue_se_lit_sur_le_chemin_demande():

@@ -30,18 +30,22 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
+from fastapi import HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app.auth.operateur import designe_par_l_exploitant
+from app.auth.operateur import designe_par_l_exploitant, est_operateur
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.roles import ROLE_OPERATEUR
-from app.utils.valeurs import valeur
 from app.utils.comptes import comptes_ouverts
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.roles_libelles import libelle_role
+from app.utils.valeurs import valeur
 
 #: Les rôles qui ne restent jamais VACANTS : sans administrateur, plus personne
 #: ne gère les comptes ; sans opérateur, plus personne ne supervise l'installation.
-#: Chacun se retire — à soi-même compris —, sauf à son dernier titulaire actif.
+#: Chacun se retire — à soi-même compris —, sauf à son dernier titulaire actif ; le compte
+#: de ce dernier ne se ferme ni ne se supprime non plus (`exiger_fermeture_permise`).
 ROLES_JAMAIS_VACANTS = (RoleUtilisateur.admin.value, ROLE_OPERATEUR)
 
 #: Les rôles qui ouvrent l'administration ou la supervision : les donner redemande le mot de passe
@@ -89,6 +93,41 @@ def refus_operateur(cible: Utilisateur, *, retrait: bool) -> Optional[tuple[int,
             "Le rôle Opérateur s'accorde à un administrateur : ajoutez d'abord le rôle Admin.",
         )
     return None
+
+
+def _a_un_autre_titulaire(session: Session, cible: Utilisateur, role: str) -> bool:
+    """Lu en Python, par `has_role`, comme `titulaires`."""
+    return any(u.has_role(role) for u in comptes_ouverts(session, sauf=cible.id))
+
+
+def exiger_un_autre_titulaire(
+    session: Session, cible: Utilisateur, role: RoleUtilisateur | str
+) -> None:
+    """400 si `cible` est le dernier compte actif à porter ce rôle de `ROLES_JAMAIS_VACANTS`."""
+    nom = valeur(role)
+    if nom in ROLES_JAMAIS_VACANTS and not _a_un_autre_titulaire(session, cible, nom):
+        raise HTTPException(
+            400,
+            #  Refus levé en français, traduit entier par le catalogue (`messages_api`, #3392).
+            f"Il ne resterait plus aucun compte {libelle_role(role, langue=LANGUE_PAR_DEFAUT)} : "
+            "accordez d'abord ce rôle à un autre compte.",
+        )
+
+
+def exiger_fermeture_permise(session: Session, cible: Utilisateur) -> None:
+    """Fermer ou supprimer ce compte laisserait-il vacant un rôle qui ne doit pas l'être ?
+
+    Même refus qu'au retrait du rôle : l'effet est le même. Un compte déjà fermé ne tient plus
+    rien. Sur une instance commune, l'opérateur est celui que l'exploitant déclare.
+    """
+    if not cible.actif:
+        return
+    for role in ROLES_JAMAIS_VACANTS:
+        if role == ROLE_OPERATEUR and designe_par_l_exploitant():
+            if est_operateur(cible):
+                raise HTTPException(*refus_operateur(cible, retrait=True))
+        elif cible.has_role(role):
+            exiger_un_autre_titulaire(session, cible, role)
 
 
 def _coproprietaire(u: Utilisateur) -> bool:

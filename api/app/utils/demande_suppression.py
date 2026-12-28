@@ -46,6 +46,7 @@ from app.utils.annonce_compte import Annonce
 from app.utils.cloche import sonner_systeme
 from app.utils.delais_rgpd import DELAI_TRAITEMENT_DEMANDE_JOURS
 from app.utils.destinataires import site_manager_user_id
+from app.utils.gestes_roles import exiger_fermeture_permise
 from app.utils.journal_securite import journaliser_securite
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture import lire_objet
@@ -300,6 +301,7 @@ def traiter(
             ),
         )
 
+    exiger_fermeture_permise(session, user)
     adresse, prenom = user.email, user.prenom
     #  La ligne de la demande part avec le compte (`CONTENUS_PERSONNELS`).
     supprimer_compte(session, user_id)
