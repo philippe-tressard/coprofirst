@@ -425,54 +425,6 @@ def run_telemetry_aggregation(entry_id: int | None = None) -> dict:
     return rapport
 
 
-def derniere_agregation_reussie(session) -> Optional[datetime]:
-    """L'horodatage de la dernière agrégation qui a abouti, ou `None`.
-
-    Le fait qu'interroge le rattrapage — la RÈGLE, elle, vit dans
-    `utils/rattrapage.py` et sert aussi la sauvegarde (#876). Elle était écrite
-    ici, et le commentaire de `main.py` annonçait déjà qu'elle « ne concerne pas
-    que la télémétrie » : elle n'a servi qu'à elle pendant une journée.
-    """
-    ligne = session.exec(
-        select(HistoriqueTelemetrie)
-        .where(HistoriqueTelemetrie.statut == "succes")
-        .order_by(HistoriqueTelemetrie.cree_le.desc())
-        .limit(1)
-    ).first()
-    return ligne.cree_le if ligne else None
-
-
-def reagregation_en_attente(session: Session) -> bool:
-    """Reste-t-il un jour récent dont l'agrégat ne distingue pas le gestionnaire ?
-
-    Après la mise en production du filtre « sans le gestionnaire du site », les
-    lignes déjà agrégées portent `None` jusqu'au PROCHAIN passage de 02:00 : la
-    vue Mois lisait zéro vue du gestionnaire, donc ne proposait pas le filtre —
-    toute la journée de la mise en production (03/10/2026, signalé à l'écran).
-    Les évènements de ces jours existent encore : on les réagrège sans attendre.
-    """
-    plancher = (_paris_now() - timedelta(days=REAGREGATION_JOURS)).strftime("%Y-%m-%d")
-    return (
-        session.exec(
-            select(TelemetryDaily.id)
-            .where(TelemetryDaily.gestionnaire.is_(None), TelemetryDaily.jour >= plancher)
-            .limit(1)
-        ).first()
-        is not None
-    )
-
-
-def derniere_agregation_ou_rejeu(session: Session) -> Optional[datetime]:
-    """Le fait qu'interroge le rattrapage : `derniere_agregation_reussie`, ou `None`
-    (« rien n'a abouti », donc on rejoue) tant qu'une réagrégation est en attente, ou qu'un
-    mois terminé attend son nombre de personnes (#4263)."""
-    if reagregation_en_attente(session) or telemetrie_presence.mois_a_compter(
-        session, _paris_now()
-    ):
-        return None
-    return derniere_agregation_reussie(session)
-
-
 def run_telemetry_aggregation_cron() -> dict:
     """Wrapper appelé par le scheduler cron — crée automatiquement une entrée historique."""
     with contexte.nouvelle_session() as session:

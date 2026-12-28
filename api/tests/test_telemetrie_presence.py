@@ -22,7 +22,8 @@ from app.models.telemetrie import (
 )
 from app.utils import horloge, telemetry_aggregation
 from app.utils.telemetrie_compte import effacer_telemetrie
-from app.utils.telemetrie_presence import ACTION_VENUS
+from app.utils.telemetrie_presence import ACTION_VENUS, mois_a_compter
+from app.utils.telemetrie_rattrapage import derniere_agregation_ou_rejeu
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
 
@@ -255,14 +256,14 @@ def test_un_mois_en_attente_se_compte_au_demarrage_pas_a_la_nuit(banc):
     with Session(banc.moteur) as s:
         s.add(HistoriqueTelemetrie(statut="succes", noeud="essai"))
         s.commit()
-        assert telemetry_aggregation.derniere_agregation_ou_rejeu(s) is not None
+        assert derniere_agregation_ou_rejeu(s) is not None
         s.exec(delete(TelemetryMonthly).where(TelemetryMonthly.action == ACTION_VENUS))
         s.commit()
-        assert telemetry_aggregation.derniere_agregation_ou_rejeu(s) is None
+        assert derniere_agregation_ou_rejeu(s) is None
         effacer_telemetrie(s, A)
         effacer_telemetrie(s, B)
         s.commit()
-        assert telemetry_aggregation.derniere_agregation_ou_rejeu(s) is not None
+        assert derniere_agregation_ou_rejeu(s) is not None
 
 
 def test_le_cumul_reste_intact_et_se_rebatit_du_journalier(banc):
@@ -285,7 +286,7 @@ def test_le_cumul_reste_intact_et_se_rebatit_du_journalier(banc):
     assert ("2026-10", True, 1) in banc.comptes_figes() and cumul() == {"2026-09": 1, "2026-10": 6}
     with Session(banc.moteur) as s:
         #  Le démarrage suivant n'a plus rien à écrire.
-        assert telemetry_aggregation.telemetrie_presence.mois_a_compter(s, APRES_NOVEMBRE) == {}
+        assert mois_a_compter(s, APRES_NOVEMBRE) == {}
         telemetry_aggregation._agreger_mois(s, "2026-10")
         s.commit()
     assert cumul() == {"2026-09": 1, "2026-10": 6}

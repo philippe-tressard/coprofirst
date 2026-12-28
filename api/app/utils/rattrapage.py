@@ -129,10 +129,8 @@ def taches_rattrapables() -> tuple[TacheRattrapable, ...]:
     from app import contexte
     from app.utils.backup import derniere_sauvegarde_reussie, run_backup
     from app.utils.purges_quotidiennes import dernier_passage_reussi, purger_chaque_jour
-    from app.utils.telemetry_aggregation import (
-        derniere_agregation_ou_rejeu,
-        run_telemetry_aggregation_cron,
-    )
+    from app.utils.telemetrie_rattrapage import derniere_agregation_ou_rejeu
+    from app.utils.telemetry_aggregation import run_telemetry_aggregation_cron
 
     def _avec_session(lecture):
         def _lire():

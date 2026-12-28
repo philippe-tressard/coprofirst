@@ -224,7 +224,7 @@ def test_une_reagregation_en_attente_se_rejoue_sans_attendre_02h(monkeypatch):
     (03/10/2026) : les lignes déjà agrégées portent `None` jusqu'au passage de
     02:00, donc zéro vue du gestionnaire. Le rattrapage du démarrage les rejoue —
     il lisait seulement « la dernière agrégation a-t-elle moins de 24 h ? »."""
-    from app.utils.telemetry_aggregation import (
+    from app.utils.telemetrie_rattrapage import (
         derniere_agregation_ou_rejeu,
         reagregation_en_attente,
     )
