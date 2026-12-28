@@ -33,6 +33,7 @@ from app.models.core import (
 )
 from app.models.telemetrie import DerniereVisite
 from app.utils import horloge, telemetry_aggregation
+from app.utils.telemetrie_presence import ACTION_VENUS
 from app.utils.telemetrie_tableau import non_distingue_jusqu_au
 from tests.aides_base import compte, moteur_de_test
 
@@ -147,7 +148,11 @@ def test_le_mois_termine_se_batit_depuis_le_journalier_en_deux_series(jeu):
     moteur, _ = jeu
     telemetry_aggregation.run_telemetry_aggregation()
     with Session(moteur) as s:
-        lignes = s.exec(select(TelemetryMonthly).where(TelemetryMonthly.mois == "2026-09")).all()
+        lignes = s.exec(
+            select(TelemetryMonthly).where(
+                TelemetryMonthly.mois == "2026-09", TelemetryMonthly.action != ACTION_VENUS
+            )
+        ).all()
         assert {(r.page, r.gestionnaire, r.total) for r in lignes} == {
             ("/admin", True, 2),
             ("/tickets", False, 2),

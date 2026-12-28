@@ -145,7 +145,8 @@ def test_annee_lit_les_douze_derniers_mois(admin_http):
     assert d["kpi"]["vues"] == 20 and d["kpi"]["mois_actifs"] == 1
     #  Le 15/09 (3 uniques, repli sur l'agrégat) bat le 21/09 (2) et aujourd'hui (2).
     assert d["kpi"]["record_jour"] == {"jour": "2026-09-15", "uniques": 3}
-    assert d["kpi"]["record_mois"] == {"mois": "2026-08", "uniques": 5}
+    #  Les 5 d'août sont un cumul de jours, que rien n'a compté en personnes : pas un record.
+    assert d["kpi"]["record_mois"] == {"mois": "2026-09", "uniques": 2}
     #  « Qui vient » couvre l'année ; pas de palmarès au-delà des évènements.
     assert d["adoption"]["periode"] == "12 derniers mois"
     assert d["top_users"] == []
