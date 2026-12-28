@@ -248,6 +248,14 @@ def test_la_description_ECHAPPE_ce_que_l_utilisateur_a_saisi():
     assert "&lt;script&gt;" in corps
 
 
+def _demarche_faite_et_notification_effacee(session: Session, u: Utilisateur) -> None:
+    _declencher_accueil_arrivant(
+        u, AccueilArrivantBody(batiment="Bât. A"), BackgroundTasks(), session
+    )
+    for n in session.exec(select(Notification).where(Notification.destinataire_id == u.id)):
+        session.delete(n)
+
+
 def test_l_arrivant_ne_rejoue_pas_sa_demarche_en_effacant_sa_notification(arrivant):
     """#2163 : la garde lisait une notification que son destinataire peut supprimer.
 
@@ -258,11 +266,7 @@ def test_l_arrivant_ne_rejoue_pas_sa_demarche_en_effacant_sa_notification(arriva
 
     with Session(engine) as session:
         u = session.get(Utilisateur, arrivant.id)
-        _declencher_accueil_arrivant(
-            u, AccueilArrivantBody(batiment="Bât. A"), BackgroundTasks(), session
-        )
-        for n in session.exec(select(Notification).where(Notification.destinataire_id == u.id)):
-            session.delete(n)
+        _demarche_faite_et_notification_effacee(session, u)
         session.commit()
         taches = BackgroundTasks()
         with pytest.raises(HTTPException) as refus:
@@ -277,11 +281,7 @@ def test_la_demarche_reste_unique(arrivant):
 
     with Session(engine) as session:
         u = session.get(Utilisateur, arrivant.id)
-        _declencher_accueil_arrivant(
-            u, AccueilArrivantBody(batiment="Bât. A"), BackgroundTasks(), session
-        )
-        for n in session.exec(select(Notification).where(Notification.destinataire_id == u.id)):
-            session.delete(n)
+        _demarche_faite_et_notification_effacee(session, u)
         dossier = _ticket(session, u.id)
         dossier.titre, dossier.categorie = "Autre chose", "panne"
         session.add(dossier)
