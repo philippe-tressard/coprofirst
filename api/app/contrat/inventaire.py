@@ -39,6 +39,8 @@ _DEPRECIE = " déprécié"
 
 #: Les ruptures que `comparer` ne voit PAS (#2970) : qui retouche l'une de ces formes
 #: chez une opération qu'une app publiée emploie le vérifie à la main, et le dit.
+#: Ce qu'une version GREFFE et envoie au-dessus de son plancher — champ du corps, paramètre, valeur
+#: d'énumération — se juge à part (`circulation.envois_perdus`, #4007, #4310) ; pas le reste.
 LIMITES: dict[str, str] = {
     "entree-retypee": "le TYPE d'une entrée (paramètre ou champ du corps) : seul son nom est inventorié",
     "entree-facultative-retiree": "une entrée FACULTATIVE retirée : elle ne casse que là où le modèle "
