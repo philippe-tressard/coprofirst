@@ -42,14 +42,18 @@ def plancher_de_releve(session: Session, cfg: dict) -> datetime:
     commence **aujourd'hui**, et la date est posée en base : l'écran la montre, et
     elle ne bouge plus d'une relève à l'autre. (La migration 0297 a posé l'ancienne
     date chez les installations qui relevaient déjà.)
+
+    La clé porte un JOUR, celui que l'écran montre : la borne est son minuit de Paris, en
+    UTC naïf comme `date_d_envoi`. Lue telle quelle, elle tombait une heure trop tard (deux
+    l'été) : allumée juste après minuit, la relève ignorait ce qui arrivait.
     """
     valeur_lue = cfg.get("imap_plancher") or ""
     if valeur_lue:
         try:
-            return datetime.fromisoformat(valeur_lue)
+            return horloge.debut_du_jour_utc(datetime.fromisoformat(valeur_lue).date())
         except ValueError:
             logger.warning("imap_plancher illisible (%s) — reposé à aujourd'hui", valeur_lue)
-    jour = horloge.aujourd_hui().isoformat()
-    ecrire_cle(session, "imap_plancher", jour)
+    jour = horloge.aujourd_hui()
+    ecrire_cle(session, "imap_plancher", jour.isoformat())
     session.commit()
-    return datetime.fromisoformat(jour)
+    return horloge.debut_du_jour_utc(jour)

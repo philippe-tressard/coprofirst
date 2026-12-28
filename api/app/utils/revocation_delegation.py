@@ -12,6 +12,7 @@ from sqlmodel import Session
 
 from app.models.delegations import Delegation, StatutDelegation
 from app.utils.journal_securite import journaliser_securite
+from app.utils.lots_delegues import eteindre
 from app.utils.statuts_lus import invalider_cache as invalider_statuts_lus
 
 
@@ -23,6 +24,7 @@ def revoquer(session: Session, delegation: Delegation, acteur_id: int, le: datet
     #  Le motif peut révéler une situation de santé : il ne sert plus (#3803).
     delegation.motif = ""
     session.add(delegation)
+    eteindre(session)  # les lots qu'il tenait d'elle
     invalider_statuts_lus(delegation.aidant_id)  # l'héritage cesse avec elle (#1303)
     journaliser_securite(
         "delegation_revoquee",

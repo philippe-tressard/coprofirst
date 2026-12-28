@@ -91,6 +91,32 @@ MODELES = [
         False,
     ),
     (
+        #  Un rôle qui ouvre l'administration ou la supervision vient d'être donné.
+        "role_donne_avis",
+        "Rôle d’administration donné",
+        "Un compte reçoit le rôle {{ role.libelle }} — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">{{ personne.affiche }} reçoit le rôle {{ role.libelle }}</h2>'
+        '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px"><strong>{{ acteur.affiche }}</strong> vient de donner le rôle <strong>{{ role.libelle }}</strong> à <strong>{{ personne.affiche }}</strong> sur <strong>{{ residence.nom }}</strong>.</p>'
+        '<p style="margin:0 0 12px">Si ce geste était prévu, vous n’avez rien à faire.</p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">Sinon, retirez ce rôle dans Admin, à l’onglet Utilisateurs, et prévenez l’auteur du geste : son compte sert peut-être à quelqu’un d’autre.</p>',
+        False,
+    ),
+    (
+        #  Ce qui ouvre encore le compte après une réinitialisation (`auth/moyens_d_entree`).
+        "moyens_d_entree_avis",
+        "Mot de passe réinitialisé : passkeys et comptes liés",
+        "Votre mot de passe est réinitialisé — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Votre mot de passe est réinitialisé</h2>'
+        '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px">Votre mot de passe sur <strong>{{ residence.nom }}</strong> vient d’être réinitialisé. Voici ce qui ouvre encore votre compte sans lui :</p>'
+        '<ul style="margin:0 0 12px;padding-left:20px">{% for moyen in moyens %}<li><strong>{{ moyen }}</strong></li>{% endfor %}</ul>'
+        '<p style="margin:0 0 12px">Dites pour chaque ligne si vous la gardez ou la retirez. La question vous sera aussi posée à votre prochaine connexion.</p>'
+        '<p style="text-align:center;margin:0 0 16px"><a href="{{ app.url }}/auth/moyens-d-entree" style="display:inline-block;background:#1E3A5F;color:#ffffff;font-weight:600;font-size:15px;padding:12px 32px;border-radius:6px;text-decoration:none">Garder ou retirer</a></p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">Si vous n’avez pas demandé cette réinitialisation, quelqu’un lit peut-être vos courriels : changez le mot de passe de votre messagerie et prévenez le conseil syndical.</p>',
+        False,
+    ),
+    (
         #  Le lien de secours de l'administrateur qui a perdu l'appareil de sa passkey
         #  (#3775, lot 1b) : demandé sur la preuve du mot de passe, il retire ses passkeys.
         "passkeys_lien_de_secours",

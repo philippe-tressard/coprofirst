@@ -168,6 +168,7 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
     from app.models.core import UserLot, Utilisateur
     from app.utils.bailleur_du_lot import liberer_les_baux
     from app.utils.homonymes import a_un_homonyme
+    from app.utils.nom_valide import cles_de, nom_de
     from app.utils.rapprochement_noms import (
         _matches_user,
         _split_name_candidates,
@@ -188,8 +189,14 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
         if not compte:
             continue
         if noms_du_classeur:
-            cles = _user_keys(compte.nom, compte.prenom)
+            cles = cles_de(compte)
             if not any(_matches_user(nom, cles) for nom in noms_du_classeur):
+                #  Il porte désormais ce nom, que l'administration n'a pas confirmé : son lien reste,
+                #  et la ligne attend le conseil.
+                affiche = _user_keys(compte.nom, compte.prenom)
+                if any(_matches_user(nom, affiche) for nom in noms_du_classeur):
+                    a_confirmer = a_confirmer or bool(existant and existant.actif)
+                    continue
                 #  Éteint, il n'ouvre rien et garde la trace d'un départ, que l'annulation d'une
                 #  vente relit (#4129).
                 if existant and existant.actif:
@@ -197,7 +204,7 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
                     liberer_les_baux(session, uid, lot.id)
                 continue
             if not existant and (
-                not nomme_la_personne(imp.nom_coproprietaire, compte.nom, compte.prenom)
+                not nomme_la_personne(imp.nom_coproprietaire, *nom_de(compte))
                 or a_un_homonyme(session, compte)
             ):
                 a_confirmer = True
@@ -282,6 +289,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     #  Un copropriétaire vient peut-être d'être rattaché au lot d'un locataire
     #  arrivant que le conseil a saisi : il en reprend le bail (#3778).
     from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
+    from app.utils.lots_delegues import eteindre
     from app.utils.vente_acheteurs import rattacher_acheteurs
 
     session.flush()
@@ -289,6 +297,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     #  dont il devient le bailleur.
     stats["acheteurs_rattaches"] = rattacher_acheteurs(session)
     session.flush()
+    eteindre(session)  # un lien retiré plus haut était peut-être celui d'une personne aidée
     stats["baux_repris"] = adopter_baux_sans_bailleur(session)
     return stats
 
@@ -321,6 +330,7 @@ def rapprocher_imports(session: Session) -> int:
     """
     from app.models.core import LotImport, StatutLotImport, Utilisateur
     from app.utils.homonymes import a_un_homonyme
+    from app.utils.nom_valide import nom_de
     from app.utils.rapprochement_noms import nomme_la_personne
 
     comptes = session.exec(select(Utilisateur)).all()
@@ -346,7 +356,7 @@ def rapprocher_imports(session: Session) -> int:
             trouves = [
                 {"user_id": c.id, "type_lien": "propriétaire"}
                 for c in comptes
-                if nomme_la_personne(imp.nom_coproprietaire, c.nom, c.prenom)
+                if nomme_la_personne(imp.nom_coproprietaire, *nom_de(c))
                 and not perimee(imp, c)
                 and not a_un_homonyme(session, c)
             ]

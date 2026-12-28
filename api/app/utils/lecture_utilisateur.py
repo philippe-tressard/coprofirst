@@ -18,6 +18,7 @@ from fastapi import Request
 from sqlmodel import Session
 
 from app.auth import passkey_admin
+from app.auth.moyens_d_entree import a_revoir
 from app.models.core import Batiment, Utilisateur
 from app.schemas import DelegationAidant, UserRead
 from app.utils.batiments import libelle_batiment
@@ -78,6 +79,7 @@ def construire_user_read(
     lecture.passkey_a_enregistrer = lecture.passkey_exigee and passkey_admin.passkey_a_enregistrer(
         session, user
     )
+    lecture.moyens_a_revoir = a_revoir(session, user)
     lecture.sans_mot_de_passe = user.hashed_password is None
     lecture.telemetrie_a_demander = accord_a_demander(user)
     lecture.regle_autres_batiments_mail = autres_batiments_a_un_effet(session, user.id)

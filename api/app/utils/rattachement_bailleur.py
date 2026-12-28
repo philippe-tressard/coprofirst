@@ -39,7 +39,8 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils.baux_en_cours import en_attente
-from app.utils.rapprochement_noms import _matches_user, _user_keys
+from app.utils.nom_valide import cles_de
+from app.utils.rapprochement_noms import _matches_user
 from app.utils.cloche import sonner_systeme
 from app.utils.destinataires import site_manager_user_id
 from app.utils.journal_securite import journaliser_securite
@@ -93,7 +94,7 @@ def bailleur_designe(user: Utilisateur, session: Session) -> Utilisateur | None:
         for b in comptes_ouverts(session)
         if b.id != user.id
         and valeur(b.statut) in STATUTS_BAILLEUR
-        and _matches_user(user.nom_proprietaire, _user_keys(b.nom or "", b.prenom or ""))
+        and _matches_user(user.nom_proprietaire, cles_de(b))
     ]
     return candidats[0] if len(candidats) == 1 else None
 

@@ -11,7 +11,8 @@ appelle aussi — une seule façon de supprimer un compte.
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
-from app.auth.deps import require_admin, require_cs_or_admin
+from app.auth.deps import origine_de_ma_session, require_admin, require_cs_or_admin
+from app.auth.preuve_identite import exiger_preuve_du_site
 from app.database import get_session
 from app.utils.journal_securite import journaliser_securite
 from app.models.core import (
@@ -20,6 +21,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas import UserRead
+from app.utils.avis_role import prevenir_du_role
 from app.utils.comptes import (
     condition_hors_comptes_techniques,
     marquer_decide,
@@ -36,6 +38,7 @@ from typing import Optional
 from app.utils.communaute import notification_de_ban
 from app.utils.recuperer import ou_404
 from app.utils.societe_du_compte import changer_societe
+from app.utils.nom_valide import ancien_nom, confirmer
 from app.utils.noms import cle_de_classement
 from app.utils.etages import etage_admis
 from app.schemas_communs import CorpsRecu, NomMajuscules, TexteCourt
@@ -44,6 +47,7 @@ from app.utils.verification_adresse import demander_changement_adresse
 
 from app.utils.gestes_roles import (
     ROLES_JAMAIS_VACANTS,
+    ROLES_SOUS_PREUVE,
     GestesRoles,
     gestes_roles,
     refus_operateur,
@@ -78,6 +82,8 @@ class UtilisateurAdminRead(UserRead):
     #: Les gestes de rôle que l'écran offre sur ce compte, servis (#2618) — le site
     #: et l'app iOS les LISENT (`utils/gestes_roles`).
     gestes_roles: GestesRoles
+    #: Le nom que le conseil avait validé, si la personne en a changé depuis : à confirmer.
+    ancien_nom: Optional[str] = None
 
 
 # ── Gestion des utilisateurs (rôles) ────────────────────────────────────────────
@@ -113,6 +119,7 @@ def list_utilisateurs(
         d = UserRead.from_orm_with_roles(u).model_dump()
         d.update(liaisons.faits(u))
         d["etiquettes"] = liaisons.etiquettes(u)
+        d["ancien_nom"] = ancien_nom(u)
         d["gestes_roles"] = gestes_roles(u, comptes_par_role, par_admin=par_admin)
         result.append(d)
     return result
@@ -120,6 +127,11 @@ def list_utilisateurs(
 
 class RoleAction(CorpsRecu):
     role: str  # résident | conseil_syndical | admin | operateur
+
+
+class RoleDonne(RoleAction):
+    #  Exigé d'une session du site pour un rôle de `ROLES_SOUS_PREUVE`, jugé dès qu'il est envoyé.
+    mot_de_passe_actuel: str | None = None
 
 
 def _role_demande(nom: str) -> RoleUtilisateur | str:
@@ -172,10 +184,13 @@ def _exiger_un_autre_titulaire(
 
 @router.post("/utilisateurs/{user_id}/ajouter-role", response_model=UserRead)
 def ajouter_role(
+    request: Request,
     user_id: int,
-    body: RoleAction,
+    body: RoleDonne,
+    background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_admin),
+    origine: str | None = Depends(origine_de_ma_session),
 ):
     """Ajouter un rôle à un utilisateur sans retirer les existants."""
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
@@ -183,6 +198,9 @@ def ajouter_role(
         raise HTTPException(400, "Impossible de modifier un compte inactif.")
     role = _role_demande(body.role)
     _exiger_geste_operateur(user, role, retrait=False)
+    sous_preuve = valeur(role) in ROLES_SOUS_PREUVE
+    if sous_preuve or body.mot_de_passe_actuel is not None:
+        exiger_preuve_du_site(request, admin, body.mot_de_passe_actuel, origine, "rôle donné")
     user.ajouter_role(role)
     #  🔴 En WARNING : c'est le geste qui donne des droits. La `Notification` part
     #  au concerné et ne dit pas QUI a agi — le journal, lui, nomme l'admin.
@@ -198,6 +216,8 @@ def ajouter_role(
         lien="/profil",
     )
     session.add(user)
+    if sous_preuve:
+        prevenir_du_role(session, user, role, admin, background_tasks)
     session.commit()
     session.refresh(user)
     from app.schemas import UserRead
@@ -263,12 +283,14 @@ class AdminUserUpdate(CorpsRecu):
     #  (#1549). Sans lui, une session d'administration volée détournait n'importe
     #  quel compte : son adresse, puis « mot de passe oublié » sur celle-ci.
     mot_de_passe_actuel: Optional[str] = None
+    #  Le nom que la personne a changé elle-même est le bon (`utils/nom_valide`).
+    nom_confirme: bool = False
 
 
 #: Ce que le formulaire porte sans que ce soit un champ de la fiche à recopier :
 #: l'adresse passe par sa demande de changement, le mot de passe ne s'écrit pas,
 #: le statut passe par `changer_statut` — il emporte les rôles (claude-config#603).
-_HORS_FICHE = {"email", "mot_de_passe_actuel", "statut", "societe"}
+_HORS_FICHE = {"email", "mot_de_passe_actuel", "statut", "societe", "nom_confirme"}
 
 
 @router.patch("/utilisateurs/{user_id}", response_model=UserRead)
@@ -299,8 +321,13 @@ def modifier_utilisateur(
             background_tasks=background_tasks,
             request=request,
         )
+    affiche = (user.nom, user.prenom)
     for field, val in body.model_dump(exclude_unset=True, exclude=_HORS_FICHE).items():
         setattr(user, field, val)
+    #  La fiche renvoie le nom affiché, même pour un téléphone : seul un nom CORRIGÉ, ou confirmé,
+    #  devient celui des rapprochements.
+    if body.nom_confirme or (user.nom, user.prenom) != affiche:
+        confirmer(user)
     #  🔴 Les rôles suivent le statut (#2161) : `require_proprietaire` lit les
     #  RÔLES. Recopié ici champ par champ, un copropriétaire passé locataire
     #  gardait `propriétaire`. Seulement si le statut CHANGE : renvoyer le même

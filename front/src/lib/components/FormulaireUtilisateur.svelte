@@ -36,6 +36,8 @@
 	export let editForm: FormulaireCompte;
 	/** L'adresse du compte aujourd'hui : en changer est une DEMANDE (#1549). */
 	export let adresseActuelle = '';
+	/** Le nom validé par le conseil, si la personne en a changé depuis : à confirmer. */
+	export let ancienNom: string | null = null;
 	/** Le mot de passe de l'ADMINISTRATEUR, exigé seulement si l'adresse change. */
 	export let motDePasse = '';
 	/** Les statuts proposables, tels que l'écran les connaît — jamais réécrits ici. */
@@ -57,6 +59,12 @@
 	<div class="form-grid">
 		<label class="field">{$t('Prénom')}<input type="text" bind:value={editForm.prenom} /></label>
 		<label class="field">{$t('Nom')}<input type="text" bind:value={editForm.nom} /></label>
+		{#if ancienNom}
+			<label class="case confirmer-nom">
+				<input type="checkbox" bind:checked={editForm.nom_confirme} />
+				{$t('Confirmer son nouveau nom (avant : {nom})', { nom: ancienNom })}
+			</label>
+		{/if}
 		<ChampAdresseCompte
 			id="edit-email"
 			bind:adresse={editForm.email}
@@ -107,6 +115,9 @@
 </form>
 
 <style>
+	.confirmer-nom {
+		grid-column: 1 / -1;
+	}
 	.case-alignee {
 		padding-top: 1.2rem;
 	}

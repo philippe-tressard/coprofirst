@@ -30,6 +30,7 @@ from app.auth.deps import get_current_user
 from app.auth.identites_avis import prevenir_du_lien
 from app.auth.passkey_admin import exiger_passkey_a_la_connexion
 from app.auth.preuve_identite import exiger_preuve
+from app.auth.origine_session import origine_de_la_connexion
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.database import get_session
 from app.models.core import Utilisateur
@@ -100,15 +101,11 @@ class IdentiteLue(BaseModel):
     utilisee_le: NaiveDatetime | None = None
 
 
-#: Le nom affiché d'un lien, même quand l'installation ne sert plus son fournisseur.
-NOMS = {oidc.GOOGLE: "Google", oidc.APPLE: "Apple"}
-
-
 def _lue(lien: IdentiteExterne) -> IdentiteLue:
     return IdentiteLue(
         id=lien.id,
         fournisseur=lien.fournisseur,
-        nom=NOMS.get(lien.fournisseur, lien.fournisseur),
+        nom=oidc.nom_du_fournisseur(lien.fournisseur),
         cree_le=lien.cree_le,
         utilisee_le=lien.utilisee_le,
     )
@@ -162,7 +159,7 @@ def entrer_par_un_fournisseur(
     #  L'administrateur tenu à sa passkey le reste : Google ou Apple n'en dispense pas.
     exiger_passkey_a_la_connexion(session, user)
     #  `ouvrir_session` committe : la date d'usage du lien part avec.
-    ouvrir_session(session, user, response)
+    ouvrir_session(session, user, response, origine=origine_de_la_connexion(request))
     return EntreeExterne(
         fournisseur=fournisseur.code, utilisateur=construire_user_read(user, session, request)
     )

@@ -12,6 +12,7 @@ from sqlmodel import Session, col, select
 
 from app.models.arrivees import ArriveeDeclaree
 from app.models.core import Utilisateur
+from app.utils.nom_valide import cle_de
 from app.utils.rapprochement_noms import _cle_de_nom
 
 
@@ -43,8 +44,8 @@ def oublier_l_ancien_de(session: Session, nom: Optional[str], prenom: Optional[s
         {
             c.id
             for c in comptes
-            if (prenom and (nom, prenom) == (_cle_de_nom(c.nom), _cle_de_nom(c.prenom)))
-            or (not prenom and nom in (_cle_de_nom(c.nom), _cle_de_nom(c.societe)))
+            if (prenom and (nom, prenom) == cle_de(c))
+            or (not prenom and nom in (cle_de(c)[0], _cle_de_nom(c.societe)))
         },
     )
 

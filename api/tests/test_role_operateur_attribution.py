@@ -17,10 +17,11 @@ from __future__ import annotations
 
 from sqlmodel import Session
 
+from app.auth.origine_session import APP
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.roles import ROLE_OPERATEUR
 from tests.aides_base import compte
-from tests.aides_http import base_http, client_http
+from tests.aides_http import base_http, client_http, session_ouverte
 
 OPERATEUR = f"admin,{ROLE_OPERATEUR}"
 
@@ -41,7 +42,8 @@ def _cible(moteur, roles: str) -> int:
 
 def test_un_operateur_accorde_puis_retire_le_role_a_un_admin():
     with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        session_ouverte(moteur, http, moi, APP)
         cible = _cible(moteur, "propriétaire,admin")
         r = _geste(http, cible, "ajouter-role")
         assert r.status_code == 200, r.text
@@ -59,6 +61,7 @@ def test_un_operateur_accorde_puis_retire_le_role_a_un_admin():
 def test_un_admin_qui_n_est_pas_operateur_l_accorde_a_lui_meme_et_a_un_autre():
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json="admin")
+        session_ouverte(moteur, http, moi, APP)
         cible = _cible(moteur, "admin")
         assert _geste(http, cible, "ajouter-role").status_code == 200
         assert ROLE_OPERATEUR in _roles(moteur, cible)
@@ -68,7 +71,8 @@ def test_un_admin_qui_n_est_pas_operateur_l_accorde_a_lui_meme_et_a_un_autre():
 
 def test_un_admin_qui_n_est_pas_operateur_le_retire_a_un_autre():
     with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.admin, roles_json="admin")
+        http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json="admin")
+        session_ouverte(moteur, http, moi, APP)
         cible = _cible(moteur, OPERATEUR)
         _cible(moteur, OPERATEUR)  # un autre opérateur reste
         assert _geste(http, cible, "retirer-role").status_code == 200
@@ -77,7 +81,8 @@ def test_un_admin_qui_n_est_pas_operateur_le_retire_a_un_autre():
 
 def test_le_role_ne_s_accorde_qu_a_un_administrateur():
     with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        session_ouverte(moteur, http, moi, APP)
         cible = _cible(moteur, "propriétaire,conseil_syndical")
         r = _geste(http, cible, "ajouter-role")
         assert r.status_code == 400
@@ -88,7 +93,8 @@ def test_le_role_ne_s_accorde_qu_a_un_administrateur():
 def test_admin_se_retire_a_un_operateur_qui_reste_operateur():
     """Le cas signalé (#2029) : un compte Admin + Opérateur quitte l'administration."""
     with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        session_ouverte(moteur, http, moi, APP)
         cible = _cible(moteur, OPERATEUR)
         r = _geste(http, cible, "retirer-role", role="admin")
         assert r.status_code == 200, r.text
@@ -99,6 +105,7 @@ def test_admin_se_retire_a_un_operateur_qui_reste_operateur():
 def test_un_operateur_se_retire_admin_a_lui_meme_s_il_reste_un_autre_admin():
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        session_ouverte(moteur, http, moi, APP)
         _cible(moteur, "admin")
         assert _geste(http, moi, "retirer-role", role="admin").status_code == 200
         #  Sans rôle de la copropriété, il redevient résident — et son rôle
@@ -111,6 +118,7 @@ def test_un_operateur_se_retire_admin_a_lui_meme_s_il_reste_un_autre_admin():
 def test_le_dernier_operateur_ne_se_retire_pas_le_role():
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        session_ouverte(moteur, http, moi, APP)
         r = _geste(http, moi, "retirer-role")
         assert r.status_code == 400
         assert "Opérateur" in r.json()["detail"]
@@ -120,6 +128,7 @@ def test_le_dernier_operateur_ne_se_retire_pas_le_role():
 def test_un_operateur_se_retire_le_role_s_il_en_reste_un_autre():
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        session_ouverte(moteur, http, moi, APP)
         _cible(moteur, OPERATEUR)
         assert _geste(http, moi, "retirer-role").status_code == 200
         assert ROLE_OPERATEUR not in _roles(moteur, moi)
@@ -128,6 +137,7 @@ def test_un_operateur_se_retire_le_role_s_il_en_reste_un_autre():
 def test_le_dernier_admin_ne_se_retire_pas_le_role():
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json="propriétaire,admin")
+        session_ouverte(moteur, http, moi, APP)
         r = _geste(http, moi, "retirer-role", role="admin")
         assert r.status_code == 400
         assert "admin" in _roles(moteur, moi)
@@ -136,6 +146,7 @@ def test_le_dernier_admin_ne_se_retire_pas_le_role():
 def test_un_admin_inactif_ne_compte_pas_comme_titulaire():
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json="propriétaire,admin")
+        session_ouverte(moteur, http, moi, APP)
         with Session(moteur) as s:
             compte(s, prefixe="parti", roles_json="admin", role=RoleUtilisateur.admin, actif=False)
         assert _geste(http, moi, "retirer-role", role="admin").status_code == 400
@@ -144,6 +155,7 @@ def test_un_admin_inactif_ne_compte_pas_comme_titulaire():
 def test_un_admin_se_retire_le_role_s_il_en_reste_un_autre():
     with base_http() as moteur:
         http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json="propriétaire,admin")
+        session_ouverte(moteur, http, moi, APP)
         _cible(moteur, "admin")
         assert _geste(http, moi, "retirer-role", role="admin").status_code == 200
         assert "admin" not in _roles(moteur, moi)
@@ -151,6 +163,7 @@ def test_un_admin_se_retire_le_role_s_il_en_reste_un_autre():
 
 def test_un_role_inconnu_reste_refuse():
     with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        http, moi = client_http(moteur, RoleUtilisateur.admin, roles_json=OPERATEUR)
+        session_ouverte(moteur, http, moi, APP)
         cible = _cible(moteur, "admin")
         assert _geste(http, cible, "ajouter-role", role="superviseur").status_code == 400
