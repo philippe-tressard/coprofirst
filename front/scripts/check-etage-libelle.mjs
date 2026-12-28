@@ -26,7 +26,6 @@ import { fichiersSources, plancherAtteint } from './lib-source-unique.mjs';
 const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = 'src';
-const SOURCE = 'src/lib/utils.ts';
 
 /**  Une comparaison d'étage à zéro suivie d'un littéral : la signature exacte
  *   des six copies. `etage === 0 ? 'RDC'` et `if (x.etage === 0) parts.push(…)`
@@ -46,10 +45,7 @@ const COMPARAISON = /\betage\s*(===|==)\s*0\b[^\n]{0,40}['"`]/;
  *  Un contrôle qui cherche ce qu'il sait déjà chercher ne trouve que ce qu'on
  *  a déjà vu. Celui-ci décrit la NOTION — « l'étage paraît dans du texte » —
  *  et non une écriture fautive connue.
- *
- *  ⚠️ `etageLabel(` est le seul appel légitime, et il est exclu par le filtre
- *  ci-dessous plutôt que par le motif : une exclusion dans une expression
- *  régulière se lit mal et se contourne sans qu'on s'en aperçoive. */
+ */
 const INTERPOLATION = /[ÉéE]tage[^\n]{0,8}[{$][^\n]{0,30}\betage\b/i;
 
 function fautes(source) {
@@ -64,8 +60,7 @@ function fautes(source) {
 			//  mot dans un chemin, et la charge utile `{ etage }` juste après le
 			//  fait ressembler à une interpolation. Le contrôle décrit « l'étage
 			//  paraît dans du TEXTE » — une requête n'en est pas.
-			//  Exclu ici et non dans l'expression régulière, pour la même raison
-			//  qu'`etageLabel` : une exclusion enfouie dans un motif se lit mal et
+			//  Exclu ici et non dans l'expression régulière : une exclusion enfouie dans un motif se lit mal et
 			//  se contourne sans qu'on s'en aperçoive.
 			.filter(([l]) => !/\bapi\.(get|post|patch|put|delete)\b/.test(l))
 			//  Une PROP n'est pas un libellé non plus : `etage={lot.etage}` passe la
@@ -74,7 +69,7 @@ function fautes(source) {
 			//  interpolation. On retire l'attribut avant de chercher, pour que le
 			//  reste de la ligne soit toujours lu.
 			.map(([l, n]) => [l.replace(/\betage=\{[^}]*\}/g, ''), n])
-			.filter(([l]) => COMPARAISON.test(l) || (INTERPOLATION.test(l) && !/etageLabel\s*\(/.test(l)))
+			.filter(([l]) => COMPARAISON.test(l) || INTERPOLATION.test(l))
 			.map(([, n]) => n)
 	);
 }
@@ -83,8 +78,6 @@ function selftest() {
 	const cas = [
 		["\t\t\t<dd>{lot.etage === 0 ? 'RDC' : lot.etage}</dd>", 1],
 		["\t\t\tif (appt.etage === 0) parts.push('RDC');", 1],
-		//  L'appel au module partagé : la forme voulue, jamais signalée.
-		['\t\t\t<dd>{etageLabel(lot.etage)}</dd>', 0],
 		//  Le libellé SERVI (#2633) : la forme voulue aujourd'hui.
 		['\t\t\t<dd>{lot.etage_libelle}</dd>', 0],
 		['\t\t\tÉtage : {lot.etage_libelle_complet}', 0],
@@ -125,7 +118,6 @@ const lus = fichiersSources(RACINE, EXTENSIONS);
 if (!plancherAtteint('lint:etage-libelle', lus.length, 100)) process.exit(1);
 const fautifs = [];
 for (const chemin of lus) {
-	if (chemin === SOURCE) continue;
 	const lignes = fautes(readFileSync(chemin, 'utf8'));
 	if (lignes.length) fautifs.push(`${chemin}:${lignes.join(',')}`);
 }

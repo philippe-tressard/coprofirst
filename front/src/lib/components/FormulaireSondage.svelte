@@ -247,12 +247,13 @@
 						<div class="option">
 							<div class="option-ligne">
 								<span class="option-rang">{i + 1}.</span>
-								<input
-									class="option-saisie"
-									bind:value={options[i].libelle}
-									placeholder={$t('Réponse {n}', { n: i + 1 })}
-									aria-label={$t('Libellé de la réponse {n}', { n: i + 1 })}
-								/>
+								<div class="field option-champ">
+									<input
+										bind:value={options[i].libelle}
+										placeholder={$t('Réponse {n}', { n: i + 1 })}
+										aria-label={$t('Libellé de la réponse {n}', { n: i + 1 })}
+									/>
+								</div>
 								<!--  🔒 EN CORRECTION, la liste des réponses NE BOUGE PAS — seuls
 								      les libellés se corrigent. Ajouter, retirer ou réordonner
 								      changerait ce que les votes déjà exprimés désignent, et le
@@ -405,14 +406,12 @@
 		min-width: 1.1rem;
 		text-align: right;
 	}
-	.option-saisie {
+	/*  La place du champ dans sa ligne, et rien d'autre : son habillage est celui de
+	    `.field` (#4304) — recopié ici, il avait perdu le contour et le halo de focus. */
+	.option-champ {
 		flex: 1;
 		min-width: 0;
-		padding: 0.45rem 0.6rem;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		font-size: var(--fs-base);
-		background: var(--color-bg);
+		margin-bottom: 0;
 	}
 	.option-supprimer {
 		color: var(--color-danger);

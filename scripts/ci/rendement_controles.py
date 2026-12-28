@@ -367,7 +367,7 @@ def corps_du_rapport(controles: list[dict], faits: dict, inconnus: Counter, post
                   "|---|---|---:|---:|"])
         for c in lignes:
             d = faits["durees"].get(c["cle"])
-            duree = "—" if d is None else f"{d:.1f} s".replace(".", ",")
+            duree = ("en famille" if c["etape"] != c["cle"] else "—") if d is None else f"{d:.1f} s".replace(".", ",")
             commande = "—" if c["cle"] == c["titre"] else f"`{c['cle']}`"
             s.append(f"| {c['titre']} | {commande} | {duree} | {faits['rouges'].get(c['cle'], 0)} |")
 
