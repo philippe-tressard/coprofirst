@@ -135,6 +135,9 @@ class Utilisateur(CumulRoles, SQLModel, table=True):
     #  Lues par `utils/telemetrie_compte`, écrites par `routers/auth_telemetrie`.
     opt_out_telemetrie: bool = Field(default=True)
     telemetrie_repondu_le: Optional[NaiveDatetime] = Field(default=None)
+    #  Où en est la QUESTION (#4255) : `None` jamais venue, `a_poser`, `fermee` sans
+    #  réponse. Lue et écrite par `utils/telemetrie_compte`.
+    telemetrie_question: Optional[str] = Field(default=None)
     communaute_interdit: bool = Field(default=False)  # ban permanent (2e infraction)
     communaute_ban_count: int = Field(default=0)  # 0=jamais banni, 1=1er ban, 2+=permanent
     communaute_ban_jusqu_au: Optional[NaiveDatetime] = Field(default=None)  # fin du ban temporaire

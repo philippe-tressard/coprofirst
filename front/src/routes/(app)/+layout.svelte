@@ -26,7 +26,7 @@
 	import { lireReglagePied } from '#lib/piedDePage.ts';
 	import { appliquerLangue, estLangue, t } from '#lib/i18n/index.ts';
 
-	/** La question de la mesure d'audience, tant que le compte n'y a pas répondu (#4226). */
+	/** La question de la mesure d'audience, quand le serveur dit de la poser (#4226, #4255). */
 	let questionMesure = false;
 
 	onMount(async () => {
@@ -76,7 +76,7 @@
 		//  l'honore aussi). Dans les deux sens — sinon le refus d'un compte
 		//  survivrait à sa déconnexion, sur le même onglet, pour le compte suivant.
 		setTelemetryOptOut(reponseMesure($currentUser) === 'non');
-		questionMesure = $currentUser?.telemetrie_a_demander ?? false;
+		questionMesure = $currentUser?.telemetrie_question_a_poser ?? false;
 		trackPageView(window.location.pathname);
 	});
 

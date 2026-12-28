@@ -12,7 +12,7 @@ from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur, StatutUtilisateur, Utilisateur
 from app.models.validations import DemandeModificationProfil
-from app.schemas_communs import NOM_REFUSE, nom_de_personne
+from app.schemas_communs import _FINS_DE_SITE, NOM_REFUSE, nom_de_personne
 from tests.aides_base import compte, poser
 from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
@@ -80,6 +80,14 @@ def test_un_compte_technique_garde_le_sien_et_peut_le_quitter(moteur):
         "Élise (née Durand)",
         "Nguyễn",
         "SCI 3.14",
+        #  Collés après le point : une initiale ou une abréviation n'est pas un site.
+        "M.DURAND",
+        "J.P.MARTIN",
+        "J.-P.MARTIN",
+        "S.C.I.LES TILLEULS",
+        "ST.MARTIN",
+        "M.DE LA TOUR",
+        "M.DURAND/MME.MARTIN",
         "",
         None,
     ],
@@ -94,6 +102,15 @@ def test_un_nom_ordinaire_passe(nom):
         LIEN,
         "https://exemple.test/a",
         "exemple.test",
+        "EXEMPLE.TEST",
+        "www.x",
+        "t.me/x",
+        "m.exemple.test",
+        "exemple.m.test",
+        "ST.MARTIN.TEST",
+        "a＠exemple.test",
+        "exemple．test",
+        "https://",
         "a@exemple.test",
         "Reine\nAutre ligne",
         "x" * 81,
@@ -102,6 +119,17 @@ def test_un_nom_ordinaire_passe(nom):
 def test_un_nom_qui_mene_quelque_part_est_refuse(nom):
     with pytest.raises(ValueError, match="adresse"):
         nom_de_personne(nom)
+
+
+@pytest.mark.parametrize("fin", ["fr", *sorted(_FINS_DE_SITE)])
+def test_un_site_est_refuse_quelle_que_soit_sa_fin(fin):
+    """Derrière une initiale seule, il faut une fin connue, ou un chemin."""
+    for lien in (f"site.{fin}", f"M. site.{fin}", f"x.{fin}/a", f"m.site.{fin}"):
+        with pytest.raises(ValueError, match="adresse"):
+            nom_de_personne(lien)
+    if fin in _FINS_DE_SITE:
+        with pytest.raises(ValueError, match="adresse"):
+            nom_de_personne(f"x.{fin}")
 
 
 @pytest.mark.parametrize("champ", ["nom", "prenom", "nom_aide", "prenom_aide"])

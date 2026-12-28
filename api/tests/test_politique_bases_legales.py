@@ -28,7 +28,7 @@ from tests.aides_compose import RACINE
 
 CLE = "politique_confidentialite"
 INSCRIPTION = RACINE / "front/src/lib/components/InformationRgpd.svelte"
-PROFIL = RACINE / "front/src/lib/components/DroitsRgpd.svelte"
+PROFIL = RACINE / "front/src/lib/components/TexteDroitsRgpd.svelte"
 
 
 @pytest.mark.parametrize(
