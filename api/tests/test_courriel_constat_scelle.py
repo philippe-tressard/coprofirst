@@ -13,13 +13,19 @@ avait constaté à l'arrivée (`courriel_authenticite`). Trois choses se vérifi
 from __future__ import annotations
 
 from email.utils import format_datetime
+from itertools import count
 
 import pytest
 from sqlmodel import select
 
 from app.models.core import ConfigSite, TicketEvolution
 from app.utils import horloge
-from app.utils.courriel_authenticite import MOTIFS_ECART, _resultats_dkim, verifier_expediteur
+from app.utils.courriel_authenticite import (
+    MOTIFS_ECART,
+    _resultats_dkim,
+    _signatures_constatees,
+    verifier_expediteur,
+)
 from app.utils.courriel_delegation import CLE_DELEGATIONS
 from app.utils.courriel_ingestion import ACCEPTE
 from tests.aides_courriel import (  # noqa: F401 — des fixtures
@@ -66,6 +72,19 @@ def _debut(brut: bytes) -> str:
     return brut.split(b" b=", 1)[1][:8].decode()
 
 
+def _signee(message: bytes, pem: bytes, barre: bool, **options) -> bytes:
+    """`message` signé, le début de sa signature portant un « / », ou aucun.
+
+    Le scelleur met alors la valeur entre guillemets. Le cas se CHOISIT ici, en changeant
+    l'identité déclarée (`i=`) : aucun essai ne dépend de la clé tirée.
+    """
+    signes = (
+        signer(message, "syndic.test", pem, identity=f"@s{n}.syndic.test".encode(), **options)
+        for n in count()
+    )
+    return next(brut for brut in signes if ("/" in _debut(brut)) is barre)
+
+
 def _constat_reel(brut: bytes, domaine: str = "syndic.test") -> str:
     """Ce qu'OVH scelle pour CE message : la forme relevée en production, au nom de son
     signataire et citant le début de sa signature."""
@@ -96,6 +115,15 @@ def _constat_reel(brut: bytes, domaine: str = "syndic.test") -> str:
         #  Deux domaines pour un résultat : on ne sait pas duquel il parle.
         ("dkim=pass header.d=autre.test header.d=syndic.test", []),
         ("dkim=pass x-header.d=syndic.test", []),
+        #  Une valeur qui porte un « / » se cite (RFC 8601 §2.2) ; sans guillemets, elle se lit.
+        (f'{PASSE} header.b="KWz/6RUt"', [(True, "syndic.test", "KWz/6RUt")]),
+        (f"{PASSE} header.b=KWz/6RUt", [(True, "syndic.test", "KWz/6RUt")]),
+        ('dkim=pass header.d="Syndic.test"', [(True, "syndic.test", "")]),
+        #  Une valeur citée qui n'en est pas une ne désigne rien.
+        (f'{PASSE} header.b="KWz/6RUt; {PASSE}"', [(True, "syndic.test", "")]),
+        (f'dkim=pass header.d="a; {PASSE}"', []),
+        ('dkim=pass header.d="autre.test" header.d=syndic.test', []),
+        ('dkim=pass header.d="a b" header.d=syndic.test', []),
     ],
 )
 def test_le_constat_se_lit_selon_sa_grammaire(constat, attendu):
@@ -132,10 +160,11 @@ def test_une_signature_constatee_tient_les_memes_regles_qu_une_signature_lue(eca
     assert (verdict.ok, verdict.motif) == (False, MOTIFS_ECART[ecart])
 
 
-def test_le_debut_de_signature_dit_laquelle_a_ete_constatee(cle):
+@pytest.mark.parametrize("barre", [True, False], ids=["début cité", "début nu"])
+def test_le_debut_de_signature_dit_laquelle_a_ete_constatee(barre, cle):
     """Deux signatures du domaine : seule compte celle que le constat désigne."""
-    faible = signer(_message(), "syndic.test", cle[0], length=True)
-    deux = signer(faible, "syndic.test", cle[0])
+    faible = _signee(_message(), cle[0], barre, length=True)
+    deux = _signee(faible, cle[0], barre)
 
     un_echec = "dkim=fail header.d=syndic.test"
     assert _verdict(deux, cle, f"{PASSE} header.b={_debut(deux)}; {un_echec}").ok
@@ -144,11 +173,25 @@ def test_le_debut_de_signature_dit_laquelle_a_ete_constatee(cle):
     assert not _verdict(deux, cle, f"{PASSE}; {un_echec}").ok
 
 
-def test_une_signature_illisible_ne_se_confond_pas_avec_la_bonne(cle):
-    bonne = signer(_message(), "syndic.test", cle[0])
+@pytest.mark.parametrize("barre", [True, False], ids=["début cité", "début nu"])
+def test_une_signature_illisible_ne_se_confond_pas_avec_la_bonne(barre, cle):
+    bonne = _signee(_message(), cle[0], barre)
     brut = b"DKIM-Signature: v=1; v=1; d=syndic.test\r\n" + bonne
     assert _verdict(brut, cle, f"{PASSE} header.b={_debut(bonne)}").ok
     assert not _verdict(brut, cle, PASSE).ok
+
+
+@pytest.mark.parametrize("citer", ['"{}"', "{}"], ids=["cité", "nu"])
+@pytest.mark.parametrize("debut, ecart", [("KWz/6RUt", None), ("Ab/c12+x", "partielle")])
+def test_un_debut_fixe_designe_sa_signature(citer, debut, ecart):
+    """Aucune clé ici : deux signatures écrites, l'une complète, l'autre bornée (`l=`)."""
+    commun = b"v=1; a=rsa-sha256; d=syndic.test; h=from:subject; "
+    entetes = [
+        (b"DKIM-Signature", commun + b"b=KWz/6RUt0123"),
+        (b"DKIM-Signature", commun + b"l=12; b=Ab/c12+x0123"),
+    ]
+    constat = f"{PASSE} header.b={citer.format(debut)}; dkim=fail header.d=syndic.test"
+    assert _signatures_constatees(entetes, constat) == [("syndic.test", ecart)]
 
 
 # ── 3. Les trois parcours, de la boîte au dossier ─────────────────────────────
