@@ -245,7 +245,7 @@ class Repondant(BaseModel):
 
 
 class ReponsesMesure(BaseModel):
-    """`GET /telemetry/reponses` — qui accepte et qui refuse la mesure (#4257)."""
+    """`GET /mesure-audience/reponses` — qui accepte et qui refuse la mesure (#4257)."""
 
     acceptent: list[Repondant]
     refusent: list[Repondant]

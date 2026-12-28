@@ -237,7 +237,7 @@ export interface TableauTelemetrie {
 	canaux?: PartCanal[];
 }
 
-/** `GET /telemetry/reponses` — qui accepte et qui refuse la mesure d'audience (#4257). */
+/** `GET /mesure-audience/reponses` — qui accepte et qui refuse la mesure d'audience (#4257). */
 export interface Repondant {
 	user_id: number;
 	nom: string;

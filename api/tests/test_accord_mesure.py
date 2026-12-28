@@ -126,9 +126,9 @@ def test_les_reponses_se_lisent_par_nom_et_l_administration_seule(moteur):
         compte(s, actif=False, **accord)
         ids = (oui.id, non.id)
     admin, admin_id = client_http(moteur, RoleUtilisateur.admin, **SANS_REPONSE)
-    d = admin.get("/telemetry/reponses").json()
+    d = admin.get("/mesure-audience/reponses").json()
     assert [p["user_id"] for p in d["acceptent"]] == [ids[0]]
     assert [p["user_id"] for p in d["refusent"]] == [ids[1]]
     assert d["sans_reponse"] == 2  # le compte sans réponse et l'administrateur
     resident, _ = client_http(moteur, RoleUtilisateur.résident, **accord)
-    assert resident.get("/telemetry/reponses").status_code == 403
+    assert resident.get("/mesure-audience/reponses").status_code == 403

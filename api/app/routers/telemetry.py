@@ -22,6 +22,8 @@ from app.utils.telemetrie_calculs import _palmares
 from app.utils.telemetrie_tableau import fiches_utilisateurs, tableau, top_utilisateurs
 
 router = APIRouter(prefix="/telemetry", tags=["telemetry"])
+#: Un segment anglais ne s'ajoute plus (`test_nommage_francais.py`) : les réponses ont leur préfixe.
+router_mesure = APIRouter(prefix="/mesure-audience", tags=["mesure-audience"])
 
 
 @router.get("/dashboard", response_model=TableauTelemetrie)
@@ -43,7 +45,7 @@ def dashboard(
     return tableau(session, scope, gestionnaire, langue_de_la_requete(request))
 
 
-@router.get("/reponses", response_model=ReponsesMesure)
+@router_mesure.get("/reponses", response_model=ReponsesMesure)
 def reponses(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),

@@ -26,7 +26,7 @@ test('les réponses en tête d’onglet, et les personnes au clic', async ({ pag
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
 		if (chemin === '/api/telemetry/dashboard') return TABLEAU_TELEMETRIE_VIDE;
-		if (chemin === '/api/telemetry/reponses') return REPONSES;
+		if (chemin === '/api/mesure-audience/reponses') return REPONSES;
 	});
 	await page.goto('/admin?onglet=telemetry');
 	await attendreHydratation(page);
