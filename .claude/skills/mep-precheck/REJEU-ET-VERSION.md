@@ -110,6 +110,16 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   `timeout-minutes` d'un job tient sa durée mesurée : `plafonds-jobs.yml` le confronte chaque
   semaine au p95 (`scripts/ci/plafonds_jobs.py`, #2576). L'image de Caddy porte une mineure
   explicite (`FROM caddy:2.11`, `test_image_caddy_epinglee.py`) ; Python et Node flottent.
+- **Un contrôle du front s'ajoute dans sa FAMILLE** (28/12/2026) : deux lignes dans la liste
+  `COMMANDES` de l'étape (`# ▸ titre`, puis `npm run lint:x`) — jouées côte à côte par
+  `lancer_en_parallele.py`, celle qui échoue est nommée. Une étape à elle seule seulement si elle
+  est lente ou lit le build.
+- **Les contrôles se relisent chaque mois** : `plafonds-jobs.yml` (le 2) tient l'issue « Rendement
+  des contrôles de CI : à relire » (coût, rouges, silencieux). Il propose, jamais ne retire. La
+  traiter **au poste**, qui ajoute les rouges du rejeu : `GITHUB_TOKEN=$(gh auth token) python3
+  scripts/ci/rendement_controles.py` ; lire le CODE de chaque candidat (un nom a déjà caché une
+  règle de sécurité), puis le retirer ou inscrire `garder` et son motif dans
+  `scripts/ci/rendement_decisions.json` (valable un an).
 - **Ce que Trivy voit dans une image** (#2377) : une image Node d'exécution n'emporte pas npm
   (`test_images_sans_npm.py`), une étape Alpine fait `apk upgrade`, Caddy est recompilé depuis
   sa source tant que le binaire officiel retarde (`Dockerfile.caddy` dit quand y revenir). Le

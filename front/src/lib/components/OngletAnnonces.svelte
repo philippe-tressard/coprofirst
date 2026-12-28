@@ -238,7 +238,7 @@
 </ReglagesListe>
 
 <!--  §0 ter : la boîte de création vient APRÈS les filtres — ce qui qualifie la
-      liste reste au-dessus du formulaire ouvert (#1186). `lint:filtre-avant-formulaire`. -->
+      liste reste au-dessus du formulaire ouvert (#1186). -->
 {#if showForm}
 	<ChargementDiffere charger={() => import('#lib/components/FormulaireAnnonce.svelte')}>
 		{#snippet contenu(FormulaireAnnonce)}

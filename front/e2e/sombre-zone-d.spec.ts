@@ -21,8 +21,7 @@
  *
  *  Chaque aperçu est un îlot clair (`styles/ilots-clairs.css`) : schéma `light`,
  *  fond blanc, texte du thème clair — au sombre forcé, et à l'identique au
- *  clair. `lint:ilots-clairs` exige la classe dans la source ; ce spec mesure ce
- *  que le navigateur en fait. Le logo : son fond est invisible au clair, blanc
+ *  clair. Ce spec mesure ce que le navigateur en fait. Le logo : son fond est invisible au clair, blanc
  *  au sombre.
  */
 import type { Page } from '@playwright/test';

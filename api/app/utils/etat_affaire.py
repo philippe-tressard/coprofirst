@@ -37,6 +37,7 @@ STATUT_LABELS = {
     "en_ag": "À l’AG",
     "en_cours": "Chez le syndic",
     "chez_prestataire": "Chez le prestataire",
+    "a_confirmer": "À confirmer",
     "résolu": "Résolu",
     "annulé": "Annulé",
     "fermé": "Fermé",  # historique seulement — cf. STATUTS_TICKET_HISTORIQUES

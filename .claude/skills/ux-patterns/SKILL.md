@@ -124,7 +124,7 @@ motifs : cette skill (et sa checklist avant commit) et `svelte-patterns`.
 
    Un HTML complet montré tel qu'il partira (aperçu d'un courriel, d'une affiche) passe par un
    `<iframe srcdoc>` au bac à sable VIDE (`sandbox=""`, aucun jeton d'ouverture), jamais par
-   `{@html}` (🔒 `npm run lint:ilots-clairs`, #2945).
+   `{@html}` (🔒 `npm run lint:html`, #2945).
 2. **Dates, montants, nombres** : jamais un format réimplémenté dans une page. `#lib/date.ts`
    (`fmtDate`, `fmtDatetime`, `fmtMonthYear`…), `#lib/utils.ts` (`fmtMontant`, `fmtOctets`,
    `fmtNombre`) ; le lieu d'un contenu est SERVI (`perimetre_libelle`), côté API `app/utils/dates_fr.py`. Un nombre ou un mois que
@@ -150,7 +150,7 @@ détail de chaque motif est plus haut dans cette skill.
 
 - [ ] Import d'un module de `src/lib` : `#lib/<fichier>.<extension>`, extension obligatoire
       (un dossier : `#lib/<dossier>/index.ts`) — champ `imports` de `front/package.json`
-      (#2278, `npm run lint:alias-lib`)
+      (#2278)
 - [ ] Pattern existant réutilisé, pas de variante ad hoc — aucun garde-fou ne le tient : la
       relecture le porte
 - [ ] Méta visible en mode replié : `EnteteCarte` porte les tags (`npm run lint:entete-carte`)
@@ -263,7 +263,7 @@ détail de chaque motif est plus haut dans cette skill.
       identique, avec sa raison ; aucun écran n'écrit `prefers-color-scheme` ni `data-theme`
       (`npm run lint:palette-sombre`, paires texte/fond AA). Contour d'un champ :
       `--color-border-champ` ; texte sur l'or : `--color-sur-accent`. Un aperçu imprimé ou
-      envoyé reste clair : `class="ilot-clair"` (`npm run lint:ilots-clairs`). Le thème choisi
+      envoyé reste clair : `class="ilot-clair"` (`e2e/sombre-zone-d.spec.ts`). Le thème choisi
       ne se décide qu'à `#lib/theme.ts` et ne se choisit qu'au Profil (`ChoixTheme`,
       `e2e/bascule-theme.spec.ts`)
 - [ ] Style dans le `<style>` du composant ou `src/styles/`, jamais en attribut `style="…"`

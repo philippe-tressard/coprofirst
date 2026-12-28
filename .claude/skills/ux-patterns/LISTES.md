@@ -128,7 +128,7 @@ explicite du lien, pas un défaut.
 **Quand** : choix exclusif ou multiple, ≤ 8 options, libellés courts.
 **Préférer à** : `<select>`, `radio` en colonne, `checkbox` en colonne.
 
-- Classes : `.perimetre-pills` (conteneur) — ⚠️ `.pill` et `.pill-active` ont été **retirées** le 29/08/2026 (#491) : `ecrans.css` le dit à deux endroits. Le rendu passe par `Pastille.svelte` (39 écrans), et `lint:seuil-listes` décide entre pastilles et liste déroulante selon le nombre d'entrées
+- Classes : `.perimetre-pills` (conteneur) — ⚠️ `.pill` et `.pill-active` ont été **retirées** le 29/08/2026 (#491) : `ecrans.css` le dit à deux endroits. Le rendu passe par `Pastille.svelte` (39 écrans), et le nombre d'entrées décide entre pastilles et liste déroulante (§0, seuil de 6)
 - `type="button"` obligatoire (éviter soumission formulaire)
 - Sélection multiple : toggle + reset auto vers défaut si aucun actif
 

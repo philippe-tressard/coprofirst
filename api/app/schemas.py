@@ -3,8 +3,9 @@ from datetime import datetime, date
 from typing import Optional, List
 from pydantic import BaseModel, computed_field, field_validator
 
-from app.models.core import StatutTicket, StatutUtilisateur, RoleUtilisateur
+from app.models.core import StatutUtilisateur, RoleUtilisateur
 from app.models.tickets import CategorieTicket
+from app.schemas_tickets import EtatSaisi
 from app.utils.perimetres import perimetre_defaut_liste
 
 
@@ -391,7 +392,7 @@ class TicketUpdate(SaisiPourEntree, AssisteIACorrection, ChampsIntervenantEntree
     #  l'affectation. `PATCH /tickets/{id}` écrivait en base la chaîne qu'on lui
     #  donnait, quelle qu'elle soit. #415 décrivait ce chemin comme « validé par
     #  le type » : il ne l'est que depuis cette ligne.
-    statut: Optional[StatutTicket] = None
+    statut: Optional[EtatSaisi] = None
     #  🔀 Les affaires liées à absorber quand ce `statut` clôt l'affaire (#1704).
     fusionner: Optional[List[int]] = None
     #  Les fusions refusées pour fuite de lecture que le conseil a conciliées.

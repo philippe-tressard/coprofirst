@@ -305,6 +305,8 @@ export const tickets = {
 			type: string;
 			contenu?: string;
 			nouveau_statut?: string;
+			stand_by?: boolean;
+			stand_by_reprise?: string;
 			fichiers_urls?: string[];
 			email_externe?: string;
 			partager_whatsapp?: boolean;

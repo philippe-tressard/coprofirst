@@ -38,20 +38,18 @@ Codes : 0 toutes les marges tenues · 1 une marge franchie ou un job sans plafon
 
 from __future__ import annotations
 
-import json
 import math
 import os
 import re
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+from aides_github import Inconnu, depot, issue_ouverte, lire
+
 RACINE = Path(__file__).resolve().parents[2]
 WORKFLOWS = RACINE / ".github" / "workflows"
-API = "https://api.github.com"
 
 #: Le plafond doit valoir p95 × 1,30 et p95 + 3 min (voir l'en-tête).
 MARGE_RELATIVE = 0.30
@@ -81,10 +79,6 @@ ETIQUETTE_ISSUE = "bug"
 _EXPRESSION = re.compile(r"\$\{\{.*?\}\}")
 _CLE_JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*(#.*)?$")
 _CHAMP_JOB = re.compile(r"^    (name|timeout-minutes):\s*(.*?)\s*(#.*)?$")
-
-
-class Inconnu(Exception):
-    """La mesure ne peut pas se faire : API injoignable, refus, réponse illisible."""
 
 
 # ── Lecture des plafonds (pure : texte → déclarations) ──────────────────────────
@@ -187,44 +181,6 @@ def geste_issue(issue_ouverte: int | None, code: int) -> str:
 # ── L'API (effets de bord) ──────────────────────────────────────────────────────
 
 
-def _depot() -> str:
-    if d := os.environ.get("GITHUB_REPOSITORY"):
-        return d
-    try:
-        url = subprocess.run(
-            ["git", "-C", str(RACINE), "remote", "get-url", "origin"],
-            capture_output=True, text=True, check=True,
-        ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError) as e:
-        raise Inconnu(f"dépôt introuvable (ni GITHUB_REPOSITORY ni origin) : {e}") from e
-    m = re.search(r"github\.com[:/](.+?)(\.git)?$", url)
-    if not m:
-        raise Inconnu(f"remote origin hors GitHub : {url}")
-    return m.group(1)
-
-
-def _lire(chemin: str, jeton: str) -> dict | None:
-    """Une réponse de l'API ; None pour un 404 (workflow jamais exécuté)."""
-    requete = urllib.request.Request(
-        API + chemin,
-        headers={
-            "Authorization": f"Bearer {jeton}",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "coprofirst-plafonds-jobs",
-        },
-    )
-    try:
-        with urllib.request.urlopen(requete, timeout=30) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return None
-        raise Inconnu(f"API {chemin} : HTTP {e.code}") from e
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-        raise Inconnu(f"API {chemin} : {e}") from e
-
-
 def _minutes(job: dict) -> float | None:
     try:
         debut = datetime.fromisoformat(job["started_at"].replace("Z", "+00:00"))
@@ -242,17 +198,17 @@ def mesure_retenue(fichier: str, cle: str, cree_le: str) -> bool:
 
 def mesurer(jobs: list[dict], jeton: str) -> dict[tuple[str, str], list[float]]:
     """Durées (minutes) des jobs réussis, par (fichier, clé)."""
-    depot = _depot()
+    nom = depot()
     durees: dict[tuple[str, str], list[float]] = {(j["fichier"], j["cle"]): [] for j in jobs}
     for fichier in sorted({j["fichier"] for j in jobs}):
         du_fichier = [j for j in jobs if j["fichier"] == fichier]
-        runs = _lire(
-            f"/repos/{depot}/actions/workflows/{fichier}/runs"
+        runs = lire(
+            f"/repos/{nom}/actions/workflows/{fichier}/runs"
             f"?status=success&per_page={EXECUTIONS_PAR_WORKFLOW}",
             jeton,
         )
         for run in (runs or {}).get("workflow_runs", []):
-            reponse = _lire(f"/repos/{depot}/actions/runs/{run['id']}/jobs?per_page=100", jeton)
+            reponse = lire(f"/repos/{nom}/actions/runs/{run['id']}/jobs?per_page=100", jeton)
             for jr in (reponse or {}).get("jobs", []):
                 if jr.get("conclusion") != "success":
                     continue
@@ -305,13 +261,7 @@ def _verdict_texte(code: int) -> str:
 
 def rapporter(code: int, corps: str) -> None:
     """Ouvre, commente ou ferme l'issue du contrôle (gh, `GH_TOKEN`)."""
-    liste = subprocess.run(
-        ["gh", "issue", "list", "--state", "open", "--search", f'in:title "{TITRE_ISSUE}"',
-         "--json", "number,title"],
-        capture_output=True, text=True, check=True,
-    ).stdout
-    ouvertes = [i["number"] for i in json.loads(liste or "[]") if i["title"] == TITRE_ISSUE]
-    issue = ouvertes[0] if ouvertes else None
+    issue = issue_ouverte(TITRE_ISSUE)
     geste = geste_issue(issue, code)
     if geste == "creer":
         subprocess.run(["gh", "issue", "create", "--title", TITRE_ISSUE,

@@ -36,7 +36,7 @@ from app.utils.intervenant import appliquer_intervenant
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
 from app.utils.nature_affaire import est_actualite
-from app.utils import suivi_actualite
+from app.utils import stand_by, suivi_actualite
 from app.utils.prochaine_visite import apres_cloture
 from app.utils.synthese_affaire.file import inscrire_si_eligible
 from app.utils.valeurs import valeur
@@ -150,6 +150,17 @@ def appliquer_statut(
     apres_cloture(ticket, session)  # la prochaine visite d'un contrat (#1092)
     if synthese:
         inscrire_si_eligible(session, ticket, statut_avant=statut_avant)
+
+
+def appliquer_stand_by(
+    session: Session, ticket: Ticket, evol: TicketEvolution, body: Any, user: Utilisateur
+) -> None:
+    """La coche ⏸ d'une Suite (`utils/stand_by`), écrite au fil."""
+    ligne = stand_by.appliquer(ticket, body, user)
+    if ligne:
+        _tracer(evol, [ligne])
+        ticket.mis_a_jour_le = horloge.maintenant()
+        session.add(ticket)
 
 
 @dataclass(frozen=True)

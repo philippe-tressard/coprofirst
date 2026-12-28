@@ -192,6 +192,7 @@ export const COLONNE_PAR_STATUT_TICKET: Record<string, string> = {
 	en_ag: 'ag',
 	en_cours: 'syndic',
 	chez_prestataire: 'fournisseur',
+	a_confirmer: 'cs',
 	résolu: 'termine',
 	annulé: 'annule',
 };

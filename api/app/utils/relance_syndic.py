@@ -32,6 +32,7 @@ from sqlmodel import Session, col, select
 from app.models.core import STATUTS_TICKET_ACTIFS, ConfigSite, Ticket, TicketEvolution
 from app.utils.affaire_absorbee import pas_absorbee
 from app.utils.entretien_periodique import condition_periodique
+from app.utils.stand_by import condition_hors_stand_by
 
 #: Délai par défaut, en jours, sans avancée avant qu'une affaire soit éligible.
 DELAI_DEFAUT_J = 30
@@ -43,8 +44,8 @@ def delai_relance_jours(session: Session) -> int:
     return int(cfg.valeur) if cfg else DELAI_DEFAUT_J
 
 
-def conditions_relancable() -> tuple:
-    """Les conditions SQL « affaire à relancer »."""
+def conditions_suivies() -> tuple:
+    """Les conditions SQL « affaire en cours de suivi » — en stand-by comprise."""
     return (
         #  ACTIFS, pas « non clos » : une actualité (`publie`) n'est pas une
         #  affaire suivie — elle n'a ni cycle ni syndic à relancer (#1091).
@@ -53,6 +54,11 @@ def conditions_relancable() -> tuple:
         pas_absorbee(),
         not_(condition_periodique()),
     )
+
+
+def conditions_relancable() -> tuple:
+    """Les conditions SQL « affaire à relancer » : suivie, et pas en stand-by (#4298)."""
+    return (*conditions_suivies(), condition_hors_stand_by())
 
 
 def relances_envoyees(session: Session, ids) -> dict[int, list]:
