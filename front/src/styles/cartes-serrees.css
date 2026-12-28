@@ -1,0 +1,25 @@
+/*  LES CARTES SERRÉES — variante d'un écran de réglages long (le Profil) : moins de marge,
+    une taille de texte sous la courante, des boutons d'une même taille. Posée sur le conteneur
+    des cartes ; les composants qu'elles portent ne savent rien de cette densité.
+    Les sélecteurs à deux classes au moins passent devant le style propre d'un composant. */
+.cartes-serrees > .card {
+	padding: 0.875rem 1rem;
+	margin-bottom: 0.875rem;
+	font-size: var(--fs-md);
+}
+.cartes-serrees > .card :is(.checkbox-field, .texte-accord) {
+	font-size: var(--fs-md);
+}
+.cartes-serrees > .card .texte-accord {
+	margin-bottom: 0.5rem;
+}
+.cartes-serrees > .card .btn.btn {
+	padding: 0.35rem 0.75rem;
+	font-size: var(--fs-md);
+}
+/*  Au doigt, les deux réponses gardent leur cible de 2,75 rem (`AccordMesure`). */
+@media (hover: hover) and (pointer: fine) {
+	.cartes-serrees > .card .reponses .btn.btn {
+		min-height: 2.25rem;
+	}
+}
