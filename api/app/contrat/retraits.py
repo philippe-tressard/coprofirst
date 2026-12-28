@@ -38,7 +38,7 @@ RETRAITS: dict[str, tuple[str, str]] = {
         "(noter une affaire où le prestataire n'intervient pas encore)",
     ),
     "GET /auth/verifier-email": (
-        "4.62.0",
+        "4.63.0",
         "remplacée par POST /auth/verifier-email : le lien se sert par un geste de la page",
     ),
     "GET /ecrans": ("3.131.0", _ECRAN_DE_HALL),
