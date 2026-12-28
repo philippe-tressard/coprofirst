@@ -15,6 +15,8 @@
 
 	/** Appelé une fois la réponse enregistrée. */
 	export let onRepondu: () => void = () => {};
+	/** « Plus tard », dans la boîte seulement : ni une réponse ni un refus (#4287). */
+	export let onPlusTard: (() => void) | null = null;
 	/** Dans la boîte de l'ouverture : les réponses restent visibles pendant qu'on défile (#4255). */
 	export let enBoite = false;
 
@@ -29,7 +31,9 @@
 				'success',
 				accepte
 					? $t('Votre accord est enregistré.')
-					: $t('Votre refus est enregistré, et vos données de navigation sont effacées.'),
+					: $t(
+							'C’est noté : vos visites sont comptées sans votre nom, et vos données de navigation sont effacées.',
+						),
 			);
 			onRepondu();
 		} catch (e) {
@@ -47,7 +51,7 @@
 </p>
 <p class="texte-accord">
 	{$t(
-		'Si vous répondez « Non », plus rien n’est mesuré et ce qui était rattaché à votre compte est effacé. Rien d’autre ne change sur le site. Vous pouvez changer d’avis à tout moment dans votre profil.',
+		'Si vous répondez « Non », vos visites sont seulement comptées, sans votre nom, et ce qui était rattaché à votre compte est effacé. Vous pouvez changer d’avis dans votre profil.',
 	)}
 </p>
 <!--  À quoi sert un Oui (#4255) : dit, sans presser. Les deux réponses gardent leur poids. -->
@@ -56,25 +60,32 @@
 		'Votre accord aide à voir ce qui sert vraiment et à améliorer le site. Sans ces informations, ce sera plus difficile. Vous restez libre de votre réponse.',
 	)}
 </p>
-<div class="reponses" class:en-boite={enBoite} role="group" aria-label={$t('Votre réponse')}>
-	<button
-		type="button"
-		class="btn btn-outline"
-		aria-pressed={reponse === 'oui'}
-		disabled={envoi}
-		on:click={() => repondre(true)}
-	>
-		{$t('Oui, j’accepte')}
-	</button>
-	<button
-		type="button"
-		class="btn btn-outline"
-		aria-pressed={reponse === 'non'}
-		disabled={envoi}
-		on:click={() => repondre(false)}
-	>
-		{$t('Non, je refuse')}
-	</button>
+<div class="pied" class:en-boite={enBoite}>
+	<div class="reponses" role="group" aria-label={$t('Votre réponse')}>
+		<button
+			type="button"
+			class="btn btn-outline"
+			aria-pressed={!enBoite && reponse === 'oui'}
+			disabled={envoi}
+			on:click={() => repondre(true)}
+		>
+			{$t('Oui, avec mon nom')}
+		</button>
+		<button
+			type="button"
+			class="btn btn-outline"
+			aria-pressed={!enBoite && reponse === 'non'}
+			disabled={envoi}
+			on:click={() => repondre(false)}
+		>
+			{$t('Non, anonyme')}
+		</button>
+	</div>
+	{#if onPlusTard}
+		<button type="button" class="btn btn-sm plus-tard" disabled={envoi} on:click={onPlusTard}>
+			{$t('Plus tard')}
+		</button>
+	{/if}
 </div>
 
 <style>
@@ -89,11 +100,19 @@
 	}
 	/*  Collées au bas de la boîte tant que leur place est plus bas : un petit téléphone les
 	    montre d'emblée, le texte défile derrière elles. */
-	.reponses.en-boite {
+	.pied.en-boite {
 		position: sticky;
 		bottom: 0;
 		padding-block: 0.5rem;
 		background: var(--color-surface);
+	}
+	.plus-tard {
+		display: block;
+		margin: 0.25rem auto 0;
+		border-color: transparent;
+		background: transparent;
+		color: var(--color-text-muted);
+		text-decoration: underline;
 	}
 	.reponses .btn {
 		flex: 1 1 9rem;

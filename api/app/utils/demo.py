@@ -241,6 +241,7 @@ OUVERTS_EXPRES: dict[tuple[str, str], str] = {
     ("DELETE", "/auth/demande-suppression"): "retirer sa demande, montré par la démo",
     ("PATCH", "/auth/me/opt-out-telemetrie"): "le droit d'opposition reste ouvert",
     ("POST", "/auth/question-mesure/fermer"): "sans effet : la question ne s'y pose pas (#4226)",
+    ("POST", "/auth/question-mesure/plus-tard"): "sans effet : la question ne s'y pose pas (#4287)",
     ("DELETE", "/auth/me/telemetrie"): "le droit d'effacement reste ouvert",
     ("POST", "/admin/utilisateurs/{user_id}/accueil-arrivant"): "geste de l'accueil, montré",
     ("POST", "/admin/utilisateurs/{user_id}/auto-match"): "rattachement aux lots, montré",

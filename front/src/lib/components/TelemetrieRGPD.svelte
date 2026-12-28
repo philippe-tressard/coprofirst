@@ -32,7 +32,7 @@
 	<AccordMesure />
 	<p class="note-telemetrie">
 		{$t(
-			"Les erreurs, les durées d'affichage et les formulaires ouverts ou envoyés sont comptés sans lien avec votre compte, sauf si vous refusez : plus rien n'est alors envoyé tant que vous êtes connecté.",
+			"Les erreurs, les durées d'affichage et les formulaires ouverts ou envoyés sont comptés sans lien avec votre compte.",
 		)}
 	</p>
 

@@ -125,8 +125,8 @@ export const AUTH: Record<string, string> = {
 	'{libelle} gestion de la copropriété, échanges entre les résidents et avec le conseil syndical, sécurité du site, mesure de son audience.':
 		"{libelle} management of the co-owned building, communication between residents and with the co-owners' council, site security, audience measurement.",
 	'Droit d’opposition :': 'Right to object:',
-	'{libelle} vous pouvez à tout moment vous opposer aux traitements fondés sur l’intérêt légitime, pour une raison tenant à votre situation particulière ; la politique dit comment. La mesure d’audience se refuse depuis votre profil, sans raison à donner.':
-		'{libelle} you can object at any time, on grounds relating to your particular situation, to processing based on legitimate interest; the policy says how. Audience measurement can be refused from your profile, without giving a reason.',
+	'{libelle} vous pouvez à tout moment vous opposer aux traitements fondés sur l’intérêt légitime, pour une raison tenant à votre situation particulière ; la politique dit comment. Le rattachement de la mesure d’audience à votre compte se refuse depuis votre profil, sans raison à donner.':
+		'{libelle} you can object at any time, on grounds relating to your particular situation, to processing based on legitimate interest; the policy says how. Linking the audience measurement to your account can be refused from your profile, without giving a reason.',
 	'Vos autres droits :': 'Your other rights:',
 	'{libelle} accès, rectification, effacement, limitation, portabilité, retrait du consentement, réclamation auprès de la CNIL. La politique dit comment les exercer, et qui lit vos données.':
 		'{libelle} access, rectification, erasure, restriction, portability, withdrawal of consent, complaint to the CNIL (the French data protection authority). The policy says how to exercise them, and who reads your data.',

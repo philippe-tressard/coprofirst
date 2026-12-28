@@ -247,3 +247,19 @@ class HistoriqueTelemetrie(SQLModel, table=True):
     erreur: Optional[str] = None
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     terminee_le: Optional[NaiveDatetime] = None
+
+
+class CompteurAnonyme(SQLModel, table=True):
+    """Les visites de qui a répondu « Non, anonyme » : des COMPTEURS par jour (#4287).
+
+    Ni compte, ni heure, ni détail. `categorie` : page, profil, batiment, acces ou appareil, comptées
+    à part et jamais croisées. Écrite et lue par `utils/mesure_anonyme`, purgée avec les
+    agrégats par jour.
+    """
+
+    __tablename__ = "compteur_anonyme"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    jour: str = Field(index=True)  # YYYY-MM-DD, jour de Paris
+    categorie: str
+    valeur: str
+    total: int = 0

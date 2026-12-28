@@ -115,7 +115,7 @@ OPPOSITION = (
     "(art.\xa021)\xa0: écrivez à l'adresse indiquée au point\xa01. Ce traitement cesse alors pour "
     "vous, sauf si le responsable vous démontre un motif légitime et impérieux qui l'emporte sur "
     "vos intérêts, vos droits et vos libertés, ou si vos données servent à constater, exercer ou défendre un droit en justice. "
-    "La mesure d'audience se refuse depuis votre profil, sans raison à donner.</p>"
+    "Le rattachement à votre compte se refuse depuis votre profil, sans raison à donner.</p>"
 )
 
 #: (avant, après), dans l'ordre du texte.
@@ -144,7 +144,7 @@ OPPOSITION_EN = (
     "particular situation, to processing based on legitimate interest (Article\xa021): write to "
     "the address given in point\xa01. That processing then stops for you, unless the "
     "controller demonstrates to you compelling legitimate grounds that override your interests, "
-    "rights and freedoms, or your data is used to establish, exercise or defend legal claims. Audience measurement can be refused from your "
+    "rights and freedoms, or your data is used to establish, exercise or defend legal claims. Linking to your account can be refused from your "
     "profile, without giving a reason.</p>"
 )
 

@@ -236,7 +236,7 @@ export const auth = {
 	/** Évènements (30 jours), mois de présence et dernière visite (12 mois) : tout ce que le serveur tient. */
 	exportTelemetrie: () => api.get<ExportTelemetrie>('/auth/me/telemetrie'),
 	effacerTelemetrie: () => api.delete('/auth/me/telemetrie'),
-	toggleOptOutTelemetrie: (data: { opt_out_telemetrie: boolean }) =>
+	toggleOptOutTelemetrie: (data: { opt_out_telemetrie: boolean; anonyme?: boolean }) =>
 		api.patch('/auth/me/opt-out-telemetrie', data),
 };
 

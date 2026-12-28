@@ -19,5 +19,6 @@ TELEMETRIE_ACCES = (
     "modèle de l'appareil, la version de son système ni un identifiant qui lui serait "
     "propre. Ils sont joints à la page consultée, comme le reste de la mesure d'audience "
     "rattachée à votre compte, et conservés avec elle. Ils servent à savoir comment le site "
-    "et l'application sont utilisés. Votre refus de la mesure d'audience les coupe aussi.</li>"
+    "et l'application sont utilisés. En cas de refus, ils "
+    "sont seulement comptés par jour, sans lien avec votre compte ni avec la page.</li>"
 )

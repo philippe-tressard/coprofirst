@@ -54,7 +54,7 @@ test('profil : la réponse donnée à la mesure d’audience se lit au chargemen
 	page,
 }) => {
 	await ouvrir(page, '/profil', { ...MEMBRE_CS, opt_out_telemetrie: true });
-	await expect(page.getByRole('button', { name: 'Non, je refuse' })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Non, anonyme' })).toHaveAttribute(
 		'aria-pressed',
 		'true',
 	);
