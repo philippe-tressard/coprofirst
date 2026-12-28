@@ -1,6 +1,6 @@
 """Admin — la file des demandes de suppression de compte (#2699).
 
-La file des demandes d'avant le 28/12/2026 (depuis, `routers/auth_suppression.py` efface aussitôt) ;
+Une personne demande l'effacement de son compte (`routers/auth_suppression.py`) ;
 l'administration le traite par la purge de `DELETE /admin/utilisateurs/{id}`
 (`suppression_compte.supprimer_compte`), inchangée. Réservé à l'ADMINISTRATEUR,
 comme cette suppression : c'est une suppression définitive (CLAUDE.md, dépendances
