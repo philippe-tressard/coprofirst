@@ -152,11 +152,22 @@
 	/*  `:global(.ec-droite--titre)` : l'en-tête borne ses boutons à 26 px de large
 	    et sans marge (`EnteteCarte`) — ici, le bouton porte un mot. */
 	:global(.ec-droite--titre) button.bouton-suite {
+		display: inline-flex;
+		align-items: center;
 		gap: 0.3rem;
 		padding: 0 0.55rem;
 		font-size: var(--fs-sm);
 		font-weight: 600;
+	}
+	/*  Au repos SEULEMENT (#4311) : ouvert, le fond plein et sa couleur de texte viennent
+	    de `.btn-icon[aria-pressed='true']` (`composants.css`), que ce sélecteur bat. */
+	:global(.ec-droite--titre) button.bouton-suite:not([aria-pressed='true']) {
 		color: var(--color-primary);
+	}
+	/*  L'agrandissement de l'état ouvert vaut pour une icône seule : un mot
+	    grossi mord sur le crayon. */
+	:global(.ec-droite--titre) button.bouton-suite[aria-pressed='true'] {
+		transform: none;
 	}
 	.suite-court {
 		display: none;

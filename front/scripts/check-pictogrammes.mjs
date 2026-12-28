@@ -19,6 +19,12 @@
  *  Rien ne relisait ces écrans : la règle était écrite, et aucune machine ne la
  *  tenait.
  *
+ *  ## Aucun blanc dans une table de choix (#4311)
+ *
+ *  « À confirmer » portait ❔ : blanc sur une pastille blanche, l'état se lisait
+ *  sans icône. Un `emoji:` déclaré dans `src/` ne prend aucun glyphe blanc ou creux
+ *  (`BLANC`) — un état du suivi se dit par un disque de couleur.
+ *
  *  ## Ce qu'il mesure
  *
  *  Deux listes BLANCHES, et tout le reste est refusé :
@@ -64,6 +70,12 @@ const SOURCE_ECLAIR = 'lib/options-publication.ts';
  *   Vide depuis #2442 : « ⚡ Électricité » est parti avec la liste des équipements
  *   écrite dans le code — ils s'administrent, avec une icône au trait. */
 const ECLAIRS_AUTRES = {};
+/**  Un `emoji: '…'` blanc ou creux : invisible sur une pastille claire. */
+export const BLANC =
+	/emoji:\s*(['"`])[^'"`]*(?:[❔❕⚪⬜◻◽▫🤍🏳○]|\\u\{?(?:2754|2755|26AA|2B1C|25FB|25FD|25AB|1F90D|1F3F3|25CB)\b)/giu;
+/**  Le témoin du cas zéro : la table des états du suivi, un emoji par état. */
+const EMOJI = /emoji:\s*['"`]/g;
+const SOURCE_ETATS = 'lib/tickets.ts';
 const MANUEL = '../docs/manuel-utilisateur.html';
 
 /**  Le seul composant qui rend le badge de périmètre. */
@@ -133,6 +145,13 @@ if (process.argv.includes('--selftest')) {
 	t('commentaire ignoré', compter('<!-- jamais 📍 ici -->\n<p>x</p>', PUNAISE) === 0);
 	t('sirène en entité comptée', compter('<p>&#x1F6A8; Urgent</p>', SIRENE) === 1);
 	t('éclair en échappement compté', compter("const g = '\\u{26A1}';", ECLAIR) === 1);
+	t('état en ❔ refusé', compter("{ value: 'x', emoji: '❔' }", BLANC) === 1);
+	t(
+		'échappement blanc refusé',
+		compter("{ emoji: '\\u{26AA}' }, { emoji: '\\u2755' }", BLANC) === 2,
+	);
+	t('disque de couleur accepté', compter("{ emoji: '🟤' }, { emoji: '\\u{1F535}' }", BLANC) === 0);
+	t('❓ rouge accepté', compter("{ emoji: '❓' }", BLANC) === 0);
 	const permis = { 'a.svelte': { occurrences: 1, motif: 'm' } };
 	//  🔴 LE cas qui donne sa raison d'être au contrôle : « 📍 Dépannage ».
 	t('emploi non déclaré refusé', verdict({ 'b.ts': 1 }, permis).fautifs.length === 1);
@@ -147,6 +166,8 @@ const losanges = {};
 const punaises = {};
 const sirenes = {};
 const eclairs = {};
+const blancs = {};
+let emojisDesEtats = 0;
 for (const f of fichiersSources(RACINE, EXTENSIONS)) {
 	const rel = f
 		.split(sep)
@@ -160,6 +181,9 @@ for (const f of fichiersSources(RACINE, EXTENSIONS)) {
 	const np = compter(source, PUNAISE);
 	if (nl) losanges[rel] = nl;
 	if (np) punaises[rel] = np;
+	const nb = compter(source, BLANC);
+	if (nb) blancs[rel] = nb;
+	if (rel === SOURCE_ETATS) emojisDesEtats = compter(source, EMOJI);
 	const ns = compter(source, SIRENE);
 	const ne = compter(source, ECLAIR);
 	if (ns) sirenes[rel] = ns;
@@ -220,6 +244,17 @@ if (e.fautifs.length) {
 	echec = true;
 	console.error('\n✗ ⚡ écrit hors de sa source — le lire dans `OPTIONS_PUBLICATION` :\n');
 	for (const f of e.fautifs) console.error(`  ${f}`);
+}
+if (emojisDesEtats < 3) {
+	console.error(`\n✗ INCONNU : ${emojisDesEtats} emoji d’état lu dans \`${SOURCE_ETATS}\`.\n`);
+	process.exit(2);
+}
+if (Object.keys(blancs).length) {
+	echec = true;
+	console.error(
+		'\n✗ Emoji blanc ou creux, invisible sur une pastille claire — un disque de couleur :\n',
+	);
+	for (const [f, n] of Object.entries(blancs)) console.error(`  ${f} (${n})`);
 }
 const perimees = [...l.perimees, ...p.perimees, ...e.perimees];
 if (perimees.length) {

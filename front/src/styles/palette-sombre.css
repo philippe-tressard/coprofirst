@@ -86,6 +86,7 @@
 		--color-info-plein: #2563a6;
 		--color-sarcelle-plein: #0b6470;
 		--color-sur-plein-discret: rgba(255, 255, 255, 0.62);
+		--color-lisere-disque-noir: #ffffff;
 		/*  Les ÉTATS et les CATÉGORIES. Le texte s'éclaircit ; le fond est ce texte
 		    à 17 % sur la surface, la bordure à 40 % — calculés une fois, écrits en
 		    hexadécimal (arbitrage n° 5) : `mix(texte, #162236, p)`. */

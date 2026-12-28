@@ -41,7 +41,7 @@ export interface StatutTicket {
 	badge: string;
 }
 
-//: Les six états, dans l'ordre du workflow : c'est celui dans lequel ils
+//: Les sept états, dans l'ordre du workflow : c'est celui dans lequel ils
 //: s'affichent partout, boutons de la fiche comme listes déroulantes.
 //: « À l'AG » et « Chez le prestataire » sont nés le 23/09/2026 (#1092, lot 5) :
 //: les colonnes du kanban des événements, qu'aucun état d'affaire ne disait. Leur
@@ -59,7 +59,7 @@ export const STATUTS_TICKET: readonly StatutTicket[] = [
 		emoji: '\u{1F7E0}',
 		badge: 'badge-yellow',
 	},
-	{ value: 'a_confirmer', label: 'À confirmer', emoji: '❔', badge: 'badge-yellow' },
+	{ value: 'a_confirmer', label: 'À confirmer', emoji: '🟤', badge: 'badge-yellow' },
 	{ value: 'résolu', label: 'Résolu', emoji: '\u{1F7E2}', badge: 'badge-green' },
 	{ value: 'annulé', label: 'Annulé', emoji: '⚫', badge: 'badge-gray' },
 ];
