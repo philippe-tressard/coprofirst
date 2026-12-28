@@ -134,6 +134,8 @@ export interface UtilisateurAdmin extends User {
 	/**  Les gestes de rôle que l'écran offre sur ce compte, SERVIS par l'API
 	 *   (`utils/gestes_roles`, #2618) — l'écran ne recompose pas la règle. */
 	gestes_roles: GestesRoles;
+	/**  Le nom que le conseil avait validé, si la personne en a changé depuis (`utils/nom_valide`). */
+	ancien_nom?: string | null;
 	/**  Exclu de la Communauté à cet instant, jugé à l'heure du serveur (#2618). */
 	communaute_banni?: boolean;
 }
@@ -146,6 +148,8 @@ export interface GestesRoles {
 	conseil_syndical: GesteRole;
 	admin: GesteRole;
 	operateur: GesteRole;
+	/** Les rôles qu'on ne donne qu'avec son mot de passe. */
+	sous_preuve?: string[];
 }
 
 /**  `POST /admin/utilisateurs/{id}/accueil-arrivant`. */

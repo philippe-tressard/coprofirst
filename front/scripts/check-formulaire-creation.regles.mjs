@@ -61,4 +61,9 @@ export const EXCEPTIONS = {
 	//  (fusionner) et sa saisie, comme `Saisie`.
 	'lib/components/ModaleFusionAffaires.svelte':
 		'fusion depuis la correction : la boîte du Suivi, hors du <form> de la correction qui la contiendrait — saisie qui accompagne un geste, ux-patterns §14 bis (#2173)',
+	//  ── 27/12/2026 (#4231) ───────────────────────────────────────────────────
+	//  Donner ou retirer un rôle est une confirmation ; un rôle d'administration y
+	//  demande en plus le mot de passe de qui agit. Le même cas que `Saisie`.
+	'lib/components/QuestionRole.svelte':
+		'confirmation d’un rôle et mot de passe de qui agit — saisie qui accompagne un geste, comme Saisie (ux-patterns §14 bis, #4231)',
 };

@@ -11,10 +11,11 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.models.bailleur import NatureGeste
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
+from app.models.delegations import Delegation
 from app.models.validations import StatutCommande
 from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet, VenteLot, VentePartie
 from app.schemas_ventes import Devenir, VenteEnregistrement
@@ -22,6 +23,7 @@ from app.utils import horloge
 from app.utils.acces_personne_exterieure import reprendre
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
+from app.utils.lots_rattaches import poser_titre
 from app.utils.mes_batiments import invalider_cache
 from app.utils.resolution_acces import changer_de_main
 from app.utils.revocation_delegation import revoquer
@@ -156,6 +158,18 @@ class _Ecriture:
             )
             mandat.actif, mandat.date_fin = False, self.plan.date_vente
             self.session.add(mandat)
+        des_vendeurs = set(
+            self.session.exec(
+                select(Delegation.id).where(
+                    col(Delegation.mandant_id).in_([v.compte.id for v in self.plan.vendeurs])
+                )
+            ).all()
+        )
+        for acces in self.plan.acces:
+            if acces.fin is False and acces.lien.delegation_id in des_vendeurs:
+                #  Le conseil l'a dit : il ne tenait pas ce lot du vendeur.
+                poser_titre(acces.lien, acces.lien.type_lien)
+                self.session.add(acces.lien)
         for acces in self.plan.acces_changes:
             lien = acces.lien
             apres = TypeLien.locataire if acces.suit else lien.type_lien
@@ -169,6 +183,16 @@ class _Ecriture:
             lien.type_lien, lien.actif = apres, acces.suit
             self.session.add(lien)
             invalider_cache(lien.user_id)
+        for commande in self.plan.commandes:
+            self.effet(NatureEffet.commande, commande.user_id, commande_id=commande.id)
+            commande.statut = StatutCommande.refusee
+            commande.motif_refus = MOTIF_COMMANDE
+            commande.traite_par_id, commande.traite_le = self.acteur.id, self.le
+            self.session.add(commande)
+
+    def delegations(self) -> None:
+        """Après les acheteurs : l'aidant qui achète tient désormais ce lot de lui-même, et la
+        révocation éteint les autres copies (`lots_delegues`)."""
         for delegation in self.plan.delegations:
             self.effet(
                 NatureEffet.delegation,
@@ -177,12 +201,6 @@ class _Ecriture:
                 avant=valeur(delegation.statut),
             )
             revoquer(self.session, delegation, self.acteur.id, self.le)
-        for commande in self.plan.commandes:
-            self.effet(NatureEffet.commande, commande.user_id, commande_id=commande.id)
-            commande.statut = StatutCommande.refusee
-            commande.motif_refus = MOTIF_COMMANDE
-            commande.traite_par_id, commande.traite_le = self.acteur.id, self.le
-            self.session.add(commande)
 
 
 def enregistrer(
@@ -204,6 +222,7 @@ def enregistrer(
     for vendeur in plan.vendeurs:
         ecriture.vendeur(vendeur)
     ecriture.acheteurs()
+    ecriture.delegations()
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(
         "vente_enregistree",

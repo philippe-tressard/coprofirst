@@ -39,6 +39,9 @@ class RefreshToken(SQLModel, table=True):
     #: portée aussi par les jetons d'accès (`sid`). La déconnexion ferme tous les
     #: jetons de la session présentée (migration 0347) ; `None` pour un jeton d'avant.
     session_id: Optional[str] = Field(default=None, index=True)
+    #: `site` ou `app` (`auth/origine_session`) : d'où la session a été OUVERTE, recopié par
+    #: chaque rotation ; `None` : inconnue, jugée comme le site.
+    origine: Optional[str] = None
 
 
 class PasswordResetToken(SQLModel, table=True):

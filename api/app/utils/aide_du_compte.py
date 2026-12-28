@@ -10,11 +10,12 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import BackgroundTasks
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, or_, select
 
 from app.auth.passkeys_avis import contexte_passkey
 from app.models.core import StatutUtilisateur, UserLot, Utilisateur
 from app.models.delegations import Delegation, StatutDelegation
+from app.utils import horloge
 from app.utils.cloche import sonner_systeme
 from app.utils.homonymes import porteurs_du_nom
 from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
@@ -32,43 +33,50 @@ def _au_nom_de(session: Session, compte: Utilisateur) -> list[Utilisateur]:
     return porteurs_du_nom(session, compte.nom_aide, compte.prenom_aide or "", sauf=compte.id)
 
 
-def _copier_les_lots(session: Session, aide: Utilisateur, aidant: Utilisateur) -> int:
+def _copier_les_lots(session: Session, delegation: Delegation) -> int:
+    """Les lots de la personne aidée, tenus de cette délégation : ils s'éteignent avec elle
+    (`utils/lots_delegues`)."""
     copies = 0
-    for lien in liens_actifs_de(session, aide.id):
-        if lien_compte_lot(session, aidant.id, lien.lot_id):
+    for lien in liens_actifs_de(session, delegation.mandant_id):
+        if lien_compte_lot(session, delegation.aidant_id, lien.lot_id):
             continue
         session.add(
             UserLot(
-                user_id=aidant.id,
+                user_id=delegation.aidant_id,
                 lot_id=lien.lot_id,
                 type_lien=lien.type_lien,
                 quote_part=lien.quote_part,
+                delegation_id=delegation.id,
             )
         )
         copies += 1
     return copies
 
 
-def _deleguer(session: Session, aide: Utilisateur, aidant: Utilisateur, acteur_id: int) -> bool:
+def _deleguer(
+    session: Session, aide: Utilisateur, aidant: Utilisateur, acteur_id: int
+) -> tuple[Delegation, bool]:
+    """La délégation en cours entre eux, et si elle vient d'être créée."""
     existante = session.exec(
         select(Delegation).where(
             Delegation.mandant_id == aide.id,
             Delegation.aidant_id == aidant.id,
             col(Delegation.statut).in_([StatutDelegation.en_attente, StatutDelegation.active]),
+            or_(col(Delegation.date_fin).is_(None), Delegation.date_fin >= horloge.aujourd_hui()),
         )
     ).first()
     if existante:
-        return False
-    session.add(
-        Delegation(
-            mandant_id=aide.id,
-            aidant_id=aidant.id,
-            motif="Affectation automatique à l'activation du compte",
-            cree_par_id=acteur_id,
-            statut=StatutDelegation.active,
-        )
+        return existante, False
+    delegation = Delegation(
+        mandant_id=aide.id,
+        aidant_id=aidant.id,
+        motif="Affectation automatique à l'activation du compte",
+        cree_par_id=acteur_id,
+        statut=StatutDelegation.active,
     )
-    return True
+    session.add(delegation)
+    session.flush()
+    return delegation, True
 
 
 def rattacher_l_aide(
@@ -95,7 +103,8 @@ def rattacher_l_aide(
     if len(trouves) != 1:
         return fait | {"homonymes": len(trouves) > 1}
     (aide,) = trouves
-    lots = _copier_les_lots(session, aide, compte)
+    delegation, nouvelle = _deleguer(session, aide, compte, acteur_id)
+    lots = _copier_les_lots(session, delegation)
     #  🔴 Les badges ne se COPIENT plus (#1194) : chaque copie créait un second objet pour le
     #  même badge physique, que l'unicité du code refuse désormais. Rattaché aux lots de la
     #  personne aidée, l'aidant en porte les badges par la règle du lot — on les compte.
@@ -106,9 +115,9 @@ def rattacher_l_aide(
         "lots": lots,
         "tc": len(acces_de(session, TELECOMMANDE, compte.id)),
         "vigik": len(acces_de(session, VIGIK, compte.id)),
-        "delegation": _deleguer(session, aide, compte, acteur_id),
+        "delegation": nouvelle,
     }
-    if fait["delegation"]:
+    if nouvelle:
         fait["mandant_id"] = aide.id
         _prevenir(session, aide, compte, background_tasks)
     return fait

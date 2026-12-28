@@ -18,6 +18,7 @@ from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
 from app.utils.comptes import est_compte_technique
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
+from app.utils.nom_valide import cle_de
 from app.utils.rapprochement_noms import _cle_de_nom
 from app.utils.recuperer import present_ou_404
 from app.utils.vente_preparation import ACHETEUR_LOCATAIRE, compte_refuse
@@ -32,10 +33,7 @@ def _est_l_acheteur(compte: Utilisateur, partie: VentePartie, vente: Vente) -> b
     """
     nom, prenom = _cle_de_nom(partie.nom), _cle_de_nom(partie.prenom)
     return bool(
-        nom
-        and prenom
-        and compte.cree_le > vente.enregistree_le
-        and (nom, prenom) == (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
+        nom and prenom and compte.cree_le > vente.enregistree_le and (nom, prenom) == cle_de(compte)
     )
 
 

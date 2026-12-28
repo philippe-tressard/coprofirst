@@ -24,9 +24,11 @@ from app.models.core import (
 )
 from app.schemas_communs import CorpsRecu
 from app.utils import horloge, messages_api
+from app.utils.lots_delegues import eteindre
 from app.utils.lots_rattaches import retirer_des_lignes
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
 from app.utils.rattachement_locataire import supprimer_lien
+from app.utils.nom_valide import nom_de
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404, precharger
 from app.utils.valeurs import valeur
@@ -312,7 +314,7 @@ def audit_baux_sans_locataire(
         if bail.locataire_nom:
             cible = bail.locataire_nom.strip().lower()
             for u in comptes_ouverts(session):
-                if u.nom and u.nom.strip().lower() == cible:
+                if nom_de(u)[0].strip().lower() == cible:
                     candidats.append(
                         {"id": u.id, "nom": nom_affiche(u.prenom, u.nom), "email": u.email}
                     )
@@ -354,6 +356,7 @@ def supprimer_user_lot(
     retirer_des_lignes(session, uid_supprime, lot_id_supprime)
     if liberer_les_baux(session, uid_supprime, lot_id_supprime, cs.id):
         adopter_baux_sans_bailleur(session)
+    eteindre(session)  # son aidant tenait ce lot de lui
     session.commit()
     return {"ok": True, "deleted_id": user_lot_id}
 

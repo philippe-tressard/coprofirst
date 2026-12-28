@@ -153,6 +153,8 @@ export interface FormulaireCompte {
 	etage: number | null;
 	/** Pour un locataire : le nom de son bailleur, tel qu'il l'a saisi (#1155). */
 	nom_proprietaire: string;
+	/** Le nom que la personne a changé elle-même est le bon (`utils/nom_valide`). */
+	nom_confirme: boolean;
 }
 
 /**
@@ -175,6 +177,7 @@ export function formulaireCompte(
 		actif: u?.actif ?? true,
 		etage: u?.etage ?? null,
 		nom_proprietaire: u?.nom_proprietaire ?? '',
+		nom_confirme: false,
 	};
 }
 

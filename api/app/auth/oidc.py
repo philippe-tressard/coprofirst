@@ -48,6 +48,13 @@ logger = logging.getLogger("hostachy.identites")
 GOOGLE = "google"
 APPLE = "apple"
 CODES = frozenset({GOOGLE, APPLE})
+_NOMS = {GOOGLE: "Google", APPLE: "Apple"}
+
+
+def nom_du_fournisseur(code: str) -> str:
+    """Le nom affiché d'un lien, même quand l'installation ne sert plus son fournisseur."""
+    return _NOMS.get(code, code)
+
 
 PORTEE = "openid email"
 

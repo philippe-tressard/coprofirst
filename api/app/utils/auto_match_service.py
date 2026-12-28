@@ -25,6 +25,7 @@ from app.utils.types_acces import TELECOMMANDE, TypeAcces, VIGIK
 from app.utils.valeurs import valeur
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.roles_libelles import libelle_statut
+from app.utils.nom_valide import cles_de, nom_de
 from app.utils.rapprochement_noms import (
     _matches_user,
     _split_name_candidates,
@@ -122,7 +123,7 @@ def _auto_match_acces(user, session: Session, type_acces: TypeAcces) -> int:
 
     etape_lot = trouveur_de_lot(type_acces, session)
     modele_import = type_acces.modele_import
-    cles = _user_keys(user.nom, user.prenom)
+    cles = cles_de(user)
     imports = session.exec(
         select(modele_import).where(
             modele_import.statut.in_([StatutImport.en_attente, StatutImport.proprietaire_lie])
@@ -205,7 +206,7 @@ def _auto_match_lots(user, session: Session) -> int:
             continue
         current_users: list[dict] = json.loads(imp.utilisateurs_json or "[]")
         if user.id not in {e["user_id"] for e in current_users} and nomme_la_personne(
-            imp.nom_coproprietaire, user.nom, user.prenom
+            imp.nom_coproprietaire, *nom_de(user)
         ):
             current_users.append(
                 {"user_id": user.id, "type_lien": _statut_to_type_lien(user.statut)}
@@ -237,7 +238,7 @@ def _auto_match_lots(user, session: Session) -> int:
             continue
         if perimee(imp, user):
             continue
-        if not nomme_la_personne(imp.nom_coproprietaire, user.nom, user.prenom):
+        if not nomme_la_personne(imp.nom_coproprietaire, *nom_de(user)):
             continue
         # Vérifier d'abord si le UserLot existe réellement en base
         # (utilisateurs_json peut contenir l'user_id sans UserLot correspondant
