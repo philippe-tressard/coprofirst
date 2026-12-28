@@ -77,6 +77,10 @@ CONTEXTES = {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "moyens": ["téléphone", "Google"],
     },
+    "suppression_compte_demandee": {
+        "destinataire": {"prenom": "Prénom", "nom": "Nom"},
+        "delai_jours": 30,
+    },
     "suppression_compte_effectuee": {"destinataire": {"prenom": "Prénom", "nom": "Nom"}},
     "alerte_systeme": {
         "problemes": ["Sauvegarde absente"],
