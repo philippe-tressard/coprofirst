@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import calendar
 from dataclasses import replace
-from datetime import date, datetime, time, timedelta
+from datetime import date
 from typing import Optional
 
 import sqlalchemy as sa
@@ -115,18 +115,18 @@ def _portee_jour(session: Session, lecture: Lecture) -> dict:
 
 
 def _portee_mois(session: Session, lecture: Lecture) -> dict:
-    thirty_days_ago = _minuit_il_y_a(lecture, 30)
+    depuis_utc = lecture.premier_jour_utc
     filtre = lecture.evenements()
     daily_rows = session.exec(
         select(TelemetryDaily)
         .where(
-            TelemetryDaily.jour >= thirty_days_ago,
+            TelemetryDaily.jour >= lecture.premier_jour.isoformat(),
             TelemetryDaily.page != PAGE_TOTAL,
             *lecture.agregats(TelemetryDaily),
         )
         .order_by(TelemetryDaily.jour)
     ).all()
-    daily_uniques_map = uniques_par_jour(session, lecture, thirty_days_ago.date())
+    daily_uniques_map = uniques_par_jour(session, lecture, lecture.premier_jour)
     daily_chart: dict[str, dict] = {}
     for r in daily_rows:
         if r.jour not in daily_chart:
@@ -141,32 +141,36 @@ def _portee_mois(session: Session, lecture: Lecture) -> dict:
     #  sont relus sur la période (#354).
     paires_page_user = session.exec(
         select(TelemetryEvent.page, TelemetryEvent.user_id)
-        .where(
-            TelemetryEvent.cree_le >= thirty_days_ago, TelemetryEvent.user_id.isnot(None), *filtre
-        )
+        .where(TelemetryEvent.cree_le >= depuis_utc, TelemetryEvent.user_id.isnot(None), *filtre)
         .distinct()
     ).all()
+    #  Sur les jours TERMINÉS, ceux du total dont elles se retranchent : l'agrégat n'a pas
+    #  encore aujourd'hui, et ses vues attribuées faisaient fondre les non attribuées (#4263).
     vues_attribuees = session.exec(
         select(func.count())
         .select_from(TelemetryEvent)
         .where(
-            TelemetryEvent.cree_le >= thirty_days_ago, TelemetryEvent.user_id.isnot(None), *filtre
+            TelemetryEvent.cree_le >= depuis_utc,
+            TelemetryEvent.cree_le < lecture.today_start_utc,
+            TelemetryEvent.user_id.isnot(None),
+            *filtre,
         )
     ).one()
     top_pages = _cumul_par_page(daily_rows, uniques=uniques_par_page(paires_page_user))
 
     total_vues = sum(d["total"] for d in daily_chart.values())
     nb_jours = len(daily_chart) or 1
-    user_rows = top_utilisateurs(session, thirty_days_ago, lecture)
+    user_rows = top_utilisateurs(session, depuis_utc, lecture)
     return {
         "kpi": {
             "vues": total_vues,
             "utilisateurs": max(daily_uniques_map.values()) if daily_uniques_map else 0,
             "pages": len(top_pages),
-            "heure_pointe": heure_de_pointe(session, lecture, thirty_days_ago),
+            "heure_pointe": heure_de_pointe(session, lecture, depuis_utc),
             "moy_vues_jour": round(total_vues / nb_jours, 1),
-            "moy_utilisateurs_jour": (
-                round(sum(daily_uniques_map.values()) / nb_jours, 1) if daily_uniques_map else 0
+            #  Les uniques des jours qu'on divise : aujourd'hui n'est pas dans `nb_jours`.
+            "moy_utilisateurs_jour": round(
+                sum(d["uniques"] for d in daily_chart.values()) / nb_jours, 1
             ),
             "jour_pointe": record(daily_uniques_map, "jour"),
             "vues_non_attribuees": vues_non_attribuees(total_vues, vues_attribuees),
@@ -176,15 +180,6 @@ def _portee_mois(session: Session, lecture: Lecture) -> dict:
         "top_pages": sorted(top_pages.values(), key=lambda x: -x["total"]),
         "top_users": _palmares(user_rows, fiches_utilisateurs(session, user_rows)),
     }
-
-
-def _minuit_il_y_a(lecture: Lecture, jours: int) -> datetime:
-    """Minuit, il y a `jours` jours de Paris — une DATE, comparée à `cree_le` (#1747).
-
-    Jamais le texte « AAAA-MM-JJ » : le serveur refuse de comparer un
-    horodatage à du texte. Le minuit naïf donne exactement la borne voulue.
-    """
-    return datetime.combine((lecture.now_paris - timedelta(days=jours)).date(), time.min)
 
 
 def _lignes_mensuelles(session: Session, lecture: Lecture, depuis_mois: str) -> list:
@@ -213,18 +208,22 @@ def _lignes_mensuelles(session: Session, lecture: Lecture, depuis_mois: str) -> 
 
 
 def _uniques_par_mois(session: Session, lecture: Lecture, depuis_mois: str) -> dict[str, int]:
-    """Les uniques de chaque mois : les évènements bruts d'abord (30 jours), puis l'agrégat."""
+    """Les uniques de chaque mois : l'agrégat d'un mois terminé, sinon les évènements bruts.
+
+    Les évènements vivent 30 jours : du mois précédent, il n'en reste que la fin. Passés
+    d'abord, ils comptaient ce reste pour le mois entier (#4263). Ils ne servent qu'au
+    mois en cours, et à un mois terminé que la nuit n'a pas encore agrégé.
+    """
     mois = dialecte.mois(TelemetryEvent.cree_le, lecture.paris_offset_str)
     recents = session.exec(
         select(mois, func.count(func.distinct(TelemetryEvent.user_id)))
         .where(
-            TelemetryEvent.cree_le >= _minuit_il_y_a(lecture, 30),
+            TelemetryEvent.cree_le >= lecture.premier_jour_utc,
             TelemetryEvent.user_id.isnot(None),
             *lecture.evenements(),
         )
         .group_by(mois)
     ).all()
-    uniques = {r[0]: r[1] for r in recents}
     totaux = session.exec(
         select(TelemetryMonthly.mois, func.sum(TelemetryMonthly.utilisateurs_uniques))
         .where(
@@ -234,9 +233,7 @@ def _uniques_par_mois(session: Session, lecture: Lecture, depuis_mois: str) -> d
         )
         .group_by(TelemetryMonthly.mois)
     ).all()
-    for r in totaux:
-        uniques.setdefault(r[0], r[1] or 0)
-    return uniques
+    return {r[0]: r[1] for r in recents} | {r[0]: r[1] or 0 for r in totaux}
 
 
 def _portee_longue(session: Session, lecture: Lecture, depuis_mois: str, par_annee: bool) -> dict:
@@ -291,9 +288,9 @@ def _vues(session: Session, lecture: Lecture, du_gestionnaire: bool) -> int:
             select(func.count()).select_from(TelemetryEvent).where(*conditions)
         ).one()
     if lecture.scope == "mois":
-        depuis = (lecture.now_paris - timedelta(days=30)).strftime("%Y-%m-%d")
         requete = select(func.coalesce(func.sum(TelemetryDaily.total), 0)).where(
-            TelemetryDaily.jour >= depuis, TelemetryDaily.page == PAGE_TOTAL
+            TelemetryDaily.jour >= lecture.premier_jour.isoformat(),
+            TelemetryDaily.page == PAGE_TOTAL,
         )
         if du_gestionnaire:
             requete = requete.where(TelemetryDaily.gestionnaire.is_(True))
@@ -353,14 +350,16 @@ def _repartition(session: Session, lecture: Lecture, top_pages: list[dict]) -> l
         par_page = telemetrie_canaux.vues_evenements(session, conditions)
         visiteurs = telemetrie_canaux.visiteurs_par_canal(session, conditions)
     elif lecture.scope == "mois":
-        depuis = _minuit_il_y_a(lecture, 30)
         par_page = telemetrie_canaux.vues_agregees(
             session,
             AudienceCanalJour,
-            [AudienceCanalJour.jour >= depuis, *lecture.agregats(AudienceCanalJour)],
+            [
+                AudienceCanalJour.jour >= lecture.premier_jour.isoformat(),
+                *lecture.agregats(AudienceCanalJour),
+            ],
         )
         visiteurs = telemetrie_canaux.visiteurs_par_canal(
-            session, [TelemetryEvent.cree_le >= depuis, *lecture.evenements()]
+            session, [TelemetryEvent.cree_le >= lecture.premier_jour_utc, *lecture.evenements()]
         )
     else:
         depuis_mois = mois_il_y_a(lecture.now_paris, 11 if lecture.scope == "annee" else 120)

@@ -28,7 +28,8 @@ dont le sujet est un compte), jamais `get_current_user`, qui ne lit pas de jeton
 Un écran du salon se lit de toute la pièce, et la TV n'est pas une personne : elle ne
 reçoit ni le vote du compte (`mon_vote`), ni le texte que des personnes écrivent sous un
 contenu — commentaires et réponses libres d'un sondage, réponses à une idée ou à une
-annonce (#3417) —, ni les notes d'un contrat que porte une échéance du Fil (la
+annonce (#3417), dernière suite d'un dossier —, ni la question au règlement d'une AUTRE
+personne, que le conseil lit au Fil, ni les notes d'un contrat que porte une échéance du Fil (la
 `description` des « Prochaines échéances »). Le contenu lui-même (la question, l'idée,
 l'annonce, l'échéance) reste servi. La
 retenue est une ligne de la table (`Portee.retenues`, par route ouverte), appliquée par
@@ -86,6 +87,7 @@ from sqlmodel import Session, delete, select
 
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jwt import empreinte_du_compte
+from app.auth.retenues import Retenue, question_d_un_autre
 from app.models.appareils import Appareil
 from app.models.core import Utilisateur
 from app.models.ecrans import Television
@@ -110,23 +112,7 @@ class Portee:
     purge: bool
     #: Ce que la portée ne reçoit PAS d'une route qu'elle ouvre (#3390), par
     #: `(méthode, gabarit)` de `routes` : la réponse de la session, moins la retenue.
-    retenues: Mapping[tuple[str, str], "Retenue"] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class Retenue:
-    """Les champs d'une réponse qu'une portée ne reçoit pas (#3390).
-
-    Un chemin nomme une clé de l'objet servi ; `a[].b` descend dans chaque élément de la
-    liste `a`, `[].b` dans chaque élément d'une réponse en liste. `nuls` : la clé reste, à
-    `None` — l'app la lit, et sa valeur ne dit rien du compte. `absents` : la clé part — vide,
-    elle dirait « aucun ». Un schéma de réponse qui donne un défaut à la clé la sert alors à
-    ce défaut (`IdeeRead.mon_vote` → `False`, `reponses` → `[]`) : ne pas la déclarer nulle,
-    sa validation refuserait `None`.
-    """
-
-    nuls: frozenset[str] = frozenset()
-    absents: frozenset[str] = frozenset()
+    retenues: Mapping[tuple[str, str], Retenue] = field(default_factory=dict)
 
 
 def _compte_inchange(
@@ -207,7 +193,8 @@ PORTEES: dict[str, Portee] = {
     #  Et la langue de son interface (#3296), comme la montre.
     #  Ni le vote du compte, ni le texte que des personnes écrivent sous un contenu (#3390,
     #  #3417) : les résultats par option d'un sondage restent, sous la règle du site. Ni les
-    #  notes d'un contrat dans les échéances du Fil : l'échéance reste, sans elles.
+    #  notes d'un contrat dans les échéances du Fil : l'échéance reste, sans elles. Ni la dernière
+    #  suite d'un dossier, ni la question au règlement d'une autre personne.
     "tv": Portee(
         routes=frozenset(
             {
@@ -235,7 +222,10 @@ PORTEES: dict[str, Portee] = {
             ),
             ("GET", "/idees"): Retenue(absents=frozenset({"[].mon_vote", "[].reponses"})),
             ("GET", "/annonces"): Retenue(absents=frozenset({"[].reponses"})),
-            ("GET", "/flux"): Retenue(nuls=frozenset({"sante.prochains[].description"})),
+            ("GET", "/flux"): Retenue(
+                nuls=frozenset({"sante.prochains[].description", "items[].meta.evol_contenu"}),
+                elements={"items": question_d_un_autre},
+            ),
         },
     ),
 }
@@ -274,36 +264,6 @@ def retenue(portee: str, methode: str, chemin: str) -> Optional[Retenue]:
     p = PORTEES.get(portee)
     route = _route_de(p.retenues, methode, chemin) if p else None
     return p.retenues[route] if route else None
-
-
-def _poser(corps: Any, chemin: list[str], absent: bool) -> None:
-    """Retire (ou met à `None`) la clé que nomme `chemin` — `a[]` : chaque élément de `a` ;
-    `[]` en tête : chaque élément de la réponse en liste."""
-    tete, *reste = chemin
-    if tete == "[]":
-        for element in corps if isinstance(corps, list) and reste else ():
-            _poser(element, reste, absent)
-        return
-    cle = tete.removesuffix("[]")
-    if not isinstance(corps, dict) or cle not in corps:
-        return
-    if not reste:
-        if absent:
-            del corps[cle]
-        else:
-            corps[cle] = None
-        return
-    for element in corps[cle] if tete.endswith("[]") else [corps[cle]]:
-        _poser(element, reste, absent)
-
-
-def projeter(r: Retenue, corps: dict | list) -> dict | list:
-    """La réponse `corps`, moins la retenue `r` — modifiée sur place, et rendue."""
-    for chemin in r.nuls:
-        _poser(corps, chemin.split("."), absent=False)
-    for chemin in r.absents:
-        _poser(corps, chemin.split("."), absent=True)
-    return corps
 
 
 def echeance(portee: str, maintenant: datetime) -> datetime:

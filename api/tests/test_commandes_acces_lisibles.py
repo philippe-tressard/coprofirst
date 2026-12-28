@@ -15,13 +15,19 @@ lisent (l'espace CS et l'onglet « À traiter » de l'administration).
 
 from __future__ import annotations
 
+import pytest
 from fastapi.encoders import jsonable_encoder
+from sqlmodel import Session, select
 
 from app.models.copropriete import Batiment
-from app.models.core import CommandeAcces, StatutCommande
+from app.models.core import CommandeAcces, RoleUtilisateur, StatutCommande, Utilisateur
 from app.routers.admin.acces import list_commandes_acces
 from app.utils.types_acces import TELECOMMANDE
-from tests.aides_badges import _compte, _lot
+from tests.aides_badges import _compte, _lier, _lot
+from tests.aides_base import poser
+from tests.aides_envois import courriels  # noqa: F401 — la fixture
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def test_la_ligne_porte_le_demandeur_le_lot_et_le_batiment(session):
@@ -62,3 +68,31 @@ def test_cas_zero_un_lot_ou_un_compte_disparu_ne_fait_pas_tomber_la_liste(sessio
     assert ligne["demandeur_nom"] == "?"
     assert ligne["lot"] == "?"
     assert ligne["batiment"] is None
+
+
+@pytest.fixture()
+def commande(moteur) -> int:
+    demandeur, ident = client_http(moteur, RoleUtilisateur.résident)
+    with Session(moteur) as s:
+        lot = _lot(s, TELECOMMANDE)
+        _lier(s, s.get(Utilisateur, ident), lot)
+        lot_id = lot.id
+    return poser(moteur, CommandeAcces(user_id=ident, lot_id=lot_id, type="telecommande"))[0]
+
+
+@pytest.mark.parametrize("premiere", ["accepter", "refuser"])
+def test_une_commande_se_decide_une_fois(moteur, courriels, commande, premiere):
+    conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+
+    def traiter(action, **corps):
+        return conseil.post(
+            f"/admin/commandes-acces/{commande}/traiter", json={"action": action, **corps}
+        )
+
+    assert traiter("approuver").status_code == 400  # un mot inconnu ne refuse plus la commande
+    assert traiter(premiere).status_code == 200
+    r = traiter("accepter", codes=["TC-9"])
+    assert r.status_code == 409 and r.json()["detail"] == "Cette commande a déjà été traitée."
+    assert len(courriels) == 1
+    with Session(moteur) as s:
+        assert s.exec(select(TELECOMMANDE.modele)).all() == []

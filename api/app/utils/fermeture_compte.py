@@ -8,18 +8,18 @@ from __future__ import annotations
 
 from sqlmodel import Session
 
-from app.auth.appareils_du_compte import retirer_du_compte
-from app.models.appareils import Appareil
+from app.auth.jetons_rafraichissement import revoquer_sessions
 from app.models.core import Utilisateur
 from app.utils.comptes import DESACTIVATION, marquer_decide
 
 
 def desactiver(session: Session, compte: Utilisateur) -> None:
-    """Il ne se connecte plus, et ne fait plus sonner de téléphone (#2493). Sans `commit` ni
+    """Il ne se connecte plus, et rien de ce qu'il avait ouvert ne revit s'il est rouvert :
+    sessions, montres, TV, téléphones (`revoquer_sessions`). Sans `commit` ni
     trace : l'appelant sait qui agit, et journalise `compte_desactive` une fois enregistré."""
     compte.actif = False
     marquer_decide(compte, DESACTIVATION)
-    retirer_du_compte(session, Appareil, compte.id)
+    revoquer_sessions(session, compte.id)
     session.add(compte)
 
 

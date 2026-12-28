@@ -29,12 +29,14 @@ from sqlmodel import Session, select
 
 from app.auth import passkey_admin, passkeys
 from app.auth.jwt import hash_password
+from app.auth.origine_session import APP
 from app.main import app
-from app.models.core import Utilisateur
+from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.passkeys import Passkey
+from tests.aides_appareils import jeton_de_tv
 from tests.aides_base import compte
 from tests.aides_envois import courriels  # noqa: F401 — la fixture
-from tests.aides_http import connecter
+from tests.aides_http import client_http, connecter, session_ouverte
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_passkeys import Appareil, enregistrer, entrer, origine
 from tests.aides_sources import appelants
@@ -101,6 +103,48 @@ def test_sans_passkey_le_mot_de_passe_n_ouvre_que_l_enregistrement(moteur, courr
     _enregistrer(http, Appareil(origine()))
     assert http.get(LECTURE).status_code == 200, "la passkey enregistrée ouvre la même session"
     assert not http.get("/auth/me").json()["passkey_a_enregistrer"]
+
+
+def test_la_passkey_enregistree_ferme_les_autres_sessions_du_compte(moteur, courriels):
+    """Ouvertes par le mot de passe seul, elles ne suffisent plus ; celle qui enregistre reste."""
+    email = _compte(moteur)
+    http, autre = _connecter(email), _connecter(email)
+    _enregistrer(http, Appareil(origine()))
+    assert autre.post("/auth/refresh").status_code == 401
+    assert http.post("/auth/refresh").status_code == 200
+
+    #  Une seconde passkey n'y change rien : les sessions ouvertes depuis l'ont présentée.
+    appareil, ailleurs = Appareil(origine()), _visiteur()
+    _enregistrer(http, appareil, libelle="ordinateur")
+    assert entrer(ailleurs, appareil).status_code == 200
+    _enregistrer(http, Appareil(origine()), libelle="tablette")
+    assert ailleurs.post("/auth/refresh").status_code == 200
+
+
+def test_le_role_admin_ferme_les_sessions_d_un_compte_qui_a_sa_passkey(moteur, courriels):
+    """Et ses TV restent : la personne n'a pas changé."""
+    email = _compte(moteur, roles="propriétaire")
+    http = _connecter(email)
+    _enregistrer(http, Appareil(origine()))
+    tv = TestClient(app, headers={"Authorization": f"Bearer {jeton_de_tv(moteur, http)}"})
+    admin, moi = client_http(moteur, RoleUtilisateur.admin)
+    session_ouverte(moteur, admin, moi, APP)
+    with Session(moteur) as s:
+        ident = s.exec(select(Utilisateur).where(Utilisateur.email == email)).one().id
+
+    r = admin.post(f"/admin/utilisateurs/{ident}/ajouter-role", json={"role": "admin"})
+    assert r.status_code == 200, r.text
+    assert http.post("/auth/refresh").status_code == 401
+    assert tv.get("/notifications").status_code == 200
+
+
+def test_une_passkey_facultative_ne_ferme_rien(moteur, courriels):
+    """Le compte garde son mot de passe et ses sessions."""
+    email = _compte(moteur, roles="propriétaire")
+    http, autre = _connecter(email), _connecter(email)
+    _enregistrer(http, Appareil(origine()))
+    assert autre.post("/auth/refresh").status_code == 200
+    assert _connexion(email).status_code == 200
 
 
 # ── Deuxième temps : la passkey à chaque connexion ────────────────────────────

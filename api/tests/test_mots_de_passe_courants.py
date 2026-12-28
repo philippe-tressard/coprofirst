@@ -42,6 +42,11 @@ COURANTS = [
     "A12345678!",
     "2026!Soleil",
     "Nicolas-1987",
+    #  Trois lettres qui se suivent ou se répètent, et une année ou une suite de chiffres.
+    "Abc12345!",
+    "Aaa12345!",
+    "Abc2026!",
+    "Aze-1987",
 ]
 
 LEGITIMES = [
@@ -53,6 +58,8 @@ LEGITIMES = [
     "Abricot-Lune-88",
     #  Presque sans lettres, mais des chiffres que rien n'enchaîne.
     "K-7402918356",
+    "Abc-7402918356",
+    "Tom-7402!",
 ]
 
 

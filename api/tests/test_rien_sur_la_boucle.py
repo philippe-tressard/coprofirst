@@ -219,7 +219,7 @@ def test_l_incident_remis_arrete_la_boucle(equipements_de_la_base_servie, monkey
     with aides_boucle.fautes_attendues(), secondes_attendues():
         _, arret = _vingt_requetes_d_un_coup(jeton, code, monkeypatch, va_vieillir.set)
     assert arret.utile >= ARRET_ADMIS, f"l'incident est remis, et rien ne le voit — {arret}"
-    assert "cache_relu.py" in arret.pile, arret.pile
+    assert any("cache_relu.py" in pile for pile in arret.piles), str(arret)
 
 
 # ── Les libellés de lieu se calculent à la lecture ───────────────────────────

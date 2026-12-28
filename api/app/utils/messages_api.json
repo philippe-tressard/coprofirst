@@ -1686,6 +1686,18 @@
       "fr": "Votre mot de passe est temporaire : choisissez-en un nouveau pour continuer.",
       "en": "Your password is temporary: choose a new one to continue."
     },
+    "votre_propre_demande_s_approuve_par_un_autre": {
+      "fr": "Votre propre demande s'approuve par un autre membre du conseil syndical.",
+      "en": "Your own request is approved by another member of the co-owners' council."
+    },
+    "cette_commande_a_deja_ete_traitee": {
+      "fr": "Cette commande a déjà été traitée.",
+      "en": "This order has already been handled."
+    },
+    "action_invalide_accepter_refuser": {
+      "fr": "Action invalide (accepter | refuser)",
+      "en": "Invalid action (accept | refuse)"
+    },
     "votre_propre_demande_se_traite_par_un_autre": {
       "fr": "Votre propre demande se traite par un autre administrateur.",
       "en": "Your own request is handled by another administrator."
@@ -3024,6 +3036,14 @@
     "nouveau_ticket_titre": {
       "fr": "Nouveau ticket : {titre}",
       "en": "New case: {titre}"
+    },
+    "badge_declare_par_un_resident_a_verifier_corps": {
+      "fr": "{nom} a déclaré un badge que le fichier du syndic ne confirme pas.",
+      "en": "{nom} has declared an access fob that the managing agent's file does not confirm."
+    },
+    "badge_declare_par_un_resident_a_verifier": {
+      "fr": "Badge déclaré par un résident : à vérifier",
+      "en": "Access fob declared by a resident: to be checked"
     },
     "nouvelle_demande_de_libelle_type_acces": {
       "fr": "Nouvelle demande de {libelle_type_acces}",

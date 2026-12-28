@@ -32,10 +32,12 @@ from app.auth.empreinte_jeton import empreinte
 from app.auth.jetons_rafraichissement import DELAI_GRACE_ROTATION, purger
 from app.auth.jwt import create_refresh_token
 from app.database import engine
-from app.models.core import RefreshToken, Utilisateur
+from app.models.core import RefreshToken, RoleUtilisateur, Utilisateur
 from app.routers.auth import logout, refresh
 from app.utils import horloge
 from app.utils.mots_de_passe import poser_mot_de_passe
+from tests.aides_http import client_http, session_ouverte
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_rafraichissement import sessions_ouvertes, vieillir_l_echange
 from tests.aides_sources import modules_app
 from tests.conftest import requete_de_test
@@ -103,6 +105,25 @@ def test_dans_le_delai_de_grace_rien_ne_ferme(utilisateur):
             "Un appel concurrent a fermé la session : chaque chargement de page "
             "déconnecterait son visiteur."
         )
+
+
+def test_un_jeton_d_une_session_deja_fermee_ne_ferme_plus_rien(moteur):
+    """Rejoué une première fois, il ferme tout. Rejoué encore, sa session est fermée depuis : la
+    personne qui s'est reconnectée le reste."""
+    http, ident = client_http(moteur, RoleUtilisateur.résident)
+    session_ouverte(moteur, http, ident)
+    vieux = http.cookies["refresh_token"]
+    with Session(moteur) as session:
+        _rafraichir(session, vieux)
+        vieillir_l_echange(session, vieux, DELAI_GRACE_ROTATION + timedelta(minutes=1))
+        _refuse(session, vieux)
+        assert sessions_ouvertes(session, ident) == set()
+
+        session_ouverte(moteur, http, ident)
+        neuves = sessions_ouvertes(session, ident)
+        assert len(neuves) == 1
+        _refuse(session, vieux)
+        assert sessions_ouvertes(session, ident) == neuves
 
 
 def test_un_jeton_ferme_par_deconnexion_ne_ferme_rien_d_autre(utilisateur):

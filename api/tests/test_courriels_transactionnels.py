@@ -41,6 +41,8 @@ TRANSACTIONNELS = {
     "adresse_changement_avis",
     #  Une passkey ajoutée (#3775) : même alerte — un moyen d'entrer posé sur le compte.
     "passkey_ajoutee_avis",
+    #  Une TV appairée : elle lit ce que lit le compte.
+    "television_appairee_avis",
     "identite_externe_ajoutee_avis",
     #  Un aidant lit à sa place : elle doit le savoir, notifications coupées ou non.
     "delegation_ouverte_avis",

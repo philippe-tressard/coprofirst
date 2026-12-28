@@ -6,7 +6,7 @@ Voir `__init__.py` pour la règle de découpage.
 
 from typing import Any, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, NaiveDatetime
 from sqlmodel import Session, select
 from app.utils.batiment_du_lot import situation_du_lot, situations
@@ -117,6 +117,10 @@ def list_commandes_acces(
     return result
 
 
+#: Ce que le conseil décide d'une commande en attente — une fois.
+_DECISIONS = {"accepter": StatutCommande.acceptee, "refuser": StatutCommande.refusee}
+
+
 class CommandeAction(CorpsRecu):
     action: str  # accepter | refuser
     motif_refus: str | None = None
@@ -160,9 +164,15 @@ def traiter_commande(
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_cs_or_admin),
 ):
+    if body.action not in _DECISIONS:
+        raise HTTPException(400, "Action invalide (accepter | refuser)")
     cmd = ou_404(session, CommandeAcces, cmd_id, "Commande")
+    #  Deux membres du conseil la traitent en même temps : le second lit la décision du premier.
+    session.refresh(cmd, with_for_update=True)
+    if cmd.statut != StatutCommande.en_attente:
+        raise HTTPException(409, "Cette commande a déjà été traitée.")
 
-    cmd.statut = StatutCommande.acceptee if body.action == "accepter" else StatutCommande.refusee
+    cmd.statut = _DECISIONS[body.action]
     cmd.traite_par_id = admin.id
     cmd.traite_le = horloge.maintenant()
     cmd.motif_refus = body.motif_refus

@@ -7,8 +7,6 @@ dépassait 500 lignes. Les LECTURES — quatre portées et un filtre — vivent 
 300 lignes ici, la quatrième et le filtre auraient repassé le plafond.
 """
 
-from datetime import datetime, time, timedelta
-
 from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import Session
 
@@ -19,6 +17,7 @@ from app.routers.telemetry_schemas import TableauTelemetrie
 from app.utils import horloge
 from app.utils.langue import langue_de_la_requete
 from app.utils.telemetrie_calculs import _palmares
+from app.utils.telemetrie_lecture import premier_jour_de_la_portee_mois
 from app.utils.telemetrie_tableau import fiches_utilisateurs, tableau, top_utilisateurs
 
 router = APIRouter(prefix="/telemetry", tags=["telemetry"])
@@ -49,9 +48,7 @@ def users_active(
     _: Utilisateur = Depends(require_admin),
 ):
     """Top utilisateurs actifs sur les 30 derniers jours."""
-    #  Une DATE, comparée à `cree_le` — jamais le texte « AAAA-MM-JJ », que le
-    #  serveur refuse de comparer à un horodatage (#1747).
-    thirty_days_ago = datetime.combine(horloge.aujourd_hui() - timedelta(days=30), time.min)
-    rows = top_utilisateurs(session, thirty_days_ago)
+    premier_jour = premier_jour_de_la_portee_mois(horloge.aujourd_hui())
+    rows = top_utilisateurs(session, horloge.debut_du_jour_utc(premier_jour))
     fiches = fiches_utilisateurs(session, rows)
     return [{"user_id": r[0], **ligne} for r, ligne in zip(rows, _palmares(rows, fiches))]

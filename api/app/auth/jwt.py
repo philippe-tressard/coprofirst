@@ -48,6 +48,21 @@ def verify_and_rehash(plain: str, hashed: str) -> tuple[bool, str | None]:
     return pwd_context.verify_and_update(_octets_bcrypt(plain), hashed)
 
 
+def eprouver_dans_le_vide() -> None:
+    """Le temps d'une épreuve, sans compte à éprouver : la durée d'un refus ne dit pas si
+    l'adresse a un compte."""
+    pwd_context.dummy_verify()
+
+
+def eprouver_mot_de_passe(saisi: str, condense: str | None) -> bool:
+    """`saisi` est-il le mot de passe de ce compte ? `condense` absent — ni compte, ni mot de
+    passe — : non, dans le même temps."""
+    if not condense:
+        eprouver_dans_le_vide()
+        return False
+    return verify_password(saisi, condense)
+
+
 def hash_password(plain: str) -> str:
     return pwd_context.hash(_octets_bcrypt(plain))
 
