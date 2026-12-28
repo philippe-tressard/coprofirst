@@ -1,5 +1,5 @@
 {
-"version": "4.38.0",
+"version": "4.39.0",
 "empreinte": "3a6c316a3288fdd6ad76e393bca754d507790d1a5af5274473c7ddfc505f752b",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
