@@ -77,6 +77,20 @@ MODELES = [
         False,
     ),
     (
+        #  Une délégation posée à la validation du compte d'un aidant : la personne aidée n'a
+        #  rien demandé, elle l'apprend ici, avec de quoi y mettre fin.
+        "delegation_ouverte_avis",
+        "Délégation ouverte à un aidant",
+        "Une personne peut lire le site à votre place — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Une personne peut lire le site à votre place</h2>'
+        '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px"><strong>{{ aidant.affiche }}</strong> a indiqué vous aider, et le conseil syndical a validé son compte sur <strong>{{ residence.nom }}</strong>. Cette personne peut désormais consulter ce qui vous est adressé et ce qui concerne vos lots. Elle n’agit pas en votre nom.</p>'
+        '<p style="margin:0 0 12px">Si c’est bien ce que vous souhaitez, vous n’avez rien à faire.</p>'
+        '<p style="text-align:center;margin:0 0 16px"><a href="{{ app.url }}/delegations" style="display:inline-block;background:#1E3A5F;color:#ffffff;font-weight:600;font-size:15px;padding:12px 32px;border-radius:6px;text-decoration:none">Voir mes délégations</a></p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">Vous pouvez y mettre fin à tout moment\u202f: ouvrez vos délégations et choisissez «\u202fRévoquer\u202f», ou prévenez le conseil syndical.</p>',
+        False,
+    ),
+    (
         #  Le lien de secours de l'administrateur qui a perdu l'appareil de sa passkey
         #  (#3775, lot 1b) : demandé sur la preuve du mot de passe, il retire ses passkeys.
         "passkeys_lien_de_secours",

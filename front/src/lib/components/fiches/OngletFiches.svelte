@@ -8,7 +8,8 @@
   telle qu'on l'avait laissée. Aucune consultation n'est journalisée (arbitré le 20/12/2026).
 
   La fiche est CHARGÉE ici, une fois pour les trois types ; `FichePersonne`,
-  `FicheSansCompte` et `FicheLot` ne font que la rendre ; une vente enregistrée la relit.
+  `FicheSansCompte` et `FicheLot` ne font que la rendre ; une vente enregistrée ou des lots
+  rattachés la relisent.
 -->
 <script lang="ts">
 	import {
@@ -68,6 +69,7 @@
 		const recue = await lire(designee);
 		if (rang === tour) lue = recue;
 	}
+	const relireLaFiche = () => relireApresEcriture(() => relire(JSON.parse(cle) as FicheDesignee));
 	//  `cle` seule relance : un filtre qui change dans l'adresse ne recharge pas la fiche.
 	$: if (cle) charger(JSON.parse(cle) as FicheDesignee);
 </script>
@@ -78,14 +80,11 @@
 	<a class="retour" href={versRecherche($lieu.url)}>‹ {$t('Retour à la recherche')}</a>
 	<EtatListe {chargement} {erreur} vide={false} titreErreur={$t('Impossible d’afficher la fiche')}>
 		{#if lue?.type === 'personne'}
-			<FichePersonne fiche={lue.donnees} />
+			<FichePersonne fiche={lue.donnees} onChange={relireLaFiche} />
 		{:else if lue?.type === 'sans-compte'}
 			<FicheSansCompte fiche={lue.donnees} />
 		{:else if lue?.type === 'lot'}
-			<FicheLot
-				fiche={lue.donnees}
-				on:change={() => relireApresEcriture(() => relire(JSON.parse(cle) as FicheDesignee))}
-			/>
+			<FicheLot fiche={lue.donnees} on:change={relireLaFiche} />
 		{/if}
 	</EtatListe>
 {/if}

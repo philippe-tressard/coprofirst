@@ -24,6 +24,7 @@ from sqlmodel import Session, select
 
 from app.models.core import Lot, LotImport, StatutLotImport, TypeLien, UserLot
 from app.utils.acces_bail import baux_en_cours_du_locataire
+from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
 from app.utils.lots_rattaches import (
     a_quitte_le_lot,
     lien_compte_lot,
@@ -94,7 +95,7 @@ def _a_une_autre_origine(session: Session, imp: LotImport, lien: UserLot) -> boo
 
 
 def _changer_les_titres(
-    session: Session, imp: LotImport, avant: list[dict], occupants: list[dict]
+    session: Session, imp: LotImport, avant: list[dict], occupants: list[dict], acteur_id: int
 ) -> None:
     """Le titre que ce geste change, pour qui est encore rattaché — jamais pour un parti."""
     titres_d_avant = {titre_sur_la_ligne(o) for o in avant}
@@ -108,6 +109,7 @@ def _changer_les_titres(
             supprimer_lien(session, lien)
             session.flush()
             lier_les_occupants(session, [occupant], imp.lot_id)
+            liberer_les_baux(session, uid, imp.lot_id, acteur_id)
 
 
 def suivre_la_correction(
@@ -116,11 +118,26 @@ def suivre_la_correction(
     lot_avant: int | None,
     avant: list[dict],
     choisis: set[tuple[int, TypeLien]],
+    acteur_id: int,
 ) -> None:
-    """Les liens suivent la ligne RÉSOLUE qui vient d'être corrigée — le tableau du module.
+    """Les liens suivent la ligne RÉSOLUE qui vient d'être corrigée — le tableau du module —, et
+    les baux en cours suivent les liens.
 
     `avant` : ses occupants d'avant ; `choisis` : ceux que ce geste ajoute. Ne committe pas.
     """
+    _changer_les_liens(session, imp, lot_avant, avant, choisis, acteur_id)
+    session.flush()
+    adopter_baux_sans_bailleur(session)
+
+
+def _changer_les_liens(
+    session: Session,
+    imp: LotImport,
+    lot_avant: int | None,
+    avant: list[dict],
+    choisis: set[tuple[int, TypeLien]],
+    acteur_id: int,
+) -> None:
     occupants, autre_lot = occupants_de(imp), imp.lot_id != lot_avant
     restent = comptes_nommes(occupants)
     for uid in sorted(comptes_nommes(avant)) if lot_avant else ():
@@ -133,6 +150,7 @@ def suivre_la_correction(
         #  Retirée de la ligne sur le même lot, c'est un choix : son lien se défait toujours.
         if not (autre_lot and _a_une_autre_origine(session, imp, lien)):
             supprimer_lien(session, lien)
+            liberer_les_baux(session, uid, lot_avant, acteur_id)
     if not imp.lot_id:
         imp.statut, imp.resolu_le = StatutLotImport.en_attente, None
         return
@@ -140,7 +158,7 @@ def suivre_la_correction(
         #  Sur un autre lot, la ligne se résout comme une neuve.
         lier_les_occupants(session, encore_au_lot(session, occupants, imp.lot_id), imp.lot_id)
     else:
-        _changer_les_titres(session, imp, avant, occupants)
+        _changer_les_titres(session, imp, avant, occupants, acteur_id)
     ajoutes = [o for o in occupants if titre_sur_la_ligne(o) in choisis]
     lier_les_occupants(session, ajoutes, imp.lot_id, choisis=True)
 

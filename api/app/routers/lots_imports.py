@@ -260,7 +260,7 @@ def patch_import(
     imp_id: int,
     body: PatchImport,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    cs: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     imp = ou_404(session, LotImport, imp_id, "Import")
@@ -282,7 +282,7 @@ def patch_import(
             for u in body.utilisateurs or []
             if (u.user_id not in nommes if u.rattacher is None else u.rattacher)
         }
-        suivre_la_correction(session, imp, lot_avant, avant, choisis)
+        suivre_la_correction(session, imp, lot_avant, avant, choisis, cs.id)
     elif imp.statut != StatutLotImport.ignore:
         imp.statut = StatutLotImport.lot_lie if imp.lot_id else StatutLotImport.en_attente
     session.add(imp)

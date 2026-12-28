@@ -29,6 +29,7 @@ from app.utils.rapprochement_noms import (
     _matches_user,
     _split_name_candidates,
     _user_keys,
+    nomme_la_personne,
 )
 from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de, type_lien_de
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
@@ -173,9 +174,15 @@ def _auto_match_vigik(user, session: Session) -> int:
 
 
 def _auto_match_lots(user, session: Session) -> int:
+    """Les lots dont le fichier nomme cette personne, nom ET prénom. Le nom de famille seul est
+    proposé au conseil (`utils/lots_du_nom`), jamais appliqué : un lot ouvre ses badges, ses
+    documents et ses charges. De même si une personne d'un autre foyer a ce nom et ce prénom."""
     from app.models.core import LotImport, StatutLotImport, UserLot
+    from app.utils.homonymes import a_un_homonyme
 
-    keys = _user_keys(user.nom, user.prenom)
+    if a_un_homonyme(session, user):
+        return 0
+
     #  Un lot vendu depuis le fichier ne revient pas à celui qu'il nomme (#4128).
     perimee = lecteur_des_perimees(session)
 
@@ -196,20 +203,13 @@ def _auto_match_lots(user, session: Session) -> int:
     for imp in imports:
         if not imp.nom_coproprietaire or perimee(imp, user):
             continue
-        # Décomposer les noms potentiellement multiples (couples, séparateurs divers).
-        noms = _split_name_candidates(imp.nom_coproprietaire)
         current_users: list[dict] = json.loads(imp.utilisateurs_json or "[]")
-        existing_ids = {e["user_id"] for e in current_users}
-        added = False
-        type_lien = _statut_to_type_lien(user.statut)
-        for nom in noms:
-            if user.id in existing_ids:
-                continue
-            if _matches_user(nom, keys):
-                current_users.append({"user_id": user.id, "type_lien": type_lien})
-                existing_ids.add(user.id)
-                added = True
-        if added:
+        if user.id not in {e["user_id"] for e in current_users} and nomme_la_personne(
+            imp.nom_coproprietaire, user.nom, user.prenom
+        ):
+            current_users.append(
+                {"user_id": user.id, "type_lien": _statut_to_type_lien(user.statut)}
+            )
             imp.utilisateurs_json = json.dumps(current_users, ensure_ascii=False)
             if imp.lot_id:
                 imp.statut = StatutLotImport.lot_lie
@@ -237,8 +237,7 @@ def _auto_match_lots(user, session: Session) -> int:
             continue
         if perimee(imp, user):
             continue
-        noms = _split_name_candidates(imp.nom_coproprietaire)
-        if not any(_matches_user(nom, keys) for nom in noms):
+        if not nomme_la_personne(imp.nom_coproprietaire, user.nom, user.prenom):
             continue
         # Vérifier d'abord si le UserLot existe réellement en base
         # (utilisateurs_json peut contenir l'user_id sans UserLot correspondant
@@ -336,9 +335,12 @@ def auto_match_pour_utilisateur(user, session: Session) -> dict:
     #  Un locataire déjà lié à la main reçoit les badges qui lui manquent.
     badges_remis = sum(remettre_badges_manquants(user, session).values())
     annuaire = lier_a_l_annuaire(user, session)
+    from app.utils.lots_du_nom import lignes_du_nom
+
     return {
         "lots": lots,
         "lots_resolus": lots_resolus,
+        "lots_a_confirmer": len(lignes_du_nom(session, user)),
         "tc": tc,
         "vigik": vigik,
         "baux": baux,
@@ -401,9 +403,10 @@ def notifier_gestionnaire_appariement(
 ) -> None:
     """Prévient le gestionnaire du site quand des accès ont été créés tout seuls.
 
-    Pourquoi ce message existe (demandé le 03/08/2026) : l'appariement se fait
+    Pourquoi ce message existe (demandé le 03/08/2026) : l'appariement des badges se fait
     sur le **nom de famille**, volontairement — un foyer partage ses accès, et le
-    fichier du syndic ne nomme souvent qu'un occupant. La contrepartie est que
+    fichier du syndic ne nomme souvent qu'un occupant ; un LOT, lui, demande aussi le
+    prénom. La contrepartie est que
     deux foyers homonymes sont indiscernables, et que `_auto_match_tc` ne propose
     pas : il **crée** le badge et marque l'import « résolu ».
 
