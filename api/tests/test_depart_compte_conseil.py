@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.core import Notification, RoleUtilisateur, StatutUtilisateur, Utilisateur
 from app.models.departs import DepartCompte
+from app.models.roles import ROLE_OPERATEUR
 from app.utils import horloge
 from app.utils.depart_compte.tache import fermer_les_comptes_partis
 from app.utils.email.langue_envoi import resoudre
@@ -156,3 +157,20 @@ def test_le_conseil_seul(moteur, parti, role):
     assert http.put(f"/admin/departs/{parti}/garde", json=corps).status_code == attendu
     assert http.delete(f"/admin/departs/{parti}/garde").status_code == attendu
     assert http.post(f"/admin/departs/{parti}/fermer", json=corps).status_code == attendu
+
+
+@pytest.mark.parametrize("role", [RoleUtilisateur.admin.value, ROLE_OPERATEUR])
+def test_un_role_recu_depuis_l_annonce_arrete_la_fermeture(moteur, conseil, parti, role):
+    """Le départ était annoncé, puis la personne reçoit le rôle : ni le conseil ni la nuit ne
+    ferment son compte (`regles.rattaches`, relu à la fermeture)."""
+    assert _passer(moteur)["prevenus"] == 1
+    with Session(moteur) as s:
+        s.get(Utilisateur, parti).roles_json = role
+        ligne = s.exec(select(DepartCompte)).one()
+        ligne.prevenu_le = ligne.prevenu_le - timedelta(days=60)
+        s.commit()
+    r = conseil.post(f"/admin/departs/{parti}/fermer", json={"motif": "Parti"})
+    assert r.status_code == 409, r.text
+    assert _passer(moteur)["fermes"] == 0
+    with Session(moteur) as s:
+        assert s.get(Utilisateur, parti).actif

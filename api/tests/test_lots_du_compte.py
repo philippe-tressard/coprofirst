@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from app.models.copropriete import Lot
 from app.models.core import TypeLien, UserLot
 from app.routers.acces.vues import AccesPorteur, acces_admin_out, libelle_lots
+from app.routers.admin.fiches_assemblage import fiche_de_soi
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.porteurs_acces import lot_unique_de_nature
@@ -92,3 +93,7 @@ def test_le_badge_d_un_autre_ne_dit_que_les_lots_en_commun(session):
     assert "P1" in lu(porteur) and "P2" in lu(porteur)
     (du_parc,) = acces_admin_out([badge], session, TELECOMMANDE, LANGUE_PAR_DEFAUT, autre)
     assert du_parc.lot_libelle == lu(porteur)
+
+    #  Sa propre fiche suit la règle du porteur, pas celle du parc (#4026).
+    (de_soi,) = fiche_de_soi(session, autre, LANGUE_PAR_DEFAUT).acces
+    assert de_soi.lot_libelle == lu(autre)

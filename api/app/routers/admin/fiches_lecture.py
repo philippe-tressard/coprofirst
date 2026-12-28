@@ -205,7 +205,9 @@ def acces_fiche(nommeur: Nommeur, par_type: dict[TypeAcces, list]) -> list[Acces
     for type_acces in TYPES:
         objets = par_type.get(type_acces, [])
         porteurs = comptes_porteurs(session, objets)
-        for vue in acces_admin_out(objets, session, type_acces, langue, nommeur.lecteur):
+        for vue in acces_admin_out(
+            objets, session, type_acces, langue, nommeur.lecteur, de_soi=nommeur.de_soi
+        ):
             sortie.append(
                 AccesFiche(
                     **vue.model_dump(),

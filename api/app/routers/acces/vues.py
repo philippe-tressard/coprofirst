@@ -250,6 +250,8 @@ def acces_admin_out(
     type_acces: TypeAcces,
     langue: str,
     lecteur: Optional[Utilisateur] = None,
+    *,
+    de_soi: bool = False,
 ) -> list[AccesAdminOut]:
     """Sérialise une liste de Vigik OU de Telecommande — les deux ont les mêmes
     champs utiles, et deux fonctions jumelles auraient divergé au premier ajout.
@@ -257,6 +259,8 @@ def acces_admin_out(
     ⚠️ Le TYPE est requis depuis le 15/09/2026 : la colonne « Lot » dépend de
     la NATURE de l'accès (`libelle_lots`), et la déduire de la classe de l'objet
     ferait une seconde table de correspondance à côté de `TYPES_ACCES`.
+
+    `de_soi` : `lecteur` lit SA fiche (#4026), pas le parc — la règle du porteur vaut.
     """
     sortie = []
     #  Les PORTEURS, déduits du lot (#1194) — le conjoint aussi ; sans compte,
@@ -276,7 +280,9 @@ def acces_admin_out(
     for o in objets:
         sortie.append(
             AccesAdminOut(
-                **AccesPorteur.champs_communs(session, type_acces, o, langue),
+                **AccesPorteur.champs_communs(
+                    session, type_acces, o, langue, lecteur if de_soi else None
+                ),
                 porteur_nom=colonne[o.id].nom,
                 porteur_id=o.user_id,
                 porteur_rang=colonne[o.id].rang,
