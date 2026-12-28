@@ -25,6 +25,7 @@ import { admin as adminApi, arrivees, type Annonce, type User } from '#lib/api/i
 import { t as traduction } from '#lib/i18n/index.ts';
 import { get } from 'svelte/store';
 import { messageErreur } from '#lib/erreurs.ts';
+import { signalerListePerimee } from '#lib/lots-perimes.ts';
 
 //  🔴 `annonceValidation` et `annonceLocataire` ont QUITTÉ ce module le 05/11/2026
 //  (#2522) : la phrase que rend une validation — « 3 lot(s) résolu(s)
@@ -73,10 +74,15 @@ export async function validerCompte(
 	utilisateur: CompteAValider,
 	demande: ValidationDemandee,
 ): Promise<Annonce[]> {
-	const reponse = await adminApi.traiterCompte(utilisateur.id, {
-		action: 'valider',
-		...(demande.lotsDuNom && { import_ids: [...demande.lotsDuNom] }),
-	});
+	const reponse = await adminApi
+		.traiterCompte(utilisateur.id, {
+			action: 'valider',
+			...(demande.lotsDuNom && { import_ids: [...demande.lotsDuNom] }),
+		})
+		.catch((e) => {
+			signalerListePerimee(e);
+			throw e;
+		});
 	const annonces: Annonce[] = reponse.annonce ? [reponse.annonce] : [];
 	const lignes = [...demande.lignesDeSociete];
 	if (lignes.length) annonces.push(await rattacherLaSociete(utilisateur.id, lignes));
