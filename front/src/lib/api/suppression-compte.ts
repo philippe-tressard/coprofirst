@@ -28,8 +28,7 @@ export interface DemandeSuppression {
 /** `GET /auth/demande-suppression` : ma demande en cours, ou rien, et ce qu'il faut savoir avant. */
 export interface EtatDemandeSuppression {
 	demande: DemandeSuppression | null;
-	/** Servi seulement quand une demande d’avant le 28/12/2026 est ouverte. */
-	delai_annonce_jours: number | null;
+	delai_annonce_jours: number;
 	/** Ce qui est effacé et ce qui reste, phrase par phrase. */
 	consequences: string[];
 	raisons: { code: RaisonSuppression; libelle: string }[];
@@ -52,10 +51,11 @@ export interface DemandeSuppressionTraitee {
 }
 
 export const suppressionCompte = {
-	etat: () => api.get<EtatDemandeSuppression>('/auth/demande-suppression'),
+	etat: () => api.get<EtatDemandeSuppression>('/auth/demande-suppression?effacement_immediat=true'),
 	/** Efface aussitôt. 400 : mot de passe faux ; 409 : une demande est déjà en cours. */
 	demander: (data: {
 		mot_de_passe: string;
+		effacement_immediat: true;
 		raison?: RaisonSuppression | null;
 		motif?: string | null;
 	}) => api.post<DemandeSuppression>('/auth/demande-suppression', data),

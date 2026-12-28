@@ -19,9 +19,9 @@ from app.utils import suppression_compte
 from app.utils.demande_suppression import CONSEQUENCES
 from app.utils.suppression_compte import CONTENUS_GARDES, CONTENUS_PERSONNELS
 
-EFFACE, BADGES, GARDE = CONSEQUENCES[1], CONSEQUENCES[2], CONSEQUENCES[3]
+EFFACE, BADGES, GARDE = CONSEQUENCES[0], CONSEQUENCES[1], CONSEQUENCES[2]
 
-#: Ce qui PART → le mot qui le dit dans la phrase de ce qui part.
+#: Ce qui PART → le mot qui le dit dans la première phrase.
 DIT_EFFACE: dict[tuple[str, str], str] = {
     ("user_lot", "user_id"): "liens à vos lots",
     ("refresh_token", "user_id"): "sessions",
@@ -45,7 +45,7 @@ DIT_EFFACE: dict[tuple[str, str], str] = {
     ("depart_compte", "utilisateur_id"): "suivi de votre départ",
 }
 
-#: Ce qui RESTE sans nom → le mot qui le dit dans la phrase de ce qui reste.
+#: Ce qui RESTE sans nom → le mot qui le dit dans la troisième phrase.
 DIT_GARDE: dict[tuple[str, str], str] = {
     ("ticket", "auteur_id"): "dossiers",
     ("ticket_evolution", "auteur_id"): "dossiers",

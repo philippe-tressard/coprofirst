@@ -29,6 +29,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 class DemandeSuppressionCreate(CorpsRecu):
     mot_de_passe: str = Field(min_length=1)
+    #: Le client a montré le texte « sans retour arrière » : le compte est effacé aussitôt.
+    effacement_immediat: bool = False
     raison: Optional[regles.RaisonSuppression] = None
     #: Le commentaire libre.
     motif: Optional[str] = Field(default=None, max_length=1000)
@@ -38,11 +40,12 @@ class DemandeSuppressionCreate(CorpsRecu):
 @limiter.limit(LIMITE_LECTURE_AUTHENTIFIEE)
 def ma_demande_suppression(
     request: Request,
+    effacement_immediat: bool = False,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
     """Ma demande en cours (`demande` vide s'il n'y en a pas), le délai annoncé et ce qui sera effacé."""
-    return regles.etat(session, user, langue_de_la_requete(request))
+    return regles.etat(session, user, langue_de_la_requete(request), effacement_immediat)
 
 
 @router.post("/demande-suppression", status_code=201, response_model=DemandeSuppressionRead)
@@ -56,9 +59,15 @@ def demander_suppression(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    """Supprime mon compte, aussitôt. 400 : mot de passe faux ; 409 : une demande est déjà en cours."""
+    """Supprime mon compte (aussitôt avec `effacement_immediat`, sinon sur demande). 400 : mot de passe faux ; 409 : une demande est déjà en cours."""
     demande = regles.deposer_demande(
-        session, user, body.mot_de_passe, body.motif, background_tasks, body.raison
+        session,
+        user,
+        body.mot_de_passe,
+        body.motif,
+        background_tasks,
+        body.raison,
+        body.effacement_immediat,
     )
     if demande.compte_efface:
         response.delete_cookie("access_token")

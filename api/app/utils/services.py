@@ -278,6 +278,7 @@ COURRIELS_DE_SECURITE = frozenset(
         "role_donne_avis",
         "moyens_d_entree_avis",
         "passkeys_lien_de_secours",
+        "suppression_compte_demandee",
         "suppression_compte_effectuee",
         "alerte_systeme",
     }

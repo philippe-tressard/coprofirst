@@ -77,7 +77,7 @@ OUVERTS_EN_SUSPENSION: dict[tuple[str, str], str] = {
     #  Les droits de la personne (RGPD) ne dépendent pas d'un bail.
     ("PATCH", "/auth/me/opt-out-telemetrie"): "droit d'opposition",
     ("DELETE", "/auth/me/telemetrie"): "droit d'effacement de la mesure d'usage",
-    ("POST", "/auth/demande-suppression"): "droit à l'effacement : le compte se supprime",
+    ("POST", "/auth/demande-suppression"): "droit à l'effacement : la demande se dépose",
     ("DELETE", "/auth/demande-suppression"): "retirer sa demande d'effacement",
     ("DELETE", "/appareils/{abonnement}"): "couper les notifications d'un appareil",
     ("DELETE", "/montres/{montre_id}"): "révoquer une montre",

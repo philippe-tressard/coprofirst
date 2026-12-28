@@ -73,7 +73,12 @@ test('la suppression montre ses conséquences, exige le mot de passe et mène à
 	expect(ecritures).toEqual([
 		{
 			methode: 'POST',
-			corps: { mot_de_passe: 'secret-du-titulaire', raison: 'vente', motif: 'Je déménage' },
+			corps: {
+				mot_de_passe: 'secret-du-titulaire',
+				effacement_immediat: true,
+				raison: 'vente',
+				motif: 'Je déménage',
+			},
 		},
 	]);
 });
