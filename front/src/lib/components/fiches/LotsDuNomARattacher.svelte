@@ -7,6 +7,7 @@
 	import LotsDuNom from '#lib/components/arrivee/LotsDuNom.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { signalerListePerimee } from '#lib/lots-perimes.ts';
 
 	export let compteId: number;
 	/** Les lots de la fiche ont changé : la relire. */
@@ -19,7 +20,10 @@
 	async function rattacher(ids: number[]) {
 		enCours = true;
 		const fait = await tenter(async () => {
-			proposition = await arrivees.confirmerLotsDuNom(compteId, ids);
+			proposition = await arrivees.confirmerLotsDuNom(compteId, ids).catch((e) => {
+				signalerListePerimee(e);
+				throw e;
+			});
 		}, $t('Lots rattachés à ce compte.'));
 		enCours = false;
 		if (fait) onRattaches();
