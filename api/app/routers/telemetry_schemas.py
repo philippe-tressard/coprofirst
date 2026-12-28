@@ -251,3 +251,21 @@ class ReponsesMesure(BaseModel):
     acceptent: list[Repondant]
     refusent: list[Repondant]
     sans_reponse: int
+
+
+class LigneAnonyme(BaseModel):
+    libelle: str
+    total: int
+
+
+class ComptageAnonyme(BaseModel):
+    """`GET /mesure-audience/anonymes` — les visites sans nom des 30 derniers jours (#4287)."""
+
+    #: Au moins `seuil` comptes sont anonymes. Leur nombre ne se dit pas en dessous.
+    assez: bool
+    seuil: int
+    pages: list[LigneAnonyme]
+    profils: list[LigneAnonyme]
+    batiments: list[LigneAnonyme]
+    acces: list[LigneAnonyme]
+    appareils: list[LigneAnonyme]

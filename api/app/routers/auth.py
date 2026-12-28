@@ -313,7 +313,15 @@ def refresh(
     #  comptes inactifs (#1580) l'aurait cru parti depuis sa dernière saisie de mot
     #  de passe.
     #  L'origine est celle du jeton, jamais celle de cette requête.
-    ouvrir_session(session, user, response, maintenant, session_id, origine=stored.origine)
+    ouvrir_session(
+        session,
+        user,
+        response,
+        maintenant,
+        session_id,
+        origine=stored.origine,
+        renouvellement=True,
+    )
     return {"message": "Token rafraîchi"}
 
 

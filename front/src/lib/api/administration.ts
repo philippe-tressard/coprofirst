@@ -16,6 +16,7 @@ import type {
 	FiltreGestionnaire,
 	PorteeTelemetrie,
 	ReponsesMesure,
+	ComptageAnonyme,
 	TableauTelemetrie,
 } from './telemetrie';
 import type { User } from './types';
@@ -201,6 +202,7 @@ export const admin = {
 	telemetryDashboard: (scope?: PorteeTelemetrie, gestionnaire?: FiltreGestionnaire) =>
 		api.get<TableauTelemetrie>(`/telemetry/dashboard${buildQuery({ scope, gestionnaire })}`),
 	telemetryReponses: () => api.get<ReponsesMesure>('/mesure-audience/reponses'),
+	telemetryAnonymes: () => api.get<ComptageAnonyme>('/mesure-audience/anonymes'),
 	//  🔴 `telemetryUsersActive` A ÉTÉ RETIRÉE (#801) : le tableau de bord de
 	//  télémétrie porte déjà `kpi.utilisateurs` et `kpi.moy_utilisateurs_jour`,
 	//  servis par `telemetryDashboard()` en une requête. L'endpoint

@@ -77,7 +77,7 @@
 	<p>
 		<PhraseBalisee
 			phrase={$t(
-				'{libelle} vous pouvez à tout moment vous opposer aux traitements fondés sur l’intérêt légitime, pour une raison tenant à votre situation particulière ; la politique dit comment. La mesure d’audience se refuse depuis votre profil, sans raison à donner.',
+				'{libelle} vous pouvez à tout moment vous opposer aux traitements fondés sur l’intérêt légitime, pour une raison tenant à votre situation particulière ; la politique dit comment. Le rattachement de la mesure d’audience à votre compte se refuse depuis votre profil, sans raison à donner.',
 			)}
 			gras={{ libelle: $t('Droit d’opposition :') }}
 		/>

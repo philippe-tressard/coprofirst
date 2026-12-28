@@ -32,6 +32,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ReponsesMesure from '#lib/components/ReponsesMesure.svelte';
+	import ComptageAnonyme from '#lib/components/ComptageAnonyme.svelte';
 	import FrequentationTelemetrie from '#lib/components/FrequentationTelemetrie.svelte';
 	import ErreursNavigateur from '#lib/components/ErreursNavigateur.svelte';
 	import DureesAffichage from '#lib/components/DureesAffichage.svelte';
@@ -132,6 +133,7 @@
 		<ReponsesMesure />
 	</div>
 	<p class="aide">{$t("Statistiques d'utilisation : qui utilise quoi et quand.")}</p>
+	<ComptageAnonyme />
 
 	<!-- Sélecteur de vue (Jour / Mois / Année / Total) ET filtre gestionnaire, sur
 	     la MÊME ligne au bureau (elle se replie sur mobile). Le filtre est UNE case

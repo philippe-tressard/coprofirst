@@ -162,16 +162,18 @@ export const PROFIL: Record<string, string> = {
 		'Your agreement helps show what is really used and improve the site. Without this information, that will be harder. The choice is entirely yours.',
 	"Acceptez-vous que les pages que vous ouvrez soient rattachées à votre compte ? L'administration du site voit alors qui utilise le site et quels comptes ne viennent plus. Ces données restent sur le site et ne sont jamais partagées avec des tiers.":
 		"Do you agree to the pages you open being linked to your account? The site's administration then sees who uses the site and which accounts no longer visit. This data stays on the site and is never shared with third parties.",
-	'Si vous répondez « Non », plus rien n’est mesuré et ce qui était rattaché à votre compte est effacé. Rien d’autre ne change sur le site. Vous pouvez changer d’avis à tout moment dans votre profil.':
-		'If you answer “No”, nothing more is measured and what was linked to your account is erased. Nothing else changes on the site. You can change your mind at any time in your profile.',
+	'Si vous répondez « Non », vos visites sont seulement comptées, sans votre nom, et ce qui était rattaché à votre compte est effacé. Vous pouvez changer d’avis dans votre profil.':
+		'If you answer “No”, your visits are only counted, without your name, and what was linked to your account is erased. You can change your mind in your profile.',
 	'Votre réponse': 'Your answer',
-	'Oui, j’accepte': 'Yes, I agree',
-	'Non, je refuse': 'No, I refuse',
+	'Oui, avec mon nom': 'Yes, with my name',
+	'Non, anonyme': 'No, anonymously',
+	'La mesure d’audience change : avec « Non », vos visites sont désormais comptées de façon anonyme. Merci de répondre à nouveau.':
+		'Audience measurement is changing: with “No”, your visits are now counted anonymously. Please answer again.',
 	'Votre accord est enregistré.': 'Your agreement has been saved.',
-	'Votre refus est enregistré, et vos données de navigation sont effacées.':
-		'Your refusal has been saved, and your browsing data has been erased.',
-	"Les erreurs, les durées d'affichage et les formulaires ouverts ou envoyés sont comptés sans lien avec votre compte, sauf si vous refusez : plus rien n'est alors envoyé tant que vous êtes connecté.":
-		'Errors, display times and forms opened or sent are counted without being linked to your account, unless you refuse: nothing is then sent while you are signed in.',
+	'C’est noté : vos visites sont comptées sans votre nom, et vos données de navigation sont effacées.':
+		'Noted: your visits are counted without your name, and your browsing data has been erased.',
+	"Les erreurs, les durées d'affichage et les formulaires ouverts ou envoyés sont comptés sans lien avec votre compte.":
+		'Errors, display times and forms opened or sent are counted without being linked to your account.',
 	'Export téléchargé.': 'Export downloaded.',
 	"Erreur lors de l'export.": 'Error during export.',
 	'Exporter mes données de navigation': 'Export my browsing data',

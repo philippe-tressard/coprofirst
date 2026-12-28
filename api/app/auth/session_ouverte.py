@@ -62,6 +62,7 @@ def ouvrir_session(
     session_id: Optional[str] = None,
     *,
     origine: Optional[str],
+    renouvellement: bool = False,
 ) -> None:
     """Émet les jetons de `user`, garde l'EMPREINTE du rafraîchissement, pose les cookies.
 
@@ -72,13 +73,17 @@ def ouvrir_session(
     `origine` : d'où elle s'ouvre (`auth/origine_session`) ; une rotation repasse celle du jeton
     présenté, `None` compris. Obligatoire : une voie d'entrée qui l'oublie ne démarre pas.
 
+    `renouvellement` : la session se prolonge, ce n'est pas une connexion (#4287).
+
     Marque aussi l'activité du compte : une session ouverte ou renouvelée dit que
     le résident est là, et remet à zéro un avertissement de purge (#1580).
     Committe la session.
     """
     maintenant = maintenant or horloge.maintenant()
     session_id = session_id or nouvelle_session()
-    noter_visite(user, maintenant)  # avant : elle lit la venue précédente (#4255)
+    noter_visite(
+        user, maintenant, renouvellement=renouvellement
+    )  # avant : elle lit la venue précédente (#4255)
     marquer_activite(user, maintenant)
     session.add(user)
 

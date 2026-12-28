@@ -90,6 +90,8 @@ def effacer_telemetrie(
 
 class OptOutTelemetrieBody(CorpsRecu):
     opt_out_telemetrie: bool
+    #: La réponse a été donnée au texte « sans mon nom » (#4287) ; une app publiée ne l'envoie pas.
+    anonyme: bool = False
 
 
 @router.patch("/me/opt-out-telemetrie", status_code=204)
@@ -105,7 +107,9 @@ def toggle_opt_out_telemetrie(
     La réponse à la question de la connexion et la case du profil : un seul geste. Un refus
     efface ce qui était rattaché au compte (#4226).
     """
-    telemetrie_compte.enregistrer_reponse(session, user, accepte=not body.opt_out_telemetrie)
+    telemetrie_compte.enregistrer_reponse(
+        session, user, accepte=not body.opt_out_telemetrie, anonyme=body.anonyme
+    )
     session.commit()
 
 
@@ -121,4 +125,16 @@ def fermer_question_mesure(
     Les pages vues restent comptées sans le compte ; le choix reste ouvert au profil.
     """
     telemetrie_compte.fermer_la_question(session, user)
+    session.commit()
+
+
+@router.post("/question-mesure/plus-tard", status_code=204)
+@limiter.limit(LIMITE_PREFERENCE)
+def reporter_question_mesure(
+    request: Request,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(get_current_user),
+):
+    """« Plus tard » (#4287) : la question revient à la connexion suivante, rien ne change."""
+    telemetrie_compte.reporter_la_question(session, user)
     session.commit()
