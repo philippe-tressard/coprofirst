@@ -252,6 +252,7 @@ def test_chaque_client_lit_le_texte_de_ce_qu_il_fera(moteur):
     assert http.get(ROUTE).json()["consequences"] == list(CONSEQUENCES_DEMANDE)
     immediat = http.get(ROUTE, params={"effacement_immediat": True})
     assert immediat.json()["consequences"] == list(CONSEQUENCES)
+    assert "sans retour arrière" in immediat.json()["consequences"][0]
 
 
 def test_la_politique_dit_l_effacement_immediat():

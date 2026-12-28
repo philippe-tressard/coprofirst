@@ -67,6 +67,8 @@ DELAI_TRAITEMENT_JOURS = DELAI_TRAITEMENT_DEMANDE_JOURS
 #: `CONTENUS_GARDES` (#1688, #1821). 🔒 `test_consequences_suppression.py` rapproche
 #: chaque entrée des deux tables d'un mot de ce texte, ou déclare son omission (#3134).
 CONSEQUENCES: tuple[str, ...] = (
+    #  En premier : la chose à savoir avant toute autre (🔒 essai).
+    "La suppression est prise en compte immédiatement, sans retour arrière.",
     "Votre compte et vos données personnelles sont effacés : profil, liens à vos lots, "
     "demandes de badge et de modification, notifications, sessions et appareils, "
     "petites annonces, avis, délégations et mandats, baux de vos lots, signalements et "
@@ -83,12 +85,11 @@ CONSEQUENCES: tuple[str, ...] = (
     "confidentialité donne des exemples.",
     "L'historique des baux et des lots loués, commentaires compris, reste lui aussi, sans "
     "votre nom d'auteur, pendant la durée que donne la politique de confidentialité.",
-    "La suppression est prise en compte immédiatement, sans retour arrière.",
 )
 
 #: Le même texte pour un client qui dépose encore une demande (sans `effacement_immediat`).
 CONSEQUENCES_DEMANDE: tuple[str, ...] = (
-    *CONSEQUENCES[:-1],
+    *CONSEQUENCES[1:],
     "L'effacement est définitif. Vous pouvez retirer votre demande tant que "
     "l'administration ne l'a pas traitée.",
     f"L'administration de la résidence la traite sous {DELAI_TRAITEMENT_JOURS} jours au plus.",
