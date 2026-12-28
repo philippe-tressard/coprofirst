@@ -44,8 +44,7 @@ TELEMETRIE_COLLECTE = (
 TELEMETRIE_ERREURS = (
     "<li><strong>Erreurs techniques rencontrées à l'écran\xa0:</strong> le type d'erreur et la "
     "page où elle survient, comptés par jour <strong>sans rattachement à votre compte</strong> "
-    f"et conservés {duree_insecable(CONSERVATION_MESURES_JOURS)}. Ils servent à corriger les pannes que personne ne signale. "
-    "Votre refus de la mesure d'audience les coupe aussi.</li>"
+    f"et conservés {duree_insecable(CONSERVATION_MESURES_JOURS)}. Ils servent à corriger les pannes que personne ne signale.</li>"
 )
 #: Les durées d'affichage des écrans (#1632) : par page, SANS rattachement au
 #: compte (`utils/mesures_affichage`). Insérée dans le texte servi par la migration
