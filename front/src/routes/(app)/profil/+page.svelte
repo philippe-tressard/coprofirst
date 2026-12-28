@@ -191,14 +191,14 @@
 	)}
 />
 
-<div class="largeur-saisie">
+<div class="largeur-saisie cartes-serrees">
 	<!-- ── Avatar + Infos personnelles ──────────────────────────────────────── -->
-	<section class="card carte-profil">
+	<section class="card">
 		<InformationsPersonnelles bind:lots={mesLots} />
 	</section>
 
 	<!-- ── Informations résidence ────────────────────────────────────────────── -->
-	<section class="card carte-profil">
+	<section class="card">
 		<h2 class="section-title">{$t('Résidence & statut')}</h2>
 
 		<InformationsCompte lots={mesLots} />
@@ -334,9 +334,6 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius);
 		padding: 1rem;
-	}
-	.carte-profil {
-		margin-bottom: 1.5rem;
 	}
 	.bloc-demande {
 		margin-top: 1rem;
