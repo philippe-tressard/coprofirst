@@ -106,7 +106,8 @@ test('« Oui » n’emporte pas les pages vues avant la réponse', async ({ page
 
 test('à la première connexion, rien n’est demandé', async ({ page }) => {
 	await ouvrir(page, SANS_REPONSE);
-	await expect(page.getByRole('link', { name: 'Accueil' }).first()).toBeVisible();
+	//  Le titre de l'écran, pas un lien du menu : sur un téléphone, le menu est replié.
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	await expect(boite(page)).toHaveCount(0);
 });
