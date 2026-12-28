@@ -3,7 +3,13 @@
 //  Rangées ici le 03/10/2026 : `administration.ts` passait au-dessus du plafond
 //  de modularité, et ces types ne servent qu'à l'onglet Télémétrie.
 
+import { api } from './client';
 import type { MoisIso } from './valeurs';
+
+/** La question de la mesure d'audience, fermée sans réponse : elle ne revient plus (#4255). */
+export const questionMesure = {
+	fermer: () => api.post<void>('/auth/question-mesure/fermer', {}),
+};
 
 /** Une erreur vue par les résidents (#1631) — `utils/erreurs_navigateur.synthese_erreurs`. */
 export interface ErreurNavigateur {
@@ -235,4 +241,17 @@ export interface TableauTelemetrie {
 	filtre_gestionnaire: EtatFiltreGestionnaire;
 	/** Les vues par canal d'accès : site web, app Apple… (14/11/2026). */
 	canaux?: PartCanal[];
+}
+
+/** `GET /mesure-audience/reponses` — qui accepte et qui refuse la mesure d'audience (#4257). */
+export interface Repondant {
+	user_id: number;
+	nom: string;
+	repondu_le: string;
+}
+
+export interface ReponsesMesure {
+	acceptent: Repondant[];
+	refusent: Repondant[];
+	sans_reponse: number;
 }

@@ -32,7 +32,8 @@ Plusieurs PARKINGS, en revanche, ne bloquent plus (arbitré le 23/09/2026 :
 « si plusieurs parkings, prendre le 1er ») : les porteurs sont les mêmes —
 ceux du copropriétaire —, seul le numéro affiché change, et il se corrige.
 Ni plusieurs NUMÉROS DE COMPTE sous un nom complet identique (#1338) : c'est le
-même ménage, et ses parkings se mettent en commun.
+même ménage, et ses parkings se mettent en commun — sauf si deux foyers INSCRITS portent ce nom
+(`utils/homonymes`, 27/12/2026) : la ligne attend alors que le conseil choisisse le lot.
 """
 
 from __future__ import annotations
@@ -44,8 +45,10 @@ from sqlmodel import Session, select
 
 from app.models.copropriete import Lot
 from app.models.core import LotImport
-from app.utils.rapprochement_noms import _cle_de_nom
-from app.utils.import_xlsx import normaliser
+from app.utils.homonymes import comptes_nommables, foyer_nomme
+from app.utils.import_xlsx import NOTE_NOM_PARTAGE, normaliser
+from app.utils.nom_valide import nom_de
+from app.utils.rapprochement_noms import _cle_de_nom, _matches_user, nomme_la_personne
 from app.utils.tri_naturel import cle_naturelle
 from app.utils.valeurs import valeur
 from app.utils.vente_depuis_fichier import lecteur_des_perimees
@@ -183,10 +186,31 @@ def _par_coproprietaire(session: Session, nature: str) -> Callable[[object], int
         )
         return ordre[0] if ordre else None
 
+    comptes = comptes_nommables(session)
+
+    def partage(nom: str) -> bool:
+        """Deux foyers inscrits portent ce nom. Le fichier départage encore un nom entier qui
+        n'est celui d'aucun compte."""
+        memes = [c for c, cles in comptes if _matches_user(nom, cles)]
+        if len(memes) < 2 or foyer_nomme(session, nom, memes):
+            return False
+        return len(_mots(nom)) == 1 or any(nomme_la_personne(nom, *nom_de(c)) for c in memes)
+
     def trouver(imp) -> int | None:
-        return premier(lots_de(imp.nom_proprietaire))
+        nom = imp.nom_proprietaire
+        return None if nom and partage(nom) else premier(lots_de(nom))
 
     return trouver
+
+
+def noter_le_partage(imp, foyer: list) -> None:
+    """La ligne sans lot dont le nom est celui de deux foyers le dit au conseil, dans sa note ; celle
+    qui a trouvé son foyer cesse de le dire. Une note du conseil ne se réécrit pas."""
+    if foyer or imp.lot_id:
+        if imp.notes_admin == NOTE_NOM_PARTAGE:
+            imp.notes_admin = None
+    elif not imp.notes_admin:
+        imp.notes_admin = NOTE_NOM_PARTAGE
 
 
 def trouveur_de_lot(type_acces, session: Session) -> Callable[[object], bool]:
@@ -224,4 +248,4 @@ def trouveur_de_lot(type_acces, session: Session) -> Callable[[object], bool]:
     return etape
 
 
-__all__ = ["lots_du_nom", "trouveur_de_lot"]
+__all__ = ["lots_du_nom", "noter_le_partage", "trouveur_de_lot"]

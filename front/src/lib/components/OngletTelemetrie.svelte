@@ -31,6 +31,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import ReponsesMesure from '#lib/components/ReponsesMesure.svelte';
 	import FrequentationTelemetrie from '#lib/components/FrequentationTelemetrie.svelte';
 	import ErreursNavigateur from '#lib/components/ErreursNavigateur.svelte';
 	import DureesAffichage from '#lib/components/DureesAffichage.svelte';
@@ -122,11 +123,14 @@
 </script>
 
 <section class="card config-section">
-	<h2 class="config-section-title">
-		<Icon name="bar-chart-3" size={17} />{$t('Télémétrie')}{SEPARATEUR.tiret}{$t(
-			"Utilisation de l'application",
-		)}
-	</h2>
+	<div class="tl-entete">
+		<h2 class="config-section-title">
+			<Icon name="bar-chart-3" size={17} />{$t('Télémétrie')}{SEPARATEUR.tiret}{$t(
+				"Utilisation de l'application",
+			)}
+		</h2>
+		<ReponsesMesure />
+	</div>
 	<p class="aide">{$t("Statistiques d'utilisation : qui utilise quoi et quand.")}</p>
 
 	<!-- Sélecteur de vue (Jour / Mois / Année / Total) ET filtre gestionnaire, sur
@@ -234,6 +238,14 @@
 	    panneau est parti NU en production quand elles étaient restées dans la
 	    page — `npm run lint:classes-nues` est né de là). Le graphe et les siennes
 	    sont dans `FrequentationTelemetrie`. */
+	/*  Le titre à gauche, les réponses à la mesure à droite ; l'une sous l'autre à l'étroit. */
+	.tl-entete {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1.5rem;
+	}
 	.tl-barre {
 		display: flex;
 		flex-wrap: wrap;

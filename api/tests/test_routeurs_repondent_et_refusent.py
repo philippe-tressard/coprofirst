@@ -117,6 +117,7 @@ ROUTES_TELEMETRIE = [
     ("GET", "/auth/me/telemetrie"),
     ("DELETE", "/auth/me/telemetrie"),
     ("PATCH", "/auth/me/opt-out-telemetrie"),
+    ("POST", "/auth/question-mesure/fermer"),
 ]
 
 

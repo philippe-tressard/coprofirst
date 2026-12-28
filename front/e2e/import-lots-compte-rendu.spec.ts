@@ -58,7 +58,7 @@ async function ouvrir(page: Page) {
 	await attendreHydratation(page);
 }
 
-test('le téléversement dit combien d’imports restent sans occupant ou hors périmètre', async ({
+test('le téléversement dit combien d’imports restent sans occupant ou à confirmer', async ({
 	page,
 }) => {
 	await ouvrir(page);
@@ -75,10 +75,12 @@ test('le téléversement dit combien d’imports restent sans occupant ou hors p
 	await expect(page.locator('.toast-success')).toContainText('Import : 12 ajoutés');
 	const messages = page.locator('.toast-info');
 	await expect(messages.filter({ hasText: /^3 import\(s\) sans occupant/ })).toBeVisible();
-	await expect(messages.filter({ hasText: /^2 import\(s\) hors périmètre/ })).toBeVisible();
+	await expect(
+		messages.filter({ hasText: /^2 ligne\(s\) à confirmer .* « Valider »/ }),
+	).toBeVisible();
 });
 
-test('« Auto-résoudre » dit combien d’imports restent sans occupant ou hors périmètre', async ({
+test('« Auto-résoudre » dit combien d’imports restent sans occupant ou à confirmer', async ({
 	page,
 }) => {
 	await ouvrir(page);
@@ -86,7 +88,9 @@ test('« Auto-résoudre » dit combien d’imports restent sans occupant ou hors
 	await expect(page.locator('.toast-success')).toContainText('1 copropriétaire(s) résolu(s)');
 	const messages = page.locator('.toast-info');
 	await expect(messages.filter({ hasText: /^5 import\(s\) sans occupant/ })).toBeVisible();
-	await expect(messages.filter({ hasText: /^6 import\(s\) hors périmètre/ })).toBeVisible();
+	await expect(
+		messages.filter({ hasText: /^6 ligne\(s\) à confirmer .* « Valider »/ }),
+	).toBeVisible();
 });
 
 test('@sombre — Admin › Imports › Lots : compteurs, dépôt et filtres se lit au thème sombre', async ({

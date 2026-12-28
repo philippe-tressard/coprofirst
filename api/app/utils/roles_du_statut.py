@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from app.models.core import RoleUtilisateur, StatutUtilisateur, Utilisateur
 from app.models.roles import role_principal
+from app.utils.comptes import refuser_statut_technique
 from app.utils.journal_securite import journaliser_securite
 
 #: Les statuts qui CONSULTENT seulement (#1911, arbitré le 13/10/2026).
@@ -84,6 +85,7 @@ def changer_statut(user: Utilisateur, statut: StatutUtilisateur, *, acteur_id: i
     rôles. Un copropriétaire passé locataire par la fiche gardait `propriétaire`.
     Les deux passent ici ; chaque rôle qui change va au journal de sécurité.
     """
+    refuser_statut_technique(statut, user.statut)
     user.statut = statut
     ajoutes, retires = poser_roles_du_statut(user, statut)
     #  Codes littéraux : `test_journal_securite` lit chaque code dans l'appel.

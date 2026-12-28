@@ -221,9 +221,7 @@ export const auth = {
 	//  adresse (#1549) : `changement_adresse` dit lequel, et l'écran ne dit pas
 	//  « en attente de validation » à qui vient de changer d'adresse.
 	verifierEmail: (token: string) =>
-		api.get<{ message: string; changement_adresse?: boolean }>(
-			`/auth/verifier-email?token=${encodeURIComponent(token)}`,
-		),
+		api.post<{ message: string; changement_adresse?: boolean }>('/auth/verifier-email', { token }),
 	renvoyerVerification: (email: string) => api.post('/auth/renvoyer-verification', { email }),
 	batiments: () => api.get<{ id: number; numero: string }[]>('/auth/batiments'),
 	mesDemandes: () => api.get<MaDemandeProfil[]>('/auth/me/demandes-modification'),

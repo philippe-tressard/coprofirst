@@ -70,6 +70,11 @@ def note_numero_ambigu(ligne: int) -> str:
     return f"Plusieurs lots portent ce numéro : lot à choisir — ligne Excel {ligne}"
 
 
+#: La note d'une ligne dont le nom est celui de deux foyers, sans lot pour les départager. Aucun
+#: nom : la note survit à celui du fichier, qui s'efface (#3803).
+NOTE_NOM_PARTAGE = "Deux foyers portent ce nom : lot à choisir"
+
+
 def normaliser(s: Optional[str]) -> str:
     """Normalise une chaîne : majuscules, sans accents, espaces normalisés.
 

@@ -228,6 +228,8 @@ OUVERTS_EXPRES: dict[tuple[str, str], str] = {
     ("POST", "/auth/login"): "la page de connexion reste servie",
     ("POST", "/auth/logout"): "un visiteur se déconnecte",
     ("POST", "/auth/refresh"): "la session d'un compte publié se renouvelle",
+    ("POST", "/auth/verifier-email"): "le lien reçu par courriel : la démo n'en envoie aucun, "
+    "il n'y a rien à servir",
     ("POST", "/auth/passkeys/connexion/defi"): "la page de connexion reste servie : aucun "
     "compte publié n'a de passkey, la tentative est refusée comme partout (#3775)",
     ("POST", "/auth/passkeys/connexion"): "idem — rien à présenter, rien n'entre",
@@ -238,6 +240,7 @@ OUVERTS_EXPRES: dict[tuple[str, str], str] = {
     "le traitement n'efface jamais en démo (#2699)",
     ("DELETE", "/auth/demande-suppression"): "retirer sa demande, montré par la démo",
     ("PATCH", "/auth/me/opt-out-telemetrie"): "le droit d'opposition reste ouvert",
+    ("POST", "/auth/question-mesure/fermer"): "sans effet : la question ne s'y pose pas (#4226)",
     ("DELETE", "/auth/me/telemetrie"): "le droit d'effacement reste ouvert",
     ("POST", "/admin/utilisateurs/{user_id}/accueil-arrivant"): "geste de l'accueil, montré",
     ("POST", "/admin/utilisateurs/{user_id}/auto-match"): "rattachement aux lots, montré",

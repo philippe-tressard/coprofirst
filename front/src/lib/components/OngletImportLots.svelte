@@ -47,7 +47,12 @@
 		if (sansOccupant)
 			toast('info', $t('{n} import(s) sans occupant — à compléter via ✏️', { n: sansOccupant }));
 		if (horsPerimetre)
-			toast('info', $t('{n} import(s) hors périmètre laissé(s) en attente', { n: horsPerimetre }));
+			toast(
+				'info',
+				$t('{n} ligne(s) à confirmer : vérifiez l’occupant, puis « Valider »', {
+					n: horsPerimetre,
+				}),
+			);
 	}
 
 	async function uploadExcel(fichier: File, remplacer: boolean) {

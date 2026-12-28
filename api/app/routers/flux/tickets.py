@@ -38,6 +38,7 @@ from app.utils.etat_affaire import libelle_etat
 from app.utils.affaire_absorbee import pas_absorbee
 from app.utils.archivage import est_archivable, seuil_archivage_jours
 from app.utils.badges_fil import badges_ticket
+from app.utils.masquage import auteurs_masques
 from app.utils.photos import parse_photos
 from app.utils.recuperer import precharger
 from app.utils.synthese_affaire.lecture import lisible, syntheses_courantes
@@ -194,8 +195,10 @@ def _carte_mise_a_jour(ctx: ContexteFlux, evol, tk, *, ident, detail, icon, stat
     )
 
 
-def _evolutions(ctx: ContexteFlux, type_evolution: str):
-    """Les évolutions d'un type donné, ticket joint, les plus récentes d'abord."""
+def _evolutions(ctx: ContexteFlux, type_evolution: str, masques: frozenset[int]):
+    """Les évolutions d'un type donné, ticket joint, les plus récentes d'abord — sans celles
+    de qui ce lecteur a masqué, comme sur la fiche du dossier (#4235) : l'affaire reste, et
+    sa carte dit l'entrée d'avant."""
     return ctx.session.exec(
         select(TicketEvolution, Ticket)
         .join(Ticket, TicketEvolution.ticket_id == Ticket.id)
@@ -212,6 +215,7 @@ def _evolutions(ctx: ContexteFlux, type_evolution: str):
             #  Une affaire ABSORBÉE par une fusion (#1704) est racontée par sa
             #  principale : elle y dirait « Résolu » une seconde fois.
             pas_absorbee(),
+            or_(TicketEvolution.auteur_id.is_(None), TicketEvolution.auteur_id.not_in(masques)),
         )
         .order_by(TicketEvolution.cree_le.desc())
     ).all()
@@ -293,9 +297,10 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
     #  l'emporte, comme avant.
     candidates: list[tuple] = []
     vus: set[int] = set()
+    masques = auteurs_masques(ctx.session, ctx.user)
 
     # ── Changements d'état ───────────────────────────────────────────────────
-    for evol, tk in _evolutions(ctx, "etat"):
+    for evol, tk in _evolutions(ctx, "etat", masques):
         if not ticket_visible(tk, ctx.user):
             continue
         vus.add(tk.id)
@@ -316,7 +321,7 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
 
     # ── Réponses du CS et commentaires ───────────────────────────────────────
     for type_evolution, prefixe, detail, icon in _MISES_A_JOUR:
-        for evol, tk in _evolutions(ctx, type_evolution):
+        for evol, tk in _evolutions(ctx, type_evolution, masques):
             if not ticket_visible(tk, ctx.user):
                 continue
             #  🔴 UNE CORRECTION N'EST PAS UNE NOUVELLE — même règle que les

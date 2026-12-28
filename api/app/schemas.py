@@ -107,6 +107,9 @@ class UserRead(NomServi):
     #  La question « rattacher mes pages vues à mon compte ? » reste à poser (#4226).
     #  Servi au TITULAIRE (`utils/lecture_utilisateur`) ; ailleurs, faux.
     telemetrie_a_demander: bool = False
+    #  La fenêtre de cette question s'affiche-t-elle à l'ouverture (#4255) ? Pas à la
+    #  première connexion, et plus jamais une fois fermée. Même service, même défaut.
+    telemetrie_question_a_poser: bool = False
     communaute_interdit: bool = False
     communaute_ban_count: int = 0
     communaute_ban_jusqu_au: Optional[datetime] = None

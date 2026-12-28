@@ -27,6 +27,7 @@ from app.config import get_settings
 from app.models.core import RefreshToken, Utilisateur
 from app.utils import horloge
 from app.utils.purge_comptes.regles import marquer_activite
+from app.utils.telemetrie_compte import noter_visite
 
 settings = get_settings()
 
@@ -77,6 +78,7 @@ def ouvrir_session(
     """
     maintenant = maintenant or horloge.maintenant()
     session_id = session_id or nouvelle_session()
+    noter_visite(user, maintenant)  # avant : elle lit la venue précédente (#4255)
     marquer_activite(user, maintenant)
     session.add(user)
 
