@@ -39,7 +39,8 @@
  * dépliement sur une même fenêtre »*. Un geste, un format :
  *
  *   - **créer** → la boîte dans la page (ce que #367 a établi, et qui tient) ;
- *   - **éditer** → la modale, qui se déclare par `<Modale edition>`.
+ *   - **éditer** → la modale, qui se déclare par `<Modale edition>`. ⚠️ Renversé le
+ *     06/09/2026 : on corrige dans la carte, et `lint:geste-edition` refuse la forme.
  *
  * ⚠️ La modale de CRÉATION reste refusée. Sans cette moitié-là, la règle
  * redeviendrait « au cas par cas », c'est-à-dire les trois paradigmes que #367 a
@@ -274,7 +275,7 @@ function defauts(contenu, porteurs) {
 			quoi: 'un formulaire est rendu dans une MODALE sans se déclarer `edition`',
 			remede:
 				'créer → <FormulaireCreation titre="…"> (la boîte dans la page) · ' +
-				'corriger un objet existant → <Modale edition …> (`ux-patterns` §14 bis)',
+				'corriger un objet existant → dans sa carte, par <CadreFormulaire {edition} …> (`ux-patterns` §14 ter)',
 			exemples: creationEnModale.slice(0, 2),
 		});
 	}

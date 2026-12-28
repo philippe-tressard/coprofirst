@@ -183,9 +183,10 @@ export function releve(source, chemin = '?') {
 		const classes = (trouvee && (trouvee[1] ?? trouvee[2])) || '';
 
 		if (tag === 'input' || tag === 'select' || tag === 'textarea') {
-			const type = (/type\s*=\s*"([^"]*)"/.exec(attributs) || [])[1];
-			//  Un `type` dynamique (`type={…}`) ou absent sur un `<input>` : on ne
-			//  conclut pas — ce contrôle ne cherche que la saisie qu'il reconnaît.
+			//  Sans `type`, un `<input>` est un champ de TEXTE (#4304). Un `type` dynamique
+			//  (`type={…}`, `{type}`) ou porté par un étalement (`{...props}`) : on ne conclut pas.
+			const sansType = !/\btype\b|\{\s*\.\.\./.test(attributs);
+			const type = sansType ? 'text' : (/type\s*=\s*"([^"]*)"/.exec(attributs) || [])[1];
 			if (tag === 'input' && (!type || !TYPES_DE_SAISIE.has(type))) continue;
 
 			const id = (/\bid\s*=\s*["']([^"']+)["']/.exec(attributs) || [])[1];
@@ -259,6 +260,7 @@ if (process.argv.includes('--selftest')) {
 			'libellé frère, relié par for=',
 			'<div><label for="faq-q">Question *</label>\n<input id="faq-q" class="input-field" type="text" /></div>',
 		],
+		['saisie sans `type` : du texte (#4304)', '<label>Nom <input bind:value={n} /></label>'],
 		[
 			'intitulé de section, contrôle nu',
 			'<SectionFormulaire titre="Équipement" pour="e">\n<select id="e"><option>a</option></select>\n</SectionFormulaire>',
@@ -294,6 +296,8 @@ if (process.argv.includes('--selftest')) {
 			'étoile dans un libellé frère',
 			'<div class="field"><label for="d">Début<EtoileRequis vide={!d} /></label><input id="d" type="date" /></div>',
 		],
+		['`type` dynamique : on ne conclut pas', '<label>Nom <input type={t} /></label>'],
+		['case à cocher : un contrôle', '<label><input type="checkbox" /> Oui</label>'],
 		[
 			'contrôle SANS libellé : hors périmètre',
 			'<div class="filters"><input type="search" placeholder="Rechercher" /></div>',

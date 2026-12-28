@@ -38,5 +38,65 @@
     "verdict": "garder",
     "motif": "relu : quatre règles d'icônes arbitrées, chacune avec ses écarts déclarés",
     "le": "2026-12-28"
+  },
+  "npm run lint:dates": {
+    "verdict": "garder",
+    "motif": "éprouvé : heure sans fuseau et jour UTC refusés, seul à les voir (#4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:champs": {
+    "verdict": "garder",
+    "motif": "éprouvé, et élargi à la saisie sans `type` : il a trouvé un champ sans contour ni halo de focus (#4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:cles-listes": {
+    "verdict": "garder",
+    "motif": "éprouvé : seul à voir une clé répétée, qui a figé le site deux fois en production (#977, #4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:confirmation": {
+    "verdict": "garder",
+    "motif": "éprouvé : seul à refuser une boîte native et un `confirmer` sans `await`, geste parti sans accord (#4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:css-duplique": {
+    "verdict": "garder",
+    "motif": "éprouvé : seul à voir une règle recopiée, sous le seuil du compteur de clones (#869, #4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:etage-libelle": {
+    "verdict": "garder",
+    "motif": "éprouvé, exemption d'une fonction disparue retirée ; seul à voir l'étage recomposé dans un script (#835, #4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:evitement": {
+    "verdict": "garder",
+    "motif": "éprouvé : seul à tenir le lien d'évitement, que les tests de navigateur n'atteignent pas sans session (#778, #4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:fichiers": {
+    "verdict": "garder",
+    "motif": "éprouvé : seul à refuser la nature et le nom d'une pièce redécidés dans un écran (#4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:formulaires": {
+    "verdict": "garder",
+    "motif": "éprouvé, message corrigé : seul à refuser la création en fenêtre et le cadre à la main (#367, #4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:gardes-auth": {
+    "verdict": "garder",
+    "motif": "éprouvé : seul à voir une garde qui décide avant l'authentification ; le défaut a récidivé (#1083, #4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:manuels": {
+    "verdict": "garder",
+    "motif": "éprouvé : seul à voir un balisage cassé dans les quatre copies, que le navigateur répare en silence (#410, #4304)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:noms": {
+    "verdict": "garder",
+    "motif": "éprouvé : seul à refuser « Prénom NOM » recomposé dans un écran (#4304)",
+    "le": "2026-12-28"
   }
 }
