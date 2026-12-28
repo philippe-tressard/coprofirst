@@ -74,6 +74,7 @@ from app.utils.nature_affaire import est_actualite, statut_pour
 from app.utils.perimetres import perimetre_cible_json
 from app.utils.recuperer import ou_404
 from app.utils.visibility import contenu_hors_du_groupe, reservee_au_conseil
+from app.utils.visibility.fichiers import pieces_admises
 from app.utils.evolutions import fil_de
 
 router = APIRouter()
@@ -177,6 +178,8 @@ def apercu_diffusion(
     #  existant. Le second lit l'objet RÉEL en base — son numéro, son titre et son
     #  fil sont déjà attribués, donc rien n'est prévisionnel de ce côté-là.
     evolutions = None
+    brouillon.photos_urls = pieces_admises(session, user, brouillon.photos_urls)
+    brouillon.fichiers_urls = pieces_admises(session, user, brouillon.fichiers_urls)
     if brouillon.ticket_id is not None:
         ticket = ou_404(session, Ticket, brouillon.ticket_id, "Ticket")
         #  ⚠️ Le droit de commenter, pas seulement de lire : l'aperçu montre le

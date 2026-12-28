@@ -29,10 +29,13 @@ from sqlmodel import Session, select
 
 from app.auth.empreinte_jeton import empreinte
 from app.database import engine
-from app.models.core import EmailVerificationToken
+from app.main import app
+from app.models.core import EmailVerificationToken, Utilisateur
 from app.routers.auth import verify_email
 from app.utils import horloge
 from tests.aides_base import compte
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.conftest import requete_de_test
 
 
@@ -101,3 +104,22 @@ def test_un_jeton_inconnu_reste_refuse():
             _verifier(session, "jeton-que-personne-n-a-recu")
 
     assert exc.value.status_code == 400
+
+
+def test_la_page_sert_le_lien_par_un_geste(moteur):
+    """#4235 : le lien se sert par le bouton de la page, qui appelle le `POST`. L'ancienne
+    lecture reste au contrat des apps en circulation, dépréciée : plus rien n'y mène."""
+    http, _ = client_http(moteur, None)
+    with Session(moteur) as session:
+        user, brut = _compte_et_lien(session)
+        ident = user.id
+    r = http.post("/auth/verifier-email", json={"token": brut})
+    assert (r.status_code, r.json()["message"]) == (200, "Adresse e-mail vérifiée avec succès.")
+    with Session(moteur) as session:
+        assert session.get(Utilisateur, ident).email_verifie
+    assert (
+        "déjà vérifiée" in http.post("/auth/verifier-email", json={"token": brut}).json()["message"]
+    )
+    assert http.post("/auth/verifier-email", json={"token": "inconnu"}).status_code == 400
+    operations = app.openapi()["paths"]["/auth/verifier-email"]
+    assert operations["get"]["deprecated"] and not operations["post"].get("deprecated")

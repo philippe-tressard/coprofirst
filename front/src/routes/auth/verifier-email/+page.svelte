@@ -1,3 +1,9 @@
+<!--
+  Le lien reçu par courriel : vérifier l'adresse d'une inscription, ou en confirmer une nouvelle.
+
+  Il se sert par un GESTE, jamais à l'ouverture (#4235) — la règle du lien de secours d'une
+  passkey, et sa raison : `auth/passkeys-secours`.
+-->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -11,18 +17,22 @@
 
 	const _siteNom = getSiteNom();
 
-	let status: 'loading' | 'success' | 'error' | 'expired' = 'loading';
+	let status: 'attente' | 'loading' | 'success' | 'error' | 'expired' = 'attente';
+	let token = '';
 	/** Le lien confirmait une NOUVELLE adresse (#1549), pas une inscription. */
 	let changementAdresse = false;
 	let errorMessage = '';
 
-	onMount(async () => {
-		const token = page.url.searchParams.get('token');
+	onMount(() => {
+		token = page.url.searchParams.get('token') ?? '';
 		if (!token) {
 			status = 'error';
 			errorMessage = $t('Lien de vérification invalide.');
-			return;
 		}
+	});
+
+	async function confirmer() {
+		status = 'loading';
 		try {
 			const reponse = await authApi.verifierEmail(token);
 			changementAdresse = !!reponse?.changement_adresse;
@@ -31,7 +41,7 @@
 			status = 'expired';
 			errorMessage = messageErreur(e, $t('Lien de vérification invalide ou expiré.'));
 		}
-	});
+	}
 </script>
 
 <svelte:head><title>{$t('Vérification e-mail')} — {_siteNom}</title></svelte:head>
@@ -40,7 +50,16 @@
 	<div class="auth-card card">
 		<EnteteAuthentification sousTitre={$t('Vérification de l’adresse e-mail')} />
 
-		{#if status === 'loading'}
+		{#if status === 'attente'}
+			<p class="explication centre">
+				{$t('Pressez ce bouton pour confirmer que cette adresse e-mail est la vôtre.')}
+			</p>
+			<div class="lien-retour">
+				<button type="button" class="btn btn-primary" on:click={confirmer}>
+					{$t('Confirmer mon adresse')}
+				</button>
+			</div>
+		{:else if status === 'loading'}
 			<div class="attente">
 				<EtatListe chargement messageChargement={$t('Vérification en cours…')} />
 			</div>
@@ -84,7 +103,8 @@
 
 <style>
 	/*  L'attente est celle d'`EtatListe` (#2975) ; la carte la centre, comme le reste. */
-	.attente {
+	.attente,
+	.centre {
 		text-align: center;
 	}
 	.lien-retour {

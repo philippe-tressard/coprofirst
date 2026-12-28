@@ -27,7 +27,10 @@ décision renversée sans trace se re-renverse au prochain audit — c'est ce qu
 
 from __future__ import annotations
 
+import csv
 import inspect
+import io
+from pathlib import Path
 
 import pytest
 from sqlmodel import Session, select
@@ -35,6 +38,7 @@ from sqlmodel import Session, select
 from app.database import engine
 from app.models.core import Telecommande, Utilisateur, Vigik
 from app.routers.acces import parc, parc_export
+from app.utils.conservation_archive import Piece, sommaire_csv
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
 
 
@@ -201,3 +205,19 @@ def test_chaque_ligne_porte_SON_PROPRE_perimetre(parc_dessai):
     #  ce qui rend un export relisible d'un mois sur l'autre.
     codes = [c for c in vus if c in pose]
     assert codes == sorted(codes), f"ordre inattendu : {codes}"
+
+
+def test_aucune_cellule_du_csv_n_est_une_formule(parc_dessai):
+    """#4235 : le code d'un badge se saisit librement ; le CSV n'a pas de type de cellule."""
+    porteur = parc_dessai.exec(select(Utilisateur)).first()
+    for code in ("=1+1", " @somme", "+33", "-2", "719869E08"):
+        parc_dessai.add(Vigik(code=code, user_id=porteur.id))
+    parc_dessai.commit()
+    lignes = csv.reader(io.StringIO(parc_export.csv_du_parc(parc_dessai, VIGIK)), delimiter=";")
+    codes = {ligne[0] for ligne in list(lignes)[1:]}
+    assert codes == {"'=1+1", "' @somme", "'+33", "'-2", "719869E08", "V-001"}
+
+
+def test_le_sommaire_des_archives_non_plus():
+    rendu = sommaire_csv([["TK-1", "=1+1"]], [Piece(Path("a"), "-a.pdf", "ab", 12)])
+    assert ";'=1+1" in rendu and "'-a.pdf;12;ab" in rendu

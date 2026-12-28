@@ -18,8 +18,10 @@ définition reste unique, et donc corrigible en un seul endroit.
 """
 
 from datetime import datetime
+from app.schemas_communs import NOM_REFUSE, nom_de_personne
 from app.utils import horloge
 
+from fastapi import HTTPException
 from sqlalchemy import and_, or_
 from sqlmodel import Session, func, select
 
@@ -132,6 +134,26 @@ def marquer_decide(
 def est_compte_technique(user: Utilisateur) -> bool:
     """La même question sur un compte déjà lu — voir la clause ci-dessous (#1985)."""
     return user.statut == StatutUtilisateur.admin_technique
+
+
+def exiger_nom_de_personne(saisi: str | None, actuel: str | None) -> None:
+    """La règle de l'inscription (`schemas_communs.nom_de_personne`) sur un nom qui CHANGE :
+    un compte d'avant garde le sien quand il enregistre le reste de sa fiche."""
+    #  Le schéma met en forme ce qu'il reçoit (casse, espaces) : on compare hors de cette forme.
+    if (saisi or "").strip().casefold() != (actuel or "").strip().casefold():
+        try:
+            nom_de_personne(saisi)
+        except ValueError:
+            raise HTTPException(422, NOM_REFUSE) from None
+
+
+def refuser_statut_technique(
+    statut: StatutUtilisateur, actuel: StatutUtilisateur | None = None
+) -> None:
+    """Le statut d'un compte technique ne se demande ni ne se donne : seul le seed le pose
+    (#4235). Un compte qui le porte déjà le garde (`actuel`)."""
+    if statut == StatutUtilisateur.admin_technique != actuel:
+        raise HTTPException(400, "Ce profil est réservé aux comptes créés avec l'installation.")
 
 
 def condition_hors_comptes_techniques():

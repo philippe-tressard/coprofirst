@@ -11,6 +11,7 @@ démarrage de l'application.
 """
 
 import json
+import re
 from datetime import datetime
 from typing import Annotated, List, Literal, Optional
 
@@ -104,6 +105,22 @@ def nom_en_majuscules(v: Optional[str]) -> Optional[str]:
     l'administrateur restait en minuscules à côté de tous les autres.
     """
     return v.strip().upper() if v else v
+
+
+#: Un prénom ou un nom ne mène nulle part : ni adresse de site, ni adresse de courriel, ni
+#: retour à la ligne. « M. Durand », « Durand / Martin » et « J.-P. » passent.
+_ADRESSE_DANS_UN_NOM = re.compile(r"[@\r\n]|://|\bwww\.|[^\W_]\.[^\W\d_]{2,}", re.I)
+#: Le plus long prénom ou nom d'un compte.
+NOM_MAX = 80
+NOM_REFUSE = "Un prénom ou un nom ne contient ni adresse ni lien, et tient en 80 caractères."
+
+
+def nom_de_personne(v: Optional[str]) -> Optional[str]:
+    """Le prénom ou le nom d'un compte : ni adresse ni lien (#4235). Lève `ValueError` — un validateur de schéma, ou
+    `comptes.exiger_nom_de_personne` pour la correction d'un compte existant."""
+    if v and (len(v) > NOM_MAX or _ADRESSE_DANS_UN_NOM.search(v)):
+        raise ValueError(NOM_REFUSE)
+    return v
 
 
 #: Un nom saisi — pour le schéma qui n'a pas d'autre validateur à porter.

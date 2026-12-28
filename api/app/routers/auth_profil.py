@@ -36,6 +36,7 @@ from app.models.core import (
 )
 from app.schemas import UserRead
 from app.schemas_communs import CorpsRecu, TexteCourt, nom_en_majuscules
+from app.utils.comptes import exiger_nom_de_personne, refuser_statut_technique
 from app.utils.alerte_etage import alerter_divergence_etage
 from app.utils.limiter import (
     LIMITE_LECTURE_AUTHENTIFIEE,
@@ -109,6 +110,8 @@ def update_me(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
+    exiger_nom_de_personne(body.prenom, user.prenom)
+    exiger_nom_de_personne(body.nom, user.nom)
     if body.email is not None:
         #  🔴 L'adresse ne s'écrit PAS ici (#1549) : elle s'écrivait sur-le-champ,
         #  sans mot de passe ni re-vérification, et une session volée suffisait à
@@ -211,7 +214,7 @@ def creer_demande_modif(
     # Valider le statut si fourni
     if body.statut_souhaite:
         try:
-            StatutUtilisateur(body.statut_souhaite)
+            refuser_statut_technique(StatutUtilisateur(body.statut_souhaite), user.statut)
         except ValueError:
             raise HTTPException(400, f"Statut invalide : {body.statut_souhaite}")
 

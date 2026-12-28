@@ -48,6 +48,7 @@ from app.utils.suppression_liee import (
 from app.utils.photos import parse_photos, photos_json
 from app.utils.courriel_entrant import nouveau_jeton
 from app.utils.visibility import reservee_au_conseil, ticket_visible
+from app.utils.visibility.fichiers import pieces_admises
 
 from app.utils.kanban_tickets import suivi_par_defaut
 from .commun import (
@@ -146,6 +147,9 @@ def create_ticket(
     #  Même règle que pour une actualité, et au même endroit (#1092).
     exiger_description(body.description, debut=body.debut)
     bug = est_bug(body.categorie)
+    #  Une fois, avant tout usage du corps (#4235).
+    body.photos_urls = pieces_admises(session, user, body.photos_urls)
+    body.fichiers_urls = pieces_admises(session, user, body.fichiers_urls)
     ticket = Ticket(
         numero=generer_numero(session),
         #  L'adresse de réponse est fixée à la CRÉATION (#703) : la poser plus

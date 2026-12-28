@@ -52,14 +52,14 @@ from __future__ import annotations
 import re
 from html import escape, unescape
 
+from sqlalchemy import or_
 from sqlmodel import Session, select
 
 from app.models.core import Ticket, TicketEvolution, Utilisateur
 from app.routers.tickets.commun import generer_numero
 from app.utils.perimetres import perimetre_cible_json
 
-#: Le titre est stable et reconnaissable : c'est lui qui sert de garde contre le
-#: doublon, et c'est lui que le conseil cherche dans sa liste.
+#: Le titre est stable et reconnaissable : c'est lui que le conseil cherche dans sa liste.
 TITRE = "Démarches d'emménagement"
 
 
@@ -70,12 +70,17 @@ def ticket_arrivant_existant(session: Session, user_id: int) -> Ticket | None:
     (`allow_repeat=True`) : sans cette garde, relancer l'accueil de quelqu'un
     créerait un second ticket sans que rien ne le dise, et le premier resterait
     ouvert à côté.
+
+    Il se reconnaît à ce que le serveur seul écrit — ouvert PAR l'arrivant et POUR lui
+    (#4235) ; le titre d'origine passe d'abord.
     """
     return session.exec(
-        select(Ticket).where(
+        select(Ticket)
+        .where(
             Ticket.saisi_pour_user_id == user_id,
-            Ticket.titre == TITRE,
+            or_(Ticket.titre == TITRE, Ticket.auteur_id == user_id),
         )
+        .order_by((Ticket.titre == TITRE).desc(), Ticket.id)
     ).first()
 
 

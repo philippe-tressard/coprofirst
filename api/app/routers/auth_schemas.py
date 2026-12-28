@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.auth.adresse_compte import normaliser_adresse
 from app.models.core import StatutUtilisateur
 from app.schemas_arrivee import ArriveeSaisie
-from app.schemas_communs import CorpsRecu, TexteCourt, nom_en_majuscules
+from app.schemas_communs import CorpsRecu, TexteCourt, nom_de_personne, nom_en_majuscules
 
 
 class IdentitePresentee(CorpsRecu):
@@ -57,6 +57,11 @@ class UserCreate(CorpsRecu):
     @classmethod
     def titlecase_prenom(cls, v: str | None) -> str | None:
         return v.strip().title() if v else v
+
+    @field_validator("nom", "prenom", "nom_aide", "prenom_aide")
+    @classmethod
+    def sans_adresse(cls, v: str | None) -> str | None:
+        return nom_de_personne(v)
 
 
 class LoginRequest(CorpsRecu):

@@ -70,6 +70,7 @@ from app.utils.liens import adresse_du_site, nom_site
 from app.utils.noms import contexte_personne
 from app.utils.recuperer import present_ou_404
 from app.utils.stockage import cle_de_url
+from app.utils.comptes import refuser_statut_technique
 from app.utils.visibility.fichiers import exiger_fichier_lisible
 from app.utils.roles_du_statut import poser_roles_du_statut
 from app.utils.verification_adresse import (
@@ -104,6 +105,7 @@ def register(
     session: Session = Depends(get_session),
 ):
     """Créer un compte. Pour les profils syndic et mandataire, société et fonction sont obligatoires."""
+    refuser_statut_technique(body.statut)
     if body.statut in SOCIETE_EXIGEE and not (body.societe and body.fonction):
         raise HTTPException(400, SOCIETE_OBLIGATOIRE)
     if body.statut == StatutUtilisateur.locataire:
@@ -373,10 +375,25 @@ class RenvoiVerificationRequest(CorpsRecu):
     email: TexteCourt
 
 
-@router.get("/verifier-email", status_code=200)
+class LienDeVerification(CorpsRecu):
+    token: TexteCourt
+
+
+@router.post("/verifier-email", status_code=200)
+@limiter.limit(LIMITE_SECRET_EPROUVE)
+def confirmer_email(
+    request: Request, body: LienDeVerification, session: Session = Depends(get_session)
+):
+    """Le même lien, servi par un GESTE de la page : le bouton que presse son destinataire
+    (#4235) — la règle du lien de secours d'une passkey."""
+    return servir_lien(session, body.token)
+
+
+@router.get("/verifier-email", status_code=200, deprecated=True)
 @limiter.limit(LIMITE_SECRET_EPROUVE)
 def verify_email(request: Request, token: str, session: Session = Depends(get_session)):
-    """Vérifie l'adresse email via le token reçu par mail.
+    """Vérifie l'adresse email via le token reçu par mail. Dépréciée : la page appelle le
+    `POST` ci-dessus ; gardée pour le contrat des apps en circulation, aucun courriel n'y mène.
 
     🔴 Cette route **éprouve un secret** — un jeton passé en clair dans l'URL —
     et n'avait aucune limitation de débit jusqu'au 19/09/2026 (#1027) : les

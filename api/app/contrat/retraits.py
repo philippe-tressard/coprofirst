@@ -37,6 +37,10 @@ RETRAITS: dict[str, tuple[str, str]] = {
         "remplacée par GET /prestataires/affaires-a-noter, qui propose toutes les affaires "
         "(noter une affaire où le prestataire n'intervient pas encore)",
     ),
+    "GET /auth/verifier-email": (
+        "4.62.0",
+        "remplacée par POST /auth/verifier-email : le lien se sert par un geste de la page",
+    ),
     "GET /ecrans": ("3.131.0", _ECRAN_DE_HALL),
     "POST /ecrans": ("3.131.0", _ECRAN_DE_HALL),
     "DELETE /ecrans/{ecran_id}": ("3.131.0", _ECRAN_DE_HALL),

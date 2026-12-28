@@ -24,8 +24,9 @@ from app.models.core import (
 )
 from app.routers.tickets.messages_schemas import MessageCreate, MessageRead, MessageUpdate
 from app.utils.liens import lien_ticket
-from app.utils.photos import photos_json
+from app.utils.photos import parse_photos, photos_json
 from app.utils.visibility import ticket_visible
+from app.utils.visibility.fichiers import pieces_admises
 
 from .commun import config_site, contexte_site
 from .courriels import envoyer_email_externe
@@ -142,6 +143,7 @@ def add_message(
     est_cs = est_moderateur(user)
     if body.interne and not est_cs:
         raise HTTPException(403, "Messages internes réservés au CS")
+    body.fichiers_urls = pieces_admises(session, user, body.fichiers_urls)
 
     msg = MessageTicket(
         ticket_id=ticket_id,
@@ -273,6 +275,8 @@ def update_message(
     msg = _message_de_l_auteur(session, ticket, msg_id, user)
     msg.contenu = body.contenu
     if body.fichiers_urls is not None:
+        deja = parse_photos(msg.fichiers_urls)
+        body.fichiers_urls = pieces_admises(session, user, body.fichiers_urls, deja)
         msg.fichiers_urls = photos_json(body.fichiers_urls)
     miroir = session.get(TicketEvolution, msg.evolution_id) if msg.evolution_id else None
     #  Une note interne n'a jamais écrit son texte dans l'Historique : elle n'y

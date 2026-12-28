@@ -22,6 +22,8 @@ Un `{"ok": true}` ne dit pas qu'un ticket a été créé.
 from __future__ import annotations
 
 
+import threading
+
 import pytest
 from fastapi import BackgroundTasks
 from sqlmodel import Session, select
@@ -39,7 +41,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.routers.admin.arrivants import AccueilArrivantBody, _declencher_accueil_arrivant
-from app.utils.ticket_arrivant import TITRE, corps_demarches
+from app.utils.ticket_arrivant import TITRE, corps_demarches, ticket_arrivant_existant
 from tests.aides_base import compte
 from tests.aides_hasard import marque_unique
 from tests.aides_purge import purger_ligne
@@ -267,3 +269,81 @@ def test_l_arrivant_ne_rejoue_pas_sa_demarche_en_effacant_sa_notification(arriva
             _declencher_accueil_arrivant(u, AccueilArrivantBody(batiment="Bât. A"), taches, session)
         assert refus.value.status_code == 409
         assert taches.tasks == [], "un second envoi a été programmé"
+
+
+def test_la_demarche_reste_unique(arrivant):
+    """#4235 : le dossier se reconnaît à ce que le serveur seul écrit."""
+    from fastapi import HTTPException
+
+    with Session(engine) as session:
+        u = session.get(Utilisateur, arrivant.id)
+        _declencher_accueil_arrivant(
+            u, AccueilArrivantBody(batiment="Bât. A"), BackgroundTasks(), session
+        )
+        for n in session.exec(select(Notification).where(Notification.destinataire_id == u.id)):
+            session.delete(n)
+        dossier = _ticket(session, u.id)
+        dossier.titre, dossier.categorie = "Autre chose", "panne"
+        session.add(dossier)
+        session.commit()
+        with pytest.raises(HTTPException) as refus:
+            _declencher_accueil_arrivant(
+                u, AccueilArrivantBody(batiment="Bât. A"), BackgroundTasks(), session
+            )
+        assert refus.value.status_code == 409
+        #  Le conseil garde la relance, et elle retrouve ce même dossier.
+        assert _accueillir(session, u, batiment="Bât. A")["ticket_suivi"] is None
+        assert ticket_arrivant_existant(session, u.id).id == dossier.id
+
+
+def test_un_dossier_ordinaire_de_l_arrivant_ne_vaut_pas_demarche(arrivant):
+    with Session(engine) as session:
+        session.add(
+            Ticket(
+                numero=f"TK-{marque_unique(6)}",
+                titre="Fuite",
+                description="…",
+                categorie="panne",
+                auteur_id=arrivant.id,
+            )
+        )
+        session.commit()
+        assert ticket_arrivant_existant(session, arrivant.id) is None
+
+
+def test_une_demarche_par_compte_a_la_fois(arrivant):
+    """Le compte se verrouille avant la lecture : la démarche attend celle qui le tient, puis
+    lit ce qu'elle a écrit (#4235)."""
+    from fastapi import HTTPException
+
+    issue: list[int] = []
+
+    def declencher():
+        with Session(engine) as s:
+            try:
+                _declencher_accueil_arrivant(
+                    s.get(Utilisateur, arrivant.id), AccueilArrivantBody(), BackgroundTasks(), s
+                )
+                issue.append(200)
+            except HTTPException as refus:
+                issue.append(refus.status_code)
+
+    fil = threading.Thread(target=declencher)
+    with Session(engine) as tient:
+        tient.exec(select(Utilisateur.id).where(Utilisateur.id == arrivant.id).with_for_update())
+        fil.start()
+        fil.join(1)
+        assert issue == [], "la démarche n'attend pas le compte"
+        tient.add(
+            Ticket(
+                numero=f"TK-{marque_unique(6)}",
+                titre=TITRE,
+                description="…",
+                categorie="question",
+                auteur_id=arrivant.id,
+                saisi_pour_user_id=arrivant.id,
+            )
+        )
+        tient.commit()
+    fil.join(30)
+    assert issue == [409]
