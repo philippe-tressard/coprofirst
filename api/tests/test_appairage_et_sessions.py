@@ -108,3 +108,20 @@ def test_la_fermeture_des_sessions_attend_un_echange_en_cours(moteur, monkeypatc
         monkeypatch.setattr(s, "refresh", lambda _: None)
         appairage_ecran.echanger(s, code, horloge.maintenant())
     assert _televisions(moteur, ident) == []
+
+
+def test_deux_echanges_du_meme_code_ne_donnent_qu_une_tv(moteur, monkeypatch):
+    """Le second attend le premier, puis ne trouve plus la demande."""
+    personne, ident = client_http(moteur, RoleUtilisateur.résident)
+    code = _appairage_confirme(personne)
+    seconds = []
+
+    def second():
+        with Session(moteur) as s:
+            seconds.append(appairage_ecran.echanger(s, code, horloge.maintenant()))
+
+    with ThreadPoolExecutor(1) as fil, Session(moteur) as s:
+        au_moment_de_valider(monkeypatch, s, fil, second)
+        appairage_ecran.echanger(s, code, horloge.maintenant())
+    assert seconds == [(None, None, appairage_ecran.INCONNU)]
+    assert len(_televisions(moteur, ident)) == 1
