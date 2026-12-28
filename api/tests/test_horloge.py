@@ -270,6 +270,15 @@ def _minuit_local(noeud: ast.AST) -> bool:
     return False
 
 
+def _minuit_combine(noeud: ast.AST) -> bool:
+    """`datetime.combine(…, time.min)` : un minuit naïf, fautif même SANS conversion.
+
+    Comparé à une colonne en UTC, il écarte les une ou deux premières heures du jour de
+    Paris : la télémétrie en portait trois (#4263), que la conjonction ne voyait pas.
+    """
+    return _minuit_local(noeud) and noeud.func.attr == "combine"
+
+
 def _noeuds_du_scope(scope: ast.AST):
     """Les nœuds d'une fonction (ou du module), sans entrer dans les fonctions imbriquées."""
     pile = list(ast.iter_child_nodes(scope))
@@ -286,8 +295,9 @@ def _fautes_de_minuit_converti(arbre: ast.AST) -> list[int]:
     `replace(hour=0)` seul est banal (début de mois, planificateur) ; `.astimezone`
     seul aussi (un en-tête de courriel). C'est leur **conjonction** qui est la
     borne « début du jour de Paris en UTC », et qui appartient à `horloge`.
+    `combine(…, time.min)` l'est à lui seul (`_minuit_combine`).
     """
-    fautes = set()
+    fautes = {n.lineno for n in ast.walk(arbre) if _minuit_combine(n)}
     scopes = [arbre] + [
         n for n in ast.walk(arbre) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
     ]
@@ -299,7 +309,7 @@ def _fautes_de_minuit_converti(arbre: ast.AST) -> list[int]:
 
 
 def test_le_debut_du_jour_utc_s_ecrit_une_fois():
-    """Hors `horloge`, aucun minuit recomposé n'est converti de fuseau."""
+    """Hors `horloge`, aucun minuit recomposé n'est converti de fuseau, ni combiné."""
     fautes = [
         f"app/{m.rel}:{ligne}"
         for m in modules_app()
@@ -308,7 +318,7 @@ def test_le_debut_du_jour_utc_s_ecrit_une_fois():
     ]
     assert not fautes, (
         "Le début du jour de Paris en UTC naïf se demande à `horloge.debut_du_jour_utc`,\n"
-        "  il ne se recompose pas (`replace(hour=0…)` + `astimezone`) :\n"
+        "  il ne se recompose pas (`replace(hour=0…)` + `astimezone`, `combine(…, time.min)`) :\n"
         + "\n".join(f"  {f}" for f in fautes)
     )
     assert "astimezone" in module_app(_HORLOGE).source, "le témoin a disparu : contrôle vide"
@@ -321,7 +331,9 @@ def test_le_controle_du_minuit_converti_sait_REFUSER():
         "def f(d):\n  return d.replace(hour=0).astimezone(ZoneInfo('UTC'))": 1,
         "def f(d):\n  m = datetime.combine(d, time.min)\n  return m.astimezone(utc)": 1,
         "m = d.replace(hour=0)\nn = m.astimezone(utc)": 1,
-        #  Permis : un minuit sans conversion, une conversion sans minuit,
+        #  Fautif sans conversion : la borne naïve comparée à une colonne en UTC (#4263).
+        "def f(d):\n  return datetime.combine(d, time.min)": 1,
+        #  Permis : un minuit de `replace` sans conversion, une conversion sans minuit,
         #  et les deux dans des fonctions DISTINCTES (aucun lien entre eux).
         "def f(d):\n  return d.replace(day=1, hour=0, minute=0)": 0,
         "def f(d):\n  return d.astimezone(utc)": 0,
