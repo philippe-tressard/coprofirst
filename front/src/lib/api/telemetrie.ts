@@ -9,6 +9,7 @@ import type { MoisIso } from './valeurs';
 /** La question de la mesure d'audience, fermée sans réponse : elle ne revient plus (#4255). */
 export const questionMesure = {
 	fermer: () => api.post<void>('/auth/question-mesure/fermer', {}),
+	plusTard: () => api.post<void>('/auth/question-mesure/plus-tard', {}),
 };
 
 /** Une erreur vue par les résidents (#1631) — `utils/erreurs_navigateur.synthese_erreurs`. */
@@ -255,3 +256,24 @@ export interface ReponsesMesure {
 	refusent: Repondant[];
 	sans_reponse: number;
 }
+
+export interface LigneAnonyme {
+	libelle: string;
+	total: number;
+}
+
+export interface ComptageAnonyme {
+	assez: boolean;
+	seuil: number;
+	pages: LigneAnonyme[];
+	profils: LigneAnonyme[];
+	batiments: LigneAnonyme[];
+	acces: LigneAnonyme[];
+	appareils: LigneAnonyme[];
+}
+
+/** Ce que l'onglet Télémétrie dit des réponses à la question (#4257, #4287). */
+export const mesureAudience = {
+	reponses: () => api.get<ReponsesMesure>('/mesure-audience/reponses'),
+	anonymes: () => api.get<ComptageAnonyme>('/mesure-audience/anonymes'),
+};

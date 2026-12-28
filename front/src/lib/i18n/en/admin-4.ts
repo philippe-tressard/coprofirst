@@ -178,4 +178,13 @@ export const ADMIN_4: Record<string, string> = {
 	'Notifier si un nouvel utilisateur est créé': 'Notify when a new user is created',
 	"Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de secours) lorsqu'un nouveau compte est créé et mis en attente de validation.":
 		'Sends an email to the selected website administrator (or to the fallback administrator address) when a new account is created and awaits approval.',
+	//  Les visites comptées sans nom (#4287).
+	'Visites anonymes, 30 derniers jours': 'Anonymous visits, last 30 days',
+	'Visites anonymes indisponibles pour le moment.': 'Anonymous visits unavailable for now.',
+	'Rien n’est affiché tant que moins de {n} comptes sont anonymes.':
+		'Nothing is shown while fewer than {n} accounts are anonymous.',
+	'Aucun chiffre inférieur à {n} n’est affiché, ni celui d’un groupe de moins de {n} comptes.':
+		'No figure below {n} is shown, nor that of a group with fewer than {n} accounts.',
+	Appareil: 'Device',
+	Visites: 'Visits',
 };

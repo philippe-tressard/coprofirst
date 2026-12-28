@@ -3,8 +3,8 @@
 La phrase se remplace là où elle est restée identique ; réécrite par la copropriété,
 elle reste la sienne.
 
-Revision ID: 0439
-Revises: 0438
+Revision ID: 0440
+Revises: 0439
 """
 
 from alembic import op
@@ -15,8 +15,8 @@ from app.seed.contenus_legaux_suppression import (
 )
 from app.utils.textes_livres import lire_texte, remplacer_passages
 
-revision = "0439"
-down_revision = "0438"
+revision = "0440"
+down_revision = "0439"
 branch_labels = None
 depends_on = None
 

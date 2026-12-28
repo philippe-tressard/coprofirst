@@ -1,11 +1,11 @@
 """La phrase du point 6 de la politique : ce qu'un compte fait depuis son profil (#2699).
 
 Il y exporte et efface sa télémétrie, et, depuis #2699, y SUPPRIME
-son compte (immédiat depuis le 28/12/2026, migration 0439) — en plus de la voie écrite, qui reste ouverte même sans compte.
+son compte (immédiat depuis le 28/12/2026, migration 0440) — en plus de la voie écrite, qui reste ouverte même sans compte.
 
 `DROITS_DEPUIS_LE_PROFIL_ANCIEN` est la phrase d'avant, écrite ici pour que la
 migration 0332 la remplace EXACTEMENT dans le texte servi (`utils/textes_livres`).
-`DROITS_DEPUIS_LE_PROFIL_0332` est celle d'entre 0332 et 0439.
+`DROITS_DEPUIS_LE_PROFIL_0332` est celle d'entre 0332 et 0440.
 """
 
 from app.utils.delais_rgpd import DELAI_TRAITEMENT_DEMANDE_JOURS

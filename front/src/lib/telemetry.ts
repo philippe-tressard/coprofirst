@@ -46,7 +46,7 @@ let disabled = false;
 /** Les couples (page, code) déjà signalés par cet onglet. */
 const signales = new Set<string>();
 
-/** Refus de la mesure d'audience — appliqué ici, seul endroit qui le peut. */
+/** Coupe l'envoi : un « Non » à l'ancien texte (#4287), ou le temps d'enregistrer une réponse. */
 export function setTelemetryOptOut(optOut: boolean) {
 	disabled = optOut;
 	if (optOut) buffer.length = 0;

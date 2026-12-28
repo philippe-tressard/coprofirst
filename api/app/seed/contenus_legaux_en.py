@@ -17,6 +17,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
 from app.seed import contenus_legaux_accord as accord
+from app.seed import contenus_legaux_anonyme as anonyme
 from app.seed import contenus_legaux_appareils as appareils
 from app.seed import contenus_legaux_arrivee as arrivee
 from app.seed.contenus_legaux_depart import DATE_AU_JOURNAL_EN, DEPART_DE_LA_RESIDENCE_EN
@@ -155,19 +156,18 @@ _COLLECTE = (
     "<li><strong>Access devices:</strong> Vigik access fobs and car park remote controls, with "
     "their holder and the unit they are attached to.</li>"
     "<li><strong>Internal audience measurement (telemetry):</strong> "
-    + accord.COLLECTE_EN
+    + anonyme.COLLECTE_EN
     + " no advertising and does not leave the application. You "
     "can <strong>refuse</strong> it and <strong>erase</strong> your history from "
     "<em>My profile</em>, section <em>Your rights (GDPR)</em>.</li>"
     "<li><strong>Technical errors encountered on screen:</strong> the type of error and the "
     "page where it occurs, counted per day <strong>without being linked to your "
     f"account</strong> and kept for {_duree(CONSERVATION_MESURES_JOURS)}. They are used to "
-    "fix failures nobody reports. Refusing audience measurement also stops them.</li>"
+    "fix failures nobody reports.</li>"
     "<li><strong>Screen display times:</strong> the time taken to open the site, to move "
     "from one screen to another and to display its data, per page, measured in your browser "
     "<strong>without being linked to your account</strong> and kept for "
-    f"{_duree(CONSERVATION_MESURES_JOURS)}. They are used to know which screens are slow. "
-    "Refusing audience measurement also stops them.</li>"
+    f"{_duree(CONSERVATION_MESURES_JOURS)}. They are used to know which screens are slow.</li>"
     "<li><strong>Notification that brings you here:</strong> when you open the site from an "
     "e-mail or from the residence's WhatsApp group, the link carries that channel — and, "
     "for an e-mail, its type —, never your address or your identity. It is attached to the "
@@ -179,13 +179,13 @@ _COLLECTE = (
     "device: phone, tablet, computer, television, watch — never the device model, its "
     "system version or an identifier specific to it. They are attached to the page viewed, "
     "like the rest of the audience measurement linked to your account, and kept with it. "
-    "They are used to know how the site and the application are used. Refusing audience "
-    "measurement also stops them.</li>"
+    "They are used to know how the site and the application are used. If you refuse, "
+    "they are only counted per day, without being linked to your account or to the page.</li>"
     "<li><strong>Forms opened and sent:</strong> for a few forms (creating a case, "
     "replying, voting, uploading a document), the number of times they are opened and then "
     "sent, counted per day <strong>without being linked to your account</strong> and "
     f"without anything you enter in them, kept for {_duree(CONSERVATION_MESURES_JOURS)}. It "
-    "is used to spot forms that discourage. Refusing audience measurement also stops it.</li>"
+    "is used to spot forms that discourage.</li>"
     "<li><strong>Security log:</strong> refused logins, changes of password, address or "
     "role, bans and decisions on an account, with the <strong>identifier</strong> of the "
     f"account concerned — never its address or a password.{DATE_AU_JOURNAL_EN} "
@@ -212,7 +212,7 @@ _FINALITES = (
     "administrator, with the first name, the initial of the surname and the role of its author, "
     "and nothing else — basis: consent (Article\xa06(1)(a)), which can be withdrawn at any time "
     "from the Feedback tab. The review is deleted with its author's account.</li>"
-    + accord.BASE_EN
+    + anonyme.BASE_EN
     + "</ul>"
 )
 

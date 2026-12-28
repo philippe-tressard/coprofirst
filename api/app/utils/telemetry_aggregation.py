@@ -387,6 +387,12 @@ def run_telemetry_aggregation(entry_id: int | None = None) -> dict:
             "DELETE FROM derniere_visite WHERE jour < :cutoff",
             cutoff=cutoff_daily,
         )
+        _purger(
+            rapport,
+            "compteurs_anonymes_purges",
+            "DELETE FROM compteur_anonyme WHERE jour < :cutoff",
+            cutoff=cutoff_daily,
+        )
 
         # ─── 7-9. Purge : les relevés du navigateur — erreurs (#1631),
         #  durées d'affichage (#1632), ouvertures et envois des formulaires

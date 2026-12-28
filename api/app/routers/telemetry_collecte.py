@@ -52,7 +52,7 @@ from app.auth.deps import utilisateur_ou_anonyme
 from app.database import get_session
 from app.models.core import TelemetryEvent, Utilisateur
 from app.schemas_communs import CorpsRecu
-from app.utils import horloge
+from app.utils import horloge, mesure_anonyme
 from app.utils.canaux_audience import CANAL_PAR_DEFAUT, Canal, appareil_admis
 from app.utils.erreurs_navigateur import ACTION_ERREUR, enregistrer_erreur
 from app.utils.gestes_formulaire import (
@@ -63,7 +63,11 @@ from app.utils.gestes_formulaire import (
 )
 from app.utils.mesures_affichage import ACTION_MESURE, enregistrer_mesure
 from app.utils.limiter import LIMITE_COLLECTE_AUDIENCE, limiter
-from app.utils.telemetrie_compte import compte_a_rattacher, refuse_la_mesure
+from app.utils.telemetrie_compte import (
+    compte_a_rattacher,
+    compte_anonymement,
+    rien_n_est_mesure,
+)
 
 router = APIRouter(prefix="/telemetry", tags=["telemetry"])
 
@@ -114,14 +118,20 @@ def collect(
     user: Utilisateur | None = Depends(utilisateur_ou_anonyme),
 ):
     """Endpoint de collecte appelé par `sendBeacon` — rattaché au compte qui l'a accepté."""
-    if user and refuse_la_mesure(user):
-        return  # le refus vaut aussi côté serveur
+    if user and rien_n_est_mesure(user):
+        return  # ce « Non » a été donné à l'ancien texte : il vaut aussi côté serveur
+    anonyme = user is not None and compte_anonymement(user)
+    pages_anonymes: list[str] = []
     user_id = compte_a_rattacher(user)
     now = horloge.maintenant()
     for ev in body.events:
         traitement = TRAITEMENTS_A_PART.get(ev.action)
         if traitement is not None:
             traitement(session, ev.page, ev.detail, now)
+            continue
+        if anonyme:
+            if ev.action == "view":
+                pages_anonymes.append(ev.page)
             continue
         session.add(
             TelemetryEvent(
@@ -134,4 +144,6 @@ def collect(
                 cree_le=now,
             )
         )
+    if anonyme:
+        mesure_anonyme.compter(session, user, pages_anonymes, body.canal, body.appareil, now)
     session.commit()

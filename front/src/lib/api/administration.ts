@@ -12,12 +12,7 @@ import { api, BASE, buildQuery, postFormData } from './client';
 import type { CommandeAccesEnAttente, CommandeTraitee } from './acces';
 import type { ConsommationIA, UsageIA } from './assistant';
 import type { ServiceCopropriete } from './services';
-import type {
-	FiltreGestionnaire,
-	PorteeTelemetrie,
-	ReponsesMesure,
-	TableauTelemetrie,
-} from './telemetrie';
+import type { FiltreGestionnaire, PorteeTelemetrie, TableauTelemetrie } from './telemetrie';
 import type { User } from './types';
 import type { ConstatTextesLegaux, TexteLegalServi, TextesLegauxSource } from './textes-legaux';
 import type {
@@ -200,7 +195,6 @@ export const admin = {
 	//  elle fait recopier la route en entier — et la route recopiée ne suit plus.
 	telemetryDashboard: (scope?: PorteeTelemetrie, gestionnaire?: FiltreGestionnaire) =>
 		api.get<TableauTelemetrie>(`/telemetry/dashboard${buildQuery({ scope, gestionnaire })}`),
-	telemetryReponses: () => api.get<ReponsesMesure>('/mesure-audience/reponses'),
 	//  🔴 `telemetryUsersActive` A ÉTÉ RETIRÉE (#801) : le tableau de bord de
 	//  télémétrie porte déjà `kpi.utilisateurs` et `kpi.moy_utilisateurs_jour`,
 	//  servis par `telemetryDashboard()` en une requête. L'endpoint

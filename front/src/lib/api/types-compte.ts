@@ -40,6 +40,8 @@ export interface User {
 	telemetrie_a_demander?: boolean;
 	/** Sa fenêtre s'affiche à cette ouverture du site (#4255) : ni à la première connexion, ni une fois fermée. */
 	telemetrie_question_a_poser?: boolean;
+	telemetrie_question_reposee?: boolean;
+	telemetrie_muette?: boolean;
 	// Modération de la Communauté, que `UserRead` renvoie : déclarés pour que TypeScript
 	// vérifie le nom du champ — une faute de frappe rouvrait l'accès à un membre banni.
 	communaute_interdit?: boolean;
