@@ -119,7 +119,9 @@ def test_une_etude_s_ouvre_aux_coproprietaires_en_ag_chez_le_prestataire_ou_clos
 
 def test_les_etats_d_ouverture_d_une_etude_sont_ceux_que_l_arbitrage_a_nommes():
     """Cas zéro et sens : si la liste se vidait, l'étude resterait au conseil à jamais."""
-    assert {"en_ag", "chez_prestataire", "résolu", "annulé"} == set(STATUTS_ETUDE_OUVERTE)
+    #  « a_confirmer » (28/12/2026, #4298) : entre le prestataire et la clôture, déjà ouverts.
+    nommes = {"en_ag", "chez_prestataire", "a_confirmer", "résolu", "annulé"}
+    assert nommes == set(STATUTS_ETUDE_OUVERTE)
 
 
 def test_une_actualite_s_adresse_a_tous_et_ne_tombe_pas_sur_le_repli_ferme():

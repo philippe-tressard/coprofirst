@@ -133,6 +133,9 @@
 	statutLabels={STATUT_TICKET_LABELS}
 	currentStatut={evol ? (evol.statut_avant ?? etatCourant) : etatCourant}
 	standBy={!correction && !actu && $estModerateur ? (ticket.stand_by_reprise ?? null) : undefined}
+	sortie={!correction && ticket.statut === 'a_confirmer'
+		? { depuis: ticket.a_confirmer_le ?? ticket.cree_le, ouvert: ticket.cree_le }
+		: null}
 	initialStatut={evol?.type === 'etat' ? (evol.nouveau_statut ?? '') : ''}
 	entite={TICKET}
 	affaireLiable={$estModerateur ? ticket.id : null}

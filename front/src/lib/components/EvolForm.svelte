@@ -71,7 +71,7 @@
 	import { entreeNommee } from '#lib/apercu-perimetre.ts';
 	import type { DemandeApercuSuite } from '#lib/apercu.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
-	import { champsStandBy } from '#lib/stand-by.ts';
+	import { champDateFin, champsStandBy, type SortieAConfirmer } from '#lib/stand-by.ts';
 	import { STATUTS_TICKET_CLOS } from '#lib/tickets.ts';
 	import { avecNouvelEtat, type ContexteAssistant } from '#lib/assistant.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -98,6 +98,7 @@
 	/** Statut actuel de l'objet parent (badge à droite de l'intitulé) */
 	export let currentStatut = '';
 	export let standBy: string | null | undefined = undefined; // ⏸ reprise · `null` · non offerte
+	export let sortie: SortieAConfirmer | null = null; // 📅 dossier « à confirmer »
 	/**  🔴 L'ENTITÉ dont ce fil est le quatrième état (#463) : c'est ELLE qui dit
 	 *   quelles sections existent, plus les cinq écrans chacun de son côté (trois
 	 *   recopiaient `sectionPresente(TICKET, 'evolution', …)`, deux passaient `true`
@@ -185,6 +186,7 @@
 	let evolType: 'commentaire' | 'etat' = 'commentaire';
 	let coche = !!standBy;
 	let reprise = standBy ?? '';
+	let dateFin = '';
 	//  Choisir un autre état décoche ; revenir à l'état courant rend la coche d'origine.
 	let etatVu = nouveauStatut;
 	$: if (nouveauStatut !== etatVu) {
@@ -220,10 +222,6 @@
 	//  Sections visibles. La PREMIÈRE section rendue ne porte pas de filet
 	//  au-dessus : un trait avant le premier groupe le séparerait du titre du
 	//  formulaire, qui joue déjà ce rôle (`SectionFormulaire`).
-	//  La section Workflow n'existe que pour le geste qui la concerne, et
-	//  seulement s'il y a un état à proposer : un choix à un seul choix n'est pas
-	//  un choix. Elle ne porte plus la NATURE de l'entrée — c'est l'appelant qui
-	//  la décide (#426).
 	//  🔄 Le Suivi se corrige aussi (01/10/2026) : `app/utils/suivi_fil.py`.
 	$: sectionWorkflow = statutOptions.length > 0;
 	//  Ce que la Suite offre — la déclaration ET le droit : `#lib/evolutions`.
@@ -242,9 +240,6 @@
 	});
 	$: avantPerimetre = sectionWorkflow || sections.specifiques || sections.avantSuivi;
 
-	//  L'état actuel se lit en BADGE à droite de l'intitulé, pas en ligne de texte
-	//  sous lui (`ux-patterns` §9 quater) — c'est la forme qu'a déjà la carte du
-	//  ticket, deux centimètres plus haut.
 	$: libelleStatutActuel = currentStatut ? $t(statutLabels[currentStatut] || currentStatut) : '';
 
 	//  Le périmètre COURANT en badge, même forme que l'état courant deux lignes
@@ -262,16 +257,17 @@
 	$: perimetreDeclare = entreePerimetre.declare;
 	$: libellePerimetreActuel = entreePerimetre.libelleActuel;
 
-	//  Les trois règles du fil vivent dans `#lib/evolutions` depuis le 05/09/2026 :
-	//  « quel geste ? », « le texte est-il requis ? », « y a-t-il quelque chose à
-	//  enregistrer ? » se posent pareil sur les trois entités qui portent un fil.
 	$: evolType = typeDeLEntree(nouveauStatut, currentStatut);
 	//  Le commentaire est REQUIS quand l'entrée n'apporte que lui : sans texte ni
 	//  changement d'état, l'entrée ne dirait rien. Pas de mention « (optionnel) » :
 	//  l'absence d'astérisque suffit (`ux-patterns` §9).
 	$: avecStandBy =
 		standBy !== undefined && !STATUTS_TICKET_CLOS.includes(nouveauStatut || currentStatut);
-	$: pause = avecStandBy ? champsStandBy(standBy ?? null, coche, reprise, evolType === 'etat') : {};
+	$: sortieClot = STATUTS_TICKET_CLOS.includes(nouveauStatut) ? sortie : null;
+	$: pause = {
+		...(avecStandBy ? champsStandBy(standBy ?? null, coche, reprise, evolType === 'etat') : {}),
+		...champDateFin(sortieClot, dateFin),
+	};
 	$: contenuRequis = !editMode && (evolType === 'commentaire' || !!pause.stand_by);
 	//  Le NOUVEL état complète le contexte de l'assistant — seul ce formulaire le connaît (#985).
 	$: assistantEffectif = avecNouvelEtat(assistant, evolType, nouveauStatut, statutLabels);
@@ -282,9 +278,6 @@
 
 	// ── Aperçu avant diffusion (#498) ─────────────────────────────────────────
 	//  🔴 La saisie est PASSÉE à l'appelant (`DemandeApercuSuite`).
-	//  L'état et la modale vivent dans `SectionDiffusion` depuis le 20/08/2026 :
-	//  l'aperçu appartient à l'objet Diffusion, pas à ses appelants (#498). Ne
-	//  reste ici que la SAISIE à transmettre — ce formulaire seul la connaît.
 	/**  Motif interdisant le groupe WhatsApp, relayé à `SectionDiffusion` — il
 	 *   vaut aussi pour une Suite : un ticket réservé au conseil le reste quand on
 	 *   le commente. 🔴 Il était REÇU sans être relayé jusqu'au 26/09/2026 : la
@@ -361,6 +354,8 @@
 			{avecStandBy}
 			bind:coche
 			bind:reprise
+			sortie={sortieClot}
+			bind:dateFin
 		/>
 	{/if}
 

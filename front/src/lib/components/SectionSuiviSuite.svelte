@@ -33,6 +33,8 @@
   l'état ? » : c'était déjà possible, mais il fallait le deviner.
 -->
 <script lang="ts">
+	import DateDeFin from '#lib/components/DateDeFin.svelte';
+	import type { SortieAConfirmer } from '#lib/stand-by.ts';
 	import CaseStandBy from '#lib/components/CaseStandBy.svelte';
 	import SectionWorkflow from '#lib/components/SectionWorkflow.svelte';
 	import type { EntiteDeclaree } from '#lib/entites/types.ts';
@@ -53,6 +55,9 @@
 	export let avecStandBy = false;
 	export let coche = false;
 	export let reprise = '';
+	/** 📅 La Suite clôt un dossier « à confirmer » : sa date de fin se choisit. */
+	export let sortie: SortieAConfirmer | null = null;
+	export let dateFin = '';
 </script>
 
 <!--  Suivi : l'état COURANT actif à l'ouverture ; le garder tel quel fait
@@ -66,6 +71,9 @@
 	{badge}
 	on:choisir={(e) => (nouveauStatut = e.detail)}
 >
+	{#if sortie}
+		<DateDeFin {idPrefixe} {sortie} bind:saisie={dateFin} />
+	{/if}
 	{#if avecStandBy}
 		<CaseStandBy {idPrefixe} bind:coche bind:reprise />
 	{/if}

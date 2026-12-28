@@ -22,13 +22,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Optional
 
 from sqlmodel import Session
 
 from app.auth.deps import est_moderateur
 from app.models.core import STATUTS_TICKET_CLOS, Ticket, TicketEvolution, Utilisateur
+from app.utils.cloture_a_confirmer import dater_l_etat
 from app.utils import horloge
 from app.utils.etat_affaire import libelle_etat
 from app.utils.evolutions import exiger_saisie_valide, fil_de
@@ -122,6 +123,7 @@ def appliquer_statut(
     statut: str,
     ferme_le: datetime,
     *,
+    date_fin: Optional[date] = None,
     synthese: bool = True,
 ) -> None:
     """L'affaire prend `statut`, avec tout ce qu'un changement d'état emporte.
@@ -145,6 +147,8 @@ def appliquer_statut(
     #  Une seule liste des états clos — celle du modèle.
     if statut in STATUTS_TICKET_CLOS:
         ticket.ferme_le = ferme_le
+    if ligne := dater_l_etat(ticket, statut_avant, ferme_le, date_fin):
+        _tracer(evol, [ligne])
     ticket.mis_a_jour_le = horloge.maintenant()
     session.add(ticket)
     apres_cloture(ticket, session)  # la prochaine visite d'un contrat (#1092)

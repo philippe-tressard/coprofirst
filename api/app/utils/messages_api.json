@@ -1,6 +1,14 @@
 {
   "format": 1,
   "messages": {
+    "la_date_de_fin_se_choisit_en_sortant_de_a_confirmer": {
+      "fr": "La date de fin se choisit en sortant de « À confirmer »",
+      "en": "The end date is chosen when leaving “To be confirmed”"
+    },
+    "la_date_de_fin_se_situe_entre_l_ouverture_et_aujourd_hui": {
+      "fr": "La date de fin se situe entre l'ouverture et aujourd'hui",
+      "en": "The end date must be between the opening date and today"
+    },
     "seul_le_conseil_syndical_met_un_dossier_en_stand_by": {
       "fr": "Seul le conseil syndical met un dossier en stand-by",
       "en": "Only the co-owners' council can put a case on hold"

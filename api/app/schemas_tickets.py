@@ -15,12 +15,11 @@ l'importe. Un cycle ferait dépendre le démarrage de l'ordre des imports.
 """
 
 from datetime import date, datetime
-from typing import Annotated, ClassVar, List, Optional
+from typing import ClassVar, List, Optional
 
-from pydantic import AfterValidator, computed_field
+from pydantic import computed_field
 
 from app.models.core import StatutTicket
-from app.models.tickets import STATUTS_TICKET_PREPARES
 from app.schemas_communs import (
     ChampsIntervenantEntree,
     ChoixConciliation,
@@ -31,16 +30,6 @@ from app.schemas_communs import (
 from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree
 from app.utils.etat_affaire import libelle_etat
 from app.utils.perimetres.servi import LieuxServis, Rendu, libelle_complet
-
-
-def _refuser_prepare(etat: StatutTicket) -> StatutTicket:
-    if etat.value in STATUTS_TICKET_PREPARES:
-        raise ValueError("cet état n'est pas encore ouvert")
-    return etat
-
-
-#: Un état qu'une requête peut demander (`STATUTS_TICKET_PREPARES` refusés, #4298).
-EtatSaisi = Annotated[StatutTicket, AfterValidator(_refuser_prepare)]
 
 
 class ChampsSuiteAffaire(ChampsIntervenantEntree):
@@ -82,10 +71,12 @@ class TicketEvolutionCreate(AssisteIAEntree, ChampsSuiteAffaire):
     #  chemins de changement d'état d'un ticket valident désormais la même
     #  chose, au même endroit. `_STATUTS_ADMIS` — la liste écrite à la main qui
     #  refusait `annulé` depuis toujours — a disparu du routeur (#415).
-    nouveau_statut: Optional[EtatSaisi] = None
+    nouveau_statut: Optional[StatutTicket] = None
     #  ⏸ La coche « stand-by » (#4298) : absente, la Suite n'en dit rien.
     stand_by: Optional[bool] = None
     stand_by_reprise: Optional[date] = None
+    #  📅 Le jour de fin, quand la Suite clôt un dossier « à confirmer » (#4298).
+    date_fin: Optional[date] = None
     #  🔀 Les affaires liées à ABSORBER, quand cette Suite clôt l'affaire (#1704) :
     #  conseil seul, règles dans `utils/fusion_affaires`. Ignoré hors clôture.
     fusionner: Optional[List[int]] = None
@@ -118,7 +109,7 @@ class TicketEvolutionUpdate(AssisteIACorrection, ChampsSuiteAffaire):
     #  auteur —, et l'affaire ne le suit que si c'est sa dernière transition
     #  (`app/utils/suivi_fil.py`). `etat` vers l'état d'avant = un commentaire.
     type: Optional[str] = None
-    nouveau_statut: Optional[EtatSaisi] = None
+    nouveau_statut: Optional[StatutTicket] = None
     fichiers_urls: Optional[List[str]] = None
     #  🔴 LE PÉRIMÈTRE SE CORRIGE (01/09/2026). Ce champ était refusé ici, au
     #  motif qu'« un périmètre déclaré est un fait daté ». Le raisonnement vaut

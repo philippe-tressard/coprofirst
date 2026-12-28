@@ -95,7 +95,13 @@ STATUTS_TICKET_CLOS: tuple[str, ...] = (StatutTicket.résolu.value, StatutTicket
 #: à l'AG, où ils la votent, chez le prestataire, et close. L'écran n'en a pas de
 #: miroir : la lecture qui en découle lui est servie (#2633 ; copie retirée, #3510).
 STATUTS_ETUDE_OUVERTE: frozenset[str] = frozenset(
-    {StatutTicket.en_ag.value, StatutTicket.chez_prestataire.value, *STATUTS_TICKET_CLOS}
+    {
+        StatutTicket.en_ag.value,
+        StatutTicket.chez_prestataire.value,
+        #  Après le prestataire et avant la clôture : la lecture ouverte ne se referme pas.
+        StatutTicket.a_confirmer.value,
+        *STATUTS_TICKET_CLOS,
+    }
 )
 
 #: Le complément : un ticket qui demande encore du suivi. Écrit `("ouvert",
@@ -105,9 +111,9 @@ STATUTS_ETUDE_OUVERTE: frozenset[str] = frozenset(
 #: comme les valeurs historiques le sont plus bas : affichable, pas saisissable.
 STATUTS_TICKET_SANS_CYCLE: tuple[str, ...] = (StatutTicket.publie.value,)
 
-#: Dans le type de la base, lu par le code, mais ni proposé ni accepté : la version
-#: d'avant doit savoir le lire avant qu'une ligne le porte (#1757, #4298).
-STATUTS_TICKET_PREPARES: tuple[str, ...] = (StatutTicket.a_confirmer.value,)
+#: Accepté, mais jamais servi `proposable` : les apps installées savent le lire, pas
+#: l'envoyer. Il se propose par `StatutServi.a_proposer` (#4298).
+STATUTS_TICKET_HORS_APPS_INSTALLEES: tuple[str, ...] = (StatutTicket.a_confirmer.value,)
 
 STATUTS_TICKET_ACTIFS: tuple[str, ...] = tuple(
     s.value
@@ -342,6 +348,8 @@ class Ticket(SaisiPourMixin, AssisteIAMixin, IntervenantMixin, table=True):
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     mis_a_jour_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     ferme_le: Optional[NaiveDatetime] = None
+    #: 📅 Le passage « à confirmer » (#4298) — `utils/cloture_a_confirmer`.
+    a_confirmer_le: Optional[NaiveDatetime] = None
     #  Adresse `tickets+<jeton>@…` (#703) : tirée au sort, jamais dérivée de l'id.
     jeton_courriel: Optional[str] = Field(default=None, index=True)
     confidentiel: bool = False  # 🛡️ son auteur et le CS (#710, migration 0166)

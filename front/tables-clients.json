@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.101.0",
+  "version": "1.102.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -420,6 +420,7 @@
         "Chargement…": "Loading…",
         "Chez le prestataire": "With the contractor",
         "À confirmer": "To be confirmed",
+        "❔ À confirmer": "❔ To be confirmed",
         "En stand-by": "On hold",
         "Date de reprise": "Resume date",
         "Stand-by jusqu’au {jour}": "On hold until {jour}",
@@ -5563,7 +5564,8 @@
           "statuts": [
             "en_ag",
             "en_cours",
-            "chez_prestataire"
+            "chez_prestataire",
+            "a_confirmer"
           ]
         }
       ]
@@ -8460,6 +8462,12 @@
           "value": "chez_prestataire",
           "label": "Chez le prestataire",
           "emoji": "🟠",
+          "badge": "badge-yellow"
+        },
+        {
+          "value": "a_confirmer",
+          "label": "À confirmer",
+          "emoji": "❔",
           "badge": "badge-yellow"
         },
         {

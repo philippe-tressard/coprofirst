@@ -10,15 +10,13 @@ from datetime import timedelta
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
-from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import Ticket, TicketEvolution
 from app.routers.tickets.evolutions import add_evolution
-from app.schemas import TicketEvolutionCreate, TicketUpdate
+from app.schemas import TicketEvolutionCreate
 from app.utils import horloge
-from app.utils.nature_affaire import statut_pour
 from app.utils.relance_syndic import conditions_relancable, conditions_suivies, ids_relancables
 from app.utils.stand_by import reprise_en_cours
 from tests.aides_fil import cs, nettoyer_affaires  # noqa: F401
@@ -123,13 +121,6 @@ def test_refus(cs, statut, champs):
         with pytest.raises(HTTPException) as refus:
             _suite(session, cs, ticket, **corps)
         assert refus.value.status_code == 422
-
-
-def test_a_confirmer_est_prepare_mais_pas_ouvert():
-    with pytest.raises(ValidationError):
-        TicketUpdate(statut="a_confirmer")
-    #  La création prend une chaîne libre : sa liste blanche est `statut_pour`.
-    assert statut_pour("panne", "a_confirmer", est_cs=True) == "ouvert"
 
 
 def test_le_crayon_leve_la_pause_et_le_suivi_la_garde(cs):
