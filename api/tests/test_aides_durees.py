@@ -105,9 +105,10 @@ def test_un_arret_garde_ses_piles_meme_quand_une_autre_attente_le_suit():
             _la_suite(ecoute)
         return ecoute.pire_arret()
 
-    premiere, derniere = asyncio.run(servir()).piles
-    assert "_attendre_un_releve" in premiere and "_la_suite" not in premiere
-    assert "_la_suite" in derniere
+    #  « Une des piles », jamais leur nombre ni leur rang : une pause en ajoute (#4091).
+    piles = asyncio.run(servir()).piles
+    assert any("_attendre_un_releve" in p and "_la_suite" not in p for p in piles), piles
+    assert any("_la_suite" in p for p in piles), piles
 
 
 def test_les_piles_d_un_autre_silence_n_accusent_pas_le_plus_long():
@@ -121,19 +122,22 @@ def test_les_piles_d_un_autre_silence_n_accusent_pas_le_plus_long():
 
 
 def test_chaque_silence_releve_ses_piles():
-    """Un premier silence, fût-il long, ne prive pas le suivant des siennes."""
+    """Un premier silence, fût-il long, ne prive pas le suivant des siennes : relevé à 0,2,
+    0,4 puis 0,8 s, il repoussait à 1,6 s le premier relevé du suivant."""
 
     async def servir():
         async with boucle_ecoutee() as ecoute:
-            for _ in range(2):
-                await asyncio.sleep(0.03)
+            await asyncio.sleep(0.03)
+            for _ in range(3):
                 _attendre_un_releve(ecoute)
-                _attendre_un_releve(ecoute)
-        return ecoute.releves
+            await asyncio.sleep(0.03)
+            avant = len(ecoute.releves)
+            #  Soixante battements : 0,6 s au moins, bien au-delà du premier relevé dû. Une
+            #  pause allonge le silence, elle ne retire aucun relevé.
+            _attendre_ici(ecoute, 60)
+            return ecoute.releves[avant:]
 
-    releves = asyncio.run(servir())
-    par_silence = [sum(1 for depuis, _ in releves if depuis == d) for d in {d for d, _ in releves}]
-    assert par_silence == [2, 2]
+    assert any("_attendre_ici" in pile for _, pile in asyncio.run(servir()))
 
 
 def test_le_processus_arrete_n_accuse_pas_la_boucle():
