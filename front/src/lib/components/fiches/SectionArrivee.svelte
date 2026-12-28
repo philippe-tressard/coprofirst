@@ -12,6 +12,8 @@
 	import { tenter } from '#lib/erreurs.ts';
 	import { lienDuBail, lienDeVente } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { apresListePerimee, signalerListePerimee } from '#lib/lots-perimes.ts';
+	import { onMount } from 'svelte';
 
 	export let compteId: number;
 	export let statut: string;
@@ -24,6 +26,15 @@
 	$: ouverte = !!arrivee?.renseignee && !arrivee.traitee;
 	$: restants = ouverte ? (arrivee?.biens.filter((b) => !b.traite) ?? []) : [];
 	$: locataire = statut === 'locataire';
+
+	//  Les lots de la société ont changé : relire les réponses qui les portent (#4297).
+	onMount(() =>
+		apresListePerimee(async () => {
+			await tenter(async () => {
+				arrivee = await arrivees.lire(compteId);
+			});
+		}),
+	);
 
 	async function faire(geste: () => Promise<ArriveeDuConseil>, succes: string) {
 		enCours = true;
@@ -102,7 +113,11 @@
 		disabled={enCours || !retenues.size}
 		on:click={() =>
 			faire(
-				() => arrivees.confirmerSociete(compteId, [...retenues]),
+				() =>
+					arrivees.confirmerSociete(compteId, [...retenues]).catch((e) => {
+						signalerListePerimee(e);
+						throw e;
+					}),
 				$t('Lots de la société rattachés à ce compte.'),
 			)}
 	>
