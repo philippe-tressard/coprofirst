@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { CHEMIN_CONNEXION } from '#lib/redirection.ts';
 	import {
 		suppressionCompte,
 		type EtatDemandeSuppression,
@@ -61,7 +62,7 @@
 			if (compte_efface) {
 				toast('success', $t('Votre compte a été supprimé.'));
 				currentUser.set(null);
-				await goto('/auth/connexion');
+				await goto(CHEMIN_CONNEXION);
 				return;
 			}
 			toast('info', $t('Démonstration : le compte est conservé.'));
