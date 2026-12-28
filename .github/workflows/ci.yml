@@ -1706,7 +1706,7 @@ jobs:
           # ticket ne le listait même pas.
           npm run lint:cadre-geste
 
-          # ▸ Confirmation dans la charte (plafond décroissant)
+          # ▸ Aucune boîte native du navigateur, et chaque confirmation attendue
           # Le nombre de `confirm()` NATIFS ne peut que baisser. La boîte du
           # navigateur bloque le fil d'exécution, ignore la charte, et donne le
           # MÊME aspect à « archiver » et à « supprimer définitivement » — alors
