@@ -8,11 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 from app.utils.batiments import libelle_batiment_ou
-from app.auth.deps import require_cs_or_admin
+from app.auth.deps import est_moderateur, require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
     Batiment,
     DemandeModificationProfil,
+    RoleUtilisateur,
     StatutDemandeProfil,
     StatutUtilisateur,
     Utilisateur,
@@ -22,6 +23,7 @@ from app.utils import horloge
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404
 from app.utils.cloche import sonner_systeme
+from app.utils.comptes import comptes_ouverts
 from app.utils.roles_du_statut import changer_statut
 from app.utils.annonce_compte import Annonce
 from app.utils.demandes_profil import DemandeModifRead, lire_demande
@@ -96,6 +98,20 @@ class DemandeProfilAction(CorpsRecu):
     motif_refus: str | None = None
 
 
+def _exiger_un_autre_regard(session: Session, demandeur: Utilisateur, membre: Utilisateur) -> None:
+    """Un membre du conseil n'approuve pas sa propre demande quand un autre peut le faire.
+
+    Seul à modérer, il l'approuve : personne d'autre ne le pourrait. L'administrateur aussi, qui
+    corrige déjà sa fiche. Retirer sa demande en la rejetant reste permis à tous.
+    """
+    if demandeur.id != membre.id or membre.has_role(RoleUtilisateur.admin):
+        return
+    if any(est_moderateur(compte) for compte in comptes_ouverts(session, sauf=membre.id)):
+        raise HTTPException(
+            400, "Votre propre demande s'approuve par un autre membre du conseil syndical."
+        )
+
+
 @router.post("/demandes-profil/{demande_id}/traiter", response_model=DemandeProfilTraitee)
 def traiter_demande_profil(
     demande_id: int,
@@ -110,6 +126,7 @@ def traiter_demande_profil(
     utilisateur = ou_404(session, Utilisateur, demande.utilisateur_id, "Utilisateur")
 
     if body.action == "approuver":
+        _exiger_un_autre_regard(session, utilisateur, cs)
         if demande.statut_souhaite:
             #  🔴 Les rôles suivent le statut (#2161) : `require_proprietaire` lit
             #  les RÔLES. Statut, rôles et journal en un geste, le même que la

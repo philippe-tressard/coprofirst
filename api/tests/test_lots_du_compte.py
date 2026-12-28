@@ -12,7 +12,8 @@ from types import SimpleNamespace
 
 from app.models.copropriete import Lot
 from app.models.core import TypeLien, UserLot
-from app.routers.acces.vues import libelle_lots
+from app.routers.acces.vues import AccesPorteur, acces_admin_out, libelle_lots
+from app.routers.admin.fiches_assemblage import fiche_de_soi
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.porteurs_acces import lot_unique_de_nature
@@ -71,3 +72,28 @@ def test_un_seul_lot_de_sa_nature_malgre_un_lien_en_double(session):
 def test_aucun_lot_rend_une_liste_vide(session):
     user = compte(session, prefixe="lots-compte")
     assert lots_du_compte(session, user.id) == []
+
+
+def test_le_badge_d_un_autre_ne_dit_que_les_lots_en_commun(session):
+    """Deux copropriétaires partagent P1 : celui qui n'a pas le badge en main lit P1, pas P2. Son
+    porteur, et le conseil au parc, lisent les deux."""
+    porteur, p1, _p2 = _compte_a_deux_parkings(session)
+    autre = compte(session, prefixe="cotitulaire")
+    _lier(session, autre, p1)
+    session.commit()
+    badge = TELECOMMANDE.modele(code="TC-1", user_id=porteur.id)
+    session.add(badge)
+    session.commit()
+
+    def lu(lecteur):
+        (vue,) = AccesPorteur.depuis(session, TELECOMMANDE, [badge], LANGUE_PAR_DEFAUT, lecteur)
+        return vue.lot_libelle
+
+    assert "P1" in lu(autre) and "P2" not in lu(autre)
+    assert "P1" in lu(porteur) and "P2" in lu(porteur)
+    (du_parc,) = acces_admin_out([badge], session, TELECOMMANDE, LANGUE_PAR_DEFAUT, autre)
+    assert du_parc.lot_libelle == lu(porteur)
+
+    #  Sa propre fiche suit la règle du porteur, pas celle du parc (#4026).
+    (de_soi,) = fiche_de_soi(session, autre, LANGUE_PAR_DEFAUT).acces
+    assert de_soi.lot_libelle == lu(autre)

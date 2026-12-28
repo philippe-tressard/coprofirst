@@ -38,6 +38,7 @@ from app.routers.acces.resident_schemas import (
 )
 from app.routers.acces.vues import AccesPorteur
 from app.schemas_communs import CorpsRecu
+from app.utils.acces_declare import prevenir_le_conseil
 from app.utils.acces_gestes import etat_avant, noter_si_modifie
 from app.utils.cloche import sonner
 from app.utils.destinataires import membres_cs_notifiables
@@ -171,7 +172,8 @@ def _declarer_acces(
             "Ce code figure au fichier du syndic pour un autre lot : "
             "le conseil syndical peut le corriger",
         )
-    if ligne and ligne.lot_id:
+    confirme = bool(ligne and ligne.lot_id)
+    if confirme:
         nomme = ligne.user_proprietaire_id
         if locataire:
             #  Il l'a en main, quoi que le fichier dise du locataire d'avant.
@@ -188,13 +190,11 @@ def _declarer_acces(
             lot_id=lot_unique_de_nature(session, type_acces, user.id),
         )
         session.add(objet)
-        ligne = None
+        prevenir_le_conseil(session, user)
 
     session.commit()
     session.refresh(objet)
-    return BadgeDeclare(
-        type=type_acces.cle, id=objet.id, code=code, import_resolu=ligne is not None
-    )
+    return BadgeDeclare(type=type_acces.cle, id=objet.id, code=code, import_resolu=confirme)
 
 
 # ── Vue résident ────────────────────────────────────────────────────────────

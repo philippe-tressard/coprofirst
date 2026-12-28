@@ -22,6 +22,7 @@ from sqlmodel import Session
 
 from app.models.copropriete import Batiment, Copropriete
 from app.models.core import RoleUtilisateur
+from tests.aides_base import compte
 from tests.aides_http import client_http
 from tests.aides_sources import modules_app
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
@@ -154,3 +155,27 @@ def test_le_controle_voit_la_composition_a_la_main():
     assert _ecritures_du_libelle('item["batiment_nom_souhaite"] = libelle(bat, None)') == 1
     assert _ecritures_du_libelle("lire_objet(R, d, batiment_nom_souhaite=x)") == 1
     assert _ecritures_du_libelle('x = item["batiment_nom_souhaite"]') == 0
+
+
+def _approuver_la_sienne(moteur, role=RoleUtilisateur.conseil_syndical, action="approuver"):
+    http, _ = client_http(moteur, role)
+    cree = http.post("/auth/me/demande-modification", json={"statut_souhaite": "locataire"})
+    assert cree.status_code == 201, cree.text
+    return http.post(f"/admin/demandes-profil/{cree.json()['id']}/traiter", json={"action": action})
+
+
+def test_un_autre_membre_approuve_la_demande_d_un_membre(moteur):
+    client_http(moteur, RoleUtilisateur.conseil_syndical)
+    refus = _approuver_la_sienne(moteur)
+    assert refus.status_code == 400, refus.text
+    assert "par un autre membre" in refus.json()["detail"]
+    #  La retirer reste permis, et l'administrateur corrige déjà sa propre fiche.
+    assert _approuver_la_sienne(moteur, action="rejeter").status_code == 200
+    assert _approuver_la_sienne(moteur, RoleUtilisateur.admin).status_code == 200
+
+
+def test_seul_au_conseil_il_approuve_la_sienne(moteur):
+    client_http(moteur, RoleUtilisateur.résident)
+    with Session(moteur) as s:
+        compte(s, prefixe="ancien", roles_json="conseil_syndical", actif=False)
+    assert _approuver_la_sienne(moteur).status_code == 200
