@@ -80,6 +80,62 @@ def test_une_boucle_retenue_se_voit_et_dit_ou():
     assert "_attendre_ici" in str(arret)
 
 
+def _attendre_un_releve(ecoute: Ecoute) -> None:
+    """Retient le fil de la boucle jusqu'à ce que sa pile soit relevée encore une fois."""
+    deja = len(ecoute.releves)
+    for _ in range(3_000):
+        if len(ecoute.releves) > deja:
+            return
+        time.sleep(0.01)
+    raise AssertionError("aucune pile relevée : le témoin ne décrit plus l'arrêt")
+
+
+def _la_suite(ecoute: Ecoute) -> None:
+    _attendre_un_releve(ecoute)
+
+
+def test_un_arret_garde_ses_piles_meme_quand_une_autre_attente_le_suit():
+    """🔴 Le faux rouge du 28/12/2026 (#4274) : l'attente finie, la boucle continue sans
+    battre, et la dernière pile ne montre plus que cette suite."""
+
+    async def servir():
+        async with boucle_ecoutee() as ecoute:
+            await asyncio.sleep(0.03)
+            _attendre_un_releve(ecoute)
+            _la_suite(ecoute)
+        return ecoute.pire_arret()
+
+    premiere, derniere = asyncio.run(servir()).piles
+    assert "_attendre_un_releve" in premiere and "_la_suite" not in premiere
+    assert "_la_suite" in derniere
+
+
+def test_les_piles_d_un_autre_silence_n_accusent_pas_le_plus_long():
+    """Sans quoi l'appelant cherché se trouverait dans un arrêt qui n'est pas le sien."""
+    ecoute = Ecoute(
+        boucle=[0.0, 1.0, 3.0],
+        temoin=_pas(0, 3),
+        releves=[(0.0, "le court"), (1.0, "le long"), (1.0, "sa suite")],
+    )
+    assert ecoute.pire_arret().piles == ["le long", "sa suite"]
+
+
+def test_chaque_silence_releve_ses_piles():
+    """Un premier silence, fût-il long, ne prive pas le suivant des siennes."""
+
+    async def servir():
+        async with boucle_ecoutee() as ecoute:
+            for _ in range(2):
+                await asyncio.sleep(0.03)
+                _attendre_un_releve(ecoute)
+                _attendre_un_releve(ecoute)
+        return ecoute.releves
+
+    releves = asyncio.run(servir())
+    par_silence = [sum(1 for depuis, _ in releves if depuis == d) for d in {d for d, _ in releves}]
+    assert par_silence == [2, 2]
+
+
 def test_le_processus_arrete_n_accuse_pas_la_boucle():
     """🔴 Le faux rouge du 25/12/2026 : un appel qui tient le verrou de Python arrête la
     boucle ET le témoin, comme un passage du ramasse-miettes."""

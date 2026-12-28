@@ -32,9 +32,9 @@ PAS = 0.01
 #: Ce qu'un silence du témoin compte au plus : au-delà, c'est tout le processus qui
 #: s'est arrêté. Dix pas : sur une machine chargée, un témoin en retard compte encore.
 SILENCE_COMPTE = 0.1
-#: À partir de quel silence de la boucle sa pile se relève, pour le message d'échec.
+#: À partir de quel silence de la boucle sa pile se relève, puis à chaque doublement.
 SILENCE_A_DECRIRE = 0.2
-#: Les cadres de cette pile : ceux du pool et de la session cachent l'appelant qui attend.
+#: Les cadres de chaque pile : ceux du pool et de la session cachent l'appelant qui attend.
 CADRES = 20
 
 
@@ -52,12 +52,14 @@ def arret_net(debut: float, fin: float, temoin: Iterable[float]) -> float:
 class Arret:
     utile: float
     brut: float
-    pile: str
+    #: Ce que faisait son fil, relevé plusieurs fois pendant CET arrêt, dans l'ordre.
+    piles: list[str]
 
     def __str__(self) -> str:
+        distinctes = list(dict.fromkeys(self.piles))
         return (
             f"boucle muette {self.brut:.2f} s, dont {self.utile:.2f} s pendant que le processus "
-            f"avançait. Dernière pile relevée dans son fil :\n{self.pile or '  (aucune)'}"
+            "avançait. Piles relevées dans son fil :\n" + ("\n".join(distinctes) or "  (aucune)")
         )
 
 
@@ -67,16 +69,23 @@ class Ecoute:
 
     boucle: list[float] = field(default_factory=list)
     temoin: list[float] = field(default_factory=list)
-    pile: str = ""
+    #: (dernier battement de la boucle, pile de son fil) : le battement dit de quel silence.
+    releves: list[tuple[float, str]] = field(default_factory=list)
 
     def pire_arret(self) -> Arret:
-        """Le plus long arrêt NET. Un témoin muet ne vaut pas « aucun arrêt » : il échoue."""
+        """Le plus long arrêt NET, et les piles relevées pendant lui.
+
+        TOUTES, pas la dernière : l'attente finie, la boucle sert encore ce qui était prêt
+        avant de battre. Sur une machine lente, la dernière pile tombe dans cette suite et
+        ne montre plus qui a attendu (#4274). Un témoin muet ne vaut pas « aucun arrêt » :
+        il échoue.
+        """
         assert len(self.temoin) > 1, "le fil témoin n'a pas battu : rien n'a été mesuré"
-        net, brut = max(
-            (arret_net(avant, apres, self.temoin), apres - avant)
+        net, brut, debut = max(
+            (arret_net(avant, apres, self.temoin), apres - avant, avant)
             for avant, apres in pairwise(self.boucle)
         )
-        return Arret(net, brut, self.pile)
+        return Arret(net, brut, [pile for depuis, pile in self.releves if depuis == debut])
 
 
 @asynccontextmanager
@@ -91,17 +100,22 @@ async def boucle_ecoutee() -> AsyncIterator[Ecoute]:
             ecoute.boucle.append(time.monotonic())
 
     def temoigner() -> None:
-        a_decrire = SILENCE_A_DECRIRE
+        a_decrire, depuis = SILENCE_A_DECRIRE, None
         fin = False
         while not fin:
             fin = fini.wait(PAS)  # un dernier battement à la sortie : il a tenu jusqu'au bout
             maintenant = time.monotonic()
             ecoute.temoin.append(maintenant)
-            silence = maintenant - ecoute.boucle[-1] if ecoute.boucle else 0.0
+            if not ecoute.boucle:
+                continue
+            dernier = ecoute.boucle[-1]
+            if dernier != depuis:  # un autre silence : ses piles se relèvent aussi
+                a_decrire, depuis = SILENCE_A_DECRIRE, dernier
+            silence = maintenant - depuis
             if silence >= a_decrire:
                 cadre = sys._current_frames().get(fil_de_la_boucle)
-                ecoute.pile = "".join(traceback.format_stack(cadre)[-CADRES:])
-                a_decrire = 2 * silence  # la pile du plus long, sans la relever à chaque pas
+                ecoute.releves.append((depuis, "".join(traceback.format_stack(cadre)[-CADRES:])))
+                a_decrire = 2 * silence  # sans la relever à chaque pas
 
     temoin = threading.Thread(target=temoigner, name="temoin-de-la-boucle", daemon=True)
     temoin.start()
