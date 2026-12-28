@@ -25,5 +25,7 @@ DROITS_DEPUIS_LE_PROFIL_0332 = (
 DROITS_DEPUIS_LE_PROFIL = (
     "Les titulaires d'un compte peuvent aussi passer par la messagerie de "
     "l'application, exporter et effacer leurs données depuis leur profil, et y "
-    "<strong>supprimer leur compte</strong> : l'effacement est immédiat."
+    "<strong>supprimer leur compte</strong> : l'effacement est immédiat. Depuis une version de "
+    "l'application mobile qui ne le propose pas encore, la demande est traitée par "
+    f"l'administration de la résidence sous {DELAI_TRAITEMENT_DEMANDE_JOURS}\xa0jours au plus."
 )
