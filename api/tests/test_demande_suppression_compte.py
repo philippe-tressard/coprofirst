@@ -1,14 +1,11 @@
-"""Demander la suppression de SON compte, et la traiter (#2699).
+"""Supprimer SON compte (#2699).
 
 L'App Store exige qu'une app qui ouvre des comptes permette d'en lancer la
-suppression (règle 5.1.1 v). Arbitrages du 12/11/2026 : une DEMANDE, traitée par
-l'administration ; mot de passe exigé ; aucun délai de rétractation ; la purge
-existante, inchangée ; la démonstration accepte la demande sans jamais effacer.
+suppression (règle 5.1.1 v). Depuis le 28/12/2026, l'effacement est immédiat :
+mot de passe exigé, purge de l'administration, démonstration jamais effacée.
 
-Ce fichier vérifie le COMPORTEMENT, route par route : la demande, le refus d'un
-mot de passe faux, la seconde demande refusée, le retrait, la file et son
-traitement — qui efface réellement le compte —, la démo, et le journal.
-Routeurs : `routers/auth_suppression.py` et `routers/admin/demandes_suppression.py`.
+La file de l'administration reste pour les demandes déposées avant : elles sont
+posées ici en base, l'API n'en crée plus.
 """
 
 from __future__ import annotations
@@ -21,7 +18,7 @@ from sqlmodel import Session, select
 from app.auth import oidc
 from app.auth.jwt import creer_jeton_acces, hash_password
 from app.config import get_settings
-from app.models.core import RoleUtilisateur, Utilisateur
+from app.models.core import ConfigSite, Notification, RoleUtilisateur, Utilisateur
 from app.models.identites import IdentiteExterne
 from app.models.validations import DemandeSuppressionCompte
 from app.utils.demande_suppression import CONSEQUENCES, RETRAIT_CHEZ_LE_FOURNISSEUR
@@ -74,114 +71,118 @@ def test_un_compte_lie_lit_ou_retirer_l_autorisation_chez_le_fournisseur(moteur)
     assert http.get(ROUTE).json()["consequences"] == attendu
 
 
-def test_la_demande_se_cree_puis_se_relit(moteur):
+def _demande_d_avant(moteur, ident: int, motif: str | None = None) -> int:
+    with Session(moteur) as s:
+        demande = DemandeSuppressionCompte(utilisateur_id=ident, motif=motif)
+        s.add(demande)
+        s.commit()
+        return demande.id
+
+
+def _existe(moteur, ident: int) -> bool:
+    with Session(moteur) as s:
+        return s.get(Utilisateur, ident) is not None
+
+
+def test_la_demande_efface_le_compte_aussitot(moteur, caplog):
     http, ident = _resident(moteur)
-    cree = _demander(http, motif="Je déménage")
-    assert cree.status_code == 201, cree.text
-    demande = cree.json()
-    assert demande["statut"] == "ouverte"
-    assert demande["traitee_le"] is None
-    assert demande["delai_annonce_jours"] == DELAI_TRAITEMENT_DEMANDE_JOURS
-    assert set(demande) == {"id", "statut", "cree_le", "traitee_le", "delai_annonce_jours"}
-    assert http.get(ROUTE).json()["demande"] == demande
+    with caplog.at_level(logging.INFO, logger="securite"):
+        reponse = _demander(http, motif="Je déménage")
+    assert reponse.status_code == 201, reponse.text
+    assert reponse.json()["statut"] == "traitee"
+    assert reponse.json()["compte_efface"] is True
+    assert "access_token" in reponse.headers.get("set-cookie", "")
+    assert not _existe(moteur, ident)
+    with Session(moteur) as s:
+        assert not s.exec(select(DemandeSuppressionCompte)).all()
+    for ligne in ("suppression_demandee", "suppression_traitee", "compte_supprime"):
+        assert ligne in caplog.text
+    assert "@" not in caplog.text
 
 
-def test_un_mot_de_passe_faux_ne_cree_rien(moteur):
+def test_la_raison_parvient_au_gestionnaire_sans_nom(moteur):
+    _, admin_id = client_http(moteur, RoleUtilisateur.admin)
+    with Session(moteur) as s:
+        s.add(ConfigSite(cle="site_manager_user_id", valeur=str(admin_id)))
+        s.commit()
+    http, ident = _resident(moteur)
+    assert _demander(http, raison="vente", motif="Acte signé").status_code == 201
+    with Session(moteur) as s:
+        (avis,) = s.exec(select(Notification).where(Notification.destinataire_id == admin_id)).all()
+        assert avis.corps == "Raison donnée par la personne : Vente — Acte signé"
+
+
+def test_un_mot_de_passe_faux_n_efface_rien(moteur):
     http, ident = _resident(moteur)
     refus = http.post(ROUTE, json={"mot_de_passe": "pas-le-bon"})
     assert refus.status_code == 400, refus.text
+    assert _existe(moteur, ident)
+
+
+def test_le_dernier_administrateur_ne_s_efface_pas(moteur):
+    """La même garde que l'administration : un rôle qui ne doit pas rester vacant."""
+    empreinte = hash_password(SECRET)
+    http, ident = client_http(moteur, RoleUtilisateur.admin, hashed_password=empreinte)
+    http.cookies.set("access_token", creer_jeton_acces(ident, empreinte))
+    refus = _demander(http)
+    assert refus.status_code in (400, 409), refus.text
+    assert _existe(moteur, ident)
     with Session(moteur) as s:
         assert not s.exec(select(DemandeSuppressionCompte)).all()
 
 
-def test_une_seconde_demande_ouverte_est_refusee(moteur):
-    http, _ = _resident(moteur)
-    assert _demander(http).status_code == 201
+def test_une_demande_d_avant_se_retire(moteur, caplog):
+    http, ident = _resident(moteur)
+    _demande_d_avant(moteur, ident)
     assert _demander(http).status_code == 409
-
-
-def test_la_demande_se_retire_puis_se_refait(moteur):
-    http, _ = _resident(moteur)
-    assert _demander(http).status_code == 201
-    assert http.delete(ROUTE).status_code == 204
-    assert http.get(ROUTE).json()["demande"] is None
+    with caplog.at_level(logging.INFO, logger="securite"):
+        assert http.delete(ROUTE).status_code == 204
+    assert "suppression_retiree" in caplog.text
     assert http.delete(ROUTE).status_code == 404
-    assert _demander(http).status_code == 201
+    assert _existe(moteur, ident)
 
 
 def test_la_file_et_le_traitement_sont_reserves_a_l_admin(moteur):
-    resident, _ = _resident(moteur)
-    demande = _demander(resident).json()
+    _, ident = _resident(moteur)
+    demande = _demande_d_avant(moteur, ident)
     cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     assert cs.get("/admin/demandes-suppression").status_code == 403
-    assert cs.post(f"/admin/demandes-suppression/{demande['id']}/traiter").status_code == 403
+    assert cs.post(f"/admin/demandes-suppression/{demande}/traiter").status_code == 403
 
 
-def test_le_traitement_efface_le_compte_par_la_purge(moteur, caplog):
-    resident, ident = _resident(moteur)
-    demande = _demander(resident, motif="Plus d'usage").json()
+def test_une_demande_d_avant_se_traite_par_la_purge(moteur, caplog):
+    _, ident = _resident(moteur)
+    demande = _demande_d_avant(moteur, ident, "Plus d'usage")
 
     admin, _ = client_http(moteur, RoleUtilisateur.admin)
-    file = admin.get("/admin/demandes-suppression")
-    assert file.status_code == 200, file.text
-    (ligne,) = file.json()
-    assert ligne["id"] == demande["id"]
-    assert ligne["utilisateur_id"] == ident
+    (ligne,) = admin.get("/admin/demandes-suppression").json()
+    assert ligne["id"] == demande
     assert ligne["motif"] == "Plus d'usage"
 
     with caplog.at_level(logging.INFO, logger="securite"):
-        traite = admin.post(f"/admin/demandes-suppression/{demande['id']}/traiter")
+        traite = admin.post(f"/admin/demandes-suppression/{demande}/traiter")
     assert traite.status_code == 200, traite.text
     assert traite.json()["compte_efface"] is True
-    assert traite.json()["statut"] == "traitee"
-    with Session(moteur) as s:
-        assert s.get(Utilisateur, ident) is None
-        assert not s.exec(select(DemandeSuppressionCompte)).all()
-    journal = caplog.text
-    assert "suppression_traitee" in journal and "compte_supprime" in journal
+    assert not _existe(moteur, ident)
+    assert "suppression_traitee" in caplog.text and "compte_supprime" in caplog.text
     assert admin.get("/admin/demandes-suppression").json() == []
 
 
-def test_une_demande_retiree_ne_se_traite_plus(moteur):
-    resident, ident = _resident(moteur)
-    demande = _demander(resident).json()
-    assert resident.delete(ROUTE).status_code == 204
-    admin, _ = client_http(moteur, RoleUtilisateur.admin)
-    assert admin.post(f"/admin/demandes-suppression/{demande['id']}/traiter").status_code == 409
-    with Session(moteur) as s:
-        assert s.get(Utilisateur, ident) is not None
-
-
-def test_en_demonstration_la_demande_aboutit_sans_effacer(moteur, monkeypatch):
+def test_en_demonstration_le_geste_aboutit_sans_effacer(moteur, monkeypatch):
     """La revue d'Apple voit le geste fonctionner ; le compte publié reste."""
     resident, ident = _resident(moteur)
     monkeypatch.setattr(get_settings(), "mode_demo", "oui")
-    cree = _demander(resident)
-    assert cree.status_code == 201, cree.text
-    admin, _ = client_http(moteur, RoleUtilisateur.admin)
-    traite = admin.post(f"/admin/demandes-suppression/{cree.json()['id']}/traiter")
-    assert traite.status_code == 200, traite.text
-    assert traite.json()["compte_efface"] is False
-    with Session(moteur) as s:
-        assert s.get(Utilisateur, ident) is not None
+    reponse = _demander(resident)
+    assert reponse.status_code == 201, reponse.text
+    assert reponse.json()["compte_efface"] is False
+    assert _existe(moteur, ident)
     #  La demande traitée n'empêche pas d'en refaire une : la démo se rejoue.
     assert resident.get(ROUTE).json()["demande"] is None
     assert _demander(resident).status_code == 201
 
 
-def test_la_demande_et_le_retrait_sont_journalises_sans_adresse(moteur, caplog):
-    http, ident = _resident(moteur)
-    with caplog.at_level(logging.INFO, logger="securite"):
-        _demander(http)
-        http.delete(ROUTE)
-    assert "suppression_demandee" in caplog.text
-    assert "suppression_retiree" in caplog.text
-    assert "@" not in caplog.text
-
-
-def test_la_politique_annonce_le_delai_servi():
+def test_la_politique_dit_l_effacement_immediat():
     from app.seed import DEFAULT_LEGAL
 
     politique = DEFAULT_LEGAL["politique_confidentialite"]
-    assert "demander la suppression de leur compte" in politique
-    assert f"{DELAI_TRAITEMENT_DEMANDE_JOURS}\xa0jours au plus" in politique
+    assert "supprimer leur compte</strong> : l'effacement est immédiat" in politique

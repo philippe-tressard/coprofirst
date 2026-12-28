@@ -12,6 +12,7 @@ import pytest
 from app.utils import messages_api
 from app.utils.demande_suppression import (
     CONSEQUENCES,
+    RAISONS,
     RETRAIT_CHEZ_LE_FOURNISSEUR,
     dire_dans_la_langue,
 )
@@ -19,6 +20,8 @@ from app.utils.textes_legaux.publication import avis_de_traduction
 from tests.aides_compose import RACINE
 
 PHRASES = [*CONSEQUENCES, *RETRAIT_CHEZ_LE_FOURNISSEUR.values()]
+#: La liste des raisons partage la section, sans être une phrase du texte à accepter.
+CHOIX = list(RAISONS.values())
 
 
 @pytest.mark.parametrize("phrase", PHRASES)
@@ -29,7 +32,7 @@ def test_chaque_phrase_a_sa_traduction(phrase):
 
 
 def test_aucune_traduction_ne_survit_a_sa_phrase():
-    lus = {messages_api.traduire(p, "en", "suppression")[1] for p in PHRASES}
+    lus = {messages_api.traduire(p, "en", "suppression")[1] for p in [*PHRASES, *CHOIX]}
     assert lus == {m.code for m in messages_api.catalogue("suppression").messages}
 
 

@@ -1,23 +1,28 @@
 <!--
-  **Demander la suppression de son compte** (#2699), dans le pavé RGPD du profil.
+  **Supprimer son compte** (#2699), dans le pavé RGPD du profil.
 
-  Le même geste que l'app iOS (règle 5.1.1 v de l'App Store) : la personne
-  DEMANDE, l'administration traite (arbitrage du 12/11/2026). Mot de passe exigé ;
-  la demande se retire tant qu'elle n'est pas traitée.
+  L'effacement est immédiat, sans intervention de l'administration (28/12/2026).
+  Mot de passe exigé. La démonstration accepte le geste et garde le compte.
+  Le retrait ne reste offert qu'aux demandes déposées avant cette date.
 
-  ⚠️ Ce qui est effacé et ce qui reste (`consequences`) et le délai annoncé sont
+  ⚠️ Ce qui est effacé et ce qui reste (`consequences`) sont
   SERVIS par l'API (`utils/demande_suppression`) : le site et l'app lisent le même
   texte, et il dit ce que fait réellement la purge.
 
   Aucune prop, comme `TelemetrieRGPD` : le composant parle seul à l'API.
 -->
 <script lang="ts">
-	import { suppressionCompte, type EtatDemandeSuppression } from '#lib/api/index.ts';
+	import { goto } from '$app/navigation';
+	import {
+		suppressionCompte,
+		type EtatDemandeSuppression,
+		type RaisonSuppression,
+	} from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
-	import { quandAuthResolue } from '#lib/stores/auth.ts';
+	import { currentUser, quandAuthResolue } from '#lib/stores/auth.ts';
 	import MotDePasseActuel from '#lib/components/MotDePasseActuel.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -27,6 +32,7 @@
 	let formulaire = false;
 	let motDePasse = '';
 	let motif = '';
+	let raison: RaisonSuppression | '' = '';
 	let envoi = false;
 
 	async function charger() {
@@ -42,14 +48,22 @@
 	async function demander() {
 		envoi = true;
 		try {
-			await suppressionCompte.demander({ mot_de_passe: motDePasse, motif: motif.trim() || null });
-			toast(
-				'success',
-				$t('Demande de suppression envoyée. Un accusé de réception vous est adressé.'),
-			);
+			const { compte_efface } = await suppressionCompte.demander({
+				mot_de_passe: motDePasse,
+				raison: raison || null,
+				motif: motif.trim() || null,
+			});
 			formulaire = false;
 			motDePasse = '';
 			motif = '';
+			raison = '';
+			if (compte_efface) {
+				toast('success', $t('Votre compte a été supprimé.'));
+				currentUser.set(null);
+				await goto('/auth/connexion');
+				return;
+			}
+			toast('info', $t('Démonstration : le compte est conservé.'));
 			await charger();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -93,13 +107,10 @@
 		</button>
 	{:else if etat && !formulaire}
 		<p class="texte-suppression">
-			{$t(
-				'Vous pouvez demander la suppression de votre compte ; l’administration de la résidence la traite sous {n} jours au plus.',
-				{ n: fmtNombre(etat.delai_annonce_jours) },
-			)}
+			{$t('La suppression est prise en compte immédiatement, sans retour arrière.')}
 		</p>
 		<button type="button" class="btn btn-sm btn-danger" on:click={() => (formulaire = true)}>
-			{$t('Demander la suppression de mon compte')}
+			{$t('Supprimer mon compte')}
 		</button>
 	{:else if etat}
 		<form on:submit|preventDefault={demander}>
@@ -114,12 +125,24 @@
 				bind:valeur={motDePasse}
 			/>
 			<div class="field">
-				<label for="suppression-motif">{$t('Motif (facultatif)')}</label>
+				<label for="suppression-raison">{$t('Raison (facultatif)')}</label>
+				<select id="suppression-raison" bind:value={raison}>
+					<option value="">{$t('Non précisée')}</option>
+					{#each etat.raisons ?? [] as choix (choix.code)}
+						<option value={choix.code}>{choix.libelle}</option>
+					{/each}
+				</select>
+			</div>
+			<div class="field">
+				<label for="suppression-motif">{$t('Commentaire (facultatif)')}</label>
 				<textarea id="suppression-motif" rows="2" maxlength="1000" bind:value={motif}></textarea>
 			</div>
+			<p class="texte-suppression">
+				{$t('La raison et le commentaire sont transmis au gestionnaire du site, sans votre nom.')}
+			</p>
 			<div class="actions-suppression">
 				<button type="submit" class="btn btn-sm btn-danger" disabled={envoi || !motDePasse}>
-					{$t('Confirmer la demande')}
+					{$t('Supprimer définitivement mon compte')}
 				</button>
 				<button
 					type="button"

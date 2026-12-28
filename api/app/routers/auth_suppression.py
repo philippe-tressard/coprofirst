@@ -2,9 +2,8 @@
 
 L'app iOS doit permettre de lancer la suppression du compte (règle 5.1.1 v de
 l'App Store) ; le site offre le même geste depuis Mon profil. Les règles —
-mot de passe, une demande à la fois, traitement par l'administration, démo
-jamais effacée — vivent dans `utils/demande_suppression`, partagé avec la file
-de l'administration (`routers/admin/demandes_suppression.py`).
+mot de passe, effacement immédiat, démo jamais effacée — vivent dans `utils/demande_suppression`, partagé avec la file
+des demandes d'avant (`routers/admin/demandes_suppression.py`).
 
 Même préfixe `/auth`, monté à part dans `main.py`, comme `auth_profil` et
 `auth_telemetrie` : il ne parle pas d'authentification.
@@ -30,6 +29,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 class DemandeSuppressionCreate(CorpsRecu):
     mot_de_passe: str = Field(min_length=1)
+    raison: Optional[regles.RaisonSuppression] = None
+    #: Le commentaire libre.
     motif: Optional[str] = Field(default=None, max_length=1000)
 
 
@@ -51,12 +52,18 @@ def demander_suppression(
     request: Request,
     body: DemandeSuppressionCreate,
     background_tasks: BackgroundTasks,
+    response: Response,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    """Demande la suppression de mon compte. 400 : mot de passe faux ; 409 : une demande est déjà en cours."""
-    demande = regles.deposer_demande(session, user, body.mot_de_passe, body.motif, background_tasks)
-    return regles.lire(demande)
+    """Supprime mon compte, aussitôt. 400 : mot de passe faux ; 409 : une demande est déjà en cours."""
+    demande = regles.deposer_demande(
+        session, user, body.mot_de_passe, body.motif, background_tasks, body.raison
+    )
+    if demande.compte_efface:
+        response.delete_cookie("access_token")
+        response.delete_cookie("refresh_token")
+    return demande
 
 
 @router.delete("/demande-suppression", status_code=204)

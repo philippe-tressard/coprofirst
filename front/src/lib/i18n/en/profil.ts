@@ -134,8 +134,8 @@ export const PROFIL: Record<string, string> = {
 		'Anything about your account{tiret}approval, role{tiret}always reaches you. The answer to an access fob request always arrives in the app; its email follows the first box under “Email notifications”.',
 	"Les réglages marqués « par défaut » n'ont jamais été modifiés : enregistrez pour en faire votre choix.":
 		'Settings marked “default” have never been changed: save to make them your choice.',
-	'Demande de suppression envoyée. Un accusé de réception vous est adressé.':
-		'Deletion request sent. An acknowledgement of receipt is on its way to you.',
+	'Votre compte a été supprimé.': 'Your account has been deleted.',
+	'Démonstration : le compte est conservé.': 'Demo: the account is kept.',
 	'Demande de suppression retirée : votre compte est conservé.':
 		'Deletion request withdrawn: your account is kept.',
 	'Supprimer mon compte': 'Delete my account',
@@ -145,12 +145,13 @@ export const PROFIL: Record<string, string> = {
 	'L’administration de la résidence la traite sous {n} jours au plus.':
 		'The residence administration processes it within {n} days at most.',
 	'Retirer ma demande': 'Withdraw my request',
-	'Vous pouvez demander la suppression de votre compte ; l’administration de la résidence la traite sous {n} jours au plus.':
-		'You can request the deletion of your account; the residence administration processes it within {n} days at most.',
-	'Demander la suppression de mon compte': 'Request the deletion of my account',
+	'La suppression est prise en compte immédiatement, sans retour arrière.':
+		'Deletion takes effect immediately and cannot be undone.',
+	'Raison (facultatif)': 'Reason (optional)',
+	'La raison et le commentaire sont transmis au gestionnaire du site, sans votre nom.':
+		'The reason and comment are passed on to the website administrator, without your name.',
 	'Votre mot de passe, pour confirmer': 'Your password, to confirm',
-	'Motif (facultatif)': 'Reason (optional)',
-	'Confirmer la demande': 'Confirm the request',
+	'Supprimer définitivement mon compte': 'Permanently delete my account',
 	//  Textes JURIDIQUES (#4203) : acceptés au mot près, le français fait foi.
 	"Conformément au RGPD, vous pouvez exercer vos droits d'accès, de rectification, d'effacement, de limitation et d'opposition, et votre droit à la portabilité des données traitées avec votre consentement, en écrivant au responsable du traitement à l'adresse indiquée dans la {politique}. Votre accord pour publier un avis se retire à tout moment depuis l'onglet Avis. En cas de litige, vous pouvez saisir la CNIL.":
 		'Under the GDPR, you can exercise your rights of access, rectification, erasure, restriction and objection, and your right to the portability of the data processed with your consent, by writing to the data controller at the address given in the {politique}. You can withdraw your consent to the publication of a review at any time from the Feedback tab. In the event of a dispute, you can lodge a complaint with the CNIL (the French data protection authority).',

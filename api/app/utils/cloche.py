@@ -56,8 +56,8 @@ MOTIFS_SYSTEME: dict[str, str] = {
     "moderation": "un signalement à modérer : l'obligation du conseil, pas un contenu",
     "tache_du_conseil": "un geste attendu du conseil (interphone d'un arrivant, "
     "courriel entrant à reporter) : une tâche, pas une information",
-    "suppression_compte": "une demande de suppression de compte, que l'administration "
-    "traite sous le délai annoncé (#2699)",
+    "suppression_compte": "un compte supprimé par son titulaire, avec la raison donnée : "
+    "une information pour le gestionnaire (#2699)",
     "bug": "un bogue signalé : il revient au gestionnaire du site, et à lui seul (#1191)",
     "rattachement": "un locataire rattaché à son bailleur par le seul nom : le gestionnaire vérifie (#1136)",
     "lot_rendu": "un locataire a rendu un lot à son bailleur : ses badges lui reviennent et le "
