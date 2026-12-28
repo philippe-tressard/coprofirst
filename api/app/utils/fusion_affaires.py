@@ -324,7 +324,9 @@ def fusionner(
                 cree_le=horloge.maintenant(),
             )
         )
-        a.statut, a.ferme_le = principale.statut, principale.ferme_le
+        #  Une date de fin reprise (« À confirmer », #4298) ne précède jamais l'ouverture.
+        a.statut, fin = principale.statut, principale.ferme_le
+        a.ferme_le = max(fin, a.cree_le) if fin else fin
         a.fusionnee_dans_id = principale.id
         a.mis_a_jour_le = horloge.maintenant()
         session.add(a)

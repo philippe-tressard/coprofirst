@@ -351,14 +351,11 @@ test('Nouvelle actualité : une date sans heure est signalée, rien ne part', as
 	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ debut: '2026-11-05T10:00' });
 });
 
-//  ⏸ La coche « stand-by » d'une Suite (#4298) : elle part avec sa date, et choisir
-//  un autre état la décoche.
-test('« Ajouter une suite » : le stand-by part avec sa date, un autre état le décoche', async ({
-	page,
-}) => {
+/** La fiche servie avec ces champs, une Suite ouverte, et ce qu'elle postera. */
+async function ouvrirUneSuite(page: Page, champs: object) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/tickets/7')
-			return { ...AFFAIRE, statut: 'en_cours', peut_changer_etat: true, peut_repondre: true };
+			return { ...AFFAIRE, peut_changer_etat: true, peut_repondre: true, ...champs };
 	});
 	const envois = await retenirLesEnvois(page, '/api/tickets/7/evolutions', 201, {
 		id: 91,
@@ -369,7 +366,15 @@ test('« Ajouter une suite » : le stand-by part avec sa date, un autre état le
 	await page.goto('/tickets/7');
 	await attendreHydratation(page);
 	await page.getByRole('button', { name: 'Ajouter une suite' }).first().click();
-	const formulaire = page.getByRole('group', { name: 'Ajouter une suite' });
+	return { formulaire: page.getByRole('group', { name: 'Ajouter une suite' }), envois };
+}
+
+//  ⏸ La coche « stand-by » d'une Suite (#4298) : elle part avec sa date, et choisir
+//  un autre état la décoche.
+test('« Ajouter une suite » : le stand-by part avec sa date, un autre état le décoche', async ({
+	page,
+}) => {
+	const { formulaire, envois } = await ouvrirUneSuite(page, { statut: 'en_cours' });
 	const coche = formulaire.getByRole('checkbox', { name: /En stand-by/ });
 
 	await coche.check();
@@ -388,3 +393,27 @@ test('« Ajouter une suite » : le stand-by part avec sa date, un autre état le
 		stand_by_reprise: '2099-01-15',
 	});
 });
+
+//  📅 Sortir de « À confirmer » (#4298) : la date de fin proposée est celle de la mise à
+//  confirmer, et ne part que si on en dit une autre.
+for (const [saisie, attendu] of [
+	['', undefined],
+	['2026-10-25', '2026-10-25'],
+] as const) {
+	test(`« Ajouter une suite » : date de fin ${saisie || 'proposée'} à la clôture`, async ({
+		page,
+	}) => {
+		const { formulaire, envois } = await ouvrirUneSuite(page, {
+			statut: 'a_confirmer',
+			a_confirmer_le: '2026-10-22T10:00:00',
+		});
+		await formulaire.getByRole('button', { name: /Résolu/ }).click();
+		const date = formulaire.getByLabel('Date de fin');
+		await expect(date).toHaveValue('2026-10-22');
+		if (saisie) await date.fill(saisie);
+		await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+		await expect.poll(() => envois.length).toBe(1);
+		expect(envois[0]).toMatchObject({ nouveau_statut: 'résolu' });
+		expect((envois[0] as { date_fin?: string }).date_fin).toBe(attendu);
+	});
+}

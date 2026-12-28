@@ -188,6 +188,8 @@ export interface Ticket extends PorteSaisiPourLu {
 	statut_libelle: string;
 	/** ⏸ Jour de reprise d'un dossier en stand-by, `null` hors pause. */
 	stand_by_reprise?: string | null;
+	/** 📅 Passage « à confirmer » : la date de fin proposée à la clôture. */
+	a_confirmer_le?: string | null;
 	/** L'état du suivi d'une actualité en clair — vide sans suivi (#2633). */
 	suivi_actualite_libelle: string;
 	/** Résolue ou annulée : elle quitte le suivi. */

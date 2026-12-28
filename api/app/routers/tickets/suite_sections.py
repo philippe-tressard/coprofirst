@@ -22,13 +22,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Optional
 
 from sqlmodel import Session
 
 from app.auth.deps import est_moderateur
 from app.models.core import STATUTS_TICKET_CLOS, Ticket, TicketEvolution, Utilisateur
+from app.utils.cloture_a_confirmer import dater_l_etat
 from app.utils import horloge
 from app.utils.etat_affaire import libelle_etat
 from app.utils.evolutions import exiger_saisie_valide, fil_de
@@ -122,6 +123,8 @@ def appliquer_statut(
     statut: str,
     ferme_le: datetime,
     *,
+    date_fin: Optional[date] = None,
+    corrige_depuis: Optional[str] = None,
     synthese: bool = True,
 ) -> None:
     """L'affaire prend `statut`, avec tout ce qu'un changement d'état emporte.
@@ -136,6 +139,8 @@ def appliquer_statut(
         suivi_actualite.appliquer_etat(ticket, statut, ferme_le)
         session.add(ticket)
         return
+    #  `corrige_depuis` : la correction d'une Suite (#4298) juge la sortie de « À confirmer »
+    #  depuis l'état d'AVANT elle, et d'un état clos à l'autre garde la fin déjà retenue.
     lue_avant = destinataires_par_defaut(ticket)
     statut_avant = ticket.statut
     ticket.statut = statut
@@ -143,8 +148,12 @@ def appliquer_statut(
     #  (standard du 30/09/2026) : tout le fil avec elle, et la Suite le dit.
     _tracer(evol, trace_lecture_par_defaut(ticket, lue_avant))
     #  Une seule liste des états clos — celle du modèle.
-    if statut in STATUTS_TICKET_CLOS:
+    garde = bool(corrige_depuis) and {statut, str(valeur(statut_avant))} <= {*STATUTS_TICKET_CLOS}
+    if statut in STATUTS_TICKET_CLOS and not (garde and ticket.ferme_le):
         ticket.ferme_le = ferme_le
+    quittait = corrige_depuis or statut_avant
+    if not garde and (ligne := dater_l_etat(ticket, quittait, ferme_le, date_fin)):
+        _tracer(evol, [ligne])
     ticket.mis_a_jour_le = horloge.maintenant()
     session.add(ticket)
     apres_cloture(ticket, session)  # la prochaine visite d'un contrat (#1092)
@@ -210,7 +219,7 @@ def corriger_suivi(
     if doit_propager_statut(
         evol.id, resultat_avant, fil, statut_affaire, devient_transition=evol.type == "etat"
     ):
-        appliquer_statut(session, ticket, evol, resultat_apres, evol.cree_le)
+        appliquer_statut(session, ticket, evol, resultat_apres, evol.cree_le, corrige_depuis=avant)
         return IssueDuSuivi(affaire_suivie=True)
     return IssueDuSuivi(
         affaire_suivie=False,

@@ -31,7 +31,6 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from app.models.tickets import CATEGORIES_RESERVEES_AU_CS, CategorieTicket, StatutTicket
-from app.models.tickets import STATUTS_TICKET_PREPARES
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import texte
 from app.utils.perimetres import perimetre_cible_json
@@ -128,7 +127,6 @@ def statut_pour(categorie: Any, demande: Optional[str] = None, *, est_cs: bool =
     if valeur(categorie) == ACTUALITE:
         return StatutTicket.publie.value
     proposables = {s.value for s in StatutTicket} - {StatutTicket.publie.value}
-    proposables -= set(STATUTS_TICKET_PREPARES)
     if est_cs and demande in proposables:
         return demande
     return StatutTicket.ouvert.value
