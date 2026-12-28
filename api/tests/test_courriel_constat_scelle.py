@@ -170,6 +170,11 @@ def test_la_reponse_du_syndic_redirigee_entre_au_dossier(scene, relever, cle, mo
     dns_du_site(monkeypatch, dns_redirection(cle))
     ligne = relever(rediriger(brut, cle, constat=_constat_reel(brut)))
     assert ligne.decision == ACCEPTE, ligne.motif
+    #  La ligne que le conseil lit dans Courriels, mot pour mot.
+    assert ligne.motif == (
+        "ajouté au fil du dossier — signé par syndic.test, "
+        "constaté par mail.ovh.net avant la redirection"
+    )
     assert "Nous intervenons jeudi." in _evolutions(session, ticket)[-1].contenu
 
 
