@@ -51,7 +51,6 @@ from app.seed.contenus_legaux_personnes_exterieures import (
 )
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app.utils.dates_fr import duree_conservation
-from app.utils.delais_rgpd import DELAI_TRAITEMENT_DEMANDE_JOURS
 from app.utils.erreurs_navigateur import CONSERVATION_JOURS as CONSERVATION_MESURES_JOURS
 from app.utils.maintenance import CONSERVATION_COURRIELS_JOURS
 from app.utils.plateforme import (
