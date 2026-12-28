@@ -123,7 +123,9 @@ SCELLEURS_DE_CONFIANCE = frozenset({"mail.ovh.net"})
 #: `dkim=<résultat>` en tête d'un segment d'`Authentication-Results`, et ses propriétés :
 #: `header.d` (le domaine signataire), `header.b` (le début de la signature, RFC 6008).
 _DKIM_RESULTAT = re.compile(r"^\s*dkim\s*=\s*([a-z]+)", re.I)
-_DKIM_PROPRIETE = re.compile(r"(?<![\w.-])header\.([db])\s*=\s*([\w.+/=-]+)", re.I)
+_DKIM_PROPRIETE = re.compile(r"(?<![\w.-])header\.([db])\s*=\s*", re.I)
+#: Leur valeur, nue ou entre guillemets : un « / » la fait citer (RFC 8601 §2.2).
+_DKIM_VALEUR = re.compile(r'"([\w.+/=-]+)"|([\w.+/=-]+)')
 #: En deçà, le début d'une signature n'en désigne pas une seule (RFC 6008 §4).
 _DEBUT_DE_SIGNATURE = 8
 _INSTANCE = re.compile(rb"(?:^|;)\s*i\s*=\s*(\d+)\s*(?:;|$)")
@@ -216,19 +218,28 @@ def _resultats_dkim(constat: str) -> list[tuple[bool, str, str]]:
 
     Un point-virgule entre guillemets ou en commentaire ne sépare rien : c'est du texte. Un
     constat dont les guillemets ne se ferment pas ne dit rien.
+
+    La structure se lit sur le texte masqué, et seule la VALEUR d'une propriété trouvée là se
+    relit dans le constat, à la même place. Une valeur illisible vaut "" : elle ne désigne
+    rien, et compte quand même comme une propriété.
     """
     try:
         masque = masquer(constat)
     except ExpediteurIllisible:
         return []
     resultats = []
-    for segment in masque.split(";"):
-        resultat = _DKIM_RESULTAT.match(segment)
-        lues = _DKIM_PROPRIETE.findall(segment) if resultat else []
-        domaines = [v.lower().rstrip(".") for nom, v in lues if nom.lower() == "d"]
-        if len(domaines) == 1:
-            debut = next((v for nom, v in lues if nom.lower() == "b"), "")
-            resultats.append((resultat.group(1).lower() == "pass", domaines[0], debut))
+    for segment in re.finditer(r"[^;]+", masque):
+        resultat = _DKIM_RESULTAT.match(segment[0])
+        if not resultat:
+            continue
+        lues: dict[str, list[str]] = {"d": [], "b": []}
+        for propriete in _DKIM_PROPRIETE.finditer(segment[0]):
+            valeur = _DKIM_VALEUR.match(constat, segment.start() + propriete.end())
+            lues[propriete[1].lower()].append((valeur[1] or valeur[2]) if valeur else "")
+        domaines = [v.lower().rstrip(".") for v in lues["d"]]
+        if len(domaines) == 1 and domaines[0]:
+            debut = next(iter(lues["b"]), "")
+            resultats.append((resultat[1].lower() == "pass", domaines[0], debut))
     return resultats
 
 
