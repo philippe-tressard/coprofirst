@@ -46,6 +46,9 @@ export interface ValidationDemandee {
 	ancienResident: string;
 	/** Les lignes du fichier que le conseil dit être à la société de ce compte (#4130). */
 	lignesDeSociete: Set<number>;
+	/** Les lots au seul nom de famille que le conseil dit être à cette personne (#4231) ; `null` :
+	 *  l'écran ne les a pas montrés, et l'annonce du serveur le dit. */
+	lotsDuNom: Set<number> | null;
 }
 
 /** La demande à l'ouverture : rien de coché, le bâtiment du compte repris. */
@@ -54,6 +57,7 @@ export const demandeVierge = (batiment = ''): ValidationDemandee => ({
 	batiment,
 	ancienResident: '',
 	lignesDeSociete: new Set(),
+	lotsDuNom: null,
 });
 
 /**
@@ -69,7 +73,10 @@ export async function validerCompte(
 	utilisateur: CompteAValider,
 	demande: ValidationDemandee,
 ): Promise<Annonce[]> {
-	const reponse = await adminApi.traiterCompte(utilisateur.id, { action: 'valider' });
+	const reponse = await adminApi.traiterCompte(utilisateur.id, {
+		action: 'valider',
+		...(demande.lotsDuNom && { import_ids: [...demande.lotsDuNom] }),
+	});
 	const annonces: Annonce[] = reponse.annonce ? [reponse.annonce] : [];
 	const lignes = [...demande.lignesDeSociete];
 	if (lignes.length) annonces.push(await rattacherLaSociete(utilisateur.id, lignes));

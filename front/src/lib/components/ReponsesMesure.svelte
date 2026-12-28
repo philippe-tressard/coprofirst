@@ -88,10 +88,4 @@
 		align-items: center;
 		gap: 0.5rem;
 	}
-	/*  Au doigt : une cible de 44 px (socle 11 §10). */
-	@media (max-width: 480px) {
-		.reponses button {
-			min-height: 44px;
-		}
-	}
 </style>

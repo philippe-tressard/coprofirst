@@ -89,7 +89,7 @@ export const admin = {
 	//  Elle figurait au relevé des « clients sans appelant » ; le tri a montré
 	//  qu'elle n'était ni un manque ni une avance, mais une COPIE. Elle était aussi
 	//  la seule des deux dont le nom fût en anglais.
-	traiterCompte: (id: number, data: { action: string; motif?: string }) =>
+	traiterCompte: (id: number, data: { action: string; motif?: string; import_ids?: number[] }) =>
 		//  🔴 Le retour est TYPÉ, et c'est le fond du sujet : sans argument de type,
 		//  `api.post` rend `{}`, et l'écran qui lit `res.auto_match.…` ne compile
 		//  pas. C'est exactement ce qui l'avait fait réécrire l'appel en dur avec
