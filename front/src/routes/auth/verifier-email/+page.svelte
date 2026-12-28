@@ -31,7 +31,7 @@
 		}
 	});
 
-	async function confirmer() {
+	async function confirmerAdresse() {
 		status = 'loading';
 		try {
 			const reponse = await authApi.verifierEmail(token);
@@ -55,7 +55,7 @@
 				{$t('Pressez ce bouton pour confirmer que cette adresse e-mail est la vôtre.')}
 			</p>
 			<div class="lien-retour">
-				<button type="button" class="btn btn-primary" on:click={confirmer}>
+				<button type="button" class="btn btn-primary" on:click={confirmerAdresse}>
 					{$t('Confirmer mon adresse')}
 				</button>
 			</div>
