@@ -102,31 +102,37 @@ async function casesRendues(formulaire: Locator): Promise<string[]> {
 	return [...libelles];
 }
 
-async function ouvrirLaReponse(page: Page): Promise<{ formulaire: Locator; envois: unknown[] }> {
+/** Retient ce qui est POSTÉ sur `chemin`, et y répond. */
+async function retenirLesEnvois(page: Page, chemin: string, status: number, reponse: object) {
 	const envois: unknown[] = [];
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/tickets/7') return AFFAIRE;
-	});
-	//  Enregistrée APRÈS : Playwright essaie la dernière route d'abord.
 	await page.route(
-		(url) => url.pathname === '/api/tickets/7/messages',
+		(url) => url.pathname === chemin,
 		(route) => {
 			if (route.request().method() !== 'POST') return route.fallback();
 			envois.push(route.request().postDataJSON());
 			return route.fulfill({
-				status: 200,
+				status,
 				contentType: 'application/json',
-				body: JSON.stringify({
-					id: 90,
-					ticket_id: 7,
-					contenu: '<p>Réponse</p>',
-					interne: false,
-					cree_le: '2026-10-22T10:00:00',
-					fichiers_urls: [],
-				}),
+				body: JSON.stringify(reponse),
 			});
 		},
 	);
+	return envois;
+}
+
+async function ouvrirLaReponse(page: Page): Promise<{ formulaire: Locator; envois: unknown[] }> {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/tickets/7') return AFFAIRE;
+	});
+	//  Enregistrée APRÈS : Playwright essaie la dernière route d'abord.
+	const envois = await retenirLesEnvois(page, '/api/tickets/7/messages', 200, {
+		id: 90,
+		ticket_id: 7,
+		contenu: '<p>Réponse</p>',
+		interne: false,
+		cree_le: '2026-10-22T10:00:00',
+		fichiers_urls: [],
+	});
 	await page.goto('/tickets/7');
 	await attendreHydratation(page);
 	//  Le bouton sous le fil des messages — le seul qui ouvre ce formulaire depuis
@@ -350,23 +356,16 @@ test('Nouvelle actualité : une date sans heure est signalée, rien ne part', as
 test('« Ajouter une suite » : le stand-by part avec sa date, un autre état le décoche', async ({
 	page,
 }) => {
-	const envois: unknown[] = [];
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/tickets/7')
 			return { ...AFFAIRE, statut: 'en_cours', peut_changer_etat: true, peut_repondre: true };
 	});
-	await page.route(
-		(url) => url.pathname === '/api/tickets/7/evolutions',
-		(route) => {
-			if (route.request().method() !== 'POST') return route.fallback();
-			envois.push(route.request().postDataJSON());
-			return route.fulfill({
-				status: 201,
-				contentType: 'application/json',
-				body: JSON.stringify({ id: 91, ticket_id: 7, type: 'etat', fichiers_urls: [] }),
-			});
-		},
-	);
+	const envois = await retenirLesEnvois(page, '/api/tickets/7/evolutions', 201, {
+		id: 91,
+		ticket_id: 7,
+		type: 'etat',
+		fichiers_urls: [],
+	});
 	await page.goto('/tickets/7');
 	await attendreHydratation(page);
 	await page.getByRole('button', { name: 'Ajouter une suite' }).first().click();
