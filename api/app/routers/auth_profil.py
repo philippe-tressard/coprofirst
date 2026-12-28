@@ -125,7 +125,6 @@ def update_me(
             background_tasks=background_tasks,
             request=request,
         )
-    changer_et_prevenir(session, user, body.nom, body.prenom)
     if body.telephone is not None:
         user.telephone = body.telephone
     if body.societe is not None:
@@ -179,6 +178,9 @@ def update_me(
         if body.demarche_arrivant not in ("nouvel_arrivant", "deja_resident"):
             raise HTTPException(400, "Valeur invalide pour demarche_arrivant")
         user.demarche_arrivant = body.demarche_arrivant
+    #  EN DERNIER : l'avis au conseil lit la base, ce qui y écrit déjà le nom ; un refus
+    #  ci-dessus ne laisse donc rien derrière lui (🔒 `test_langue_utilisateur.py`).
+    changer_et_prevenir(session, user, body.nom, body.prenom)
     session.add(user)
     session.commit()
     session.refresh(user)
