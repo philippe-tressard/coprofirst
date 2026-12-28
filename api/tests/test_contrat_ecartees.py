@@ -135,13 +135,12 @@ def test_sur_les_vrais_planchers_le_marquage_decide():
 # ── La déclaration est celle du dépôt de l'app ────────────────────────────────
 
 
-def test_l_ios_se_lit_en_tuple_ou_en_dictionnaire_et_rien_d_autre():
+def test_l_ios_se_lit_en_tuple_de_chemins_et_rien_d_autre():
     assert ec.lire_ios('VERSION = "v1"\n') == ()
     assert ec.lire_ios('ECARTEES = ("/a", "/b")\n') == ("/a", "/b")
-    assert ec.lire_ios('ECARTEES: dict[str, str] = {"/a": "raison"}\n') == ("/a",)
-    for illisible in ('ECARTEES = "/a /b"\n', "ECARTEES = (1,)\n", "ECARTEES = tuple(X)\n"):
+    for valeur in ('"/a /b"', '("/a")', '["/a"]', '{"/a": "raison"}', "(1,)", "tuple(X)"):
         with pytest.raises(ValueError):
-            ec.lire_ios(illisible)
+            ec.lire_ios(f"ECARTEES = {valeur}\n")
 
 
 DEPOTS = {

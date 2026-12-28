@@ -11,8 +11,7 @@ hors de son client généré les retiendrait encore, et aucune ne partirait jama
 L'app dit dans son dépôt, à son étiquette, les CHEMINS qu'elle écarte (`ECARTEES`), toutes
 méthodes comprises :
 - l'Android : `contrat/plancher.env`, `ECARTEES="/x /y/{id}"` — son build les ôte du client ;
-- l'iOS : `scripts/generateurs/_plancher.py`, un littéral, tuple de chemins ou dictionnaire
-  chemin → raison.
+- l'iOS : `scripts/generateurs/_plancher.py`, un tuple littéral de chemins.
 
 La déclaration se recopie sur l'entrée de la version (`VersionPubliee.ecartees`) et se
 contrôle comme les greffes : tout écart avec le dépôt de l'app est refusé, dans les deux
@@ -69,9 +68,9 @@ def lire_ios(plancher_py: str) -> tuple[str, ...]:
     lues = _affectation(plancher_py, CLE)
     if lues is None:
         return ()
-    if not isinstance(lues, (tuple, list, dict)) or not all(isinstance(c, str) for c in lues):
-        raise ValueError(f"{CLE} : ni tuple de chemins, ni dictionnaire chemin → raison")
-    return tuple(lues)
+    if not isinstance(lues, tuple) or not all(isinstance(c, str) for c in lues):
+        raise ValueError(f"{CLE} (_plancher.py) : autre chose qu'un tuple littéral de chemins")
+    return lues
 
 
 def ecarts_au_depot(
