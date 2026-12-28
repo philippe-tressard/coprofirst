@@ -24,9 +24,8 @@
 
    Au thème clair, l'îlot vaut exactement ce qui l'entoure : rien ne change.
 
-   🔒 `npm run lint:ilots-clairs` : tout `<iframe>` (les supports rendus par le
-   serveur) et chaque support déclaré porte la classe ; `e2e/sombre-zone-d`
-   mesure le fond, le texte et le schéma de l'îlot sous le sombre forcé.
+   Tout `<iframe>` (les supports rendus par le serveur) et chaque support rendu
+   sans cadre porte la classe ; 🔒 `e2e/sombre-zone-d` mesure le fond, le texte et le schéma de l'îlot sous le sombre forcé.
    ───────────────────────────────────────────────────────────────────────── */
 
 .ilot-clair {

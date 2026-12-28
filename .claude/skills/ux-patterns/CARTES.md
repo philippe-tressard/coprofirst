@@ -108,7 +108,7 @@ pas** — `CarteContrat` et `CartePrestataire` — pendant un mois, avec l'ancie
 avait abandonné. Personne ne l'a vu, et la raison compte : **rien ne relit une
 carte qu'on ne touche pas, et les deux étaient cohérentes ENTRE ELLES.** C'est
 la forme la plus durable d'un écart — il faut une machine pour la voir. Même
-famille que `lint:seuil-listes` (§0) : une règle écrite dans une skill ne se
+famille que le seuil des listes courtes (§0) : une règle écrite dans une skill ne se
 relit pas avant de toucher un écran qu'on croit sans rapport.
 
 **L'ORDRE DES ICÔNES est celui de la carte de ticket**, désignée comme référence :

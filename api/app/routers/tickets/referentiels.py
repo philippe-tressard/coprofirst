@@ -39,7 +39,7 @@ from pydantic import BaseModel
 from app.auth.deps import get_current_user
 from app.auth.gestes_affaire import categorie_permise
 from app.models.core import StatutTicket, Utilisateur
-from app.models.tickets import STATUTS_TICKET_SANS_CYCLE
+from app.models.tickets import STATUTS_TICKET_PREPARES, STATUTS_TICKET_SANS_CYCLE
 from app.utils.carnet_entretien import est_du_bati
 from app.utils.etat_affaire import affaire_close
 from app.utils.categories_ticket import CATEGORIES_EN_TETE, GRILLE_CATEGORIES, libelle_categorie
@@ -104,7 +104,8 @@ class ReferentielsAffaires(BaseModel):
 
 def _proposable(code: str) -> bool:
     """Un état du cycle (`StatutTicket`), hors celui d'une actualité."""
-    return code in {s.value for s in StatutTicket} and code not in STATUTS_TICKET_SANS_CYCLE
+    etats = {s.value for s in StatutTicket}
+    return code in etats.difference(STATUTS_TICKET_SANS_CYCLE, STATUTS_TICKET_PREPARES)
 
 
 def referentiels_pour(user: Utilisateur, langue: str = LANGUE_PAR_DEFAUT) -> ReferentielsAffaires:

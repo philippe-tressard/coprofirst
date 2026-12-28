@@ -33,6 +33,7 @@
   l'état ? » : c'était déjà possible, mais il fallait le deviner.
 -->
 <script lang="ts">
+	import CaseStandBy from '#lib/components/CaseStandBy.svelte';
 	import SectionWorkflow from '#lib/components/SectionWorkflow.svelte';
 	import type { EntiteDeclaree } from '#lib/entites/types.ts';
 	import { pliageDe } from '#lib/pliage.ts';
@@ -48,6 +49,10 @@
 	export let nouveauStatut: string;
 	/** Le libellé de l'état courant, déjà traduit ; vide en correction. */
 	export let badge: string;
+	/** ⏸ La coche est-elle offerte ? (`CaseStandBy`) */
+	export let avecStandBy = false;
+	export let coche = false;
+	export let reprise = '';
 </script>
 
 <!--  Suivi : l'état COURANT actif à l'ouverture ; le garder tel quel fait
@@ -60,4 +65,8 @@
 	valeur={nouveauStatut || courant}
 	{badge}
 	on:choisir={(e) => (nouveauStatut = e.detail)}
-/>
+>
+	{#if avecStandBy}
+		<CaseStandBy {idPrefixe} bind:coche bind:reprise />
+	{/if}
+</SectionWorkflow>

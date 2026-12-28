@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.100.0",
+  "version": "1.101.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -419,6 +419,10 @@
         "Changer la photo": "Change photo",
         "Chargement…": "Loading…",
         "Chez le prestataire": "With the contractor",
+        "À confirmer": "To be confirmed",
+        "En stand-by": "On hold",
+        "Date de reprise": "Resume date",
+        "Stand-by jusqu’au {jour}": "On hold until {jour}",
         "Chez le syndic": "With the managing agent",
         "Close, avant réouverture": "Closed, before reopening",
         "Commentaire": "Comment",
@@ -5277,6 +5281,7 @@
         "en_ag": "ag",
         "en_cours": "syndic",
         "chez_prestataire": "fournisseur",
+        "a_confirmer": "cs",
         "résolu": "termine",
         "annulé": "annule"
       }

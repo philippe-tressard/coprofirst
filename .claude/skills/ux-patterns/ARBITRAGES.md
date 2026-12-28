@@ -388,3 +388,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : un mois affichait plus d'« uniques » que la copropriété n'a de comptes. Par page, rien ne garde au-delà de 30 jours qui a lu quoi : le vrai nombre n'existe pas.
 - **Écarté** : retirer la colonne de ces deux vues (une information visible disparaîtrait).
 - **Tenu par** : `test_telemetrie_presence.py`, `e2e/telemetrie-nombres-fr.spec.ts`.
+
+### n° 122 · en vigueur — Le stand-by est une pause d'un dossier, pas un état
+28/12/2026 · #4298 · l'utilisateur · non écrit dans `SKILL.md`
+- **Décidé** : une coche « ⏸ En stand-by » au Suivi d'une Suite, réservée au conseil, avec commentaire et date de reprise obligatoires. Le dossier garde son état et son porteur ; les relances se taisent jusqu'à la date ; tout changement d'état décoche. La dernière ligne dit « ⏸ Stand-by jusqu'au … », au fil comme aux Dossiers. La date de clôture n'en dépend pas. « À confirmer », lui, est un état.
+- **Pourquoi** : un dossier en attente n'a pas changé de mains ; un état de plus perdrait qui doit agir.
+- **Écarté** : un état « stand-by » dans le cycle.
+- **Tenu par** : `api/tests/test_stand_by.py`, `front/e2e/case-montree-charge-envoyee.spec.ts`.

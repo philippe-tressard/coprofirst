@@ -300,8 +300,7 @@ regardent pour valider ce qui sortira — papier et messagerie ne suivent pas le
 thème. L'élément porte `class="ilot-clair"` : il partage la règle `:root` de
 `socle.css` (les jetons clairs, sans recopie) et `styles/ilots-clairs.css` lui
 donne `color-scheme: light` et le fond blanc. Tout `<iframe>`, et chaque support
-rendu sans cadre (déclaré dans `SUPPORTS`), la porte — 🔒 `npm run
-lint:ilots-clairs`, `e2e/sombre-zone-d.spec.ts`. Une image téléversée composée
+rendu sans cadre, la porte — 🔒 `e2e/sombre-zone-d.spec.ts`. Une image téléversée composée
 pour le clair (le logo) prend un fond par jeton, invisible au clair
 (`--color-fond-logo`), jamais un filtre ni une seconde image.
 

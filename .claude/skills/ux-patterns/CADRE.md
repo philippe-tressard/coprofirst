@@ -234,7 +234,8 @@ utilisateur (7). Le seuil les exclut, et il est **écrit ici pour que la questio
 ne se repose pas à chaque écran** : c'est en y répondant au cas par cas qu'on a
 obtenu sept pastilles réécrites à la main.
 
-🔒 **Garde-fou depuis le 06/09/2026 : `npm run lint:seuil-listes`.** La règle
+⚠️ **Tenue par la relecture** : son contrôle, écrit le 06/09/2026, a été retiré le
+28/12/2026 — il n'avait jamais rien refusé. La règle
 existait depuis huit jours et **n'avait pas été appliquée** au filtre « type » des
 petites annonces — trois valeurs en `<select>`. Personne ne l'a vu : une règle
 écrite dans une skill ne se relit pas avant de toucher un écran qu'on croit sans
@@ -265,10 +266,7 @@ n'existe plus.
 
 ⚠️ **Le tri est la seule exception au seuil** : trois valeurs, mais un ORDRE et
 non un filtre — trois pastilles de tri à côté des pastilles de type se liraient
-comme un seul filtre. Elle est **déclarée** par la prop `tri`, que
-`lint:seuil-listes` lit : le contrôle mesure aussi `<PastilleDeroulante
-options={CONSTANTE}>`, sans quoi il serait devenu aveugle le jour où le `{#each}`
-est parti dans le composant.
+comme un seul filtre. Elle est **déclarée** par la prop `tri`.
 
 ⚠️ **Le seuil décide d'une CONVERSION, il n'impose pas de revenir en arrière.**
 Les douze filtres d'équipement de `prestataires` restaient des pastilles — ils
@@ -422,7 +420,7 @@ le **bouton** qui reste en haut, pas la boîte qu'il ouvre. Le bouton s'efface
 pendant la saisie (#367), le formulaire prend sa place dans le flux — après ce
 qui qualifie la liste.
 
-🔒 **Garde-fou depuis le 24/09/2026 : `npm run lint:filtre-avant-formulaire`.**
+⚠️ **Tenue par la relecture, le formulaire OUVERT** (contrôle retiré le 28/12/2026).
 La règle était écrite ici depuis douze jours, et la Boîte à idées comme les Petites
 annonces rendaient encore leur filtre SOUS la boîte ouverte (#1186) — signalé à
 l'écran, jamais en relecture, puisque l'écart n'existe que le formulaire ouvert.

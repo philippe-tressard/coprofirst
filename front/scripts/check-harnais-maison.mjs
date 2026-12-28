@@ -47,7 +47,6 @@ const A_MIGRER = 'écrit son propre harnais : à passer sur `autotest` (lib-auto
 const HARNAIS_A_MIGRER = Object.fromEntries(
 	[
 		'check-a11y.mjs',
-		'check-alias-lib.mjs',
 		'check-arbitrages.selftest.mjs',
 		'check-archives.mjs',
 		'check-badge.mjs',
@@ -76,7 +75,6 @@ const HARNAIS_A_MIGRER = Object.fromEntries(
 		'check-palette-sombre.mjs',
 		'check-pictogrammes.mjs',
 		'check-section-nommee.mjs',
-		'check-seuil-listes-courtes.mjs',
 		'check-statuts.mjs',
 		'check-styles-en-ligne.mjs',
 		'check-suite-eteignable.mjs',

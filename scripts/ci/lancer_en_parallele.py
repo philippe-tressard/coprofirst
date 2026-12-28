@@ -23,6 +23,7 @@ import concurrent.futures
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import pathlib
 
@@ -59,7 +60,23 @@ def jouer(commande):
     return commande, fini.returncode, sortie, time.monotonic() - debut
 
 
-def lancer(commandes, travailleurs, ecrire=print):
+def journal_du_poste(environnement=None):
+    """Où noter les rouges du poste ; None en CI, où l'annotation les nomme déjà."""
+    if (os.environ if environnement is None else environnement).get('CI'):
+        return None
+    fini = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                          capture_output=True, text=True)
+    return pathlib.Path(fini.stdout.strip()) / 'controles-rouges.tsv' if fini.returncode == 0 else None
+
+
+def noter_rouges(journal, commandes, quand):
+    """Une ligne `date<TAB>commande` par rouge : `rendement_controles.py` la relit."""
+    if journal and commandes:
+        with journal.open('a', encoding='utf-8') as f:
+            f.writelines(f'{quand}\t{c}\n' for c in commandes)
+
+
+def lancer(commandes, travailleurs, ecrire=print, journal=None):
     if not commandes:
         ecrire("::error::aucune commande à lancer — une liste vide ne prouve rien")
         return 2
@@ -76,6 +93,7 @@ def lancer(commandes, travailleurs, ecrire=print):
     total = time.monotonic() - debut
     ecrire(f"{len(commandes) - len(echecs)}/{len(commandes)} commande(s) réussie(s) "
            f"en {total:.0f} s sur {travailleurs} travailleur(s)")
+    noter_rouges(journal, echecs, time.strftime('%Y-%m-%d %H:%M:%S'))
     return 1 if echecs else 0
 
 
@@ -99,6 +117,12 @@ def _selftest():
     attendre('l\'échec est nommé', 'exit 3' in texte, True)
     attendre('sa sortie est donnée', 'cause-visible' in texte, True)
     attendre('la suivante est jouée', 'OK' in texte and 'echo apres' in texte, True)
+    #  Les rouges du poste se gardent, un par ligne ; en CI, rien ne s'écrit.
+    with tempfile.TemporaryDirectory() as dossier:
+        journal = pathlib.Path(dossier) / 'rouges.tsv'
+        lancer(['true', 'exit 3'], 1, lignes.append, journal)
+        attendre('rouge noté au journal', [x.split('\t')[1] for x in journal.read_text().splitlines()], ['exit 3'])
+    attendre('en CI : aucun journal', journal_du_poste({'CI': 'true'}), None)
     #  Le cas zéro.
     lignes = []
     attendre('liste vide → 2', lancer([], 2, lignes.append), 2)
@@ -121,7 +145,8 @@ def main(argv):
     elif len(argv) > 1:
         print(__doc__)
         return 64
-    return lancer(lire_commandes(sys.stdin), nombre_de_travailleurs(travailleurs))
+    return lancer(lire_commandes(sys.stdin), nombre_de_travailleurs(travailleurs),
+                  journal=journal_du_poste())
 
 
 if __name__ == '__main__':

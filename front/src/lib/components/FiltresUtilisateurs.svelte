@@ -6,8 +6,6 @@
   étaient des `<select>` natifs repeints à la main (`.role-select`), à côté
   d'une barre de filtres partout ailleurs en pastilles. `ux-patterns` : au-delà
   de six entrées, `PastilleDeroulante` ; en dessous, des pastilles.
-  `lint:seuil-listes` ne l'a pas vu — il cherchait la classe `filter-select`,
-  qui n'existait plus nulle part.
 
   Le FILTRAGE reste dans la page : ce composant ne dit que ce qu'on a choisi.
 -->

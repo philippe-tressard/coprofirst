@@ -64,6 +64,7 @@ COLONNE_PAR_STATUT: dict[str, str] = {
     "en_ag": "ag",
     "en_cours": "syndic",
     "chez_prestataire": "fournisseur",
+    "a_confirmer": "cs",
     "résolu": "termine",
     "annulé": "annule",
 }

@@ -26,9 +26,10 @@ entrée.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Optional
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel, computed_field, field_validator
 
 from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.categories_ticket import libelle_categorie, ticket_urgent
@@ -36,6 +37,7 @@ from app.utils.etat_affaire import affaire_close, libelle_etat
 from app.utils.frequence_contrat import frequence_libelle as _frequence_libelle
 from app.utils.lecture_pastille.modele import Lecture
 from app.utils.kanban_tickets import colonne_du_ticket
+from app.utils.stand_by import reprise_en_cours
 from app.utils.nouveaute import est_nouveau
 from app.utils.qui_a_la_main import a_la_main as _a_la_main
 
@@ -78,6 +80,13 @@ class AffaireServie(LibellesDansLaLangue, BaseModel):
     #: 📅 « Ajouter à mon agenda » : datée, ni close ni annulée, pas finie
     #: (`rendez_vous.agenda_propose`, #3164).
     agenda_propose: bool = False
+    #: ⏸ Jour de reprise d'un dossier en stand-by (#4298) ; `None` hors pause.
+    stand_by_reprise: Optional[date] = None
+
+    @field_validator("stand_by_reprise")
+    @classmethod
+    def _pause_finie(cls, reprise: Optional[date]) -> Optional[date]:
+        return reprise_en_cours(reprise)
 
     @computed_field  # type: ignore[prop-decorator]
     @property

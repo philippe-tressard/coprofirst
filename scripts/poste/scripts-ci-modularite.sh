@@ -83,7 +83,7 @@ PLAFOND_SATURES=36   # #3459 : 67 le 13/12/2026, 64 après le découpage de troi
 #  plafond ne se relève jamais : il se BAISSE quand le fichier raccourcit.
 #  Format : `chemin|plafond|raison`.
 PLAFONDS_DECLARES=(
-  ".github/workflows/ci.yml|3249|déclare le pipeline entier ; le découper change rejouer-ci.sh, lint:ci et check-ci-complete.mjs (#1547, arbitrage du 04/10/2026 ; chiffré le 15/12/2026 sur dev v3.152.2 (3257), ce lot compensé de 8, #3470)"
+  ".github/workflows/ci.yml|3111|déclare le pipeline entier ; le découper change rejouer-ci.sh, lint:ci et check-ci-complete.mjs (#1547, arbitrage du 04/10/2026 ; chiffré le 15/12/2026 sur dev v3.152.2 (3257), ce lot compensé de 8, #3470 ; lints du front rangés par famille le 28/12/2026)"
 )
 plafond_declare_de() {
   local e reste
@@ -186,9 +186,9 @@ if [ "${1:-}" = "--selftest" ]; then
   #  Un chemin à espace reste entier : `read` lui laisse tout le reste de la ligne.
   t "chemin avec une espace"          "600 front/a b.ts"         "  front/a b.ts : 600 lignes (plafond 500)"
   #  #1547 — un workflow se mesure ; `ci.yml` seul est admis, par décision écrite.
-  t "ci.yml à son plafond chiffré"    "3249 .github/workflows/ci.yml"    ""
+  t "ci.yml à son plafond chiffré"    "3111 .github/workflows/ci.yml"    ""
   #  #3470 — l'exception n'avait pas de chiffre : ci.yml a pris plus de 800 lignes depuis l'arbitrage.
-  t "ci.yml qui grossit encore"       "3250 .github/workflows/ci.yml"    "  .github/workflows/ci.yml : 3250 lignes (plafond 3249)"
+  t "ci.yml qui grossit encore"       "3112 .github/workflows/ci.yml"    "  .github/workflows/ci.yml : 3112 lignes (plafond 3111)"
   t "autre workflow au-dessus"        "600 .github/workflows/autre.yml"  "  .github/workflows/autre.yml : 600 lignes (plafond 500)"
   t "autre workflow sous le plafond"  "120 .github/workflows/autre.yml"  ""
   #  #2910 — une skill se mesure ; une skill déjà longue a son plafond du jour.
@@ -209,7 +209,7 @@ if [ "${1:-}" = "--selftest" ]; then
   s "skill à 490 : saturée"            "490 .claude/skills/x/SKILL.md"    "  .claude/skills/x/SKILL.md : 490 lignes"
   s "feuille de style hors compte"     "900 front/src/styles/x.css"       ""
   s "extension hors règle"             "490 docs/manuel.html"             ""
-  s "ci.yml hors compte (plafond)"     "3232 .github/workflows/ci.yml"    ""
+  s "ci.yml hors compte (plafond)"     "3094 .github/workflows/ci.yml"    ""
   j() { r=$(printf '%s' "$2" | juger_satures "$3"); c=$?
         if [ "$c" = "$4" ] && grep -qF -- "$5" <<<"$r"; then echo "PASS  $1"
         else echo "FAIL  $1  code=$c sortie=[$r]"; st=1; fi; }
