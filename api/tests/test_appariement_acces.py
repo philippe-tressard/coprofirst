@@ -213,6 +213,10 @@ def test_le_prenom_de_l_import_n_ecarte_jamais():
     L'appariement sur le nom de famille seul est donc la règle, pas une
     approximation à corriger.
 
+    « Le conseil confirme » (Philippe, 27/12/2026, #4231, #4232) : depuis, elle vaut pour les
+    BADGES et pour ce qui se PROPOSE. Un LOT, lui, ne s'ouvre seul qu'à qui le fichier nomme en
+    entier et sans homonyme ; sinon le conseil le coche, et les badges suivent (`test_lots_du_nom.py`, arbitrage n° 120 d'`ux-patterns`).
+
     ⚠️ NE PAS « corriger » en exigeant le prénom, ni en supprimant
     l'auto-résolution des correspondances par nom seul : ce sont exactement les
     cas de famille ci-dessus. Ce test existe pour empêcher ce faux correctif.

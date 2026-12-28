@@ -83,7 +83,12 @@ def _effets(session: Session, vente_id: int) -> Sequence[VenteEffet]:
 
 #: Ce que la vente et les inscriptions écrivent d'elles-mêmes sur un bail : ce n'est pas un
 #: geste fait depuis.
-_GESTES_NEUTRES = (NatureGeste.vendu, NatureGeste.bailleur_inscrit, NatureGeste.locataire_inscrit)
+_GESTES_NEUTRES = (
+    NatureGeste.vendu,
+    NatureGeste.bailleur_inscrit,
+    NatureGeste.bailleur_retire,
+    NatureGeste.locataire_inscrit,
+)
 
 
 def _bail_retouche(session: Session, bail_id: int, vente: Vente) -> bool:

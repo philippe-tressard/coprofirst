@@ -4,21 +4,17 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from pydantic import BaseModel
-from sqlmodel import Session, select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+from sqlmodel import Session
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
-from app.models.core import (
-    Delegation,
-    StatutDelegation,
-    StatutUtilisateur,
-    UserLot,
-    Utilisateur,
-)
+from app.models.core import Utilisateur
 from app.schemas import UserRead
+from app.schemas_arrivee import LotsDuNom
 from app.schemas_communs import CorpsRecu
-from app.utils import arrivee_declaree
+from app.utils import arrivee_declaree, lots_du_nom
+from app.utils.aide_du_compte import rattacher_l_aide
 from app.utils.annonce_compte import Annonce, annonce_relance, annonce_validation
 from app.utils.comptes import (
     REFUS,
@@ -27,11 +23,10 @@ from app.utils.comptes import (
     marquer_decide,
 )
 from typing import Any
-from app.utils.noms import nom_affiche
+from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
 from app.utils.cloche import sonner_systeme
 from app.utils.journal_securite import journaliser_securite
-from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
 
 router = APIRouter()
 
@@ -98,6 +93,9 @@ def comptes_en_attente_enrichis(
 class CompteAction(CorpsRecu):
     action: str  # valider | refuser
     motif: str | None = None
+    #: Les lignes du fichier, au seul nom de famille, que le conseil dit être à cette personne.
+    #: Absent : l'écran ne les a pas montrées, et l'annonce le dit.
+    import_ids: list[int] | None = Field(default=None, max_length=100)
 
 
 @router.post("/comptes/{user_id}/traiter", response_model=CompteTraiteResult)
@@ -162,7 +160,8 @@ def traiter_compte(
 
     # Auto-match sur les 3 systèmes d'import dès qu'un compte est validé
     auto_match_result: dict[str, Any] = {}
-    mandant_auto_id: int | None = None  # délégation posée d'office (aidant)
+    lots_confirmes: list[int] = []
+    mandant_id: int | None = None  # délégation posée d'office (aidant)
     if body.action == "valider":
         from app.utils.auto_match_service import (
             auto_match_pour_utilisateur,
@@ -170,82 +169,23 @@ def traiter_compte(
         )
 
         auto_match_result = auto_match_pour_utilisateur(user, session)
+        if body.import_ids is not None:
+            #  Le conseil a vu les lots au seul nom de famille, et dit lesquels sont les siens.
+            session.flush()
+            confirmes = lots_du_nom.confirmer(session, user, body.import_ids)
+            lots_confirmes = confirmes["lots"]
+            auto_match_result["lots_resolus"] += len(lots_confirmes)
+            auto_match_result["lots_a_confirmer"] = 0
+            for badge in ("tc", "vigik"):
+                auto_match_result[badge] += confirmes[badge]
         # Des accès ont pu être créés sans validation préalable : le
         # gestionnaire du site doit pouvoir le vérifier sans aller le chercher.
         notifier_gestionnaire_appariement(user, auto_match_result, background_tasks, session)
 
-        # ── Aidant / mandataire : copier lots, TC, vigik de l'aidé ───────
-        if (
-            user.statut in (StatutUtilisateur.aidant, StatutUtilisateur.mandataire)
-            and user.nom_aide
-            and user.prenom_aide
-        ):
-            from sqlalchemy import func
-
-            aide = session.exec(
-                select(Utilisateur).where(
-                    func.lower(Utilisateur.nom) == user.nom_aide.strip().lower(),
-                    func.lower(Utilisateur.prenom) == user.prenom_aide.strip().lower(),
-                    Utilisateur.actif == True,  # noqa: E712
-                )
-            ).first()
-            aide_result = {
-                "aide_trouve": False,
-                "lots": 0,
-                "tc": 0,
-                "vigik": 0,
-                "delegation": False,
-            }
-            if aide:
-                aide_result["aide_trouve"] = True
-                aide_result["aide_nom"] = nom_affiche(aide.prenom, aide.nom)
-                # Copier les lots
-                aide_lots = liens_actifs_de(session, aide.id)
-                for ul in aide_lots:
-                    exists = lien_compte_lot(session, user.id, ul.lot_id)
-                    if not exists:
-                        session.add(
-                            UserLot(
-                                user_id=user.id,
-                                lot_id=ul.lot_id,
-                                type_lien=ul.type_lien,
-                                quote_part=ul.quote_part,
-                            )
-                        )
-                        aide_result["lots"] += 1
-                #  🔴 Les badges ne se COPIENT plus (#1194) : chaque copie créait
-                #  un second objet pour le même badge physique, que l'unicité du
-                #  code refuse désormais. Rattaché aux lots de l'aidé, l'aidant
-                #  en porte les badges par la règle du lot — on les compte.
-                session.flush()
-                from app.utils.porteurs_acces import acces_de
-                from app.utils.types_acces import TELECOMMANDE, VIGIK
-
-                aide_result["tc"] = len(acces_de(session, TELECOMMANDE, user.id))
-                aide_result["vigik"] = len(acces_de(session, VIGIK, user.id))
-                # Créer la délégation automatiquement
-                existing_del = session.exec(
-                    select(Delegation).where(
-                        Delegation.mandant_id == aide.id,
-                        Delegation.aidant_id == user.id,
-                        Delegation.statut.in_(
-                            [StatutDelegation.en_attente, StatutDelegation.active]
-                        ),
-                    )
-                ).first()
-                if not existing_del:
-                    session.add(
-                        Delegation(
-                            mandant_id=aide.id,
-                            aidant_id=user.id,
-                            motif="Affectation automatique à l'activation du compte",
-                            cree_par_id=admin.id,
-                            statut=StatutDelegation.active,
-                        )
-                    )
-                    aide_result["delegation"] = True
-                    mandant_auto_id = aide.id
-            auto_match_result["aide_match"] = aide_result
+        fait = rattacher_l_aide(session, user, admin.id, background_tasks)
+        if fait is not None:
+            mandant_id = fait.pop("mandant_id", None)
+            auto_match_result["aide_match"] = fait
 
     session.commit()
     #  Le geste qui OUVRE l'accès, et le conseil syndical le fait (#1548). Le
@@ -255,20 +195,64 @@ def traiter_compte(
         acteur_id=admin.id,
         cible_id=user.id,
     )
-    if mandant_auto_id is not None:
-        #  Posée d'office ET active : l'aidant lit dès maintenant au nom de l'aidé.
+    if mandant_id is not None:
+        #  Posée d'office ET active : l'aidant lit dès maintenant à la place de la personne aidée.
         journaliser_securite(
             "delegation_creee",
             acteur_id=admin.id,
-            cible_id=mandant_auto_id,
+            cible_id=mandant_id,
             detail=f"aidant={user.id} automatique",
         )
+    _journaliser_les_lots(admin.id, user.id, lots_confirmes)
     session.refresh(user)
     return CompteTraiteResult(
         user=UserRead.model_validate(user),
         auto_match=auto_match_result,
         annonce=annonce_validation(auto_match_result, user) if body.action == "valider" else None,
     )
+
+
+def _journaliser_les_lots(acteur_id: int, cible_id: int, lots: list[int]) -> None:
+    if lots:
+        journaliser_securite(
+            "rattachement_nom",
+            acteur_id=acteur_id,
+            cible_id=cible_id,
+            detail="lots " + ",".join(str(i) for i in lots),
+        )
+
+
+@router.get("/utilisateurs/{utilisateur_id}/lots-du-nom", response_model=LotsDuNom)
+def lire_lots_du_nom(
+    utilisateur_id: int,
+    request: Request,
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+):
+    """Les lots que le nom de cette personne ne suffit pas à lui attribuer, et qui d'autre le
+    porte : à confirmer."""
+    compte = ou_404(session, Utilisateur, utilisateur_id, "Utilisateur")
+    return lots_du_nom.proposer(session, compte, langue_de_la_requete(request))
+
+
+class LotsDuNomConfirmes(CorpsRecu):
+    import_ids: list[int] = Field(min_length=1, max_length=100)
+
+
+@router.post("/utilisateurs/{utilisateur_id}/lots-du-nom/confirmer", response_model=LotsDuNom)
+def confirmer_lots_du_nom(
+    utilisateur_id: int,
+    request: Request,
+    body: LotsDuNomConfirmes,
+    session: Session = Depends(get_session),
+    conseil: Utilisateur = Depends(require_cs_or_admin),
+):
+    """Ces lots sont bien ceux de cette personne. Rend ceux qui restent proposés."""
+    compte = ou_404(session, Utilisateur, utilisateur_id, "Utilisateur")
+    lots = lots_du_nom.confirmer(session, compte, body.import_ids)["lots"]
+    session.commit()
+    _journaliser_les_lots(conseil.id, utilisateur_id, lots)
+    return lots_du_nom.proposer(session, compte, langue_de_la_requete(request))
 
 
 @router.post("/utilisateurs/{user_id}/auto-match", status_code=200, response_model=AutoMatchRelance)

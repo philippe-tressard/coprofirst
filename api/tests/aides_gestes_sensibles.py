@@ -153,6 +153,10 @@ GESTES_SENSIBLES = {
     "locataire inscrit porte son nom à lui, jamais celui de qui l'a publiée",
     ("utils/bailleur_du_lot.py", "adopter_baux_sans_bailleur"): "un copropriétaire devient "
     "le bailleur d'un bail saisi par le conseil (#3778) : les badges lui reviendront",
+    ("utils/bailleur_du_lot.py", "liberer_les_baux"): "un compte dont le lien au lot est retiré "
+    "n'en est plus le bailleur : il ne lit ni ne modifie plus ses baux",
+    ("routers/admin/comptes.py", "_journaliser_les_lots"): "le conseil confirme que les lots du "
+    "fichier au seul nom de famille d'un compte sont les siens : il les reçoit",
     ("routers/admin/arrivees.py", "confirmer_societe"): "le conseil confirme que la société "
     "déclarée par un compte est celle du fichier (#4130) : il en reçoit les lots",
     ("utils/vente_geste.py", "enregistrer"): "la vente d'un lot (#4129) : le vendeur perd ses "

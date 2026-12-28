@@ -59,6 +59,10 @@ CONTEXTES = {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "fournisseur": "Google",
     },
+    "delegation_ouverte_avis": {
+        "destinataire": {"prenom": "Prénom", "nom": "Nom"},
+        "aidant": {"affiche": "Prénom NOM"},
+    },
     "suppression_compte_demandee": {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "delai_jours": 30,

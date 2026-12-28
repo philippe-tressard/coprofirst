@@ -37,6 +37,7 @@ PORTES: dict[tuple[str, str, str], str] = {
     ("app.utils.recuperer", "connu_ou_404", "detail"): "phrase",
     ("app.utils.recuperer", "present_ou_404", "detail"): "phrase",
     ("app.auth.deps", "exiger_moderateur", "motif"): "phrase",
+    ("app.utils.lignes_proposees", "rattacher_les_lignes", "refus"): "phrase",
     ("app.utils.recuperer", "ou_404", "libelle"): "nom",
     ("app.utils.recuperer", "fichier_ou_404", "libelle"): "nom",
     ("app.auth.appartenance", "exiger_cible_visible", "libelle"): "nom",
