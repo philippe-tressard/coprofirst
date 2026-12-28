@@ -19,7 +19,7 @@ lectures, et la réponse dit jusqu'à quand (`non_distingue_jusqu_au`).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 import sqlalchemy as sa
@@ -43,8 +43,20 @@ from app.utils.gestes_formulaire import synthese_gestes
 from app.utils.mesures_affichage import synthese_mesures
 from app.utils.noms import nom_affiche
 from app.utils.retour_comptes import retour_comptes
+from app.utils.telemetry_aggregation import PAGE_TOTAL, RETENTION_EVENEMENTS_JOURS
 
-PAGE_TOTAL = "__total__"
+
+def premier_jour_de_la_portee_mois(aujourd_hui: date) -> date:
+    """Le premier des 30 JOURS de la vue Mois — écrit une fois (#4263).
+
+    Il borne deux sortes de colonnes, jamais par la même valeur : un horodatage
+    (`cree_le`, UTC naïf) par `horloge.debut_du_jour_utc(jour)`, une colonne texte
+    « AAAA-MM-JJ » par `jour.isoformat()`. Comparée à un horodatage, la colonne texte
+    écartait ce jour-là entier (« 2026-11-28 » < « 2026-11-28 00:00:00 ») ; comparé
+    au minuit de Paris non converti, l'horodatage perdait une ou deux heures. Et le
+    jour ne se redéduit jamais de l'instant : minuit à Paris est, en UTC, la veille.
+    """
+    return aujourd_hui - timedelta(days=RETENTION_EVENEMENTS_JOURS)
 
 
 @dataclass(frozen=True)
@@ -66,6 +78,16 @@ class Lecture:
     @property
     def today_start_utc(self) -> datetime:
         return horloge.debut_du_jour_utc(self.now_paris)
+
+    @property
+    def premier_jour(self) -> date:
+        """Le premier jour de la vue Mois — la borne des colonnes texte, par `isoformat()`."""
+        return premier_jour_de_la_portee_mois(self.now_paris.date())
+
+    @property
+    def premier_jour_utc(self) -> datetime:
+        """Le minuit de Paris de ce jour, en UTC — la borne des évènements."""
+        return horloge.debut_du_jour_utc(self.premier_jour)
 
     @property
     def mois_courant(self) -> str:
@@ -187,12 +209,14 @@ def fiches_utilisateurs(session: Session, lignes) -> dict[int, dict]:
 def uniques_par_jour(
     session: Session, lecture: Lecture, depuis: Optional[date] = None
 ) -> dict[str, int]:
-    """Les utilisateurs uniques de chaque jour — les évènements bruts d'abord, puis l'agrégat.
+    """Les utilisateurs uniques de chaque jour — les évènements bruts, puis l'agrégat.
 
     Un jour dont les évènements bruts ont été purgés (30 jours) n'existe plus que
     dans `TelemetryDaily` : son total comble alors le trou, sans jamais écraser
-    un jour que les évènements savent encore compter. Les deux séries d'un jour
-    étant disjointes, leurs uniques s'additionnent.
+    un jour que les évènements savent encore compter. Le 30ᵉ jour, lui, est
+    ENTAMÉ : la purge est glissante et en a déjà retiré les premières heures. Ce qui
+    en reste ne le compte plus, l'agrégat l'emporte (#4263). Les deux séries d'un
+    jour étant disjointes, leurs uniques s'additionnent.
 
     `depuis` est un JOUR : il borne l'horodatage des évènements à son minuit, et
     la colonne texte « AAAA-MM-JJ » des agrégats à sa forme écrite — une même
@@ -212,11 +236,12 @@ def uniques_par_jour(
         .group_by(TelemetryDaily.jour)
     )
     if depuis is not None:
-        evenements = evenements.where(TelemetryEvent.cree_le >= datetime.combine(depuis, time.min))
+        evenements = evenements.where(TelemetryEvent.cree_le >= horloge.debut_du_jour_utc(depuis))
         totaux = totaux.where(TelemetryDaily.jour >= depuis.isoformat())
     uniques = {r[0]: r[1] for r in session.exec(evenements).all()}
+    dernier_entame = lecture.premier_jour.isoformat()
     for r in session.exec(totaux).all():
-        if r[0] not in uniques:
+        if r[0] <= dernier_entame or r[0] not in uniques:
             uniques[r[0]] = r[1] or 0
     return uniques
 
