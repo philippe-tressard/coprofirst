@@ -16,18 +16,32 @@ dont les validateurs rendent la forme annoncée ; le site lit les deux
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import AfterValidator, BaseModel, field_validator
 
 from app.models.core import StatutAcces
 from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.types_acces import TYPES_ACCES
 
 
+def _type_connu(v: str) -> str:
+    #  Cherché dans `TYPES_ACCES`, jamais comparé à des chaînes écrites ici : une
+    #  seconde liste des types connus diverge au troisième accès.
+    if v not in TYPES_ACCES:
+        raise ValueError(f"Type invalide : {' ou '.join(TYPES_ACCES)}")
+    return v
+
+
+#: La clé d'un type d'accès, à la SAISIE (`TYPES_ACCES` : `vigik`, `telecommande`) — ce
+#: qu'envoient le site et chaque version publiée des apps. Une lecture garde `str` : une
+#: valeur déjà enregistrée reste servie (#4235).
+CleTypeAcces = Annotated[str, AfterValidator(_type_connu)]
+
+
 class CommandeAccesCreate(CorpsRecu):
     lot_id: int
-    type: str  # vigik | telecommande
+    type: CleTypeAcces
     quantite: int = 1
     motif: Optional[str] = None
 
@@ -47,8 +61,7 @@ class CommandeAccesRead(BaseModel):
 
 
 class DeclarerBadgeBody(CorpsRecu):
-    #: La clé d'un type d'accès (`TYPES_ACCES` : `vigik`, `telecommande`).
-    type: str
+    type: CleTypeAcces
     code: TexteCourt
 
     @field_validator("code")
@@ -58,15 +71,6 @@ class DeclarerBadgeBody(CorpsRecu):
         if not code:
             raise ValueError("Code vide")
         return code
-
-    @field_validator("type")
-    @classmethod
-    def _type_connu(cls, v: str) -> str:
-        #  Cherché dans `TYPES_ACCES`, jamais comparé à des chaînes écrites ici : une
-        #  seconde liste des types connus diverge au troisième accès.
-        if v not in TYPES_ACCES:
-            raise ValueError(f"Type invalide : {' ou '.join(TYPES_ACCES)}")
-        return v
 
 
 class BadgeDeclare(BaseModel):

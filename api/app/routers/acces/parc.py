@@ -243,7 +243,7 @@ def creer_acces_admin(
     session.commit()
     session.refresh(objet)
 
-    _tracer_sur_ticket(session, ticket, user, type_acces, objet, "enregistré")
+    _tracer_sur_ticket(session, ticket, user, type_acces, "enregistré")
     if porteur:
         _prevenir_porteur(session, porteur, type_acces, objet)
     return acces_admin_out([objet], session, type_acces, langue_de_la_requete(request), user)[0]
@@ -316,7 +316,7 @@ def modifier_acces_admin(
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
     session.commit()
     session.refresh(objet)
-    _tracer_sur_ticket(session, ticket, user, type_acces, objet, "corrigé")
+    _tracer_sur_ticket(session, ticket, user, type_acces, "corrigé")
     return acces_admin_out([objet], session, type_acces, langue_de_la_requete(request), user)[0]
 
 

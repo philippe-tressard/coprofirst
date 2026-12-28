@@ -105,6 +105,8 @@ def _declencher_accueil_arrivant(
         raise HTTPException(400, "Cette démarche est réservée aux profils résidentiels")
 
     if not allow_repeat:
+        #  Une démarche par compte : le compte se verrouille jusqu'au commit (#4235).
+        session.exec(select(Utilisateur.id).where(Utilisateur.id == user.id).with_for_update())
         #  🔴 La notification seule ne suffisait pas (#2163) : son destinataire peut
         #  la supprimer (`DELETE /notifications/{id}`), puis redéclencher la démarche
         #  — et le syndic et le conseil recevaient à nouveau courriels et

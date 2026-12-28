@@ -2462,6 +2462,14 @@
       "fr": "Ce mot de passe est trop courant : choisissez-en un que personne ne devinerait.",
       "en": "This password is too common: choose one that nobody would guess."
     },
+    "profil_reserve_aux_comptes_de_l_installation": {
+      "fr": "Ce profil est réservé aux comptes créés avec l'installation.",
+      "en": "This profile is reserved for the accounts created with the installation."
+    },
+    "prenom_ou_nom_sans_adresse_ni_lien": {
+      "fr": "Un prénom ou un nom ne contient ni adresse ni lien, et tient en 80 caractères.",
+      "en": "A first name or surname contains no address or link, and is at most 80 characters long."
+    },
     "liste_changee_a_relire": {
       "fr": "Cette liste a changé : relisez-la, puis répondez pour chaque ligne.",
       "en": "This list has changed: read it again, then answer for each line."

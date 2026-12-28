@@ -228,6 +228,8 @@ OUVERTS_EXPRES: dict[tuple[str, str], str] = {
     ("POST", "/auth/login"): "la page de connexion reste servie",
     ("POST", "/auth/logout"): "un visiteur se déconnecte",
     ("POST", "/auth/refresh"): "la session d'un compte publié se renouvelle",
+    ("POST", "/auth/verifier-email"): "le lien reçu par courriel : la démo n'en envoie aucun, "
+    "il n'y a rien à servir",
     ("POST", "/auth/passkeys/connexion/defi"): "la page de connexion reste servie : aucun "
     "compte publié n'a de passkey, la tentative est refusée comme partout (#3775)",
     ("POST", "/auth/passkeys/connexion"): "idem — rien à présenter, rien n'entre",

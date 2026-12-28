@@ -23,6 +23,8 @@ from app.models.core import (
 from app.schemas import UserRead
 from app.utils.avis_role import prevenir_du_role
 from app.utils.comptes import (
+    exiger_nom_de_personne,
+    refuser_statut_technique,
     condition_hors_comptes_techniques,
     marquer_decide,
     comptes_ouverts,
@@ -310,6 +312,10 @@ def modifier_utilisateur(
     """
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
     etage_admis(body.etage)
+    exiger_nom_de_personne(body.prenom, user.prenom)
+    exiger_nom_de_personne(body.nom, user.nom)
+    if body.statut is not None:
+        refuser_statut_technique(body.statut, user.statut)
     bascule_actif = body.actif is not None and body.actif != user.actif
     if body.email is not None:
         demander_changement_adresse(
