@@ -25,10 +25,12 @@ from sqlmodel import Session, select
 from app.models.core import Lot, LotImport, StatutLotImport, TypeLien, UserLot
 from app.utils.acces_bail import baux_en_cours_du_locataire
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
+from app.utils.lots_delegues import eteindre
 from app.utils.lots_rattaches import (
     a_quitte_le_lot,
     lien_compte_lot,
     occupants_de,
+    poser_titre,
     titre_sur_la_ligne,
 )
 from app.utils.rattachement_locataire import lier_locataire, supprimer_lien
@@ -70,7 +72,7 @@ def lier_les_occupants(
         if not existant:
             session.add(UserLot(user_id=uid, lot_id=lot_id, type_lien=titre, actif=True))
         elif choisis and not existant.actif:
-            existant.type_lien, existant.actif = titre, True
+            poser_titre(existant, titre)
             session.add(existant)
 
 
@@ -127,6 +129,7 @@ def suivre_la_correction(
     """
     _changer_les_liens(session, imp, lot_avant, avant, choisis, acteur_id)
     session.flush()
+    eteindre(session)  # un aidant tient son lot de la personne qui vient de perdre le sien
     adopter_baux_sans_bailleur(session)
 
 

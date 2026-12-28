@@ -46,6 +46,7 @@ _SOURCES_JETONS = [
 NON_OUVERTS_PAR_L_APP = {
     "/admin": "l'administration est le dernier lot de l'app (#2460)",
     "/calendrier": "pas d'écran Calendrier dans l'app v1",
+    "/auth/moyens-d-entree": "la revue des passkeys et des comptes liés, dans le navigateur",
     "/point-cs/x": "validation d'une synthèse par jeton, dans le navigateur",
     "/delegations": "l'app n'ouvre cet écran qu'au conseil et aux aidants, et le courriel part à "
     "la personne aidée",

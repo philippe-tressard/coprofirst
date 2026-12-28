@@ -25,6 +25,7 @@ from app.utils import horloge
 from app.utils.arrivee_declaree import lot_a_refaire
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
+from app.utils.lots_delegues import eteindre
 from app.utils.mes_batiments import invalider_cache
 from app.utils.resolution_acces import changer_de_main
 from app.utils.roles_du_statut import changer_statut, rendre_roles
@@ -196,6 +197,8 @@ def _rendre_le_lien(session: Session, effet: VenteEffet, lien: UserLot) -> None:
     else:
         type_lien, _, inactif = effet.avant.partition(INACTIF[0])
         lien.type_lien, lien.actif = TypeLien(type_lien), not inactif
+        if effet.delegation_id is not None:
+            lien.delegation_id = effet.delegation_id
         session.add(lien)
     invalider_cache(effet.compte_id)
 
@@ -256,6 +259,7 @@ def annuler(session: Session, vente: Vente, acteur: Utilisateur) -> None:
         partie.nom = partie.prenom = None
         session.add(partie)
     journaliser_securite("vente_annulee", acteur_id=acteur.id, detail=f"vente {vente.id}")
+    eteindre(session)  # l'aidant de l'acheteur tenait ce lot de lui
     session.flush()
 
 

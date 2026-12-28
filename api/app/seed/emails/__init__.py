@@ -118,6 +118,8 @@ INTENTIONS_PAR_MODELE: dict[str, str] = {
     "identite_externe_ajoutee_avis": "information",
     #  Un aidant lit à sa place : rien à faire si elle le veut, et le corps dit quoi sinon.
     "delegation_ouverte_avis": "information",
+    "role_donne_avis": "information",
+    "moyens_d_entree_avis": "action_requise",
     #  La suppression de son compte (#2699) : l'accusé, puis l'effacement fait.
     "suppression_compte_demandee": "information",
     "suppression_compte_effectuee": "information",

@@ -32,6 +32,7 @@ from app.auth.jwt import (
 from app.auth import identites_externes
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.passkey_admin import exiger_passkey_a_la_connexion
+from app.auth.origine_session import origine_de_la_connexion
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.auth.deps import lecteur_du_compte
 from app.auth.empreinte_jeton import empreinte
@@ -256,7 +257,7 @@ def login(
 
     #  Jetons, empreinte, cookies — et l'activité, qui remet à zéro un
     #  avertissement de purge (#1580) : `auth/session_ouverte` (#1903).
-    ouvrir_session(session, user, response)
+    ouvrir_session(session, user, response, origine=origine_de_la_connexion(request))
     return construire_user_read(user, session, request)
 
 
@@ -303,7 +304,8 @@ def refresh(
     #  dit qu'il est là (`ouvrir_session` marque l'activité). Sans lui, la purge des
     #  comptes inactifs (#1580) l'aurait cru parti depuis sa dernière saisie de mot
     #  de passe.
-    ouvrir_session(session, user, response, maintenant, session_id)
+    #  L'origine est celle du jeton, jamais celle de cette requête.
+    ouvrir_session(session, user, response, maintenant, session_id, origine=stored.origine)
     return {"message": "Token rafraîchi"}
 
 

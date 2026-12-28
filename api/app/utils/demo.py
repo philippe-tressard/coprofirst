@@ -91,6 +91,7 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("POST", "/auth/passkeys/defi"),
             ("POST", "/auth/passkeys"),
             ("DELETE", "/auth/passkeys/{passkey_id}"),
+            ("POST", "/auth/moyens-d-entree/revue"),
             #  Google ou Apple : de même, et aucun fournisseur n'est servi en démo.
             ("POST", "/auth/identites/liaison/depart"),
             ("POST", "/auth/identites/liaison"),

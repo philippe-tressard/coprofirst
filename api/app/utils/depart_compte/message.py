@@ -117,7 +117,7 @@ def _sonner(session: Session, compte: Utilisateur, titre: str, corps: str) -> No
     )
 
 
-def avertir_le_conseil(session: Session, titre: str, corps: str) -> None:
+def avertir_le_conseil(session: Session, titre: str, corps: str, lien: str = LIEN_CONSEIL) -> None:
     for membre_id, _ in membres_cs_notifiables(session):
         sonner_systeme(
             session,
@@ -126,7 +126,7 @@ def avertir_le_conseil(session: Session, titre: str, corps: str) -> None:
             type="system",
             titre=titre,
             corps=corps,
-            lien=LIEN_CONSEIL,
+            lien=lien,
         )
 
 

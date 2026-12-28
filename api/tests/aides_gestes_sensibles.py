@@ -124,6 +124,16 @@ GESTES_SENSIBLES = {
     ("auth/preuve_identite.py", "exiger_preuve"): "le mot de passe redemandé à qui est déjà "
     "connecté (mot de passe ou adresse à changer, passkey à ajouter, suppression demandée), et "
     "faux ou absent — quelqu'un tient la session sans le secret (#3775)",
+    (
+        "auth/preuve_identite.py",
+        "exiger_preuve_du_site",
+    ): "un rôle d'administration demandé sans le "
+    "mot de passe attendu : la session est ouverte, son titulaire n'a rien prouvé (#4231)",
+    (
+        "auth/moyens_d_entree.py",
+        "repondre",
+    ): "ce que la personne garde et retire de ses passkeys et "
+    "de ses liens après une réinitialisation (#4231)",
     ("auth/passkey_admin.py", "exiger_passkey_a_la_connexion"): "le mot de passe seul présenté "
     "par un administrateur qui doit entrer par sa passkey (#3775, lot 1b) : refusé",
     ("auth/passkey_admin.py", "servir_secours"): "le lien de secours servi : toutes les "
