@@ -52,6 +52,10 @@ class TelemetryEvent(SQLModel, table=True):
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant, index=True)
 
 
+#: La page « total » des agrégats : une ligne par série, et par jour ou par mois.
+PAGE_TOTAL = "__total__"
+#: Ce que vivent l'agrégat journalier et la présence mensuelle.
+RETENTION_DAILY_JOURS = 365
 #: Le drapeau « gestionnaire » des agrégats (0254, 03/10/2026). Les lignes
 #: agrégées se séparent en deux séries : celles du GESTIONNAIRE DU SITE
 #: (`destinataires.site_manager_user_id` au moment de l'agrégation) et celles de

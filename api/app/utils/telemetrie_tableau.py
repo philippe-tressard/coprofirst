@@ -30,7 +30,6 @@ import sqlalchemy as sa
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from app import dialecte
 from app.models.core import TelemetryDaily, TelemetryEvent, TelemetryMonthly
 from app.models.telemetrie import AudienceCanalJour, AudienceCanalMois
 from app.utils import horloge, telemetrie_canaux
@@ -53,6 +52,7 @@ from app.utils.telemetrie_lecture import (
     top_utilisateurs,
     uniques_par_jour,
 )
+from app.utils.telemetrie_presence import personnes_par_mois
 
 PORTEES = ("jour", "mois", "annee", "total")
 # ── Les portées ──────────────────────────────────────────────────────────────
@@ -207,47 +207,28 @@ def _lignes_mensuelles(session: Session, lecture: Lecture, depuis_mois: str) -> 
     return [(r.mois, r) for r in mensuelles] + [(r.jour[:7], r) for r in journalieres]
 
 
-def _uniques_par_mois(session: Session, lecture: Lecture, depuis_mois: str) -> dict[str, int]:
-    """Les uniques de chaque mois : l'agrégat d'un mois terminé, sinon les évènements bruts.
-
-    Les évènements vivent 30 jours : du mois précédent, il n'en reste que la fin. Passés
-    d'abord, ils comptaient ce reste pour le mois entier (#4263). Ils ne servent qu'au
-    mois en cours, et à un mois terminé que la nuit n'a pas encore agrégé.
-    """
-    mois = dialecte.mois(TelemetryEvent.cree_le, lecture.paris_offset_str)
-    recents = session.exec(
-        select(mois, func.count(func.distinct(TelemetryEvent.user_id)))
-        .where(
-            TelemetryEvent.cree_le >= lecture.premier_jour_utc,
-            TelemetryEvent.user_id.isnot(None),
-            *lecture.evenements(),
-        )
-        .group_by(mois)
-    ).all()
-    totaux = session.exec(
-        select(TelemetryMonthly.mois, func.sum(TelemetryMonthly.utilisateurs_uniques))
-        .where(
-            TelemetryMonthly.mois >= depuis_mois,
-            TelemetryMonthly.page == PAGE_TOTAL,
-            *lecture.agregats(TelemetryMonthly),
-        )
-        .group_by(TelemetryMonthly.mois)
-    ).all()
-    return {r[0]: r[1] for r in recents} | {r[0]: r[1] or 0 for r in totaux}
-
-
 def _portee_longue(session: Session, lecture: Lecture, depuis_mois: str, par_annee: bool) -> dict:
     """Année (12 derniers mois, un bâton par mois) et Total (10 ans, un bâton par année)."""
     lignes = _lignes_mensuelles(session, lecture, depuis_mois)
-    uniques_mois = _uniques_par_mois(session, lecture, depuis_mois)
+    personnes = personnes_par_mois(
+        session,
+        depuis_mois,
+        lecture.mois_courant,
+        lecture.agregats(TelemetryMonthly),
+        lecture.exclus(),
+    )
     chart: dict[str, dict] = {}
     for mois, r in lignes:
         cle = mois[:4] if par_annee else mois
         if cle not in chart:
-            chart[cle] = {"label": cle, "total": 0, "uniques": None if par_annee else 0}
+            #  Un mois terminé que rien n'a compté est INCONNU (`None`), jamais un cumul (#4263).
+            defaut = 0 if mois == lecture.mois_courant else None
+            chart[cle] = {
+                "label": cle,
+                "total": 0,
+                "uniques": None if par_annee else personnes.get(mois, defaut),
+            }
         chart[cle]["total"] += r.total
-        if not par_annee:
-            chart[cle]["uniques"] = uniques_mois.get(mois, 0)
     #  Sans `uniques` : le cumul mois par mois — voir `_cumul_par_page`.
     top_pages = _cumul_par_page([r for _, r in lignes])
     total_vues = sum(d["total"] for d in chart.values())
@@ -258,7 +239,7 @@ def _portee_longue(session: Session, lecture: Lecture, depuis_mois: str, par_ann
         "vues": total_vues,
         "pages": len(top_pages),
         "record_jour": record(daily_uniques, "jour"),
-        "record_mois": record(uniques_mois, "mois"),
+        "record_mois": record({m: n for m, n in personnes.items() if n}, "mois"),
     }
     if par_annee:
         kpi["annees_actives"] = len(chart)

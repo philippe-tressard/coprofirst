@@ -3,7 +3,8 @@
 Les évènements bruts vivent 30 jours GLISSANTS : le 30ᵉ jour et le mois précédent sont
 entamés par la purge. Trois confusions donnaient des chiffres trop bas :
 
-- le reste d'un mois entamé passait devant son agrégat (1 utilisateur pour 40) ;
+- le reste d'un mois entamé passait pour le mois entier (1 utilisateur pour 40 ; ce que
+  compte un mois : `test_telemetrie_presence.py`) ;
 - la colonne texte `jour` était comparée à un horodatage, ce qui écartait le 30ᵉ jour ;
 - le minuit de Paris, non converti, écartait ses une ou deux premières heures.
 
@@ -16,7 +17,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from app.models.core import RoleUtilisateur, TelemetryDaily, TelemetryEvent, TelemetryMonthly
+from app.models.core import RoleUtilisateur, TelemetryDaily, TelemetryEvent
 from app.models.telemetrie import AudienceCanalJour
 from app.utils import horloge
 from sqlmodel import Session
@@ -70,15 +71,6 @@ def _agregat_du_jour(jour: date, total: int, uniques: int) -> list:
     ]
 
 
-def _agregat_du_mois(mois: str, total: int, uniques: int) -> list:
-    return [
-        TelemetryMonthly(
-            mois=mois, page=page, total=total, utilisateurs_uniques=uniques, gestionnaire=False
-        )
-        for page in ("/faq", "__total__")
-    ]
-
-
 @pytest.mark.parametrize("nom", LECTURES)
 def test_la_vue_mois_commence_au_trentieme_jour_et_pas_avant(monkeypatch, nom):
     """Le 30ᵉ jour est au graphique, aux vues et aux canaux ; le 31ᵉ n'est nulle part."""
@@ -122,35 +114,6 @@ def test_les_premieres_heures_du_trentieme_jour_comptent(monkeypatch, nom):
     assert [u["total"] for u in d["top_users"]] == [1]
     assert [c["visiteurs"] for c in d["canaux"]] == [1]
     assert [p["uniques"] for p in d["top_pages"]] == [1]
-
-
-@pytest.mark.parametrize("portee", ["annee", "total"])
-def test_le_mois_precedent_ne_se_compte_pas_sur_ses_derniers_jours(monkeypatch, portee):
-    """Le 28/12, il ne reste de novembre que trois jours d'évènements : l'agrégat fait foi."""
-    instant, _ = LECTURES["hiver_14h"]
-    lignes = [
-        _vue(7, datetime(2026, 11, 29, 10)),
-        _vue(7, datetime(2026, 12, 20, 10)),
-        _vue(8, datetime(2026, 12, 21, 10)),
-        *_agregat_du_mois("2026-11", 400, 40),
-        *_agregat_du_jour(date(2026, 12, 20), 1, 1),
-    ]
-    with _tableau(monkeypatch, instant, lignes) as lire:
-        d = lire(f"dashboard?scope={portee}")
-    assert d["kpi"]["record_mois"] == {"mois": "2026-11", "uniques": 40}
-    if portee == "annee":
-        #  Le mois en cours, lui, n'a que ses évènements : deux comptes distincts.
-        assert [(c["label"], c["uniques"]) for c in d["chart"]] == [("2026-11", 40), ("2026-12", 2)]
-
-
-def test_un_mois_que_la_nuit_n_a_pas_encore_agrege_se_lit_dans_les_evenements(monkeypatch):
-    """Le 1ᵉʳ du mois, avant 2 h : pas d'agrégat du mois fini, et pas un trou non plus."""
-    lignes = [_vue(7, datetime(2026, 11, 20, 10)), _vue(8, datetime(2026, 11, 21, 10))]
-    with _tableau(monkeypatch, datetime(2026, 11, 30, 23, 30), lignes) as lire:
-        assert lire("dashboard?scope=annee")["kpi"]["record_mois"] == {
-            "mois": "2026-11",
-            "uniques": 2,
-        }
 
 
 def test_les_moyennes_du_mois_portent_sur_les_jours_du_total(monkeypatch):

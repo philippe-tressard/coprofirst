@@ -43,7 +43,8 @@
 				: '';
 
 	//  Un bâton par mois ou par année est plus large qu'un bâton par heure ou
-	//  par jour : il y en a douze ou dix, pas vingt-quatre ou trente.
+	//  par jour : il y en a douze ou dix, pas vingt-quatre ou trente. Ce sont aussi les
+	//  vues lues sur les agrégats par mois, où `TopPages` ne tient qu'un cumul.
 	$: large = donnees.scope === 'annee' || donnees.scope === 'total';
 	$: maxVal = Math.max(...donnees.chart.map((x) => x.total), 1);
 	//  🔴 `tick` est une clé SÛRE, et ça se démontre plutôt que ça ne se suppose
@@ -264,7 +265,11 @@
 
 	<CanauxAcces canaux={donnees.canaux ?? []} />
 
-	<TopPages pages={donnees.top_pages} vuesNonAttribuees={donnees.kpi.vues_non_attribuees ?? 0} />
+	<TopPages
+		pages={donnees.top_pages}
+		vuesNonAttribuees={donnees.kpi.vues_non_attribuees ?? 0}
+		cumul={large}
+	/>
 
 	<!--  Mois et Année seulement (#1630) : sur une journée, presque tout écran est « non visité ». -->
 	{#if periodeEcrans}

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.97.0",
+  "version": "1.98.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4439,7 +4439,9 @@
         "Toutes les vues de la période viennent de : {canal}. L’application ne compte ses pages vues que depuis la version qui les envoie.": "All views in the period come from: {canal}. The app only counts its page views from the version that sends them.",
         "Un utilisateur qui passe par le site et par l’application compte dans les deux lignes : la colonne « Utilisateurs » ne s’additionne pas.": "A user who comes through both the site and the app counts in both rows: the “Users” column does not add up.",
         "Une ouverture est comptée quand le formulaire s’affiche, un envoi quand l’enregistrement a réussi. Rien de ce qui est saisi n’est transmis. Les comptes qui ont refusé la mesure d’audience n’envoient rien. Conservation : 30 jours.": "An open is counted when the form appears, a submission when saving succeeded. Nothing that is typed is sent. Accounts that have declined audience measurement send nothing. Retention: 30 days.",
+        "Une personne compte une fois par jour où elle a ouvert la page, et ces jours s’additionnent : venue dix jours, elle compte pour dix.": "A person counts once for each day they opened the page, and those days add up: someone who came on ten days counts as ten.",
         "Utilisateurs actifs aujourd'hui": "Active users today",
+        "Utilisateurs cumulés": "Cumulative users",
         "Utilisateurs uniques (pic)": "Unique users (peak)",
         "Utilisation de l'application": "Application usage",
         "Voter à un sondage": "Vote in a poll",
