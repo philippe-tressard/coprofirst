@@ -79,16 +79,33 @@ class ArriveeLue(BaseModel):
     biens: list[BienLu] = []
 
 
-class LigneDeSociete(BaseModel):
-    """Une ligne du fichier des lots au nom de la société déclarée : proposée, jamais appliquée."""
+class LigneProposee(BaseModel):
+    """Une ligne du fichier des lots, au nom de la société déclarée ou au seul nom de famille :
+    proposée au conseil, jamais appliquée."""
 
     import_id: int
     nom_du_fichier: str
     nom_du_lot: str
 
 
+class PorteurDuNom(BaseModel):
+    """Une autre personne du même nom de famille, et ses lots : de quoi arbitrer."""
+
+    nom_affiche: str
+    lots: list[str]
+    #: Elle porte aussi le même prénom.
+    identique: bool
+
+
+class LotsDuNom(BaseModel):
+    """Les lots que le nom ne suffit pas à attribuer, et qui d'autre le porte."""
+
+    lignes: list[LigneProposee]
+    porteurs: list[PorteurDuNom]
+
+
 class ArriveeDuConseil(ArriveeLue):
     #: L'empreinte de ces réponses, à renvoyer en les complétant. Vide : aucune.
     version: str = ""
     biens: list[BienATraiter] = []
-    lignes_de_la_societe: list[LigneDeSociete] = []
+    lignes_de_la_societe: list[LigneProposee] = []

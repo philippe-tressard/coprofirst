@@ -25,6 +25,7 @@ from app.models.core import (
 from app.schemas_communs import CorpsRecu
 from app.utils import horloge, messages_api
 from app.utils.lots_rattaches import retirer_des_lignes
+from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
 from app.utils.rattachement_locataire import supprimer_lien
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404, precharger
@@ -341,15 +342,18 @@ def audit_baux_sans_locataire(
 def supprimer_user_lot(
     user_lot_id: int,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    cs: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Supprime une association user-lot incorrecte.
     Nettoie aussi utilisateurs_json dans les LotImport correspondants pour
-    éviter que l'auto-match recrée le lien au prochain passage."""
+    éviter que l'auto-match recrée le lien au prochain passage. Ses baux en cours sur ce lot
+    n'ont plus de bailleur, ou reviennent au seul copropriétaire inscrit."""
     ul = ou_404(session, UserLot, user_lot_id, "Association user-lot")
     uid_supprime, lot_id_supprime = ul.user_id, ul.lot_id
     supprimer_lien(session, ul)
     retirer_des_lignes(session, uid_supprime, lot_id_supprime)
+    if liberer_les_baux(session, uid_supprime, lot_id_supprime, cs.id):
+        adopter_baux_sans_bailleur(session)
     session.commit()
     return {"ok": True, "deleted_id": user_lot_id}
 

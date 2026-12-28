@@ -2374,6 +2374,10 @@
       "fr": "Validez d'abord ce compte : ses lots se rattachent ensuite",
       "en": "Approve this account first: its units are linked afterwards"
     },
+    "ces_lots_ne_sont_plus_proposes_pour_ce_nom_relisez_les": {
+      "fr": "Ces lots ne sont plus proposés pour ce nom : relisez-les",
+      "en": "These units are no longer suggested for this name: read them again"
+    },
     "ces_lots_ne_sont_plus_proposes_pour_cette_societe_relisez_les": {
       "fr": "Ces lots ne sont plus proposés pour cette société : relisez-les",
       "en": "These units are no longer suggested for this company: read them again"
@@ -3233,6 +3237,14 @@
     "le_conseil_syndical_a_annule_la_vente_enregistree_pour_lots": {
       "fr": "Le conseil syndical a annulé la vente enregistrée pour : {noms}.",
       "en": "The co-owners' council has cancelled the sale recorded for: {noms}."
+    },
+    "une_personne_peut_lire_le_site_a_votre_place": {
+      "fr": "Une personne peut lire le site à votre place",
+      "en": "Someone can read the site on your behalf"
+    },
+    "une_personne_peut_lire_le_site_a_votre_place_corps": {
+      "fr": "{nom} a indiqué vous aider, et le conseil syndical a validé son compte. Vous pouvez y mettre fin dans vos délégations.",
+      "en": "{nom} stated that they help you, and the co-owners' council approved their account. You can end this in your delegations."
     }
   },
   "courriels": {
@@ -4746,6 +4758,10 @@
     "bail_vente_annulee": {
       "fr": "Vente annulée : le bail revient au vendeur",
       "en": "Sale cancelled: the lease goes back to the seller"
+    },
+    "bail_bailleur_retire_il_n_est_plus_rattache_au_lot": {
+      "fr": "Bailleur retiré : il n'est plus rattaché au lot",
+      "en": "Landlord removed: no longer linked to the unit"
     }
   },
   "ventes": {

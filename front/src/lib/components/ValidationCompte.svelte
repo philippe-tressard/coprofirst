@@ -34,6 +34,7 @@
 	import type { ValidationDemandee } from '#lib/comptes.ts';
 	import ArriveeDuCompte from './arrivee/ArriveeDuCompte.svelte';
 	import LignesDeSociete from './arrivee/LignesDeSociete.svelte';
+	import LotsDuNom from './arrivee/LotsDuNom.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from './PiedFormulaire.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -77,6 +78,9 @@
 		/>
 	</div>
 {/if}
+
+<!--  Hors du bloc d'arrivée : un mandataire n'a pas de question d'arrivée, et a des lots. -->
+<LotsDuNom compteId={utilisateur.id} bind:retenus={demande.lotsDuNom} />
 
 <!--  La case porte sa propre bordure : elle n'est pas un champ de plus, c'est un
       choix qui ouvre deux champs. Cochée, elle s'éclaire — sinon rien ne dit que

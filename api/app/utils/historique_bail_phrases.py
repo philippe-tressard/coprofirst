@@ -25,6 +25,7 @@ GESTES: dict[str, str] = {
     NatureGeste.supprime.value: "Bail supprimé",
     NatureGeste.locataire_inscrit.value: "Compte du locataire rattaché au bail",
     NatureGeste.bailleur_inscrit.value: "Bail repris par le copropriétaire inscrit",
+    NatureGeste.bailleur_retire.value: "Bailleur retiré : il n'est plus rattaché au lot",
     NatureGeste.objet_remis.value: "{objet} : remis au locataire",
     NatureGeste.objet_corrige.value: "{objet} : fiche corrigée",
     NatureGeste.objet_rendu.value: "{objet} : rendu",

@@ -78,6 +78,9 @@ import inspect
 import pathlib
 import textwrap
 import typing
+from types import SimpleNamespace
+
+import pytest
 
 from tests.aides_sources import modules_app, routes_declarees
 
@@ -97,14 +100,9 @@ SOURCE = ("auth/deps.py", "est_rattache_au_lot")
 #: retire. Une exception qui survit à son motif finit par couvrir autre chose.
 #: `supprimer_utilisateur` en est sortie le 04/10/2026 (#1580) : l'effacement vit
 #: dans `utils/suppression_compte`, qui délie les lots sans rien décider ni lever.
-EXCEPTIONS = {
-    (
-        "routers/admin/comptes.py",
-        "traiter_compte",
-    ): "recopie les rattachements d'un compte aidé vers celui qu'il aide, en "
-    "ne lisant que les liens actifs — elle fabrique l'appartenance, elle ne "
-    "s'y fie pas",
-}
+#: `traiter_compte` en est sortie le 27/12/2026 (#4231) : la copie des lots d'une personne aidée
+#: vit dans `utils/aide_du_compte`, qui ne lève rien.
+EXCEPTIONS: dict[tuple[str, str], str] = {}
 
 
 #: Les portes qui lisent `UserLot` sans rien décider (#3432) : les appeler, c'est lire
@@ -113,9 +111,9 @@ EXCEPTIONS = {
 LECTURES_DE_USERLOT = ("lien_compte_lot(", "liens_actifs_de(")
 
 
-def _fonctions_decidant_sur_userlot():
+def _fonctions_decidant_sur_userlot(modules=None):
     """(fichier, fonction) pour chaque fonction qui lit `UserLot` ET lève."""
-    for module in modules_app():
+    for module in modules_app() if modules is None else modules:
         if "UserLot" not in module.source and not any(
             p in module.source for p in LECTURES_DE_USERLOT
         ):
@@ -129,13 +127,17 @@ def _fonctions_decidant_sur_userlot():
                 yield module.rel, noeud.name, corps
 
 
-def test_le_controle_voit_bien_quelque_chose():
-    """Cas zéro de la portée : une liste vide se lirait comme un succès."""
-    vues = list(_fonctions_decidant_sur_userlot())
-    assert vues, (
-        "aucune fonction lisant UserLot n'a été trouvée — le contrôle a perdu sa "
-        "portée (rangement de fichiers, renommage du modèle) et ne vérifie plus rien"
-    )
+@pytest.mark.parametrize("lecture", ["select(UserLot)", "lien_compte_lot(s, u, l)"])
+def test_le_controle_voit_bien_quelque_chose(lecture):
+    """Cas zéro : plus aucune fonction ne décide sur `UserLot`, une liste vide est la bonne
+    réponse. Une copie de la question se voit toujours, et la portée lit encore des modules."""
+    copie = f"def f(s, u, l):\n    if not {lecture}:\n        raise HTTPException(403)\n"
+    temoin = SimpleNamespace(rel="routers/copie.py", source=copie, arbre=ast.parse(copie))
+    assert [(r, n) for r, n, _ in _fonctions_decidant_sur_userlot([temoin])] == [
+        ("routers/copie.py", "f")
+    ]
+    lecteurs = [m.rel for m in modules_app() if any(p in m.source for p in LECTURES_DE_USERLOT)]
+    assert len(lecteurs) >= 5, f"la portée ne lit plus le code : {lecteurs}"
     fichier, fonction = SOURCE
     assert (_APP / fichier).exists(), f"{fichier} a disparu"
 

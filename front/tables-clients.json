@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.91.0",
+  "version": "1.92.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1856,6 +1856,7 @@
         "Entrée": "Move-in",
         "Actions": "Actions",
         "Signaler perdu": "Report lost",
+        "Passer cet accès au statut « Perdu »": "Set this access item’s status to “Lost”",
         "Impossible de charger les accès": "Could not load the access items",
         "Sélectionnez au moins un accès à transférer": "Select at least one access item to transfer",
         "Accès transférés au locataire": "Access transferred to the tenant",
@@ -2091,6 +2092,8 @@
         "Modifier la personne": "Edit the person",
         "Confier": "Hand over",
         "Reprendre": "Take back",
+        "Noter la personne extérieure (aidant, proche) qui a cet accès": "Record the outside person (carer, relative) who has this access item",
+        "La personne a rendu l’accès : sa fiche est effacée": "The person has returned the access item: their record is deleted",
         "📁 Historique du bail": "📁 Lease history",
         "Aucun geste enregistré. Ceux d’avant la mise en service de cet historique n’y figurent pas.": "No action recorded. Actions taken before this history was introduced are not shown.",
         "📁 Baux supprimés": "📁 Deleted leases",
@@ -5046,7 +5049,13 @@
         "Noté comme traité": "Marked as dealt with",
         "Lots au nom de la société déclarée": "Units in the name of the company stated",
         "Le fichier du syndic met ces lots au nom de cette société. Cochez ceux qui sont à cette personne :": "The managing agent's file lists these units under this company. Tick those that belong to this person:",
+        "Lots à ce nom de famille": "Units under this surname",
+        "Le fichier du syndic met ces lots à ce nom de famille, sans nommer cette personne en entier. Cochez ceux qui sont à elle :": "The managing agent's file lists these units under this surname, without naming this person in full. Tick those that belong to them:",
+        "Une autre personne porte le même nom et le même prénom. Cochez les lots de celle dont voici le compte :": "Another person has the same surname and first name. Tick the units of the person whose account this is:",
+        "Portent aussi ce nom :": "Also have this surname:",
+        "Les lots à ce nom de famille n’ont pas pu être lus.": "The units under this surname could not be read.",
         "Rattacher ces lots": "Link these units",
+        "Lots rattachés à ce compte.": "The units are linked to this account.",
         "Lots de la société rattachés à ce compte.": "The company's units are linked to this account.",
         "Les lots de la société ne sont pas rattachés : {erreur}": "The company's units are not linked: {erreur}",
         "Départs": "Departures",

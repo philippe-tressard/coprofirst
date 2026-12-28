@@ -51,6 +51,15 @@ MODELES: dict[str, tuple[str, str]] = {
         '<p style="margin:0 0 12px">If this was you, there is nothing to do.</p>'
         '<p style="margin:0;font-size:13px;color:#5A6070">If you did not link it, sign in, remove it from your profile, change your password and inform the co-owners’ council.</p>',
     ),
+    "delegation_ouverte_avis": (
+        "Someone can read the site on your behalf — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Someone can read the site on your behalf</h2>'
+        '<p style="margin:0 0 12px">Hello {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px"><strong>{{ aidant.affiche }}</strong> stated that they help you, and the co-owners’ council approved their account on <strong>{{ residence.nom }}</strong>. They can now read what is addressed to you and what concerns your units. They do not act in your name.</p>'
+        '<p style="margin:0 0 12px">If this is what you want, there is nothing to do.</p>'
+        '<p style="text-align:center;margin:0 0 16px"><a href="{{ app.url }}/delegations" style="display:inline-block;background:#1E3A5F;color:#ffffff;font-weight:600;font-size:15px;padding:12px 32px;border-radius:6px;text-decoration:none">See my delegations</a></p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">You can end this at any time: open your delegations and choose “Revoke”, or inform the co-owners’ council.</p>',
+    ),
     "passkeys_lien_de_secours": (
         "Remove the passkeys from your account — {{ residence.nom }}",
         '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Remove the passkeys from your account</h2>'

@@ -71,6 +71,8 @@ APPELS_SIGNATURES = {
     "desactiver",
     "Delegation",
     "supprimer_compte",
+    "_deleguer",
+    "rattacher_l_aide",
 }
 
 #: Les PORTES : les primitives qui écrivent un compte sans juger du geste — c'est
@@ -82,6 +84,10 @@ PORTES_D_ECRITURE = {
     "journalise `role_ajoute`",
     ("models/cumul_roles.py", "retirer_role"): "la méthode du modèle : le routeur qui l'appelle "
     "journalise `role_retire`",
+    ("utils/aide_du_compte.py", "_deleguer"): "la délégation posée à la validation d'un aidant, "
+    "par `rattacher_l_aide`",
+    ("utils/aide_du_compte.py", "rattacher_l_aide"): "la même — `traiter_compte`, seul appelant, "
+    "journalise `delegation_creee`",
     ("utils/roles_du_statut.py", "poser_roles_du_statut"): "la règle des rôles du statut "
     "— `changer_statut` journalise chaque rôle qui change ; l'inscription est déclarée plus bas",
     ("utils/roles_du_statut.py", "rendre_roles"): "suit `changer_statut`, qui journalise ; "
