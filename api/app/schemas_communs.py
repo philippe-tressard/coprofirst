@@ -12,6 +12,7 @@ démarrage de l'application.
 
 import json
 import re
+import unicodedata
 from datetime import datetime
 from typing import Annotated, List, Literal, Optional
 
@@ -109,16 +110,53 @@ def nom_en_majuscules(v: Optional[str]) -> Optional[str]:
 
 #: Un prénom ou un nom ne mène nulle part : ni adresse de site, ni adresse de courriel, ni
 #: retour à la ligne. « M. Durand », « Durand / Martin » et « J.-P. » passent.
-_ADRESSE_DANS_UN_NOM = re.compile(r"[@\r\n]|://|\bwww\.|[^\W_]\.[^\W\d_]{2,}", re.I)
+_SIGNE_D_ADRESSE = re.compile(r"[@\r\n]|://|\bwww\.", re.I)
+#: Des mots collés par des points, et ce qui les suit sans espace.
+_MOTS_A_POINTS = re.compile(r"([\w-]+(?:\.[\w-]+)+)([/:?#]?)")
+_DEUX_LETTRES = re.compile(r"[^\W\d_]{2}")
+#: Ce qu'on abrège devant un nom, en plus d'une initiale : « M.DURAND », « ST.MARTIN ».
+_ABREGES = frozenset("mm mme mlle mle dr pr me vve st ste sts ets cie sci sarl sas".split())
+#: Les fins d'un nom de site qu'aucun nom de famille ne porte, même derrière une initiale.
+_FINS_DE_SITE = frozenset("com net org info biz app dev xyz top site shop online store".split())
 #: Le plus long prénom ou nom d'un compte.
 NOM_MAX = 80
 NOM_REFUSE = "Un prénom ou un nom ne contient ni adresse ni lien, et tient en 80 caractères."
 
 
+def _est_abrege(mot: str) -> bool:
+    nu = mot.strip("-").lower()
+    return nu in _ABREGES or (len(nu) == 1 and nu.isalpha())
+
+
+def _nomme_un_site(texte: str, suite: str) -> bool:
+    """« exemple.test » nomme un site ; « J.P.MARTIN » et « ST.MARTIN » sont des noms abrégés.
+
+    Derrière des abréviations seules, il faut une fin de site connue, ou une fin de deux
+    lettres suivie d'un chemin (« t.me/x ») : « M.DE LA TOUR » est un nom."""
+    mots = texte.split(".")
+    for rang in range(1, len(mots)):
+        fin = mots[rang].lower()
+        if not _DEUX_LETTRES.match(fin):
+            continue
+        if not all(_est_abrege(mot) for mot in mots[:rang]) or fin in _FINS_DE_SITE:
+            return True
+        if suite and rang == len(mots) - 1 and len(fin) == 2:
+            return True
+    return False
+
+
+def _contient_une_adresse(v: str) -> bool:
+    #  Un signe pleine chasse (« ＠ ») se lit comme le sien.
+    lu = unicodedata.normalize("NFKC", v)
+    return bool(_SIGNE_D_ADRESSE.search(lu)) or any(
+        _nomme_un_site(*m.groups()) for m in _MOTS_A_POINTS.finditer(lu)
+    )
+
+
 def nom_de_personne(v: Optional[str]) -> Optional[str]:
     """Le prénom ou le nom d'un compte : ni adresse ni lien (#4235). Lève `ValueError` — un validateur de schéma, ou
     `comptes.exiger_nom_de_personne` pour la correction d'un compte existant."""
-    if v and (len(v) > NOM_MAX or _ADRESSE_DANS_UN_NOM.search(v)):
+    if v and (len(v) > NOM_MAX or _contient_une_adresse(v)):
         raise ValueError(NOM_REFUSE)
     return v
 
