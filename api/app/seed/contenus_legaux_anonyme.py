@@ -2,7 +2,7 @@
 
 Décidé par Philippe le 28/12/2026. Les vues de qui refuse se comptent par jour, sans son compte
 (`utils/mesure_anonyme`) : base de l'intérêt légitime (art. 6-1-f). `PASSAGES` porte les
-remplacements de la migration 0439, chacun s'il est resté identique dans le texte servi.
+remplacements de la migration 0440, chacun s'il est resté identique dans le texte servi.
 `contenus_legaux_accord` reste tel quel : la migration 0435 le lit.
 
 ⚠️ **Projet, non relu par un juriste** (`standards/14`).

@@ -1,4 +1,4 @@
-"""« Non » devient « anonyme » : compteurs, question reposée une fois, politique à jour (#4287)
+"""« Non » devient « anonyme » : compteurs par jour, et la question reposée une fois (#4287)
 
 `telemetrie_anonyme_le` reste vide pour les réponses déjà données : un ancien « Non » ne compte
 rien tant qu'il n'a pas répondu au nouveau texte. Qui a fermé la question sans répondre n'est
@@ -12,9 +12,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-from app.seed.contenus_legaux_anonyme import PASSAGES
 from app.utils.colonnes_presentes import colonnes_presentes
-from app.utils.textes_livres import remplacer_passages
 
 revision = "0439"
 down_revision = "0438"
@@ -22,7 +20,6 @@ branch_labels = None
 depends_on = None
 
 TABLE, COLONNE, COMPTEURS = "utilisateur", "telemetrie_anonyme_le", "compteur_anonyme"
-POLITIQUE = ("config_site", {"cle": "politique_confidentialite"}, "valeur")
 
 _comptes = sa.table(
     TABLE, sa.column("telemetrie_repondu_le", sa.DateTime()), sa.column("telemetrie_question")
@@ -46,11 +43,8 @@ def upgrade() -> None:
         op.add_column(TABLE, sa.Column(COLONNE, sa.DateTime(), nullable=True))
         repondu = _comptes.c.telemetrie_repondu_le.is_not(None)
         conn.execute(sa.update(_comptes).where(repondu).values(telemetrie_question="a_reposer"))
-    remplacer_passages(conn, *POLITIQUE, PASSAGES)
 
 
 def downgrade() -> None:
-    inverse = [(apres, avant) for avant, apres in PASSAGES]
-    remplacer_passages(op.get_bind(), *POLITIQUE, inverse)
     op.drop_column(TABLE, COLONNE)
     op.drop_table(COMPTEURS)

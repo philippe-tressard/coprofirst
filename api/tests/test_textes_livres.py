@@ -35,6 +35,7 @@ from app.utils.textes_livres import (
     remplacer_si_intact,
 )
 from tests.aides_base import moteur_de_test
+from tests.aides_migrations import sources_des_chaines
 from tests.aides_sources import empreinte_du_corps
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
@@ -181,6 +182,25 @@ def test_une_migration_neuve_ne_recopie_aucune_aide():
     neuves = {n for n in migrations if (_numero(n) or 0) > DERNIERE_FIGEE}
     mortes = sorted(set(LECTURES_ADMISES) - {n for n in neuves if _lit_get_columns(migrations[n])})
     assert not mortes, f"lecture(s) admise(s) qui ne servent plus — à retirer : {mortes}"
+
+
+#: Un texte légal servi, et un geste qui demande une vraie base.
+_TEXTE_LEGAL = re.compile(r"politique_confidentialite|mentions_legales")
+_STRUCTURE = re.compile(r"\bop\.(add|alter|create|drop)_|\binspect\(|colonnes_presentes")
+
+
+def test_une_migration_de_texte_legal_ne_touche_pas_la_structure():
+    """Le pré-check (point 0h) rejoue en mémoire, sans base, toute migration qui nomme un texte
+    légal : y mêler la structure le rend INCONNU et arrête la mise en ligne (#4287)."""
+    melees = [
+        nom
+        for nom, source in sources_des_chaines().items()
+        if int(nom.split("/")[1][:4]) > 438
+        and nom.startswith("copropriete/")
+        and _TEXTE_LEGAL.search(source)
+        and _STRUCTURE.search(source)
+    ]
+    assert not melees, f"à couper en deux, structure puis texte : {melees}"
 
 
 def test_l_empreinte_des_aides_sait_REFUSER():
