@@ -11,12 +11,26 @@ name: Plafonds des jobs
 #  INCONNU, commentée tant qu'il dure, fermée au retour au vert. Marge, règles et
 #  autotest : `scripts/ci/plafonds_jobs.py`.
 #      gh workflow run plafonds-jobs.yml          # à la main, même rapport
+#
+#  28/12/2026 — le 2 du mois, une autre mesure du même historique : ce que chaque contrôle
+#  coûte et ce qu'il a attrapé (`scripts/ci/rendement_controles.py`). Elle PROPOSE, dans son
+#  issue, et ne retire rien. Jamais le même jour que les plafonds dans un même passage : à
+#  elles deux, elles approcheraient les 1 000 appels par heure du jeton.
+#      gh workflow run plafonds-jobs.yml -f mesure=rendement
 on:
   workflow_dispatch:
+    inputs:
+      mesure:
+        description: Que mesurer ?
+        type: choice
+        options: [plafonds, rendement]
+        default: plafonds
   schedule:
     #  Lundi 06:37 UTC : après la semaine de PR, hors des créneaux de nuit
     #  (veille 04:41, purge 05:23) ; minute décalée exprès.
     - cron: "37 6 * * 1"
+    #  Le rendement des contrôles ; la même écriture sert aux conditions plus bas.
+    - cron: "23 7 2 * *"
 
 concurrency:
   group: plafonds-jobs
@@ -31,13 +45,16 @@ jobs:
   mesurer:
     name: Plafonds confrontés aux durées mesurées
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read      # l'historique des exécutions et de leurs jobs
+      checks: read       # les annotations : la commande nommée d'une famille
       issues: write      # l'issue du contrôle, ses commentaires, sa fermeture
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0     # l'âge d'un contrôle se lit dans l'historique de `ci.yml`
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -51,6 +68,7 @@ jobs:
       #  Code 1 (marge franchie) ou 2 (INCONNU) : l'issue est écrite PUIS l'étape
       #  échoue — le rouge se voit dans l'onglet Actions comme dans l'issue.
       - name: Mesurer et rapporter dans l'issue
+        if: ${{ !(github.event.schedule == '23 7 2 * *' || inputs.mesure == 'rendement') }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
@@ -60,10 +78,17 @@ jobs:
       #  derniers pushs verts de `main` : rouge, et l'alerte ouvre son ticket. Joué même
       #  si l'étape précédente a échoué : ce sont deux constats indépendants.
       - name: L'arbre déjà jugé saute des jobs
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !(github.event.schedule == '23 7 2 * *' || inputs.mesure == 'rendement') }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/ci/sauts_arbre.py
+
+      - name: Rendement des contrôles, dans son issue
+        if: ${{ github.event.schedule == '23 7 2 * *' || inputs.mesure == 'rendement' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/ci/rendement_controles.py --rapport
 
       #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec

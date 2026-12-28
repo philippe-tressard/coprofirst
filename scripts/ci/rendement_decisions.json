@@ -1,0 +1,42 @@
+{
+  "npm run lint:workflow": {
+    "verdict": "garder",
+    "motif": "tient un défaut de données réel : une section montrée dont la charge ne partait pas (#435)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:survol": {
+    "verdict": "garder",
+    "motif": "plafond décroissant : il mesure une dette qui baisse",
+    "le": "2026-12-28"
+  },
+  "npm run lint:largeur-saisie": {
+    "verdict": "garder",
+    "motif": "relu : ne voit que les conteneurs de saisie, aucun autre contrôle ne les lit ; joué dans sa famille",
+    "le": "2026-12-28"
+  },
+  "npm run lint:animations-infinies": {
+    "verdict": "garder",
+    "motif": "relu : liste blanche d'attentes, règle sans équivalent ; joué dans sa famille",
+    "le": "2026-12-28"
+  },
+  "npm run lint:lien-consignes": {
+    "verdict": "garder",
+    "motif": "relu : trente lignes de déclaration sur la porte commune, trois copies avaient divergé (#779)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:actions-au-trait": {
+    "verdict": "garder",
+    "motif": "relu : standard du site, seule lecture des boutons en émoji (#1819)",
+    "le": "2026-12-28"
+  },
+  "npm run lint:options-en-double": {
+    "verdict": "garder",
+    "motif": "relu : exécute la règle et exige que sa liste suive la carte, ce qu'un test unitaire seul ne verrait pas",
+    "le": "2026-12-28"
+  },
+  "npm run lint:pictogrammes": {
+    "verdict": "garder",
+    "motif": "relu : quatre règles d'icônes arbitrées, chacune avec ses écarts déclarés",
+    "le": "2026-12-28"
+  }
+}
