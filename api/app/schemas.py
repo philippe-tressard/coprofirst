@@ -110,6 +110,10 @@ class UserRead(NomServi):
     #  La fenêtre de cette question s'affiche-t-elle à l'ouverture (#4255) ? Pas à la
     #  première connexion, et plus jamais une fois fermée. Même service, même défaut.
     telemetrie_question_a_poser: bool = False
+    #: La question revient, parce que « Non » veut désormais dire « anonyme » (#4287).
+    telemetrie_question_reposee: bool = False
+    #: Un « Non » donné à l'ancien texte : le navigateur n'envoie rien.
+    telemetrie_muette: bool = False
     communaute_interdit: bool = False
     communaute_ban_count: int = 0
     communaute_ban_jusqu_au: Optional[datetime] = None

@@ -6,6 +6,7 @@ Le gabarit et les migrations la lisent ici. Chaque durée se compose de la const
 """
 
 from app.seed import contenus_legaux_accord as accord
+from app.seed import contenus_legaux_anonyme as anonyme
 from app.utils.dates_fr import duree_conservation
 from app.utils.erreurs_navigateur import CONSERVATION_JOURS as CONSERVATION_MESURES_JOURS
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -32,7 +33,7 @@ def duree_insecable(jours: int) -> str:
 #: exportable et effaçable depuis le profil.
 TELEMETRIE_COLLECTE = (
     "<li><strong>Mesure d'audience interne (télémétrie) :</strong> "
-    + accord.COLLECTE
+    + anonyme.COLLECTE
     + " aucune publicité et ne quitte pas l'application. "
     "Vous pouvez la <strong>refuser</strong> et <strong>effacer</strong> votre historique "
     "depuis <em>Mon profil</em>, rubrique <em>Vos droits (RGPD)</em>.</li>"
@@ -43,8 +44,7 @@ TELEMETRIE_COLLECTE = (
 TELEMETRIE_ERREURS = (
     "<li><strong>Erreurs techniques rencontrées à l'écran\xa0:</strong> le type d'erreur et la "
     "page où elle survient, comptés par jour <strong>sans rattachement à votre compte</strong> "
-    f"et conservés {duree_insecable(CONSERVATION_MESURES_JOURS)}. Ils servent à corriger les pannes que personne ne signale. "
-    "Votre refus de la mesure d'audience les coupe aussi.</li>"
+    f"et conservés {duree_insecable(CONSERVATION_MESURES_JOURS)}. Ils servent à corriger les pannes que personne ne signale.</li>"
 )
 #: Les durées d'affichage des écrans (#1632) : par page, SANS rattachement au
 #: compte (`utils/mesures_affichage`). Insérée dans le texte servi par la migration
@@ -55,7 +55,7 @@ TELEMETRIE_PERFORMANCE = (
     "votre navigateur "
     "<strong>sans rattachement à votre compte</strong> et conservés "
     f"{duree_insecable(CONSERVATION_MESURES_JOURS)}. Elles servent "
-    "à savoir quels écrans sont lents. Votre refus de la mesure d'audience les coupe aussi.</li>"
+    "à savoir quels écrans sont lents.</li>"
 )
 #: Les arrivées par notification (#1634) : le canal (et le modèle d'un courriel)
 #: lu dans le lien, joint à la vue de page — donc RATTACHÉ AU COMPTE comme elle.
@@ -77,7 +77,7 @@ TELEMETRIE_GESTES = (
     "un dossier, répondre, voter, déposer un document), le nombre de fois où ils sont ouverts "
     "puis envoyés, compté par jour <strong>sans rattachement à votre compte</strong> et sans "
     f"rien de ce que vous y saisissez, conservé {duree_insecable(CONSERVATION_MESURES_JOURS)}. Il sert à repérer les formulaires "
-    "qui découragent. Votre refus de la mesure d'audience le coupe aussi.</li>"
+    "qui découragent.</li>"
 )
 #: La conservation, telle que le code la pratique. Jusqu'au 03/10/2026, après
 #: les 30 jours d'évènements détaillés il ne restait que des agrégats sans

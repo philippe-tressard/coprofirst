@@ -50,6 +50,8 @@ SOURCE_ACCES = RACINE / "utils" / "visibility" / "socle.py"
 #: échoue si l'une d'elles cesse de servir : une exception qui ne sert plus fait
 #: croire que la règle est plus poreuse qu'elle ne l'est.
 EXCEPTIONS = {
+    "utils/mesure_anonyme.py": "COMPTAGE seul — range une visite sous le bâtiment du profil, "
+    "ne décide d'aucun accès (#4287).",
     "utils/mes_batiments.py": "la source unique elle-même : c'est ici que le rattachement est lu.",
     "utils/lecture_utilisateur.py": "AFFICHAGE seul — compose le libellé « Bât. N » du profil, ne décide rien. "
     "Extrait de `routers/auth.py` le 09/09/2026, quand le bloc profil en est "

@@ -4,7 +4,7 @@
   Les deux boutons ont la même apparence, comme la question posée aux résidents (#4226).
 -->
 <script lang="ts">
-	import { admin as adminApi } from '#lib/api/index.ts';
+	import { mesureAudience } from '#lib/api/index.ts';
 	import type { ReponsesMesure } from '#lib/api/index.ts';
 	import Modale from '#lib/components/Modale.svelte';
 	import { fmtDate } from '#lib/date.ts';
@@ -18,7 +18,7 @@
 
 	async function charger() {
 		try {
-			reponses = await adminApi.telemetryReponses();
+			reponses = await mesureAudience.reponses();
 		} catch (e) {
 			erreur = messageErreur(e, $t('Réponses indisponibles pour le moment.'));
 		}

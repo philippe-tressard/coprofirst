@@ -1,6 +1,7 @@
 /*
  *  **La mesure d'audience se rattache au compte avec son accord** (#4226) : la question à
- *  l'ouverture, deux réponses de même poids, et rien d'envoyé après un « Non ».
+ *  l'ouverture, deux réponses de même poids. Après un « Non », les vues partent et le serveur les
+ *  compte sans nom (#4287) ; seul un « Non » à l'ancien texte coupe l'envoi.
  */
 import type { Page } from '@playwright/test';
 import { expect, MEMBRE_CS, simulerApi, test } from './aides';
@@ -12,7 +13,7 @@ const boite = (page: Page) => page.getByRole('dialog', { name: 'Mesure d’audie
 
 /** Un compte dont la réponse s'enregistre ; rend les corps reçus par le serveur. */
 async function ouvrir(page: Page, compte: object, chemin = '/tableau-de-bord') {
-	const reponses: { opt_out_telemetrie: boolean }[] = [];
+	const reponses: { opt_out_telemetrie: boolean; anonyme?: boolean }[] = [];
 	let courant = { ...compte };
 	await simulerApi(page, (c) => (c === '/api/auth/me' ? courant : undefined));
 	await page.route(
@@ -31,6 +32,13 @@ async function ouvrir(page: Page, compte: object, chemin = '/tableau-de-bord') {
 	);
 	await page.route(
 		(url) => url.pathname === '/api/auth/question-mesure/fermer',
+		(route) => {
+			courant = { ...courant, telemetrie_question_a_poser: false };
+			return route.fulfill({ status: 204 });
+		},
+	);
+	await page.route(
+		(url) => url.pathname === '/api/auth/question-mesure/plus-tard',
 		(route) => {
 			courant = { ...courant, telemetrie_question_a_poser: false };
 			return route.fulfill({ status: 204 });
@@ -68,6 +76,10 @@ test('sur un petit téléphone, les deux réponses se voient à l’ouverture', 
 	//  Attendus d'abord : `all()` n'attend pas, et une liste vide passait pour un vert.
 	await expect(boutons).toHaveCount(2);
 	for (const b of await boutons.all()) await expect(b).toBeInViewport({ ratio: 1 });
+	//  « Plus tard » (#4287) aussi, hors du groupe des deux réponses.
+	await expect(boite(page).getByRole('button', { name: 'Plus tard' })).toBeInViewport({
+		ratio: 1,
+	});
 	const droits = boite(page).getByRole('heading', { name: 'Vos droits (RGPD)' });
 	await droits.scrollIntoViewIfNeeded();
 	await expect(droits).toBeInViewport();
@@ -86,20 +98,39 @@ test('au profil, les droits et la question ne sont écrits qu’une fois', async
 	await expect(page.getByText('Vous restez libre de votre réponse.')).toHaveCount(1);
 });
 
-test('« Non » s’enregistre, ferme la question et arrête tout envoi', async ({ page }) => {
+test('« Non, anonyme » s’enregistre, ferme la question et n’emporte rien d’avant', async ({
+	page,
+}) => {
 	const { reponses, envois } = await ouvrir(page, A_REPONDRE);
-	await boite(page).getByRole('button', { name: 'Non, je refuse' }).click();
+	await boite(page).getByRole('button', { name: 'Non, anonyme' }).click();
 	await expect(boite(page)).toHaveCount(0);
-	expect(reponses).toEqual([{ opt_out_telemetrie: true }]);
+	expect(reponses).toEqual([{ opt_out_telemetrie: true, anonyme: true }]);
+	await viderLaFile(page);
+	expect(envois.filter((e) => e.action === 'view')).toEqual([]);
+});
+
+test('un ancien « Non » est réinterrogé, en disant pourquoi, et n’envoie rien', async ({
+	page,
+}) => {
+	const { envois } = await ouvrir(page, {
+		...MEMBRE_CS,
+		opt_out_telemetrie: true,
+		telemetrie_muette: true,
+		telemetrie_question_reposee: true,
+	});
+	await expect(boite(page).getByText('La mesure d’audience change')).toBeVisible();
+	for (const b of await boite(page).getByRole('group').getByRole('button').all())
+		await expect(b).toHaveAttribute('aria-pressed', 'false');
+	await boite(page).getByRole('button', { name: 'Fermer' }).click();
 	await viderLaFile(page);
 	expect(envois).toEqual([]);
 });
 
 test('« Oui » n’emporte pas les pages vues avant la réponse', async ({ page }) => {
 	const { reponses, envois } = await ouvrir(page, A_REPONDRE);
-	await boite(page).getByRole('button', { name: 'Oui, j’accepte' }).click();
+	await boite(page).getByRole('button', { name: 'Oui, avec mon nom' }).click();
 	await expect(boite(page)).toHaveCount(0);
-	expect(reponses).toEqual([{ opt_out_telemetrie: false }]);
+	expect(reponses).toEqual([{ opt_out_telemetrie: false, anonyme: true }]);
 	await viderLaFile(page);
 	expect(envois.filter((e) => e.action === 'view')).toEqual([]);
 });
@@ -122,7 +153,7 @@ test('fermer n’est pas répondre : la question ne revient plus, le profil gard
 	await fermeture;
 	await page.goto('/profil');
 	//  Sans réponse, aucune des deux n'est montrée comme choisie.
-	for (const nom of ['Oui, j’accepte', 'Non, je refuse'])
+	for (const nom of ['Oui, avec mon nom', 'Non, anonyme'])
 		await expect(page.getByRole('button', { name: nom })).toHaveAttribute('aria-pressed', 'false');
 	await expect(boite(page)).toHaveCount(0);
 	expect(reponses).toEqual([]);
@@ -134,13 +165,24 @@ test('qui a répondu n’est plus interrogé, et change d’avis au profil', asy
 		{ ...MEMBRE_CS, opt_out_telemetrie: false, telemetrie_a_demander: false },
 		'/profil',
 	);
-	const non = page.getByRole('button', { name: 'Non, je refuse' });
-	await expect(page.getByRole('button', { name: 'Oui, j’accepte' })).toHaveAttribute(
+	const non = page.getByRole('button', { name: 'Non, anonyme' });
+	await expect(page.getByRole('button', { name: 'Oui, avec mon nom' })).toHaveAttribute(
 		'aria-pressed',
 		'true',
 	);
 	await expect(boite(page)).toHaveCount(0);
 	await non.click();
 	await expect(non).toHaveAttribute('aria-pressed', 'true');
-	expect(reponses).toEqual([{ opt_out_telemetrie: true }]);
+	expect(reponses).toEqual([{ opt_out_telemetrie: true, anonyme: true }]);
+});
+
+test('« Plus tard » ferme la boîte sans rien répondre', async ({ page }) => {
+	const { reponses } = await ouvrir(page, A_REPONDRE);
+	const report = page.waitForResponse('**/api/auth/question-mesure/plus-tard');
+	await boite(page).getByRole('button', { name: 'Plus tard' }).click();
+	await expect(boite(page)).toHaveCount(0);
+	await report;
+	expect(reponses).toEqual([]);
+	await page.goto('/profil');
+	await expect(page.getByRole('button', { name: 'Plus tard' })).toHaveCount(0);
 });

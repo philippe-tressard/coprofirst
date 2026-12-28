@@ -371,7 +371,9 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : la mesure anonyme pour tous (les statistiques par personne sont voulues, pour ceux qui les acceptent) ; la seule case « Refuser » du profil ; un bandeau de cookies (le site n'en pose aucun qui en demande un).
 - **Complété** (28/12/2026, #4255) : la boîte et le profil disent à quoi sert un Oui, sans presser ; la boîte montre aussi « Vos droits (RGPD) », le texte du profil (`TexteDroitsRgpd`), APRÈS les deux réponses, qui restent visibles à l'ouverture sur un petit téléphone.
 - **Moment** (28/12/2026, #4255) : la boîte ne vient plus dès la première connexion mais à une visite d'un autre jour (à Paris), une seule fois. Fermée, elle ne revient plus — au lieu de « à l'ouverture suivante » ci-dessus — et le compte reste sans réponse. Le serveur en décide (`telemetrie_question_a_poser`), rien n'est gardé sur l'appareil.
-- **Tenu par** : `api/tests/test_accord_mesure.py`, `front/e2e/accord-mesure.spec.ts`.
+- **Sans le nom** (28/12/2026, #4287) : « Non » ne veut plus dire « plus rien n'est mesuré » mais « compté sans mon nom » (compteurs par jour, rien sous 5) — les réponses deviennent « Oui, avec mon nom » et « Non, anonyme », et la question est reposée une fois à qui avait répondu. Ce qui revient sur « Écarté » ci-dessus : l'anonyme vaut pour qui refuse, pas pour tous. Un « Non » donné à l'ancien texte ne compte toujours rien.
+- **Plus tard** (28/12/2026, #4287) : la boîte porte un « Plus tard », discret et hors du groupe des deux réponses ; elle revient à la connexion suivante, ou à une visite d'un autre jour pour qui reste connecté. La croix garde son effet : la question ne revient plus.
+- **Tenu par** : `api/tests/test_accord_mesure.py`, `api/tests/test_mesure_anonyme.py`, `front/e2e/accord-mesure.spec.ts`.
 
 ### n° 120 · en vigueur — Un lot au seul nom de famille se propose au conseil, il ne s'ouvre plus seul
 27/12/2026 · #4231, #4232 · l'utilisateur (« Le conseil confirme », puis « s'il y a une homonymie dans la copropriété, il faut demander l'arbitrage au CS ») · restreint aux badges la règle du 03/08/2026 « un foyer partage ses accès »

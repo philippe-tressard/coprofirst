@@ -19,7 +19,6 @@
 		setTelemetryOptOut,
 	} from '#lib/telemetry.ts';
 	import { lireSourceArrivee } from '#lib/arrivees.ts';
-	import { reponseMesure } from '#lib/accord-mesure.ts';
 	import QuestionMesure from '#lib/components/QuestionMesure.svelte';
 	import PiedDePage from '#lib/components/PiedDePage.svelte';
 	import DecorFete from '#lib/components/DecorFete.svelte';
@@ -72,11 +71,13 @@
 			chargerEquipements();
 		}
 
-		//  Le refus de la mesure d'audience, AVANT le premier envoi (le serveur
+		//  Un « Non » à l'ancien texte coupe l'envoi, AVANT le premier (le serveur
 		//  l'honore aussi). Dans les deux sens — sinon le refus d'un compte
 		//  survivrait à sa déconnexion, sur le même onglet, pour le compte suivant.
-		setTelemetryOptOut(reponseMesure($currentUser) === 'non');
-		questionMesure = $currentUser?.telemetrie_question_a_poser ?? false;
+		setTelemetryOptOut($currentUser?.telemetrie_muette ?? false);
+		questionMesure = !!(
+			$currentUser?.telemetrie_question_a_poser || $currentUser?.telemetrie_question_reposee
+		);
 		trackPageView(window.location.pathname);
 	});
 
