@@ -16,18 +16,18 @@ from email.utils import format_datetime, parseaddr
 
 import dkim
 import pytest
-from sqlmodel import select
 
-from app.models.courriel import CourrielReleve
-from app.utils import courriel_authenticite, courriel_boite, horloge
+from app.utils import courriel_authenticite, horloge
 from app.utils import courriel_expediteur as ce
 from app.utils.courriel_authenticite import NON_VERIFIE, Authenticite, verifier_expediteur
 from app.utils.courriel_ingestion import REFUSE, examiner
 from app.utils.courriel_transfert import compte_a_l_adresse
-from tests.aides_courriel import (  # noqa: F401 — `imap_actif` et `scene` sont des fixtures
+from tests.aides_courriel import (  # noqa: F401 — des fixtures
     _evolutions,
     _notifs,
+    dns_du_site,
     imap_actif,
+    relever,
     scene,
 )
 from tests.aides_dkim import cle  # noqa: F401 — fixture
@@ -201,40 +201,6 @@ def test_la_lecture_reste_immediate():
 # ── 4. De la boîte au journal ─────────────────────────────────────────────────
 
 
-@pytest.fixture()
-def relever(scene, imap_actif, monkeypatch):
-    """Relève une boîte d'un seul message ; rend la ligne du journal."""
-    session, *_ = scene
-    avant = set(session.exec(select(CourrielReleve.id)).all())
-
-    def geste(brut: bytes) -> CourrielReleve:
-        class _Boite:
-            def __getattr__(self, _nom):
-                return lambda *_a, **_k: ("OK", [b"1"])
-
-            def fetch(self, *_a):
-                return ("OK", [(b"1", brut)])
-
-        monkeypatch.setattr(courriel_boite.imaplib, "IMAP4_SSL", lambda *_a, **_k: _Boite())
-        courriel_boite.relever()
-        session.expire_all()
-        [ligne] = [r for r in session.exec(select(CourrielReleve)).all() if r.id not in avant]
-        return ligne
-
-    yield geste
-    for ligne in session.exec(select(CourrielReleve)).all():
-        if ligne.id not in avant:
-            session.delete(ligne)
-    session.commit()
-
-
-def _dns_du_site(monkeypatch, dns):
-    reel = courriel_boite.verifier_expediteur
-    monkeypatch.setattr(
-        courriel_boite, "verifier_expediteur", lambda brut, **k: reel(brut, **k | {"dnsfunc": dns})
-    )
-
-
 def test_deux_expediteurs_sur_un_dossier_previennent_le_conseil(scene, relever):
     session, ticket, syndic, cs = scene
     ligne = relever(_message(syndic.email, TIERS, sujet=f"Re: Affaire #{ticket.numero} - Porte"))
@@ -259,7 +225,7 @@ def test_une_reponse_du_syndic_au_nom_encode_entre_au_fil(scene, relever, cle, m
         sujet=f"Re: Affaire #{ticket.numero} - Porte",
     )
     brut, dns = _signe(message, cle, "syndic.test")
-    _dns_du_site(monkeypatch, dns)
+    dns_du_site(monkeypatch, dns)
     ligne = relever(brut)
     assert ligne.decision == "accepte", ligne.motif
     assert ligne.expediteur == f'"Lambert, Élise" <{syndic.email}>'
@@ -273,7 +239,7 @@ def test_un_expediteur_sans_compte_est_refuse_en_le_disant(scene, relever, cle, 
         sujet=f"Re: Affaire #{ticket.numero} - Porte",
     )
     brut, dns = _signe(message, cle, "ailleurs.test")
-    _dns_du_site(monkeypatch, dns)
+    dns_du_site(monkeypatch, dns)
     ligne = relever(brut)
     assert ligne.decision == REFUSE and "n'a pas de compte" in ligne.motif
     assert parseaddr(ligne.expediteur)[1] == TIERS
