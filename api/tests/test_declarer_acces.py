@@ -28,6 +28,8 @@ from app.models.core import (
     StatutImport,
     VigikImport,
 )
+from app.models.notifications import Notification
+from app.utils.acces_declare import TITRE
 from app.utils.porteurs_acces import porteurs
 from app.utils.types_acces import TYPES_ACCES
 from tests.aides_badges import TYPES, _lier, _lot
@@ -223,3 +225,40 @@ def test_le_locataire_present_par_son_seul_bail_declare_son_badge(
     ligne.user_proprietaire_id = proprietaire.id
     session.add(ligne)
     _le_locataire_le_declare(session, type_acces, porteur, ligne, proprietaire)
+
+
+def _cloches(session, membre) -> list[tuple[str, str]]:
+    lues = session.exec(select(Notification).where(Notification.destinataire_id == membre.id))
+    return [(n.titre, n.corps) for n in lues.all()]
+
+
+@pytest.mark.parametrize("type_acces", TYPES)
+def test_le_conseil_apprend_un_badge_que_le_fichier_ne_confirme_pas(session, porteur, type_acces):
+    """Une fois par personne tant que l'annonce n'est pas lue ; la déclaration, elle, vaut tout de
+    suite."""
+    from app.routers.acces.resident import _declarer_acces
+
+    membre = compte(session, prefixe="cs", roles_json="conseil_syndical")
+    session.add(_ligne_import(type_acces, "SANS-LOT", lot_id=None))
+    session.commit()
+    for code in ("INCONNU-1", "SANS-LOT"):
+        assert _declarer_acces(session, type_acces, code, porteur).import_resolu is False
+    ((titre, corps),) = _cloches(session, membre)
+    assert titre == TITRE and corps.startswith("A B a déclaré un badge")
+
+    session.exec(select(Notification)).one().lue = True
+    session.commit()
+    _declarer_acces(session, type_acces, "INCONNU-2", porteur)
+    assert len(_cloches(session, membre)) == 2
+
+
+@pytest.mark.parametrize("type_acces", TYPES)
+def test_un_badge_que_le_fichier_confirme_n_annonce_rien(session, porteur, type_acces):
+    from app.routers.acces.resident import _declarer_acces
+
+    compte(session, prefixe="cs", roles_json="conseil_syndical")
+    lot_id = _lot_du_porteur(session, porteur, type_acces)
+    session.add(_ligne_import(type_acces, "A-42", lot_id=lot_id))
+    session.commit()
+    assert _declarer_acces(session, type_acces, "A-42", porteur).import_resolu is True
+    assert session.exec(select(Notification)).all() == []

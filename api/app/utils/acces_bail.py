@@ -31,9 +31,10 @@ from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
 from app.models.bailleur import LocationBail, RemiseObjet, StatutBail
-from app.utils.bailleur_du_lot import bailleur_du_lot
+from app.utils.bailleur_du_lot import bailleur_du_lot, etranger_au_lot
 from app.utils.baux_en_cours import clause_en_attente, clause_en_place, en_attente
 from app.utils.types_acces import TYPES_ACCES
+from app.utils.ventes import sorti_par_une_vente
 
 
 def baux_du_locataire(session: Session, locataire_id: int) -> list[LocationBail]:
@@ -155,11 +156,19 @@ def _bailleur_du_badge(session: Session, objet, bail) -> Optional[int]:
     """À qui revient ce badge : au bailleur du lot qu'il OUVRE, pas à celui qui l'avait remis.
 
     La télécommande d'un parking se remet par le bail du logement ; le parking vendu, elle
-    reviendrait à l'ancien propriétaire (#3968). Sans bailleur connu à ce lot, au bail.
+    reviendrait à l'ancien propriétaire (#3968). Sans bailleur connu à ce lot, au bail — sauf si
+    le sien n'y est plus : le badge reste alors au lot, sans personne en main (comme
+    `resolution_acces.detenteur_actuel`).
     """
     if objet.lot_id in (None, bail.lot_id):
         return bail.bailleur_id
-    return bailleur_du_lot(session, objet.lot_id) or bail.bailleur_id
+    seul = bailleur_du_lot(session, objet.lot_id)
+    if seul or bail.bailleur_id is None:
+        return seul
+    parti = sorti_par_une_vente(session, bail.bailleur_id, objet.lot_id) or etranger_au_lot(
+        session, bail.bailleur_id, objet.lot_id
+    )
+    return None if parti else bail.bailleur_id
 
 
 def rendre_au_bailleur(

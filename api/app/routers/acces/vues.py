@@ -52,7 +52,13 @@ from app.utils.valeurs import valeur
 from app.utils.perimetres.servi import AvecPerimetreLibelle
 
 
-def libelle_lots(session: Session, type_acces: TypeAcces, objet, langue: str) -> Optional[str]:
+def libelle_lots(
+    session: Session,
+    type_acces: TypeAcces,
+    objet,
+    langue: str,
+    lecteur: Optional[Utilisateur] = None,
+) -> Optional[str]:
     """Le LOT d'un accès — celui de sa NATURE, pas celui qu'on lui a collé.
 
     🔴 Corrigé le 15/09/2026, signalé à l'écran :
@@ -81,12 +87,18 @@ def libelle_lots(session: Session, type_acces: TypeAcces, objet, langue: str) ->
     ⚠️ Cela ne **modifie** rien : `lot_id` reste ce qu'il est. Réécrire la
     donnée sur une déduction d'affichage effacerait une saisie volontaire, et on
     ne saurait plus laquelle des deux est la décision.
+
+    `lecteur` : la vue du porteur le donne. Le badge en main d'un AUTRE ne lui dit que les lots
+    qu'ils ont en commun. Le parc, lu par le conseil, les montre tous.
     """
     if objet.lot_id:
         lot = session.get(Lot, objet.lot_id)
         if lot and valeur(lot.type) in type_acces.types_lot:
             return nom_du_lot(lot, langue)
     lots = lots_du_compte(session, objet.user_id)
+    if lecteur is not None and objet.user_id != lecteur.id:
+        communs = {lot.id for lot in lots_du_compte(session, lecteur.id)}
+        lots = [lot for lot in lots if lot.id in communs]
     libelles = [nom_du_lot(lot, langue) for lot in lots if valeur(lot.type) in type_acces.types_lot]
     return SEPARATEUR_ELEMENT.join(x for x in libelles if x) or None
 
@@ -136,7 +148,14 @@ class AccesPorteur(AvecPerimetreLibelle):
     peut_confier: bool = False
 
     @classmethod
-    def champs_communs(cls, session: Session, type_acces: TypeAcces, objet, langue: str) -> dict:
+    def champs_communs(
+        cls,
+        session: Session,
+        type_acces: TypeAcces,
+        objet,
+        langue: str,
+        lecteur: Optional[Utilisateur] = None,
+    ) -> dict:
         """Les champs que les deux vues partagent, lus une seule fois.
 
         C'est le point d'héritage : une vue enrichie appelle ceci et ajoute les
@@ -151,7 +170,7 @@ class AccesPorteur(AvecPerimetreLibelle):
             "bail_id": objet.bail_id,
             "lot_id": objet.lot_id,
             "perimetre_cible": parse_json_perimetres(objet.perimetre_cible),
-            "lot_libelle": libelle_lots(session, type_acces, objet, langue),
+            "lot_libelle": libelle_lots(session, type_acces, objet, langue, lecteur),
             "cree_le": objet.cree_le,
             "note_occupant": objet.note_occupant,
             "modifie_le": objet.modifie_le,
@@ -166,7 +185,7 @@ class AccesPorteur(AvecPerimetreLibelle):
         personnes = personnes_des(session, objets, lecteur, langue)
         return [
             cls(
-                **cls.champs_communs(session, type_acces, o, langue),
+                **cls.champs_communs(session, type_acces, o, langue, lecteur),
                 personne_exterieure=personnes.get(o.id),
                 peut_confier=peut_confier_badge(lecteur, o),
             ).dans_la_langue(langue)

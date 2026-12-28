@@ -27,6 +27,7 @@ from app.utils.locataire_du_bail import meme_locataire
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.porteurs_acces import porteurs
 from tests.aides_base import compte
+from tests.aides_vente import vente_enregistree
 from tests.aides_location import (
     arrivant_saisi,
     conseil,
@@ -73,6 +74,14 @@ def location(session):
     for lot in (L.logement, L.parking):
         rattacher_au_lot(session, L.bailleur, lot, TypeLien.propriétaire)
     return L()
+
+
+def _quitter_le_parking(session, location) -> None:
+    """Le bailleur du logement n'a plus le parking."""
+    lien = lien_compte_lot(session, location.bailleur.id, location.parking.id)
+    lien.actif = False
+    session.add(lien)
+    session.commit()
 
 
 @pytest.mark.parametrize("avec_compte", [True, False], ids=["inscrit", "sans compte"])
@@ -164,10 +173,7 @@ def test_un_badge_revient_au_bailleur_du_lot_qu_il_ouvre(session, location, fini
     else:  # le parking n'a pas de bail à lui : la télécommande ne reste pas au locataire
         bail = location.louer(location.logement, locataire_id=location.ancien.id)
         tc = location.remettre(bail)
-    lien = lien_compte_lot(session, location.bailleur.id, location.parking.id)
-    lien.actif = False
-    session.add(lien)
-    session.commit()
+    _quitter_le_parking(session, location)
     attendu = location.bailleur
     if connu:
         attendu = compte(session, prefixe="acquereur", statut="copropriétaire_bailleur")
@@ -261,3 +267,23 @@ def test_terminer_deux_fois_ne_reprend_pas_ce_qui_a_ete_remis_depuis(session, lo
     tc = location.remettre(du_logement)
     terminer_arrivant(du_parking.id, BailTerminer(), location.cs, session)
     assert en_main(session, tc) == (True, du_logement.id, location.ancien.id)
+
+
+@pytest.mark.parametrize("inscrits", [0, 2], ids=["sans inscrit", "deux inscrits"])
+def test_le_badge_d_un_lot_vendu_reste_a_son_lot(session, location, inscrits):
+    """Le parking est vendu à des personnes sans compte, ou à deux copropriétaires : sans bailleur
+    à désigner, la télécommande n'est dans la main de personne — et pas de celui qui a vendu."""
+    bail = location.louer(location.logement, locataire_id=location.ancien.id)
+    tc = location.remettre(bail)
+    _quitter_le_parking(session, location)
+    acheteurs = [compte(session, prefixe=f"acquereur{i}") for i in range(inscrits)]
+    for acheteur in acheteurs:
+        rattacher_au_lot(session, acheteur, location.parking, TypeLien.propriétaire)
+    vente_enregistree(
+        session, [location.parking], vendeurs=[location.bailleur], acheteurs=acheteurs
+    )
+
+    terminer_bail(bail.id, BailTerminer(), location.bailleur, session)
+
+    assert en_main(session, tc) == (False, None, None)
+    assert porteurs(session, tc) == {a.id for a in acheteurs}
