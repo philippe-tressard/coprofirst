@@ -400,7 +400,7 @@ def test_tout_geste_sur_un_compte_est_declare():
     #  dans `utils/`.
     for attendu in (
         ("routers/admin/utilisateurs.py", "ajouter_role"),
-        ("utils/demande_suppression.py", "traiter"),
+        ("utils/demande_suppression.py", "_effacer"),
     ):
         assert attendu in vus, (
             f"Le relevé ne reconnaît plus app/{attendu[0]}::{attendu[1]} : ses signatures "

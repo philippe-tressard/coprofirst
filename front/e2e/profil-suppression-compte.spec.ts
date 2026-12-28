@@ -1,10 +1,11 @@
 /*
- *  **Demander la suppression de son compte depuis le profil** (#2699).
+ *  **Supprimer son compte depuis le profil** (#2699).
  *
  *  Le même geste que l'app iOS (règle 5.1.1 v de l'App Store). Ce test tient ce
  *  que l'écran MONTRE et ce qui PART : les conséquences servies par l'API sont
  *  lues avant de confirmer, la confirmation exige le mot de passe, la charge
- *  porte le mot de passe et le motif, et une demande en cours se retire.
+ *  porte le mot de passe et le motif, le compte effacé renvoie à la connexion, et une
+ *  demande d'avant le 28/12/2026 se retire.
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
@@ -36,7 +37,10 @@ async function ouvrirProfil(page: Page, etat: () => unknown) {
 			}
 			ecritures.push({ methode: requete.method(), corps: requete.postDataJSON() });
 			return requete.method() === 'POST'
-				? route.fulfill({ status: 201, json: DEMANDE })
+				? route.fulfill({
+						status: 201,
+						json: { ...DEMANDE, statut: 'traitee', compte_efface: true },
+					})
 				: route.fulfill({ status: 204, body: '' });
 		},
 	);
@@ -45,29 +49,37 @@ async function ouvrirProfil(page: Page, etat: () => unknown) {
 	return ecritures;
 }
 
-test('la demande montre ses conséquences, exige le mot de passe et part avec le motif', async ({
+test('la suppression montre ses conséquences, exige le mot de passe et mène à la connexion', async ({
 	page,
 }) => {
-	let demande: typeof DEMANDE | null = null;
 	const ecritures = await ouvrirProfil(page, () => ({
-		demande,
+		demande: null,
 		delai_annonce_jours: 30,
 		consequences: CONSEQUENCES,
+		raisons: [{ code: 'vente', libelle: 'Vente' }],
 	}));
 
-	await page.getByRole('button', { name: 'Demander la suppression de mon compte' }).click();
+	await page.getByRole('button', { name: 'Supprimer mon compte' }).click();
 	for (const phrase of CONSEQUENCES) await expect(page.getByText(phrase)).toBeVisible();
-	const confirmer = page.getByRole('button', { name: 'Confirmer la demande' });
+	const confirmer = page.getByRole('button', { name: 'Supprimer définitivement mon compte' });
 	await expect(confirmer).toBeDisabled();
 
 	await page.getByLabel('Votre mot de passe, pour confirmer').fill('secret-du-titulaire');
-	await page.getByLabel('Motif (facultatif)').fill('Je déménage');
-	demande = DEMANDE;
+	await page.getByLabel('Raison (facultatif)').selectOption('vente');
+	await page.getByLabel('Commentaire (facultatif)').fill('Je déménage');
 	await confirmer.click();
 
-	await expect(page.getByRole('button', { name: 'Retirer ma demande' })).toBeVisible();
+	await expect(page).toHaveURL(/\/auth\/connexion/);
 	expect(ecritures).toEqual([
-		{ methode: 'POST', corps: { mot_de_passe: 'secret-du-titulaire', motif: 'Je déménage' } },
+		{
+			methode: 'POST',
+			corps: {
+				mot_de_passe: 'secret-du-titulaire',
+				effacement_immediat: true,
+				raison: 'vente',
+				motif: 'Je déménage',
+			},
+		},
 	]);
 });
 
@@ -83,9 +95,7 @@ test('une demande en cours se retire', async ({ page }) => {
 	demande = null;
 	await page.getByRole('button', { name: 'Retirer ma demande' }).click();
 
-	await expect(
-		page.getByRole('button', { name: 'Demander la suppression de mon compte' }),
-	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Supprimer mon compte' })).toBeVisible();
 	expect(ecritures.map((e) => e.methode)).toEqual(['DELETE']);
 });
 

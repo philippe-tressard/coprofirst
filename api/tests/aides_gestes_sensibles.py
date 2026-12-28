@@ -147,7 +147,7 @@ GESTES_SENSIBLES = {
     "geste pour effacer ses traces",
     ("utils/demande_suppression.py", "retirer"): "une demande de suppression retirée par la "
     "personne : le délai de traitement ne court plus",
-    ("utils/demande_suppression.py", "traiter"): "la demande traitée et le compte effacé "
+    ("utils/demande_suppression.py", "_effacer"): "le compte effacé, par son titulaire ou "
     "par l'administration — après lui, il ne reste QUE cette ligne pour dire qui l'a fait",
     ("utils/points_conseil_validation.py", "valider_par_present"): "un compte rendu de "
     "point CS / Syndic validé par le lien d'un présent, sans compte — le jeton seul l'identifie",

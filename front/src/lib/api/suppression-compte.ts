@@ -11,6 +11,8 @@ import type { Annonce } from './types-administration';
 
 export type StatutDemandeSuppression = 'ouverte' | 'traitee' | 'retiree';
 
+export type RaisonSuppression = 'vente' | 'depart_locataire' | 'autre';
+
 /** Une demande de suppression, telle que la personne la lit. */
 export interface DemandeSuppression {
 	id: number;
@@ -19,6 +21,8 @@ export interface DemandeSuppression {
 	traitee_le: string | null;
 	/** Le délai maximal annoncé pour la traiter, en jours. */
 	delai_annonce_jours: number;
+	/** Vrai quand le compte vient d'être effacé : la session est fermée. */
+	compte_efface: boolean;
 }
 
 /** `GET /auth/demande-suppression` : ma demande en cours, ou rien, et ce qu'il faut savoir avant. */
@@ -27,6 +31,7 @@ export interface EtatDemandeSuppression {
 	delai_annonce_jours: number;
 	/** Ce qui est effacé et ce qui reste, phrase par phrase. */
 	consequences: string[];
+	raisons: { code: RaisonSuppression; libelle: string }[];
 }
 
 /** Une demande de la file de l'administration. */
@@ -46,10 +51,14 @@ export interface DemandeSuppressionTraitee {
 }
 
 export const suppressionCompte = {
-	etat: () => api.get<EtatDemandeSuppression>('/auth/demande-suppression'),
-	/** 400 : mot de passe faux ; 409 : une demande est déjà en cours. */
-	demander: (data: { mot_de_passe: string; motif?: string | null }) =>
-		api.post<DemandeSuppression>('/auth/demande-suppression', data),
+	etat: () => api.get<EtatDemandeSuppression>('/auth/demande-suppression?effacement_immediat=true'),
+	/** Efface aussitôt. 400 : mot de passe faux ; 409 : une demande est déjà en cours. */
+	demander: (data: {
+		mot_de_passe: string;
+		effacement_immediat: true;
+		raison?: RaisonSuppression | null;
+		motif?: string | null;
+	}) => api.post<DemandeSuppression>('/auth/demande-suppression', data),
 	retirer: () => api.delete('/auth/demande-suppression'),
 	/** La file de l'administration (administrateur seul). */
 	enAttente: () => api.get<DemandeSuppressionEnAttente[]>('/admin/demandes-suppression'),

@@ -1,4 +1,4 @@
-"""Demander la suppression de SON compte — et la traiter (#2699, arbitrages du 12/11/2026).
+"""Supprimer SON compte (#2699) — effacement immédiat depuis le 28/12/2026.
 
 ## Pourquoi
 
@@ -8,20 +8,19 @@ supprimait un compte, et le droit à l'effacement passait par courriel (#772).
 
 ## Les règles arbitrées
 
-1. **Une demande, traitée par l'administration** — jamais un effacement immédiat :
-   un compte porte des lots, des badges, des délégations.
-2. **Le mot de passe est exigé à la demande** (comme le changement d'adresse,
-   #1549) : une session volée ne suffit pas. Pas de lien par courriel — la demande
-   se retire, ce n'est pas l'effacement.
-3. **Aucun délai de rétractation** : l'administration peut traiter dès la
-   création ; la personne peut retirer sa demande jusque-là.
-   `DELAI_TRAITEMENT_JOURS` est le délai MAXIMAL annoncé, pas une attente.
-4. **Le traitement est la purge existante** (`suppression_compte.supprimer_compte`,
-   celle de `DELETE /admin/utilisateurs/{id}`), inchangée. Ce qu'elle efface et ce
-   qu'elle garde sans nom est dit à la personne AVANT qu'elle demande
+1. **L'effacement est immédiat pour un client qui l'annonce** (`effacement_immediat`,
+   28/12/2026) : il a montré le texte « sans retour arrière ». Un client qui ne
+   l'annonce pas — les apps déjà installées, dont l'écran dit « demande » — garde la
+   demande traitée par l'administration (12/11/2026), retirable jusque-là.
+2. **Le mot de passe est exigé** : une session volée ne suffit pas. Un courriel
+   dit au titulaire que son compte a été effacé.
+3. **La même mécanique que l'administration** : `exiger_fermeture_permise` (un rôle
+   qui ne doit pas rester vacant refuse le geste), puis
+   `suppression_compte.supprimer_compte`, celle de `DELETE /admin/utilisateurs/{id}`.
+   Ce qu'elle efface et ce qu'elle garde sans nom est dit à la personne AVANT
    (`CONSEQUENCES`), servi par l'API : le site et les apps lisent le même texte,
    dans la langue de l'interface (section `suppression` du catalogue, #4203).
-5. **La démonstration accepte la demande et n'efface jamais** (`demo.est_demo`) :
+4. **La démonstration accepte le geste et n'efface jamais** (`demo.est_demo`) :
    ses comptes sont partagés et publiés — la revue d'Apple y voit le geste aboutir.
 
 Journal de sécurité : demande créée, retirée, traitée — un identifiant, jamais une
@@ -31,6 +30,7 @@ adresse. Après l'effacement, la ligne du journal est la seule trace qui reste.
 from __future__ import annotations
 
 from datetime import datetime
+from enum import Enum
 from typing import Optional
 
 from fastapi import BackgroundTasks, HTTPException
@@ -67,6 +67,8 @@ DELAI_TRAITEMENT_JOURS = DELAI_TRAITEMENT_DEMANDE_JOURS
 #: `CONTENUS_GARDES` (#1688, #1821). 🔒 `test_consequences_suppression.py` rapproche
 #: chaque entrée des deux tables d'un mot de ce texte, ou déclare son omission (#3134).
 CONSEQUENCES: tuple[str, ...] = (
+    #  En premier : la chose à savoir avant toute autre (🔒 essai).
+    "La suppression est prise en compte immédiatement, sans retour arrière.",
     "Votre compte et vos données personnelles sont effacés : profil, liens à vos lots, "
     "demandes de badge et de modification, notifications, sessions et appareils, "
     "petites annonces, avis, délégations et mandats, baux de vos lots, signalements et "
@@ -83,6 +85,11 @@ CONSEQUENCES: tuple[str, ...] = (
     "confidentialité donne des exemples.",
     "L'historique des baux et des lots loués, commentaires compris, reste lui aussi, sans "
     "votre nom d'auteur, pendant la durée que donne la politique de confidentialité.",
+)
+
+#: Le même texte pour un client qui dépose encore une demande (sans `effacement_immediat`).
+CONSEQUENCES_DEMANDE: tuple[str, ...] = (
+    *CONSEQUENCES[1:],
     "L'effacement est définitif. Vous pouvez retirer votre demande tant que "
     "l'administration ne l'a pas traitée.",
     f"L'administration de la résidence la traite sous {DELAI_TRAITEMENT_JOURS} jours au plus.",
@@ -98,6 +105,26 @@ RETRAIT_CHEZ_LE_FOURNISSEUR: dict[str, str] = {
     "sur iPhone, Réglages › votre nom › Se connecter avec Apple ; sinon, sur account.apple.com.",
 }
 
+
+class RaisonSuppression(str, Enum):
+    vente = "vente"
+    depart_locataire = "depart_locataire"
+    autre = "autre"
+
+
+#: Proposées à qui supprime son compte, facultatives : un droit d'effacement ne se motive pas.
+RAISONS: dict[RaisonSuppression, str] = {
+    RaisonSuppression.vente: "Vente",
+    RaisonSuppression.depart_locataire: "Départ du locataire",
+    RaisonSuppression.autre: "Autre",
+}
+
+
+class ChoixRaison(BaseModel):
+    code: RaisonSuppression
+    libelle: str
+
+
 DEJA_OUVERTE = "Une demande de suppression est déjà en cours."
 PAS_OUVERTE = "Cette demande n'est plus en cours."
 
@@ -111,6 +138,8 @@ class DemandeSuppressionRead(BaseModel):
     traitee_le: Optional[datetime] = None
     #: Servi, jamais recopié par un client : le délai maximal annoncé.
     delai_annonce_jours: int = DELAI_TRAITEMENT_JOURS
+    #: Vrai quand le compte vient d'être effacé : le client ferme la session.
+    compte_efface: bool = False
 
     class Config:
         from_attributes = True
@@ -122,6 +151,8 @@ class EtatDemandeSuppression(BaseModel):
     demande: Optional[DemandeSuppressionRead] = None
     delai_annonce_jours: int = DELAI_TRAITEMENT_JOURS
     consequences: list[str]
+    #: Les raisons proposées, dans la langue de l'interface.
+    raisons: list[ChoixRaison] = []
 
 
 class DemandeSuppressionEnAttente(DemandeSuppressionRead):
@@ -171,13 +202,22 @@ def dire_dans_la_langue(phrases: list[str], langue: str = LANGUE_PAR_DEFAUT) -> 
 
 
 def etat(
-    session: Session, user: Utilisateur, langue: str = LANGUE_PAR_DEFAUT
+    session: Session,
+    user: Utilisateur,
+    langue: str = LANGUE_PAR_DEFAUT,
+    effacement_immediat: bool = False,
 ) -> EtatDemandeSuppression:
     ouverte = demande_ouverte(session, user.id)
     chez_eux = [RETRAIT_CHEZ_LE_FOURNISSEUR[x.fournisseur] for x in liens_du_compte(session, user)]
     return EtatDemandeSuppression(
         demande=lire(ouverte) if ouverte else None,
-        consequences=dire_dans_la_langue([*CONSEQUENCES, *chez_eux], langue),
+        consequences=dire_dans_la_langue(
+            [*(CONSEQUENCES if effacement_immediat else CONSEQUENCES_DEMANDE), *chez_eux], langue
+        ),
+        raisons=[
+            ChoixRaison(code=code, libelle=traduire(libelle, langue, "suppression")[0])
+            for code, libelle in RAISONS.items()
+        ],
     )
 
 
@@ -187,14 +227,22 @@ def deposer_demande(
     mot_de_passe: str,
     motif: Optional[str],
     background_tasks: BackgroundTasks,
-) -> DemandeSuppressionCompte:
-    """Crée la demande de `user` ; 400 si le mot de passe est faux, 409 si une est déjà en cours."""
+    raison: Optional[RaisonSuppression] = None,
+    effacement_immediat: bool = False,
+) -> DemandeSuppressionRead:
+    """Efface le compte de `user`, ou dépose sa demande si le client ne l'annonce pas ; 400 si le
+    mot de passe est faux, 409 si une demande est déjà en cours."""
     exiger_preuve(user, mot_de_passe, detail="demande de suppression")
     if demande_ouverte(session, user.id):
         raise HTTPException(409, DEJA_OUVERTE)
 
     demande = DemandeSuppressionCompte(utilisateur_id=user.id, motif=(motif or "").strip() or None)
     session.add(demande)
+    if effacement_immediat:
+        session.flush()
+        journaliser_securite("suppression_demandee", acteur_id=user.id, cible_id=user.id)
+        dite = _dire_la_raison(raison, motif)
+        return _effacer(session, demande, user, user, background_tasks, dite)
     gestionnaire = site_manager_user_id(session)
     if gestionnaire and gestionnaire != user.id:
         sonner_systeme(
@@ -223,7 +271,77 @@ def deposer_demande(
             "delai_jours": DELAI_TRAITEMENT_JOURS,
         },
     )
-    return demande
+    return lire(demande)
+
+
+def _dire_la_raison(raison: Optional[RaisonSuppression], motif: Optional[str]) -> str:
+    """Ce que le gestionnaire lit : la raison choisie et le commentaire, sans nom."""
+    dits = [RAISONS[raison] if raison else None, (motif or "").strip() or None]
+    return " — ".join(d for d in dits if d) or "non précisée"
+
+
+def _prevenir_le_gestionnaire(session: Session, parti_id: int, raison: str) -> None:
+    """Une information, aucun geste attendu : le compte n'existe plus, la raison reste."""
+    gestionnaire = site_manager_user_id(session)
+    if gestionnaire and gestionnaire != parti_id:
+        sonner_systeme(
+            session,
+            "suppression_compte",
+            destinataire_id=gestionnaire,
+            type="system",
+            titre="Un compte a été supprimé par son titulaire",
+            corps=f"Raison donnée par la personne : {raison}",
+            lien="/admin",
+        )
+
+
+def _effacer(
+    session: Session,
+    demande: DemandeSuppressionCompte,
+    user: Utilisateur,
+    acteur: Utilisateur,
+    background_tasks: BackgroundTasks,
+    raison: Optional[str] = None,
+) -> DemandeSuppressionRead:
+    """Traite la demande : efface le compte par la purge de l'administration — sauf en démo."""
+    user_id, acteur_id = user.id, acteur.id
+    demande.statut = StatutDemandeSuppression.traitee.value
+    demande.traitee_le = horloge.maintenant()
+    demande.traitee_par_id = acteur_id
+    session.add(demande)
+    #  Lue AVANT la purge : la ligne de la demande part avec le compte.
+    traitee = lire(demande)
+
+    if demo.est_demo():
+        #  Règle 4 : la démonstration montre le geste, ses comptes restent.
+        session.commit()
+        journaliser_securite(
+            "suppression_traitee", acteur_id=acteur_id, cible_id=user_id, detail="démonstration"
+        )
+        return traitee
+
+    exiger_fermeture_permise(session, user)
+    adresse, prenom = user.email, user.prenom
+    supprimer_compte(session, user_id)
+    #  Seulement quand la personne agit elle-même : l'administration sait ce qu'elle traite.
+    if raison is not None:
+        _prevenir_le_gestionnaire(session, user_id, raison)
+    session.commit()
+    journaliser_securite("suppression_traitee", acteur_id=acteur_id, cible_id=user_id)
+    journaliser_securite("compte_supprime", acteur_id=acteur_id, cible_id=user_id)
+
+    from app.utils.email import send_email as _send_email
+
+    #  Le dernier courriel : le compte n'existe plus, seule l'adresse lue avant reste.
+    #  Sans `destinataire_id` : aucune préférence ne le coupe.
+    background_tasks.add_task(
+        _send_email,
+        code="suppression_compte_effectuee",
+        to=adresse,
+        context={"destinataire": {"prenom": prenom}},
+    )
+    traitee.compte_efface = True
+    return traitee
 
 
 def retirer(session: Session, user: Utilisateur) -> None:
@@ -281,45 +399,13 @@ def traiter(
         raise HTTPException(400, "Votre propre demande se traite par un autre administrateur.")
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
 
-    demande.statut = StatutDemandeSuppression.traitee.value
-    demande.traitee_le = horloge.maintenant()
-    demande.traitee_par_id = admin.id
-    session.add(demande)
-
-    if demo.est_demo():
-        #  Règle 5 : la démonstration montre le geste, ses comptes restent.
-        session.commit()
-        journaliser_securite(
-            "suppression_traitee", acteur_id=admin.id, cible_id=user_id, detail="démonstration"
-        )
-        return DemandeSuppressionTraitee(
-            statut=StatutDemandeSuppression.traitee,
-            compte_efface=False,
-            annonce=Annonce(
-                ton="info",
-                texte="Démonstration : la demande est traitée, le compte est conservé.",
-            ),
-        )
-
-    exiger_fermeture_permise(session, user)
-    adresse, prenom = user.email, user.prenom
-    #  La ligne de la demande part avec le compte (`CONTENUS_PERSONNELS`).
-    supprimer_compte(session, user_id)
-    session.commit()
-    journaliser_securite("suppression_traitee", acteur_id=admin.id, cible_id=user_id)
-    journaliser_securite("compte_supprime", acteur_id=admin.id, cible_id=user_id)
-
-    from app.utils.email import send_email as _send_email
-
-    #  Le dernier courriel : le compte n'existe plus, seule l'adresse lue avant reste.
-    background_tasks.add_task(
-        _send_email,
-        code="suppression_compte_effectuee",
-        to=adresse,
-        context={"destinataire": {"prenom": prenom}},
-    )
+    traitee = _effacer(session, demande, user, admin, background_tasks)
     return DemandeSuppressionTraitee(
-        statut=StatutDemandeSuppression.traitee,
-        compte_efface=True,
-        annonce=Annonce(ton="success", texte="Compte supprimé."),
+        statut=traitee.statut,
+        compte_efface=traitee.compte_efface,
+        annonce=Annonce(ton="success", texte="Compte supprimé.")
+        if traitee.compte_efface
+        else Annonce(
+            ton="info", texte="Démonstration : la demande est traitée, le compte est conservé."
+        ),
     )

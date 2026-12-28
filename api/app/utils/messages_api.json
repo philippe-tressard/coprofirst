@@ -2805,6 +2805,18 @@
     "Zone": "Plan area"
   },
   "notifications": {
+    "demande_de_suppression_de_compte": {
+      "fr": "Demande de suppression de compte",
+      "en": "Account deletion request"
+    },
+    "un_compte_a_ete_supprime_par_son_titulaire": {
+      "fr": "Un compte a été supprimé par son titulaire",
+      "en": "An account was deleted by its owner"
+    },
+    "raison_donnee_par_la_personne_partie": {
+      "fr": "Raison donnée par la personne : {raison}",
+      "en": "Reason given by the person: {raison}"
+    },
     "un_compte_a_change_de_nom": {
       "fr": "Un compte a changé de nom",
       "en": "An account has changed its name"
@@ -2892,10 +2904,6 @@
     "decisions_d_ag_a_relire": {
       "fr": "Décisions d'AG à relire",
       "en": "General meeting decisions to review"
-    },
-    "demande_de_suppression_de_compte": {
-      "fr": "Demande de suppression de compte",
-      "en": "Account deletion request"
     },
     "expediteur_a_repondu_a_la_relance_portant_sur_liste_valeur_c": {
       "fr": "« {expediteur} » a répondu à la relance portant sur {liste}.\n\n{valeur}\n\nCette réponse n'a été ajoutée à aucun fil : elle parle de plusieurs dossiers à la fois. À reporter là où elle s'applique.",
@@ -5059,6 +5067,10 @@
       "fr": "L'historique des baux et des lots loués, commentaires compris, reste lui aussi, sans votre nom d'auteur, pendant la durée que donne la politique de confidentialité.",
       "en": "The history of leases and rented units, comments included, also remains, without your name as author, for the period given in the privacy policy."
     },
+    "suppression_immediate": {
+      "fr": "La suppression est prise en compte immédiatement, sans retour arrière.",
+      "en": "Deletion takes effect immediately and cannot be undone."
+    },
     "suppression_definitif": {
       "fr": "L'effacement est définitif. Vous pouvez retirer votre demande tant que l'administration ne l'a pas traitée.",
       "en": "Erasure is permanent. You can withdraw your request until the administration has handled it."
@@ -5066,6 +5078,18 @@
     "suppression_delai": {
       "fr": "L'administration de la résidence la traite sous {jours} jours au plus.",
       "en": "The residence's administration handles it within {jours} days at most."
+    },
+    "suppression_raison_vente": {
+      "fr": "Vente",
+      "en": "Sale"
+    },
+    "suppression_raison_depart_locataire": {
+      "fr": "Départ du locataire",
+      "en": "Tenant leaving"
+    },
+    "suppression_raison_autre": {
+      "fr": "Autre",
+      "en": "Other"
     },
     "suppression_google": {
       "fr": "Votre lien à Google est effacé ici, pas chez Google. Pour y retirer ce site : dans votre compte Google, page « Applications associées ».",
