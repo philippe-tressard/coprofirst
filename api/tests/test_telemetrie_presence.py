@@ -263,3 +263,29 @@ def test_un_mois_en_attente_se_compte_au_demarrage_pas_a_la_nuit(banc):
         effacer_telemetrie(s, B)
         s.commit()
         assert telemetry_aggregation.derniere_agregation_ou_rejeu(s) is not None
+
+
+def test_le_cumul_reste_intact_et_se_rebatit_du_journalier(banc):
+    """Revenir à l'image d'avant ne demande aucune restauration : le nombre s'AJOUTE à côté
+    du cumul, qui n'est jamais réécrit, et qui se recalcule de toute façon du journalier."""
+
+    def cumul() -> dict[str, int]:
+        with Session(banc.moteur) as s:
+            lignes = s.exec(select(TelemetryMonthly).where(TelemetryMonthly.action != ACTION_VENUS))
+            return {r.mois: r.utilisateurs_uniques for r in lignes if r.page == PAGE_TOTAL}
+
+    jours = ("10", "11", "12")
+    banc.le(APRES_NOVEMBRE).poser(
+        *_agregats("2026-09", 1),
+        *_agregats("2026-10", 2, jours),
+        *_presences("2026-09", A),
+        *_presences("2026-10", G, A),
+    )
+    banc.nuit()
+    assert ("2026-10", True, 1) in banc.comptes_figes() and cumul() == {"2026-09": 1, "2026-10": 6}
+    with Session(banc.moteur) as s:
+        #  Le démarrage suivant n'a plus rien à écrire.
+        assert telemetry_aggregation.telemetrie_presence.mois_a_compter(s, APRES_NOVEMBRE) == {}
+        telemetry_aggregation._agreger_mois(s, "2026-10")
+        s.commit()
+    assert cumul() == {"2026-09": 1, "2026-10": 6}

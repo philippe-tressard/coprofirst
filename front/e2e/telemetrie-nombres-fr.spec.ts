@@ -22,14 +22,15 @@ const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 const MOIS = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10'];
 const VUES = [3120, 4700, 3550, 2980, 3410, 4210, 5084];
 
-async function ouvrir(page: Page) {
+async function ouvrir(page: Page, scope = 'annee') {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
 		if (chemin === '/api/telemetry/dashboard')
 			return {
 				...TABLEAU_TELEMETRIE_VIDE,
-				scope: 'annee',
-				chart: MOIS.map((label, i) => ({ label, total: VUES[i], uniques: 9 })),
+				scope,
+				//  Le premier mois n'a pas été compté en personnes : `null` (#4263).
+				chart: MOIS.map((label, i) => ({ label, total: VUES[i], uniques: i ? 9 : null })),
 				chart_label: 'Vues par mois (12 mois)',
 				kpi: {
 					vues: 27054,
@@ -95,4 +96,46 @@ test('l’axe et le Top pages groupent les milliers ; aucune clé AAAA-MM à l�
 	const contenu = page.locator('#contenu');
 	await expect(contenu).not.toContainText(/\b\d{4}-\d{2}\b/);
 	await expect(contenu).not.toContainText(/\d\.\d/);
+});
+
+test('un mois sans nombre de personnes dit ses vues, et rien de plus', async ({ page }) => {
+	await ouvrir(page);
+	await expect(page.locator('.tl-bar-col').first()).toHaveAttribute(
+		'title',
+		/^avril 2026 — 3\s120 vues$/,
+	);
+});
+
+for (const [scope, attendu, tu] of [
+	['annee', 'Utilisateurs cumulés', 'Utilisateurs'],
+	['total', 'Utilisateurs cumulés', 'Utilisateurs'],
+	['mois', 'Utilisateurs', 'Utilisateurs cumulés'],
+	['jour', 'Utilisateurs', 'Utilisateurs cumulés'],
+]) {
+	test(`vue ${scope} : la colonne des pages dit « ${attendu} »`, async ({ page }) => {
+		await ouvrir(page, scope);
+		const table = page.locator('table', { has: page.locator('code.chemin') });
+		await expect(table.getByRole('columnheader', { name: attendu, exact: true })).toBeVisible();
+		await expect(table.getByRole('columnheader', { name: tu, exact: true })).toHaveCount(0);
+	});
+}
+
+test('au toucher, la bulle dit ce que la colonne additionne, sans sortir de l’écran', async ({
+	page,
+}) => {
+	await ouvrir(page);
+	const terme = page.getByRole('button', { name: 'Utilisateurs cumulés' });
+	const bulle = page.getByText('venue dix jours, elle compte pour dix');
+	//  Le défilement ferme la bulle : celui qui amène le tableau à l'écran finit d'abord.
+	await terme.scrollIntoViewIfNeeded();
+	await expect(async () => {
+		if (!(await bulle.isVisible())) await terme.click();
+		await expect(bulle).toBeVisible({ timeout: 500 });
+	}).toPass();
+	//  L'en-tête est en capitales, comme ses voisins ; la phrase qui l'explique, non.
+	await expect(terme).toHaveCSS('text-transform', 'uppercase');
+	await expect(bulle).toHaveCSS('text-transform', 'none');
+	const boite = (await bulle.boundingBox())!;
+	expect(boite.x).toBeGreaterThanOrEqual(0);
+	expect(boite.x + boite.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });

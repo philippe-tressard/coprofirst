@@ -379,3 +379,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : le fichier ne distingue pas un foyer de deux familles du même nom ; le conseil, si.
 - **Écarté** : refuser la validation tant que rien n'est coché — les apps ne montrent pas ces lots ; l'annonce qu'elles affichent dit qu'il en reste à confirmer sur le site.
 - **Tenu par** : `api/tests/test_lots_du_nom.py`, `api/tests/test_homonymes.py`, `api/tests/test_badges_a_nom_partage.py`, `front/e2e/lots-du-nom.spec.ts`.
+
+### n° 121 · en vigueur — Télémétrie : « uniques » ne nomme que des personnes ; un cumul porte son nom
+28/12/2026 · #4263 · arbitré par délégation (coordination des sessions, Philippe informé) · non écrit dans `SKILL.md`
+- **Décidé** : un mois passé se compte en personnes distinctes (`utils/telemetrie_presence`) ; un mois qui ne l'a pas été ne montre que ses vues. Dans « Top pages », en Année et Total, la colonne garde son nombre et s'appelle « Utilisateurs cumulés », expliquée par une infobulle ; en Jour et Mois, « Utilisateurs ».
+- **Pourquoi** : un mois affichait plus d'« uniques » que la copropriété n'a de comptes. Par page, rien ne garde au-delà de 30 jours qui a lu quoi : le vrai nombre n'existe pas.
+- **Écarté** : retirer la colonne de ces deux vues (une information visible disparaîtrait).
+- **Tenu par** : `test_telemetrie_presence.py`, `e2e/telemetrie-nombres-fr.spec.ts`.

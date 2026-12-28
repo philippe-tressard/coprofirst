@@ -13,6 +13,7 @@
 	 * des autres panneaux. Un BLOC de la section « Fréquentation », pas une
 	 * section : l'onglet regroupe graphe, top pages et utilisateurs actifs.
 	 */
+	import Infobulle from '#lib/components/Infobulle.svelte';
 	import PanneauTelemetrie from '#lib/components/PanneauTelemetrie.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { fmtNombre, fmtPartEnPourcent } from '#lib/utils.ts';
@@ -28,6 +29,14 @@
 	    promesse de cohérence : quand ils diffèrent, l'écran doit le dire — c'est
 	    plus important que la cause. */
 	export let vuesNonAttribuees = 0;
+	/** Année et Total : `uniques` additionne les utilisateurs de chaque JOUR — au-delà de
+	    30 jours, rien ne garde qui a lu quelle page. La colonne garde son nombre et dit
+	    ce qu'il compte ; « Utilisateurs » reste aux vues qui comptent des personnes (#4263). */
+	export let cumul = false;
+
+	$: aideCumul = $t(
+		'Une personne compte une fois par jour où elle a ouvert la page, et ces jours s’additionnent : venue dix jours, elle compte pour dix.',
+	);
 
 	//  Calculé UNE fois. Il l'était à l'intérieur de la boucle, donc recalculé
 	//  pour chaque ligne : sans effet visible, mais quadratique.
@@ -51,7 +60,16 @@
 					<tr>
 						<th>{$t('Page')}</th>
 						<th class="num">{$t('Vues')}</th>
-						<th class="num">{$t('Utilisateurs')}</th>
+						<th class="num">
+							{#if cumul}
+								<Infobulle libelle={$t('Utilisateurs cumulés')} titre={aideCumul}>
+									<span class="terme">{$t('Utilisateurs cumulés')}</span>
+									<svelte:fragment slot="bulle">{aideCumul}</svelte:fragment>
+								</Infobulle>
+							{:else}
+								{$t('Utilisateurs')}
+							{/if}
+						</th>
 						<th class="num">%</th>
 						{#if plusieursCanaux}<th>{$t('Accès')}</th>{/if}
 					</tr>
@@ -83,9 +101,11 @@
 						      là où il n'y en a qu'une. Le nombre réel d'utilisateurs distincts
 						      est celui de l'indicateur en tête d'écran. -->
 							<span
-								title={$t(
-									"La somme des utilisateurs par page compterait plusieurs fois la même personne. Le nombre d'utilisateurs distincts est donné par l'indicateur « Utilisateurs » en haut de cette page.",
-								)}
+								title={cumul
+									? aideCumul
+									: $t(
+											"La somme des utilisateurs par page compterait plusieurs fois la même personne. Le nombre d'utilisateurs distincts est donné par l'indicateur « Utilisateurs » en haut de cette page.",
+										)}
 							>
 								—
 							</span>
@@ -132,6 +152,12 @@
 	}
 	.num {
 		text-align: right;
+	}
+	/*  Le souligné pointillé dit qu'un mot s'explique — au doigt, rien d'autre ne le dirait. */
+	.terme {
+		font-weight: 600;
+		text-decoration: underline dotted;
+		text-underline-offset: 0.2em;
 	}
 	.chemin {
 		font-size: var(--fs-md);
