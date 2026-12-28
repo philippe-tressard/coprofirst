@@ -64,7 +64,8 @@
 		username: '',
 		password: '',
 		dossier: 'INBOX',
-		plancher: '2026-09-02',
+		//  Vide : la relève commence le jour où elle est mise en service, et pose la date.
+		plancher: '',
 		//  Combien de messages l'onglet Espace CS › Courriels dossiers en montre (20 par défaut).
 		affiches: 20 as number | null,
 		//  `domaine = signataire`, une par ligne (#2554) — `utils/courriel_delegation`.
@@ -149,7 +150,7 @@
 		imapConfig.port = parseInt(lues['imap_port'] ?? '993') || 993;
 		imapConfig.username = lues['imap_username'] ?? '';
 		imapConfig.dossier = lues['imap_dossier'] || 'INBOX';
-		imapConfig.plancher = lues['imap_plancher'] || '2026-09-02';
+		imapConfig.plancher = lues['imap_plancher'] ?? '';
 		imapConfig.affiches = parseInt(lues['courriels_affiches'] ?? '') || 20;
 		imapConfig.delegues = lues['courriel_signataires_delegues'] ?? '';
 		imapPasswordSet = !!lues['imap_password'];
