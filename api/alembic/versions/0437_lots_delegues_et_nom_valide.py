@@ -40,6 +40,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     for nom in NOMS:
         op.drop_column("utilisateur", nom)
-    op.drop_index(INDEX, table_name="user_lot")
-    op.drop_constraint(CLE, "user_lot", type_="foreignkey")
+    #  PostgreSQL retire avec la colonne son index et sa clé, quel que soit le nom de la clé.
     op.drop_column("user_lot", "delegation_id")

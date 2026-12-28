@@ -1,0 +1,410 @@
+{
+ "greffes": [
+  {
+   "au_dessus": "v4.45.0",
+   "jetons": [],
+   "operations": {
+    "POST /auth/app/session": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "corps.code",
+      "corps.code_verifier"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.acces_menu": "liste?",
+      "$.acces_menu[]": "string",
+      "$.actif": "boolean",
+      "$.batiment_id": "integer?",
+      "$.batiment_nom": "string?",
+      "$.communaute_ban_count": "integer?",
+      "$.communaute_ban_jusqu_au": "string(date-time)?",
+      "$.communaute_banni": "boolean?",
+      "$.communaute_interdit": "boolean?",
+      "$.communaute_motif_refus": "string?",
+      "$.cree_le": "string(date-time)",
+      "$.decor_fetes": "boolean?",
+      "$.delegations_aidant": "liste?",
+      "$.delegations_aidant[]": "objet",
+      "$.delegations_aidant[].delegation_id": "integer",
+      "$.delegations_aidant[].mandant_id": "integer",
+      "$.delegations_aidant[].mandant_nom": "string",
+      "$.demarche_arrivant": "string?",
+      "$.derniere_connexion": "string(date-time)?",
+      "$.email": "string",
+      "$.email_verifie": "boolean?",
+      "$.est_moderateur": "boolean?",
+      "$.etage": "integer?",
+      "$.fonction": "string?",
+      "$.id": "integer",
+      "$.langue": "string?",
+      "$.last_seen_actualites": "string(date-time)?",
+      "$.libelle_logement": "string?",
+      "$.mot_de_passe_a_changer": "boolean?",
+      "$.nom": "string",
+      "$.nom_affiche": "string",
+      "$.nom_aide": "string?",
+      "$.nom_aide_affiche": "string",
+      "$.nom_proprietaire": "string?",
+      "$.onboarding_complete": "boolean",
+      "$.onboarding_etape": "integer",
+      "$.opt_out_telemetrie": "boolean?",
+      "$.passkey_a_enregistrer": "boolean?",
+      "$.passkey_exigee": "boolean?",
+      "$.photo_url": "string?",
+      "$.preferences_notifications": "string",
+      "$.prenom": "string",
+      "$.prenom_aide": "string?",
+      "$.purge_avertie_le": "string(date-time)?",
+      "$.restreindre_a_mes_batiments": "boolean?",
+      "$.role": "string",
+      "$.roles": "liste?",
+      "$.roles[]": "string",
+      "$.saisie_affaire": "string?",
+      "$.saisie_affaire_effective": "string?",
+      "$.sans_mot_de_passe": "boolean?",
+      "$.societe": "string?",
+      "$.statut": "string",
+      "$.telephone": "string?"
+     }
+    }
+   },
+   "reponses": {}
+  },
+  {
+   "au_dessus": "v4.46.2",
+   "jetons": [],
+   "operations": {},
+   "reponses": {
+    "GET /auth/me": {
+     "$.regle_autres_batiments_mail": "boolean?"
+    }
+   }
+  },
+  {
+   "au_dessus": "v4.47.0",
+   "jetons": [],
+   "operations": {
+    "POST /bailleur/arrivants/{bail_id}/annuler-sortie": {
+     "deprecie": false,
+     "entree": [
+      "path:bail_id"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.acces_par_le_conseil": "boolean?",
+      "$.arrivee_ancienne": "boolean?",
+      "$.bailleur_id": "integer?",
+      "$.bienvenue_publiee": "boolean?",
+      "$.cree_le": "string(date-time)",
+      "$.date_entree": "string(date)",
+      "$.date_entree_connue": "boolean?",
+      "$.date_sortie_prevue": "string(date)?",
+      "$.date_sortie_reelle": "string(date)?",
+      "$.id": "integer",
+      "$.locataire_cle": "string",
+      "$.locataire_email": "string?",
+      "$.locataire_id": "integer?",
+      "$.locataire_nom": "string?",
+      "$.locataire_nom_affiche": "string",
+      "$.locataire_prenom": "string?",
+      "$.locataire_telephone": "string?",
+      "$.lot_id": "integer",
+      "$.mis_a_jour_le": "string(date-time)",
+      "$.notes": "string?",
+      "$.objets": "liste?",
+      "$.objets[]": "objet",
+      "$.objets[].bail_id": "integer",
+      "$.objets[].cree_le": "string(date-time)",
+      "$.objets[].id": "integer",
+      "$.objets[].libelle": "string",
+      "$.objets[].notes": "string?",
+      "$.objets[].quantite": "integer",
+      "$.objets[].reference": "string?",
+      "$.objets[].remis_le": "string(date)?",
+      "$.objets[].rendu_le": "string(date)?",
+      "$.objets[].statut": "string",
+      "$.objets[].type": "string",
+      "$.statut": "string"
+     }
+    },
+    "POST /bailleur/baux/{bail_id}/annuler-sortie": {
+     "deprecie": false,
+     "entree": [
+      "path:bail_id"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.bailleur_id": "integer",
+      "$.cree_le": "string(date-time)",
+      "$.date_entree": "string(date)",
+      "$.date_entree_connue": "boolean?",
+      "$.date_sortie_prevue": "string(date)?",
+      "$.date_sortie_reelle": "string(date)?",
+      "$.id": "integer",
+      "$.locataire_cle": "string",
+      "$.locataire_email": "string?",
+      "$.locataire_id": "integer?",
+      "$.locataire_nom": "string?",
+      "$.locataire_nom_affiche": "string",
+      "$.locataire_prenom": "string?",
+      "$.locataire_telephone": "string?",
+      "$.lot_id": "integer",
+      "$.mis_a_jour_le": "string(date-time)",
+      "$.notes": "string?",
+      "$.objets": "liste?",
+      "$.objets[]": "objet",
+      "$.objets[].bail_id": "integer",
+      "$.objets[].cree_le": "string(date-time)",
+      "$.objets[].id": "integer",
+      "$.objets[].libelle": "string",
+      "$.objets[].notes": "string?",
+      "$.objets[].quantite": "integer",
+      "$.objets[].reference": "string?",
+      "$.objets[].remis_le": "string(date)?",
+      "$.objets[].rendu_le": "string(date)?",
+      "$.objets[].statut": "string",
+      "$.objets[].type": "string",
+      "$.statut": "string"
+     }
+    }
+   },
+   "reponses": {
+    "GET /reglement": {
+     "$.avertissement_question": "string"
+    }
+   }
+  },
+  {
+   "au_dessus": "v4.52.0",
+   "jetons": [],
+   "operations": {
+    "GET /admin/utilisateurs/{utilisateur_id}/arrivee": {
+     "deprecie": false,
+     "entree": [
+      "path:utilisateur_id"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.achat": "boolean?",
+      "$.achat_a_plusieurs": "boolean?",
+      "$.ancien_coproprietaire": "string?",
+      "$.ancien_inutile": "boolean?",
+      "$.biens": "liste?",
+      "$.biens[]": "objet",
+      "$.biens[].id": "integer",
+      "$.biens[].lots": "liste?",
+      "$.biens[].lots[]": "objet",
+      "$.biens[].lots[].id": "integer",
+      "$.biens[].lots[].nom_du_lot": "string",
+      "$.biens[].nature": "string",
+      "$.biens[].numero": "string?",
+      "$.biens[].traite": "boolean",
+      "$.date_arrivee": "string(date)?",
+      "$.emmenage": "boolean?",
+      "$.interphone_inutile": "boolean?",
+      "$.lignes_de_la_societe": "liste?",
+      "$.lignes_de_la_societe[]": "objet",
+      "$.lignes_de_la_societe[].import_id": "integer",
+      "$.lignes_de_la_societe[].nom_du_fichier": "string",
+      "$.lignes_de_la_societe[].nom_du_lot": "string",
+      "$.nom_interphone": "string?",
+      "$.renseignee": "boolean?",
+      "$.societe": "string?",
+      "$.traitee": "boolean?",
+      "$.version": "string?"
+     }
+    },
+    "GET /auth/mon-arrivee": {
+     "deprecie": false,
+     "entree": [],
+     "reponse": {
+      "$": "objet",
+      "$.achat": "boolean?",
+      "$.achat_a_plusieurs": "boolean?",
+      "$.ancien_coproprietaire": "string?",
+      "$.ancien_inutile": "boolean?",
+      "$.biens": "liste?",
+      "$.biens[]": "objet",
+      "$.biens[].id": "integer",
+      "$.biens[].nature": "string",
+      "$.biens[].numero": "string?",
+      "$.biens[].traite": "boolean",
+      "$.date_arrivee": "string(date)?",
+      "$.emmenage": "boolean?",
+      "$.interphone_inutile": "boolean?",
+      "$.nom_interphone": "string?",
+      "$.renseignee": "boolean?",
+      "$.societe": "string?",
+      "$.traitee": "boolean?"
+     }
+    },
+    "POST /admin/utilisateurs/{utilisateur_id}/arrivee/traiter": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "path:utilisateur_id"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.achat": "boolean?",
+      "$.achat_a_plusieurs": "boolean?",
+      "$.ancien_coproprietaire": "string?",
+      "$.ancien_inutile": "boolean?",
+      "$.biens": "liste?",
+      "$.biens[]": "objet",
+      "$.biens[].id": "integer",
+      "$.biens[].lots": "liste?",
+      "$.biens[].lots[]": "objet",
+      "$.biens[].lots[].id": "integer",
+      "$.biens[].lots[].nom_du_lot": "string",
+      "$.biens[].nature": "string",
+      "$.biens[].numero": "string?",
+      "$.biens[].traite": "boolean",
+      "$.date_arrivee": "string(date)?",
+      "$.emmenage": "boolean?",
+      "$.interphone_inutile": "boolean?",
+      "$.lignes_de_la_societe": "liste?",
+      "$.lignes_de_la_societe[]": "objet",
+      "$.lignes_de_la_societe[].import_id": "integer",
+      "$.lignes_de_la_societe[].nom_du_fichier": "string",
+      "$.lignes_de_la_societe[].nom_du_lot": "string",
+      "$.nom_interphone": "string?",
+      "$.renseignee": "boolean?",
+      "$.societe": "string?",
+      "$.traitee": "boolean?",
+      "$.version": "string?"
+     }
+    },
+    "POST /admin/utilisateurs/{utilisateur_id}/societe/confirmer": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "corps.import_ids",
+      "path:utilisateur_id"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.achat": "boolean?",
+      "$.achat_a_plusieurs": "boolean?",
+      "$.ancien_coproprietaire": "string?",
+      "$.ancien_inutile": "boolean?",
+      "$.biens": "liste?",
+      "$.biens[]": "objet",
+      "$.biens[].id": "integer",
+      "$.biens[].lots": "liste?",
+      "$.biens[].lots[]": "objet",
+      "$.biens[].lots[].id": "integer",
+      "$.biens[].lots[].nom_du_lot": "string",
+      "$.biens[].nature": "string",
+      "$.biens[].numero": "string?",
+      "$.biens[].traite": "boolean",
+      "$.date_arrivee": "string(date)?",
+      "$.emmenage": "boolean?",
+      "$.interphone_inutile": "boolean?",
+      "$.lignes_de_la_societe": "liste?",
+      "$.lignes_de_la_societe[]": "objet",
+      "$.lignes_de_la_societe[].import_id": "integer",
+      "$.lignes_de_la_societe[].nom_du_fichier": "string",
+      "$.lignes_de_la_societe[].nom_du_lot": "string",
+      "$.nom_interphone": "string?",
+      "$.renseignee": "boolean?",
+      "$.societe": "string?",
+      "$.traitee": "boolean?",
+      "$.version": "string?"
+     }
+    },
+    "PUT /admin/utilisateurs/{utilisateur_id}/arrivee": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "path:utilisateur_id"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.achat": "boolean?",
+      "$.achat_a_plusieurs": "boolean?",
+      "$.ancien_coproprietaire": "string?",
+      "$.ancien_inutile": "boolean?",
+      "$.biens": "liste?",
+      "$.biens[]": "objet",
+      "$.biens[].id": "integer",
+      "$.biens[].lots": "liste?",
+      "$.biens[].lots[]": "objet",
+      "$.biens[].lots[].id": "integer",
+      "$.biens[].lots[].nom_du_lot": "string",
+      "$.biens[].nature": "string",
+      "$.biens[].numero": "string?",
+      "$.biens[].traite": "boolean",
+      "$.date_arrivee": "string(date)?",
+      "$.emmenage": "boolean?",
+      "$.interphone_inutile": "boolean?",
+      "$.lignes_de_la_societe": "liste?",
+      "$.lignes_de_la_societe[]": "objet",
+      "$.lignes_de_la_societe[].import_id": "integer",
+      "$.lignes_de_la_societe[].nom_du_fichier": "string",
+      "$.lignes_de_la_societe[].nom_du_lot": "string",
+      "$.nom_interphone": "string?",
+      "$.renseignee": "boolean?",
+      "$.societe": "string?",
+      "$.traitee": "boolean?",
+      "$.version": "string?"
+     }
+    },
+    "PUT /auth/mon-arrivee": {
+     "deprecie": false,
+     "entree": [
+      "corps"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.achat": "boolean?",
+      "$.achat_a_plusieurs": "boolean?",
+      "$.ancien_coproprietaire": "string?",
+      "$.ancien_inutile": "boolean?",
+      "$.biens": "liste?",
+      "$.biens[]": "objet",
+      "$.biens[].id": "integer",
+      "$.biens[].nature": "string",
+      "$.biens[].numero": "string?",
+      "$.biens[].traite": "boolean",
+      "$.date_arrivee": "string(date)?",
+      "$.emmenage": "boolean?",
+      "$.interphone_inutile": "boolean?",
+      "$.nom_interphone": "string?",
+      "$.renseignee": "boolean?",
+      "$.societe": "string?",
+      "$.traitee": "boolean?"
+     }
+    }
+   },
+   "reponses": {}
+  },
+  {
+   "au_dessus": "v4.55.0",
+   "jetons": [],
+   "operations": {},
+   "reponses": {
+    "GET /acces/admin/telecommandes": {
+     "$[].personne_exterieure.masquee": "boolean?"
+    },
+    "GET /acces/admin/vigiks": {
+     "$[].personne_exterieure.masquee": "boolean?"
+    },
+    "GET /acces/mes-telecommandes": {
+     "$[].personne_exterieure.masquee": "boolean?"
+    },
+    "GET /acces/mes-vigiks": {
+     "$[].personne_exterieure.masquee": "boolean?"
+    }
+   }
+  },
+  {
+   "au_dessus": "v4.56.0",
+   "jetons": [],
+   "operations": {},
+   "reponses": {}
+  }
+ ]
+}

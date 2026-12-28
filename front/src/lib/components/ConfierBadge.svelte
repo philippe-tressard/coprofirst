@@ -67,13 +67,23 @@
 		/>
 	</div>
 {:else}
-	<button class="btn btn-sm btn-outline" on:click={onOuvrir}>
+	<button
+		class="btn btn-sm btn-outline"
+		title={$t('Noter la personne extérieure (aidant, proche) qui a cet accès')}
+		on:click={onOuvrir}
+	>
 		{item.personne_exterieure && !item.personne_exterieure.masquee
 			? $t('Modifier la personne')
 			: $t('Confier')}
 	</button>
 	{#if item.personne_exterieure}
-		<button class="btn btn-sm btn-outline" on:click={reprendre}>{$t('Reprendre')}</button>
+		<button
+			class="btn btn-sm btn-outline"
+			title={$t('La personne a rendu l’accès : sa fiche est effacée')}
+			on:click={reprendre}
+		>
+			{$t('Reprendre')}
+		</button>
 	{/if}
 {/if}
 
