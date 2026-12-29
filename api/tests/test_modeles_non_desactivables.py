@@ -23,13 +23,14 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
-from app.models.core import ConfigSite, ModeleEmail
+from app.models.core import ModeleEmail
 from app.routers.admin.communications import _modele_lu, update_modele_email
 from app.seed import EMAIL_TEMPLATES
 from tests.aides_doubles import faux_smtp  # noqa: F401 — fixture importée par son nom
 from app.seed.emails import NON_DESACTIVABLES, est_desactivable
 from app.utils.services import COURRIELS_DE_SECURITE
 from tests.aides_doubles import SessionUnModele
+from tests.aides_envois import poser_modele
 
 #: Un contexte qui rend chaque courriel de sécurité (`EXPECTED_VARS`).
 CONTEXTES = {
@@ -101,18 +102,11 @@ def test_chaque_courriel_de_securite_a_son_contexte_ici():
     assert set(CONTEXTES) == set(COURRIELS_DE_SECURITE)
 
 
-def _poser_modele(session, code: str, *, actif: bool) -> None:
-    _code, libelle, sujet, corps, _ = next(t for t in EMAIL_TEMPLATES if t[0] == code)
-    session.add(ModeleEmail(code=code, libelle=libelle, sujet=sujet, corps_html=corps, actif=actif))
-    session.add(ConfigSite(cle="smtp_enabled", valeur="1"))
-    session.commit()
-
-
 @pytest.mark.parametrize("code", sorted(COURRIELS_DE_SECURITE))
 def test_un_courriel_de_securite_decoche_part_quand_meme(session, faux_smtp, code):
     from app.utils.email import send_email
 
-    _poser_modele(session, code, actif=False)
+    poser_modele(session, code, actif=False)
     parti = asyncio.run(send_email(code, "resident@example.com", CONTEXTES[code], session))
     assert parti is True and len(faux_smtp) == 1
 
@@ -122,7 +116,7 @@ def test_un_modele_desactivable_decoche_ne_part_pas(session, faux_smtp):
     from app.utils.email import send_email
 
     assert est_desactivable("compte_active")
-    _poser_modele(session, "compte_active", actif=False)
+    poser_modele(session, "compte_active", actif=False)
     contexte = {"destinataire": {"prenom": "Prénom", "nom": "Nom"}}
     assert asyncio.run(send_email("compte_active", "r@example.com", contexte, session)) is False
     assert faux_smtp == []

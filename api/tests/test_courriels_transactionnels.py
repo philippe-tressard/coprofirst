@@ -53,6 +53,7 @@ TRANSACTIONNELS = {
     "compte_inactif_avertissement",
     #  La fermeture du compte après un départ (#4132) : la politique la promet annoncée.
     "compte_fermeture_depart",
+    "compte_ferme_echeance",
     #  La suppression de son compte (#2699) : l'accusé prévient le titulaire d'un
     #  compte volé ; le dernier part quand le compte n'existe plus.
     "suppression_compte_demandee",
