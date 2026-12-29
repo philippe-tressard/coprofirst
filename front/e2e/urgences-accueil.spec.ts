@@ -1,90 +1,191 @@
 /*
- *  **Une urgence de l'accueil est un LIEN** (#779, 30/09/2026).
+ *  **Une urgence de l'accueil est une carte du fil, et ne se lit qu'une fois**
+ *  (29/12/2026, arbitrage n° 129, #4331).
  *
- *  La carte était un `<fieldset role="link" tabindex="0">` avec un `keydown`
- *  recopié : un rôle interactif sur un élément qui ne l'est pas, déclaré en
- *  exception d'accessibilité depuis le 28/08/2026. Elle porte désormais un vrai
- *  `<a href>` étiré sur la carte. Ce test tient ce que la déclaration ne pouvait
- *  pas tenir : le lien a un nom, une adresse, s'active au clavier — et la carte
- *  entière reste cliquable, sur bureau comme au doigt.
+ *  Signalé à l'écran : le bandeau « Urgence » avait son propre rendu — ni date, ni
+ *  classement, ni pastilles, ni auteur —, au-dessus d'un dossier épinglé qui les
+ *  disait tous ; et la même urgence revenait plus bas, dans le fil.
+ *
+ *  Le second défaut a un piège que ce fichier tient : le bandeau est plafonné. Une
+ *  urgence qu'il ne montre pas RESTE au fil, sans quoi elle ne paraîtrait nulle part.
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { maintenant } from './horloge';
 
-const URGENCE = {
-	id: 'tk_7',
+const AUTEUR = 'Reine DURAND';
+
+/** Une urgence servie : le registre vient de l'API (`FluxItem.registre`, #3169). */
+const urgence = (id: number, titre: string) => ({
+	id: `tk_${id}`,
 	type: 'ticket_ouvert',
-	date: '2026-09-30T08:00:00',
-	titre: 'Fuite dans la cage d’escalier',
+	date: new Date(maintenant() - id * 60000).toISOString(),
+	titre,
 	detail: 'Eau au 2e étage',
-	badges: ['#TK-109008', 'Panne', 'urgent'],
+	badges: [`#TK-10900${id}`, 'Panne', 'urgent'],
 	icon: '🛠️',
-	meta: { ticket_id: 7, numero: 'TK-109008', perimetre_codes: ['bat:1'] },
-	//  Le registre est SERVI par l'API (`FluxItem.registre`, #3169) : l'écran ne le recalcule pas.
+	meta: {
+		ticket_id: id,
+		numero: `TK-10900${id}`,
+		auteur: AUTEUR,
+		affaire: {
+			numero: `TK-10900${id}`,
+			categorie: 'panne',
+			statut: 'ouvert',
+			statut_libelle: 'Ouvert',
+			priorite: 'haute',
+			urgente: true,
+			perimetre_cible: ['bat:1'],
+			public_cible: null,
+			reserve_perimetre: false,
+			confidentiel: false,
+			epingle: false,
+			assiste_ia: false,
+		},
+	},
 	registre: 'urgent',
-};
+});
+const FUITE = urgence(1, 'Fuite dans la cage d’escalier');
 
-async function accueil(page: Page) {
-	await simulerApi(page, (chemin) =>
-		chemin === '/api/flux' ? { items: [URGENCE], sante: {} } : undefined,
-	);
+async function accueil(page: Page, items: object[], mesPerimetres?: object) {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/flux') return { items, sante: {} };
+		if (chemin === '/api/lots/mes-perimetres') return mesPerimetres;
+	});
 	await page.goto('/tableau-de-bord');
 	await attendreHydratation(page);
 }
 
-test('l’urgence est un lien nommé par son titre, vers l’affaire', async ({ page }) => {
-	await accueil(page);
-	const lien = page.getByRole('link', { name: 'Fuite dans la cage d’escalier' });
-	await expect(lien).toHaveAttribute('href', '/tickets?open=TK-109008');
-	//  Plus aucun rôle posé sur le cadre.
-	await expect(page.locator('fieldset.urgence-fieldset[role]')).toHaveCount(0);
+const bandeau = (page: Page) => page.getByRole('region', { name: 'Urgence' });
+const cartes = (page: Page) => page.locator('.flux-groupes .carte-liste');
+
+test('l’urgence a le format d’une carte de dossier : date, classement, pastilles, auteur', async ({
+	page,
+}) => {
+	await accueil(page, [FUITE]);
+	const carte = bandeau(page).locator('.carte-liste');
+	await expect(carte).toHaveCount(1);
+	await expect(carte).toHaveClass(/\burgent\b/);
+	const date = await page.evaluate(async (iso) => {
+		const { fmtDateCompacte } = await import('/src/lib/date.ts');
+		return fmtDateCompacte(iso);
+	}, FUITE.date);
+	//  `toHaveText` normalise les espaces, insécables comprises.
+	await expect(carte.locator('.gouttiere time')).toHaveText(date.replace(/\s+/g, ' '));
+	await expect(carte.locator('.ec-tags')).toContainText('⚡ Urgent');
+	await expect(carte.locator('.ec-tags')).toContainText('#TK-109001');
+	await expect(carte.locator('.ec-tags')).toContainText(`✍️ ${AUTEUR}`);
 });
 
-test('au clavier : Tab atteint le lien, Entrée ouvre l’affaire', async ({ page }) => {
-	await accueil(page);
-	const lien = page.getByRole('link', { name: 'Fuite dans la cage d’escalier' });
-	await lien.focus();
-	await expect(lien).toBeFocused();
-	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(/\/tickets\?open=TK-109008/);
+test('l’urgence du bandeau ne revient pas dans le fil', async ({ page }) => {
+	await accueil(page, [FUITE]);
+	await expect(bandeau(page).getByText(FUITE.titre)).toBeVisible();
+	await expect(cartes(page).filter({ hasText: FUITE.titre })).toHaveCount(1);
 });
 
-/*  Une ACTUALITÉ urgente garde la mise en forme de sa description (24/10/2026) :
- *  le bandeau rendait l'extrait sans HTML (`detail`), et le gras du code
- *  d'ascenseur disparaissait alors que le fil le rendait. */
-const ACTUALITE_URGENTE = {
-	id: 'tk_8',
-	type: 'publication',
-	date: '2026-09-30T08:00:00',
-	titre: 'Nouveau code de l’ascenseur',
-	detail: 'Le code est 0000.',
-	badges: [],
-	icon: '📰',
-	meta: {
-		ticket_id: 8,
-		urgente: true,
-		full_html: '<p>Le code est <strong>0000</strong>.</p><script>window.__xss = 1</script>',
-	},
-	registre: 'urgent',
-};
-
-test('une actualité urgente garde sa mise en forme, assainie', async ({ page }) => {
-	await simulerApi(page, (chemin) =>
-		chemin === '/api/flux' ? { items: [ACTUALITE_URGENTE], sante: {} } : undefined,
+test('au-delà de trois, l’urgence que le bandeau ne montre pas reste au fil', async ({ page }) => {
+	const titres = ['Fuite au 1er', 'Ascenseur bloqué', 'Porte forcée', 'Odeur de gaz'];
+	await accueil(
+		page,
+		titres.map((titre, i) => urgence(i + 1, titre)),
 	);
-	await page.goto('/tableau-de-bord');
-	await attendreHydratation(page);
-	await expect(page.locator('.urgence-fieldset strong', { hasText: '0000' })).toBeVisible();
-	await expect(page.locator('.urgence-fieldset script')).toHaveCount(0);
+	await expect(bandeau(page).locator('.carte-liste')).toHaveCount(3);
+	await expect(bandeau(page).getByText(titres[3])).toHaveCount(0);
+	//  Chacune une fois sur la page, la quatrième comprise.
+	for (const titre of titres)
+		await expect(cartes(page).filter({ hasText: titre }), titre).toHaveCount(1);
 });
 
-test('un clic ailleurs sur la carte ouvre aussi l’affaire', async ({ page }) => {
-	await accueil(page);
-	//  Le texte de détail n'est pas dans le lien : c'est le lien étiré qui le
-	//  couvre. Playwright refuse de cliquer un élément recouvert — c'est
-	//  justement le but —, donc on clique à ses COORDONNÉES, comme un doigt.
-	const zone = await page.locator('.urgence-fieldset .urgence-horaire').boundingBox();
-	expect(zone, 'le détail de l’urgence n’est pas rendu').not.toBeNull();
-	await page.mouse.click(zone!.x + zone!.width / 2, zone!.y + zone!.height / 2);
-	await expect(page).toHaveURL(/\/tickets\?open=TK-109008/);
+test('sous « Ce qui me concerne », aucune urgence n’est introuvable', async ({ page }) => {
+	const titres = ['Fuite au 1er', 'Ascenseur bloqué', 'Porte forcée', 'Odeur de gaz'];
+	const ailleurs = (item: object) => ({ ...item, me_concerne: false });
+	const ordinaire = ailleurs({ ...urgence(5, 'Ampoule du hall voisin'), registre: 'fil' });
+	await accueil(page, [...titres.map((t, i) => ailleurs(urgence(i + 1, t))), ordinaire], {
+		batiments: ['bat:4'],
+		desservis: [],
+	});
+	const pastille = page.getByRole('button', { name: /Ce qui me concerne/ });
+	await pastille.click();
+	//  Cas zéro : le filtre agit — la carte ordinaire d'un autre bâtiment s'efface.
+	await expect(cartes(page).filter({ hasText: 'Ampoule du hall voisin' })).toHaveCount(0);
+	for (const titre of titres)
+		await expect(cartes(page).filter({ hasText: titre }), titre).toHaveCount(1);
+	//  … et la pastille compte ce que le fil montre : la quatrième urgence.
+	await expect(pastille.locator('.compte')).toHaveText('1');
+});
+
+test('l’urgence que le bandeau ne montre pas ne vieillit pas hors du fil', async ({ page }) => {
+	//  Une ACTUALITÉ : un dossier ouvert échappait déjà à l'âge (`estNonResolu`), pas elle.
+	const ilYA = (jours: number) => new Date(maintenant() - jours * 86400000).toISOString();
+	const actualite = (id: number, titre: string, jours: number) => ({
+		...urgence(id, titre),
+		type: 'publication',
+		date: ilYA(jours),
+	});
+	await accueil(page, [
+		urgence(1, 'Fuite au 1er'),
+		urgence(2, 'Ascenseur bloqué'),
+		urgence(3, 'Porte forcée'),
+		actualite(4, 'Code d’accès changé', 40),
+		actualite(5, 'Eau non potable', 400),
+	]);
+	//  Visibles sans ouvrir les Archives.
+	for (const titre of ['Code d’accès changé', 'Eau non potable'])
+		await expect(cartes(page).filter({ hasText: titre }), titre).toBeVisible();
+});
+
+test('au clavier : la carte se déplie, et son lien mène au dossier', async ({ page }) => {
+	await accueil(page, [FUITE]);
+	const carte = bandeau(page).locator('.carte-liste');
+	await carte.locator('.ec-titre-btn').focus();
+	await page.keyboard.press('Enter');
+	await expect(carte).toHaveClass(/expanded/);
+	await expect(carte.locator('.carte-corps a[href="/tickets?open=TK-109001"]')).toBeVisible();
+});
+
+/*  Une ACTUALITÉ urgente garde la mise en forme de sa description (24/10/2026),
+ *  désormais dans le corps déplié, comme toute actualité du fil. */
+test('une actualité urgente dépliée garde sa mise en forme, assainie', async ({ page }) => {
+	await accueil(page, [
+		{
+			id: 'tk_8',
+			type: 'publication',
+			date: new Date(maintenant()).toISOString(),
+			titre: 'Nouveau code de l’ascenseur',
+			detail: 'Le code est 0000.',
+			badges: [],
+			icon: '📰',
+			meta: {
+				ticket_id: 8,
+				urgente: true,
+				full_html: '<p>Le code est <strong>0000</strong>.</p><script>window.__xss = 1</script>',
+			},
+			registre: 'urgent',
+		},
+	]);
+	const carte = bandeau(page).locator('.carte-liste');
+	await carte.locator('.flux-detail').click();
+	await expect(carte.locator('.carte-corps strong', { hasText: '0000' })).toBeVisible();
+	await expect(carte.locator('script')).toHaveCount(0);
+});
+
+test('une actualité en texte simple garde ses retours à la ligne une fois dépliée', async ({
+	page,
+}) => {
+	await accueil(page, [
+		{
+			id: 'tk_9',
+			type: 'publication',
+			date: new Date(maintenant()).toISOString(),
+			titre: 'Coupure d’eau',
+			detail: 'De 9 h à 12 h',
+			badges: [],
+			icon: '📰',
+			meta: { ticket_id: 9, urgente: true, full_html: 'De 9 h à 12 h\nBâtiments 1 et 2' },
+			registre: 'urgent',
+		},
+	]);
+	const carte = bandeau(page).locator('.carte-liste');
+	await carte.locator('.flux-detail').click();
+	await expect(carte.locator('.flux-full-content br')).toHaveCount(1);
 });

@@ -28,6 +28,20 @@ export function selonPortee<T extends { me_concerne?: boolean | null }>(
 	return portee === ME_CONCERNE ? elements.filter((e) => e.me_concerne !== false) : elements;
 }
 
+/**
+ * La chronologie du fil sous la pastille — une urgence y reste toujours.
+ *
+ * Le bandeau « Urgence » ne se filtre pas ; celle qui n'y tenait pas (il en montre trois)
+ * ne se filtre donc pas non plus, sans quoi la quatrième deviendrait introuvable dès la
+ * pastille retenue (#4331).
+ */
+export function chronologieSelonPortee<
+	T extends { me_concerne?: boolean | null; registre?: string },
+>(chronologie: T[], portee: string): T[] {
+	const retenues = new Set(selonPortee(chronologie, portee));
+	return chronologie.filter((i) => i.registre === 'urgent' || retenues.has(i));
+}
+
 /** La pastille est-elle à offrir ? Une lecture qui échoue la tait, sans gêner la liste. */
 export async function offrirLaPastille(): Promise<boolean> {
 	try {

@@ -640,18 +640,6 @@ cascade. Le deplacer changerait le rendu sans changer une regle.
 	background: var(--color-violet-fond);
 	color: var(--color-violet);
 }
-/* Pastille de type du fil d'activité. Ici et pas dans un composant : elle est
-   portée à la fois par les cartes du fil (FluxCard) et par le bandeau des
-   urgences du tableau de bord — deux composants, donc deux portées Svelte
-   distinctes, pour une seule et même pastille. */
-.flux-type-chip {
-	font-size: var(--fs-2xs);
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	padding: 0.12rem 0.5rem;
-	border-radius: 1rem;
-}
 
 /* ── Table ── */
 .table {

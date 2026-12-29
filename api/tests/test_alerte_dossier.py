@@ -6,7 +6,8 @@ Décision de Philippe du 29/12/2026 (`utils/alerte_dossier`). Ce fichier tient :
    ajoutée ou corrigée, bogue reclassé —, par les vraies routes ;
 2. **une notification par personne**, à la création comme au passage, et rien au second geste ;
 3. **qui la reçoit** : le conseil et l'administration, jamais un autre résident ni l'auteur du
-   geste, et selon le profil de chacun ; le syndic garde sa cloche, qui ne sonne pas ;
+   geste, et selon le profil de chacun ; le syndic garde sa cloche, qui ne sonne pas, neutre pour
+   un dossier qu'il ne lit pas (#4327, `test_cloche_droit_de_lecture.py`) ;
 4. **ce que lit le téléphone** : la bannière sert ce dossier ;
 5. **aucune écriture de la priorité** hors des chemins qui appellent l'alerte.
 """
@@ -93,7 +94,7 @@ def test_un_dossier_cree_urgent_pose_une_seule_notification_par_personne(scene):
     assert scene.alertes_de(ident) == sorted(scene.traitants)
     #  Le doublon : la cloche ordinaire d'un nouveau dossier ne s'ajoute pas à l'alerte.
     avertis = [n.destinataire_id for n in scene.cloches(ident)]
-    assert sorted(avertis) == sorted(scene.traitants | {scene.syndic})
+    assert sorted(avertis) == sorted(scene.traitants)
     for alerte in scene.alertes(ident):
         assert (alerte.titre, alerte.corps) == ("Nouveau ticket : Fuite", TEXTE)
         assert alerte.urgente
@@ -195,15 +196,13 @@ def test_l_auteur_du_geste_n_est_pas_prevenu(scene):
 
 
 def test_le_syndic_garde_sa_cloche_et_son_telephone_ne_sonne_pas(scene):
-    """Ce qu'il recevait avant l'alerte, ni plus ni moins — qu'il lise le dossier ou non."""
-    for champs in ({}, {"public_cible": ["résidents"]}):
-        ident = scene.deposer(scene.conseil, urgente=True, **champs)
-        siennes = [n for n in scene.cloches(ident) if n.destinataire_id == scene.syndic]
-        assert [(n.type, n.titre, n.corps, n.urgente) for n in siennes] == [
-            ("ticket_update", "Nouveau ticket : Fuite", DESCRIPTION, True)
-        ]
-        #  Le voisin lit le second, ouvert à tous : il n'est pas prévenu pour autant.
-        assert scene.voisin not in {n.destinataire_id for n in scene.cloches(ident)}
+    ident = scene.deposer(scene.conseil, urgente=True, public_cible=["résidents"])
+    siennes = [n for n in scene.cloches(ident) if n.destinataire_id == scene.syndic]
+    assert [(n.type, n.titre, n.corps, n.urgente) for n in siennes] == [
+        ("ticket_update", "Nouveau ticket : Fuite", DESCRIPTION, True)
+    ]
+    #  Le voisin le lit aussi : il n'est pas prévenu pour autant.
+    assert scene.voisin not in {n.destinataire_id for n in scene.cloches(ident)}
 
 
 @pytest.mark.parametrize("chemin", ["corriger", "suivre"])

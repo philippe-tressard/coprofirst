@@ -93,10 +93,6 @@ const LOSANGE = {
 			'la section Périmètre de la fiche de lecture : un paragraphe à son rang ' +
 			'du cadre, qui applique la même règle du défaut par `relire()`',
 	},
-	'lib/components/UrgencesAccueil.svelte': {
-		occurrences: 1,
-		motif: '« 🔹 Concerne votre bâtiment » : l’urgence VISE ce bâtiment',
-	},
 };
 
 /**  📍 : un lieu physique, et rien d'autre. */
