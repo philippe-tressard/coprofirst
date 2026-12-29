@@ -224,7 +224,11 @@ def gestes_sans_bail(
     copropriétaire, qui ne lit rien d'avant la vente par laquelle il est entré
     (`ventes.lu_depuis`, #4129).
     """
-    q = select(GesteBail).where(GesteBail.bail_id.is_(None))  # type: ignore[union-attr]
+    q = select(GesteBail).where(
+        GesteBail.bail_id.is_(None),  # type: ignore[union-attr]
+        #  Une décision sur le foyer (`utils/second_locataire`) ne rend ni ne retire un lot.
+        GesteBail.geste != NatureGeste.meme_foyer.value,
+    )
     if lot_ids is not None:
         q = q.where(GesteBail.lot_id.in_(lot_ids))  # type: ignore[attr-defined]
     if locataire_id is not None:

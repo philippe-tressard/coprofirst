@@ -153,3 +153,11 @@ def rien_que_son_nom(saisi: Optional[str], prenom: Optional[str], nom: Optional[
     prénom, non. Plus strict que `_matches_user`, qui rapproche : ici, on efface (#3303)."""
     mots = set(_cle_de_nom(saisi).split()) - _CIVILITES
     return mots <= set(f"{_cle_de_nom(prenom)} {_cle_de_nom(nom)}".split())
+
+
+def meme_famille(un: Optional[str], autre: Optional[str]) -> bool:
+    """Ces deux noms de famille sont-ils ceux d'un même foyer (#4323) ? — l'un tient tout entier
+    dans l'autre, civilité mise à part : « Durand » et « M. et Mme Durand », ou le nom d'usage
+    « Martin-Durand ». Un seul mot en commun ne suffit pas : « Durand-Petit », « Martin-Petit »."""
+    mots, autres = (set(_cle_de_nom(n).split()) - _CIVILITES - {"et"} for n in (un, autre))
+    return bool(mots and autres) and (mots <= autres or autres <= mots)

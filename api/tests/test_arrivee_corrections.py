@@ -13,7 +13,6 @@ from sqlmodel import func, select
 
 from app.models.arrivees import ArriveeBien, ArriveeDeclaree
 from app.models.core import (
-    LocationBail,
     LotImport,
     StatutLotImport,
     StatutUtilisateur,
@@ -29,7 +28,7 @@ from app.utils.vente_annulation import annuler
 from tests.aides_arrivee import ACHAT, ENTIERE, TRAITEE, declarer, lot_seul, reste
 from tests.aides_base import session_fk_fixture  # noqa: F401
 from tests.aides_horloge import il_y_a_jours
-from tests.aides_location import rattacher_au_lot
+from tests.aides_location import bail_de, rattacher_au_lot
 from tests.aides_vente import BAILLEUR, LOCATAIRE, RESIDENT, compte_de, vendre
 
 pytestmark = pytest.mark.usefixtures("heure_hostile")
@@ -93,23 +92,16 @@ def test_la_base_efface_seule_pour_l_image_d_avant(session_fk):
 # ── Le bail ou la vente d'abord, ou défait ensuite ────────────────────────────
 
 
-def _bail(session, compte, lot, **champs) -> LocationBail:
-    bail = LocationBail(lot_id=lot.id, locataire_id=compte.id, **champs)
-    session.add(bail)
-    session.commit()
-    return bail
-
-
 def test_le_bail_etait_la_avant_la_reponse_rien_a_refaire(session):
     compte = compte_de(session, "Durand", LOCATAIRE)
-    _bail(session, compte, lot_seul(session, "12"), date_entree="2026-12-01")
+    bail_de(session, compte, lot_seul(session, "12"), date_entree="2026-12-01")
     declarer(session, compte, **BAIL)
     assert reste(session, compte) == TRAITEE
 
 
 def test_un_bail_d_une_autre_date_ne_regle_que_le_lot_nomme(session):
     compte = compte_de(session, "Durand", LOCATAIRE)
-    _bail(session, compte, lot_seul(session, "12"), date_entree="2020-01-01")
+    bail_de(session, compte, lot_seul(session, "12"), date_entree="2020-01-01")
     declarer(session, compte, **BAIL)
     assert reste(session, compte)["traitee"] is False
     declarer(session, compte, **{**BAIL, "biens": [{"nature": "logement", "numero": "12"}]})
@@ -119,7 +111,7 @@ def test_un_bail_d_une_autre_date_ne_regle_que_le_lot_nomme(session):
 def test_le_bail_supprime_redevient_a_faire(session):
     compte = compte_de(session, "Durand", LOCATAIRE)
     declarer(session, compte, **{**BAIL, "biens": [{"nature": "logement"}, {"nature": "cave"}]})
-    bail = _bail(session, compte, lot_seul(session, "12"))
+    bail = bail_de(session, compte, lot_seul(session, "12"))
     ligne = arrivee.arrivee_de(session, compte.id)
     assert [b.traite_le is not None for b in arrivee.biens_de(session, ligne)] == [True, False]
     session.delete(bail)
@@ -304,7 +296,7 @@ def test_confirmer_ne_rattache_que_le_compte_confirme(session, gerant, etat, ren
 
 def test_confirmer_donne_au_bail_son_bailleur(session, gerant):
     lot = lot_seul(session, "50")
-    bail = _bail(session, compte_de(session, "Martin", LOCATAIRE), lot)
+    bail = bail_de(session, compte_de(session, "Martin", LOCATAIRE), lot)
     ligne = _ligne(session, "SCI MARTIN", lot_id=lot.id)
     confirmer(session, gerant, [ligne.id])
     session.commit()

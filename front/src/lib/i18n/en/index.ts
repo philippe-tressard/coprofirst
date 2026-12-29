@@ -36,6 +36,7 @@ import { CONSEIL_PLAN_NIVEAUX } from './conseil-plan-niveaux.ts';
 import { CONSEIL_VENTES } from './conseil-ventes.ts';
 import { ARRIVEE } from './arrivee.ts';
 import { DEPARTS } from './departs.ts';
+import { LOCATAIRES } from './locataires.ts';
 
 export const CATALOGUE_EN: Record<string, string> = {
 	...HABILLAGE,
@@ -71,4 +72,5 @@ export const CATALOGUE_EN: Record<string, string> = {
 	...CONSEIL_VENTES,
 	...ARRIVEE,
 	...DEPARTS,
+	...LOCATAIRES,
 };

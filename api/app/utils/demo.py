@@ -114,6 +114,9 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("PUT", "/admin/departs/{compte_id}/garde"),
             ("DELETE", "/admin/departs/{compte_id}/garde"),
             ("POST", "/admin/departs/{compte_id}/fermer"),
+            #  Le départ d'un locataire retire à un compte publié son lot et ses badges (#4323).
+            ("POST", "/admin/seconds-locataires/meme-foyer"),
+            ("POST", "/admin/seconds-locataires/depart"),
             #  L'arrivée déclarée (#4130) : du texte libre qui nomme un ancien copropriétaire,
             #  écrit par un visiteur et lu par les suivants ; et des lots rattachés à un compte.
             ("PUT", "/auth/mon-arrivee"),
