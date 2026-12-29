@@ -26,21 +26,21 @@ from app.routers.admin.arrivants import (
 )
 from app.utils import bienvenue_groupe, whatsapp
 from tests.aides_base import compte
-from tests.aides_location import arrivant_saisi, conseil
-from tests.test_bienvenue_locataire import (
-    _allumer_le_groupe,
-    _batiment,
-    _lot,
-    _message_parti,
-    _publier,
+from tests.aides_bienvenue import (
+    allumer_le_groupe,
+    batiment_neuf,
+    lot_du_batiment,
+    message_parti,
+    publier_le_message,
 )
+from tests.aides_location import arrivant_saisi, conseil
 
 
 @pytest.fixture
 def accueil(session):
     """Un arrivant au bâtiment 3, le conseil qui l'accueille, et le groupe allumé."""
-    cs, bat = conseil(session), _batiment(session)
-    _allumer_le_groupe(session)
+    cs, bat = conseil(session), batiment_neuf(session)
+    allumer_le_groupe(session)
     arrivant = compte(
         session,
         prefixe="arrivant",
@@ -68,7 +68,7 @@ def _au_groupe(taches) -> list:
 def _texte(envois) -> str:
     seul = BackgroundTasks()
     seul.tasks = [t for t in envois if t.func.__module__.endswith("whatsapp")]
-    return _message_parti(seul)
+    return message_parti(seul)
 
 
 def test_le_groupe_lit_le_nom_et_le_batiment_et_rien_d_autre(accueil):
@@ -117,8 +117,10 @@ def test_accueilli_depuis_baux_il_ne_l_est_pas_deux_fois(accueil, session):
     from app.models.core import Batiment
 
     bat = session.exec(select(Batiment)).first()
-    bail = arrivant_saisi(session, cs, _lot(session, "B-1", bat), locataire_prenom="Alice")
-    _publier(session, bail.id, cs, whatsapp=True)
+    bail = arrivant_saisi(
+        session, cs, lot_du_batiment(session, "B-1", bat), locataire_prenom="Alice"
+    )
+    publier_le_message(session, bail.id, cs, whatsapp=True)
     rendu, envois = accueillir(partager_whatsapp=True)
     assert (rendu["groupe"], envois) == ("deja_envoye", [])
 

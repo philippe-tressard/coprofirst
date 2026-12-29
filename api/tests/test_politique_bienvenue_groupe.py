@@ -6,14 +6,13 @@ deux langues. Elle promet qu'on peut s'y opposer : la case du conseil se décoch
 
 from __future__ import annotations
 
-import re
-
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_destinataires import (
     ANNONCE_ARRIVEE_DU_CONSEIL,
     BIENVENUE_AU_GROUPE,
 )
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
+from tests.aides_politique import texte_lu
 
 CLE = "politique_confidentialite"
 
@@ -31,13 +30,9 @@ PHRASE_EN = (
 )
 
 
-def _lu(texte: str) -> str:
-    return re.sub(r"<[^>]+>", "", texte).replace("\xa0", " ")
-
-
 def test_la_phrase_acceptee_est_servie_une_fois_dans_les_deux_langues():
-    assert _lu(DEFAULT_LEGAL[CLE]).count(PHRASE) == 1
-    assert _lu(DEFAULT_LEGAL_EN[CLE]).count(PHRASE_EN) == 1
+    assert texte_lu(DEFAULT_LEGAL[CLE]).count(PHRASE) == 1
+    assert texte_lu(DEFAULT_LEGAL_EN[CLE]).count(PHRASE_EN) == 1
 
 
 def test_la_migration_part_du_texte_que_la_0400_a_ecrit():

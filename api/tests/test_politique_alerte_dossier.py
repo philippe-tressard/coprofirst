@@ -6,11 +6,10 @@ deux langues, et dit les mêmes destinataires que le code (`utils/alerte_dossier
 
 from __future__ import annotations
 
-import re
-
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
 from app.seed.contenus_legaux_notifications import ALERTE_DOSSIER, ALERTE_DOSSIER_EN
+from tests.aides_politique import texte_lu
 
 CLE = "politique_confidentialite"
 
@@ -27,17 +26,13 @@ PHRASE_EN = (
 )
 
 
-def _lu(texte: str) -> str:
-    return re.sub(r"<[^>]+>", "", texte).replace("\xa0", " ")
-
-
 def test_la_phrase_est_servie_une_fois_et_remplace_l_ancienne():
-    assert _lu(DEFAULT_LEGAL[CLE]).count(PHRASE) == 1
+    assert texte_lu(DEFAULT_LEGAL[CLE]).count(PHRASE) == 1
     ((avant, _),) = ALERTE_DOSSIER
     assert avant not in DEFAULT_LEGAL[CLE]
-    assert "Seule l'alerte" not in _lu(DEFAULT_LEGAL[CLE])
+    assert "Seule l'alerte" not in texte_lu(DEFAULT_LEGAL[CLE])
 
 
 def test_l_anglais_dit_la_meme_chose():
-    assert _lu(ALERTE_DOSSIER_EN) == PHRASE_EN
-    assert _lu(DEFAULT_LEGAL_EN[CLE]).count(PHRASE_EN) == 1
+    assert texte_lu(ALERTE_DOSSIER_EN) == PHRASE_EN
+    assert texte_lu(DEFAULT_LEGAL_EN[CLE]).count(PHRASE_EN) == 1
