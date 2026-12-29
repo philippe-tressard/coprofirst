@@ -132,7 +132,7 @@ export function filtrerAffaires(
  *  📌 Les épinglées à part, en tête de la liste (18/12/2026, arbitrage n° 94,
  *  #3713). Signalé à l'écran : « on ne comprend pas que ces 2 affaires sont
  *  épinglées » — la liste les tenait en tête sans le dire. Elles se rangent sous
- *  le bandeau de l'accueil (`BandeauEpingle`), chacune dans son ordre reçu ;
+ *  le bandeau de l'accueil (`BandeauRegistre`), chacune dans son ordre reçu ;
  *  l'option elle-même décide, jamais la position que le serveur leur a donnée.
  *
  *  ⚠️ Pas dans une recherche : la liste y suit la pertinence, que le bandeau
