@@ -409,3 +409,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : ❔, blanc sur une pastille blanche, ne se voyait pas.
 - **Écarté** : ❓ (rouge), déjà la catégorie « Question ».
 - **Tenu par** : `npm run lint:pictogrammes`, `front/e2e/correction-suite.spec.ts`.
+
+### n° 125 · en vigueur — Le décor de fête : deux fois plus grand, à 35 % d'opacité
+29/12/2026 · #2312 · l'utilisateur (taille, opacité) ; règle dérivée (place du message) · non écrit dans `SKILL.md`
+- **Décidé** : le décor couvre 260 px au bureau, 182 px sur mobile, à 35 % pour toutes les fêtes. Son message garde sa taille et sa hauteur, donc à mi-décor.
+- **Pourquoi** : demande de l'utilisateur, sans raison donnée ; les maquettes du 29/10/2026 le voulaient à 130 px et 25 %.
+- **Écarté** : descendre le message sous le décor doublé — les champs et les cartes le couvraient.
+- **Tenu par** : `front/e2e/decor-fete.spec.ts`, `front/e2e/message-fete.spec.ts`.

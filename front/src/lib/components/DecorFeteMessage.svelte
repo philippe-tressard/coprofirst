@@ -2,7 +2,7 @@
   Le MESSAGE de fête (#2312, révision du 30/10/2026 : le « reflet qui balaie »).
 
   Le décor ne change pas, et le message n'en dépend plus : il a sa place, fixe,
-  sous le décor et aligné à droite, et son propre cycle — environ toutes les
+  à mi-hauteur du décor et alignée à droite, et son propre cycle — environ toutes les
   45 s, la première fois au plus tôt 8 s après le chargement. Pendant qu'il est
   visible, un éclat à la couleur de la fête (`REFLETS`, `#lib/decor-fetes`)
   traverse le texte, de droite à gauche.
