@@ -32,6 +32,8 @@ from pathlib import Path
 
 #: Les tests nommés dans un message, au plus : une suite manquante ne noie pas le journal.
 NOMMES = 10
+#: Pour cent. Au-dessous, l'écart vient surtout des exécuteurs, plus ou moins rapides.
+EXCES_TOLERE = 20
 
 
 def decider(
@@ -106,6 +108,21 @@ def compter(collectes: list[dict], joues: list[dict]) -> list[str]:
     return fautes
 
 
+def equilibre(joues: list[dict]) -> str:
+    """PURE. Ce que la tranche la plus longue porte de plus que la moyenne, en temps de tests.
+    Un constat, jamais un rouge : la suite est juste, seule son attente s'allonge."""
+    charges = [sum(j.get("durees", {}).values()) for j in joues]
+    if not charges or not all(charges):
+        return "équilibre des tranches INCONNU : durées absentes d'un relevé"
+    exces = round(100 * (max(charges) * len(charges) / sum(charges) - 1))
+    suite = (
+        f" — au-delà de {EXCES_TOLERE} %, refaire les coûts : `scripts/ci/durees_tranches.py`"
+        if exces > EXCES_TOLERE
+        else ""
+    )
+    return f"tranche la plus longue : {exces} % au-dessus de la moyenne{suite}"
+
+
 def lire(dossier: Path, nom: str) -> list[dict]:
     return [
         json.loads(f.read_text(encoding="utf-8"))
@@ -145,9 +162,10 @@ def main(arguments: list[str]) -> int:
             return _rouge(fautes)
         detail = " + ".join(str(len(j["joues"])) for j in joues)
         bilan = f"{detail} = {len(collectes[0]['suite'])} tests joués, la suite entière"
-        print(f"✓ {bilan}")
+        ecart = equilibre(joues)
+        print(f"✓ {bilan}\n{'::warning::' if 'refaire' in ecart else '· '}{ecart}")
         _ecrire(
-            "GITHUB_STEP_SUMMARY", f"**Suite pytest, {len(joues)} tranches** : {bilan}"
+            "GITHUB_STEP_SUMMARY", f"**Suite pytest, {len(joues)} tranches** : {bilan} ; {ecart}"
         )
         return 0
     print(__doc__)
