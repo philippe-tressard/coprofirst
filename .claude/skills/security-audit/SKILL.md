@@ -216,6 +216,14 @@ Un traitement de fond demandé deux fois ne part qu'une fois : `utils/demandes_u
 route qui rend un PDF porte `LIMITE_RENDU_PDF`. Les autres bornes vivent à côté de ce qu'elles
 bornent, avec la mesure qui les fixe : pixels (`images.PIXELS_MAX`), classeur décompressé,
 lignes et colonnes (`import_xlsx`), signatures d'un courriel (`courriel_bornes`).
+
+🔒 **Ce qu'un même compte peut faire** (29/12/2026, #4233) — `limiter.compter_par_compte`, en plus
+de la limite de la route : courriels qu'une demande anonyme lui envoie, partages, demandes de
+badge, dépôts du jour (`utils/depots`, dans la porte du téléversement). Un visiteur IPv6 est son
+réseau (`utils/reseau`). **Jamais un verrou commun** : les mots de passe ratés se comptent par
+adresse ET par réseau (`auth/essais_connexion`), pour qu'un inconnu ne ferme rien à la personne
+visée ; au-delà d'un plafond de table, la plus ancienne demande laisse sa place
+(`appairage_ecran`). 🔒 `test_essais_connexion.py`, `test_bornes_par_compte.py`.
 🔒 `test_tours.py`, `test_limite_rendu_pdf.py`, `test_demandes_uniques.py`,
 `test_images_pixels.py`, `test_classeur_demesure.py`, `test_courriel_bornes.py`.
 

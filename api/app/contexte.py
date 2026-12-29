@@ -42,6 +42,7 @@ from fastapi.responses import JSONResponse
 from app import boucle, connexions_tenues, requetes_en_cours
 from app.config import get_settings
 from app.utils import tours
+from app.utils.reseau import reseau
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import Engine
@@ -222,7 +223,7 @@ class ResolutionCopropriete:
             connexions_tenues.comptees(),
             requetes_en_cours.suivie(scope, send) as suivi,
             #  Qui demande : la part de chacun dans les traitements lourds (`utils/tours`).
-            tours.visite((scope.get("client") or ("",))[0], suivi) as envoyer,
+            tours.visite(reseau((scope.get("client") or ("",))[0]), suivi) as envoyer,
         ):
             await self._servir(scope, receive, envoyer)
 

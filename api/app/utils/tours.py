@@ -136,6 +136,11 @@ def sans_refus() -> Iterator[None]:
         _sans_refus.reset(jeton)
 
 
+def pour_un_visiteur() -> bool:
+    """Le geste en cours est-il celui de quelqu'un qui attend une réponse, et non d'une tâche ?"""
+    return _cle_courante() is not None
+
+
 def _cle_courante() -> str | None:
     visiteur = _visiteur.get()
     if visiteur is None or visiteur.servi or _sans_refus.get():

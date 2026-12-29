@@ -25,6 +25,7 @@ from app.utils.journal_securite import journaliser_securite
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.deps import get_current_user
 from app.auth.empreinte_jeton import empreinte
+from app.auth.essais_connexion import oublier_les_echecs
 from app.auth.moyens_d_entree import demander_la_revue
 from app.auth.preuve_identite import exiger_preuve
 from app.database import get_session
@@ -34,6 +35,7 @@ from app.utils.limiter import LIMITE_COURRIEL_DECLENCHE, LIMITE_SECRET_EPROUVE, 
 from app.utils.mots_de_passe import VALIDITE_LIEN_MOT_DE_PASSE, poser_mot_de_passe
 from app.utils.mots_de_passe import verifier_robustesse as _check_password_strength
 from app.utils.liens import adresse_du_site, nom_site
+from app.utils.verification_adresse import un_courriel_de_plus
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -88,7 +90,7 @@ def request_password_reset(
     site_nom = nom_site(cfg.get("site_nom"))
 
     user = compte_par_adresse(session, body.email)
-    if user and user.actif:
+    if user and user.actif and un_courriel_de_plus("mot_de_passe_oublie", user.id):
         # Invalider les tokens de reset précédents non utilisés
         old_tokens = session.exec(
             select(PasswordResetToken).where(
@@ -173,4 +175,5 @@ def reset_password(
 
     session.add(prt)
     session.commit()
+    oublier_les_echecs(request, user.email)
     return None

@@ -21,6 +21,7 @@ import unicodedata
 import uuid
 from dataclasses import dataclass
 
+from app.utils.depots import compter_un_depot
 from app.utils.demo import refuser_fichier_recu
 from app.utils.stockage import DOSSIER_PRIVE, stockage
 
@@ -416,6 +417,7 @@ def enregistrer_fichier_recu(
     """
     refuser_fichier_recu()  # la démo publique n'en reçoit aucun (#1901)
     extension = verifier_fichier_recu(octets, nom_origine, content_type, famille, user)
+    compter_un_depot(user, len(octets))
     nom = nom_stocke(nom_origine, extension_forcee or extension)
     from app.models.fichiers_recus import noter_auteur  # différé : cycle via models (#2241)
 

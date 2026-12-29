@@ -15,7 +15,8 @@ from datetime import timedelta
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app.auth.appairage_ecran import DEMANDES_EN_COURS_MAX, INTERVALLE, purger_demandes
+from app.auth import appairage_ecran
+from app.auth.appairage_ecran import INTERVALLE, purger_demandes
 from app.auth.empreinte_jeton import est_empreinte
 from app.auth.jetons_appareil import PORTEES
 from app.main import app
@@ -136,15 +137,47 @@ def test_une_demande_echue_ne_se_confirme_plus_et_se_purge(moteur):
         assert purger_demandes(s, horloge.maintenant()) == 1
 
 
-def test_les_demandes_anonymes_sont_plafonnees(moteur):
+def _remplir(moteur, combien: int, **champs) -> None:
     with Session(moteur) as s:
-        for i in range(DEMANDES_EN_COURS_MAX):
+        for i in range(combien):
             s.add(
                 AppairageEcran(
                     empreinte_code_appareil=f"a{i}",
                     empreinte_code_court=f"c{i}",
+                    cree_le=horloge.maintenant() - timedelta(minutes=5) + timedelta(seconds=i),
                     expire_le=horloge.maintenant() + timedelta(minutes=5),
+                    **champs,
                 )
             )
         s.commit()
+
+
+def test_des_demandes_anonymes_n_empechent_pas_une_tv(moteur, monkeypatch):
+    """La table reste bornée, et c'est la plus ancienne demande que personne n'a confirmée qui
+    laisse sa place — jamais celle d'une TV confirmée, ni la nouvelle."""
+    monkeypatch.setattr(appairage_ecran, "DEMANDES_EN_COURS_MAX", 5)
+    _remplir(moteur, 5)
+    with Session(moteur) as s:
+        plus_ancienne = s.exec(select(AppairageEcran).order_by(AppairageEcran.cree_le)).first()
+        plus_ancienne.confirme_le = horloge.maintenant()
+        s.add(plus_ancienne)
+        s.commit()
+    code = TestClient(app).post("/ecrans/appairage")
+    assert code.status_code == 200, code.text
+    with Session(moteur) as s:
+        restantes = {d.empreinte_code_appareil for d in s.exec(select(AppairageEcran))}
+    assert len(restantes) == 5
+    assert "a0" in restantes and "a1" not in restantes
+    personne, _ = client_http(moteur, RoleUtilisateur.résident)
+    r = personne.post(
+        "/televisions", json={"code_court": code.json()["code_court"], "nom": "salon"}
+    )
+    assert r.status_code < 300, r.text
+
+
+def test_une_table_toute_confirmee_refuse_sans_rien_retirer(moteur, monkeypatch):
+    monkeypatch.setattr(appairage_ecran, "DEMANDES_EN_COURS_MAX", 3)
+    _remplir(moteur, 3, confirme_le=horloge.maintenant())
     assert TestClient(app).post("/ecrans/appairage").status_code == 429
+    with Session(moteur) as s:
+        assert len(s.exec(select(AppairageEcran)).all()) == 3
