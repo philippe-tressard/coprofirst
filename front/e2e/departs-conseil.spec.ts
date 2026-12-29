@@ -56,7 +56,7 @@ test('un compte se garde ouvert, puis se ferme, avec un motif', async ({ page })
 	const section = page.locator('section', {
 		has: page.getByRole('heading', { name: 'Départs' }),
 	});
-	const carte = section.locator('.depart');
+	const carte = section.locator('.carte-decision');
 	await expect(carte).toHaveCount(1);
 	await expect(carte).toContainText('Luc ANCIEN');
 	await expect(carte).toContainText('Se ferme le 19 janv. 2027');

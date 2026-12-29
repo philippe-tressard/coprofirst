@@ -81,7 +81,7 @@
 	}
 </script>
 
-<section class="largeur-saisie departs">
+<section class="largeur-saisie section-decisions">
 	<h2>{$t('Départs')}</h2>
 	<p class="text-muted-sm">
 		{$t(
@@ -96,7 +96,7 @@
 		compact
 	>
 		{#each enCours as d (d.compte_id)}
-			<div class="card depart">
+			<div class="card carte-decision">
 				<div class="ligne">
 					<div class="qui">
 						<strong>{d.nom_affiche}</strong>
@@ -193,42 +193,6 @@
 </section>
 
 <style>
-	.departs {
-		margin-top: 2rem;
-	}
-	h2 {
-		font-size: var(--fs-xl);
-		font-weight: 600;
-		margin-bottom: 0.25rem;
-	}
-	.departs > p {
-		margin-bottom: 0.75rem;
-	}
-	.depart {
-		margin-bottom: 0.5rem;
-	}
-	.ligne {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 1rem;
-		flex-wrap: wrap;
-	}
-	.ligne:not(:last-child) {
-		margin-bottom: 0.5rem;
-	}
-	.qui {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	.decisions {
-		display: flex;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-	}
 	.noms {
 		margin: 0.5rem 0 0;
 		padding-left: 1.25rem;

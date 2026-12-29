@@ -12,6 +12,9 @@ d'habitation (loi du 6 juillet 1989, art. 7-1). Il vaut pour les gestes du bail
   sortie et de son dernier geste. Un bail terminé aujourd'hui avec une sortie d'il y a
   quatre ans garde ainsi la trace de qui l'a terminé ; une clé rendue six mois après le
   départ repousse la fin.
+- Le bail écrit au départ d'un locataire **qui n'en avait pas** (#4323) part AVEC son
+  historique, à la même échéance : la politique annonce trois ans pour un lot loué sans
+  bail. Lui seul, reconnu à son geste `parti_sans_bail` ; un vrai bail reste.
 
 ⚠️ La durée est ANNONCÉE par la politique de confidentialité
 (`seed/contenus_legaux_destinataires`) : la changer ici, c'est changer ce texte aussi.
@@ -26,12 +29,13 @@ import logging
 from datetime import date
 from typing import Optional
 
-from sqlmodel import Session, col, delete, func, select
+from sqlmodel import Session, col, delete, func, select, update
 
 from app.models.acces import RemiseAcces
-from app.models.bailleur import GesteBail, LocationBail, StatutBail
+from app.models.bailleur import GesteBail, LocationBail, NatureGeste, RemiseObjet, StatutBail
 from app.utils import horloge
 from app.utils.echeance_contrat import ajouter_mois
+from app.utils.types_acces import TYPES_ACCES
 
 logger = logging.getLogger("hostachy.purge_historique_bail")
 
@@ -85,6 +89,29 @@ def purger_sans_bail(session: Session, aujourd_hui: date) -> int:
     return len(echus)
 
 
+def ecrits_au_depart(session: Session, baux: set[int]) -> set[int]:
+    """Parmi ces baux, ceux que le départ d'un locataire sans bail a fait écrire (#4323)."""
+    return set(
+        session.exec(
+            select(GesteBail.bail_id).where(
+                col(GesteBail.bail_id).in_(baux),
+                GesteBail.geste == NatureGeste.parti_sans_bail.value,
+            )
+        ).all()
+    )
+
+
+def effacer_ecrits_au_depart(session: Session, baux: set[int]) -> int:
+    """Ces baux-là et ce qui les cite ; aucun badge ne change de mains. Ne committe pas."""
+    if not baux:
+        return 0
+    for type_acces in TYPES_ACCES.values():
+        modele = type_acces.modele
+        session.exec(update(modele).where(col(modele.bail_id).in_(baux)).values(bail_id=None))
+    session.exec(delete(RemiseObjet).where(col(RemiseObjet.bail_id).in_(baux)))
+    return session.exec(delete(LocationBail).where(col(LocationBail.id).in_(baux))).rowcount or 0
+
+
 def purger_historique_bail(
     session: Optional[Session] = None, aujourd_hui: Optional[date] = None
 ) -> int:
@@ -96,9 +123,12 @@ def purger_historique_bail(
     retirees = 0
     try:
         ids = baux_echus(session, aujourd_hui or horloge.aujourd_hui())
+        #  Lus avant : la marque part avec les gestes.
+        au_depart = ecrits_au_depart(session, ids)
         for modele in (GesteBail, RemiseAcces) if ids else ():
             resultat = session.exec(delete(modele).where(col(modele.bail_id).in_(ids)))
             retirees += resultat.rowcount or 0
+        retirees += effacer_ecrits_au_depart(session, au_depart)
         retirees += purger_sans_bail(session, aujourd_hui or horloge.aujourd_hui())
         session.commit()
         logger.info(

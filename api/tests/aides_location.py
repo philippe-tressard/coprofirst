@@ -14,7 +14,7 @@ from fastapi import HTTPException
 from sqlmodel import select
 
 from app.models.acces import RemiseAcces
-from app.models.core import Lot, TypeLien, UserLot, Vigik
+from app.models.core import LocationBail, Lot, TypeLien, UserLot, Vigik
 
 #  Le jour d'entrée des arrivants saisis par le conseil.
 ARRIVEE = date(2026, 12, 15)
@@ -53,6 +53,14 @@ def arrivant_saisi(session, auteur, lot, **champs):
     )
     (servi,) = enregistrer_arrivant(requete_de_test("/bailleur/arrivants"), data, auteur, session)
     return servi
+
+
+def bail_de(session, compte, lot, **champs) -> LocationBail:
+    """Un bail au nom de ce compte, écrit tel quel."""
+    bail = LocationBail(lot_id=lot.id, locataire_id=compte.id, **champs)
+    session.add(bail)
+    session.commit()
+    return bail
 
 
 def vigik_du_lot(session, lot, code: str, **champs) -> Vigik:

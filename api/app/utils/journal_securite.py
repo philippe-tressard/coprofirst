@@ -91,6 +91,9 @@ _NIVEAUX: dict[str, int] = {
     "rattachement_societe": logging.WARNING,
     #  Le conseil confirme les lots du fichier au seul nom de famille d'un compte.
     "rattachement_nom": logging.WARNING,
+    #  Deux locataires d'un même lot (#4323) : l'un reçoit le lot, ou l'un le perd.
+    "meme_foyer_confirme": logging.WARNING,
+    "depart_de_locataire": logging.WARNING,
     "vente_enregistree": logging.WARNING,
     "vente_annulee": logging.WARNING,
     "rattachement_bail_saisi": logging.WARNING,
