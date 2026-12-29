@@ -1,11 +1,11 @@
-fastapi==0.168.4
+fastapi==0.168.5
 uvicorn[standard]==0.58.0
 slowapi==0.1.10
 #  `limits` : le moteur de slowapi, importé directement par `utils/limiter`
 #  (`compter_tentative_secret`, 23/11/2026). Épinglé à la version que slowapi
 #  installait déjà : aucun changement. MIT.
 limits==5.8.0
-sqlmodel==0.0.51
+sqlmodel==0.0.52
 #  Importés DIRECTEMENT par le code — pydantic ~50 fois, sqlalchemy ~250 fois,
 #  pydantic_settings par `config.py` — mais qui n'arrivaient ici que par
 #  transitivité (fastapi, sqlmodel, fastapi-mail). Une montée de l'un de ceux-là
@@ -23,7 +23,7 @@ sqlalchemy==2.0.59
 #  dès que `DATABASE_URL` le désigne. Roues binaires (libpq embarquée, aarch64
 #  compris) ; LGPL-3.0. Celui des tests depuis P2-5 — pg8000 rendait une clé
 #  violée en `ProgrammingError`, et non en `IntegrityError`.
-psycopg[binary]==3.3.10
+psycopg[binary]==3.3.11
 alembic==1.20.1
 PyJWT==2.15.1
 passlib[bcrypt]==1.9.6
@@ -41,7 +41,7 @@ pypdf==7.4.2
 #  Jamais importé, et pourtant nécessaire : c'est lui qui lit `env_file = ".env"`
 #  pour pydantic-settings (`app/config.py`). Sans lui, le `.env` serait ignoré.
 #  `aiofiles`, qui le suivait ici, n'était ni importé ni requis par rien : retiré.
-python-dotenv==1.2.4
+python-dotenv==1.2.5
 #  Vérifier la signature DKIM d'une réponse reçue par courriel (28/09/2026) : OVH
 #  ne pose pas `Authentication-Results`, et celui qu'on trouvait dans un message
 #  avait été écrit par l'expéditeur (`utils/courriel_authenticite`). Pur Python,
