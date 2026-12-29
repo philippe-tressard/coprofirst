@@ -119,10 +119,10 @@ def ecartees_fausses(versions: tuple[VersionPubliee, ...] | None = None) -> list
 
 
 def envois_perdus(version: VersionPubliee, openapi: dict) -> list[str]:
-    """Les champs que la version écrit et que le serveur ne lit plus (`greffe.envois_perdus`),
+    """Ce que la version envoie et que le serveur ne prend plus (`greffe.envois_perdus`),
     hors des routes qu'elle ne compile pas."""
     figees = [
-        {**g, "envois": ec.sans_ecartees(g.get("envois", {}), version.ecartees)}
+        {**g, **{c: ec.sans_ecartees(g.get(c, {}), version.ecartees) for c in gr.ENVOYES}}
         for g in greffes_figees(version)
     ]
     return gr.envois_perdus(figees, openapi)

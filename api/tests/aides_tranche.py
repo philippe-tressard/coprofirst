@@ -4,12 +4,17 @@ La suite durait 27 min sur un exécuteur ; elle est coupée en tranches, chacune
 Ce greffon n'est chargé que par `mesure-postgresql.sh`, quand `PYTEST_TRANCHE` (« 2/5 »)
 est posée : au poste, elle est absente et la suite se joue entière.
 
-- **Répartir** : par FICHIER, pour ne payer qu'une fois ce qu'un module prépare ; chaque
-  fichier, du plus fourni au moins fourni, va à la tranche la moins chargée. Les tests des
-  autres tranches sont RETIRÉS de la collecte, jamais sautés (un saut fait échouer, #2952).
+- **Répartir** : par FICHIER — chacun remet la base partagée à neuf (`conftest`) : disperser
+  ses tests la ferait remettre à neuf dans chaque tranche. Chaque fichier, du plus long au
+  plus court, va à la tranche la moins chargée ; il pèse ses tests × leur coût mesuré
+  (`durees_fichiers.json`). Au seul nombre de tests, la tranche la plus longue dépassait la
+  moyenne de 34 % (21 CI) : un test qui pose un schéma coûte cent fois un test pur. Les
+  tests des autres tranches sont RETIRÉS de la collecte, jamais sautés (un saut fait
+  échouer, #2952).
 - **Relever**, dans `RAPPORT_TRANCHE` : la suite entière vue par cette tranche, ce qu'elle en
-  retient, ce qu'elle a joué. `scripts/ci/compte_tranches.py` additionne les relevés et
-  refuse un test absent, ou joué deux fois.
+  retient, ce qu'elle a joué, la durée de chaque fichier et celle qu'on en attendait.
+  `scripts/ci/compte_tranches.py` additionne les relevés et refuse un test absent, ou joué deux fois ;
+  `scripts/ci/durees_tranches.py` en tire les coûts.
 """
 
 from __future__ import annotations
@@ -20,6 +25,14 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+
+
+#: Fichier → millisecondes par test, relevées en CI. Écrit par `durees_tranches.py`.
+COUTS = Path(__file__).with_name("durees_fichiers.json")
+
+
+def lire_couts() -> dict[str, int]:
+    return json.loads(COUTS.read_text(encoding="utf-8"))
 
 
 def tranche_de(texte: str) -> tuple[int, int]:
@@ -34,15 +47,25 @@ def fichier_de(identifiant: str) -> str:
     return identifiant.partition("::")[0]
 
 
-def repartir(identifiants: list[str], sur: int) -> dict[str, int]:
+def poids_des_fichiers(identifiants: list[str], couts: dict[str, int]) -> dict[str, int]:
+    """PURE. Fichier → ses tests × leur coût. Un fichier que le relevé ne connaît pas prend
+    le coût moyen des autres ; jamais zéro, qui les entasserait tous au même endroit."""
+    moyen = max(1, sum(couts.values()) // len(couts)) if couts else 1
+    return {
+        fichier: nombre * max(1, couts.get(fichier, moyen))
+        for fichier, nombre in Counter(map(fichier_de, identifiants)).items()
+    }
+
+
+def repartir(identifiants: list[str], sur: int, couts: dict[str, int]) -> dict[str, int]:
     """PURE. Fichier → rang de sa tranche. La même réponse dans chaque processus et sur
-    chaque exécuteur : elle ne dépend que de la suite, jamais de son ordre."""
+    chaque exécuteur : elle ne dépend que de la suite et des coûts, jamais de l'ordre."""
     charges = [(0, rang) for rang in range(1, sur + 1)]
     places = {}
-    comptes = Counter(map(fichier_de, identifiants))
-    for fichier, nombre in sorted(comptes.items(), key=lambda c: (-c[1], c[0])):
+    poids = poids_des_fichiers(identifiants, couts)
+    for fichier, poids_du_fichier in sorted(poids.items(), key=lambda c: (-c[1], c[0])):
         charge, rang = min(charges)
-        charges[rang - 1] = (charge + nombre, rang)
+        charges[rang - 1] = (charge + poids_du_fichier, rang)
         places[fichier] = rang
     return places
 
@@ -52,6 +75,7 @@ class Tranche:
         self.rang, self.sur, self.dossier = rang, sur, dossier
         self.ouvrier = getattr(config, "workerinput", {}).get("workerid")
         self.joues: set[str] = set()
+        self.durees: Counter[str] = Counter()
 
     def ecrire(self, nom: str, contenu: dict) -> None:
         self.dossier.mkdir(parents=True, exist_ok=True)
@@ -64,7 +88,7 @@ class Tranche:
     @pytest.hookimpl(trylast=True)
     def pytest_collection_modifyitems(self, config, items):
         suite = [item.nodeid for item in items]
-        places = repartir(suite, self.sur)
+        places = repartir(suite, self.sur, lire_couts())
         retires = [i for i in items if places[fichier_de(i.nodeid)] != self.rang]
         items[:] = [i for i in items if places[fichier_de(i.nodeid)] == self.rang]
         if retires:
@@ -74,12 +98,19 @@ class Tranche:
             self.ecrire("collecte", {"suite": suite, "retenus": [i.nodeid for i in items]})
 
     def pytest_runtest_logreport(self, report):
+        self.durees[fichier_de(report.nodeid)] += report.duration
         if report.when == "call" or not report.passed:
             self.joues.add(report.nodeid)
 
     def pytest_sessionfinish(self):
         if self.ouvrier is None:
-            self.ecrire("joues", {"joues": sorted(self.joues)})
+            durees = {f: round(d, 3) for f, d in sorted(self.durees.items())}
+            #  Depuis les tests JOUÉS : sous xdist, le processus qui écrit n'a rien collecté.
+            poids = poids_des_fichiers(sorted(self.joues), lire_couts())
+            prevues = {f: poids.get(f, 0) / 1000 for f in durees}
+            self.ecrire(
+                "joues", {"joues": sorted(self.joues), "durees": durees, "prevues": prevues}
+            )
 
 
 def pytest_configure(config):

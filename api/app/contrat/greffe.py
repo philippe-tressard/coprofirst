@@ -36,6 +36,8 @@ Ce qu'une greffe fige, pris à la release `au_dessus` :
   prend au-dessus un schéma neuf, celui du plancher plus des champs facultatifs. Tous ses
   champs se figent dans `envois`, ceux du plancher compris. Que le reste du schéma n'ait pas
   changé, le build de l'app le juge : la référence ne nomme pas les schémas.
+- un PARAMÈTRE de requête (`parametres`) et une VALEUR d'énumération (`valeurs`), que l'app
+  envoie à une route du plancher (#4310) : la règle vit dans `entrees_greffees`.
 - une PAGE du site (`pages`, `/espace-cs`, l'iOS) : ce qu'ouvre une porte sans
   route. Elle ne fige rien — le contrat ne tient pas les pages — ; elle doit exister au front.
 Les autres nouveautés de la release sur ces opérations n'en sont pas : l'app ne les a pas
@@ -68,7 +70,11 @@ import copy
 import re
 from dataclasses import dataclass, replace
 
+from app.contrat import entrees_greffees as eg
 from app.contrat import inventaire as inv
+
+#: Les clés d'un figé que l'app ENVOIE, chacune par opération (`envois_perdus`).
+ENVOYES = ("envois", "parametres", "valeurs")
 
 
 @dataclass(frozen=True)
@@ -85,6 +91,13 @@ class Greffe:
     facultatifs: tuple[str, ...] = ()
     pages: tuple[str, ...] = ()  #: les pages du site qu'ouvre une porte sans route (l'iOS)
     corps: tuple[str, ...] = ()  #: les routes du PLANCHER dont le corps prend un schéma neuf
+    parametres: tuple[str, ...] = ()  #: `/route?parametre`, facultatif, d'une route du PLANCHER
+    valeurs: tuple[str, ...] = ()  #: `Schéma.valeur`, qu'une énumération du PLANCHER gagne
+
+    @property
+    def lues_a_la_release(self) -> tuple[str, ...]:
+        """Ce que la référence ne dit pas : seul l'`openapi.json` de la release le fige."""
+        return self.champs + self.corps + self.parametres + self.valeurs
 
 
 def _chemin(operation: str) -> str:
@@ -167,9 +180,7 @@ def _corps_refuses(g: Greffe, plancher: dict, reference: dict) -> list[str]:
     for chemin in g.corps:
         operations = [op for op in plancher if _chemin(op) == chemin]
         if not operations:
-            refus.append(
-                f"corps {chemin} : la route n'est pas au plancher — une route neuve se greffe"
-            )
+            refus.append(f"corps {chemin}{eg.HORS_PLANCHER}")
         for op in operations:
             if op not in reference:
                 refus.append(f"corps {op} : absente de {g.au_dessus}")
@@ -229,7 +240,7 @@ def _champs(g: Greffe, plancher: dict, reference: dict, openapi: dict, routes: d
             refus.append(f"champ {nom} : absent de {g.au_dessus}")
             continue
         if champ in schemas[schema].get("required", []) and nom not in g.facultatifs:
-            refus.append(f"champ {nom} : requis à {g.au_dessus} — une greffe est facultative")
+            refus.append(f"champ {nom} : requis à {g.au_dessus}{eg.FACULTATIVE}")
             continue
         sans = inv.inventaire(_sans_champ(openapi, schema, champ))
         lu = False
@@ -263,23 +274,28 @@ def extraire(
 ) -> tuple[dict, list[str]]:
     """PURE. La greffe figée, et les refus : `plancher` est le contrat figé de la version,
     `reference` et `openapi` ceux de la release `au_dessus` (`openapi` n'est lu que pour
-    les `champs` et les `corps`).
+    `Greffe.lues_a_la_release`).
 
     Rend `({"au_dessus", "operations", "reponses", "jetons"}, refus)` — `operations` : les
     routes greffées, entières ; `reponses` : par opération, les chemins de réponse
     greffés ; `jetons` : les opérations où le jeton d'un appareil est greffé ; et, s'il y
-    en a, `envois` : par opération, les champs du corps que l'app écrit."""
+    en a, `envois` : par opération, les champs du corps que l'app écrit, puis `parametres` et
+    `valeurs` (`entrees_greffees.figer`)."""
     operations, refus = _routes(greffe, plancher, reference)
     reponses, r = _reponses(greffe, plancher, reference)
     jetons, rj = _jetons(greffe, plancher, reference)
     refus += r + rj + _corps_refuses(greffe, plancher, reference)
+    refus += eg.refus_sans_release(greffe, plancher, reference)
     envois: dict[str, list[str]] = {}
-    if greffe.champs + greffe.corps and openapi is None:
+    entrees: dict[str, dict] = {}
+    if greffe.lues_a_la_release and openapi is None:
         refus.append(
-            f"champs {' '.join(greffe.champs + greffe.corps)} : l'openapi.json de "
+            f"champs {' '.join(greffe.lues_a_la_release)} : l'openapi.json de "
             f"{greffe.au_dessus} manque"
         )
-    elif greffe.champs + greffe.corps:
+    elif greffe.lues_a_la_release:
+        entrees, rp = eg.figer(greffe, plancher, operations, openapi)
+        refus += rp
         par_champ, envois, rc = _champs(greffe, plancher, reference, openapi, operations)
         entiers, re_ = _envois_des_corps(greffe, plancher, openapi)
         envois.update(entiers)
@@ -287,7 +303,7 @@ def extraire(
         for op, chemins in par_champ.items():
             reponses.setdefault(op, {}).update(chemins)
     fige = {"au_dessus": greffe.au_dessus, "operations": operations, "reponses": reponses}
-    return {**fige, "jetons": jetons, **({"envois": envois} if envois else {})}, refus
+    return {**fige, "jetons": jetons, **({"envois": envois} if envois else {}), **entrees}, refus
 
 
 def _nomme(chemin: str, champ: str) -> bool:
@@ -299,8 +315,10 @@ def verifier(
 ) -> list[str]:
     """PURE. Ce qui sépare la greffe figée de ce que la référence de `au_dessus` en donne —
     sans l'`openapi.json` de la release, que la purge retire. Vide = conforme."""
-    attendu, refus = extraire(replace(greffe, champs=(), corps=()), plancher, reference, None)
+    sans_release = replace(greffe, champs=(), corps=(), parametres=(), valeurs=())
+    attendu, refus = extraire(sans_release, plancher, reference, None)
     refus += _corps_refuses(greffe, plancher, reference)
+    refus += eg.refus_sans_release(greffe, plancher, reference)
     if refus:
         return refus
     ecarts = [
@@ -324,6 +342,7 @@ def verifier(
         if op not in {**plancher, **fige["operations"]}
         or (c not in noms and _chemin(op) not in greffe.corps)
     ] + _corps_mal_figes(greffe, plancher, fige.get("envois", {}))
+    ecarts += eg.mal_figees(greffe, fige, {**plancher, **fige["operations"]})
     for op, chemins in fige["reponses"].items():
         for c, t in chemins.items():
             if attendu["reponses"].get(op, {}).get(c) == t:
@@ -364,15 +383,15 @@ def promis(plancher: dict[str, dict], greffes: list[dict]) -> dict[str, dict]:
 
 
 def envois_perdus(greffes: list[dict], openapi: dict) -> list[str]:
-    """PURE. Les champs que l'app écrit et que le corps servi ne connaît plus : le serveur
-    les ignorerait sans un mot, et la saisie serait perdue. Vide = conforme."""
+    """PURE. Ce que l'app envoie et que le serveur ne prend plus. Un champ du corps ou un
+    paramètre serait ignoré sans un mot, une valeur refusée. Vide = conforme."""
     return [
         f"{op} ← corps.{champ}"
         for greffe in greffes
         for op, champs in greffe.get("envois", {}).items()
         for champ in champs
         if champ not in set().union(*_corps(openapi, op).values())
-    ]
+    ] + [perdu for greffe in greffes for perdu in eg.perdus(greffe, openapi)]
 
 
 def refiger(
@@ -384,12 +403,12 @@ def refiger(
 ) -> tuple[dict, list[str]]:
     """Le figé d'une greffe pour `--figer-greffes` : l'existant de même `au_dessus` s'il est
     conforme (`verifier`), sinon extrait — l'`openapi.json` de la release n'est lu
-    (`lire_openapi()`) que pour des `champs` ou des `corps` à extraire : une release purgée ne bloque pas
-    le figement des autres greffes (#3748)."""
+    (`lire_openapi()`) que pour ce qu'elle seule dit (`Greffe.lues_a_la_release`) : une release
+    purgée ne bloque pas le figement des autres greffes (#3748)."""
     for fige in existants:
         if fige.get("au_dessus") == greffe.au_dessus and not verifier(
             greffe, fige, plancher, reference
         ):
             return fige, []
-    openapi = lire_openapi() if greffe.champs + greffe.corps else None
+    openapi = lire_openapi() if greffe.lues_a_la_release else None
     return extraire(greffe, plancher, reference, openapi)

@@ -29,9 +29,15 @@ import os
 import sys
 from collections import Counter
 from pathlib import Path
+from statistics import median
 
 #: Les tests nommés dans un message, au plus : une suite manquante ne noie pas le journal.
 NOMMES = 10
+#: Pour cent, une fois ôtée la vitesse des exécuteurs.
+EXCES_TOLERE = 20
+#: Pour juger la vitesse d'un exécuteur : des fichiers d'au moins 5 s, et une dizaine.
+SECONDES_COMPARABLES = 5
+FICHIERS_COMPARABLES = 10
 
 
 def decider(
@@ -106,6 +112,40 @@ def compter(collectes: list[dict], joues: list[dict]) -> list[str]:
     return fautes
 
 
+def vitesse(releve: dict) -> float | None:
+    """PURE. La lenteur de l'exécuteur d'une tranche : la médiane de durée relevée / durée
+    prévue, sur les fichiers qui comptent. Du simple au double entre deux exécuteurs d'une
+    même CI (29/12/2026) : sans elle, une machine lente se lit comme un mauvais coût.
+    `None` : trop peu de fichiers pour le dire."""
+    durees, prevues = releve.get("durees", {}), releve.get("prevues", {})
+    rapports = [
+        durees[f] / prevu
+        for f, prevu in prevues.items()
+        if prevu >= SECONDES_COMPARABLES and durees.get(f)
+    ]
+    return median(rapports) if len(rapports) >= FICHIERS_COMPARABLES else None
+
+
+def equilibre(joues: list[dict]) -> str:
+    """PURE. Ce que la tranche la plus chargée porte de plus que la moyenne, à machine égale.
+    Un constat, jamais un rouge : la suite est juste, seule son attente s'allonge."""
+    vitesses = [vitesse(j) for j in joues]
+    if not vitesses or None in vitesses:
+        return "équilibre des tranches INCONNU : trop peu de durées dans un relevé"
+    charges = [sum(j["durees"].values()) / v for j, v in zip(joues, vitesses)]
+    exces = round(100 * (max(charges) * len(charges) / sum(charges) - 1))
+    suite = (
+        f" — au-delà de {EXCES_TOLERE} %, refaire les coûts : `scripts/ci/durees_tranches.py`"
+        if exces > EXCES_TOLERE
+        else ""
+    )
+    lenteur = max(vitesses) / min(vitesses)
+    return (
+        f"tranche la plus chargée : {exces} % au-dessus de la moyenne, à machine égale "
+        f"(exécuteurs : le plus lent {lenteur:.1f} fois le plus rapide){suite}"
+    )
+
+
 def lire(dossier: Path, nom: str) -> list[dict]:
     return [
         json.loads(f.read_text(encoding="utf-8"))
@@ -145,9 +185,10 @@ def main(arguments: list[str]) -> int:
             return _rouge(fautes)
         detail = " + ".join(str(len(j["joues"])) for j in joues)
         bilan = f"{detail} = {len(collectes[0]['suite'])} tests joués, la suite entière"
-        print(f"✓ {bilan}")
+        ecart = equilibre(joues)
+        print(f"✓ {bilan}\n{'::warning::' if 'refaire' in ecart else '· '}{ecart}")
         _ecrire(
-            "GITHUB_STEP_SUMMARY", f"**Suite pytest, {len(joues)} tranches** : {bilan}"
+            "GITHUB_STEP_SUMMARY", f"**Suite pytest, {len(joues)} tranches** : {bilan} ; {ecart}"
         )
         return 0
     print(__doc__)

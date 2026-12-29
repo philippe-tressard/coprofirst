@@ -24,6 +24,7 @@
 -->
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
+	import LibellePastille from './LibellePastille.svelte';
 	import Pastille from './Pastille.svelte';
 
 	/** Les états proposables. Jamais écrits ici : ils viennent de l'entité. */
@@ -48,7 +49,7 @@
 				if (!lecture) dispatch('choisir', o.value);
 			}}
 		>
-			{o.label}
+			<LibellePastille label={o.label} />
 		</Pastille>
 	{/each}
 </div>

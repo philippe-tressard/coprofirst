@@ -13,6 +13,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { attendreHydratation, deplierEtape, expect, simulerApi, test } from './aides';
+import { attendreFinDesAnimations, forcerTheme, releverContrastes } from './contraste-ecran';
 
 const AFFAIRE = {
 	id: 7,
@@ -153,3 +154,79 @@ test('l’affaire qui n’a pas suivi : l’écran le dit et propose l’état',
 	await expect.poll(() => corrections.length).toBe(1);
 	expect(corrections[0]).toEqual({ statut: 'résolu' });
 });
+
+//  #4311 : ouvert, « + Ajouter une suite » gardait sa couleur de repos — bleu foncé sur
+//  bleu foncé — et l'agrandissement prévu pour une icône seule le posait sur le crayon.
+for (const theme of ['clair', 'sombre'] as const) {
+	test(`le bouton de la Suite, ouvert, se lit et ne touche pas ses voisins — ${theme}`, async ({
+		page,
+	}) => {
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/tickets/7') return { ...AFFAIRE, peut_corriger: true };
+		});
+		await page.goto('/tickets/7');
+		await attendreHydratation(page);
+		await forcerTheme(page, theme);
+		const suite = page.locator('button.bouton-suite');
+		const crayon = page.getByRole('button', { name: 'Modifier', exact: true });
+		const lisible = async (etat: string) => {
+			await attendreFinDesAnimations(page);
+			const { contrastes, mesures } = await releverContrastes(page, 'button.bouton-suite');
+			expect(contrastes, etat).toEqual([]);
+			expect(mesures, `${etat} : du texte est lu`).toBeGreaterThan(0);
+		};
+		await page.mouse.move(0, 0);
+		await lisible('au repos');
+		await suite.click();
+		await expect(suite).toHaveAttribute('aria-pressed', 'true');
+		await lisible('ouvert, sous le pointeur');
+		await page.mouse.move(0, 0);
+		await lisible('ouvert');
+		//  L'écart au crayon, en pixels : négatif, le bouton mord dessus.
+		await expect
+			.poll(async () => {
+				const [boite, voisin] = [await suite.boundingBox(), await crayon.boundingBox()];
+				return voisin!.x - (boite!.x + boite!.width);
+			})
+			.toBeGreaterThanOrEqual(0);
+	});
+}
+
+/** Le plus fort contraste entre le coin d'un élément — son fond — et ses autres points. */
+async function contrasteALImage(page: Page, element: Locator): Promise<number> {
+	const image = (await element.screenshot()).toString('base64');
+	return page.evaluate(async (b64) => {
+		const octets = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+		const bitmap = await createImageBitmap(new Blob([octets], { type: 'image/png' }));
+		const toile = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+		toile.drawImage(bitmap, 0, 0);
+		const { data } = toile.getImageData(0, 0, bitmap.width, bitmap.height);
+		const lum = (i: number) =>
+			[0.2126, 0.7152, 0.0722].reduce((total, poids, k) => {
+				const v = data[i + k] / 255;
+				return total + poids * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+			}, 0);
+		const fond = lum(0);
+		let max = 1;
+		for (let i = 0; i < data.length; i += 4) {
+			const [clair, fonce] = [lum(i), fond].sort((a, b) => b - a);
+			max = Math.max(max, (clair + 0.05) / (fonce + 0.05));
+		}
+		return max;
+	}, image);
+}
+
+//  #4311 : au sombre, le ⚫ d'« Annulé » se confondait avec sa pastille.
+for (const theme of ['clair', 'sombre'] as const) {
+	test(`le disque noir d’« Annulé » se détache de sa pastille — ${theme}`, async ({ page }) => {
+		await ouvrirLaCorrection(page);
+		await forcerTheme(page, theme);
+		const annule = page
+			.getByRole('group', { name: 'Modifier la suite' })
+			.getByRole('button', { name: /Annulé/ });
+		//  3:1 : le seuil d'un repère graphique (WCAG 1.4.11).
+		await expect
+			.poll(() => contrasteALImage(page, annule.getByText('⚫', { exact: true })))
+			.toBeGreaterThanOrEqual(3);
+	});
+}
