@@ -445,6 +445,13 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Remplace** : le cadre d'urgence, lien direct vers le dossier (#779) : la carte se déplie, comme toutes celles du fil, et son corps porte le lien. Le gras d'une actualité urgente (24/10/2026) se lit dépliée.
 - **Tenu par** : `front/e2e/urgences-accueil.spec.ts`.
 
+### n° 130 · en vigueur — Un dossier urgent reste dans « Urgence » jusqu'à sa clôture
+29/12/2026 · #4339 · l'utilisateur, sur capture (la règle) ; règle dérivée (la quatrième urgence épinglée) · §3
+- **Décidé** : au bandeau « 🔴 Urgence » de l'accueil, un dossier urgent reste, suites comprises, jusqu'à sa clôture ou au retrait de « Urgent » — et quel que soit son âge : il échappe à la fenêtre du fil. La règle est servie (`utils/registre_fil`), le site et les apps la lisent. Une urgence que le bandeau plafonné à trois ne montre pas prend le bandeau « 📌 Épinglé » si le conseil l'a épinglée, sinon elle reste au fil (n° 129).
+- **Pourquoi** : la première suite l'en sortait ; un accusé de réception du syndic y suffisait, le problème entier.
+- **Écarté** : ne l'en sortir qu'au premier changement d'état — un dossier pris en charge n'est pas un problème réglé ; garder la règle de #3169.
+- **Tenu par** : `api/tests/test_registre_fil.py`, `api/tests/test_registre_fil_http.py`, `front/e2e/urgences-accueil.spec.ts`.
+
 ### n° 131 · en vigueur — L'accueil d'un arrivant part au groupe d'office, et le conseil le confirme
 29/12/2026 · #4342 · l'utilisateur ; règles dérivées (l'étage, l'arrivant qui se déclare seul) · §15
 - **Décidé** : partout où le conseil accueille un arrivant — validation d'un compte (« Nouvel Arrivant » cochée), « Accueil nouvel arrivant », Baux —, la case « Partager sur le groupe » est cochée d'avance (`BienvenueAuGroupe`) ; il confirme en validant, ou la décoche. Le serveur n'envoie que ce qu'on lui demande. Le groupe lit le nom et le bâtiment, jamais l'étage ni l'ancien occupant. Une fois par personne (`bienvenue_groupe_le`). À l'inscription, « Emménagez-vous dans la résidence ? » se lit sans déplier et dit ce que « Oui » déclenche.
