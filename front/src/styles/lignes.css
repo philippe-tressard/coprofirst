@@ -57,3 +57,43 @@
 	outline: 2px solid var(--color-primary);
 	outline-offset: -2px;
 }
+
+/*  UNE DÉCISION DU CONSEIL sur des personnes, dans « Comptes & accès » (#4132, #4323) : la
+    section et son titre, puis une carte par cas — qui, à gauche, les gestes à droite, et le
+    geste ouvert dessous. Les départs et les deux locataires d'un même lot la partagent. */
+.section-decisions {
+	margin-top: 2rem;
+}
+.section-decisions > h2 {
+	font-size: var(--fs-xl);
+	font-weight: 600;
+	margin-bottom: 0.25rem;
+}
+.section-decisions > p {
+	margin-bottom: 0.75rem;
+}
+.carte-decision {
+	margin-bottom: 0.5rem;
+}
+.carte-decision > .ligne {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+.carte-decision > .ligne:not(:last-child) {
+	margin-bottom: 0.5rem;
+}
+.carte-decision .qui {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.carte-decision .decisions {
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+}

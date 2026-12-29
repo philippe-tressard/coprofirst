@@ -317,6 +317,11 @@
 				{/each}
 			{/if}
 		</section>
+		<ChargementDiffere charger={() => import('#lib/components/SecondsLocataires.svelte')}>
+			{#snippet contenu(SecondsLocataires)}
+				<SecondsLocataires />
+			{/snippet}
+		</ChargementDiffere>
 		<ChargementDiffere charger={() => import('#lib/components/DepartsConseil.svelte')}>
 			{#snippet contenu(DepartsConseil)}
 				<DepartsConseil />

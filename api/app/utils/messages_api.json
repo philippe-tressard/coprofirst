@@ -2513,6 +2513,22 @@
     "mot_de_passe_attendu": {
       "fr": "Ce geste demande votre mot de passe. Dans l’app : déconnectez-vous, reconnectez-vous, puis recommencez — ou faites-le depuis le site.",
       "en": "This action requires your password. In the app: sign out, sign back in, then try again — or do it from the website."
+    },
+    "cette_situation_a_change_depuis_relisez_la_liste": {
+      "fr": "Cette situation a changé depuis : relisez la liste",
+      "en": "This situation has changed since: reload the list"
+    },
+    "validez_d_abord_le_compte_de_cette_personne": {
+      "fr": "Validez d'abord le compte de cette personne",
+      "en": "Approve this person's account first"
+    },
+    "un_depart_a_venir_s_enregistre_sur_le_bail": {
+      "fr": "Un départ à venir s'enregistre sur le bail, dans l'onglet Baux",
+      "en": "A future departure is recorded on the lease, in the Leases tab"
+    },
+    "cette_personne_ne_loue_aucun_de_ces_lots": {
+      "fr": "Cette personne ne loue aucun de ces lots",
+      "en": "This person rents none of these units"
     }
   },
   "textes": {
@@ -4843,6 +4859,10 @@
     "bail_vente_annulee": {
       "fr": "Vente annulée : le bail revient au vendeur",
       "en": "Sale cancelled: the lease goes back to the seller"
+    },
+    "bail_second_locataire_du_meme_foyer": {
+      "fr": "Second locataire reconnu comme membre du même foyer",
+      "en": "Second tenant recognised as part of the same household"
     },
     "bail_bailleur_retire_il_n_est_plus_rattache_au_lot": {
       "fr": "Bailleur retiré : il n'est plus rattaché au lot",

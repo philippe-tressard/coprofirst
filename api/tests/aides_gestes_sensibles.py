@@ -179,6 +179,10 @@ GESTES_SENSIBLES = {
     ("utils/vente_acheteurs.py", "_donner_les_lots"): "l'acheteur que le conseil a noté sans "
     "compte (#4129) devient copropriétaire de ses lots, reconnu à son inscription ou confirmé "
     "par le conseil : il en a les accès",
+    ("utils/second_locataire/gestes.py", "meme_foyer"): "un second locataire reconnu du même foyer "
+    "(#4323) : il reçoit le lot et les badges qui restent",
+    ("utils/second_locataire/gestes.py", "depart"): "le conseil enregistre le départ d'un "
+    "locataire remplacé (#4323) : il perd son lot et ses badges, l'autre les reçoit",
     ("utils/locataire_du_bail.py", "rattacher_aux_baux_saisis"): "un locataire inscrit "
     "rattaché au bail que le conseil a saisi à son nom (#3778) : il en garde les badges",
     ("utils/rattachement_bailleur.py", "rattacher_au_bailleur"): "un locataire rattaché "

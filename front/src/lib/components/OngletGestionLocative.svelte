@@ -34,6 +34,7 @@
 	import BadgesDuBail from '#lib/components/BadgesDuBail.svelte';
 	import BauxSupprimes from '#lib/components/BauxSupprimes.svelte';
 	import LotsRendus from '#lib/components/LotsRendus.svelte';
+	import LocatairesSuccessifs from '#lib/components/LocatairesSuccessifs.svelte';
 	import BlocBail from '#lib/components/BlocBail.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import Onglet from '#lib/components/Onglet.svelte';
@@ -430,6 +431,7 @@
 	{#if bailTab === 'archives'}
 		<BauxSupprimes charger={routes.supprimes} />
 		<LotsRendus charger={routes.rendus} />
+		{#if conseil}<LocatairesSuccessifs />{/if}
 	{/if}
 </div>
 

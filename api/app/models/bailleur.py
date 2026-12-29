@@ -117,6 +117,7 @@ class NatureGeste(str, Enum):
     commente = "commente"
     vendu = "vendu"  # le lot est vendu : le bail continue avec le nouveau copropriétaire (#4129)
     vente_annulee = "vente_annulee"
+    meme_foyer = "meme_foyer"  # le conseil dit que deux locataires vivent ensemble (#4323)
 
 
 class MotifRetour(str, Enum):
