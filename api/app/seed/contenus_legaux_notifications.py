@@ -17,6 +17,8 @@ ici.
   Le gabarit sert les deux puces complétées (`…_SERVIES`, `…_SERVIE`) ; les puces
   d'avant restent telles que les migrations 0329 à 0370 les cherchent, la 0412 les complète,
   puis la 0419 (`ACCES_ALERTE_PRECISE`, #4073) et la 0421 (`DETAIL_ALERTE`, #4072).
+- `ALERTE_DOSSIER` — quelles alertes partent, depuis que celle d'un dossier urgent sonne aussi
+  (#4325) : la phrase, en français et en anglais, n'est écrite que là ; la 0444 la pose.
 
 Rangés hors de `contenus_legaux.py`, qui approche des 500 lignes (`standards/02` §6),
 comme la licence et l'identité avant eux.
@@ -37,7 +39,8 @@ from app.utils.push.appareils import ABANDON_JOURS
 #:
 #: 🔴 #2981 (audit du 23/11/2026) : la rédaction du 16/11 laissait croire que tout avis
 #: part vers le téléphone, l'urgent avec une marque de plus. Depuis la décision du
-#: 18/11/2026 (#2789), seule l'alerte d'une actualité ⚡ urgente part
+#: 18/11/2026 (#2789), seule l'alerte d'une actualité ⚡ urgente part — et, depuis le
+#: 29/12/2026 (#4325, `ALERTE_DOSSIER`), celle d'un dossier urgent
 #: (`utils/push/porte.TYPE_POUSSE`), toujours au niveau urgent. L'ancienne est gardée
 #: littérale : la migration la remplace dans le texte servi.
 NOTIFICATIONS_PUSH_ANCIEN = (
@@ -166,9 +169,29 @@ DETAIL_ALERTE: Passages = (
     ),
 )
 
+#: #4325 : l'alerte d'un dossier urgent sonne aussi, chez ceux qui le traitent
+#: (`utils/alerte_dossier`). La migration 0444 passe du texte de la 0421 à celui-ci.
+ALERTE_DOSSIER: Passages = (
+    (
+        "<strong>Seule l'alerte d'une actualité marquée urgente</strong> (fuite, ascenseur "
+        "bloqué) part vers votre téléphone\xa0; tout autre avis reste dans l'application.",
+        "Seules partent vers votre téléphone <strong>l'alerte d'une actualité marquée "
+        "urgente</strong> (fuite, ascenseur bloqué) et, pour les membres du conseil syndical, "
+        "l'administrateur et le syndic, <strong>l'alerte d'un dossier urgent</strong>\xa0; tout "
+        "autre avis reste dans l'application.",
+    ),
+)
+#: La même, en anglais.
+ALERTE_DOSSIER_EN = (
+    "Only these alerts go to your phone: <strong>the alert for a news item marked "
+    "urgent</strong> (leak, lift stuck) and, for members of the co-owners' council, the "
+    "administrator and the managing agent, <strong>the alert for an urgent case</strong>; any "
+    "other notice stays in the application."
+)
+
 NOTIFICATIONS_PUSH_SERVIES = passer(
     NOTIFICATIONS_PUSH.replace(ANCRE_LECTURE_ALERTE, ANCRE_LECTURE_ALERTE + LECTURE_ALERTE),
-    ACCES_ALERTE_PRECISE + DETAIL_ALERTE,
+    ACCES_ALERTE_PRECISE + DETAIL_ALERTE + ALERTE_DOSSIER,
 )
 CONSERVATION_NOTIFICATIONS_SERVIE = passer(
     CONSERVATION_NOTIFICATIONS.replace(
@@ -186,10 +209,8 @@ NOTIFICATIONS_PUSH_EN = (
     "<strong>token</strong> assigned to it by its system's notification service — the Apple "
     "Push Notification service (APNs) for an iPhone, Google's Firebase Cloud Messaging (FCM) "
     "for an Android phone — and by an identifier drawn at random by the application. "
-    "<strong>Only the alert for a news item marked urgent</strong> (leak, lift stuck) goes "
-    "to your phone; any other notice stays in the application. To alert you, this site sends "
-    f"this token and this identifier to the <strong>{NOM_PLATEFORME} notification "
-    "relay</strong>, which forwards them to that service with a fixed text — “You have a new "
+    f"{ALERTE_DOSSIER_EN} To alert you, this site sends this token and this identifier to the "
+    f"<strong>{NOM_PLATEFORME} notification relay</strong>, which forwards them to that service with a fixed text — “You have a new "
     "notification” —, the “urgent” level and <strong>nothing else</strong>: neither your "
     "name, nor the residence, nor the content of the notice, which the application then "
     "reads on this site. To show the detail of the alert in the notification — the title, the "
@@ -204,6 +225,8 @@ NOTIFICATIONS_PUSH_EN = (
 
 __all__ = [
     "passer",
+    "ALERTE_DOSSIER",
+    "ALERTE_DOSSIER_EN",
     "ACCES_ALERTE_PRECISE",
     "ANCRE_CONSERVATION_ACCES",
     "ANCRE_LECTURE_ALERTE",
