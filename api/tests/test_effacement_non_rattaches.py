@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from pathlib import Path
 
 import pytest
 from sqlmodel import Session, select
@@ -20,7 +21,7 @@ from app.utils import effacement_non_rattaches as module
 from app.utils import fichiers_non_rattaches
 from app.utils.effacements import empreinte
 from app.utils.fichiers_non_rattaches import AGE_JOURS, Releve, relever
-from app.utils.stockage import StockageDisque, stockage
+from app.utils.stockage import stockage
 from tests.aides_base import compte, moteur_de_test, sauvegarde_reussie
 from tests.aides_horloge import il_y_a_jours
 
@@ -139,16 +140,23 @@ def test_un_doute_juste_avant_un_effacement_arrete_tout_le_passage(s, monkeypatc
 
 
 def test_une_erreur_du_disque_arrete_le_passage_sans_dire_de_nom(s, monkeypatch, caplog):
-    cles = [_envoi(s), _envoi(s)]
+    """Le vrai `supprimer`, un disque qui refuse : le premier fichier reste sur le disque, et
+    le second n'est pas même tenté — il garde sa note d'envoi."""
+    premier, second = _envoi(s), _envoi(s)
+    vrai = Path.unlink
 
-    def refuse(_self, cle):
-        raise PermissionError(13, "refusé", f"/app/uploads/{cle}")
+    def refuse(chemin, *args, **options):
+        if NOM in chemin.name:
+            raise PermissionError(13, "refusé", str(chemin))
+        return vrai(chemin, *args, **options)
 
-    monkeypatch.setattr(StockageDisque, "supprimer", refuse)
+    monkeypatch.setattr(Path, "unlink", refuse)
     with caplog.at_level(logging.INFO):
         bilan = module.passer_chaque_nuit()
     assert (bilan.effaces, bilan.arret) == (0, "PermissionError")
-    assert all(stockage().existe(c) for c in cles)
+    assert stockage().existe(premier) and stockage().existe(second)
+    s.expire_all()
+    assert {f.cle for f in s.exec(select(FichierRecu))} == {second}
     assert NOM not in caplog.text and "fichier_non_rattache_efface" not in caplog.text
 
 
