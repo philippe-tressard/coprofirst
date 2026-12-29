@@ -406,8 +406,10 @@ du conseil, sans que son téléphone le dise. Il pose désormais une alerte :
 1. **Chez qui** : le conseil syndical et l'administration
    (`destinataires.membres_cs_ou_admin`), jamais les autres résidents ; chacun selon son
    profil et son droit de lire (`ticket_visible`), l'auteur du geste excepté. Le syndic
-   n'est pas alerté : il garde la cloche ordinaire d'un dossier créé urgent, sans
-   sonnerie. S'il est aussi du conseil ou de l'administration, il suit leur règle.
+   n'est pas alerté : il garde la cloche ordinaire de tout dossier créé urgent, sans
+   sonnerie ; s'il ne peut pas l'ouvrir, l'avis est neutre (« Dossier urgent de la
+   résidence »), sans rien du dossier ni lien (#4327). S'il est aussi du conseil ou de
+   l'administration, il suit leur règle.
 2. **Quand** : à la création d'un dossier urgent — l'alerte y **remplace** la cloche
    « Nouveau ticket », une notification par personne —, puis quand un dossier le devient.
    Un dossier déjà urgent qu'on corrige ou qu'on suit ne resonne pas.

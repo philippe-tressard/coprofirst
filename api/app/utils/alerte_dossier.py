@@ -12,8 +12,9 @@ réservait la sonnerie aux actualités ⚡. L'alerte se pose par la même foncti
 | Quand | le dossier est créé urgent, ou le DEVIENT : une fois par passage |
 | Quel geste | celui de n'importe qui peut marquer le dossier urgent, son auteur compris |
 
-Le syndic garde la cloche ordinaire qu'un dossier créé urgent lui posait déjà
-(`routers/tickets/arrivee`), sans sonnerie, et rien quand un dossier le devient.
+Le syndic garde la cloche ordinaire de tout dossier créé urgent, sans sonnerie, et rien
+quand un dossier le devient. S'il ne peut pas l'ouvrir, l'avis est NEUTRE : ni titre, ni
+texte, ni lien (décision du même jour, #4327, `routers/tickets/arrivee`).
 Qui est aussi du conseil ou de l'administration suit leur règle : un seul avis.
 
 ## Le passage se juge sur l'ÉTAT, pas sur l'option
@@ -40,7 +41,9 @@ from app.utils.categories_ticket import ticket_urgent
 from app.utils.destinataires import membres_cs_ou_admin
 from app.utils.nature_affaire import est_actualite, est_bug
 
-#: Le corps d'une alerte de dossier qui n'a rien d'autre à dire (un dossier sans texte).
+#: Ce que la cloche dit d'un dossier urgent sans rien en citer : l'avis du syndic qui ne le
+#: lit pas ; le corps sert aussi à l'alerte d'un dossier sans texte.
+TITRE_NEUTRE = "Dossier urgent de la résidence"
 CORPS_DE_REPLI = "Dossier urgent de la résidence."
 
 
@@ -89,4 +92,10 @@ def sonner_si_devenu_urgent(
     return sonner_chez_le_conseil(session, ticket, auteur, titre=f"⚡ {ticket.titre}", suite=suite)
 
 
-__all__ = ["CORPS_DE_REPLI", "presse", "sonner_chez_le_conseil", "sonner_si_devenu_urgent"]
+__all__ = [
+    "CORPS_DE_REPLI",
+    "TITRE_NEUTRE",
+    "presse",
+    "sonner_chez_le_conseil",
+    "sonner_si_devenu_urgent",
+]
