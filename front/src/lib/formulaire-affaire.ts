@@ -68,6 +68,11 @@ export function estBati(categorie: string): boolean {
 	return CATEGORIES_TICKET.some((c) => c.value === categorie && c.carnet);
 }
 
+/** Une entreprise peut-elle y intervenir ? Le bâti, et les catégories qui le déclarent (#4344). */
+export function admetIntervenant(categorie: string): boolean {
+	return CATEGORIES_TICKET.some((c) => c.value === categorie && (c.carnet || c.intervenant));
+}
+
 /** La catégorie d'un bogue du site : au gestionnaire seul (#1191). */
 export const CATEGORIE_BUG = 'bug';
 
@@ -98,6 +103,7 @@ export function conditionsDe(categorie: string, estCS = true): ConditionInactive
 	if (categorie === CATEGORIE_BUG) conditions.push('bug');
 	if (!estCS) conditions.push('resident');
 	if (categorie && !estBati(categorie)) conditions.push('horsBati');
+	if (categorie && !admetIntervenant(categorie)) conditions.push('sansIntervenant');
 	return conditions;
 }
 
@@ -210,8 +216,8 @@ export function chargeUtileAffaire(
 	//  Sous contrat, le rythme est celui du contrat (#1445) : il ne part pas.
 	const entretien = s.categorie === CATEGORIE_ENTRETIEN && s.contratId === null;
 	Object.assign(charge, {
-		prestataire_ids: estBati(s.categorie) ? s.prestataireIds : [],
-		contrat_id: estBati(s.categorie) ? s.contratId : null,
+		prestataire_ids: admetIntervenant(s.categorie) ? s.prestataireIds : [],
+		contrat_id: admetIntervenant(s.categorie) ? s.contratId : null,
 		equipement: estBati(s.categorie) ? s.equipement || null : null,
 		frequence_type: entretien && s.frequenceType ? s.frequenceType : null,
 		frequence_valeur: entretien && s.frequenceType ? nombreOuNull(s.frequenceValeur) : null,
@@ -317,9 +323,9 @@ export function chargeApercu(s: SaisieAffaire, ticketId?: number): Record<string
  */
 export function pertesAuChangement(avant: Ticket, apres: SaisieAffaire, t: Traduire): string[] {
 	const pertes: string[] = [];
-	if (avant.prestataire_id && !estBati(apres.categorie)) pertes.push(t('l’intervenant'));
+	if (avant.prestataire_id && !admetIntervenant(apres.categorie)) pertes.push(t('l’intervenant'));
 	if (avant.equipement && !estBati(apres.categorie)) pertes.push(t('l’équipement'));
-	if (avant.contrat_id && !estBati(apres.categorie)) pertes.push(t('le contrat'));
+	if (avant.contrat_id && !admetIntervenant(apres.categorie)) pertes.push(t('le contrat'));
 	if (avant.frequence_type && apres.categorie !== CATEGORIE_ENTRETIEN)
 		pertes.push(t('la récurrence'));
 	const etait = natureDe(avant.categorie);

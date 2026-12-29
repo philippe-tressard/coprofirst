@@ -75,7 +75,7 @@ class AffaireServie(LibellesDansLaLangue, BaseModel):
     #: large que `peut_modifier`, qui ne vaut que tant que l'affaire est ouverte.
     peut_corriger: bool = False
     #: 🛠️ Désigner les prestataires (`gestes_affaire.peut_changer_prestataires`,
-    #: #2704) : le conseil, sur une affaire du bâti ouverte.
+    #: #2704) : le conseil, sur une affaire ouverte dont la catégorie en admet.
     peut_changer_prestataires: bool = False
     #: 📅 « Ajouter à mon agenda » : datée, ni close ni annulée, pas finie
     #: (`rendez_vous.agenda_propose`, #3164).

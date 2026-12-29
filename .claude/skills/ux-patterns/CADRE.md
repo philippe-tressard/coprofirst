@@ -45,7 +45,7 @@ touche un rang existant :
 | | |
 |---|---|
 | **« Champs spécifiques » est SCINDÉE** | en *Nature*, *Au nom de* et *Mise en avant*. Elle portait trois intitulés sous un seul nom, ce qui rendait **indéclarable** une divergence ne concernant qu'un des trois — le cadre ne déclare que par SECTION. C'est la limite que #436 décrivait, et `ticket.ts` la portait en commentaire, invisible à `lint:etats`. |
-| **Trois sections entrent** | *Équipement*, *Intervenant* (tous deux réservés aux catégories du bâti) et *Suivi* — qui est l'ancien *Workflow*, renommé. |
+| **Trois sections entrent** | *Équipement* (catégories du bâti), *Intervenant* (le bâti, Accès & accueil et Nuisance : arbitrage n° 132) et *Suivi* — qui est l'ancien *Workflow*, renommé. |
 | **« Périmètre » remonte** | désormais **avant la Description** et dépliée. C'est le seul rang qui bouge, et il a été demandé : *« il a fallu plusieurs semaines pour l'UX de Périmètre, ne le casse pas »*.<br>⚠️ Elle s'est appelée **« Qui le voit »** le temps d'un lot, et l'arbitrage du 21/09/2026 l'a défait : *« Qui le voit est une CONSÉQUENCE, la section est Périmètre »*. Un intitulé qui décrit l'effet d'un champ plutôt que le champ lui-même vieillit mal — l'effet change, le champ reste. |
 
 ⚠️ **Destinataires passe donc après Description**, ce que la phrase « aucune

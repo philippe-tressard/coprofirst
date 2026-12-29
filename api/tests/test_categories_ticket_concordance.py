@@ -29,9 +29,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from app.models.core import StatutUtilisateur, Utilisateur
 from app.models.tickets import CategorieTicket
+from app.routers.tickets.referentiels import referentiels_pour
 from app.utils.carnet_entretien import CATEGORIES_BATI
 from app.utils.categories_ticket import LIBELLES_CATEGORIE, libelle_categorie
+from app.utils.intervenant import admet_un_intervenant
 from tests.aides_routes_front import decoder_js
 
 #  ⚠️ `tickets-categories.ts` depuis le 21/09/2026 : la table a quitté
@@ -127,23 +130,23 @@ def test_une_categorie_RETIREE_ne_disparait_pas_de_l_ecran():
     assert libelle_categorie("urgence") == "urgence"
 
 
-def _carnet_du_front() -> set[str]:
-    """Les catégories que l'écran MARQUE comme entrant au carnet d'entretien.
+def _marquees_du_front(drapeau: str) -> set[str]:
+    """Les catégories du front qui portent ce drapeau (`carnet`, `intervenant`) à `true`.
 
     Même lecture littérale que les libellés : `value: '…'` puis, dans le même
-    objet, `carnet: true`. Le cas zéro est assuré par le test ci-dessous, qui
+    objet, `<drapeau>: true`. Le cas zéro est assuré par le test ci-dessous, qui
     exige un relevé non vide — un motif qui cesse de correspondre rendrait
     « aucune marque » et se lirait « tout concorde ».
     """
     source = _FRONT.read_text(encoding="utf-8")
     bloc = source[source.index("export const CATEGORIES_TICKET") :]
-    #  Chaque entrée commence par `value:` : on découpe dessus, et `carnet: true`
+    #  Chaque entrée commence par `value:` : on découpe dessus, et le drapeau
     #  appartient alors sans ambiguïté à l'entrée qui le précède.
     marquees = set()
     for morceau in bloc.split("value: '")[1:]:
         valeur = morceau[: morceau.index("'")]
         corps = morceau.split("value: '")[0]
-        if "carnet: true" in corps:
+        if f"\t{drapeau}: true" in corps:
             marquees.add(valeur)
     return marquees
 
@@ -164,7 +167,7 @@ def test_l_ecran_marque_exactement_les_categories_du_carnet():
     - une catégorie du carnet NON marquée inscrit l'affaire sans l'avoir dit —
       c'est-à-dire sans que son auteur ait su ce qu'il rendait consultable.
     """
-    front = _carnet_du_front()
+    front = _marquees_du_front("carnet")
     assert front, (
         "aucune catégorie marquée `carnet: true` dans tickets.ts — le motif de "
         "lecture ne correspond plus. Ne pas lire ceci comme un succès."
@@ -174,6 +177,30 @@ def test_l_ecran_marque_exactement_les_categories_du_carnet():
         f"marquées à l'écran mais hors du carnet : {sorted(front - serveur)} ; "
         f"au carnet mais non marquées : {sorted(serveur - front)}"
     )
+
+
+def test_l_ecran_ouvre_l_intervenant_exactement_ou_le_serveur_le_garde():
+    """#4344 : le bâti, plus les catégories déclarées `intervenant: true`.
+
+    Offert à tort, le prestataire désigné serait effacé sans un mot ; tu à tort,
+    le conseil ne pourrait pas le nommer.
+    """
+    declarees = _marquees_du_front("intervenant")
+    assert declarees, "aucun `intervenant: true` relevé : le motif de lecture ne correspond plus"
+    front = declarees | _marquees_du_front("carnet")
+    serveur = {c.value for c in CategorieTicket if admet_un_intervenant(c)}
+    assert front == serveur, f"écran seul : {front - serveur} ; serveur seul : {serveur - front}"
+
+
+def test_ouvrir_l_intervenant_n_ouvre_pas_le_carnet():
+    """#4344 : le carnet d'entretien est resté ce qu'il était — écrit en clair, pour
+    qu'une catégorie n'y entre jamais par le détour de l'intervenant. Les apps lisent
+    `carnet` pour le liseré doré, servi à part d'`intervenant`."""
+    conseil = Utilisateur(statut=StatutUtilisateur.copropriétaire_résident)
+    servies = referentiels_pour(conseil).categories
+    carnet = {c.code for c in servies if c.carnet}
+    assert carnet == {"panne", "espaces_verts", "sinistre", "etude_travaux", "entretien"}
+    assert {c.code for c in servies if c.intervenant} - carnet == {"acces_accueil", "nuisance"}
 
 
 #  ── La grille servie à l'app (#2508) ─────────────────────────────────────────

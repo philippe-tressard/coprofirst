@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.107.0",
+  "version": "1.108.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1425,6 +1425,7 @@
         "Une actualité informe : personne n’intervient, elle n’a donc ni équipement, ni intervenant.": "A news item informs: nobody intervenes, so it has neither equipment nor contractor.",
         "Le conseil syndical désigne l’équipement : on signale ce qu’on voit, pas ce qu’il faut entretenir.": "The co-owners' council designates the equipment: you report what you see, not what needs maintaining.",
         "Seulement pour les catégories du bâti — celles au liseré doré.": "Only for building categories — those with the gold edge.",
+        "Aucune entreprise n’intervient sur un dossier de cette catégorie.": "No contractor comes in on a case in this category.",
         "Un bogue se corrige, il ne se planifie pas.": "A bug gets fixed, not scheduled.",
         "Le conseil syndical planifie la date.": "The co-owners' council schedules the date.",
         "Le conseil syndical désigne l’intervenant.": "The co-owners' council designates the contractor.",
@@ -5202,12 +5203,14 @@
         {
           "value": "nuisance",
           "label": "Nuisance & propreté",
+          "intervenant": true,
           "emoji": "📢",
           "description": "Bruit, odeurs, stationnement…"
         },
         {
           "value": "acces_accueil",
           "label": "Accès & accueil",
+          "intervenant": true,
           "emoji": "🔑",
           "description": "Interphone, boîte aux lettres, emménagement"
         },

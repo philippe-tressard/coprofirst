@@ -314,7 +314,12 @@ def test_la_correction_sans_changement_d_etat_nomme_le_prestataire_ajoute(sessio
         ("conseil", "panne", None, True),
         ("admin", "panne", None, True),
         ("conseil", "panne", "résolu", False),
+        ("conseil", "acces_accueil", None, True),
+        ("conseil", "nuisance", None, True),
+        ("auteur", "nuisance", None, False),
+        ("conseil", "nuisance", "résolu", False),
         ("conseil", "question", None, False),
+        ("conseil", "bug", None, False),
     ],
 )
 def test_peut_changer_prestataires(session, role, categorie, statut, attendu):

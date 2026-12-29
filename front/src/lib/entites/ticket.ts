@@ -86,7 +86,7 @@ export const TICKET: EntiteDeclaree = {
 			//  ✅ CONSTRUITE le 24/09/2026 (#1097) — « sur quoi », que le décret
 			//  n° 2001-477 attend du carnet. Posée par le CONSEIL, jamais demandée au
 			//  résident : il voit une flaque, il ne sait pas si c'est la plomberie
-			//  ou la toiture. Mêmes extinctions que l'Intervenant, dont elle propose
+			//  ou la toiture. Éteinte hors du bâti, elle seule (#4344) ; elle propose
 			//  le prestataire sous contrat ; règles serveur : `utils/intervenant`.
 			//  C'est elle qui RANGE une affaire résolue au carnet (sans elle :
 			//  « Sans équipement rattaché », jamais exclue — 24/09/2026).
@@ -148,7 +148,7 @@ export const TICKET: EntiteDeclaree = {
 				actualite:
 					'Une actualité informe : personne n’intervient, elle n’a donc ni équipement, ni intervenant.',
 				resident: 'Le conseil syndical désigne l’intervenant.',
-				horsBati: 'Seulement pour les catégories du bâti — celles au liseré doré.',
+				sansIntervenant: 'Aucune entreprise n’intervient sur un dossier de cette catégorie.',
 			},
 		},
 		{

@@ -74,6 +74,8 @@ export const FORMULAIRES: Record<string, string> = {
 		"The co-owners' council designates the equipment: you report what you see, not what needs maintaining.",
 	'Seulement pour les catégories du bâti — celles au liseré doré.':
 		'Only for building categories — those with the gold edge.',
+	'Aucune entreprise n’intervient sur un dossier de cette catégorie.':
+		'No contractor comes in on a case in this category.',
 	'Un bogue se corrige, il ne se planifie pas.': 'A bug gets fixed, not scheduled.',
 	'Le conseil syndical planifie la date.': "The co-owners' council schedules the date.",
 	'Le conseil syndical désigne l’intervenant.': "The co-owners' council designates the contractor.",

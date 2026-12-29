@@ -23,7 +23,9 @@ from fastapi import BackgroundTasks, HTTPException
 from app.models.core import RoleUtilisateur, Ticket
 from app.models.tickets import StatutTicket
 from app.routers.tickets.commun import ticket_read
+from app.utils.carnet_entretien import construire_carnet, contribue_au_carnet
 from app.utils.kanban_tickets import colonne_du_ticket
+from app.utils.liens import lien_ticket
 from tests.aides_affaire import (  # noqa: F401
     _compte,
     _contrat,
@@ -307,7 +309,8 @@ def test_poser_le_contrat_et_resoudre_d_un_geste_avance_ce_contrat(session):
 
 # ── Les champs du conseil : intervenant, contrat, équipement ────────────────
 #
-#  Trois champs, trois mêmes règles : ils ne valent que pour le BÂTI, un
+#  Trois champs, trois mêmes règles : ils s'effacent hors de leurs catégories (le BÂTI ;
+#  l'intervenant et son contrat, aussi Accès & accueil et Nuisance, #4344), un
 #  résident qui les envoie est IGNORÉ (pas refusé : son signalement doit
 #  passer), et le conseil les change et les efface. Ces règles s'écrivaient
 #  champ par champ, ici et dans `test_equipement_affaire.py` (#1097) ; une
@@ -365,9 +368,9 @@ def _effaces(valeurs: dict) -> dict:
     return dict.fromkeys(valeurs)
 
 
-def test_hors_du_bati_les_champs_du_conseil_sont_effaces(session):
+def test_sur_une_question_les_champs_du_conseil_sont_effaces(session):
     """Une question n'a ni intervenant, ni contrat, ni équipement ; recatégorisée
-    hors du bâti, l'affaire perd les siens."""
+    en question, l'affaire perd les siens."""
     cs = _compte(session, role=RoleUtilisateur.conseil_syndical)
 
     def cas(fabrique):
@@ -386,7 +389,36 @@ def test_hors_du_bati_les_champs_du_conseil_sont_effaces(session):
         ]
 
     ecarts = _verifier(cas)
-    assert not ecarts, "Hors du bâti, un champ du conseil survit :\n" + "\n".join(ecarts)
+    assert not ecarts, "Sur une question, un champ du conseil survit :\n" + "\n".join(ecarts)
+
+
+@pytest.mark.parametrize("categorie", ["acces_accueil", "nuisance"])
+def test_hors_du_bati_l_intervenant_se_garde_l_equipement_s_efface(session, categorie):
+    """#4344 : une entreprise y intervient ; le carnet d'entretien, lui, n'en sait rien."""
+    cs = _compte(session, role=RoleUtilisateur.conseil_syndical)
+    p = _prestataire(session)
+    valeurs = {
+        "prestataire_id": p.id,
+        "contrat_id": _contrat(session, p).id,
+        "equipement": "toiture",
+    }
+    attendu = {**valeurs, "equipement": None}
+
+    creee = _creer(session, cs, categorie=categorie, **valeurs)
+    assert not _differences(creee, attendu), "à la création"
+
+    panne = _creer(session, cs, categorie="panne", **valeurs)
+    recategorisee = _corriger(session, cs, panne.id, categorie=categorie)
+    assert not _differences(recategorisee, attendu), "à la recatégorisation"
+
+    _corriger(session, cs, creee.id, statut="résolu")
+    assert not contribue_au_carnet(session.get(Ticket, creee.id))
+    #  La panne témoin prouve que le carnet se remplit : un carnet vide ne dirait rien.
+    temoin = _creer(session, cs, categorie="panne", **valeurs)
+    _corriger(session, cs, temoin.id, statut="résolu")
+    liens = {e["lien"] for e in construire_carnet(session, lecteur=cs)}
+    assert lien_ticket(temoin.id) in liens
+    assert lien_ticket(creee.id) not in liens
 
 
 def test_un_resident_ne_designe_aucun_champ_du_conseil(session):
