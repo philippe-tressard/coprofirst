@@ -162,7 +162,7 @@ export interface AccueilArrivantResultat {
 	annonce_publiee: boolean;
 	consignes_transmises: boolean;
 	/** Le message au groupe (#4342) : il part après la réponse, d'où « programmé ». */
-	groupe: 'non_demande' | 'programme' | 'deja_envoye' | 'diffusion_eteinte';
+	groupe: 'non_demande' | 'programme' | 'deja_envoye' | 'diffusion_eteinte' | 'sans_annonce';
 }
 
 //  ── Demandes à traiter (`routers/admin/acces.py`, `profils.py`) ─────────────────

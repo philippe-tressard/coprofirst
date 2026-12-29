@@ -44,7 +44,9 @@ from app.utils.visibility import reservee_au_conseil
 from app.utils.whatsapp import STATUT_ECHEC
 
 #: Ce qu'il est advenu du message : l'écran le dit, une case cochée n'est pas un envoi.
-IssueGroupe = Literal["non_demande", "programme", "deja_envoye", "diffusion_eteinte"]
+IssueGroupe = Literal[
+    "non_demande", "programme", "deja_envoye", "diffusion_eteinte", "sans_annonce"
+]
 
 
 def retenir(session: Session, user: Utilisateur) -> tuple[IssueGroupe, Optional[Ticket]]:
@@ -63,7 +65,9 @@ def retenir(session: Session, user: Utilisateur) -> tuple[IssueGroupe, Optional[
     annonce = annonce_existante(session, user.id)
     if user.bienvenue_groupe_le or accueilli_par_le_conseil(session, user):
         return "deja_envoye", None
-    if annonce is None or reservee_au_conseil(annonce) or config_diffusion(session) is None:
+    if annonce is None or reservee_au_conseil(annonce):
+        return "sans_annonce", None
+    if config_diffusion(session) is None:
         return "diffusion_eteinte", None
     user.bienvenue_groupe_le = horloge.maintenant()
     session.add(user)
