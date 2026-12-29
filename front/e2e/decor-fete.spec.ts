@@ -59,14 +59,34 @@ test('service coupé : aucun décor, même à Noël', async ({ page }) => {
 	await expect(page.locator(DECOR)).toHaveCount(0);
 });
 
-test('le décor est un ornement : derrière, muet, à 25 %, sans capter de clic', async ({ page }) => {
+test('le décor est un ornement : derrière, muet, à 35 %, sans capter de clic', async ({ page }) => {
 	await ouvrirLe(page, '2026-12-24T10:00:00+01:00');
 	const decor = page.locator(DECOR);
 	await expect(decor).toHaveAttribute('aria-hidden', 'true');
 	await expect(decor).toHaveCSS('pointer-events', 'none');
-	await expect(decor).toHaveCSS('opacity', '0.25');
+	await expect(decor).toHaveCSS('opacity', '0.35');
 	await expect(decor).toHaveCSS('z-index', '-1');
 	await expect(decor).toHaveCSS('position', 'fixed');
+});
+
+/*
+ *  Deux fois le dessin de 130 px — réduit à 70 % sur mobile. Le dessin et l'élément qui
+ *  bouge grandissent ENSEMBLE : un `offset-path` est en pixels, et doubler la seule
+ *  boîte laisserait l'étoile sur un serpentin de moitié.
+ */
+test('le décor couvre 260 px, et ce qui bouge suit le dessin à la même échelle @mise-en-page', async ({
+	page,
+}, info) => {
+	await ouvrirLe(page, '2026-12-31T10:00:00+01:00');
+	const facteur = info.project.use.isMobile ? 0.7 : 1;
+	await expect
+		.poll(() =>
+			page.locator(DECOR).evaluate((e) => {
+				const cote = (s: string) => Math.round(e.querySelector(s)!.getBoundingClientRect().width);
+				return [Math.round(e.getBoundingClientRect().width), cote('.fond-decor'), cote('.mobile')];
+			}),
+		)
+		.toEqual([260, 260, 44].map((c) => Math.round(c * facteur)));
 });
 
 test('moins d’animations demandées : le décor reste, rien ne bouge', async ({ page }) => {

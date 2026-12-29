@@ -10,13 +10,16 @@
    ───────────────────────────────────────── */
 
 .decor-fete {
-	/*  UNE opacité pour toutes les fêtes, décor et mouvement compris (arbitrée à 25 %). */
-	--decor-fete-opacite: 0.25;
+	/*  UNE opacité pour toutes les fêtes, décor et mouvement compris (35 %). */
+	--decor-fete-opacite: 0.35;
 	position: fixed;
 	top: 0;
 	right: 0;
-	width: 130px;
-	height: 130px;
+	/*  Le dessin est tracé sur 130 px (`viewBox`, `offset-path`) et montré DEUX fois plus grand. */
+	--decor-fete-trace: 130px;
+	--decor-fete-echelle: 2;
+	width: calc(var(--decor-fete-trace) * var(--decor-fete-echelle));
+	aspect-ratio: 1;
 	z-index: -1;
 	opacity: var(--decor-fete-opacite);
 	pointer-events: none;
@@ -27,6 +30,19 @@
 	@starting-style {
 		opacity: 0;
 	}
+}
+/*  Le dessin et ce qui bouge gardent leur repère de 130 px : les chemins
+    (`offset-path`) sont écrits en pixels et ne s'étirent pas. C'est leur
+    enveloppe qui double, d'un bloc — l'étoile reste sur son serpentin. Le message
+    est dehors : son texte garde sa taille. */
+.decor-fete .trace {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: var(--decor-fete-trace);
+	aspect-ratio: 1;
+	transform: scale(var(--decor-fete-echelle));
+	transform-origin: top right;
 }
 .decor-fete .fond-decor {
 	position: absolute;
@@ -215,16 +231,17 @@
 	}
 }
 
-/*  Le message de fête (`DecorFeteMessage`) : à sa place fixe, SOUS le décor et
-    aligné à droite du coin, quel que soit le mouvement. Il entre en grandissant
-    (0,96 → 1). Son opacité est celle du décor, qui l'enveloppe.
+/*  Le message de fête (`DecorFeteMessage`) : à sa place fixe, à mi-hauteur du décor
+    et aligné à droite du coin, quel que soit le mouvement. SOUS le décor doublé, les
+    champs et les cartes le couvraient : il est resté à sa hauteur d'avant. Il entre
+    en grandissant (0,96 → 1). Son opacité est celle du décor, qui l'enveloppe.
 
     Le REFLET : un dégradé appliqué au texte (`--reflet`, à la couleur de la
     fête), trois fois plus large que lui ; seule sa position glisse, et l'éclat
     traverse le texte de droite à gauche, une fois par apparition. */
 .decor-fete .message-fete {
 	position: absolute;
-	top: calc(100% + 0.25rem);
+	top: calc(var(--decor-fete-trace) + 0.25rem);
 	right: 0.75rem;
 	scale: 0.96;
 	transform-origin: 100% 0;

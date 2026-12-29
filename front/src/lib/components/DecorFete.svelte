@@ -9,9 +9,9 @@
   - L'interrupteur : le service « Décor des jours de fête » d'Admin › Services,
     que le serveur résume en une clé publique calculée, `decor_fetes` — puis
     celui de la personne, au Profil (`ChoixDecorFete`, `decor_fetes` du compte).
-  - L'opacité : UNE valeur pour toutes les fêtes, `--decor-fete-opacite` (25 %).
+  - L'opacité : UNE valeur pour toutes les fêtes, `--decor-fete-opacite` (35 %).
   - Moins d'animations demandées : le décor reste, rien ne bouge.
-  - Le message de fête, de temps en temps, à sa place fixe sous le décor et
+  - Le message de fête, de temps en temps, à sa place fixe dans le décor et
     traversé d'un reflet : `DecorFeteMessage`, qui ne dépend pas du mouvement.
 
   Le jour se lit au montage, côté navigateur : le rendu serveur ne montre jamais
@@ -43,8 +43,10 @@
 
 {#if fete}
 	<div class="decor-fete" aria-hidden="true" data-fete={fete}>
-		<DecorFeteDessin {fete} />
-		<DecorFeteMouvement {fete} />
+		<div class="trace">
+			<DecorFeteDessin {fete} />
+			<DecorFeteMouvement {fete} />
+		</div>
 		<DecorFeteMessage {fete} {jour} />
 	</div>
 {/if}
