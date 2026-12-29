@@ -125,6 +125,7 @@ _SENSIBLES = (
     "api/app/utils/slug.py",
     "api/app/utils/stockage.py",
     "api/app/utils/texte_brut.py",
+    "api/app/utils/tours.py",
     "api/app/utils/valeurs.py",
 )
 #: Ce qu'une app installée lit : un changement s'y juge avec les versions en circulation.

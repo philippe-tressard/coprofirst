@@ -8,11 +8,12 @@ import zipfile
 
 import pytest
 from fastapi import HTTPException
+from openpyxl.xml.constants import SHEET_MAIN_NS
 
 from app.utils import import_xlsx, tours
 from tests.aides_xlsx import classeur
 
-_TETE = b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+_TETE = f'<worksheet xmlns="{SHEET_MAIN_NS}"><sheetData>'.encode()
 _PIED = b"</sheetData></worksheet>"
 
 

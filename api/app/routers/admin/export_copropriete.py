@@ -94,7 +94,7 @@ def lancer_export(background_tasks: BackgroundTasks, admin: Utilisateur = Depend
     """Écrit l'archive complète — tables ET fichiers — dans le volume des sauvegardes.
 
     Un export déjà demandé et pas encore écrit : c'est lui que la réponse nomme."""
-    return demandes_uniques.demander(EXPORT, lambda: _lancer(background_tasks, admin))
+    return demandes_uniques.une_seule_fois(EXPORT, lambda: _lancer(background_tasks, admin))
 
 
 def _lancer(background_tasks: BackgroundTasks, admin: Utilisateur) -> ExportLance:

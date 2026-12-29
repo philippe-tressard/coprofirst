@@ -38,7 +38,7 @@ def _demandes() -> dict[str, _Demande]:
     return contexte.etat("demandes_uniques")
 
 
-def demander(traitement: str, lancer: Callable[[], Any]) -> Any:
+def une_seule_fois(traitement: str, lancer: Callable[[], Any]) -> Any:
     """La réponse de la demande en cours pour ce traitement, sinon celle de `lancer()`."""
     with _verrou:
         en_cours = _demandes().get(traitement)

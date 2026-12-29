@@ -71,7 +71,7 @@ def test_une_file_pleine_ne_dit_pas_que_l_image_est_illisible(monkeypatch):
     """Le refus de la file traverse la porte des images tel quel : 429, jamais « illisible »."""
     from app.utils import tours
 
-    monkeypatch.setattr(tours, "ENGAGEES_MAX", 0)
+    monkeypatch.setattr(tours, "PREMIERES_MAX", 0)
     for geste in (
         lambda: images.reencoder_jpeg(_image(20)),
         lambda: images.dimensions([_image(20)]),

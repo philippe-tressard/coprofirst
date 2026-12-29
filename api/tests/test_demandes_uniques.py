@@ -66,28 +66,28 @@ def test_un_second_export_nomme_celui_qui_attend(monkeypatch, tmp_path):
 def test_une_tache_jamais_partie_ne_bloque_pas_la_suivante(monkeypatch):
     instant = [1000.0]
     monkeypatch.setattr(demandes_uniques.time, "monotonic", lambda: instant[0])
-    assert demandes_uniques.demander("x", lambda: 1) == 1
+    assert demandes_uniques.une_seule_fois("x", lambda: 1) == 1
     instant[0] += demandes_uniques.DEMARRAGE_MAX_S / 2
-    assert demandes_uniques.demander("x", lambda: 2) == 1
+    assert demandes_uniques.une_seule_fois("x", lambda: 2) == 1
     instant[0] += demandes_uniques.DEMARRAGE_MAX_S
-    assert demandes_uniques.demander("x", lambda: 3) == 3
+    assert demandes_uniques.une_seule_fois("x", lambda: 3) == 3
 
 
 def test_un_traitement_long_commence_ne_se_relance_pas(monkeypatch):
     instant = [1000.0]
     monkeypatch.setattr(demandes_uniques.time, "monotonic", lambda: instant[0])
-    demandes_uniques.demander("x", lambda: 1)
+    demandes_uniques.une_seule_fois("x", lambda: 1)
     with demandes_uniques.en_traitement("x"):
         instant[0] += 10 * demandes_uniques.DEMARRAGE_MAX_S
-        assert demandes_uniques.demander("x", lambda: 2) == 1
-    assert demandes_uniques.demander("x", lambda: 3) == 3
+        assert demandes_uniques.une_seule_fois("x", lambda: 2) == 1
+    assert demandes_uniques.une_seule_fois("x", lambda: 3) == 3
 
 
 def test_un_echec_libere_la_demande():
-    demandes_uniques.demander("x", lambda: 1)
+    demandes_uniques.une_seule_fois("x", lambda: 1)
     with pytest.raises(RuntimeError), demandes_uniques.en_traitement("x"):
         raise RuntimeError
-    assert demandes_uniques.demander("x", lambda: 2) == 2
+    assert demandes_uniques.une_seule_fois("x", lambda: 2) == 2
 
 
 def test_la_sauvegarde_planifiee_attend_la_file_des_archives(monkeypatch):
