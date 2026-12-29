@@ -74,6 +74,12 @@ def compter(limite: str, *cles: str, cout: int = 1) -> bool:
     return True
 
 
+def oublier(limite: str, *cles: str) -> None:
+    """Remet à zéro ce que ces clés ont compté."""
+    for une in parse_many(limite):
+        limiter.limiter.clear(une, *cles)
+
+
 def compter_par_compte(limite: str, intention: str, compte_id: int, cout: int = 1) -> bool:
     """`compter`, par COMPTE : la même limite d'où qu'il se connecte."""
     from app import contexte  # différé : `contexte` précède les utilitaires

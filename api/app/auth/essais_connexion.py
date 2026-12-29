@@ -23,6 +23,7 @@ from app.utils.limiter import (
     LIMITE_ESSAIS_PAR_ADRESSE,
     compter,
     il_en_reste,
+    oublier,
     visiteur,
 )
 
@@ -48,3 +49,9 @@ def exiger_des_essais(request: Request, adresse: str) -> None:
 
 def compter_un_echec(request: Request, adresse: str) -> None:
     compter(LIMITE_ESSAIS_PAR_ADRESSE, *_cles(request, adresse))
+
+
+def oublier_les_echecs(request: Request, adresse: str) -> None:
+    """Le lien reçu par courriel vient de poser un mot de passe : la boîte est prouvée, et ce
+    réseau peut s'en servir tout de suite — c'est ce que dit `TROP_D_ESSAIS`."""
+    oublier(LIMITE_ESSAIS_PAR_ADRESSE, *_cles(request, adresse))

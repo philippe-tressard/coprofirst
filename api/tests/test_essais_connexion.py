@@ -6,13 +6,18 @@ entre toujours, quoi qu'un inconnu ait essayé ailleurs.
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
+from app.auth.empreinte_jeton import empreinte
 from app.auth.essais_connexion import TROP_D_ESSAIS
 from app.auth.jwt import hash_password
 from app.main import app
+from app.models.core import PasswordResetToken, Utilisateur
+from app.utils import horloge
 from app.utils import limiter as limites
 from app.utils.reseau import reseau
 from tests.aides_base import compte
@@ -67,6 +72,26 @@ def test_une_adresse_sans_compte_recoit_le_meme_refus(moteur):
     _epuiser("192.0.2.12", inconnue)
     refus = _essayer("192.0.2.12", inconnue)
     assert (refus.status_code, refus.json()["detail"]) == (429, TROP_D_ESSAIS)
+
+
+def test_un_mot_de_passe_pose_par_le_lien_sert_aussitot(adresse, moteur):
+    """Le refus conseille « Mot de passe oublié » : ce chemin doit aboutir, du même réseau."""
+    _epuiser("192.0.2.14", adresse)
+    with Session(moteur) as s:
+        ident = s.exec(select(Utilisateur.id).where(Utilisateur.email == adresse)).one()
+        s.add(
+            PasswordResetToken(
+                user_id=ident,
+                token=empreinte("jeton-essai"),
+                expires_at=horloge.maintenant() + timedelta(hours=1),
+            )
+        )
+        s.commit()
+    neuf = "Autre-Borne-2"
+    http = TestClient(app, client=("192.0.2.14", 40000))
+    corps = {"token": "jeton-essai", "nouveau_mot_de_passe": neuf}
+    assert http.post("/auth/reinitialiser-mot-de-passe", json=corps).status_code == 204
+    assert _essayer("192.0.2.14", adresse, neuf).status_code == 200
 
 
 def test_une_autre_adresse_et_une_reussite_ne_comptent_pas(adresse, moteur):
