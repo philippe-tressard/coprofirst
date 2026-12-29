@@ -284,7 +284,7 @@ async function ouvrirValidation(page: Page, apresLesReponses?: () => Promise<voi
 				lignes_de_la_societe: [LIGNE],
 			};
 		if (chemin === '/api/admin/utilisateurs/8/accueil-arrivant')
-			return { ok: true, groupe: 'envoye' };
+			return { ok: true, groupe: 'programme' };
 		if (/valider|comptes-en-attente\/8|utilisateurs\/8\/traiter/.test(chemin)) return {};
 	});
 	page.on('request', (r) => {
@@ -335,7 +335,7 @@ for (const confirme of [true, false])
 		await expect.poll(() => accueils.length).toBe(1);
 		expect(accueils[0]).toMatchObject({ partager_whatsapp: confirme });
 		//  L'écran dit ce que le serveur rend, pas ce que la case montrait.
-		await expect(page.getByText('Message de bienvenue envoyé au groupe.')).toBeVisible();
+		await expect(page.getByText('Le message de bienvenue part vers le groupe.')).toBeVisible();
 	});
 
 for (const emmenage of [true, false])

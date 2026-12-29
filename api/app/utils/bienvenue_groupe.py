@@ -18,6 +18,13 @@ en réécrire le texte.
 `Utilisateur.bienvenue_groupe_le` retient l'envoi : l'accueil se rejoue, le message non.
 Qui a déjà été accueilli depuis Baux (`bienvenue_locataire`) ne l'est pas une seconde fois :
 le conseil y avait déjà choisi, groupe compris.
+
+## Un envoi manqué ne compte pas
+
+Le message part en tâche de fond, après la réponse : ni le compte ni l'accueil n'en
+dépendent, et la réponse dit « programmé », jamais « envoyé ». Un ÉCHEC — rien n'a atteint le
+groupe — oublie l'envoi, et le conseil peut le refaire ; un envoi INCERTAIN le garde : le
+groupe l'a peut-être lu (`utils/whatsapp`). L'administration en est avertie par le canal.
 """
 
 from __future__ import annotations
@@ -25,18 +32,19 @@ from __future__ import annotations
 from typing import Literal, Optional
 
 from fastapi import BackgroundTasks
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
-from app.models.core import Ticket, Utilisateur
+from app.models.core import Ticket, Utilisateur, WhatsAppLog
 from app.utils import horloge
 from app.utils.annonce_arrivee import annonce_existante, texte_du_groupe
 from app.utils.bienvenue_locataire import accueilli_par_le_conseil
 from app.utils.diffusion import config_diffusion
 from app.utils.liens import LIEN_CONSIGNES
 from app.utils.visibility import reservee_au_conseil
+from app.utils.whatsapp import STATUT_ECHEC
 
 #: Ce qu'il est advenu du message : l'écran le dit, une case cochée n'est pas un envoi.
-IssueGroupe = Literal["non_demande", "envoye", "deja_envoye", "diffusion_eteinte"]
+IssueGroupe = Literal["non_demande", "programme", "deja_envoye", "diffusion_eteinte"]
 
 
 def retenir(session: Session, user: Utilisateur) -> tuple[IssueGroupe, Optional[Ticket]]:
@@ -59,7 +67,7 @@ def retenir(session: Session, user: Utilisateur) -> tuple[IssueGroupe, Optional[
         return "diffusion_eteinte", None
     user.bienvenue_groupe_le = horloge.maintenant()
     session.add(user)
-    return "envoye", annonce
+    return "programme", annonce
 
 
 def envoyer(
@@ -72,16 +80,38 @@ def envoyer(
     """Fait partir le message retenu, APRÈS le commit, par la porte de toute actualité."""
     from app.routers.tickets.actualite import diffuser_actualite
 
+    titre, corps = texte_du_groupe(session, user)
     diffuser_actualite(
         session,
         annonce,
         membre,
         background_tasks,
         whatsapp=True,
-        texte_whatsapp=texte_du_groupe(session, user),
+        texte_whatsapp=(titre, corps),
         #  Le groupe lit déjà tout le message : le lien mène aux consignes qu'il cite (#3969).
         page_whatsapp=LIEN_CONSIGNES,
     )
+    #  Les tâches de fond se jouent dans l'ordre : le verdict de l'envoi est écrit quand elle passe.
+    background_tasks.add_task(oublier_si_echec, user.id, titre)
 
 
-__all__ = ["IssueGroupe", "envoyer", "retenir"]
+def oublier_si_echec(user_id: int, titre: str) -> None:
+    """Rend le geste au conseil quand le message n'a pas atteint le groupe."""
+    from app import contexte
+
+    with contexte.nouvelle_session() as session:
+        user = session.get(Utilisateur, user_id)
+        if user is None or user.bienvenue_groupe_le is None:
+            return
+        statut = session.exec(
+            select(WhatsAppLog.statut)
+            .where(WhatsAppLog.label == titre, WhatsAppLog.envoye_le >= user.bienvenue_groupe_le)
+            .order_by(col(WhatsAppLog.id).desc())
+        ).first()
+        if statut == STATUT_ECHEC:
+            user.bienvenue_groupe_le = None
+            session.add(user)
+            session.commit()
+
+
+__all__ = ["IssueGroupe", "envoyer", "oublier_si_echec", "retenir"]

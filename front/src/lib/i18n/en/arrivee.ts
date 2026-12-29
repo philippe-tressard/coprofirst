@@ -55,7 +55,7 @@ export const ARRIVEE: Record<string, string> = {
 	//  Le conseil
 	'Message de bienvenue : le groupe lit le nom et le bâtiment, rien d’autre. Décochez si la personne ne veut pas y être annoncée.':
 		'Welcome message: the group sees the name and the block, nothing else. Untick if the person does not want to be announced there.',
-	'Message de bienvenue envoyé au groupe.': 'Welcome message sent to the group.',
+	'Le message de bienvenue part vers le groupe.': 'The welcome message is on its way to the group.',
 	'Cette personne a déjà eu son message de bienvenue : rien n’est reparti au groupe.':
 		'This person has already had their welcome message: nothing was sent to the group again.',
 	'La diffusion WhatsApp est désactivée : rien n’est parti au groupe.':

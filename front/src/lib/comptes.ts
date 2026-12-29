@@ -114,8 +114,8 @@ export async function validerCompte(
  *   quand il n'était pas demandé. */
 export function annonceDuGroupe(issue: AccueilArrivantResultat['groupe']): Annonce | null {
 	const t = get(traduction);
-	if (issue === 'envoye')
-		return { ton: 'success', texte: t('Message de bienvenue envoyé au groupe.') };
+	if (issue === 'programme')
+		return { ton: 'success', texte: t('Le message de bienvenue part vers le groupe.') };
 	if (issue === 'deja_envoye')
 		return {
 			ton: 'info',

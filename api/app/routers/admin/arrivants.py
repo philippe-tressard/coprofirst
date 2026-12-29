@@ -310,7 +310,7 @@ def accueil_arrivant(
         allow_repeat=True,
         groupe_confirme_par=admin if body.partager_whatsapp else None,
     )
-    if rendu["groupe"] == "envoye":
+    if rendu["groupe"] == "programme":
         #  L'annonce porte le nom de l'arrivant : qui l'a envoyée au groupe ne se lit qu'ici.
         journaliser_securite("bienvenue_publiee", acteur_id=admin.id, cible_id=user_id)
     return rendu

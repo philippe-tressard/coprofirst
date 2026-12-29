@@ -161,8 +161,8 @@ export interface AccueilArrivantResultat {
 	ticket_suivi: string | null;
 	annonce_publiee: boolean;
 	consignes_transmises: boolean;
-	/** Le message au groupe (#4342) : la case cochée n'est pas l'envoi. */
-	groupe: 'non_demande' | 'envoye' | 'deja_envoye' | 'diffusion_eteinte';
+	/** Le message au groupe (#4342) : il part après la réponse, d'où « programmé ». */
+	groupe: 'non_demande' | 'programme' | 'deja_envoye' | 'diffusion_eteinte';
 }
 
 //  ── Demandes à traiter (`routers/admin/acces.py`, `profils.py`) ─────────────────
