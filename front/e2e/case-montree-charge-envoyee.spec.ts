@@ -24,7 +24,7 @@
  *  `standards/11` §15 : ce que l'écran montre est ce qui part.
  */
 import type { Locator, Page } from '@playwright/test';
-import { enregistrer, ouvrirNouvelleAffaire } from './affaire-neuve';
+import { enregistrer, ouvrirNouvelleAffaire, retenirLesEnvois } from './affaire-neuve';
 import { MEMBRE_CS, attendreHydratation, expect, simulerApi, test } from './aides';
 
 const AFFAIRE = {
@@ -100,24 +100,6 @@ async function casesRendues(formulaire: Locator): Promise<string[]> {
 		await relever();
 	}
 	return [...libelles];
-}
-
-/** Retient ce qui est POSTÉ sur `chemin`, et y répond. */
-async function retenirLesEnvois(page: Page, chemin: string, status: number, reponse: object) {
-	const envois: unknown[] = [];
-	await page.route(
-		(url) => url.pathname === chemin,
-		(route) => {
-			if (route.request().method() !== 'POST') return route.fallback();
-			envois.push(route.request().postDataJSON());
-			return route.fulfill({
-				status,
-				contentType: 'application/json',
-				body: JSON.stringify(reponse),
-			});
-		},
-	);
-	return envois;
 }
 
 async function ouvrirLaReponse(page: Page): Promise<{ formulaire: Locator; envois: unknown[] }> {

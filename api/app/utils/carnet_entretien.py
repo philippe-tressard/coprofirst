@@ -93,9 +93,10 @@ def est_du_bati(categorie) -> bool:
     """La catégorie parle-t-elle du bâti ? — énumération ou valeur, indifféremment.
 
     🔒 La seule lecture de `CATEGORIES_BATI` hors de ce module passe par ici
-    (`test_synthese_eligibilite.py`) : l'intervenant, la synthèse d'une affaire
-    close et le carnet posent la même question, et une copie de l'ensemble
-    divergerait à la première catégorie ajoutée.
+    (`test_synthese_eligibilite.py`) : l'équipement, les moyennes du bilan et le
+    carnet posent la même question, et une copie de l'ensemble divergerait à la
+    première catégorie ajoutée. « Une entreprise peut-elle intervenir ? » en est une
+    autre, plus large : `intervenant.admet_un_intervenant` (#4344).
     """
     return valeur(categorie) in {valeur(c) for c in CATEGORIES_BATI}
 

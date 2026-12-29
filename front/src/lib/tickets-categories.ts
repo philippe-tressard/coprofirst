@@ -41,6 +41,13 @@ export interface CategorieTicket {
 	 */
 	carnet?: boolean;
 	/**
+	 *  Une entreprise peut y intervenir SANS que ce soit du bâti (#4344, 29/12/2026).
+	 *  Le bâti (`carnet`) en admet toujours une : lire `admetIntervenant`, jamais ce
+	 *  drapeau seul. Autorité côté SERVEUR (`intervenant.admet_un_intervenant`),
+	 *  🔒 `test_categories_ticket_concordance.py`.
+	 */
+	intervenant?: boolean;
+	/**
 	 *  Réservée au conseil syndical (#1091) — le résident ne la voit pas dans la
 	 *  grille de choix. La règle fait autorité côté SERVEUR
 	 *  (`CATEGORIES_RESERVEES_AU_CS`, qui refuse en 403) : ce drapeau n'en est
@@ -136,6 +143,7 @@ export const CATEGORIES_TICKET: readonly CategorieTicket[] = [
 	{
 		value: 'nuisance',
 		label: 'Nuisance & propreté',
+		intervenant: true,
 		emoji: '\u{1F4E2}',
 		//  Raccourcie le 25/09/2026 (#1310) : quatre lignes dans sa vignette. Le
 		//  manuel garde la liste entière (parties communes, encombrants).
@@ -144,6 +152,7 @@ export const CATEGORIES_TICKET: readonly CategorieTicket[] = [
 	{
 		value: 'acces_accueil',
 		label: 'Accès & accueil',
+		intervenant: true,
 		//  ⚠️ Le badge et la télécommande N'Y SONT PAS, et c'est délibéré :
 		//  `CommandeAcces` porte déjà le lot, la quantité, le motif et son propre
 		//  workflow (écran « Accès & sécurité »). Un ticket y perdrait tout. Cette

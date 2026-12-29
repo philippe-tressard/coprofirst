@@ -12,6 +12,8 @@ export interface CategorieServie {
 	description: string;
 	/** 📒 Une affaire résolue dans cette catégorie entre au carnet d'entretien. */
 	carnet: boolean;
+	/** 🛠️ Le conseil peut y désigner un prestataire : plus large que `carnet`. */
+	intervenant: boolean;
 	/** Réservée au conseil syndical. */
 	reservee: boolean;
 	/** Ce compte peut-il la poser ? */

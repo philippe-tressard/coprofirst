@@ -31,7 +31,12 @@
 	import { intervenantPropose } from '#lib/formulaire-affaire.ts';
 	import type { ContratEnCours } from '#lib/prestataires.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
-	import { conseilDansLaSuite, equipementDansLaSuite, etatSuite } from '#lib/suite-conseil.ts';
+	import {
+		conseilDansLaSuite,
+		equipementDansLaSuite,
+		etatSuite,
+		intervenantDansLaSuite,
+	} from '#lib/suite-conseil.ts';
 	import SectionIntervenant from './SectionIntervenant.svelte';
 	import SectionQuand from './SectionQuand.svelte';
 	import { pliageDe } from '#lib/pliage.ts';
@@ -57,8 +62,7 @@
 
 	$: conseil = conseilDansLaSuite(ticket, $estModerateur);
 	$: bati = equipementDansLaSuite(ticket, $estModerateur);
-	//  Les prestataires : le geste SERVI (#2704) — une affaire close ne les change plus.
-	$: intervenant = bati && ticket.peut_changer_prestataires !== false;
+	$: intervenant = intervenantDansLaSuite(ticket, $estModerateur);
 
 	let prestataires: { id: number; nom: string; actif?: boolean; specialite?: string | null }[] = [];
 	let contrats: ContratEnCours[] = [];
@@ -67,7 +71,7 @@
 	export let prestataireEnAttente = '';
 
 	onMount(async () => {
-		if (!bati) return;
+		if (!intervenant) return;
 		[prestataires, erreur] = await essayer(prestatairesApi.list(), []);
 		[contrats] = await essayer(prestatairesApi.contrats(), []);
 	});
@@ -86,13 +90,9 @@
 		: {
 				debut: depuisChampLocal($etat.debut),
 				fin: depuisChampLocal($etat.fin),
-				...(bati
-					? {
-							equipement: $etat.equipement || null,
-							...(intervenant
-								? { prestataire_ids: $etat.prestataireIds, contrat_id: $etat.contratId }
-								: {}),
-						}
+				...(bati ? { equipement: $etat.equipement || null } : {}),
+				...(intervenant
+					? { prestataire_ids: $etat.prestataireIds, contrat_id: $etat.contratId }
 					: {}),
 			};
 </script>

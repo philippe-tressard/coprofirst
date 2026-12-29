@@ -71,8 +71,8 @@ TRADUCTIONS_RELUES: dict[tuple[str, str], TraductionRelue] = {
         le="2026-12-26",
     ),
     ("politique_confidentialite", "en"): TraductionRelue(
-        source="45c315aa0a807f8b9bb513d5b4afa91f1554c2f4cbe1ae7bceeed2dbfee167a1",
-        traduction="87249a67dabb7a8bc340aade2d674ccc5a9d1d7f4496d561949660852d24df72",
+        source="51879f9a7de0115d4b2a479cce47e1a2599a879f817b41036209396017a98b55",
+        traduction="08abe8270be25a081882ce39143c997a772ebaa6080ff867f12a0f8a8ecb3bbe",
         le="2026-12-29",
     ),
 }

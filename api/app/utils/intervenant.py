@@ -14,19 +14,20 @@ construit, et la récurrence la rejoint pour la seule catégorie Entretien.
   (`appliquer_options`) : sa correction de texte doit passer.
 - Le prestataire désigné doit **exister** (`ou_404`) : un identifiant inventé
   afficherait un intervenant fantôme sur la fiche et dans le carnet.
-- L'intervenant n'a de sens que pour une catégorie du **bâti**
-  (`carnet_entretien.est_du_bati`), la récurrence que pour un
-  **Entretien** : hors de là, ils sont effacés — sinon une affaire
-  recatégorisée garderait en base ce qu'aucun écran ne montre plus (« sans
-  données », arbitré le 23/09/2026).
+- L'intervenant, et le contrat qui le cadre, n'ont de sens que là où une entreprise
+  peut intervenir (`admet_un_intervenant`) : le bâti, et depuis le 29/12/2026
+  Accès & accueil et Nuisance. L'équipement n'en a que pour le **bâti**
+  (`carnet_entretien.est_du_bati`), la récurrence que pour un **Entretien**. Hors
+  de là, ils sont effacés — sinon une affaire recatégorisée garderait en base ce
+  qu'aucun écran ne montre plus (« sans données », arbitré le 23/09/2026).
 
 ## L'équipement (#1097, 24/09/2026)
 
 « Sur quoi » : le **code** d'un équipement (`utils/equipements`), posé par le conseil et jamais
 demandée au résident — il voit une flaque, il ne sait pas si c'est la plomberie,
-la toiture ou la VMC. Mêmes règles que l'intervenant (conseil seul, bâti seul,
-effacé ailleurs), plus une liste blanche — les équipements actifs, depuis #2442
-administrés : `assurance` et `syndic` classent des **contrats**, pas un
+la toiture ou la VMC. Conseil seul et effacé ailleurs, comme l'intervenant, mais bâti
+seul, puisqu'il range au carnet. Plus une liste blanche — les équipements actifs, depuis
+#2442 administrés : `assurance` et `syndic` classent des **contrats**, pas un
 équipement sur lequel on intervient (`HORS_AFFAIRES`).
 
 C'est lui qui RANGE une affaire résolue au carnet d'entretien
@@ -75,6 +76,22 @@ CHAMPS: tuple[str, ...] = (
 )
 
 
+#: Hors du bâti, les catégories où une entreprise intervient aussi : des étiquettes de
+#: boîte aux lettres, un encombrant à enlever (arbitré le 29/12/2026, #4344). Elles
+#: n'entrent pas au carnet d'entretien pour autant.
+_AVEC_INTERVENANT_HORS_BATI = frozenset(
+    {CategorieTicket.acces_accueil.value, CategorieTicket.nuisance.value}
+)
+
+
+def admet_un_intervenant(categorie: Any) -> bool:
+    """Une entreprise peut-elle intervenir sur cette catégorie ? — la seule porte de la question.
+
+    Plus large que `est_du_bati`, qui répond à une autre : « cela entre-t-il au carnet ? ».
+    """
+    return est_du_bati(categorie) or valeur(categorie) in _AVEC_INTERVENANT_HORS_BATI
+
+
 def contrat_valide(
     session: Session, contrat_id: int, prestataire_ids: Sequence[int]
 ) -> ContratEntretien:
@@ -107,17 +124,14 @@ def appliquer_intervenant(ticket: Any, body: Any, session: Session, *, est_cs: b
     """Pose l'intervenant et la récurrence ; rend les lignes du journal de correction."""
     changes: list[str] = []
     #  La liste des prestataires (#2704) : ses règles de liste vivent dans
-    #  `utils/prestataires_affaire` ; ici, le conseil seul et le bâti seul.
+    #  `utils/prestataires_affaire` ; ici, le conseil seul et la catégorie.
     actuelle = prestataires_de(session, ticket)
-    if not est_du_bati(ticket.categorie):
+    if not admet_un_intervenant(ticket.categorie):
         if actuelle:
             changes.append("Intervenant effacé" if len(actuelle) == 1 else "Intervenants effacés")
-        if ticket.equipement is not None:
-            changes.append("Équipement effacé")
         if ticket.contrat_id is not None:
             changes.append("Contrat effacé")
         poser(session, ticket, [])
-        ticket.equipement = None
         ticket.contrat_id = None
     else:
         demandee = liste_demandee(body, actuelle) if est_cs else None
@@ -145,20 +159,25 @@ def appliquer_intervenant(ticket: Any, body: Any, session: Session, *, est_cs: b
             if contrat is None or contrat.prestataire_id not in actuelle:
                 ticket.contrat_id = None
                 changes.append("Contrat effacé")
-        if (
-            est_cs
-            and champ_envoye(body, "equipement")
-            and (body.equipement or None) != ticket.equipement
-        ):
-            exiger_equipement(session, body.equipement, "affaire")
-            changes.append(
-                modification(
-                    "de l'équipement",
-                    libelle_equipement(session, ticket.equipement) or None,
-                    libelle_equipement(session, body.equipement) or None,
-                )
+
+    if not est_du_bati(ticket.categorie):
+        if ticket.equipement is not None:
+            changes.append("Équipement effacé")
+        ticket.equipement = None
+    elif (
+        est_cs
+        and champ_envoye(body, "equipement")
+        and (body.equipement or None) != ticket.equipement
+    ):
+        exiger_equipement(session, body.equipement, "affaire")
+        changes.append(
+            modification(
+                "de l'équipement",
+                libelle_equipement(session, ticket.equipement) or None,
+                libelle_equipement(session, body.equipement) or None,
             )
-            ticket.equipement = body.equipement or None
+        )
+        ticket.equipement = body.equipement or None
 
     if valeur(ticket.categorie) != CategorieTicket.entretien.value:
         #  Hors Entretien : rien ne se garde, quel que soit l'auteur du geste.
@@ -196,4 +215,4 @@ def appliquer_intervenant(ticket: Any, body: Any, session: Session, *, est_cs: b
     return changes
 
 
-__all__ = ["CHAMPS", "FREQUENCES", "appliquer_intervenant"]
+__all__ = ["CHAMPS", "FREQUENCES", "admet_un_intervenant", "appliquer_intervenant"]

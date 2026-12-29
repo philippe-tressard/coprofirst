@@ -26,6 +26,8 @@
 	export let interphoneInutile = false;
 	/** Le conseil répond à la place de la personne. */
 	export let parLeConseil = false;
+	/** À l'inscription, « Oui » dit ce qu'il déclenchera ; au profil, la démarche le dit elle-même. */
+	export let aLInscription = false;
 
 	$: q = questionsDe(statut);
 	$: bien = concerneUnBien(saisie, statut);
@@ -35,7 +37,7 @@
 	];
 	$: questionEmmenage = parLeConseil
 		? $t('A-t-elle emménagé récemment ?')
-		: $t('Venez-vous d’emménager ?');
+		: $t('Emménagez-vous dans la résidence ?');
 	$: questionAchat = parLeConseil
 		? $t('A-t-elle acheté récemment ?')
 		: $t('Avez-vous acheté récemment ?');
@@ -51,6 +53,20 @@
 		libelleVisible
 		defilante={false}
 	/>
+	{#if !parLeConseil}
+		<p class="aide suite-emmenage">
+			{$t(
+				'« Oui » si vous arrivez ou venez d’arriver. « Non » si vous y habitez déjà et créez seulement votre compte.',
+			)}
+		</p>
+	{/if}
+	{#if aLInscription && saisie.emmenage === 'oui'}
+		<p class="aide suite-emmenage" role="status">
+			{$t(
+				'Bienvenue ! Une fois votre compte validé, le conseil syndical vous transmet les consignes et fait mettre votre nom sur l’interphone et la boîte aux lettres. Il annonce votre arrivée dans l’application et, s’il y en a un, sur le groupe WhatsApp de la résidence (nom et bâtiment seulement) : dites-lui si vous ne voulez pas y être annoncé.',
+			)}
+		</p>
+	{/if}
 {/if}
 {#if q.achat}
 	<ChoixPastilles
@@ -137,6 +153,9 @@
 {/if}
 
 <style>
+	.suite-emmenage {
+		margin-bottom: 1rem;
+	}
 	.biens {
 		display: grid;
 		gap: 0.5rem;

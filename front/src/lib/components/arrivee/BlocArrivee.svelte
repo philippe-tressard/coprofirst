@@ -1,10 +1,10 @@
 <!--
-  Le bloc FACULTATIF de l'inscription (#4130) : après l'obligatoire, replié, avec la raison de
-  répondre. Rien ici n'empêche de créer le compte ; un syndic, un mandataire ou un aidant ne le
+  Le bloc FACULTATIF de l'inscription (#4130) : après l'obligatoire, avec la raison de répondre.
+  Il se lit sans déplier (#4342) : « Emménagez-vous ? » décide de l'accueil, et ne se voyait pas. Rien ici n'empêche de créer le compte ; un syndic, un mandataire ou un aidant ne le
   voit pas.
 -->
 <script lang="ts">
-	import { aRepondu, questionsDe, type ArriveeEnSaisie } from '#lib/arrivee-declaree.ts';
+	import { questionsDe, type ArriveeEnSaisie } from '#lib/arrivee-declaree.ts';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import ChampsArrivee from './ChampsArrivee.svelte';
@@ -15,13 +15,8 @@
 
 {#if !questionsDe(statut).aucune}
 	<div class="bloc-arrivee">
-		<SectionFormulaire
-			titre={$t('Votre arrivée ou votre achat')}
-			pliable
-			valeurModifiee={aRepondu(saisie)}
-			resume={$t('non précisé')}
-		>
-			<ChampsArrivee uid="arrivee" {statut} bind:saisie />
+		<SectionFormulaire titre={$t('Votre arrivée ou votre achat')}>
+			<ChampsArrivee uid="arrivee" {statut} bind:saisie aLInscription />
 		</SectionFormulaire>
 		<p class="aide">
 			{$t(

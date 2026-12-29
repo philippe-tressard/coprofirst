@@ -5,7 +5,7 @@
 Une affaire n'avait qu'un intervenant (`Ticket.prestataire_id`). Elle en porte
 désormais une liste, dans l'ordre de saisie (`ticket_prestataire`, `rang`).
 Les dix arbitrages du ticket sont retenus tels quels ; ce module en porte les
-règles de liste, `utils/intervenant` celles du conseil et du bâti.
+règles de liste, `utils/intervenant` celles du conseil et de la catégorie.
 
 ## 🔴 La colonne reste, et elle MÈNE
 

@@ -4,11 +4,13 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-from typing import Literal
+from html import escape
+from typing import Literal, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlmodel import Session, select
+
 from app.auth.deps import get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -19,11 +21,14 @@ from app.models.core import (
     SyndicInfo,
     Utilisateur,
 )
-from app.schemas_communs import CorpsRecu, TexteCourt
-from app.utils.limiter import LIMITE_RENDU_PDF, limiter
+from app.schemas_communs import CorpsRecu
+from app.utils import bienvenue_groupe
+from app.utils.annonce_arrivee import creer_annonce_arrivee
 from app.utils.annuaire import membres_du_conseil, membres_du_syndic
-from app.utils.destinataires import syndic_principal as _syndic_principal
-from app.utils.syndic import nom_du_syndic
+from app.utils.arrivee_declaree import demarche_envoyee
+from app.utils.cloche import redactions, sonner_systeme
+from app.utils.config_site import config_site
+from app.utils.consignes_anglais import consignes_servies
 from app.utils.consignes_arrivant import (
     Consigne,
     Consignes,
@@ -31,59 +36,38 @@ from app.utils.consignes_arrivant import (
     enregistrer_consignes,
     lire_consignes,
 )
-from app.utils.consignes_anglais import consignes_servies
-from app.utils.langue import langue_admise, langue_de_la_requete
-from html import escape
-from typing import Optional
-from app.utils.noms import nom_affiche
-from app.utils.annonce_arrivee import creer_annonce_arrivee
 
 #  Les trois gestes de l'accueil vivent côte à côte : le ticket de suivi,
 #  l'annonce aux voisins, et le message d'arrivée avec ses consignes.
 from app.utils.courriel_arrivee import FICHE_CONSIGNES, destinataires_arrivee
 from app.utils.courriel_arrivee import envoyer as envoyer_message_arrivee
-from app.utils.ticket_arrivant import creer_ticket_arrivant, ticket_arrivant_existant
-from app.utils.arrivee_declaree import demarche_envoyee
+from app.utils.destinataires import syndic_principal as _syndic_principal
+from app.utils.journal_securite import journaliser_securite
+from app.utils.langue import langue_admise, langue_de_la_requete
+from app.utils.liens import adresse_du_site, nom_site
+from app.utils.limiter import LIMITE_RENDU_PDF, limiter
+from app.utils.logo import logo_televerse_png
 from app.utils.nom_interphone import (
     demander_au_conseil,
     membres_de_l_interphone,
     nom_demande,
 )
-from app.utils.recuperer import ou_404
-from app.utils.cloche import redactions, sonner_systeme
-from app.utils.config_site import config_site
-from app.utils.liens import adresse_du_site, nom_site
-from app.utils.logo import logo_televerse_png
+from app.utils.noms import nom_affiche
 from app.utils.palettes import CLE_PALETTE
+from app.utils.recuperer import ou_404
+from app.utils.syndic import nom_du_syndic
+from app.utils.ticket_arrivant import creer_ticket_arrivant, ticket_arrivant_existant
 
+from .arrivants_schemas import (
+    AccueilArrivantBody,
+    AccueilArrivantResultat,
+    AccueilParLeConseil,
+)
 
 #: Le titre de l'accueil — posé, puis recherché pour ne pas déclarer deux fois (#2163).
 TITRE_BIENVENUE = "Bienvenue dans la résidence !"
 
 router = APIRouter()
-
-
-class AccueilArrivantBody(CorpsRecu):
-    batiment: Optional[TexteCourt] = None
-    ancien_resident: Optional[TexteCourt] = None
-    ancien_resident_inconnu: bool = False
-    #: Le nom pour l'interphone et la boîte aux lettres, s'il diffère de celui du compte. Absent :
-    #: celui que la personne a déclaré (#4130).
-    nom_interphone: Optional[str] = Field(default=None, max_length=120)
-
-
-class AccueilArrivantResultat(BaseModel):
-    """Ce que l'accueil d'un arrivant a déclenché — typé le 05/11/2026 (#2522)."""
-
-    ok: bool = True
-    notifications_envoyees: int
-    email_syndic: bool
-    #: Le NUMÉRO du ticket de suivi, `None` s'il existait déjà.
-    ticket_suivi: Optional[str] = None
-    annonce_publiee: bool
-    #: Les consignes sont sorties de l'application : c'est ce qui coupe la
-    #: diffusion du ticket.
-    consignes_transmises: bool
 
 
 def _declencher_accueil_arrivant(
@@ -92,8 +76,12 @@ def _declencher_accueil_arrivant(
     background_tasks: BackgroundTasks,
     session: Session,
     allow_repeat: bool = False,
+    groupe_confirme_par: Optional[Utilisateur] = None,
 ):
-    """Déclenche les actions d'accueil pour un nouvel arrivant résidentiel."""
+    """Déclenche les actions d'accueil pour un nouvel arrivant résidentiel.
+
+    `groupe_confirme_par` : le membre du conseil qui envoie le message au groupe.
+    """
     if not user.actif:
         raise HTTPException(400, "Le compte doit être actif pour déclarer un nouvel arrivant")
 
@@ -257,7 +245,12 @@ def _declencher_accueil_arrivant(
     user.demarche_arrivant = "nouvel_arrivant"
     demarche_envoyee(session, user.id)
 
+    groupe, au_groupe = (
+        bienvenue_groupe.retenir(session, user) if groupe_confirme_par else ("non_demande", None)
+    )
     session.commit()
+    if au_groupe and groupe_confirme_par:
+        bienvenue_groupe.envoyer(session, au_groupe, user, groupe_confirme_par, background_tasks)
     return {
         "ok": True,
         "notifications_envoyees": nb_notifs,
@@ -269,20 +262,32 @@ def _declencher_accueil_arrivant(
         #  Le compte rendu dit si les consignes sont sorties de l'application —
         #  c'est ce fait, et lui seul, qui a coupé la diffusion du ticket.
         "consignes_transmises": consignes_transmises,
+        "groupe": groupe,
     }
 
 
 @router.post("/utilisateurs/{user_id}/accueil-arrivant", response_model=AccueilArrivantResultat)
 def accueil_arrivant(
     user_id: int,
-    body: AccueilArrivantBody,
+    body: AccueilParLeConseil,
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Déclenche les actions d'accueil pour un nouvel arrivant résidentiel (CS/Admin)."""
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
-    return _declencher_accueil_arrivant(user, body, background_tasks, session, allow_repeat=True)
+    rendu = _declencher_accueil_arrivant(
+        user,
+        body,
+        background_tasks,
+        session,
+        allow_repeat=True,
+        groupe_confirme_par=admin if body.partager_whatsapp else None,
+    )
+    if rendu["groupe"] == "programme":
+        #  L'annonce porte le nom de l'arrivant : qui l'a envoyée au groupe ne se lit qu'ici.
+        journaliser_securite("bienvenue_publiee", acteur_id=admin.id, cible_id=user_id)
+    return rendu
 
 
 @router.post("/me/accueil-arrivant", response_model=AccueilArrivantResultat)
@@ -354,8 +359,9 @@ def get_fiche_arrivant(
     #  La liste fermée dès l'entrée : la suite ne voit que ses constantes (#3338).
     langue = langue_admise(langue or langue_de_la_requete(request))
     consignes_lues, langue_consignes = consignes_servies(session, langue)
-    from app.utils import horloge
     from fastapi.responses import HTMLResponse
+
+    from app.utils import horloge
     from app.utils.fiche_arrivant import generer_fiche_arrivant
 
     #  🔴 « même logique que GET /admin/annuaire » : c'était vrai, et c'était le
@@ -408,6 +414,7 @@ def get_fiche_arrivant(
     )
     if format == "pdf":
         from fastapi.responses import Response
+
         from app.utils.en_tete_fichier import en_tete_fichier
         from app.utils.fiche_arrivant import fiche_en_pdf
 

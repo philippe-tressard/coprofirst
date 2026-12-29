@@ -27,8 +27,8 @@
   écran sur six : les garder visibles partout, c'était garder la divergence dans
   l'autre sens.
 
-  Aucune de ces cases n'est un choix par défaut : elles partent toujours
-  décochées côté appelant. Envoyer une notification est une action délibérée.
+  Aucune de ces cases n'est un choix par défaut : elles partent décochées côté
+  appelant, sauf le message de bienvenue (`BienvenueAuGroupe`, arbitrage n° 131). Envoyer une notification est une action délibérée.
 -->
 <script lang="ts">
 	import { currentUser } from '#lib/stores/auth.ts';

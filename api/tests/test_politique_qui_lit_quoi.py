@@ -52,7 +52,13 @@ ACCES = [
     (
         "le conseil accueille un locataire sans compte, au fil et au groupe s'il le coche",
         ("routers/bailleur/bienvenue.py", "partager_whatsapp"),
-        "même sans compte (nom et bâtiment seulement), et l'envoyer alors au groupe",
+        "même sans compte (nom et bâtiment seulement). À votre arrivée, il peut aussi envoyer",
+    ),
+    (
+        "le conseil envoie au groupe le message de bienvenue d'un compte (#4342)",
+        ("routers/admin/arrivants.py", "partager_whatsapp"),
+        "un message de bienvenue au groupe de messagerie de la résidence (nom et bâtiment "
+        "seulement), sauf si vous lui demandez de ne pas le faire",
     ),
     (
         "le locataire lit l'adresse et le téléphone de son bailleur",

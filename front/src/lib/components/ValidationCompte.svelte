@@ -32,6 +32,7 @@
 	import type { ArriveeDuConseil, User } from '#lib/api/index.ts';
 	import { questionsDe } from '#lib/arrivee-declaree.ts';
 	import type { ValidationDemandee } from '#lib/comptes.ts';
+	import BienvenueAuGroupe from './BienvenueAuGroupe.svelte';
 	import ArriveeDuCompte from './arrivee/ArriveeDuCompte.svelte';
 	import LignesDeSociete from './arrivee/LignesDeSociete.svelte';
 	import LotsDuNom from './arrivee/LotsDuNom.svelte';
@@ -114,6 +115,7 @@
 			<input bind:value={demande.ancienResident} placeholder={$t("Nom de l'ancien occupant…")} />
 		</label>
 	</div>
+	<BienvenueAuGroupe bind:whatsapp={demande.partagerWhatsapp} />
 {/if}
 
 <!--  ⚠️ Aucun `libelle` : le verbe de soumission est GÉNÉRIQUE partout (#396).
