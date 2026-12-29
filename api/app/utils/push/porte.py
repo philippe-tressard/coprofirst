@@ -11,10 +11,12 @@ de ce que la cloche décide : le profil (`sonner`) et les motifs système
 
 ## Ce qu'elle pousse : l'alerte, et rien d'autre
 
-Décision de Philippe du 18/11/2026 (#2789) : seule l'alerte d'une actualité ⚡
-urgente sonne sur un téléphone. Elle porte `TYPE_POUSSE`, et c'est le seul type
-que `noter` retient ; toute autre cloche reste dans l'application. L'alerte se pose
-par `utils/alerte_actualite`, et nulle part ailleurs (🔒 `test_alerte_actualite.py`).
+Décisions de Philippe : l'alerte d'une actualité ⚡ urgente, chez ses lecteurs
+(18/11/2026, #2789), et celle d'un dossier urgent, chez ceux qui le traitent
+(29/12/2026, #4325, `utils/alerte_dossier`). Elles portent `TYPE_POUSSE`, et c'est le
+seul type que `noter` retient ; toute autre cloche reste dans l'application. L'alerte se
+pose par `alerte_actualite.poser_l_alerte`, et nulle part ailleurs (🔒
+`test_alerte_actualite.py`).
 🔒 `test_push_porte.py` refuse un appel de `noter` ou du transport ailleurs.
 
 ## Quand l'envoi part
@@ -48,8 +50,9 @@ from app.utils.services import SERVICE_PUSH, cle_actif, service_actif
 
 logger = logging.getLogger(__name__)
 
-#: Le type de la SEULE notification qui sonne sur un téléphone : l'alerte d'une
-#: actualité ⚡ urgente (`utils/alerte_actualite`, décision du 18/11/2026, #2789).
+#: Le type des SEULES notifications qui sonnent sur un téléphone : l'alerte d'une
+#: actualité ⚡ urgente (`utils/alerte_actualite`, #2789) ou d'un dossier urgent
+#: (`utils/alerte_dossier`, #4325).
 TYPE_POUSSE = "urgence"
 
 #: Les destinataires à avertir après le commit : {utilisateur_id: urgent}.

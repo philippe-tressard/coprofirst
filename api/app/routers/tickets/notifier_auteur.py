@@ -33,8 +33,12 @@ def _notifier_auteur(
     user: Utilisateur,
     body: TicketEvolutionCreate,
     ancien_statut: str | None,
+    cloche: bool = True,
 ) -> None:
-    """E-mail et notification in-app à l'auteur du ticket, s'il n'agit pas lui-même."""
+    """E-mail et notification in-app à l'auteur du ticket, s'il n'agit pas lui-même.
+
+    `cloche=False` : l'alerte du dossier devenu urgent l'a déjà prévenu de cette Suite
+    (#4325) — une notification par personne ; le courriel, lui, part."""
     from app.utils.email import send_email
 
     cfg = config_site(session)
@@ -78,6 +82,8 @@ def _notifier_auteur(
                 destinataire_id=ticket.auteur_id,
             )
 
+    if not cloche:
+        return
     titre_notif = (
         f"Ticket #{ticket.numero} — statut : "
         f"{STATUT_LABELS.get(body.nouveau_statut, body.nouveau_statut)}"

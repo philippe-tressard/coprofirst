@@ -1,4 +1,7 @@
-"""L'ALERTE d'une actualité ⚡ urgente — la seule notification qui sonne sur un téléphone (#2789).
+"""L'ALERTE d'une actualité ⚡ urgente, et la pose de toute alerte sur un téléphone (#2789).
+
+Une seconde alerte sonne depuis le 29/12/2026 : celle d'un dossier urgent, chez ceux qui le
+traitent (`utils/alerte_dossier`, #4325). Les deux se posent par `poser_l_alerte`, ici.
 
 ## La décision de Philippe (18/11/2026)
 
@@ -10,7 +13,7 @@ précisé le même soir par « oui, la recommandation » :
 | Qui reçoit | les LECTEURS de l'actualité — `ticket_visible`, le prédicat qui refuse la lecture —, chacun selon son profil (`cloche.sonner`, par bâtiment du périmètre) ; l'auteur du geste excepté |
 | « En provenance de CS » | le geste ⚡ d'un MODÉRATEUR : conseil syndical ou admin (`est_moderateur`) |
 | « Ou du syndic » | pour la suite : un compte syndic ne publie pas d'actualité aujourd'hui (#1091), et ses droits ne changent pas |
-| Ce qui part sur un téléphone | ces notifications-là, et rien d'autre : elles portent `porte.TYPE_POUSSE`, le seul type que la porte du push pousse |
+| Ce qui part sur un téléphone | les alertes, et rien d'autre : elles portent `porte.TYPE_POUSSE`, le seul type que la porte du push pousse |
 
 Avant cette décision, publier une actualité ne faisait sonner la cloche d'aucun
 résident (WhatsApp, courriels, affiche) : l'alerte est donc AUSSI une notification
@@ -54,14 +57,14 @@ CORPS_DE_REPLI = "Actualité urgente de la résidence."
 EXTRAIT_MAX = 200
 
 
-def corps_de_l_alerte(*textes: str | None) -> str:
+def corps_de_l_alerte(*textes: str | None, repli: str = CORPS_DE_REPLI) -> str:
     """PURE. Le début du premier de ces textes riches qui dise quelque chose, en texte simple
     (#4053). Ce que le conseil a écrit, et rien que le code y ajoute : ni nom, ni lot."""
     for texte in textes:
         extrait = couper_au_mot(texte_brut(texte or ""), EXTRAIT_MAX)
         if extrait:
             return extrait
-    return CORPS_DE_REPLI
+    return repli
 
 
 def alerte_due(ticket: Ticket, auteur: Utilisateur, changees: list[str]) -> bool:
@@ -73,6 +76,37 @@ def alerte_due(ticket: Ticket, auteur: Utilisateur, changees: list[str]) -> bool
         and est_moderateur(auteur)
         and not reservee_au_conseil(ticket)
     )
+
+
+def poser_l_alerte(
+    session: Session,
+    ticket: Ticket,
+    comptes: list[Utilisateur],
+    *,
+    titre: str,
+    suite: str | None = None,
+    repli: str = CORPS_DE_REPLI,
+) -> set[int]:
+    """La SEULE pose d'une alerte (`porte.TYPE_POUSSE`) : une par compte qui lit ce dossier,
+    selon son profil. Rend les comptes prévenus. Ne valide pas la transaction."""
+    corps = corps_de_l_alerte(suite, ticket.description, repli=repli)
+    batiments = batiments_du_perimetre(parse_json_perimetres(ticket.perimetre_cible))
+    prevenus: set[int] = set()
+    for compte in comptes:
+        if ticket_visible(ticket, compte) and sonner(
+            session,
+            destinataire_id=compte.id,
+            batiments=batiments,
+            #  Écrit en clair pour `test_types_notification.py` ; `test_alerte_actualite.py`
+            #  vérifie que c'est bien le type que la porte pousse (`porte.TYPE_POUSSE`).
+            type="urgence",
+            titre=titre,
+            corps=corps,
+            lien=lien_ticket(ticket.id),
+            urgente=True,
+        ):
+            prevenus.add(compte.id)
+    return prevenus
 
 
 def sonner_l_alerte(
@@ -94,25 +128,15 @@ def sonner_l_alerte(
     """
     if not alerte_due(ticket, auteur, changees):
         return 0
-    batiments = batiments_du_perimetre(parse_json_perimetres(ticket.perimetre_cible))
-    corps = corps_de_l_alerte(suite, ticket.description)
-    lecteurs = comptes_ouverts(session, sauf=auteur.id)
-    sonnees = 0
-    for lecteur in lecteurs:
-        if ticket_visible(ticket, lecteur) and sonner(
+    return len(
+        poser_l_alerte(
             session,
-            destinataire_id=lecteur.id,
-            batiments=batiments,
-            #  Écrit en clair pour `test_types_notification.py` ; `test_alerte_actualite.py`
-            #  vérifie que c'est bien le type que la porte pousse (`porte.TYPE_POUSSE`).
-            type="urgence",
+            ticket,
+            comptes_ouverts(session, sauf=auteur.id),
             titre=f"⚡ {ticket.titre}",
-            corps=corps,
-            lien=lien_ticket(ticket.id),
-            urgente=True,
-        ):
-            sonnees += 1
-    return sonnees
+            suite=suite,
+        )
+    )
 
 
 __all__ = [
@@ -121,5 +145,6 @@ __all__ = [
     "OPTION_URGENTE",
     "alerte_due",
     "corps_de_l_alerte",
+    "poser_l_alerte",
     "sonner_l_alerte",
 ]

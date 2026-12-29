@@ -219,7 +219,9 @@ SERVICES: dict[str, Service] = {
             "Quand une actualité marquée ⚡ urgente par le conseil syndical ou l'administration "
             "fait sonner la cloche d'une personne qui a installé l'application iOS ou Android, "
             "son téléphone l'avertit — par le relais de la plateforme, qui seul parle à Apple et "
-            "à Google (#2789). Aucune autre notification ne part vers un téléphone. "
+            "à Google (#2789). Un dossier urgent avertit de même le conseil syndical, "
+            "l'administration, et le syndic s'il peut le lire (#4325). Aucune autre notification "
+            "ne part vers un téléphone. "
             "Rien de personnel ne part : ni nom, ni résidence, ni titre, seulement « Vous avez "
             "une nouvelle notification » ; l'application lit le détail à l'ouverture."
         ),

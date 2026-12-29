@@ -51,6 +51,7 @@ from app.utils.suivi_fil import (
 from app.utils.visibility import destinataires_par_defaut, trace_droits, trace_lecture_par_defaut
 
 from app.utils.alerte_actualite import sonner_l_alerte
+from app.utils.alerte_dossier import presse, sonner_si_devenu_urgent
 
 from .actualite import appliquer_acces
 from .commun import appliquer_options
@@ -65,9 +66,11 @@ def _tracer(evol: TicketEvolution, lignes: list[str]) -> None:
 
 def appliquer_sections_suite(
     session: Session, ticket: Ticket, evol: TicketEvolution, body: Any, user: Utilisateur
-) -> None:
-    """Mise en avant, Quand, Intervenant, Équipement, Destinataires, Accès."""
+) -> set[int]:
+    """Mise en avant, Quand, Intervenant, Équipement, Destinataires, Accès. Rend les comptes
+    que l'alerte du dossier devenu urgent prévient (#4325)."""
     est_cs = est_moderateur(user)
+    pressait = presse(ticket)
     #  Le formulaire montre le DERNIER état, ce qu'on enregistre DEVIENT l'état
     #  (05/09/2026) — la table et le droit vivent dans `appliquer_options`.
     options = appliquer_options(ticket, body, est_cs=est_cs)
@@ -114,6 +117,7 @@ def appliquer_sections_suite(
     #  ⚡ devenue urgente dans cette Suite, droits posés : l'alerte (#2789). Le texte SAISI,
     #  pas celui de l'entrée : `_tracer` vient d'y écrire ce qui a changé.
     sonner_l_alerte(session, ticket, user, options, suite=body.contenu)
+    return sonner_si_devenu_urgent(session, ticket, user, pressait=pressait, suite=body.contenu)
 
 
 def appliquer_statut(

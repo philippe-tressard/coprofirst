@@ -29,7 +29,8 @@ TYPES_NOTIFICATION: dict[str, dict[str, str]] = {
     "vigik": {"pictogramme": "key-round", "libelle": "Badge"},
     "moderation": {"pictogramme": "flag", "libelle": "Modération"},
     "system": {"pictogramme": "settings", "libelle": "Système"},
-    #  L'alerte d'une actualité ⚡ urgente, la seule qui sonne sur un téléphone (#2789).
+    #  L'alerte d'une actualité ou d'un dossier urgent : le seul type qui sonne sur un
+    #  téléphone (#2789, #4325).
     "urgence": {"pictogramme": "zap", "libelle": "Alerte"},
 }
 

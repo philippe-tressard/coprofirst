@@ -93,7 +93,7 @@ def lire_avertissement(
     user: Utilisateur = Depends(lecteur_du_compte),
 ):
     """La dernière alerte ⚡ du compte, pour la bannière du téléphone. 404 s'il n'y en a pas
-    de récente, ou si la personne ne lit plus l'actualité dont elle parle."""
+    de récente, ou si la personne ne lit plus l'actualité ou le dossier dont elle parle."""
     alerte = present_ou_404(derniere_alerte(session, user, horloge.maintenant()), SANS_ALERTE)
     lues = pastilles(session, user, [alerte], langue_de_la_requete(request))
     return AvertissementLu(

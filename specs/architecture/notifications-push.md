@@ -5,8 +5,9 @@
 > (`registre/relais.py`) ; une installation lui parle par `transport.TransportDeLInstallation`.
 > Rien ne part tant que Philippe n'a pas posé le compte de service FCM et la clé `.p8`
 > (`scripts/exploitation/poser-secret-push.sh`) ni allumé le service `notifications_push`,
-> coupé partout. Seule l'**alerte d'une actualité ⚡ urgente** sonne sur un téléphone
-> (décisions de Philippe des 17 et 18/11/2026, §6.4 et §12).
+> coupé partout. Seules sonnent sur un téléphone l'**alerte d'une actualité ⚡ urgente** et,
+> chez ceux qui le traitent, celle d'un **dossier urgent** (décisions de Philippe des 17 et
+> 18/11/2026, puis du 29/12/2026 : §6.4 et §12).
 > Côté apps : philippe-tressard/coprofirst-ios#283 et philippe-tressard/coprofirst-android#280.
 
 > 🧭 **Spécification de CIBLE, validée par Philippe le 03/11/2026** (§10). Écrite le
@@ -243,7 +244,8 @@ système** (`sonner_systeme`). Une cloche qui ne sonne pas ne pousse rien.
 6. Le **niveau** de l'envoi est `urgent` si l'une des notifications du commit pour ce
    destinataire l'est (`urgente`), `normal` sinon — rien d'autre du contenu ne la suit.
 7. **Seule l'alerte part** (18/11/2026, §12) : `noter` ne retient qu'une notification du
-   type `porte.TYPE_POUSSE` (« urgence »), celle que pose `utils/alerte_actualite`.
+   type `porte.TYPE_POUSSE` (« urgence »), celle que pose `alerte_actualite.poser_l_alerte`
+   — pour une actualité, et depuis le 29/12/2026 pour un dossier (`utils/alerte_dossier`).
    Toute autre cloche reste dans l'application.
 
 ### 6.5 Le service
@@ -274,9 +276,10 @@ détail auprès de l'installation.
   perd ; un mot de passe changé le fait taire. Seule son empreinte se garde.
 - **Ce que la route rend** : `notification_id`, `titre`, `etiquettes`, `extrait`, `urgente`,
   `lien` — la dernière alerte de moins de 24 heures (`utils/pastilles_cloche.RECENTE`). Les
-  droits se jugent à la lecture : une actualité que la personne ne lit plus rend 404.
+  droits se jugent à la lecture : une actualité ou un dossier que la personne ne lit plus rend 404.
 - **Le même texte partout** : l'extrait EST le corps de la notification de cloche, le début
-  de l'actualité ou de la Suite qui la rend urgente (`alerte_actualite.corps_de_l_alerte`).
+  de l'actualité, du dossier, ou de la Suite qui les rend urgents
+  (`alerte_actualite.corps_de_l_alerte`).
   Le code n'y ajoute ni nom, ni coordonnée, ni lot.
 - **Les pastilles** sont celles du Fil, plus le lieu et la catégorie
   (`badges_fil.etiquettes_dossier`) ; `GET /notifications` les sert aussi.
@@ -369,7 +372,9 @@ appareil `fcm` par `TransportFcm`, au compte de service du réglage `FCM_COMPTE_
 fichier `google-services.json` de l'app Android ; allumer le service
 `notifications_push`.
 
-## 12. Ce qui sonne sur un téléphone : l'alerte d'une actualité ⚡ (18/11/2026, #2789)
+## 12. Ce qui sonne sur un téléphone : l'alerte
+
+### 12.1 D'une actualité ⚡ (18/11/2026, #2789)
 
 Décision de Philippe, mot pour mot : « les actualités ⚡ Marquer urgente en provenance de
 CS ou du syndic », précisée le même soir par « oui, la recommandation ». Les trois points
@@ -392,3 +397,33 @@ et chez qui, n'a pas changé.
 La règle vit dans `utils/alerte_actualite` (qui sonne) et `utils/push/porte.TYPE_POUSSE`
 (ce qui part) ; 🔒 `test_alerte_actualite.py`, dont un contrôle exige que chaque chemin du
 geste ⚡ (`appliquer_options`) appelle l'alerte.
+
+### 12.2 D'un dossier urgent (29/12/2026, #4325)
+
+Décision de Philippe : « Oui, fais sonner ». Un dossier urgent faisait déjà sonner la cloche
+du conseil, sans que son téléphone le dise. Il pose désormais une alerte :
+
+1. **Chez qui** : le conseil syndical, l'administration et le syndic
+   (`destinataires.conseil_et_syndic`), jamais les autres résidents ; chacun selon son
+   profil, l'auteur du geste excepté, et seulement **s'il lit le dossier**
+   (`ticket_visible`). Le syndic ne lit pas la plupart des dossiers adressés aux seuls
+   destinataires de leur catégorie : il n'en est pas alerté.
+2. **Quand** : à la création d'un dossier urgent — l'alerte y **remplace** la cloche
+   « Nouveau ticket », une notification par personne —, puis quand un dossier le devient.
+   Un dossier déjà urgent qu'on corrige ou qu'on suit ne resonne pas.
+3. **Ce que dit l'alerte** : le début du dossier, ou de la Suite qui le rend urgent — le
+   texte de la cloche, borné comme pour une actualité.
+
+| Chemin | L'alerte |
+|---|---|
+| dossier créé urgent | sonne |
+| case « Urgente » ou priorité, à la correction du dossier | sonne si elle le rend urgent |
+| Suite ajoutée ou corrigée | de même |
+| bogue urgent rendu à la copropriété (reclassement accepté, catégorie changée) | sonne : le conseil n'en savait rien |
+| dossier né d'un courriel, d'une visite périodique, de l'accueil d'un arrivant, d'un point du conseil | ne naît jamais urgent : ne sonne pas |
+| fusion de dossiers | ne touche pas la priorité : ne sonne pas |
+| bogue | n'est pas l'affaire du conseil : ne sonne pas |
+| actualité urgente devenue dossier | a déjà sonné : ne resonne pas |
+
+La règle vit dans `utils/alerte_dossier` ; 🔒 `test_alerte_dossier.py`, dont un contrôle
+refuse une écriture de la priorité hors des chemins qui appellent l'alerte.
