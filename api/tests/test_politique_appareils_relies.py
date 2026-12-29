@@ -5,8 +5,6 @@ Ses durées, ce que chaque appareil lit et ce qui s'en garde se confrontent au c
 
 from __future__ import annotations
 
-import re
-
 import pytest
 from sqlmodel import Session, select
 
@@ -18,17 +16,14 @@ from app.models.jetons import JetonAvertissement, JetonMontre
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.utils.mots_de_passe import poser_mot_de_passe
+from tests.aides_politique import texte_lu
 from tests.aides_appareils import jeton_de_tv, relier_un_telephone
 from tests.aides_http import base_http, client_http
 
 CLE = "politique_confidentialite"
 
 
-def _lu(texte: str) -> str:
-    return re.sub(r"<[^>]+>", "", texte).replace("\xa0", " ")
-
-
-LU = _lu(APPAREILS_RELIES)
+LU = texte_lu(APPAREILS_RELIES)
 
 #: Les textes acceptés par Philippe (#4073, et #4072 pour la fin du second) : les changer est
 #: sa décision.
@@ -81,7 +76,7 @@ TUES = {
 
 def test_les_passages_sont_ceux_soumis_et_se_servent_une_fois():
     assert LU == SOUMIS[0]
-    lu = _lu(DEFAULT_LEGAL[CLE])
+    lu = texte_lu(DEFAULT_LEGAL[CLE])
     for passage in SOUMIS:
         assert lu.count(passage) == 1
 
