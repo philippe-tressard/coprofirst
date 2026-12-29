@@ -96,7 +96,8 @@ PLAFOND_CLONES = 3
 #: remontés dans `styles/composants.css`. Le 23/12/2026, la montée à jscpd 5.4.4 (#3915)
 #: recale `front/e2e` à 58 et `front/src` à 64 : sur `front/src`, aucun clone neuf, seulement
 #: les deux faux positifs que 5.4.4 est seul à voir (#3820, ci-dessous). `front/src` : 63 le
-#: 26/12/2026, la demande de validation d'un compte réunie en un objet (#4130).
+#: 26/12/2026, la demande de validation d'un compte réunie en un objet (#4130). `front/e2e` :
+#: 54 le 29/12/2026, les envois retenus par `retenirLesEnvois` (`e2e/affaire-neuve.ts`, #4344).
 #:
 #: 🔴 **La version de jscpd change le compte** (#3820) : 5.4.4 en voit plus que 5.4.3 sur le
 #: MÊME arbre — des blocs de cinq lignes, juste au-dessus du seuil de 50 tokens. Mesuré le
@@ -112,7 +113,7 @@ PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 35,
     "front/scripts": 39,
-    "front/e2e": 55,
+    "front/e2e": 54,
     "front/src": 63,
 }
 

@@ -15,7 +15,8 @@ Aucune table n'est écrite dans ce routeur : chacune vit avec la règle qu'elle 
 et sa concordance avec le front est tenue par un test.
 
 - catégories : `categories_ticket` (`GRILLE_CATEGORIES`, `LIBELLES_CATEGORIE`),
-  `carnet_entretien.est_du_bati`, `nature_affaire.categorie_reservee` —
+  `carnet_entretien.est_du_bati`, `intervenant.admet_un_intervenant`,
+  `nature_affaire.categorie_reservee` —
   🔒 `test_categories_ticket_concordance.py` ;
 - états : `tickets/commun.STATUT_LABELS`, `etat_affaire.affaire_close`,
   `kanban_tickets.colonne_du_ticket` — 🔒 `test_statuts_tickets.py` ;
@@ -44,6 +45,7 @@ from app.utils.carnet_entretien import est_du_bati
 from app.utils.etat_affaire import affaire_close
 from app.utils.categories_ticket import CATEGORIES_EN_TETE, GRILLE_CATEGORIES, libelle_categorie
 from app.utils.etat_affaire import STATUT_LABELS, libelle_etat
+from app.utils.intervenant import admet_un_intervenant
 from app.utils.kanban_tickets import colonne_du_ticket, colonnes_kanban
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.messages_api import texte
@@ -60,6 +62,8 @@ class CategorieServie(BaseModel):
     description: str
     #: 📒 Une affaire résolue dans cette catégorie entre au carnet d'entretien.
     carnet: bool
+    #: 🛠️ Le conseil peut y désigner un prestataire : plus large que `carnet`.
+    intervenant: bool
     #: Réservée au conseil syndical (403 pour un autre compte).
     reservee: bool
     #: CE compte peut-il la poser ? — la règle de la création, pas une copie.
@@ -120,6 +124,7 @@ def referentiels_pour(user: Utilisateur, langue: str = LANGUE_PAR_DEFAUT) -> Ref
                 emoji=emoji,
                 description=texte(description, langue),
                 carnet=est_du_bati(code),
+                intervenant=admet_un_intervenant(code),
                 reservee=categorie_reservee(code),
                 permise=categorie_permise(code, user),
                 en_tete=code in CATEGORIES_EN_TETE,

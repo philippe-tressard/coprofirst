@@ -261,7 +261,7 @@ class PrioriteTicket(str, Enum):
 
 
 class IntervenantMixin(SQLModel):
-    """Ce que le CONSEIL pose sur une affaire du bâti : qui intervient, à quel
+    """Ce que le CONSEIL pose sur une affaire : qui intervient, à quel
     rythme, et sur quoi. Les règles vivent dans `utils/intervenant`.
 
     - `prestataire_id`, `frequence_*` : #1092, lot 5 (migration 0211) ;

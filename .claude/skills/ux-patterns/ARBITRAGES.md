@@ -459,3 +459,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Limite connue** : qui se déclare seul au profil n'est annoncé que dans l'application ; le conseil l'annonce au groupe par « Accueil nouvel arrivant », qui rejoue aussi les autres envois.
 - **Remplace** : au n° 99, la case décochée par défaut et « le groupe coché d'office » écarté ; à l'inscription (#4130), le bloc replié.
 - **Tenu par** : `api/tests/test_bienvenue_groupe.py`, `front/e2e/arrivee-declaree.spec.ts`, `front/e2e/bienvenue-locataire.spec.ts`.
+
+### n° 132 · en vigueur — L'intervenant se désigne aussi en Accès & accueil et en Nuisance
+29/12/2026 · #4344 · l'utilisateur ; règle dérivée (le contrat, le motif affiché) · non écrit dans `SKILL.md`
+- **Décidé** : le conseil désigne un prestataire sur un dossier du bâti, d'« Accès & accueil » ou de « Nuisance & propreté », à la création, à la correction et par une Suite. Le contrat, dans la même section, le suit. L'Équipement et le carnet d'entretien restent au bâti seul. Ailleurs (Question, Bug, Actualité), la section est éteinte, et son motif ne parle plus du liseré doré.
+- **Pourquoi** : une entreprise intervient aussi sur une étiquette de boîte aux lettres ou un encombrant ; un dossier « Chez le prestataire » ne pouvait pas dire lequel.
+- **Conséquence** : ces dossiers entrent au bilan et aux avis du prestataire, qui comptent toutes ses affaires (#1646).
+- **Remplace** : « l'intervenant, au bâti seul » (23/09/2026, #1092), jamais inscrit ici.
+- **Tenu par** : `api/tests/test_intervenant_affaire.py`, `api/tests/test_categories_ticket_concordance.py`, `front/e2e/intervenant-hors-bati.spec.ts`.

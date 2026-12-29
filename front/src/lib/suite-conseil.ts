@@ -14,7 +14,7 @@
 import type { Writable } from 'svelte/store';
 import type { Ticket } from '#lib/api/index.ts';
 import { pourChampLocal } from '#lib/date.ts';
-import { estBati, natureDe } from '#lib/formulaire-affaire.ts';
+import { admetIntervenant, estBati, natureDe } from '#lib/formulaire-affaire.ts';
 import { idsDesPrestataires } from '#lib/prestataires.ts';
 
 export interface EtatSuiteConseil {
@@ -32,9 +32,21 @@ export function conseilDansLaSuite(ticket: Ticket, estCS: boolean): boolean {
 	return estCS && natureDe(ticket.categorie) !== 'actualite';
 }
 
-/** L'Équipement — et l'Intervenant qu'il propose — n'existent que pour le bâti. */
+/** L'Équipement n'existe que pour le bâti. */
 export function equipementDansLaSuite(ticket: Ticket, estCS: boolean): boolean {
 	return conseilDansLaSuite(ticket, estCS) && estBati(ticket.categorie);
+}
+
+/**
+ * L'Intervenant : plus large que l'Équipement (#4344). Le geste est SERVI (#2704) —
+ * une affaire close ne change plus ses prestataires.
+ */
+export function intervenantDansLaSuite(ticket: Ticket, estCS: boolean): boolean {
+	return (
+		conseilDansLaSuite(ticket, estCS) &&
+		admetIntervenant(ticket.categorie) &&
+		ticket.peut_changer_prestataires !== false
+	);
 }
 
 /**
