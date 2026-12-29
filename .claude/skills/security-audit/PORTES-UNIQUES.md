@@ -143,7 +143,8 @@ refuse la copie.
   `test_stockage_source_unique.py`, `test_televersement_source_unique.py`.
 - **Un fichier envoyé que rien ne cite** : `utils/fichiers_non_rattaches` le relève chaque nuit (05:20)
   sans rien effacer, puis `utils/effacement_non_rattaches` les efface : seule porte, chaque fichier rejugé
-  juste avant, sauvegarde récente exigée, plafond par nuit, tout doute arrête. La citation se cherche dans TOUTE la base (`utils/valeurs_de_la_base`, partagé avec
+  juste avant, sauvegarde récente exigée, plafond par nuit, tout doute arrête, hors de la référence rien.
+  La citation se cherche dans TOUTE la base (`utils/valeurs_de_la_base`, partagé avec
   `rangement_racine`) ; une lecture impossible rend INCONNU, sans liste. Une colonne neuve au nom de fichier
   se déclare dans `photos.COLONNES_*`, sinon dans `NE_CITENT_PAS`. 🔒 `test_fichiers_non_rattaches.py`,
   `test_effacement_non_rattaches.py`.

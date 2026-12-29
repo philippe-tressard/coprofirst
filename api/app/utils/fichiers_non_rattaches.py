@@ -187,7 +187,8 @@ def en_clair(r: Releve) -> str:
 
 
 def relever_chaque_nuit(session: Session | None = None) -> Releve:
-    """Le premier temps de la tâche permanente. ⚠️ Ne lève jamais ; une erreur se dit INCONNU, sans liste."""
+    """Le premier temps de la tâche permanente. ⚠️ Ne lève jamais ; une erreur se dit
+    INCONNU, sans liste."""
     from app import contexte
 
     try:
