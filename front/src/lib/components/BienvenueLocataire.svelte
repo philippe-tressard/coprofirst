@@ -1,13 +1,13 @@
 <!--
   **Le message de bienvenue d'un nouveau locataire** (#3935) : le geste ouvert sous
   l'en-tête de la personne, dans Espace CS › Baux. Il publie au fil d'actualité, et au
-  groupe WhatsApp si la case est cochée — jamais d'office (arbitrage n° 99).
+  groupe WhatsApp si la case reste cochée : elle l'est d'avance (arbitrage n° 131).
 
   Une fois par personne : le serveur refuse le second envoi (`utils/bienvenue_locataire`),
   et le bouton qui ouvre ce geste disparaît dès qu'il a servi (`bienvenue_publiee`, servi).
 -->
 <script lang="ts">
-	import CanauxNotification from '#lib/components/CanauxNotification.svelte';
+	import BienvenueAuGroupe from '#lib/components/BienvenueAuGroupe.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { bailleur as bailApi, type Bail } from '#lib/api/index.ts';
@@ -20,7 +20,7 @@
 	export let onFermer: () => void;
 	export let onPublie: () => void;
 
-	let whatsapp = false;
+	let whatsapp = true;
 	let enCours = false;
 
 	async function publier() {
@@ -58,5 +58,5 @@
 			"Il annonce son nom et son bâtiment à la résidence, sans courriel, téléphone ni numéro de lot. Il ne se publie qu'une fois.",
 		)}
 	</p>
-	<CanauxNotification groupeSeul compact bind:whatsapp />
+	<BienvenueAuGroupe bind:whatsapp />
 </GesteEnPlace>

@@ -1,9 +1,10 @@
 /*
  *  **Le conseil accueille un nouveau locataire, une fois** (#3935).
  *
- *  Le bouton est sur le bloc de la PERSONNE, pas sur chaque bail ; WhatsApp est décoché, et
- *  ce qui part est ce que la case montre ; publié, le bouton disparaît de l'écran. La règle
- *  serveur — un second envoi refusé — : `api/tests/test_bienvenue_locataire.py`.
+ *  Le bouton est sur le bloc de la PERSONNE, pas sur chaque bail ; WhatsApp est coché d'avance
+ *  (arbitrage n° 131), et ce qui part est ce que la case montre ; publié, le bouton disparaît
+ *  de l'écran. La règle serveur — un second envoi refusé — :
+ *  `api/tests/test_bienvenue_locataire.py`.
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
@@ -45,7 +46,9 @@ async function publier(page: Page) {
 	return (await envoi).postDataJSON();
 }
 
-test('un bouton par personne, WhatsApp décoché, et le bouton disparaît', async ({ page }) => {
+test('un bouton par personne, WhatsApp coché d’avance, et le bouton disparaît', async ({
+	page,
+}) => {
 	await ouvrir(page, false);
 	//  Trois blocs : celui aux deux lots a UN bouton ; la personne déjà accueillie et celle
 	//  installée depuis deux mois n'en ont aucun.
@@ -55,17 +58,18 @@ test('un bouton par personne, WhatsApp décoché, et le bouton disparaît', asyn
 	await bouton(page).click();
 	const cases = page.getByRole('checkbox');
 	await expect(cases).toHaveCount(1); //  le groupe seul : ni syndic, ni conseil
-	await expect(cases).not.toBeChecked();
+	await expect(cases).toBeChecked();
+	await cases.uncheck();
 	expect(await publier(page)).toEqual({ partager_whatsapp: false });
 
 	await expect(page.getByText('Message de bienvenue publié')).toBeVisible();
 	await expect(bouton(page)).toHaveCount(0);
 });
 
-test('la case cochée part ; diffusion éteinte, l’écran le dit', async ({ page }) => {
+test('la case laissée cochée part ; diffusion éteinte, l’écran le dit', async ({ page }) => {
 	await ouvrir(page, false);
 	await bouton(page).click();
-	await page.getByRole('checkbox', { name: 'Partager sur le groupe' }).check();
+	await expect(page.getByRole('checkbox', { name: 'Partager sur le groupe' })).toBeChecked();
 	expect(await publier(page)).toEqual({ partager_whatsapp: true });
 	await expect(page.getByText(/rien n'y est parti/)).toBeVisible();
 });

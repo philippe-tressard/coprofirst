@@ -21,7 +21,13 @@
  * 🔴 `standards/02` §4 bis : quand deux implémentations coexistent, on retient
  * **la plus disante**. C'est elle qui est ici, et les deux écrans l'obtiennent.
  */
-import { admin as adminApi, arrivees, type Annonce, type User } from '#lib/api/index.ts';
+import {
+	admin as adminApi,
+	arrivees,
+	type AccueilArrivantResultat,
+	type Annonce,
+	type User,
+} from '#lib/api/index.ts';
 import { t as traduction } from '#lib/i18n/index.ts';
 import { get } from 'svelte/store';
 import { messageErreur } from '#lib/erreurs.ts';
@@ -45,6 +51,8 @@ export interface ValidationDemandee {
 	nouvelArrivant: boolean;
 	batiment: string;
 	ancienResident: string;
+	/** Le message de bienvenue part aussi au groupe : coché d'avance, le conseil confirme (#4342). */
+	partagerWhatsapp: boolean;
 	/** Les lignes du fichier que le conseil dit être à la société de ce compte (#4130). */
 	lignesDeSociete: Set<number>;
 	/** Les lots au seul nom de famille que le conseil dit être à cette personne (#4231) ; `null` :
@@ -52,11 +60,12 @@ export interface ValidationDemandee {
 	lotsDuNom: Set<number> | null;
 }
 
-/** La demande à l'ouverture : rien de coché, le bâtiment du compte repris. */
+/** La demande à l'ouverture : « Nouvel Arrivant » décoché, le bâtiment du compte repris. */
 export const demandeVierge = (batiment = ''): ValidationDemandee => ({
 	nouvelArrivant: false,
 	batiment,
 	ancienResident: '',
+	partagerWhatsapp: true,
 	lignesDeSociete: new Set(),
 	lotsDuNom: null,
 });
@@ -87,15 +96,37 @@ export async function validerCompte(
 	const lignes = [...demande.lignesDeSociete];
 	if (lignes.length) annonces.push(await rattacherLaSociete(utilisateur.id, lignes));
 	if (demande.nouvelArrivant) {
-		await adminApi.accueilArrivant(utilisateur.id, {
+		const rendu = await adminApi.accueilArrivant(utilisateur.id, {
 			batiment: demande.batiment || null,
 			ancien_resident: demande.ancienResident || null,
+			partager_whatsapp: demande.partagerWhatsapp,
 		});
 		//  Au geste : la langue est posée (#3300).
 		const t = get(traduction);
 		annonces.push({ ton: 'success', texte: t(ANNONCE_ACCUEIL) });
+		const groupe = annonceDuGroupe(rendu.groupe);
+		if (groupe) annonces.push(groupe);
 	}
 	return annonces;
+}
+
+/**  Ce qu'il est advenu du message au groupe : la case cochée n'est pas l'envoi. Rien à dire
+ *   quand il n'était pas demandé. */
+export function annonceDuGroupe(issue: AccueilArrivantResultat['groupe']): Annonce | null {
+	const t = get(traduction);
+	if (issue === 'programme')
+		return { ton: 'success', texte: t('Le message de bienvenue part vers le groupe.') };
+	if (issue === 'deja_envoye')
+		return {
+			ton: 'info',
+			texte: t('Cette personne a déjà eu son message de bienvenue : rien n’est reparti au groupe.'),
+		};
+	if (issue === 'diffusion_eteinte')
+		return {
+			ton: 'info',
+			texte: t('La diffusion WhatsApp est désactivée : rien n’est parti au groupe.'),
+		};
+	return null;
 }
 
 /**  Après la validation, jamais avant : le serveur refuse un compte en attente. Un échec ne la
