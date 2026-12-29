@@ -31,6 +31,8 @@ from tests.aides_base import compte
 from tests.aides_hasard import marque_unique
 from tests.aides_horloge import il_y_a_jours
 
+pytestmark = pytest.mark.usefixtures("heure_hostile")
+
 NOM = "releve-de-quelquun"
 
 
