@@ -23,6 +23,18 @@ def courriels(monkeypatch) -> list[tuple[str, str, dict]]:
     return envois
 
 
+def poser_modele(session, code: str, *, actif: bool = True) -> None:
+    """Le modèle du seed en base, et l'envoi allumé : le moteur réel peut partir (`faux_smtp`)."""
+    from app.models.exploitation import ModeleEmail
+    from app.models.reglages import ConfigSite
+    from app.seed.emails import EMAIL_TEMPLATES
+
+    _code, libelle, sujet, corps, _ = next(t for t in EMAIL_TEMPLATES if t[0] == code)
+    session.add(ModeleEmail(code=code, libelle=libelle, sujet=sujet, corps_html=corps, actif=actif))
+    session.add(ConfigSite(cle="smtp_enabled", valeur="1"))
+    session.commit()
+
+
 def rendre(code: str, contexte: dict) -> tuple[str, str]:
     """L'objet et le corps que ce modèle du seed écrit, en français, avec ce contexte."""
     from app.models.exploitation import ModeleEmail

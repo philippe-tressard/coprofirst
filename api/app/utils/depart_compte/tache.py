@@ -7,7 +7,7 @@
    s'écrit QUE si le courriel est parti ; sinon le conseil l'apprend, une fois, et le message se
    retente aux passages suivants.
 3. **Fermer** — ceux dont le jour est venu, relus juste avant ; aucun si leur nombre dépasse
-   `FERMETURES_MAX`.
+   `FERMETURES_MAX`. Chacun en reçoit la confirmation, une fois la fermeture enregistrée (#4330).
 
 ⚠️ Ne lève jamais, et laisse une ligne à chaque passage. Un passage manqué décale d'un jour, dans
 le sens du compte ouvert.
@@ -147,6 +147,7 @@ def _passage(session: Session, envoyer: message.Envoyer) -> dict[str, int]:
         if regles.echeance(ligne) and ligne.ferme_le is None and compte.actif:
             fermer_apres_depart(session, compte, ligne)
             rendu["fermes"] += 1
+            message.confirmer(session, compte, envoyer)
     session.commit()
     return rendu
 
