@@ -118,6 +118,9 @@ class NatureGeste(str, Enum):
     vendu = "vendu"  # le lot est vendu : le bail continue avec le nouveau copropriétaire (#4129)
     vente_annulee = "vente_annulee"
     meme_foyer = "meme_foyer"  # le conseil dit que deux locataires vivent ensemble (#4323)
+    #: Le bail écrit au départ d'un locataire qui n'en avait pas (`utils/second_locataire/gestes`,
+    #: seul à l'écrire) : il s'efface avec son historique (`utils/purge_historique_bail`).
+    parti_sans_bail = "parti_sans_bail"
 
 
 class MotifRetour(str, Enum):

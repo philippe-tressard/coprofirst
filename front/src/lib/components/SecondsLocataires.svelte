@@ -28,6 +28,9 @@
 		a_confirmer: 'badge-gray',
 	};
 
+	/** Un départ vient d'être enregistré : la page relit ses « Départs ». */
+	export let onDepart: () => void;
+
 	let cas: SecondLocataire[] = [];
 	let erreur = '';
 	let enCours = false;
@@ -85,6 +88,12 @@
 		if (fait) depart = null;
 		else cas = await locatairesApi.seconds().catch(() => cas);
 		enCours = false;
+		return fait;
+	}
+
+	async function enregistrerDepart(c: SecondLocataire, parti: string, jour: string) {
+		if (await geste(() => locatairesApi.depart(c, parti, jour), $t('Départ enregistré')))
+			onDepart();
 	}
 
 	const ouvrirDepart = (c: SecondLocataire) =>
@@ -137,7 +146,7 @@
 				danger
 				libelle={$t('Enregistrer le départ')}
 				onAnnuler={() => (depart = null)}
-				onValider={() => geste(() => locatairesApi.depart(c, parti, jour), $t('Départ enregistré'))}
+				onValider={() => enregistrerDepart(c, parti, jour)}
 			>
 				<ChoixPastilles
 					options={possibles.map((l) => ({ val: l.ref, label: l.nom_affiche }))}

@@ -37,6 +37,7 @@ GESTES: dict[str, str] = {
     NatureGeste.vendu.value: "Lot vendu : le bail continue avec le nouveau copropriétaire",
     NatureGeste.vente_annulee.value: "Vente annulée : le bail revient au vendeur",
     NatureGeste.meme_foyer.value: "Second locataire reconnu comme membre du même foyer",
+    NatureGeste.parti_sans_bail.value: "Départ d'un locataire sans bail enregistré",
     "badge_remis": "{type_acces} {objet} : remis au locataire",
     "badge_rendu": "{type_acces} {objet} : rendu",
 }

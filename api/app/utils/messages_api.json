@@ -2526,6 +2526,10 @@
       "fr": "Un départ à venir s'enregistre sur le bail, dans l'onglet Baux",
       "en": "A future departure is recorded on the lease, in the Leases tab"
     },
+    "le_depart_ne_peut_pas_etre_avant_l_arrivee_de": {
+      "fr": "Le départ ne peut pas être avant l'arrivée de cette personne",
+      "en": "The departure cannot be before this person moved in"
+    },
     "cette_personne_ne_loue_aucun_de_ces_lots": {
       "fr": "Cette personne ne loue aucun de ces lots",
       "en": "This person rents none of these units"
@@ -4863,6 +4867,10 @@
     "bail_second_locataire_du_meme_foyer": {
       "fr": "Second locataire reconnu comme membre du même foyer",
       "en": "Second tenant recognised as part of the same household"
+    },
+    "bail_depart_d_un_locataire_sans_bail": {
+      "fr": "Départ d'un locataire sans bail enregistré",
+      "en": "Departure recorded for a tenant with no lease"
     },
     "bail_bailleur_retire_il_n_est_plus_rattache_au_lot": {
       "fr": "Bailleur retiré : il n'est plus rattaché au lot",

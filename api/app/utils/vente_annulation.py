@@ -82,13 +82,14 @@ def _effets(session: Session, vente_id: int) -> Sequence[VenteEffet]:
     ).all()
 
 
-#: Ce que la vente et les inscriptions écrivent d'elles-mêmes sur un bail : ce n'est pas un
-#: geste fait depuis.
+#: Ce que la vente et les inscriptions écrivent d'elles-mêmes sur un bail, et ce qui se dit de ses
+#: locataires sans rien y changer (#4323) : ce n'est pas un geste fait depuis.
 _GESTES_NEUTRES = (
     NatureGeste.vendu,
     NatureGeste.bailleur_inscrit,
     NatureGeste.bailleur_retire,
     NatureGeste.locataire_inscrit,
+    NatureGeste.meme_foyer,
 )
 
 

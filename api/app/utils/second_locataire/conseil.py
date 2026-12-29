@@ -13,6 +13,7 @@ from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.utils import horloge
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
+from app.utils.comptes import est_en_attente
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.noms import nom_affiche, nom_du_fichier_affiche
@@ -93,7 +94,7 @@ def lister(session: Session, langue: str) -> list[SecondLocataireLu]:
             nom_affiche=p.nom,
             arrive_le=p.entree,
             inscrit_le=horloge.jour_civil(p.compte.cree_le) if p.compte else None,
-            a_valider=bool(p.compte and not p.compte.actif),
+            a_valider=bool(p.compte and est_en_attente(p.compte)),
             lots=noms(c.quitterait[p.ref]),
         )
 

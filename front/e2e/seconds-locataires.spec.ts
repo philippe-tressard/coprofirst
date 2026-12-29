@@ -111,6 +111,43 @@ test('le conseil enregistre le départ de l’ancien locataire', async ({ page }
 	]);
 });
 
+test('un compte validé puis un départ relisent les blocs qui en dépendent', async ({ page }) => {
+	let valide = false;
+	let parti = false;
+	const comptes = [
+		{ id: 11, nom_affiche: 'Alice DUPONT', statut: 'locataire', cree_le: '2026-12-03T09:00:00' },
+	];
+	await page.clock.setFixedTime(new Date('2026-12-29T10:00:00Z'));
+	await simulerApi(page);
+	await page.route(/\/api\/admin\/comptes-en-attente/, (route) =>
+		route.fulfill({ json: valide ? [] : comptes }),
+	);
+	await page.route(/\/api\/admin\/comptes\/11\/traiter/, (route) => {
+		valide = true;
+		return route.fulfill({ json: {} });
+	});
+	await page.route(/\/api\/admin\/seconds-locataires/, (route) => {
+		if (route.request().method() === 'POST') parti = true;
+		const nouveau = { ...A_VALIDER.nouveau, a_valider: !valide };
+		return route.fulfill({ json: parti ? [] : [{ ...A_VALIDER, nouveau }] });
+	});
+	let lectures = 0;
+	await page.route(/\/api\/admin\/departs/, (route) => {
+		lectures += 1;
+		return route.fulfill({ json: [] });
+	});
+	await page.goto('/espace-cs');
+	await attendreHydratation(page);
+	const carte = laSection(page).locator('.carte-decision');
+	await expect(carte).toContainText('Validez d’abord son compte');
+	//  Rejeter passe par le même retrait de la file que valider, sans formulaire.
+	await page.getByRole('button', { name: '✗ Rejeter' }).click();
+	await carte.getByRole('button', { name: 'Enregistrer un départ' }).click();
+	await expect.poll(() => lectures).toBe(1);
+	await carte.getByRole('button', { name: 'Enregistrer le départ' }).click();
+	await expect.poll(() => lectures).toBe(2);
+});
+
 test('les locataires successifs d’un lot se lisent aux Archives des baux', async ({ page }) => {
 	await simulerApi(page);
 	const lot: LocatairesDuLot = {

@@ -428,4 +428,5 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Décidé** : dans Espace CS › Comptes & accès, avant « Départs », le conseil voit chaque lot à deux locataires, et l'inscrit qui désigne un logement déjà loué. Même nom de famille : « Même foyer ». Sinon, second nouvel arrivant : « Remplacement probable » ; sinon « À confirmer ». Il confirme le foyer, ou enregistre un départ en disant qui est parti. Les locataires successifs d'un lot se lisent dans Espace CS › Baux › Archives, au conseil seul.
 - **Pourquoi** : le second restait sans lot, ou partageait les badges d'un locataire parti, sans que personne ne le sache.
 - **Écarté** : un départ enregistré d'office (il retire un lot et des badges) ; deviner le logement d'un propriétaire qui en a plusieurs.
-- **Tenu par** : `api/tests/test_second_locataire.py`, `front/e2e/seconds-locataires.spec.ts`.
+- **Conservation** : le bail écrit au départ d'un locataire qui n'en avait pas s'efface trois ans après, avec son historique (`purge_historique_bail`) ; un vrai bail reste.
+- **Tenu par** : `api/tests/test_second_locataire.py`, `api/tests/test_second_locataire_depart.py`, `front/e2e/seconds-locataires.spec.ts`.

@@ -4,13 +4,16 @@
   l'historique du lot — c'est elle qui fait taire l'alerte.
 - **Départ de l'un des deux** : LE geste de fin de bail (`utils/fin_de_bail.remplacer`). Celui qui
   louait sans bail en reçoit un, terminé aussitôt : sans lui, son passage ne laisserait aucune
-  trace et son compte resterait « sans départ enregistré » (`depart_compte/regles.departs`).
+  trace et son compte resterait « sans départ enregistré » (`depart_compte/regles.departs`). Ce
+  bail-là porte sa marque (`NatureGeste.parti_sans_bail`) et s'efface trois ans après, comme tout
+  ce qui touche un lot loué sans bail (`utils/purge_historique_bail`).
 
 Le cas est recalculé avant d'agir : entre l'écran et le clic, quelqu'un a pu le régler.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from typing import Optional
 
@@ -23,8 +26,9 @@ from app.models.core import Utilisateur
 from app.utils import horloge
 from app.utils.acces_bail import adopter_declares
 from app.utils.bailleur_du_lot import bailleur_du_lot
+from app.utils.comptes import est_en_attente
 from app.utils.fin_de_bail import remplacer
-from app.utils.historique_bail import SansBail, tracer, tracer_creation
+from app.utils.historique_bail import SansBail, changement, tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.locataire_du_bail import rattacher_compte
 from app.utils.rattachement_locataire import lier_locataire
@@ -36,6 +40,7 @@ from app.utils.second_locataire.personnes import Personne
 CAS_CHANGE = "Cette situation a changé depuis : relisez la liste"
 COMPTE_A_VALIDER = "Validez d'abord le compte de cette personne"
 DEPART_A_VENIR = "Un départ à venir s'enregistre sur le bail, dans l'onglet Baux"
+DEPART_AVANT_L_ARRIVEE = "Le départ ne peut pas être avant l'arrivée de cette personne"
 RIEN_A_QUITTER = "Cette personne ne loue aucun de ces lots"
 
 
@@ -54,7 +59,7 @@ def _le_cas(session: Session, ancien: str, nouveau: str) -> Cas:
         vu = _trouver(session, ancien, nouveau)
     if vu is None:
         raise HTTPException(409, CAS_CHANGE)
-    if vu.nouveau.compte and not vu.nouveau.compte.actif:
+    if vu.nouveau.compte and est_en_attente(vu.nouveau.compte):
         raise HTTPException(409, COMPTE_A_VALIDER)
     return vu
 
@@ -99,12 +104,23 @@ def meme_foyer(session: Session, ancien: str, nouveau: str, conseil: Utilisateur
     )
 
 
+def _arrivee_sur(parti: Personne, lots: set[int], jour: date) -> Optional[date]:
+    """Son arrivée sur CES lots — un bail ailleurs n'en dit rien. 422 si elle suit le départ."""
+    ici = replace(parti, baux=[b for b in parti.baux if b.lot_id in lots])
+    if any(d and d > jour for d in (ici.entree, *(b.date_entree for b in ici.baux))):
+        raise HTTPException(422, DEPART_AVANT_L_ARRIVEE)
+    return ici.entree
+
+
 def _baux_a_terminer(
-    session: Session, parti: Personne, lots: set[int], conseil: Utilisateur
+    session: Session,
+    parti: Personne,
+    lots: set[int],
+    entree: Optional[date],
+    conseil: Utilisateur,
 ) -> list[LocationBail]:
     """Le bail de chacun de ces lots, au nom de celui qui part — écrit s'il louait sans bail."""
     baux: list[LocationBail] = []
-    entree = parti.entree
     for lot_id in sorted(lots):
         siens = parti.baux_sur(lot_id)
         for bail in siens:
@@ -119,7 +135,9 @@ def _baux_a_terminer(
             rattacher_compte(bail, parti.compte.id)
             session.add(bail)
             session.flush()
-            tracer_creation(session, bail, conseil.id)
+            #  Sa marque : ce bail ne vit que le temps de son historique, trois ans.
+            dite = [changement("date_entree", None, entree)] if entree else []
+            tracer(session, bail, NatureGeste.parti_sans_bail, conseil.id, dite)
             siens = [bail]
         baux += siens
     for bail in baux:
@@ -147,7 +165,7 @@ def depart(
     lots = cas.quitterait[sort.ref]
     if not lots:
         raise HTTPException(409, RIEN_A_QUITTER)
-    finis = _baux_a_terminer(session, sort, lots, conseil)
+    finis = _baux_a_terminer(session, sort, lots, _arrivee_sur(sort, lots, jour), conseil)
     suivants = [b for i in sorted(lots) for b in reste.baux_sur(i)[-1:]]
     remplacer(session, finis, suivants, jour, conseil)
     session.flush()

@@ -67,6 +67,8 @@
 	let commandesEnAttente: CommandeAccesEnAttente[] = [];
 	let loading = true;
 	$: nbComptes = comptesEnAttente.length;
+	/** Les départs enregistrés depuis l'ouverture : la liste « Départs » se relit à chacun. */
+	let departsFaits = 0;
 	$: nbCommandes = commandesEnAttente.length;
 
 	//  ⚠️ Les 31 symboles `ah*` vivent dans `OngletAnnoncesHall.svelte` depuis le
@@ -317,16 +319,22 @@
 				{/each}
 			{/if}
 		</section>
-		<ChargementDiffere charger={() => import('#lib/components/SecondsLocataires.svelte')}>
-			{#snippet contenu(SecondsLocataires)}
-				<SecondsLocataires />
-			{/snippet}
-		</ChargementDiffere>
-		<ChargementDiffere charger={() => import('#lib/components/DepartsConseil.svelte')}>
-			{#snippet contenu(DepartsConseil)}
-				<DepartsConseil />
-			{/snippet}
-		</ChargementDiffere>
+		<!--  Un compte validé ouvre les gestes du premier bloc, un départ remplit le second :
+		      chacun se relit alors (#4323). -->
+		{#key nbComptes}
+			<ChargementDiffere charger={() => import('#lib/components/SecondsLocataires.svelte')}>
+				{#snippet contenu(SecondsLocataires)}
+					<SecondsLocataires onDepart={() => (departsFaits += 1)} />
+				{/snippet}
+			</ChargementDiffere>
+		{/key}
+		{#key departsFaits}
+			<ChargementDiffere charger={() => import('#lib/components/DepartsConseil.svelte')}>
+				{#snippet contenu(DepartsConseil)}
+					<DepartsConseil />
+				{/snippet}
+			</ChargementDiffere>
+		{/key}
 	{/if}
 {:else if onglet === 'badges'}
 	<!--  Le parc de badges a quitté « Mes lots & accès » (12/09/2026) : motif dans `pages.ts`. -->
