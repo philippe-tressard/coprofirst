@@ -430,3 +430,9 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : un départ enregistré d'office (il retire un lot et des badges) ; deviner le logement d'un propriétaire qui en a plusieurs.
 - **Conservation** : le bail écrit au départ d'un locataire qui n'en avait pas s'efface trois ans après, avec son historique (`purge_historique_bail`) ; un vrai bail reste.
 - **Tenu par** : `api/tests/test_second_locataire.py`, `api/tests/test_second_locataire_depart.py`, `front/e2e/seconds-locataires.spec.ts`.
+
+### n° 128 · en vigueur — Le liseré d'un urgent est deux fois plus épais que les autres
+29/12/2026 · — · l'utilisateur · non écrit dans `SKILL.md`
+- **Décidé** : la carte d'un dossier ou d'une actualité urgente porte un liseré rouge de 8 px, le double de celui des autres cartes (4 px), au Fil comme dans Dossiers, sur le site et dans les apps. La règle est un rapport (`calc(2 * var(--lisere-carte))`), posé une fois dans `normes.css`. Quand il paraît reste au n° 93.
+- **Pourquoi** : attirer l'attention ; à épaisseur égale, seule la teinte distinguait l'urgence.
+- **Tenu par** : `front/e2e/epingle-urgence-deux-rendus.spec.ts`.
