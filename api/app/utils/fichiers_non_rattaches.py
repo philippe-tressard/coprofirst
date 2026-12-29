@@ -77,12 +77,12 @@ AUTRES_COLONNES = frozenset({"config_site.valeur"})
 class NonRattache:
     id: int
     envoye_le: datetime
-    type: str
+    nature: str  #: son dossier et son extension
     octets: int
     cle: str = field(repr=False)  #: jamais au journal : elle porte le nom du fichier envoyé
 
     def __str__(self) -> str:
-        return f"{self.id}:{self.envoye_le:%Y-%m-%d}:{self.type}:{self.octets}"
+        return f"{self.id}:{self.envoye_le:%Y-%m-%d}:{self.nature}:{self.octets}"
 
 
 @dataclass
@@ -155,7 +155,7 @@ def relever(session: Session, maintenant: datetime | None = None) -> Releve:
                 NonRattache(
                     id=envoi.id,
                     envoye_le=envoi.cree_le,
-                    type=f"{dossier(envoi.cle)}/{extension}",
+                    nature=f"{dossier(envoi.cle)}/{extension}",
                     octets=st.chemin(envoi.cle).stat().st_size,
                     cle=envoi.cle,
                 )

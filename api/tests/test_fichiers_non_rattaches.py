@@ -14,7 +14,6 @@ import ast
 import logging
 import re
 import uuid
-from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -26,17 +25,18 @@ from app.models.communaute import PetiteAnnonce
 from app.models.core import ConfigSite
 from app.models.fichiers_recus import FichierRecu
 from app.utils import fichiers_non_rattaches as module
-from app.utils import horloge
 from app.utils.fichiers_non_rattaches import AGE_JOURS, colonne_connue, en_clair, relever
 from app.utils.stockage import stockage
 from tests.aides_base import compte
+from tests.aides_hasard import marque_unique
+from tests.aides_horloge import il_y_a_jours
 
 NOM = "releve-de-quelquun"
 
 
-def _envoi(session, jours: float = AGE_JOURS + 1, dossier: str = "fichiers", ecrire=True) -> str:
+def _envoi(session, jours: int = AGE_JOURS + 1, dossier: str = "fichiers", ecrire=True) -> str:
     cle = f"{dossier}/{uuid.uuid4().hex}_{NOM}.jpg"
-    session.add(FichierRecu(cle=cle, cree_le=horloge.maintenant() - timedelta(days=jours)))
+    session.add(FichierRecu(cle=cle, cree_le=il_y_a_jours(jours)))
     session.commit()
     if ecrire:
         stockage().ecrire(cle, b"12345")
@@ -73,7 +73,7 @@ def test_un_fichier_dont_l_envoi_n_est_pas_note_n_y_entre_jamais(disque_jetable,
 def test_un_envoi_sans_fichier_ou_sans_prefixe_est_compte_a_part(disque_jetable, session):
     avant = relever(session)
     absent = _envoi(session, ecrire=False)
-    session.add(FichierRecu(cle="fichiers/plan.pdf", cree_le=horloge.maintenant() - timedelta(99)))
+    session.add(FichierRecu(cle="fichiers/plan.pdf", cree_le=il_y_a_jours(99)))
     session.commit()
     stockage().ecrire("fichiers/plan.pdf", b"x")
     apres = relever(session)
@@ -91,7 +91,7 @@ ECRITURES = {
     "JSON échappé": lambda s, cle: _annonce(s, description='["' + cle.replace("/", "\\u002f")),
     "majuscules": lambda s, cle: _annonce(s, description=cle.upper()),
     "nom nu d'un réglage": lambda s, cle: s.add(
-        ConfigSite(cle=f"essai_{uuid.uuid4().hex[:8]}", valeur=cle.split("/")[1])
+        ConfigSite(cle=f"essai_{marque_unique(8)}", valeur=cle.split("/")[1])
     ),
 }
 
