@@ -140,8 +140,8 @@ def test_un_doute_juste_avant_un_effacement_arrete_tout_le_passage(s, monkeypatc
 
 
 def test_une_erreur_du_disque_arrete_le_passage_sans_dire_de_nom(s, monkeypatch, caplog):
-    """Le vrai `supprimer`, un disque qui refuse : le premier fichier reste sur le disque, et
-    le second n'est pas même tenté — il garde sa note d'envoi."""
+    """Le vrai `supprimer`, un disque qui refuse : rien ne part, le second n'est pas même
+    tenté, et les deux gardent leur note d'envoi — la nuit suivante les reprend."""
     premier, second = _envoi(s), _envoi(s)
     vrai = Path.unlink
 
@@ -150,14 +150,16 @@ def test_une_erreur_du_disque_arrete_le_passage_sans_dire_de_nom(s, monkeypatch,
             raise PermissionError(13, "refusé", str(chemin))
         return vrai(chemin, *args, **options)
 
-    monkeypatch.setattr(Path, "unlink", refuse)
-    with caplog.at_level(logging.INFO):
-        bilan = module.passer_chaque_nuit()
+    with monkeypatch.context() as disque:
+        disque.setattr(Path, "unlink", refuse)
+        with caplog.at_level(logging.INFO):
+            bilan = module.passer_chaque_nuit()
     assert (bilan.effaces, bilan.arret) == (0, "PermissionError")
     assert stockage().existe(premier) and stockage().existe(second)
     s.expire_all()
-    assert {f.cle for f in s.exec(select(FichierRecu))} == {second}
+    assert {f.cle for f in s.exec(select(FichierRecu))} == {premier, second}
     assert NOM not in caplog.text and "fichier_non_rattache_efface" not in caplog.text
+    assert module.passer_chaque_nuit().effaces == 2
 
 
 def test_le_plafond_borne_une_nuit_et_la_suivante_reprend(s, monkeypatch):

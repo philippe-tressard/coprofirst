@@ -169,12 +169,20 @@ class StockageDisque:
         return self.chemin(cle).read_bytes()
 
     def supprimer(self, cle: str) -> None:
+        """La note part avant le fichier, sa ligne d'envoi après : un disque qui refuse lève,
+        et le fichier resté se retrouve encore (`utils/effacements`)."""
         chemin = self.chemin(cle)
-        if self.noter:
-            from app.utils.effacements import noter_effacement  # effacements → stockage
+        if not self.noter:
+            chemin.unlink(missing_ok=True)
+            return
+        from app.utils.effacements import (
+            noter_effacement,
+            oublier_l_envoi,
+        )  # effacements → stockage
 
-            noter_effacement(cle)
+        noter_effacement(cle)
         chemin.unlink(missing_ok=True)
+        oublier_l_envoi(cle)
 
     def existe(self, cle: str) -> bool:
         try:
