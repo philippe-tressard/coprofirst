@@ -75,6 +75,25 @@ test('une question n’a pas d’intervenant, et l’écran dit pourquoi', async
 	);
 });
 
+test('corriger un dossier « Chez le prestataire » y désigne l’entreprise', async ({ page }) => {
+	const affaire = { ...DOSSIER, categorie: 'acces_accueil', statut: 'chez_prestataire' };
+	await simulerApi(page, (chemin) =>
+		chemin === '/api/tickets/62' ? { ...affaire, peut_corriger: true } : servir(chemin),
+	);
+	await page.goto('/tickets/62');
+	await attendreHydratation(page);
+	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
+
+	const intervenant = sectionFormulaire(page, 'Intervenant');
+	await intervenant.locator('button.section-pliee').click();
+	await intervenant.locator('select').first().selectOption('3');
+	const envoi = page.waitForRequest(
+		(r) => r.method() === 'PATCH' && r.url().endsWith('/api/tickets/62'),
+	);
+	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	expect((await envoi).postDataJSON()).toMatchObject({ prestataire_ids: [3] });
+});
+
 test('une suite sur une nuisance désigne l’intervenant, sans parler d’équipement', async ({
 	page,
 }) => {

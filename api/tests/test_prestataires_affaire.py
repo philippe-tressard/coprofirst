@@ -21,6 +21,7 @@ from app.routers.tickets.lot import LotDeVisites, VisiteDuLot, creer_visites_en_
 from app.schemas import TicketUpdate
 from app.utils import horloge
 from app.utils.prestataires_affaire import historique, liste_effective, prestataires_de
+from app.utils.valeurs import valeur
 from tests.aides_affaire import (  # noqa: F401
     _compte,
     _contrat,
@@ -338,6 +339,22 @@ def test_peut_changer_prestataires(session, role, categorie, statut, attendu):
         #  Servi, le geste passe par la route : la liste change vraiment.
         p = _prestataire(session)
         assert _ids(_corriger(session, lecteur, t.id, prestataire_ids=[p.id])) == [p.id]
+
+
+@pytest.mark.parametrize("categorie", ["acces_accueil", "nuisance"])
+def test_le_conseil_designe_sur_un_dossier_deja_chez_le_prestataire(session, categorie):
+    """#4344, le cas signalé : le dossier d'un résident, déjà « Chez le prestataire »,
+    hors du bâti — la correction du conseil y nomme l'entreprise, et l'état ne bouge pas."""
+    cs = _compte(session, role=CS)
+    dossier = _creer(session, _compte(session), categorie=categorie)
+    _corriger(session, cs, dossier.id, statut="chez_prestataire")
+    p = _prestataire(session).id
+
+    lu = _corriger(session, cs, dossier.id, prestataire_ids=[p])
+
+    assert _ids(lu) == [p]
+    assert _colonne_et_lignes(session, dossier.id) == (p, [p])
+    assert valeur(lu.statut) == "chez_prestataire"
 
 
 def test_un_resident_qui_envoie_la_liste_ne_change_rien(session):
