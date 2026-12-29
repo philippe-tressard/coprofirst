@@ -10,7 +10,11 @@ export const ARRIVEE: Record<string, string> = {
 	'Votre arrivée ou votre achat': 'Your arrival or your purchase',
 	'Pour aller plus vite : le conseil validera votre compte plus facilement. Vous pourrez aussi répondre plus tard.':
 		"To speed things up: the co-owners' council will approve your account more easily. You can also answer later.",
-	'Venez-vous d’emménager ?': 'Have you just moved in?',
+	'Emménagez-vous dans la résidence ?': 'Are you moving into the residence?',
+	'« Oui » si vous arrivez ou venez d’arriver. « Non » si vous y habitez déjà et créez seulement votre compte.':
+		'“Yes” if you are moving in or have just moved in. “No” if you already live there and are only creating your account.',
+	'Bienvenue ! Une fois votre compte validé, le conseil syndical vous transmet les consignes et fait mettre votre nom sur l’interphone et la boîte aux lettres. Il annonce votre arrivée dans l’application et, s’il y en a un, sur le groupe WhatsApp de la résidence (nom et bâtiment seulement) : dites-lui si vous ne voulez pas y être annoncé.':
+		"Welcome! Once your account is approved, the co-owners' council sends you the residence's instructions and has your name put on the intercom and the letterbox. It announces your arrival in the application and, if there is one, on the residence's WhatsApp group (name and block only): tell it if you do not want to be announced there.",
 	'A-t-elle emménagé récemment ?': 'Have they moved in recently?',
 	'Avez-vous acheté récemment ?': 'Have you bought recently?',
 	'A-t-elle acheté récemment ?': 'Have they bought recently?',
@@ -49,6 +53,15 @@ export const ARRIVEE: Record<string, string> = {
 		'Your units, the list of blocks, your answers about your arrival and the history of your requests may be missing from this screen.',
 
 	//  Le conseil
+	'Message de bienvenue : le groupe lit le nom et le bâtiment, rien d’autre. Décochez si la personne ne veut pas y être annoncée.':
+		'Welcome message: the group sees the name and the block, nothing else. Untick if the person does not want to be announced there.',
+	'Le message de bienvenue part vers le groupe.': 'The welcome message is on its way to the group.',
+	'Cette personne a déjà eu son message de bienvenue : rien n’est reparti au groupe.':
+		'This person has already had their welcome message: nothing was sent to the group again.',
+	'L’annonce d’arrivée n’est pas publiée à tous : rien n’est parti au groupe.':
+		'The arrival announcement is not published to everyone: nothing was sent to the group.',
+	'La diffusion WhatsApp est désactivée : rien n’est parti au groupe.':
+		'WhatsApp sharing is turned off: nothing was sent to the group.',
 	'Arrivée ou achat': 'Arrival or purchase',
 	Compléter: 'Complete',
 	'Les réponses sur l’arrivée n’ont pas pu être lues.':

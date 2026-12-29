@@ -54,8 +54,8 @@ l'intéressé ne pourrait ni lire ni modifier serait exactement le défaut de
 
 Le conseil syndical accueille le locataire qu'il a saisi, avec ou sans compte
 (`utils/bienvenue_locataire`) : le même texte, SANS l'étage — la personne ne l'a donné
-que pour l'application. Le groupe WhatsApp n'est jamais servi d'office : c'est une case
-que le conseil coche (arbitrage n° 99), et l'annonce que publie l'arrivant n'y va pas.
+que pour l'application. Le groupe WhatsApp se confirme par le conseil, case cochée d'avance
+(#4342, arbitrage n° 131) : `texte_du_groupe` en ôte l'étage et l'ancien occupant.
 """
 
 from __future__ import annotations
@@ -67,6 +67,7 @@ from sqlmodel import Session, select
 from app.models.core import Batiment, Ticket, Utilisateur
 from app.utils.courriel_entrant import nouveau_jeton
 from app.utils.nature_affaire import ACTUALITE, statut_pour
+from app.utils.noms import nom_affiche
 from app.utils.perimetres import perimetre_cible_json
 
 #: Le titre est stable : c'est lui qui sert de garde contre le doublon.
@@ -168,6 +169,15 @@ def annonces_d_arrivee(session: Session, comptes: set[int]) -> set[int]:
     if not comptes:
         return set()
     return {t.auteur_id for t in session.exec(_annonces().where(Ticket.auteur_id.in_(comptes)))}
+
+
+def texte_du_groupe(session: Session, user: Utilisateur) -> tuple[str, str]:
+    """Le titre et le corps que lit le GROUPE : le nom et le bâtiment, rien d'autre (#4342)."""
+    nom_complet = nom_affiche(user.prenom, user.nom)
+    nom_batiment = _nom_batiment(session, user.batiment_id)
+    return titre_annonce(nom_complet, nom_batiment), corps_annonce(
+        nom_complet, nom_batiment, None, ""
+    )
 
 
 def creer_annonce_arrivee(

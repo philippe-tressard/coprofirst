@@ -162,6 +162,9 @@ GESTES_SENSIBLES = {
     ("routers/bailleur/arrivants.py", "enregistrer_arrivant"): "le conseil saisit le "
     "locataire arrivant d'un lot (#3778) : les coordonnées d'une personne sans compte, "
     "saisies par un tiers, et le bail qu'il remplace terminé",
+    ("routers/admin/arrivants.py", "accueil_arrivant"): "le conseil envoie au groupe de la "
+    "résidence le nom d'un arrivant (#4342) : l'annonce porte ce nom, jamais celui de qui l'a "
+    "envoyée",
     ("routers/bailleur/bienvenue.py", "publier_bienvenue"): "le conseil publie le nom d'un "
     "locataire à toute la résidence, et peut l'envoyer au groupe (#3935) : l'annonce d'un "
     "locataire inscrit porte son nom à lui, jamais celui de qui l'a publiée",

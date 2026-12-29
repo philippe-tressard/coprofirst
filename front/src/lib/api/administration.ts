@@ -232,7 +232,12 @@ export const admin = {
 	 */
 	accueilArrivant: (
 		id: number,
-		data: { batiment?: string | null; ancien_resident?: string | null },
+		data: {
+			batiment?: string | null;
+			ancien_resident?: string | null;
+			/** Le message de bienvenue part aussi au groupe (#4342). */
+			partager_whatsapp?: boolean;
+		},
 	) => api.post<AccueilArrivantResultat>(`/admin/utilisateurs/${id}/accueil-arrivant`, data),
 	/**  L'adresse de la fiche des consignes (PDF), pour un lien — seul
 	 *   `LienConsignes` la rend (#1578 ; `lint:lien-consignes`). `langue` se choisit à

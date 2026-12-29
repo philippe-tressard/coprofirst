@@ -186,6 +186,7 @@ def _partager_sur_le_groupe(
     commentaire: Optional[str] = None,
     fichiers_urls: Optional[list[str]] = None,
     page: Optional[str] = None,
+    texte: Optional[tuple[str, str]] = None,
 ) -> None:
     from app.utils.diffusion import config_diffusion
 
@@ -203,6 +204,8 @@ def _partager_sur_le_groupe(
         ticket.description or "",
         premiere_photo(ticket.photos_urls),
     )
+    if texte is not None:
+        titre, contenu = texte
     if commentaire is not None:
         #  Une Suite part seule : le fil qui la précède se lit dans l'application.
         #  Le rappel et le lien viennent de `message_suite` : le canal place le
@@ -355,6 +358,7 @@ def diffuser_actualite(
     commentaire: Optional[str] = None,
     fichiers_urls: Optional[list[str]] = None,
     page_whatsapp: Optional[str] = None,
+    texte_whatsapp: Optional[tuple[str, str]] = None,
 ) -> None:
     """Fait partir ce que l'auteur a coché — rien du tout si l'actualité est réservée.
 
@@ -363,7 +367,8 @@ def diffuser_actualite(
 
     `page_whatsapp` : la page du site où mène le message du groupe, à la place de la fiche
     de l'actualité — les consignes, pour un message de bienvenue (#3969). Une Suite garde
-    le lien de son fil.
+    le lien de son fil. `texte_whatsapp` : le titre et le texte du groupe, quand il doit en
+    lire MOINS que l'actualité (ni étage ni ancien occupant à une arrivée, #4342).
     """
     if reservee_au_conseil(ticket):
         return
@@ -375,6 +380,7 @@ def diffuser_actualite(
             commentaire=commentaire,
             fichiers_urls=fichiers_urls,
             page=page_whatsapp,
+            texte=texte_whatsapp,
         )
     if syndic or cs or auteur:
         _ecrire_au_syndic_et_au_cs(

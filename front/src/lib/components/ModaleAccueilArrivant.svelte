@@ -14,6 +14,8 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { createEventDispatcher } from 'svelte';
 	import { admin as adminApi, type User } from '#lib/api/index.ts';
+	import BienvenueAuGroupe from '#lib/components/BienvenueAuGroupe.svelte';
+	import { annonceDuGroupe } from '#lib/comptes.ts';
 	import Modale from '#lib/components/Modale.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -26,19 +28,23 @@
 
 	let batiment = utilisateur.batiment_id ? (batimentsMap[utilisateur.batiment_id] ?? '') : '';
 	let ancienResident = '';
+	let whatsapp = true;
 	let envoi = false;
 
 	async function lancer() {
 		envoi = true;
 		try {
-			await adminApi.accueilArrivant(utilisateur.id, {
+			const rendu = await adminApi.accueilArrivant(utilisateur.id, {
 				batiment: batiment || null,
 				ancien_resident: ancienResident || null,
+				partager_whatsapp: whatsapp,
 			});
 			toast(
 				'success',
 				$t("Actions d'accueil envoyées pour {nom}.", { nom: utilisateur.nom_affiche }),
 			);
+			const groupe = annonceDuGroupe(rendu.groupe);
+			if (groupe) toast(groupe.ton, groupe.texte);
 			fermer();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -73,6 +79,7 @@
 			<input bind:value={ancienResident} placeholder={$t("Nom de l'ancien occupant…")} />
 		</label>
 	</div>
+	<BienvenueAuGroupe bind:whatsapp />
 	<div class="modal-footer">
 		<button class="btn btn-outline" on:click={fermer}>{$t('Annuler')}</button>
 		<button class="btn btn-primary" disabled={envoi} on:click={lancer}>

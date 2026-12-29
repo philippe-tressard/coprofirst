@@ -66,7 +66,17 @@ ANNONCE_ARRIVEE_DU_CONSEIL = (
     "l'envoyer alors au groupe de messagerie de la résidence. Ils lisent encore l'annuaire "
     "du conseil syndical"
 )
-QUI_LIT_QUOI_BIENVENUE = QUI_LIT_QUOI.replace(ANNONCE_ARRIVEE, ANNONCE_ARRIVEE_DU_CONSEIL)
+#: (phrase d'avant, phrase servie) : le message de bienvenue vaut pour tout arrivant, et il peut
+#: s'y opposer (#4342, migration 0446). Texte accepté par Philippe le 29/12/2026.
+BIENVENUE_AU_GROUPE = (
+    "(nom et bâtiment seulement), et l'envoyer alors au groupe de messagerie de la résidence.",
+    "(nom et bâtiment seulement). À votre arrivée, il peut aussi envoyer un message de "
+    "bienvenue au groupe de messagerie de la résidence (nom et bâtiment seulement), sauf si "
+    "vous lui demandez de ne pas le faire.",
+)
+QUI_LIT_QUOI_BIENVENUE = QUI_LIT_QUOI.replace(
+    ANNONCE_ARRIVEE, ANNONCE_ARRIVEE_DU_CONSEIL.replace(*BIENVENUE_AU_GROUPE)
+)
 
 #: Les personnes dont le site garde l'identité SANS qu'elles aient de compte (#2957) :
 #: le locataire saisi par son bailleur (`models/bailleur.LocationBail.locataire_*`), les
@@ -213,6 +223,7 @@ CONSERVATION_HISTORIQUE_LOCATIONS_EN = (
 __all__ = [
     "ANNONCE_ARRIVEE",
     "ANNONCE_ARRIVEE_DU_CONSEIL",
+    "BIENVENUE_AU_GROUPE",
     "QUI_LIT_QUOI_BIENVENUE",
     "ACCES_ANCIEN",
     "CONSERVATION_BAUX",
