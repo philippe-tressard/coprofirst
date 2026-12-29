@@ -132,6 +132,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "après le démarrage (#3878, `utils/effacements`) — un fichier effacé sur l'actif revient "
     "avec le pair à la bascule : l'effacement promis par la politique de confidentialité "
     "n'est plus tenu que sur un nœud",
+    "fichiers_non_rattaches": "le relevé, chaque nuit, des fichiers envoyés depuis plus de "
+    "trente jours que rien ne cite (`utils/fichiers_non_rattaches`) — ceux des formulaires "
+    "abandonnés s'accumulent sans que personne ne le voie",
     "canari_ia": "le canari nocturne de l'assistant IA (#2369) — plus rien ne prouve que le "
     "modèle qui lit les courriels reçus refuse d'obéir à un courriel piégé, ni que la porte "
     "écarte ce qu'il écrirait ; le contrôle de 06:00 le dit alors INCONNU",
@@ -174,6 +177,7 @@ TACHES_HORS_DEMO: dict[str, str] = {
     "purge_comptes_inactifs": "supprime des comptes ; la remise à zéro nocturne la remplace",
     "fermeture_comptes_partis": "ferme des comptes et leur écrit",
     "purges_quotidiennes": "efface des données d'exemple ; la remise à zéro nocturne la remplace",
+    "fichiers_non_rattaches": "la démo ne reçoit aucun fichier",
     "backup": "rien à sauvegarder : la démo se régénère chaque nuit",
     "courriel_reponses": "relève IMAP : un appel sortant",
     "synthese_affaires": "appel à l'IA et courriel au conseil",

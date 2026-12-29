@@ -279,12 +279,19 @@ async def lifespan(app: FastAPI):
         id="purge_comptes_inactifs",
     )
 
-    from app.utils import fin_de_bail, purge_arrivees, purge_historique_bail, purge_ventes
+    from app.utils import (
+        fichiers_non_rattaches,
+        fin_de_bail,
+        purge_arrivees,
+        purge_historique_bail,
+        purge_ventes,
+    )
 
     fin_de_bail.enregistrer(scheduler)  # chaque heure à :10, les sorties de la veille (#4132)
     purge_historique_bail.enregistrer(scheduler)  # 04:44, trois ans après la fin du bail (#3974)
     purge_ventes.enregistrer(scheduler)  # 04:47, deux ans après la vente d'un lot (#4129)
     purge_arrivees.enregistrer(scheduler)  # 04:49, deux ans après la réponse (#4130)
+    fichiers_non_rattaches.enregistrer(scheduler)  # 05:20, le relevé — n'efface rien
     from app.utils.depart_compte import tache as _depart_compte
 
     _depart_compte.enregistrer(scheduler)  # 08:20, les comptes des personnes parties (#4132)
