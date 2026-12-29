@@ -25,7 +25,6 @@ from app.models.core import (
     MembreCS,
     MembreSyndic,
     RoleUtilisateur,
-    StatutUtilisateur,
     Utilisateur,
 )
 from app.utils.noms import nom_affiche
@@ -385,18 +384,6 @@ def membres_cs_ou_admin(session: Session) -> list[Utilisateur]:
             )
         ).all()
     )
-
-
-def conseil_et_syndic(session: Session) -> list[Utilisateur]:
-    """Qui un dossier URGENT prévient dans l'application : le conseil, l'administration, et
-    les comptes du syndic (#4325). Le droit de LIRE le dossier se juge chez l'appelant."""
-    conseil = membres_cs_ou_admin(session)
-    syndics = select(Utilisateur).where(
-        Utilisateur.actif == True,  # noqa: E712
-        Utilisateur.statut == StatutUtilisateur.syndic,
-        Utilisateur.id.not_in([c.id for c in conseil]),  # type: ignore[union-attr]
-    )
-    return conseil + list(session.exec(syndics).all())
 
 
 def gestionnaire_puis_cs(session: Session) -> list[tuple[int | None, str]]:

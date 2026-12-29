@@ -12,7 +12,7 @@ de ce que la cloche décide : le profil (`sonner`) et les motifs système
 ## Ce qu'elle pousse : l'alerte, et rien d'autre
 
 Décisions de Philippe : l'alerte d'une actualité ⚡ urgente, chez ses lecteurs
-(18/11/2026, #2789), et celle d'un dossier urgent, chez ceux qui le traitent
+(18/11/2026, #2789), et celle d'un dossier urgent, chez le conseil et l'administration
 (29/12/2026, #4325, `utils/alerte_dossier`). Elles portent `TYPE_POUSSE`, et c'est le
 seul type que `noter` retient ; toute autre cloche reste dans l'application. L'alerte se
 pose par `alerte_actualite.poser_l_alerte`, et nulle part ailleurs (🔒

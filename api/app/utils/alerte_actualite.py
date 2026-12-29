@@ -1,7 +1,7 @@
 """L'ALERTE d'une actualité ⚡ urgente, et la pose de toute alerte sur un téléphone (#2789).
 
-Une seconde alerte sonne depuis le 29/12/2026 : celle d'un dossier urgent, chez ceux qui le
-traitent (`utils/alerte_dossier`, #4325). Les deux se posent par `poser_l_alerte`, ici.
+Une seconde alerte sonne depuis le 29/12/2026 : celle d'un dossier urgent, chez le conseil
+et l'administration (`utils/alerte_dossier`, #4325). Les deux se posent par `poser_l_alerte`, ici.
 
 ## La décision de Philippe (18/11/2026)
 

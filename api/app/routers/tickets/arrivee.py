@@ -12,8 +12,9 @@ Canal                Destinataires               Pourquoi cette portée
 ===================  ==========================  ==============================
 notification in-app  tout le conseil (+ admin)   une ligne dans une liste qu'on
                                                  parcourt ne dérange personne
-alerte (urgent)      les mêmes (+ syndic), s'ils  le téléphone sonne (#4325) : elle
-                     lisent le dossier           REMPLACE la ligne ci-dessus
+alerte (urgent)      les mêmes                   le téléphone sonne (#4325) : elle
+                                                 REMPLACE la ligne ci-dessus, que
+                                                 le syndic, lui, reçoit alors
 courriel             CS du **périmètre**, moins  une boîte aux lettres, si — et
                      ceux déjà servis            deux fois, encore plus
 ===================  ==========================  ==============================
@@ -27,9 +28,9 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import BackgroundTasks
-from sqlmodel import Session
+from sqlmodel import Session, select
 
-from app.models.core import Ticket, Utilisateur
+from app.models.core import StatutUtilisateur, Ticket, Utilisateur
 from app.utils.alerte_dossier import sonner_chez_le_conseil
 from app.utils.destinataires import (
     batiments_du_perimetre,
@@ -85,21 +86,26 @@ def _notifier_cs_creation(
     avec ce que le résident a demandé.
     """
     titre = f"Nouveau ticket : {ticket.titre}"
+    avertis = membres_cs_ou_admin(session)
     if urgence:
         #  L'alerte, À LA PLACE de la cloche ordinaire : une notification par personne (#4325).
+        #  Le syndic garde la sienne, qui ne sonne sur aucun téléphone.
         sonner_chez_le_conseil(session, ticket, auteur, titre=titre)
-    else:
-        batiments = batiments_du_perimetre(parse_json_perimetres(ticket.perimetre_cible))
-        for member in membres_cs_ou_admin(session):
-            sonner(
-                session,
-                batiments=batiments,
-                destinataire_id=member.id,
-                type="ticket_update",
-                titre=titre,
-                corps=couper_au_mot(ticket.description, 200),
-                lien=lien_ticket(ticket.id),
-            )
+        alertes = {m.id for m in avertis}
+        syndics = select(Utilisateur).where(Utilisateur.statut == StatutUtilisateur.syndic)
+        avertis = [s for s in session.exec(syndics).all() if s.id not in alertes]
+
+    for member in avertis:
+        sonner(
+            session,
+            batiments=batiments_du_perimetre(parse_json_perimetres(ticket.perimetre_cible)),
+            destinataire_id=member.id,
+            type="ticket_update",
+            titre=titre,
+            corps=couper_au_mot(ticket.description, 200),
+            lien=lien_ticket(ticket.id),
+            urgente=urgence,
+        )
 
     if background_tasks is None or auteur is None or not par_courriel:
         #  Sans tâche de fond, il n’y a pas d’envoi possible : le dire plutôt que

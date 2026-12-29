@@ -80,8 +80,8 @@ ACCES = [
         "seules partent vers votre téléphone l'alerte d'une actualité marquée urgente",
     ),
     (
-        "… et un dossier urgent, chez ceux qui le traitent (#4325)",
-        ("utils/alerte_dossier.py", "conseil_et_syndic(session)"),
+        "… et un dossier urgent, chez le conseil et l'administration (#4325)",
+        ("utils/alerte_dossier.py", "membres_cs_ou_admin(session)"),
         "l'alerte d'un dossier urgent",
     ),
     (

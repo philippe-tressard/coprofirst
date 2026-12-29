@@ -1,4 +1,4 @@
-"""L'ALERTE d'un dossier urgent — chez ceux qui le traitent, sur leur téléphone aussi (#4325).
+"""L'ALERTE d'un dossier urgent — le téléphone du conseil et de l'administration sonne (#4325).
 
 ## La décision de Philippe (29/12/2026)
 
@@ -8,13 +8,13 @@ réservait la sonnerie aux actualités ⚡. L'alerte se pose par la même foncti
 
 | Question | Tranchée |
 |---|---|
-| Qui reçoit | le conseil, l'administration et le syndic (`destinataires.conseil_et_syndic`) — jamais les autres résidents —, s'ils LISENT le dossier (`ticket_visible`), chacun selon son profil ; l'auteur du geste excepté |
+| Qui reçoit | le conseil et l'administration (`destinataires.membres_cs_ou_admin`), s'ils LISENT le dossier (`ticket_visible`), chacun selon son profil ; l'auteur du geste excepté. Ni les autres résidents, ni le syndic |
 | Quand | le dossier est créé urgent, ou le DEVIENT : une fois par passage |
 | Quel geste | celui de n'importe qui peut marquer le dossier urgent, son auteur compris |
 
-⚠️ Le syndic ne lit pas tout : un dossier dont les destinataires sont ceux de sa
-catégorie lui est le plus souvent fermé. Son téléphone sonnerait pour une page qu'il ne
-peut pas ouvrir : sans le droit de lire, il n'est pas prévenu.
+Le syndic garde la cloche ordinaire qu'un dossier créé urgent lui posait déjà
+(`routers/tickets/arrivee`), sans sonnerie, et rien quand un dossier le devient.
+Qui est aussi du conseil ou de l'administration suit leur règle : un seul avis.
 
 ## Le passage se juge sur l'ÉTAT, pas sur l'option
 
@@ -37,7 +37,7 @@ from sqlmodel import Session
 from app.models.core import Ticket, Utilisateur
 from app.utils.alerte_actualite import poser_l_alerte
 from app.utils.categories_ticket import ticket_urgent
-from app.utils.destinataires import conseil_et_syndic
+from app.utils.destinataires import membres_cs_ou_admin
 from app.utils.nature_affaire import est_actualite, est_bug
 
 #: Le corps d'une alerte de dossier qui n'a rien d'autre à dire (un dossier sans texte).
@@ -57,14 +57,14 @@ def sonner_chez_le_conseil(
     titre: str,
     suite: str | None = None,
 ) -> set[int]:
-    """Pose l'alerte chez ceux qui traitent ce dossier — rend les comptes prévenus.
+    """Pose l'alerte chez le conseil et l'administration — rend les comptes prévenus.
 
     Ne valide pas la transaction : l'appelant le fait, et le téléphone sonne après.
     """
     return poser_l_alerte(
         session,
         ticket,
-        [c for c in conseil_et_syndic(session) if auteur is None or c.id != auteur.id],
+        [c for c in membres_cs_ou_admin(session) if auteur is None or c.id != auteur.id],
         titre=titre,
         suite=suite,
         repli=CORPS_DE_REPLI,

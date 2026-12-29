@@ -169,23 +169,24 @@ DETAIL_ALERTE: Passages = (
     ),
 )
 
-#: #4325 : l'alerte d'un dossier urgent sonne aussi, chez ceux qui le traitent
-#: (`utils/alerte_dossier`). La migration 0444 passe du texte de la 0421 à celui-ci.
+#: #4325 : l'alerte d'un dossier urgent sonne aussi, chez le conseil et
+#: l'administration (`utils/alerte_dossier`). La migration 0444 passe du texte de la 0421 à
+#: celui-ci, accepté mot pour mot par Philippe le 29/12/2026, dans les deux langues.
 ALERTE_DOSSIER: Passages = (
     (
         "<strong>Seule l'alerte d'une actualité marquée urgente</strong> (fuite, ascenseur "
         "bloqué) part vers votre téléphone\xa0; tout autre avis reste dans l'application.",
         "Seules partent vers votre téléphone <strong>l'alerte d'une actualité marquée "
-        "urgente</strong> (fuite, ascenseur bloqué) et, pour les membres du conseil syndical, "
-        "l'administrateur et le syndic, <strong>l'alerte d'un dossier urgent</strong>\xa0; tout "
+        "urgente</strong> (fuite, ascenseur bloqué) et, pour les membres du conseil syndical et "
+        "l'administrateur, <strong>l'alerte d'un dossier urgent</strong>\xa0; tout "
         "autre avis reste dans l'application.",
     ),
 )
 #: La même, en anglais.
 ALERTE_DOSSIER_EN = (
     "Only these alerts go to your phone: <strong>the alert for a news item marked "
-    "urgent</strong> (leak, lift stuck) and, for members of the co-owners' council, the "
-    "administrator and the managing agent, <strong>the alert for an urgent case</strong>; any "
+    "urgent</strong> (leak, lift stuck) and, for members of the co-owners' council and the "
+    "administrator, <strong>the alert for an urgent case</strong>; any "
     "other notice stays in the application."
 )
 

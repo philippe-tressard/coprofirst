@@ -70,8 +70,11 @@ TRADUCTIONS_RELUES: dict[tuple[str, str], TraductionRelue] = {
         traduction="0a8fdb782120e99519f3666b973f4c6ecd341ad2612102f6997107511144a09f",
         le="2026-12-26",
     ),
-    #  La politique attend l'accord de Philippe sur la phrase de l'alerte d'un dossier
-    #  (#4325, `ALERTE_DOSSIER_EN`) : d'ici là, l'interface anglaise en lit le français.
+    ("politique_confidentialite", "en"): TraductionRelue(
+        source="45c315aa0a807f8b9bb513d5b4afa91f1554c2f4cbe1ae7bceeed2dbfee167a1",
+        traduction="87249a67dabb7a8bc340aade2d674ccc5a9d1d7f4496d561949660852d24df72",
+        le="2026-12-29",
+    ),
 }
 
 

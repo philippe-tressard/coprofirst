@@ -1,12 +1,12 @@
-"""🔒 L'alerte d'un dossier urgent : le téléphone de ceux qui le traitent sonne (#4325).
+"""🔒 L'alerte d'un dossier urgent : le téléphone du conseil et de l'administration sonne (#4325).
 
 Décision de Philippe du 29/12/2026 (`utils/alerte_dossier`). Ce fichier tient :
 
 1. **chaque chemin de l'urgence** — création, correction (`urgente` et `priorite`), Suite
    ajoutée ou corrigée, bogue reclassé —, par les vraies routes ;
 2. **une notification par personne**, à la création comme au passage, et rien au second geste ;
-3. **qui la reçoit** : le conseil et l'administration, le syndic s'il lit le dossier, jamais
-   un autre résident ni l'auteur du geste, et selon le profil de chacun ;
+3. **qui la reçoit** : le conseil et l'administration, jamais un autre résident ni l'auteur du
+   geste, et selon le profil de chacun ; le syndic garde sa cloche, qui ne sonne pas ;
 4. **ce que lit le téléphone** : la bannière sert ce dossier ;
 5. **aucune écriture de la priorité** hors des chemins qui appellent l'alerte.
 """
@@ -92,7 +92,8 @@ def test_un_dossier_cree_urgent_pose_une_seule_notification_par_personne(scene):
     ident = scene.deposer(urgente=True)
     assert scene.alertes_de(ident) == sorted(scene.traitants)
     #  Le doublon : la cloche ordinaire d'un nouveau dossier ne s'ajoute pas à l'alerte.
-    assert len(scene.cloches(ident)) == len(scene.traitants)
+    avertis = [n.destinataire_id for n in scene.cloches(ident)]
+    assert sorted(avertis) == sorted(scene.traitants | {scene.syndic})
     for alerte in scene.alertes(ident):
         assert (alerte.titre, alerte.corps) == ("Nouveau ticket : Fuite", TEXTE)
         assert alerte.urgente
@@ -193,13 +194,37 @@ def test_l_auteur_du_geste_n_est_pas_prevenu(scene):
     assert scene.alertes_de(ident) == sorted(scene.traitants - {scene.conseil_id})
 
 
-def test_le_syndic_n_est_prevenu_que_du_dossier_qu_il_lit(scene):
-    ferme = scene.deposer(scene.conseil, urgente=True)
-    assert scene.syndic not in scene.alertes_de(ferme)
-    ouvert = scene.deposer(scene.conseil, urgente=True, public_cible=["résidents"])
-    assert scene.syndic in scene.alertes_de(ouvert)
-    #  Le voisin lit ce dossier ouvert à tous : il n'est pas prévenu pour autant.
-    assert scene.voisin not in scene.alertes_de(ouvert)
+def test_le_syndic_garde_sa_cloche_et_son_telephone_ne_sonne_pas(scene):
+    """Ce qu'il recevait avant l'alerte, ni plus ni moins — qu'il lise le dossier ou non."""
+    for champs in ({}, {"public_cible": ["résidents"]}):
+        ident = scene.deposer(scene.conseil, urgente=True, **champs)
+        siennes = [n for n in scene.cloches(ident) if n.destinataire_id == scene.syndic]
+        assert [(n.type, n.titre, n.corps, n.urgente) for n in siennes] == [
+            ("ticket_update", "Nouveau ticket : Fuite", DESCRIPTION, True)
+        ]
+        #  Le voisin lit le second, ouvert à tous : il n'est pas prévenu pour autant.
+        assert scene.voisin not in {n.destinataire_id for n in scene.cloches(ident)}
+
+
+@pytest.mark.parametrize("chemin", ["corriger", "suivre"])
+def test_le_syndic_n_apprend_pas_un_dossier_devenu_urgent(scene, chemin):
+    ident = scene.deposer(scene.conseil, public_cible=["résidents"])
+    getattr(scene, chemin)(ident, urgente=True)
+    assert scene.alertes(ident) != []
+    assert scene.syndic not in {n.destinataire_id for n in scene.cloches(ident)}
+
+
+@pytest.mark.parametrize("role", ["conseil_syndical", "admin"])
+def test_un_syndic_du_conseil_suit_la_regle_du_conseil(moteur, scene, role):
+    with Session(moteur) as s:
+        double = compte(s, prefixe="dbl", roles_json=role, statut=StatutUtilisateur.syndic).id
+    cree, devenu = scene.deposer(urgente=True), scene.deposer()
+    avant = {n.id for n in scene.cloches(devenu)}
+    scene.corriger(devenu, urgente=True)
+    neuves = [n for n in scene.cloches(devenu) if n.id not in avant]
+    for avis in (scene.cloches(cree), neuves):
+        siens = [n.type for n in avis if n.destinataire_id == double]
+        assert siens == [porte.TYPE_POUSSE]
 
 
 def test_la_cloche_coupee_au_profil_ne_sonne_pas(scene, monkeypatch):

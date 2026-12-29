@@ -6,7 +6,7 @@
 > Rien ne part tant que Philippe n'a pas posé le compte de service FCM et la clé `.p8`
 > (`scripts/exploitation/poser-secret-push.sh`) ni allumé le service `notifications_push`,
 > coupé partout. Seules sonnent sur un téléphone l'**alerte d'une actualité ⚡ urgente** et,
-> chez ceux qui le traitent, celle d'un **dossier urgent** (décisions de Philippe des 17 et
+> chez le conseil et l'administration, celle d'un **dossier urgent** (décisions de Philippe des 17 et
 > 18/11/2026, puis du 29/12/2026 : §6.4 et §12).
 > Côté apps : philippe-tressard/coprofirst-ios#283 et philippe-tressard/coprofirst-android#280.
 
@@ -403,11 +403,11 @@ geste ⚡ (`appliquer_options`) appelle l'alerte.
 Décision de Philippe : « Oui, fais sonner ». Un dossier urgent faisait déjà sonner la cloche
 du conseil, sans que son téléphone le dise. Il pose désormais une alerte :
 
-1. **Chez qui** : le conseil syndical, l'administration et le syndic
-   (`destinataires.conseil_et_syndic`), jamais les autres résidents ; chacun selon son
-   profil, l'auteur du geste excepté, et seulement **s'il lit le dossier**
-   (`ticket_visible`). Le syndic ne lit pas la plupart des dossiers adressés aux seuls
-   destinataires de leur catégorie : il n'en est pas alerté.
+1. **Chez qui** : le conseil syndical et l'administration
+   (`destinataires.membres_cs_ou_admin`), jamais les autres résidents ; chacun selon son
+   profil et son droit de lire (`ticket_visible`), l'auteur du geste excepté. Le syndic
+   n'est pas alerté : il garde la cloche ordinaire d'un dossier créé urgent, sans
+   sonnerie. S'il est aussi du conseil ou de l'administration, il suit leur règle.
 2. **Quand** : à la création d'un dossier urgent — l'alerte y **remplace** la cloche
    « Nouveau ticket », une notification par personne —, puis quand un dossier le devient.
    Un dossier déjà urgent qu'on corrige ou qu'on suit ne resonne pas.
