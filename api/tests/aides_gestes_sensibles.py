@@ -67,6 +67,8 @@ GESTES_SENSIBLES = {
     ("utils/rangement_racine.py", "ranger_la_racine"): "le retrait des copies restées à la "
     "racine du volume (#4142) — à blanc ou appliqué : la seule trace de ce qui a été effacé, "
     "et quand",
+    ("utils/fichiers_non_rattaches.py", "relever_chaque_nuit"): "le relevé de la nuit des "
+    "fichiers envoyés que rien ne cite : la liste se relit avant tout effacement",
     ("routers/delegations.py", "create_delegation"): "une délégation créée : un "
     "tiers va lire au nom d'un résident",
     ("routers/delegations.py", "accepter_delegation"): "une délégation acceptée — "
