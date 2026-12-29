@@ -12,8 +12,8 @@ est posée : au poste, elle est absente et la suite se joue entière.
   tests des autres tranches sont RETIRÉS de la collecte, jamais sautés (un saut fait
   échouer, #2952).
 - **Relever**, dans `RAPPORT_TRANCHE` : la suite entière vue par cette tranche, ce qu'elle en
-  retient, ce qu'elle a joué, et la durée de chaque fichier. `scripts/ci/compte_tranches.py`
-  additionne les relevés et refuse un test absent, ou joué deux fois ;
+  retient, ce qu'elle a joué, la durée de chaque fichier et celle qu'on en attendait.
+  `scripts/ci/compte_tranches.py` additionne les relevés et refuse un test absent, ou joué deux fois ;
   `scripts/ci/durees_tranches.py` en tire les coûts.
 """
 
@@ -29,6 +29,10 @@ import pytest
 
 #: Fichier → millisecondes par test, relevées en CI. Écrit par `durees_tranches.py`.
 COUTS = Path(__file__).with_name("durees_fichiers.json")
+
+
+def lire_couts() -> dict[str, int]:
+    return json.loads(COUTS.read_text(encoding="utf-8"))
 
 
 def tranche_de(texte: str) -> tuple[int, int]:
@@ -84,8 +88,7 @@ class Tranche:
     @pytest.hookimpl(trylast=True)
     def pytest_collection_modifyitems(self, config, items):
         suite = [item.nodeid for item in items]
-        couts = json.loads(COUTS.read_text(encoding="utf-8"))
-        places = repartir(suite, self.sur, couts)
+        places = repartir(suite, self.sur, lire_couts())
         retires = [i for i in items if places[fichier_de(i.nodeid)] != self.rang]
         items[:] = [i for i in items if places[fichier_de(i.nodeid)] == self.rang]
         if retires:
@@ -102,7 +105,12 @@ class Tranche:
     def pytest_sessionfinish(self):
         if self.ouvrier is None:
             durees = {f: round(d, 3) for f, d in sorted(self.durees.items())}
-            self.ecrire("joues", {"joues": sorted(self.joues), "durees": durees})
+            #  Depuis les tests JOUÉS : sous xdist, le processus qui écrit n'a rien collecté.
+            poids = poids_des_fichiers(sorted(self.joues), lire_couts())
+            prevues = {f: poids.get(f, 0) / 1000 for f in durees}
+            self.ecrire(
+                "joues", {"joues": sorted(self.joues), "durees": durees, "prevues": prevues}
+            )
 
 
 def pytest_configure(config):

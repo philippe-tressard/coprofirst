@@ -25,7 +25,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-from compte_tranches import compter, lire
+from compte_tranches import compter, lire, vitesse
 
 COUTS = Path(__file__).resolve().parents[2] / "api" / "tests" / "durees_fichiers.json"
 #: Le seul workflow dont les tranches jouent TOUTE la suite, balayages compris.
@@ -33,10 +33,14 @@ WORKFLOW = "postgresql.yml"
 
 
 def couts(joues: list[dict]) -> dict[str, int]:
-    """PURE. Fichier → millisecondes par test, au moins une."""
+    """PURE. Fichier → millisecondes par test, au moins une, à machine égale : chaque tranche
+    est ramenée à la vitesse de son exécuteur, sans quoi une machine lente se lirait dans le
+    coût de ses fichiers — et la répartition suivante la compenserait à tort."""
     durees: Counter[str] = Counter()
     for j in joues:
-        durees.update(j["durees"])
+        if (lenteur := vitesse(j)) is None:
+            raise ValueError(f"tranche {j['rang']} : vitesse de l'exécuteur INCONNUE")
+        durees.update({f: d / lenteur for f, d in j["durees"].items()})
     nombres = Counter(t.partition("::")[0] for j in joues for t in j["joues"])
     return {
         f: max(1, round(1000 * durees[f] / n)) for f, n in sorted(nombres.items())

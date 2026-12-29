@@ -85,12 +85,27 @@ def test_les_couts_livres_sont_des_millisecondes_par_fichier_de_tests():
     assert dt.COUTS == COUTS, "le script n'écrit pas ce que le greffon lit"
 
 
+def _releves_minutes(vitesses: list[float], vrai: dict[str, float] | None = None):
+    """Douze fichiers par tranche, prévus à 10 s, joués sur des machines inégales."""
+    collectes, joues = [], []
+    suite = [f"tests/test_{r}_{n}.py::test_1" for r in range(len(vitesses)) for n in range(12)]
+    for rang, v in enumerate(vitesses, 1):
+        siens = [t for t in suite if t.startswith(f"tests/test_{rang - 1}_")]
+        commun = {"rang": rang, "sur": len(vitesses)}
+        prevues = {fichier_de(t): 10.0 for t in siens}
+        durees = {f: v * (vrai or {}).get(f, 10.0) for f in prevues}
+        collectes.append({**commun, "suite": suite, "retenus": siens})
+        joues.append({**commun, "joues": siens, "durees": durees, "prevues": prevues})
+    return collectes, joues
+
+
 def test_les_couts_se_tirent_des_releves_et_un_releve_faux_n_ecrit_rien(tmp_path, monkeypatch):
     cible = tmp_path / "couts.json"
     monkeypatch.setattr(dt, "COUTS", cible)
     monkeypatch.setattr(sys, "argv", ["durees_tranches.py", "--dossier", str(tmp_path / "r")])
     assert dt.main() == 2 and not cible.exists(), "aucun relevé : rien ne s'écrit"
-    collectes, joues = releves()
+    #  La machine de la tranche 2 est deux fois plus lente ; un seul fichier coûte vraiment plus.
+    collectes, joues = _releves_minutes([1.0, 2.0, 1.0], {"tests/test_1_3.py": 30.0})
     for nom, liste in (("collecte", collectes), ("joues", joues)):
         for r in liste:
             #  Un dossier par tranche : la forme que rend `gh run download`.
@@ -98,18 +113,21 @@ def test_les_couts_se_tirent_des_releves_et_un_releve_faux_n_ecrit_rien(tmp_path
             dossier.mkdir(parents=True, exist_ok=True)
             (dossier / f"{nom}-{r['rang']}.json").write_text(json.dumps(r), encoding="utf-8")
     assert dt.main() == 0
-    assert json.loads(cible.read_text(encoding="utf-8"))["tests/test_b.py"] == 667
+    ecrits = json.loads(cible.read_text(encoding="utf-8"))
+    assert ecrits.pop("tests/test_1_3.py") == 30000
+    assert set(ecrits.values()) == {10000}, "la lenteur d'une machine est entrée dans les coûts"
     cible.unlink()
     (tmp_path / "r" / "tranche-pytest-2" / "joues-2.json").unlink()
     assert dt.main() == 2 and not cible.exists(), "une tranche manque : rien ne s'écrit"
 
 
-def test_un_desequilibre_se_dit_sans_rougir():
-    joues = [{"durees": {"a": 100.0}}, {"durees": {"b": 100.0}}]
-    assert ct.equilibre(joues) == "tranche la plus longue : 0 % au-dessus de la moyenne"
-    joues[0]["durees"]["a"] = 200.0
-    assert "33 %" in ct.equilibre(joues) and "durees_tranches.py" in ct.equilibre(joues)
-    for illisible in ([], [{}], [{"durees": {"a": 1.0}}, {"durees": {}}]):
+def test_un_desequilibre_se_dit_sans_rougir_et_une_machine_lente_n_en_est_pas_un():
+    lente = ct.equilibre(_releves_minutes([1.0, 1.9])[1])
+    assert "chargée : 0 %" in lente and "1.9 fois" in lente and "refaire" not in lente
+    lourds = {f"tests/test_0_{n}.py": 40.0 for n in range(5)}
+    lourde = ct.equilibre(_releves_minutes([1.0, 1.0], lourds)[1])
+    assert "38 %" in lourde and "durees_tranches.py" in lourde
+    for illisible in ([], [{}], [{"durees": {"a": 9.0}, "prevues": {"a": 9.0}}]):
         assert "INCONNU" in ct.equilibre(illisible)
 
 
@@ -290,6 +308,7 @@ def test_deux_tranches_jouees_par_pytest_font_la_suite(tmp_path):
     assert len(collecte["suite"]) == 6
     joues = json.loads((tmp_path / "releve" / "joues-1.json").read_text(encoding="utf-8"))
     assert set(joues["durees"]) == {fichier_de(t) for t in joues["joues"]}
+    assert set(joues["prevues"]) == set(joues["durees"]) and all(joues["prevues"].values())
     env["PYTEST_TRANCHE"] = "3/2"
     r = subprocess.run(commande, cwd=essai, env=env, capture_output=True, text=True)
     assert r.returncode == 4, "une tranche impossible doit refuser, jamais jouer autre chose"
