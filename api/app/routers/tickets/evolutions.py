@@ -322,7 +322,7 @@ def add_evolution(
         session.add(ticket)
     #  Mise en avant, Quand, Intervenant, Équipement, Destinataires, Accès : la
     #  correction d'une Suite les pose aussi, d'où un seul lieu (01/10/2026).
-    appliquer_sections_suite(session, ticket, evol, body, user)
+    alertes = appliquer_sections_suite(session, ticket, evol, body, user)
 
     if body.type == "etat":
         appliquer_statut(
@@ -354,6 +354,7 @@ def add_evolution(
             user=user,
             body=body,
             ancien_statut=ancien_statut,
+            cloche=ticket.auteur_id not in alertes,
         )
 
     #  Une Suite AJOUTE des affaires liées, elle n'en retire aucune (#1342).

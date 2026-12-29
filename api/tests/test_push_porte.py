@@ -149,8 +149,8 @@ def _appareil(session, utilisateur_id: int) -> Appareil:
 
 
 def _sonner(session, destinataire_id: int, **champs):
-    """L'alerte (`porte.TYPE_POUSSE`) : depuis le 18/11/2026 (#2789), la seule
-    notification que la porte pousse. Ces tests posaient une notification système,
+    """L'alerte (`porte.TYPE_POUSSE`) : depuis le 18/11/2026 (#2789), le seul type
+    que la porte pousse. Ces tests posaient une notification système,
     qui ne part plus vers un téléphone (`test_alerte_actualite.py` le tient)."""
     assert cloche.sonner(
         session,

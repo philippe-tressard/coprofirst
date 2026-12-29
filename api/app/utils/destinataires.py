@@ -119,7 +119,7 @@ def autres_batiments_a_un_effet(session: Session, user_id: Optional[int]) -> boo
     (l'actualité dit aussi son bâtiment, mais à des destinataires désignés). Il faut
     donc une fiche au conseil — le gestionnaire du site compris, qui n'y est joint que par
     elle. Le syndic n'en est pas : la Diffusion le désigne, quel que soit son profil (#2006).
-    La cloche, elle, lit sa case pour tous (`utils/alerte_actualite`).
+    La cloche, elle, lit sa case pour tous (`alerte_actualite.poser_l_alerte`).
     """
     if user_id is None:
         return False

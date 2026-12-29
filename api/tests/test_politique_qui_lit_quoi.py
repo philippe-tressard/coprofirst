@@ -75,9 +75,14 @@ ACCES = [
         "conservés tant que le compte du bailleur existe",
     ),
     (
-        "seule l'alerte d'une actualité urgente part vers un téléphone",
+        "seules les alertes ⚡ partent vers un téléphone : une actualité urgente",
         ("utils/push/porte.py", 'TYPE_POUSSE = "urgence"'),
-        "seule l'alerte d'une actualité marquée urgente",
+        "seules partent vers votre téléphone l'alerte d'une actualité marquée urgente",
+    ),
+    (
+        "… et un dossier urgent, chez le conseil et l'administration (#4325)",
+        ("utils/alerte_dossier.py", "membres_cs_ou_admin(session)"),
+        "l'alerte d'un dossier urgent",
     ),
     (
         "un téléphone part avec le compte, et après 60 jours sans renouvellement",
