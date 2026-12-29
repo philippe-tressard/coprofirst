@@ -83,11 +83,11 @@ import dns.exception
 import dns.resolver
 
 from app.utils import courriel_bornes
+from app.utils.courriel_constat import resultats_dkim
 from app.utils.courriel_expediteur import (
     EXPEDITEUR_INCONNU,
     ExpediteurIllisible,
     lire_expediteur,
-    masquer,
 )
 
 logger = logging.getLogger(__name__)
@@ -121,12 +121,6 @@ _DELAI_DNS = 5
 #: avec sa raison, et nulle part ailleurs.
 SCELLEURS_DE_CONFIANCE = frozenset({"mail.ovh.net"})
 
-#: `dkim=<résultat>` en tête d'un segment d'`Authentication-Results`, et ses propriétés :
-#: `header.d` (le domaine signataire), `header.b` (le début de la signature, RFC 6008).
-_DKIM_RESULTAT = re.compile(r"^\s*dkim\s*=\s*([a-z]+)", re.I)
-_DKIM_PROPRIETE = re.compile(r"(?<![\w.-])header\.([db])\s*=\s*", re.I)
-#: Leur valeur, nue ou entre guillemets : un « / » la fait citer (RFC 8601 §2.2).
-_DKIM_VALEUR = re.compile(r'"([\w.+/=-]+)"|([\w.+/=-]+)')
 #: En deçà, le début d'une signature n'en désigne pas une seule (RFC 6008 §4).
 _DEBUT_DE_SIGNATURE = 8
 _INSTANCE = re.compile(rb"(?:^|;)\s*i\s*=\s*(\d+)\s*(?:;|$)")
@@ -214,36 +208,6 @@ def _ams_signe_from(arc: dkim.ARC, instance: int) -> bool:
     return False
 
 
-def _resultats_dkim(constat: str) -> list[tuple[bool, str, str]]:
-    """Les résultats DKIM d'un constat : `(valide, domaine, début de la signature)`.
-
-    Un point-virgule entre guillemets ou en commentaire ne sépare rien : c'est du texte. Un
-    constat dont les guillemets ne se ferment pas ne dit rien.
-
-    La structure se lit sur le texte masqué, et seule la VALEUR d'une propriété trouvée là se
-    relit dans le constat, à la même place. Une valeur illisible vaut "" : elle ne désigne
-    rien, et compte quand même comme une propriété.
-    """
-    try:
-        masque = masquer(constat)
-    except ExpediteurIllisible:
-        return []
-    resultats = []
-    for segment in re.finditer(r"[^;]+", masque):
-        resultat = _DKIM_RESULTAT.match(segment[0])
-        if not resultat:
-            continue
-        lues: dict[str, list[str]] = {"d": [], "b": []}
-        for propriete in _DKIM_PROPRIETE.finditer(segment[0]):
-            valeur = _DKIM_VALEUR.match(constat, segment.start() + propriete.end())
-            lues[propriete[1].lower()].append((valeur[1] or valeur[2]) if valeur else "")
-        domaines = [v.lower().rstrip(".") for v in lues["d"]]
-        if len(domaines) == 1 and domaines[0]:
-            debut = next(iter(lues["b"]), "")
-            resultats.append((resultat[1].lower() == "pass", domaines[0], debut))
-    return resultats
-
-
 def _champs(valeur: bytes) -> dict | None:
     """Les champs d'une `DKIM-Signature`, ou None si elle ne se lit pas."""
     try:
@@ -276,7 +240,7 @@ def _signatures_constatees(entetes, constat: str) -> list[tuple[str, str | None]
         domaine = _domaine_signataire(champs)
         signatures.setdefault(domaine, []).append(champs)
 
-    resultats = _resultats_dkim(constat)
+    resultats = resultats_dkim(constat)
     annonces = Counter(domaine for _valide, domaine, _debut in resultats)
     lues = []
     for valide, domaine, debut in resultats:

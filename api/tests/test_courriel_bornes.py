@@ -58,7 +58,7 @@ def test_le_nombre_de_signatures_verifiees_est_borne(monkeypatch):
     assert len(verifiees) == bornes.SIGNATURES_MAX
 
 
-def test_la_signature_de_l_expediteur_se_verifie_la_premiere(cle):  # noqa: F811
+def test_la_signature_de_l_expediteur_se_verifie_la_premiere(cle):
     """Quarante signatures de tiers au-dessus d'elle ne l'évincent pas."""
     signe = signer(_message(), "syndic.test", cle[0])
     brut = b"".join(_en_tete(f"tiers{i}.test") for i in range(40)) + signe
@@ -66,7 +66,7 @@ def test_la_signature_de_l_expediteur_se_verifie_la_premiere(cle):  # noqa: F811
     assert ok, motif
 
 
-def test_une_chaine_de_sceaux_trop_longue_ne_se_lit_pas(cle, monkeypatch):  # noqa: F811
+def test_une_chaine_de_sceaux_trop_longue_ne_se_lit_pas(cle, monkeypatch):
     """Un vrai sceau : lu sous la borne, et sans demander une seule clé au-dessus."""
     redirige = rediriger(signer(_message(), "syndic.test", cle[0]), cle)
     resolveur = _Dns(dns_redirection(cle))
