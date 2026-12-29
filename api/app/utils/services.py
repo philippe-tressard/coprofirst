@@ -219,10 +219,9 @@ SERVICES: dict[str, Service] = {
             "Quand une actualité marquée ⚡ urgente par le conseil syndical ou l'administration "
             "fait sonner la cloche d'une personne qui a installé l'application iOS ou Android, "
             "son téléphone l'avertit — par le relais de la plateforme, qui seul parle à Apple et "
-            "à Google (#2789). Un dossier urgent avertit de même le conseil syndical et "
-            "l'administration (#4325). Aucune autre notification ne part vers un téléphone. "
-            "Rien de personnel ne part : ni nom, ni résidence, ni titre, seulement « Vous avez "
-            "une nouvelle notification » ; l'application lit le détail à l'ouverture."
+            "à Google (#2789). Un dossier urgent avertit de même le conseil et l'administration "
+            "(#4325) ; aucun autre avis ne part. Rien de personnel non plus : ni nom, ni résidence, "
+            "ni titre, seulement « Vous avez une nouvelle notification » ; l'application lit le reste."
         ),
         perte=(
             "Les téléphones ne sonnent plus pour une alerte ; la cloche de l'application "
