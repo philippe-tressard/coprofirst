@@ -4,7 +4,6 @@
 	import { marquerDonneesAffichees } from '#lib/telemetry.ts';
 	import { relire } from '#lib/utils.ts';
 	import KanbanTableauBord from '#lib/components/KanbanTableauBord.svelte';
-	import UrgencesAccueil from '#lib/components/UrgencesAccueil.svelte';
 	import { salutation } from '#lib/date.ts';
 	import { seuilRecentMs } from '#lib/archivage.ts';
 	import ArchivesDuFil from '#lib/components/ArchivesDuFil.svelte';
@@ -33,16 +32,22 @@
 	} from '#lib/stores/pageConfig.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import EnteteAccueil from '#lib/components/EnteteAccueil.svelte';
-	import BandeauEpingle from '#lib/components/BandeauEpingle.svelte';
+	import BandeauRegistre from '#lib/components/BandeauRegistre.svelte';
 	import FriseDuFil from '#lib/components/FriseDuFil.svelte';
 	import RaccourcisRapides from '#lib/components/RaccourcisRapides.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
-	import { OPTIONS_PORTEE, offrirLaPastille, selonPortee } from '#lib/me-concerne.ts';
+	import { chronologieSelonPortee, OPTIONS_PORTEE, offrirLaPastille } from '#lib/me-concerne.ts';
 	// Les règles du fil (apparence, liens, jours) vivent dans ce module — cf. `#lib/flux.ts` ;
 	// le registre de chaque ligne est servi (`item.registre`, #3169).
-	import { dateDeReference, estNonResolu, grouperParJour, TITRE_FIL } from '#lib/flux.ts';
+	import {
+		dateDeReference,
+		estNonResolu,
+		grouperParJour,
+		repartirParRegistre,
+		TITRE_FIL,
+	} from '#lib/flux.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	$: _pc = getPageConfig($configStore, 'tableau-de-bord', defautsDePage('tableau-de-bord'), $t);
@@ -145,7 +150,12 @@
 	// backend renvoie `date = cree_le`) ; l'agenda répond à « quoi ensuite ? »
 	// et affiche la date de tenue. Les deux vues coexistent sans doublon de
 	// sens : ce n'est pas la même information.
-	$: filItems = selonPortee(filteredItems, portee);
+	//  Une ligne montrée en tête (urgence, épinglé) ne se relit pas dans le fil : la
+	//  chronologie est ce que les bandeaux ne montrent pas (`repartirParRegistre`, #4331).
+	//  L'épinglé en devient insensible au vieillissement : gardé en vue, il ne s'efface
+	//  pas au bout de 30 jours.
+	$: ({ urgences, epingles, chronologie } = repartirParRegistre(filteredItems));
+	$: filItems = chronologieSelonPortee(chronologie, portee);
 
 	// ── Classement du fil : récent / ancien / masqué ───────────────────────
 	//  🔴 UN SEUL délai, pour tout le site (#513 puis #515) — voir `#lib/archivage`.
@@ -161,13 +171,10 @@
 		const _older: FluxItem[] = [];
 		const now = Date.now();
 		for (const item of filItems) {
-			// Un élément épinglé a son propre bandeau : le laisser aussi dans la
-			// chronologie le ferait lire deux fois. C'est également ce qui le rend
-			// insensible au vieillissement — un élément qu'on a explicitement voulu
-			// garder en vue ne doit pas s'effacer au bout de 30 jours.
-			if (item.registre === 'epingle') continue;
 			const age = now - dateDeReference(item);
-			if (estNonResolu(item)) {
+			//  Une urgence que le bandeau plafonné ne montre pas reste en vue, quel que soit
+			//  son âge : rangée aux Archives ou écartée, elle serait introuvable (#4331).
+			if (item.registre === 'urgent' || estNonResolu(item)) {
 				_recent.push(item);
 				continue;
 			}
@@ -202,8 +209,6 @@
 	// 3. Chronologie  — « quoi de neuf ? »               (recentItems / olderItems)
 	// Le registre est SERVI (`FluxItem.registre`, #3169), mutuellement exclusif : un
 	// élément urgent ET épinglé ne paraît qu'en urgence, la gravité primant.
-	$: urgentItems = filteredItems.filter((i) => i.registre === 'urgent');
-	$: pinnedItems = filteredItems.filter((i) => i.registre === 'epingle');
 
 	//  `countByType` vivait ici et n'alimentait qu'une chose : la pastille
 	//  Tickets. Elle comptait donc les tickets ouverts **du fil affiché**, après
@@ -248,28 +253,36 @@
 	     de la rangée ci-dessus, et « N affaires syndic à relancer » redisait le
 	     compteur « N relances » de la pastille Espace CS, qui mène au même
 	     endroit. Les urgences restent : elles NOMMENT les affaires. -->
-	{#if urgentItems.length > 0}
+	{#if urgences.length > 0}
 		<div class="section-reveal delai-3" class:section-visible={ready}>
-			<UrgencesAccueil items={urgentItems.slice(0, 3)} />
-		</div>
-	{/if}
-
-	<!-- ═══ ÉPINGLÉ ═══════════════════════════════════════════════════════
-	     Le bandeau est `BandeauEpingle`, le même que la liste Dossiers (n° 94).
-	     Le fondre dans les urgences les userait : un épinglé ne s'auto-périme
-	     pas, il resterait indéfiniment dans un bandeau d'alerte, et le plafond
-	     de 3 des urgences finirait par évincer une urgence réelle. -->
-	{#if pinnedItems.length > 0}
-		<div class="section-reveal delai-4" class:section-visible={ready}>
-			<BandeauEpingle>
+			<BandeauRegistre registre="urgent">
 				<FriseDuFil
-					groupes={[{ label: null, items: pinnedItems }]}
-					variante="epingle"
+					groupes={[{ label: null, items: urgences }]}
+					variante="bandeau"
 					itemDeplie={expandedItem}
 					onBasculer={toggleItem}
 					onMasquer={masquerItem}
 				/>
-			</BandeauEpingle>
+			</BandeauRegistre>
+		</div>
+	{/if}
+
+	<!-- ═══ ÉPINGLÉ ═══════════════════════════════════════════════════════
+	     Le bandeau est `BandeauRegistre`, le même que la liste Dossiers (n° 94).
+	     Le fondre dans les urgences les userait : un épinglé ne s'auto-périme
+	     pas, il resterait indéfiniment dans un bandeau d'alerte, et le plafond
+	     de 3 des urgences finirait par évincer une urgence réelle. -->
+	{#if epingles.length > 0}
+		<div class="section-reveal delai-4" class:section-visible={ready}>
+			<BandeauRegistre registre="epingle">
+				<FriseDuFil
+					groupes={[{ label: null, items: epingles }]}
+					variante="bandeau"
+					itemDeplie={expandedItem}
+					onBasculer={toggleItem}
+					onMasquer={masquerItem}
+				/>
+			</BandeauRegistre>
 		</div>
 	{/if}
 
@@ -404,8 +417,8 @@
 	/* Mobile */
 
 	/* ═══ FLUX TIMELINE ═════════════════════════════════════════════════ */
-	/*  La frise elle-même — celle du bandeau comme celle du fil et des Archives —
-	    est `FriseDuFil` (#779), variante `epingle` ici. */
+	/*  La frise elle-même — celle des bandeaux comme celle du fil et des Archives —
+	    est `FriseDuFil` (#779), variante `bandeau` ici. */
 	.delai-3 {
 		--delay: 0.1s;
 	}

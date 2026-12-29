@@ -168,7 +168,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 
 ### n° 94 · en vigueur — Dossiers regroupe ses épinglées sous le bandeau « Épinglé » de l'accueil
 18/12/2026 · #3713 · l'utilisateur, sur capture (le constat) ; règle dérivée (le regroupement) · §6 Listes
-- **Décidé** : l'onglet Liste de Dossiers montre ses affaires épinglées en tête, sous le bandeau « 📌 Épinglé » de l'accueil — un seul composant, `BandeauEpingle` —, le reste après lui ; l'option décide (`epingleesEnTete`), jamais l'ordre reçu. Pas de bandeau dans une recherche (la liste suit la pertinence), aux Archives, au Kanban ni sur la page d'un dossier. La pastille « 📌 Épinglé » reste sur chaque carte. Le bouton des options garde son sens : il ouvre le panneau, `aria-pressed` y dit « panneau ouvert ».
+- **Décidé** : l'onglet Liste de Dossiers montre ses affaires épinglées en tête, sous le bandeau « 📌 Épinglé » de l'accueil — un seul composant, `BandeauRegistre` (`BandeauEpingle` jusqu'au n° 129) —, le reste après lui ; l'option décide (`epingleesEnTete`), jamais l'ordre reçu. Pas de bandeau dans une recherche (la liste suit la pertinence), aux Archives, au Kanban ni sur la page d'un dossier. La pastille « 📌 Épinglé » reste sur chaque carte. Le bouton des options garde son sens : il ouvre le panneau, `aria-pressed` y dit « panneau ouvert ».
 - **Pourquoi** : « On ne comprend pas que ces 2 affaires sont épinglées » — la liste les tenait en tête sans le dire, et le retrait de l'épingle flottante (n° 93) avait ôté le seul signal fort, qui ne valait que pour les actualités.
 - **Écarté** : un état « épinglé » du bouton des options (icône pleine, `aria-pressed`, « Désépingler ») — il n'apparaît que si une option est active, il ne désépingle pas, et `aria-pressed` y dit déjà le panneau ouvert ; un intitulé propre à la liste (« Épinglés ») — les deux écrans diraient la même chose de deux façons.
 - **Tenu par** : `front/e2e/epingle-urgence-deux-rendus.spec.ts`.
@@ -430,3 +430,17 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : un départ enregistré d'office (il retire un lot et des badges) ; deviner le logement d'un propriétaire qui en a plusieurs.
 - **Conservation** : le bail écrit au départ d'un locataire qui n'en avait pas s'efface trois ans après, avec son historique (`purge_historique_bail`) ; un vrai bail reste.
 - **Tenu par** : `api/tests/test_second_locataire.py`, `api/tests/test_second_locataire_depart.py`, `front/e2e/seconds-locataires.spec.ts`.
+
+### n° 128 · en vigueur — Le liseré d'un urgent est deux fois plus épais que les autres
+29/12/2026 · — · l'utilisateur · non écrit dans `SKILL.md`
+- **Décidé** : la carte d'un dossier ou d'une actualité urgente porte un liseré rouge de 8 px, le double de celui des autres cartes (4 px), au Fil comme dans Dossiers, sur le site et dans les apps. La règle est un rapport (`calc(2 * var(--lisere-carte))`), posé une fois dans `normes.css`. Quand il paraît reste au n° 93.
+- **Pourquoi** : attirer l'attention ; à épaisseur égale, seule la teinte distinguait l'urgence.
+- **Tenu par** : `front/e2e/epingle-urgence-deux-rendus.spec.ts`.
+
+### n° 129 · en vigueur — L'urgence de l'accueil est une carte du fil, lue une seule fois
+29/12/2026 · #4331 · l'utilisateur, sur capture ; règle dérivée (la quatrième urgence) · §3
+- **Décidé** : le bandeau « 🔴 Urgence » rend ses dossiers par la carte du fil (`FluxCard`) — date, classement, suites, qui a la main, pastilles, auteur —, comme le bandeau « Épinglé ». Les deux sont un seul composant, `BandeauRegistre` : seuls l'intitulé et la teinte diffèrent. Ce qu'un bandeau montre ne revient pas dans le fil (`repartirParRegistre`) ; au-delà de trois, l'urgence que le bandeau ne montre pas y reste, même sous « Ce qui me concerne » (`chronologieSelonPortee`) , et quel que soit son âge : une urgence ne se filtre ni ne vieillit.
+- **Pourquoi** : le même dossier ne disait ni sa date, ni son auteur, ni son numéro dès qu'il devenait urgent, et il se lisait deux fois sur la page.
+- **Écarté** : ôter du fil tout le registre « urgent » — la quatrième urgence ne paraîtrait nulle part.
+- **Remplace** : le cadre d'urgence, lien direct vers le dossier (#779) : la carte se déplie, comme toutes celles du fil, et son corps porte le lien. Le gras d'une actualité urgente (24/10/2026) se lit dépliée.
+- **Tenu par** : `front/e2e/urgences-accueil.spec.ts`.
