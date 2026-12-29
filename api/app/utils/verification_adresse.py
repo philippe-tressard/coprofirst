@@ -56,7 +56,12 @@ from app.utils import horloge
 from app.utils.config_site import config_site
 from app.utils.journal_securite import journaliser_securite
 from app.utils.liens import adresse_du_site, nom_site
-from app.utils.limiter import compter_tentative_secret
+from app.utils.limiter import (
+    LIMITE_CHANGEMENT_ADRESSE,
+    LIMITE_COURRIEL_PAR_DESTINATAIRE,
+    compter_par_compte,
+    compter_tentative_secret,
+)
 
 #: La validité d'un lien de vérification d'adresse — **écrite une seule fois**.
 #:
@@ -92,6 +97,15 @@ def _expire_heures() -> int:
 def _site(session: Session) -> tuple[str, str]:
     cfg = config_site(session)
     return adresse_du_site(), nom_site(cfg.get("site_nom"))
+
+
+TROP_DE_CHANGEMENTS = "Trop de changements d'adresse demandés aujourd'hui : réessayez demain."
+
+
+def un_courriel_de_plus(intention: str, compte_id: int) -> bool:
+    """Une demande ANONYME peut-elle encore écrire à ce compte ? Sinon rien ne part, rien ne le
+    dit, et l'appelant laisse vivre le dernier lien (`LIMITE_COURRIEL_PAR_DESTINATAIRE`)."""
+    return compter_par_compte(LIMITE_COURRIEL_PAR_DESTINATAIRE, intention, compte_id)
 
 
 def emettre_verification_email(
@@ -190,6 +204,8 @@ def demander_changement_adresse(
     if compte_par_adresse(session, nouvelle):
         raise HTTPException(400, ADRESSE_PRISE)
 
+    if not compter_par_compte(LIMITE_CHANGEMENT_ADRESSE, "changement_adresse", cible.id):
+        raise HTTPException(429, TROP_DE_CHANGEMENTS)
     invalider_liens_en_attente(session, cible.id, changement=True)
     emettre_verification_email(session, cible, background_tasks, nouvelle_adresse=nouvelle)
 

@@ -17,7 +17,7 @@ from fastapi import (
     HTTPException,
     Request,
 )
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app.auth.appartenance import exiger_acces_du_porteur
 from app.auth.deps import est_rattache_au_lot, get_current_user
@@ -29,6 +29,7 @@ from app.models.core import (
     StatutImport,
     Utilisateur,
 )
+from app.models.validations import StatutCommande
 from app.routers.acces.resident_schemas import (
     AccesSignalePerdu,
     BadgeDeclare,
@@ -50,6 +51,7 @@ from app.utils.langue import (
     langue_des_envois,
 )
 from app.utils.libelles_lot import nom_du_lot
+from app.utils.limiter import LIMITE_COMMANDE_ACCES, compter_par_compte
 from app.utils.lots_rattaches import loue_le_lot
 from app.utils.noms import contexte_personne, nom_affiche
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
@@ -230,6 +232,30 @@ def mes_commandes(
     ).all()
 
 
+#: Au-delà, le conseil a de quoi répondre : une demande de plus attend les réponses. Un bailleur
+#: en fait une par lot ; en deux mois, le site n'en a jamais eu deux en attente.
+COMMANDES_EN_ATTENTE_MAX = 20
+
+TROP_DE_COMMANDES = (
+    "Trop de vos demandes de badge attendent une réponse : le conseil doit d'abord les traiter."
+)
+
+
+def _exiger_une_demande_de_plus(session: Session, user: Utilisateur) -> None:
+    en_attente = session.exec(
+        select(func.count())
+        .select_from(CommandeAcces)
+        .where(
+            CommandeAcces.user_id == user.id,
+            CommandeAcces.statut == StatutCommande.en_attente,
+        )
+    ).one()
+    if en_attente >= COMMANDES_EN_ATTENTE_MAX:
+        raise HTTPException(409, TROP_DE_COMMANDES)
+    if not compter_par_compte(LIMITE_COMMANDE_ACCES, "commande_acces", user.id):
+        raise HTTPException(429, TROP_DE_COMMANDES)
+
+
 @router.post("/commandes", response_model=CommandeAccesRead, status_code=201)
 def creer_commande(
     body: CommandeAccesCreate,
@@ -243,6 +269,7 @@ def creer_commande(
     #  `auth/deps.est_rattache_au_lot`, qui exige le lien actif.
     if not est_rattache_au_lot(user, body.lot_id):
         raise HTTPException(403, "Vous n'êtes pas associé à ce lot")
+    _exiger_une_demande_de_plus(session, user)
 
     cmd = CommandeAcces(
         user_id=user.id,

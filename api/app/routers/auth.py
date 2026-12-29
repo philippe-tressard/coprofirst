@@ -37,6 +37,7 @@ from app.auth.origine_session import origine_de_la_connexion
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.auth.deps import lecteur_du_compte
 from app.auth.empreinte_jeton import empreinte
+from app.auth.essais_connexion import compter_un_echec, exiger_des_essais
 from app.auth.jetons_rafraichissement import (
     est_rejoue,
     fermer_apres_rejeu,
@@ -80,6 +81,7 @@ from app.utils.verification_adresse import (
     emettre_verification_email,
     invalider_liens_en_attente,
     servir_lien,
+    un_courriel_de_plus,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -236,10 +238,12 @@ def login(
     response: Response,
     session: Session = Depends(get_session),
 ):
+    exiger_des_essais(request, body.email)
     if est_adresse_leurre(body.email):
         #  Le faux compte (#2365) : personne de légitime ne s'y connecte. Le même
         #  401 qu'un mauvais mot de passe — rien ne dit au visiteur qu'il est vu.
         eprouver_dans_le_vide()
+        compter_un_echec(request, body.email)
         journaliser_securite("connexion_leurre")
         raise HTTPException(status_code=401, detail=IDENTIFIANTS_INCORRECTS)
     user = compte_par_adresse(session, body.email)
@@ -247,10 +251,12 @@ def login(
         #  🔴 L'adresse essayée ne s'écrit PAS dans le journal (#777) : la ligne dit
         #  qu'une tentative a échoué sur un compte inconnu, et cela suffit.
         eprouver_dans_le_vide()
+        compter_un_echec(request, body.email)
         journaliser_securite("connexion_refusee", detail="compte inconnu")
         raise HTTPException(status_code=401, detail=IDENTIFIANTS_INCORRECTS)
     valid, new_hash = verify_and_rehash(body.password, user.hashed_password)
     if not valid:
+        compter_un_echec(request, body.email)
         journaliser_securite("connexion_refusee", cible_id=user.id, detail="mot de passe")
         raise HTTPException(status_code=401, detail=IDENTIFIANTS_INCORRECTS)
     exiger_compte_ouvert(user)
@@ -441,7 +447,7 @@ def resend_verification(
     """Renvoie un email de vérification (si le compte existe et n'est pas encore vérifié)."""
     user = compte_par_adresse(session, body.email)
 
-    if user and not user.email_verifie:
+    if user and not user.email_verifie and un_courriel_de_plus("verification", user.id):
         #  Les liens de l'inscription seulement : un changement d'adresse en cours
         #  garde le sien.
         invalider_liens_en_attente(session, user.id, changement=False)

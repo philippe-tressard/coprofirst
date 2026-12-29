@@ -18,7 +18,7 @@ dont les validateurs rendent la forme annoncée ; le site lit les deux
 from datetime import datetime
 from typing import Annotated, Optional
 
-from pydantic import AfterValidator, BaseModel, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 from app.models.core import StatutAcces
 from app.schemas_communs import CorpsRecu, TexteCourt
@@ -42,7 +42,8 @@ CleTypeAcces = Annotated[str, AfterValidator(_type_connu)]
 class CommandeAccesCreate(CorpsRecu):
     lot_id: int
     type: CleTypeAcces
-    quantite: int = 1
+    #: Le choix du formulaire, sur le site et dans les deux apps.
+    quantite: int = Field(default=1, ge=1, le=5)
     motif: Optional[str] = None
 
 

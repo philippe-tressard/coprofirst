@@ -23,7 +23,8 @@
   ni nom, ni adresse, ni périmètre — l'écran connaît déjà l'adresse qu'on lui a saisie.
 - **Une demande anonyme écrit une ligne** : la demande est plafonnée par visiteur
   (`LIMITE_APPAIRAGE`), les échues se purgent à chaque demande, et au-delà de
-  `DEMANDES_EN_COURS_MAX` en attente, la demande est refusée.
+  `DEMANDES_EN_COURS_MAX` la plus ancienne que personne n'a confirmée laisse sa place :
+  des demandes anonymes n'empêchent pas la TV d'un résident.
 - **Une demande confirmée suit les sessions du compte** : `revoquer_sessions` la retire
   avec ses TV.
 
@@ -50,8 +51,9 @@ INTERVALLE = 5
 #: Le code court : huit consonnes, sans voyelle (aucun mot), sans lettre ambiguë.
 ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
 LONGUEUR_CODE = 8
-#: Au-delà, une demande anonyme est refusée : la table ne se remplit pas.
-DEMANDES_EN_COURS_MAX = 50
+#: La taille de la table. Un réseau n'en fait pas plus de trente par heure (`LIMITE_APPAIRAGE`) :
+#: il en faudrait des dizaines, dans les dix minutes que dure une demande, pour en écarter une.
+DEMANDES_EN_COURS_MAX = 1000
 
 
 def normaliser_code_court(saisi: str) -> str:
@@ -89,8 +91,16 @@ def nouvelle_demande(session: Session, maintenant: datetime) -> Optional[Demande
     purger_demandes(session, maintenant)
     en_cours = session.exec(select(func.count()).select_from(AppairageEcran)).one()
     if en_cours >= DEMANDES_EN_COURS_MAX:
-        session.commit()
-        return None
+        plus_anciennes = (
+            select(AppairageEcran.id)
+            .where(AppairageEcran.confirme_le.is_(None))
+            .order_by(AppairageEcran.cree_le, AppairageEcran.id)
+            .limit(en_cours - DEMANDES_EN_COURS_MAX + 1)
+        )
+        retirees = session.exec(delete(AppairageEcran).where(AppairageEcran.id.in_(plus_anciennes)))
+        if not retirees.rowcount:  # toutes confirmées : leurs TV vont les échanger
+            session.commit()
+            return None
     code_appareil = nouveau_brut()
     code_court = _code_court()
     while session.exec(
