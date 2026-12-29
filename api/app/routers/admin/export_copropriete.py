@@ -21,7 +21,7 @@ from app.auth.deps import require_admin
 from app.models.core import Utilisateur
 from app.utils import export_copropriete as ex
 from app.utils import import_copropriete as im
-from app.utils import horloge
+from app.utils import demandes_uniques, horloge, tours
 from app.utils.journal_securite import journaliser_securite
 
 router = APIRouter()
@@ -50,7 +50,8 @@ def verifier_restauration(_: Utilisateur = Depends(require_admin)):
     debut = time.monotonic()
     with tempfile.TemporaryDirectory() as dossier:
         try:
-            manifeste, bilan = im.verifier_restauration(contexte.moteur(), Path(dossier))
+            with tours.tour(tours.ARCHIVE):
+                manifeste, bilan = im.verifier_restauration(contexte.moteur(), Path(dossier))
             ecarts, restaurable = bilan.ecarts, True
         except im.ImportRefuse as refus:
             manifeste = {"tables": {}, "ignorees": [], "revision": None}
@@ -71,6 +72,12 @@ class ExportLance(BaseModel):
     archive: str
 
 
+#: Le nom de l'export parmi les traitements qui ne se lancent pas deux fois.
+EXPORT = "export_copropriete"
+
+
+@demandes_uniques.en_traitement(EXPORT)
+@tours.tour(tours.ARCHIVE)
 def _exporter(chemin: Path) -> None:
     from app.utils.stockage import stockage
 
@@ -84,7 +91,13 @@ def _exporter(chemin: Path) -> None:
 
 @router.post("/export-copropriete", response_model=ExportLance, status_code=202)
 def lancer_export(background_tasks: BackgroundTasks, admin: Utilisateur = Depends(require_admin)):
-    """Écrit l'archive complète — tables ET fichiers — dans le volume des sauvegardes."""
+    """Écrit l'archive complète — tables ET fichiers — dans le volume des sauvegardes.
+
+    Un export déjà demandé et pas encore écrit : c'est lui que la réponse nomme."""
+    return demandes_uniques.une_seule_fois(EXPORT, lambda: _lancer(background_tasks, admin))
+
+
+def _lancer(background_tasks: BackgroundTasks, admin: Utilisateur) -> ExportLance:
     #  Le dossier de CETTE copropriété : sur une installation commune, le volume est
     #  partagé, et un administrateur listerait sinon l'export d'une autre (#2053).
     dossier = contexte.dossier_des_sauvegardes()

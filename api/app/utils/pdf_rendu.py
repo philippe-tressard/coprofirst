@@ -73,6 +73,7 @@ from __future__ import annotations
 import logging
 import os
 
+from app.utils import tours
 from app.utils.process_isole import EchecIsole, executer_isole
 
 logger = logging.getLogger("hostachy.pdf")
@@ -209,10 +210,17 @@ def rendre_pdf(html: str, *, delai_s: float = DELAI_RENDU_S) -> bytes:
 
     `dernier_temoin` retient ce que l'enfant a rapporté de lui-même (son pid, et
     s'il avait la base en mémoire) : c'est ce que lisent les contrôles.
+
+    Le rendu attend son tour (`utils/tours`) : une file pleine lève son refus 429.
     """
     try:
         (etat, charge, journal), temoin = executer_isole(
-            __name__, "_rendre_dans_l_enfant", html, delai_s=delai_s, nom="rendu-pdf"
+            __name__,
+            "_rendre_dans_l_enfant",
+            html,
+            delai_s=delai_s,
+            nom="rendu-pdf",
+            file=tours.PDF,
         )
     except EchecIsole as exc:
         raise RenduPdfImpossible(f"rendu PDF : {exc}") from exc

@@ -7,7 +7,7 @@ import tarfile
 import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
-from app.utils import horloge
+from app.utils import horloge, tours
 
 from sqlmodel import Session, select
 
@@ -175,6 +175,7 @@ def _reussie(session: Session, entry: HistoriqueSauvegarde, nom: str, chemin: st
     session.commit()
 
 
+@tours.tour(tours.ARCHIVE)
 def run_backup(history_id: int | None = None):
     """
     Lance une sauvegarde : la base + le répertoire uploads → .tar.gz.

@@ -20,9 +20,9 @@ from sqlmodel import select
 
 from app.models.core import ConfigSite, TicketEvolution
 from app.utils import horloge
+from app.utils.courriel_constat import resultats_dkim
 from app.utils.courriel_authenticite import (
     MOTIFS_ECART,
-    _resultats_dkim,
     _signatures_constatees,
     verifier_expediteur,
 )
@@ -127,7 +127,7 @@ def _constat_reel(brut: bytes, domaine: str = "syndic.test") -> str:
     ],
 )
 def test_le_constat_se_lit_selon_sa_grammaire(constat, attendu):
-    assert _resultats_dkim(constat) == attendu
+    assert resultats_dkim(constat) == attendu
 
 
 # ── 2. Les règles ─────────────────────────────────────────────────────────────
@@ -201,7 +201,7 @@ def test_un_debut_fixe_designe_sa_signature(citer, debut, ecart):
 
 def test_le_constat_reel_designe_la_signature_du_message(cle):
     brut = signer(_message(), "syndic.test", cle[0])
-    assert _resultats_dkim(_constat_reel(brut)) == [(True, "syndic.test", _debut(brut))]
+    assert resultats_dkim(_constat_reel(brut)) == [(True, "syndic.test", _debut(brut))]
     assert _debut(brut) != "VCjE1XXA"
 
 

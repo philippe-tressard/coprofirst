@@ -207,6 +207,18 @@ chaîne. Et PAR ROUTE, toutes adresses réunies : 🔒 `test_limite_par_route.py
 `LIMITE_APPEL_FACTURE` : `api/tests/test_limite_appel_facture.py` relève dans le
 code les routes qui l'atteignent. Aucune ne l'avait avant le 25/09/2026 (#1299).
 
+🔒 **Un traitement lourd attend son tour** (29/12/2026, #4233) — `utils/tours`, une file par
+sorte (PDF, image, classeur, archive), pour toute l'API : places, part de chacun, attente
+bornée, refus 429 qui dit quoi faire. Un moteur neuf passe par `process_isole.executer_isole`,
+qui exige sa file ; sinon `with tours.tour(…)`, jamais un verrou à soi, jamais depuis une
+coroutine. Ce qui accompagne un geste déjà enregistré ne se refuse pas : `tours.sans_refus()`.
+Un traitement de fond demandé deux fois ne part qu'une fois : `utils/demandes_uniques`. Une
+route qui rend un PDF porte `LIMITE_RENDU_PDF`. Les autres bornes vivent à côté de ce qu'elles
+bornent, avec la mesure qui les fixe : pixels (`images.PIXELS_MAX`), classeur décompressé,
+lignes et colonnes (`import_xlsx`), signatures d'un courriel (`courriel_bornes`).
+🔒 `test_tours.py`, `test_limite_rendu_pdf.py`, `test_demandes_uniques.py`,
+`test_images_pixels.py`, `test_classeur_demesure.py`, `test_courriel_bornes.py`.
+
 **Ce qu'il reste à faire à la main** : juger si le plafond d'une route est *bien
 réglé*. Le contrôle vérifie qu'il existe et qu'il est nommé, jamais qu'il est
 prudent.

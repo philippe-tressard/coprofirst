@@ -20,6 +20,7 @@ Ce module n'importe pas Pillow. 🔒 `test_images_hors_process.py`.
 
 import logging
 
+from app.utils import tours
 from app.utils.process_isole import EchecIsole, executer_isole
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,18 @@ logger = logging.getLogger(__name__)
 #: Le module qui lit les images — nommé, jamais importé : l'enfant l'importe seul.
 #: Le refus d'une image que le moteur ne sait pas lire — téléversée ou logo (#2949).
 IMAGE_ILLISIBLE = "Impossible de lire l'image."
+
+#: Le refus d'une image de plus de `PIXELS_MAX` : lisible, mais trop grande.
+IMAGE_TROP_GRANDE = "Cette image est trop grande : réduisez-la, puis renvoyez-la."
+
+#: Les pixels d'une image, lus dans son en-tête AVANT de la décoder. Les plus grandes photos
+#: de téléphone reçues comme telles en comptent 48 millions (iPhone), 63 (panorama) et 108
+#: (Android) : au-dessus de toutes. Mémoire de l'enfant, mesurée le 29/12/2026 : 48 Mpx,
+#: 410 Mo ; 100 Mpx, 807 Mo — 120 Mpx tiennent sous `MEMOIRE_MAX_OCTETS`.
+PIXELS_MAX = 120_000_000
+
+#: Ce que le moteur rend d'une image au-delà de `PIXELS_MAX`.
+TROP_GRANDE = "trop grande"
 
 MOTEUR = "app.utils.images_moteur"
 
@@ -48,9 +61,14 @@ def _isole(fonction: str, *args, nom: str):
         *args,
         delai_s=DELAI_S,
         nom=nom,
+        file=tours.IMAGE,
         memoire_max_octets=MEMOIRE_MAX_OCTETS,
     )
     return valeur
+
+
+class ImageTropGrande(ValueError):
+    """L'image se lit, mais compte plus de `PIXELS_MAX`."""
 
 
 #: Dimension maximale d'une image stockée, en pixels (côté le plus long).
@@ -83,6 +101,8 @@ def reencoder_jpeg(data: bytes, max_dim: int = DIMENSION_MAX, qualite: int = QUA
     except EchecIsole as exc:
         logger.warning("Image non réencodée : %s", exc)
         raise ValueError("image illisible") from exc
+    if jpeg == TROP_GRANDE:
+        raise ImageTropGrande("image trop grande")
     if jpeg is None:
         raise ValueError("image illisible")
     return jpeg
@@ -135,6 +155,8 @@ def enregistrer_image_recue(
     verifier_fichier_recu(data, nom_origine, content_type, "image", user)
     try:
         data = reencoder_jpeg(data, max_dim=max_dim)
+    except ImageTropGrande:
+        raise HTTPException(400, IMAGE_TROP_GRANDE)
     except ValueError:
         raise HTTPException(400, IMAGE_ILLISIBLE)
     #  🔴 Le type ÉCRIT est celui des octets écrits : du JPEG. Avec le type reçu,

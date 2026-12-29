@@ -45,7 +45,7 @@ from app.utils.lecture import lire_objet
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.objets import lecture_du_ticket
 from app.utils.lecture_pastille.vocabulaire import CS
-from app.utils.limiter import LIMITE_SESSION, limiter
+from app.utils.limiter import LIMITE_RENDU_PDF, LIMITE_SESSION, limiter
 from app.utils.points_conseil_ou import ou_du_point
 from app.utils.recuperer import ou_404
 from app.utils.en_tete_fichier import en_tete_fichier
@@ -275,7 +275,9 @@ def _reponse_pdf(contenu: bytes, nom: str) -> Response:
 
 
 @router.post("/{point_id}/pdf", summary="Le PDF d'un CR validé (CS/Admin)")
+@limiter.limit(LIMITE_RENDU_PDF)
 def pdf(
+    request: Request,
     point_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
@@ -291,7 +293,9 @@ def pdf(
 
 
 @router.post("/{point_id}/apercu", summary="L'aperçu du PDF, à tout instant (CS/Admin)")
+@limiter.limit(LIMITE_RENDU_PDF)
 def apercu(
+    request: Request,
     point_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),

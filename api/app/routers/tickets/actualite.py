@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import json
 import logging
-from app.utils import horloge
+from app.utils import horloge, tours
 from typing import Optional
 
 from fastapi import BackgroundTasks
@@ -325,16 +325,17 @@ def generer_affiche(
     if session.exec(select(AnnonceHall).where(AnnonceHall.ticket_id == ticket.id)).first():
         return
     try:
-        creer_annonce_hall(
-            session=session,
-            user=user,
-            background_tasks=background_tasks,
-            titre=ticket.titre,
-            message=ticket.description or "",
-            perimetre_cible=parse_json_perimetres(ticket.perimetre_cible),
-            images=images_de(ticket, session),
-            ticket_id=ticket.id,
-        )
+        with tours.sans_refus():  # l'actualité est publiée : son affiche attend son tour
+            creer_annonce_hall(
+                session=session,
+                user=user,
+                background_tasks=background_tasks,
+                titre=ticket.titre,
+                message=ticket.description or "",
+                perimetre_cible=parse_json_perimetres(ticket.perimetre_cible),
+                images=images_de(ticket, session),
+                ticket_id=ticket.id,
+            )
     except Exception as exc:  # noqa: BLE001 — l'affiche ne bloque pas l'actualité
         logger.error("Affiche de hall non générée pour l'actualité %s : %s", ticket.id, exc)
 

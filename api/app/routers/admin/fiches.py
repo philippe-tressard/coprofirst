@@ -35,6 +35,7 @@ from app.routers.admin.fiches_schemas import (
     ResultatRecherche,
 )
 from app.routers.admin.fiches_soi_schemas import MaFiche
+from app.utils.limiter import LIMITE_RENDU_PDF, limiter
 from app.utils import horloge
 from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.config_site import config_site
@@ -142,7 +143,9 @@ def lire_fiche_personne(
 
 
 @router.get("/personnes/{compte_id}/pdf", summary="La fiche d'une personne en PDF (CS/Admin)")
+@limiter.limit(LIMITE_RENDU_PDF)
 def exporter_fiche_personne(
+    request: Request,
     compte_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
@@ -179,7 +182,9 @@ def lire_fiche_sans_compte(
     "/sans-compte/{reference}/pdf",
     summary="La fiche d'une personne sans compte en PDF (CS/Admin)",
 )
+@limiter.limit(LIMITE_RENDU_PDF)
 def exporter_fiche_sans_compte(
+    request: Request,
     reference: str = Path(pattern=MOTIF_REFERENCE),
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
@@ -206,7 +211,9 @@ def lire_fiche_lot(
 
 
 @router.get("/lots/{lot_id}/pdf", summary="La fiche d'un lot en PDF (CS/Admin)")
+@limiter.limit(LIMITE_RENDU_PDF)
 def exporter_fiche_lot(
+    request: Request,
     lot_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),

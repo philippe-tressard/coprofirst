@@ -166,6 +166,13 @@ LIMITE_COLLECTE_AUDIENCE = "10/minute;500/day"
 #: serveur, d'où un plafond large.
 LIMITE_LECTURE_PUBLIQUE = "60/minute"
 
+#: Un **document rendu en PDF** à la demande : une fiche, le manuel, un compte rendu. Un
+#: rendu occupe un cœur du Raspberry Pi de deux à vingt secondes : à la main, on en ouvre
+#: quelques-uns par minute ; vingt laissent le conseil imprimer une série de fiches. Combien
+#: se rendent EN MÊME TEMPS, c'est `utils/tours` qui le dit.
+#: 🔒 `tests/test_limite_rendu_pdf.py` l'exige de toute route qui atteint `html_to_pdf`.
+LIMITE_RENDU_PDF = "20/minute"
+
 #: Un appel qui **se facture** : le fournisseur d'IA (`utils.llm.demander`) —
 #: synthèse de contrat, assistant de description, test de configuration.
 #: Ailleurs une requête en trop coûte du CPU ; ici un double-clic, une tempête

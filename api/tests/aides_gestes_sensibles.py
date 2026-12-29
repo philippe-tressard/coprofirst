@@ -191,7 +191,7 @@ GESTES_SENSIBLES = {
     ("utils/rattachement_locataire.py", "remettre_badges_manquants"): "les badges d'un lot "
     "remis à un locataire par le rattrapage de l'appariement (#2267) — une porte physique "
     "qui change de main",
-    ("routers/admin/export_copropriete.py", "lancer_export"): "l'export complet de la "
+    ("routers/admin/export_copropriete.py", "_lancer"): "l'export complet de la "
     "copropriété (#1749) — comptes, adresses et fichiers dans une archive ; la ligne dit "
     "quel administrateur l'a fait écrire (#2941)",
 }
