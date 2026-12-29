@@ -85,7 +85,8 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   (`PYTEST_GRAINE=<n>`). En `load`, les tests d'un même fichier se répartissent entre
   workers : rejouer un ordre demande la même graine ET le même nombre de workers — et, pour
   un rouge de la CI, la même tranche (`PYTEST_TRANCHE=2/5`, écrite au résumé du job). La CI
-  coupe la suite en tranches, par fichier (`tests/aides_tranche`, #4063) ; le job au nom requis
+  coupe la suite en tranches, par fichier pesé à sa durée (`tests/aides_tranche`, #4063 ; coûts refaits
+  par `scripts/ci/durees_tranches.py` quand le verdict le demande) ; le job au nom requis
   les juge et refuse un test absent ou joué deux fois (🔒 `test_tranches_pytest.py`). Chaque
   worker pose son schéma (`tests/aides_processus`), chaque fichier le trouve neuf
   (`aides_purge.remettre_a_neuf`), tables posées : aucun `create_all(engine)` dans un test ni une
