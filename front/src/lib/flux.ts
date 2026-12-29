@@ -297,12 +297,19 @@ export function isNew(item: { cree_le?: string; date: string }): boolean {
 /** Le bandeau des urgences n'en montre pas davantage : la taille d'un bandeau, pas la règle. */
 export const PLAFOND_URGENCES = 3;
 
+/** Une urgence que le conseil a aussi épinglée : l'épingle est SERVIE (`meta.affaire`). */
+const estUrgenceEpinglee = (i: FluxItem): boolean =>
+	i.registre === 'urgent' && !!(i.meta?.affaire as { epingle?: boolean } | undefined)?.epingle;
+
 /**
  * Range les lignes du fil dans les trois blocs de l'accueil — chacune dans UN seul (#4331).
  *
  * 🔴 Ce qui sort de la chronologie est ce qu'un bandeau MONTRE, pas ce qu'un registre
  * désigne : la quatrième urgence, que le bandeau plafonné ne rend pas, reste au fil.
  * L'écarter sur son seul registre la ferait disparaître de la page.
+ *
+ * 📌 Et si cette quatrième urgence est ÉPINGLÉE, elle prend le bandeau « Épinglé » : une
+ * urgence dure jusqu'à sa clôture (#4339), et ce que le conseil a épinglé reste en tête.
  */
 export function repartirParRegistre(items: FluxItem[]): {
 	urgences: FluxItem[];
@@ -310,7 +317,10 @@ export function repartirParRegistre(items: FluxItem[]): {
 	chronologie: FluxItem[];
 } {
 	const urgences = items.filter((i) => i.registre === 'urgent').slice(0, PLAFOND_URGENCES);
-	const epingles = items.filter((i) => i.registre === 'epingle');
+	const enUrgence = new Set(urgences);
+	const epingles = items.filter(
+		(i) => i.registre === 'epingle' || (!enUrgence.has(i) && estUrgenceEpinglee(i)),
+	);
 	const enBandeau = new Set([...urgences, ...epingles]);
 	return { urgences, epingles, chronologie: items.filter((i) => !enBandeau.has(i)) };
 }
