@@ -2,19 +2,20 @@
  *  **Dire son arrivée ou son achat, et ce que le conseil en fait** (#4130).
  *
  *  Ce que le test tient :
- *    1. à l'inscription, rien de plus n'est obligatoire : le compte part sans une réponse, et le
- *       bloc n'existe ni pour un syndic, ni pour un mandataire, ni pour un aidant ;
+ *    1. à l'inscription, rien de plus n'est obligatoire : le compte part sans une réponse ; la
+ *       question se lit sans déplier et « Oui » dit ce qu'il déclenche (#4342) ; le bloc n'existe ni pour un syndic, ni pour un mandataire, ni pour un aidant ;
  *    2. une question ne paraît que si la réponse d'avant la rend utile, et ce qu'une réponse a
  *       masqué ne part pas ;
  *    3. au profil, les réponses se relisent et se corrigent ; la démarche d'arrivée reprend le nom
  *       pour l'interphone, jamais l'ancien copropriétaire comme ancien résident ;
  *    4. à la validation, le conseil lit « non précisé », la case « nouvel arrivant » est reprise,
- *       et aucun lot de société ne se rattache sans être coché ;
+ *       et aucun lot de société ne se rattache sans être coché ; le message au groupe est coché
+ *       d'avance, et ce qui part est ce que la case montre ;
  *    5. la fiche mène à la vente ou au bail prérempli, bien par bien ;
  *       « Précédent » ne rouvre pas une saisie finie ; un compte fermé n'a plus rien à enregistrer ;
  *    6. rien ne déborde en largeur au téléphone (`@mise-en-page`).
  */
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { ArriveeDuConseil, ArriveeSaisie } from '../src/lib/api';
 import {
 	attendreHydratation,
@@ -80,15 +81,29 @@ async function ouvrirInscription(page: Page, profil: string) {
 	};
 	return { bloc: page.locator('.bloc-arrivee'), creer };
 }
-const deplier = (bloc: Locator) =>
-	bloc.getByRole('button', { name: /Votre arrivée ou votre achat/ }).click();
 
 test('le compte se crée sans une réponse, et le bloc dit pourquoi répondre', async ({ page }) => {
 	const { bloc, creer } = await ouvrirInscription(page, 'Copropriétaire résident');
 	await expect(bloc).toContainText(
 		'Pour aller plus vite : le conseil validera votre compte plus facilement. Vous pourrez aussi répondre plus tard.',
 	);
+	//  Rien à déplier : la question est là, et dit la différence avec « créer son compte ».
+	await expect(bloc.getByRole('radiogroup', { name: /Emménagez-vous/ })).toBeVisible();
+	await expect(bloc).toContainText('créez seulement votre compte');
 	expect(await creer()).toBeUndefined();
+});
+
+test('« Oui, j’emménage » dit ce que l’accueil déclenche, groupe WhatsApp compris', async ({
+	page,
+}) => {
+	const { bloc } = await ouvrirInscription(page, 'Locataire');
+	const suite = bloc.getByText(/groupe WhatsApp de la résidence/);
+	await expect(suite).toHaveCount(0);
+	await pastille(page, /Emménagez-vous/, 'Oui');
+	await expect(suite).toContainText('nom et bâtiment seulement');
+	await expect(suite).toContainText('si vous ne voulez pas y être annoncé');
+	await pastille(page, /Emménagez-vous/, 'Non');
+	await expect(suite).toHaveCount(0);
 });
 
 for (const profil of ['Syndic', 'Mandataire', 'Aidant (proche)']) {
@@ -102,12 +117,11 @@ test('un acheteur : les questions suivent ses réponses, et ce qui est masqué n
 	page,
 }) => {
 	const { bloc, creer } = await ouvrirInscription(page, 'Copropriétaire résident');
-	await deplier(bloc);
 	await expect(bloc.getByRole('radio', { checked: true })).toHaveCount(0);
 	await expect(bloc.getByLabel('Date de l’achat')).toHaveCount(0);
 	await expect(bloc.locator('.requis, [required]')).toHaveCount(0);
 
-	await pastille(page, 'Venez-vous d’emménager ?', 'Oui');
+	await pastille(page, 'Emménagez-vous dans la résidence ?', 'Oui');
 	await bloc.getByLabel(/interphone et la boîte/).fill('Nouveau-Durand');
 	await pastille(page, 'Avez-vous acheté récemment ?', 'Oui');
 	await bloc.getByLabel('Date de l’achat').fill('2026-12-01');
@@ -122,7 +136,7 @@ test('un acheteur : les questions suivent ses réponses, et ce qui est masqué n
 	await pastille(page, /société/, 'Oui');
 	await bloc.getByLabel('Nom de la société').fill('SCI LES TILLEULS');
 	//  Il se reprend : il n'a pas emménagé. Le nom pour l'interphone ne part plus.
-	await pastille(page, 'Venez-vous d’emménager ?', 'Non');
+	await pastille(page, 'Emménagez-vous dans la résidence ?', 'Non');
 	expect(await creer()).toEqual({
 		emmenage: false,
 		achat: true,
@@ -143,9 +157,8 @@ test('un locataire dit le début de son bail ; on ne lui parle ni d’achat ni d
 	page,
 }) => {
 	const { bloc, creer } = await ouvrirInscription(page, 'Locataire');
-	await deplier(bloc);
 	await expect(bloc.getByRole('radiogroup')).toHaveCount(1);
-	await pastille(page, 'Venez-vous d’emménager ?', 'Oui');
+	await pastille(page, 'Emménagez-vous dans la résidence ?', 'Oui');
 	await bloc.getByLabel('Début du bail').fill('2026-12-15');
 	await expect(bloc.getByLabel('Ancien copropriétaire')).toHaveCount(0);
 	await page.getByLabel(/Nom du propriétaire/).fill('Durand');
@@ -270,6 +283,8 @@ async function ouvrirValidation(page: Page, apresLesReponses?: () => Promise<voi
 				societe: 'SCI LES TILLEULS',
 				lignes_de_la_societe: [LIGNE],
 			};
+		if (chemin === '/api/admin/utilisateurs/8/accueil-arrivant')
+			return { ok: true, groupe: 'envoye' };
 		if (/valider|comptes-en-attente\/8|utilisateurs\/8\/traiter/.test(chemin)) return {};
 	});
 	page.on('request', (r) => {
@@ -291,6 +306,7 @@ test('à la validation : « non précisé », nouvel arrivant repris, société 
 	await expect(page.getByText('Luc MARTIN')).toBeVisible();
 	await expect(page.locator('dd', { hasText: 'non précisé' }).first()).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: /arrivant/i })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: 'Partager sur le groupe' })).toBeChecked();
 	const lot = page.getByRole('checkbox', { name: /Appartement 214.*SCI LES TILLEULS/ });
 	await expect(lot).not.toBeChecked();
 	await page.screenshot({ path: test.info().outputPath('validation.png'), fullPage: true });
@@ -305,6 +321,22 @@ test('à la validation : « non précisé », nouvel arrivant repris, société 
 			'/api/admin/utilisateurs/8/accueil-arrivant',
 		]);
 });
+
+for (const confirme of [true, false])
+	test(`à la validation : le message au groupe part si la case ${confirme ? 'reste' : 'n’est plus'} cochée`, async ({
+		page,
+	}) => {
+		const accueils = releverEnvois(page, '/api/admin/utilisateurs/8/accueil-arrivant');
+		await ouvrirValidation(page);
+		const groupe = page.getByRole('checkbox', { name: 'Partager sur le groupe' });
+		await expect(groupe).toBeChecked();
+		if (!confirme) await groupe.uncheck();
+		await page.getByRole('button', { name: 'Enregistrer' }).click();
+		await expect.poll(() => accueils.length).toBe(1);
+		expect(accueils[0]).toMatchObject({ partager_whatsapp: confirme });
+		//  L'écran dit ce que le serveur rend, pas ce que la case montrait.
+		await expect(page.getByText('Message de bienvenue envoyé au groupe.')).toBeVisible();
+	});
 
 for (const emmenage of [true, false])
 	test(`à la validation : la case choisie avant la lecture reste celle du conseil (« ${emmenage ? 'oui' : 'non'} » lu ensuite)`, async ({
@@ -445,8 +477,7 @@ test('un bien dit traité ne décoche pas les lots de la société', async ({ pa
 
 test('le bloc et la fiche tiennent dans la largeur @mise-en-page', async ({ page }) => {
 	const { bloc } = await ouvrirInscription(page, 'Copropriétaire résident');
-	await deplier(bloc);
-	await pastille(page, 'Venez-vous d’emménager ?', 'Oui');
+	await pastille(page, 'Emménagez-vous dans la résidence ?', 'Oui');
 	await pastille(page, 'Avez-vous acheté récemment ?', 'Oui');
 	await bloc.getByLabel('Logement').check();
 	await pastille(page, /société/, 'Oui');

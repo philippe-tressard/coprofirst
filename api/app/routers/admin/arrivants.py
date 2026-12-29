@@ -36,7 +36,9 @@ from app.utils.langue import langue_admise, langue_de_la_requete
 from html import escape
 from typing import Optional
 from app.utils.noms import nom_affiche
+from app.utils import bienvenue_groupe
 from app.utils.annonce_arrivee import creer_annonce_arrivee
+from app.utils.journal_securite import journaliser_securite
 
 #  Les trois gestes de l'accueil vivent côte à côte : le ticket de suivi,
 #  l'annonce aux voisins, et le message d'arrivée avec ses consignes.
@@ -72,6 +74,12 @@ class AccueilArrivantBody(CorpsRecu):
     nom_interphone: Optional[str] = Field(default=None, max_length=120)
 
 
+class AccueilParLeConseil(AccueilArrivantBody):
+    #: Le message de bienvenue part aussi au groupe : le conseil le confirme (#4342). Fermé par
+    #: défaut — l'écran coche la case, pas le serveur —, et absent de la démarche de l'arrivant.
+    partager_whatsapp: bool = False
+
+
 class AccueilArrivantResultat(BaseModel):
     """Ce que l'accueil d'un arrivant a déclenché — typé le 05/11/2026 (#2522)."""
 
@@ -84,6 +92,8 @@ class AccueilArrivantResultat(BaseModel):
     #: Les consignes sont sorties de l'application : c'est ce qui coupe la
     #: diffusion du ticket.
     consignes_transmises: bool
+    #: Ce qu'il est advenu du message au groupe : la case cochée n'est pas l'envoi.
+    groupe: bienvenue_groupe.IssueGroupe = "non_demande"
 
 
 def _declencher_accueil_arrivant(
@@ -92,8 +102,12 @@ def _declencher_accueil_arrivant(
     background_tasks: BackgroundTasks,
     session: Session,
     allow_repeat: bool = False,
+    groupe_confirme_par: Optional[Utilisateur] = None,
 ):
-    """Déclenche les actions d'accueil pour un nouvel arrivant résidentiel."""
+    """Déclenche les actions d'accueil pour un nouvel arrivant résidentiel.
+
+    `groupe_confirme_par` : le membre du conseil qui envoie le message au groupe.
+    """
     if not user.actif:
         raise HTTPException(400, "Le compte doit être actif pour déclarer un nouvel arrivant")
 
@@ -257,7 +271,12 @@ def _declencher_accueil_arrivant(
     user.demarche_arrivant = "nouvel_arrivant"
     demarche_envoyee(session, user.id)
 
+    groupe, au_groupe = (
+        bienvenue_groupe.retenir(session, user) if groupe_confirme_par else ("non_demande", None)
+    )
     session.commit()
+    if au_groupe and groupe_confirme_par:
+        bienvenue_groupe.envoyer(session, au_groupe, user, groupe_confirme_par, background_tasks)
     return {
         "ok": True,
         "notifications_envoyees": nb_notifs,
@@ -269,20 +288,32 @@ def _declencher_accueil_arrivant(
         #  Le compte rendu dit si les consignes sont sorties de l'application —
         #  c'est ce fait, et lui seul, qui a coupé la diffusion du ticket.
         "consignes_transmises": consignes_transmises,
+        "groupe": groupe,
     }
 
 
 @router.post("/utilisateurs/{user_id}/accueil-arrivant", response_model=AccueilArrivantResultat)
 def accueil_arrivant(
     user_id: int,
-    body: AccueilArrivantBody,
+    body: AccueilParLeConseil,
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Déclenche les actions d'accueil pour un nouvel arrivant résidentiel (CS/Admin)."""
     user = ou_404(session, Utilisateur, user_id, "Utilisateur")
-    return _declencher_accueil_arrivant(user, body, background_tasks, session, allow_repeat=True)
+    rendu = _declencher_accueil_arrivant(
+        user,
+        body,
+        background_tasks,
+        session,
+        allow_repeat=True,
+        groupe_confirme_par=admin if body.partager_whatsapp else None,
+    )
+    if rendu["groupe"] == "envoye":
+        #  L'annonce porte le nom de l'arrivant : qui l'a envoyée au groupe ne se lit qu'ici.
+        journaliser_securite("bienvenue_publiee", acteur_id=admin.id, cible_id=user_id)
+    return rendu
 
 
 @router.post("/me/accueil-arrivant", response_model=AccueilArrivantResultat)

@@ -162,6 +162,8 @@ class Utilisateur(CumulRoles, SQLModel, table=True):
     #  `fr`, `en`, ou `NULL` = suivre l'appareil (#3296) : `utils/langue` fait foi.
     langue: Optional[str] = Field(default=None)
     demarche_arrivant: Optional[str] = Field(default=None)  # nouvel_arrivant | deja_resident | None
+    #: Son message de bienvenue est parti au groupe (`utils/bienvenue_groupe`, #4342) : une fois.
+    bienvenue_groupe_le: Optional[NaiveDatetime] = None
     batiment_id: Optional[int] = Field(default=None, foreign_key="batiment.id")
     nom_proprietaire: Optional[str] = None  # pour les locataires : nom du propriétaire bailleur
     nom_aide: Optional[str] = None  # pour aidant/mandataire : nom du copropriétaire aidé
