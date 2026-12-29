@@ -140,6 +140,9 @@ _NIVEAUX: dict[str, int] = {
     #  Les copies restées à la racine du volume (#4142) : à blanc ou appliqué, des nombres
     #  seulement. Appliqué, il efface — la ligne le date.
     "racine_rangee": logging.WARNING,
+    #  Le relevé de la nuit des fichiers envoyés que rien ne cite : identifiant, jour, type et
+    #  taille, jamais un nom ni qui l'a envoyé.
+    "fichiers_non_rattaches": logging.WARNING,
     #  Le compte rendu d'un point CS / Syndic validé (#2042) : par le lien d'un
     #  présent (sans compte — le jeton seul l'identifie), par le conseil, ou
     #  d'office au bout de 7 jours. Il rend des textes lisibles à l'affaire.

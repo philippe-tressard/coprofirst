@@ -96,6 +96,22 @@ test('au-delà de trois, l’urgence que le bandeau ne montre pas reste au fil',
 		await expect(cartes(page).filter({ hasText: titre }), titre).toHaveCount(1);
 });
 
+test('la quatrième urgence, épinglée, prend le bandeau « Épinglé »', async ({ page }) => {
+	const titres = ['Fuite au 1er', 'Ascenseur bloqué', 'Porte forcée', 'Odeur de gaz'];
+	const items = titres.map((titre, i) => urgence(i + 1, titre));
+	//  Épinglées : la première, que le bandeau « Urgence » montre, et la quatrième.
+	items[0].meta.affaire.epingle = true;
+	items[3].meta.affaire.epingle = true;
+	await accueil(page, items);
+	const epingle = page.getByRole('region', { name: 'Épinglé' });
+	await expect(epingle.locator('.carte-liste')).toHaveCount(1);
+	await expect(epingle.getByText(titres[3])).toBeVisible();
+	await expect(bandeau(page).getByText(titres[0])).toBeVisible();
+	//  Chacune une seule fois sur la page.
+	for (const titre of titres)
+		await expect(cartes(page).filter({ hasText: titre }), titre).toHaveCount(1);
+});
+
 test('sous « Ce qui me concerne », aucune urgence n’est introuvable', async ({ page }) => {
 	const titres = ['Fuite au 1er', 'Ascenseur bloqué', 'Porte forcée', 'Odeur de gaz'];
 	const ailleurs = (item: object) => ({ ...item, me_concerne: false });

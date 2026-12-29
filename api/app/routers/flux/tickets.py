@@ -19,12 +19,13 @@ table, pas un quatrième bloc à recopier.
 
 from functools import partial
 
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 from sqlmodel import select
 
 from app.models.core import (
     STATUTS_TICKET_ACTIFS,
     STATUTS_TICKET_CLOS,
+    PrioriteTicket,
     Ticket,
     TicketEvolution,
     Utilisateur,
@@ -195,6 +196,26 @@ def _carte_mise_a_jour(ctx: ContexteFlux, evol, tk, *, ident, detail, icon, stat
     )
 
 
+def _au_fil(ctx: ContexteFlux, date_de_la_carte):
+    """Ce que le fil lit : ce qui est dans la fenêtre, et ce qui y échappe.
+
+    📌 Une affaire ÉPINGLÉE y échappe, comme une actualité (`publications`) : sans quoi,
+    restée muette plus de `_FENETRE_JOURS`, elle quittait le bandeau « Épinglé » de
+    l'accueil en gardant sa pastille dans la liste Dossiers (18/12/2026).
+    🔴 Une affaire URGENTE et non close aussi (#4339) : elle reste au bandeau « Urgence »
+    jusqu'à sa clôture, et la fenêtre l'en aurait sortie sans que personne ne l'ait close.
+    🔒 `test_registre_fil_http.py`.
+    """
+    return or_(
+        date_de_la_carte >= ctx.since,
+        Ticket.epingle,
+        and_(
+            Ticket.priorite == PrioriteTicket.haute,
+            Ticket.statut.not_in(STATUTS_TICKET_CLOS),
+        ),
+    )
+
+
 def _evolutions(ctx: ContexteFlux, type_evolution: str, masques: frozenset[int]):
     """Les évolutions d'un type donné, ticket joint, les plus récentes d'abord — sans celles
     de qui ce lecteur a masqué, comme sur la fiche du dossier (#4235) : l'affaire reste, et
@@ -204,11 +225,7 @@ def _evolutions(ctx: ContexteFlux, type_evolution: str, masques: frozenset[int])
         .join(Ticket, TicketEvolution.ticket_id == Ticket.id)
         .where(
             TicketEvolution.type == type_evolution,
-            #  📌 Une affaire ÉPINGLÉE échappe à la fenêtre, comme une actualité
-            #  (`publications`) : sans quoi, restée sans suite plus de `_FENETRE_JOURS`,
-            #  elle quittait le bandeau « Épinglé » de l'accueil en gardant sa pastille
-            #  dans la liste Dossiers (18/12/2026). 🔒 `test_flux_epingle_ancienne.py`.
-            or_(TicketEvolution.cree_le >= ctx.since, Ticket.epingle),
+            _au_fil(ctx, TicketEvolution.cree_le),
             #  Une actualité a sa rubrique (`publications`) : ici, elle
             #  paraîtrait une seconde fois, sous une autre forme (#1091).
             Ticket.categorie != ACTUALITE,
@@ -344,7 +361,7 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
     for tk in ctx.session.exec(
         select(Ticket)
         .where(
-            or_(Ticket.cree_le >= ctx.since, Ticket.epingle),
+            _au_fil(ctx, Ticket.cree_le),
             Ticket.categorie != ACTUALITE,
             pas_absorbee(),
         )

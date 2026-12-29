@@ -43,24 +43,10 @@ fichier. 🔒 `test_rangement_racine.py`.
 from __future__ import annotations
 
 import collections
-import json
 from pathlib import Path
 from urllib.parse import quote
 
-from sqlalchemy import (
-    Boolean,
-    Date,
-    DateTime,
-    Integer,
-    LargeBinary,
-    MetaData,
-    Numeric,
-    Text,
-    Time,
-    cast,
-    or_,
-    select,
-)
+from sqlalchemy import or_
 from sqlmodel import Session
 
 from app.utils.backup import SauvegardeRequise, sauvegarde_recente
@@ -69,40 +55,28 @@ from app.utils.fichiers_sans_porteur import fichiers_du_volume
 from app.utils.journal_securite import journaliser_securite
 from app.utils.photos import citations
 from app.utils.stockage import DOSSIER_PRIVE, CleInvalide, StockageDisque, stockage
+from app.utils.valeurs_de_la_base import valeurs
 
 
-#: Les types qui ne portent aucune adresse ; tout autre, inconnu compris, se relit.
-_SANS_TEXTE = (Integer, Numeric, Boolean, Date, DateTime, Time, LargeBinary)
+def _de_cle(colonne: str) -> bool:
+    return colonne == "cle" or colonne.endswith("_cle")
 
 
 def _ecrits_en_base(session: Session, noms: set[str]) -> dict[str, str]:
     """Ceux des `noms` qu'une valeur de la base désigne, et la première « table.colonne » qui le
     fait. Une ADRESSE compte dans toute colonne ; le nom nu, dans une colonne de clé seulement
-    (ailleurs, c'est un libellé). Les tables se relisent dans la base : un modèle non importé, ou
-    une table sans modèle, ferait passer pour « non cité ».
-
-    La base trie elle-même — seules les valeurs candidates remontent, par paquets : un grand
-    journal ne tient pas dans la mémoire d'un Raspberry."""
+    (ailleurs, c'est un libellé). La relecture de toute la base : `valeurs_de_la_base`."""
     adresses = {n: (f"uploads/{n}", f"uploads/{quote(n)}") for n in noms}
-    tables = MetaData()
-    tables.reflect(bind=session.connection())
+
+    def candidate(colonne, texte):
+        citee = texte.contains("uploads")
+        return or_(citee, texte.in_(noms)) if _de_cle(colonne.name) else citee
+
     trouves: dict[str, str] = {}
-    for table in tables.tables.values():
-        for colonne in table.columns:
-            if isinstance(colonne.type, _SANS_TEXTE):
-                continue
-            de_cle = colonne.name == "cle" or colonne.name.endswith("_cle")
-            texte = cast(colonne, Text)
-            candidate = texte.contains("uploads")
-            if de_cle:
-                candidate = or_(candidate, texte.in_(noms))
-            requete = select(colonne).where(candidate).execution_options(yield_per=200)
-            for valeur in session.execute(requete).scalars():
-                if isinstance(valeur, (dict, list)):
-                    valeur = json.dumps(valeur, ensure_ascii=False)
-                for nom, formes in adresses.items():
-                    if (de_cle and valeur == nom) or any(f in str(valeur) for f in formes):
-                        trouves.setdefault(nom, f"{table.name}.{colonne.name}")
+    for table, colonne, valeur in valeurs(session, candidate):
+        for nom, formes in adresses.items():
+            if (_de_cle(colonne) and valeur == nom) or any(f in valeur for f in formes):
+                trouves.setdefault(nom, f"{table}.{colonne}")
     return trouves
 
 

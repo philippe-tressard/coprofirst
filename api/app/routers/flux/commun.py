@@ -231,9 +231,9 @@ def repartir_pieces(*colonnes) -> dict:
 def registre_de_la_carte(type_carte: str, meta: dict) -> Registre:
     """Le registre d'une carte du Fil, par la règle unique (`utils/registre_fil`, #3169).
 
-    La carte dit ce que la règle demande : `publication` est une actualité, `ticket_ouvert`
-    une affaire qu'aucune suite n'a encore suivie ; le reste vient de la ligne de pastilles
-    servie (`meta["affaire"]`). Une carte sans affaire (sondage, document…) est au fil.
+    La carte dit ce que la règle demande : `publication` est une actualité, toute autre une
+    affaire ; le reste vient de la ligne de pastilles servie (`meta["affaire"]`). Une carte
+    sans affaire (sondage, document…) est au fil.
     """
     affaire = meta.get("affaire")
     if not isinstance(affaire, dict):
@@ -243,5 +243,4 @@ def registre_de_la_carte(type_carte: str, meta: dict) -> Registre:
         priorite_haute=affaire.get("priorite") == "haute",
         close=bool(affaire.get("close")),
         epingle=bool(affaire.get("epingle")),
-        sans_suite=type_carte == "ticket_ouvert",
     )
