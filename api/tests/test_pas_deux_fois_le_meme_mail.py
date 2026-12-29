@@ -182,7 +182,7 @@ def test_les_notifications_IN_APP_gardent_leur_portee_plus_large():
     source = inspect.getsource(arrivee._notifier_cs_creation)
     #  Le CORPS entre le calcul des membres et le relais au courriel : c'est là
     #  que les `Notification` sont posées, et c'est là que rien ne doit filtrer.
-    debut = source.index("cs_members = membres_cs_ou_admin(session)")
+    debut = source.index("if urgence:")
     fin = source.index("_envoyer_email_cs_creation")
     boucle_in_app = source[debut:fin]
 

@@ -34,8 +34,8 @@ from tests.aides_messages_api import textes_de_la_cloche
 #: chantier (#3291), que la cloche traduit quand même si elle la reconnaît. Une entrée qui
 #: ne sert plus fait échouer le test ; le plafond ne fait que baisser (`standards/05` §2).
 DYNAMIQUES: dict[str, str] = {
-    "utils/alerte_actualite.py:corps_de_l_alerte(suite, ticket.description)": (
-        "contenu saisi : le début de l'actualité ; son repli est au catalogue (#4053)"
+    "utils/alerte_actualite.py:corps_de_l_alerte(suite, ticket.description, repli=repli)": (
+        "contenu saisi : le début de l'actualité ou du dossier ; ses replis sont au catalogue (#4053)"
     ),
     "routers/admin/acces.py:body.motif_refus": "contenu saisi : le motif du refus",
     "routers/admin/comptes.py:body.motif": "contenu saisi : le motif du refus",
@@ -140,11 +140,12 @@ def test_les_textes_dynamiques_sont_declares_sous_plafond(textes):
 
 
 def test_les_textes_composes_ailleurs_sont_au_catalogue():
-    from app.utils.alerte_actualite import CORPS_DE_REPLI
+    from app.utils import alerte_actualite, alerte_dossier
     from app.utils.versement_transfert import motif_affaire_close
 
     connus = messages_api.catalogue("notifications")
-    assert CORPS_DE_REPLI in connus.par_phrase
+    for module in (alerte_actualite, alerte_dossier):
+        assert module.CORPS_DE_REPLI in connus.par_phrase
     for titre, corps in NOTIFICATION_BAN.values():
         assert titre in connus.par_phrase and corps in connus.par_phrase, titre
     assert messages_api.reconnaitre(motif_affaire_close(12), "notifications") is not None

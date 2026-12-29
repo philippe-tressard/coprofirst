@@ -62,6 +62,7 @@ from app.utils.photos import parse_photos
 from app.utils.visibility import reservee_au_conseil
 from app.utils.visibility.fichiers import pieces_admises
 from app.utils.alerte_actualite import sonner_l_alerte
+from app.utils.alerte_dossier import presse, sonner_si_devenu_urgent
 
 from .actualite import appliquer_acces, diffuser_actualite
 from .commun import (
@@ -160,7 +161,7 @@ def update_ticket(
     if "affaires_liees" in body.model_fields_set:
         poser_liens(session, ticket, body.affaires_liees, user)
 
-    ancien_statut = ticket.statut
+    ancien_statut, pressait = ticket.statut, presse(ticket)
     fin = None  # la date de fin retenue, à dire à l'Historique (#4298)
     suivi_avant = ticket.suivi_actualite  # l'état du suivi d'une actualité, s'il change
     #  L'etat des CANAUX avant modification. La Diffusion est rouverte a
@@ -404,7 +405,9 @@ def update_ticket(
     # Notification auteur (in-app) — sauf si c'est l'auteur lui-même qui modifie
     #  Une actualité se corrige entre membres du conseil : l'auteur n'en est pas
     #  « prévenu » comme d'une affaire qui avance.
-    if user.id != ticket.auteur_id and not est_actualite(ticket):
+    #  Le dossier devenu urgent alerte le conseil ; qui l'est n'a pas les deux avis (#4325).
+    alertes = sonner_si_devenu_urgent(session, ticket, user, pressait=pressait)
+    if ticket.auteur_id not in {user.id, *alertes} and not est_actualite(ticket):
         sonner(
             session,
             destinataire_id=ticket.auteur_id,

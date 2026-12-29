@@ -101,7 +101,7 @@ def _poser(
     session.add(Notification(destinataire_id=destinataire_id, **champs))
     #  La seule porte des notifications push (#2493) : une cloche qui sonne
     #  avertit les téléphones du destinataire, après le commit, si le service est
-    #  allumé — et si c'est l'alerte d'une actualité ⚡ urgente (#2789, `porte.TYPE_POUSSE`).
+    #  allumé — et si c'est une alerte ⚡ (#2789, #4325, `porte.TYPE_POUSSE`).
     noter(
         session,
         destinataire_id,
