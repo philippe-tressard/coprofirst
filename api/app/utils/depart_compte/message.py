@@ -1,7 +1,8 @@
 """Ce que la personne partie et le conseil reçoivent (#4132).
 
-⚠️ Le courriel est TRANSACTIONNEL : il annonce une fermeture, le profil ne le coupe pas
-(`test_courriels_transactionnels.py`). Il ne dit jamais le motif du conseil : elle le demande.
+⚠️ Les courriels sont TRANSACTIONNELS : ils annoncent une fermeture, puis la confirment le jour où
+elle a lieu (#4330) ; le profil ne les coupe pas (`test_courriels_transactionnels.py`). Ils ne
+disent jamais le motif du conseil : la personne le demande.
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import date
-from typing import Callable
+from typing import Any, Callable
 
 from fastapi import BackgroundTasks
 from sqlmodel import Session
@@ -30,8 +31,9 @@ logger = logging.getLogger("hostachy.depart_compte")
 LIEN_PROFIL = "/profil"
 LIEN_CONSEIL = "/espace-cs"
 
-#: `envoyer(session, compte, le) -> bool` — vrai si le courriel est PARTI.
-Envoyer = Callable[[Session, Utilisateur, date], bool]
+#: `envoyer(session, compte, le, ferme) -> bool` — vrai si le courriel est PARTI. `ferme` : le
+#: jour est venu, le message confirme ; sinon il annonce.
+Envoyer = Callable[[Session, Utilisateur, date, bool], bool]
 
 
 def _contact(session: Session) -> str:
@@ -39,23 +41,33 @@ def _contact(session: Session) -> str:
     return config_site(session, CLE_CONTACT).get(CLE_CONTACT) or ""
 
 
-def envoyer_le_courriel(session: Session, compte: Utilisateur, le: date) -> bool:
+def contexte_fermeture(
+    session: Session, compte: Utilisateur, le: date, fermee: bool
+) -> dict[str, Any]:
+    """Ce que les trois messages disent : à qui, quel jour, si c'est fait, à qui répondre."""
+    return {
+        "destinataire": contexte_personne(compte),
+        "date_fermeture": selon_langue(date_longue, le),
+        "fermee": fermee,
+        "contact": _contact(session),
+    }
+
+
+def envoyer_le_courriel(session: Session, compte: Utilisateur, le: date, ferme: bool) -> bool:
     """Le facteur réel : le moteur de courriel, qui dit s'il a envoyé."""
     from app.utils.email import send_email
 
     if not compte.email:
         return False
-    envoi = send_email(
-        code="compte_fermeture_depart",
-        to=compte.email,
-        context={
-            "destinataire": contexte_personne(compte),
-            "date_fermeture": selon_langue(date_longue, le),
-            "fermee": False,
-            "contact": _contact(session),
-        },
-        session=session,
-    )
+    contexte = contexte_fermeture(session, compte, le, fermee=ferme)
+    if ferme:
+        envoi = send_email(
+            code="compte_ferme_echeance", to=compte.email, context=contexte, session=session
+        )
+    else:
+        envoi = send_email(
+            code="compte_fermeture_depart", to=compte.email, context=contexte, session=session
+        )
     return bool(asyncio.run(envoi))
 
 
@@ -64,26 +76,39 @@ def annoncer_la_fermeture(session: Session, taches: BackgroundTasks, compte: Uti
     from app.utils.email import send_email
 
     if compte.email:
+        contexte = contexte_fermeture(session, compte, horloge.aujourd_hui(), fermee=True)
         taches.add_task(
             send_email,
             code="compte_fermeture_depart",
             to=compte.email,
-            context={
-                "destinataire": contexte_personne(compte),
-                "date_fermeture": selon_langue(date_longue, horloge.aujourd_hui()),
-                "fermee": True,
-                "contact": _contact(session),
-            },
+            context=contexte,
         )
+
+
+def _parti(
+    session: Session, compte: Utilisateur, le: date, envoyer: Envoyer, *, ferme: bool
+) -> bool:
+    """Un envoi qui lève n'est pas parti : la tâche continue."""
+    try:
+        return envoyer(session, compte, le, ferme)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Courriel de départ, compte %s : %s", compte.id, type(exc).__name__)
+        return False
+
+
+def confirmer(session: Session, compte: Utilisateur, envoyer: Envoyer) -> bool:
+    """Le jour annoncé est venu, le compte vient d'être fermé. À appeler APRÈS le commit : un
+    courriel non parti ne rouvre rien, l'annonce l'avait précédé. Pas de cloche : la personne ne
+    peut plus l'ouvrir."""
+    parti = _parti(session, compte, horloge.aujourd_hui(), envoyer, ferme=True)
+    if not parti:
+        logger.warning("Fermeture du compte %s non confirmée par courriel", compte.id)
+    return parti
 
 
 def prevenir(session: Session, compte: Utilisateur, le: date, envoyer: Envoyer) -> bool:
     """Le courriel, puis la cloche s'il est parti. Ne committe pas."""
-    try:
-        parti = envoyer(session, compte, le)
-    except Exception as exc:  # noqa: BLE001 — un envoi qui lève n'est pas parti
-        logger.warning("Départ non annoncé au compte %s : %s", compte.id, type(exc).__name__)
-        return False
+    parti = _parti(session, compte, le, envoyer, ferme=False)
     if parti:
         jour = date_longue(le, langue_des_envois(compte))
         _sonner(
@@ -134,6 +159,7 @@ __all__ = [
     "Envoyer",
     "annoncer_la_fermeture",
     "avertir_le_conseil",
+    "confirmer",
     "dire_qu_il_reste_ouvert",
     "envoyer_le_courriel",
     "prevenir",

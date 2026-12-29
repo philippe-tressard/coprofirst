@@ -22,7 +22,8 @@ from app.utils.depart_compte import message, regles
 from app.utils.depart_compte.tache import ID_TACHE, fermer_les_comptes_partis
 from app.utils.textes_legaux.identite import CLE_CONTACT
 from tests.aides_base import compte
-from tests.aides_envois import rendre
+from tests.aides_doubles import faux_smtp  # noqa: F401 — la fixture
+from tests.aides_envois import poser_modele, rendre
 from tests.aides_horloge import il_y_a_jours
 from tests.aides_location import conseil, lot_neuf, rattacher_au_lot
 from tests.aides_vente import vendre, vente_enregistree
@@ -39,10 +40,19 @@ def envois():
 
 
 @pytest.fixture()
-def passer(session, envois):
+def confirmations():
+    """Les confirmations du jour venu : (compte, jour, le compte est-il déjà fermé en base)."""
+    return []
+
+
+@pytest.fixture()
+def passer(session, envois, confirmations):
     def _passer(parti: bool = True) -> dict:
-        def envoyer(_session, qui, le: date) -> bool:
-            if parti:
+        def envoyer(_session, qui, le: date, ferme: bool) -> bool:
+            if ferme:
+                session.rollback()  # ne reste que ce qui est enregistré
+                confirmations.append((qui.id, le, not qui.actif))
+            elif parti:
                 envois.append((qui.id, le))
             return parti
 
@@ -123,6 +133,68 @@ def test_il_se_ferme_trente_jours_apres_le_message(session, passer, caplog):
     assert DATE_AU_JOURNAL in DEFAULT_LEGAL["politique_confidentialite"]
     assert "Ancien" not in caplog.text
     assert passer()["fermes"] == 0
+
+
+def test_le_jour_venu_un_courriel_confirme_la_fermeture_une_fois(
+    session, passer, envois, confirmations
+):
+    """L'annonce ne suffit pas : le jour J, rien ne disait à la personne que c'était fait (#4330)."""
+    partis = [_parti(session, 45), _parti(session, 50)]
+    passer()
+    assert confirmations == []
+    for qui in partis:
+        _prevenu_il_y_a(session, qui, 31)
+    assert passer()["fermes"] == 2
+    #  Enregistrée d'abord, confirmée ensuite ; pas de cloche, elle ne s'ouvrirait plus.
+    jour = horloge.aujourd_hui()
+    assert sorted(confirmations) == sorted((qui.id, jour, True) for qui in partis)
+    assert all(_titres(session, qui) == ["Votre compte sera fermé"] for qui in partis)
+    passer()
+    assert len(confirmations) == 2 and len(envois) == 2
+
+
+def test_l_autre_serveur_ne_confirme_pas_une_seconde_fois(session, passer):
+    """Bascule le même jour : le nœud qui prend la main relit la base, dans une session neuve."""
+    qui = _parti(session, 45)
+    passer()
+    _prevenu_il_y_a(session, qui, 31)
+    assert passer()["fermes"] == 1
+    partis = []
+    with Session(session.get_bind()) as autre_noeud:
+        rendu = fermer_les_comptes_partis(autre_noeud, lambda *envoi: bool(partis.append(envoi)))
+    assert rendu == {"prevenus": 0, "echecs_envoi": 0, "fermes": 0, "suspendus": 0}
+    assert partis == []
+
+
+@pytest.mark.parametrize("suivi", [True, False], ids=["par la tâche", "par l'administration"])
+def test_un_compte_deja_ferme_ne_recoit_rien_apres_coup(
+    session, passer, envois, confirmations, suivi
+):
+    """Fermé avant que la confirmation existe (#4330) : elle ne part pas en rattrapage."""
+    qui = _parti(session, 90, actif=False)
+    if suivi:
+        hier = il_y_a_jours(1)
+        session.add(
+            DepartCompte(
+                utilisateur_id=qui.id,
+                depart_le=_jour(90),
+                prevenu_le=il_y_a_jours(40),
+                ferme_le=hier,
+            )
+        )
+        session.commit()
+    assert passer()["fermes"] == 0
+    assert confirmations == [] and envois == []
+
+
+def test_une_confirmation_non_partie_ne_rouvre_rien(session, passer, caplog):
+    qui = _parti(session, 45)
+    passer()
+    _prevenu_il_y_a(session, qui, 31)
+    assert passer(parti=False)["fermes"] == 1
+    session.refresh(qui)
+    assert not qui.actif and _ligne(session, qui).ferme_le
+    assert f"Fermeture du compte {qui.id} non confirmée" in caplog.text
 
 
 def test_sans_message_parti_le_compte_reste_ouvert_et_le_conseil_le_sait_une_fois(session, passer):
@@ -322,13 +394,29 @@ def test_le_courriel_dit_le_jour_et_jamais_le_motif(fermee):
     assert ("exporter vos données" in rendu) is not fermee
 
 
+@pytest.mark.parametrize("contact", ["contact@exemple.test", ""])
+def test_la_confirmation_dit_le_jour_et_n_accuse_pas_le_conseil(contact):
+    contexte = {
+        "destinataire": {"prenom": "Luc", "nom": "Ancien"},
+        "date_fermeture": "31 mars 2027",
+        "contact": contact,
+    }
+    objet, rendu = rendre("compte_ferme_echeance", contexte)
+    assert objet.startswith("Votre compte est fermé")
+    assert "31 mars 2027" in rendu and "Comme annoncé" in rendu
+    assert "conseil syndical a fermé" not in rendu
+    assert ("Écrivez à contact@exemple.test" in rendu) is bool(contact)
+    assert ("Dites-le au conseil syndical" in rendu) is (not contact)
+
+
 def test_le_facteur_rend_ce_que_le_moteur_a_fait(session, monkeypatch):
     async def refuser(**_):
         return False
 
     monkeypatch.setattr("app.utils.email.send_email", refuser)
     qui = _parti(session, 3)
-    assert message.envoyer_le_courriel(session, qui, horloge.aujourd_hui()) is False
+    for ferme in (False, True):
+        assert message.envoyer_le_courriel(session, qui, horloge.aujourd_hui(), ferme) is False
 
 
 def test_le_courriel_donne_l_adresse_que_la_politique_donne(session, monkeypatch):
@@ -342,8 +430,23 @@ def test_le_courriel_donne_l_adresse_que_la_politique_donne(session, monkeypatch
     monkeypatch.setattr("app.utils.email.send_email", envoyer)
     session.add(ConfigSite(cle=CLE_CONTACT, valeur="contact@exemple.test"))
     qui = _parti(session, 3)
-    assert message.envoyer_le_courriel(session, qui, horloge.aujourd_hui())
-    assert recus[0]["context"]["contact"] == "contact@exemple.test"
+    for ferme in (False, True):
+        assert message.envoyer_le_courriel(session, qui, horloge.aujourd_hui(), ferme)
+    assert [r["code"] for r in recus] == ["compte_fermeture_depart", "compte_ferme_echeance"]
+    assert {r["context"]["contact"] for r in recus} == {"contact@exemple.test"}
+
+
+def test_la_confirmation_part_vraiment_a_un_compte_ferme_et_dans_sa_langue(session, faux_smtp):
+    """Par le moteur réel : le compte vient d'être désactivé, l'adresse seule dit sa langue."""
+    poser_modele(session, "compte_ferme_echeance")
+    qui = _parti(session, 45, langue="en", email="ancien@example.com")
+    ligne = DepartCompte(utilisateur_id=qui.id, depart_le=_jour(45), prevenu_le=il_y_a_jours(31))
+    session.add(ligne)
+    session.commit()
+    assert fermer_les_comptes_partis(session)["fermes"] == 1
+    session.refresh(qui)
+    (courriel,) = faux_smtp
+    assert not qui.actif and courriel.subject.startswith("Your account is closed")
 
 
 def test_la_cloche_parle_la_langue_de_la_personne(session, passer):
