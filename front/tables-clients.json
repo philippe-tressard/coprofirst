@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.104.0",
+  "version": "1.105.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -5564,8 +5564,7 @@
           "statuts": [
             "en_ag",
             "en_cours",
-            "chez_prestataire",
-            "a_confirmer"
+            "chez_prestataire"
           ]
         }
       ]

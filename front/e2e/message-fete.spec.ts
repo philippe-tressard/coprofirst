@@ -1,6 +1,6 @@
 /*
- *  **Le message de fête** (#2312, révision du 30/10/2026) — à sa place fixe sous
- *  le décor, alignée à droite, sans rien attendre du mouvement : environ toutes
+ *  **Le message de fête** (#2312, révision du 30/10/2026) — à sa place fixe, à
+ *  mi-hauteur du décor, alignée à droite, sans rien attendre du mouvement : environ toutes
  *  les 45 s, au plus tôt 8 s après le chargement, traversé d'un reflet à la
  *  couleur de la fête. Rien en mouvement réduit, sur mobile, ni service coupé.
  *
@@ -71,7 +71,7 @@ test('chaque fête a la couleur de son reflet', () => {
 	expect(vues.size).toBe(Object.keys(FETES).length - 1);
 });
 
-test('Halloween : le message paraît à sa place, sous le décor, pas avant 8 s', async ({
+test('Halloween : le message paraît à sa place, à mi-décor, pas avant 8 s', async ({
 	page,
 	isMobile,
 }) => {
@@ -83,11 +83,13 @@ test('Halloween : le message paraît à sa place, sous le décor, pas avant 8 s'
 	await expect(message).toHaveText('Joyeux Halloween');
 	await expect(message).toHaveCSS('pointer-events', 'none');
 	await expect(message).toHaveCSS('background-image', /linear-gradient/);
-	//  Sous le décor, aligné à droite — mesuré une fois le fondu fini.
+	//  À mi-hauteur du décor — plus bas, les champs et les cartes le couvrent —, aligné à
+	//  droite ; mesuré une fois le fondu fini.
 	await page.clock.runFor(300);
 	const decor = (await page.locator('.decor-fete').boundingBox())!;
 	const bulle = (await message.boundingBox())!;
-	expect(bulle.y).toBeGreaterThanOrEqual(decor.y + decor.height);
+	expect(bulle.y).toBeGreaterThanOrEqual(decor.y + decor.height / 2);
+	expect(bulle.y - (decor.y + decor.height / 2)).toBeLessThan(20);
 	expect(bulle.x + bulle.width).toBeLessThanOrEqual(decor.x + decor.width);
 	expect(decor.x + decor.width - (bulle.x + bulle.width)).toBeLessThan(20);
 	//  Le reflet glisse : seule la position du dégradé change.

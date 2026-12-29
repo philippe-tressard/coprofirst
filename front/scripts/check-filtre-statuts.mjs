@@ -87,6 +87,11 @@ const CAS = [
 		attendu: ['ouvert', 'en_cours'],
 	},
 	{
+		quoi: '« À confirmer » a SON bouton, entre « En cours » et « Résolu » (#4320)',
+		tickets: [t('résolu'), t('a_confirmer'), t('chez_prestataire'), t('ouvert')],
+		attendu: ['ouvert', 'en_cours', 'a_confirmer', 'résolu'],
+	},
+	{
 		quoi: 'un doublon ne produit pas deux boutons',
 		tickets: [t('ouvert'), t('ouvert'), t('ouvert')],
 		attendu: ['ouvert'],
