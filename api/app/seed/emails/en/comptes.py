@@ -158,4 +158,14 @@ MODELES: dict[str, tuple[str, str]] = {
         f'<p style="margin:0;font-size:13px;color:{GRIS}">For any question about your '
         "data, the site’s privacy policy says whom to write to.</p>",
     ),
+    "compte_ferme_echeance": (
+        "Your account is closed — {{ residence.nom }}",
+        titre("Your account is closed")
+        + bonjour("en")
+        + '<p style="margin:0 0 12px">As announced after your departure, your account on '
+        "<strong>{{ residence.nom }}</strong> was closed on "
+        "<strong>{{ date_fermeture }}</strong>. You can no longer sign in to it.</p>"
+        f'<p style="margin:0;color:{GRIS}">A mistake? {{% if contact %}}Write to '
+        "{{ contact }}.{% else %}Tell the co-owners’ council.{% endif %}</p>",
+    ),
 }

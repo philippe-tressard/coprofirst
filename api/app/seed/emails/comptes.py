@@ -239,4 +239,19 @@ MODELES = [
         "données, la politique de confidentialité du site indique à qui écrire.</p>",
         False,
     ),
+    (
+        #  Le jour annoncé par `compte_fermeture_depart` est venu (#4330). Un modèle à part :
+        #  l'autre dit que le conseil a fermé le compte, et personne ne l'a fait ici.
+        "compte_ferme_echeance",
+        "Compte fermé à la date annoncée",
+        "Votre compte est fermé — {{ residence.nom }}",
+        titre("Votre compte est fermé")
+        + BONJOUR
+        + '<p style="margin:0 0 12px">Comme annoncé après votre départ, votre compte sur '
+        "<strong>{{ residence.nom }}</strong> est fermé depuis le "
+        "<strong>{{ date_fermeture }}</strong>. Vous ne pouvez plus vous y connecter.</p>"
+        f'<p style="margin:0;color:{GRIS}">Une erreur\u202f? {{% if contact %}}Écrivez à '
+        "{{ contact }}.{% else %}Dites-le au conseil syndical.{% endif %}</p>",
+        True,
+    ),
 ]

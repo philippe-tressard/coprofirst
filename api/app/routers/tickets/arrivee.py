@@ -14,7 +14,9 @@ notification in-app  tout le conseil (+ admin)   une ligne dans une liste qu'on
                                                  parcourt ne dérange personne
 alerte (urgent)      les mêmes                   le téléphone sonne (#4325) : elle
                                                  REMPLACE la ligne ci-dessus, que
-                                                 le syndic, lui, reçoit alors
+                                                 le syndic reçoit alors : un avis
+                                                 NEUTRE s'il ne lit pas le dossier
+                                                 (#4327)
 courriel             CS du **périmètre**, moins  une boîte aux lettres, si — et
                      ceux déjà servis            deux fois, encore plus
 ===================  ==========================  ==============================
@@ -31,7 +33,7 @@ from fastapi import BackgroundTasks
 from sqlmodel import Session, select
 
 from app.models.core import StatutUtilisateur, Ticket, Utilisateur
-from app.utils.alerte_dossier import sonner_chez_le_conseil
+from app.utils.alerte_dossier import CORPS_DE_REPLI, TITRE_NEUTRE, sonner_chez_le_conseil
 from app.utils.destinataires import (
     batiments_du_perimetre,
     membres_cs_notifiables,
@@ -41,6 +43,7 @@ from app.utils.extrait_texte import couper_au_mot
 from app.utils.liens import lien_ticket
 from app.utils.perimetres import parse_json_perimetres
 from app.utils.noms import contexte_personne
+from app.utils.visibility import ticket_visible
 
 from .commun import destinataires_syndic_cs
 
@@ -92,18 +95,24 @@ def _notifier_cs_creation(
         #  Le syndic garde la sienne, qui ne sonne sur aucun téléphone.
         sonner_chez_le_conseil(session, ticket, auteur, titre=titre)
         alertes = {m.id for m in avertis}
-        syndics = select(Utilisateur).where(Utilisateur.statut == StatutUtilisateur.syndic)
+        syndics = select(Utilisateur).where(
+            Utilisateur.actif == True,  # noqa: E712
+            Utilisateur.statut == StatutUtilisateur.syndic,
+        )
         avertis = [s for s in session.exec(syndics).all() if s.id not in alertes]
 
     for member in avertis:
+        #  La cloche ne cite le dossier, et n'y mène, que chez qui peut l'ouvrir ; le syndic
+        #  apprend l'urgence des autres sans rien en lire (Philippe, 29/12/2026, #4327).
+        lisible = ticket_visible(ticket, member)
         sonner(
             session,
             batiments=batiments_du_perimetre(parse_json_perimetres(ticket.perimetre_cible)),
             destinataire_id=member.id,
             type="ticket_update",
-            titre=titre,
-            corps=couper_au_mot(ticket.description, 200),
-            lien=lien_ticket(ticket.id),
+            titre=titre if lisible else TITRE_NEUTRE,
+            corps=couper_au_mot(ticket.description, 200) if lisible else CORPS_DE_REPLI,
+            lien=lien_ticket(ticket.id) if lisible else None,
             urgente=urgence,
         )
 
