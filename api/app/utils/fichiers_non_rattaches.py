@@ -2,7 +2,8 @@
 
 Un fichier se téléverse AVANT l'objet qui le cite (`models/fichiers_recus`) : un formulaire
 abandonné laisse le sien sur le disque, sans rien qui le montre. Ce module les relève chaque
-nuit et **n'efface rien** : il en consigne la liste.
+nuit et **n'efface rien** : il en consigne la liste. L'effacement qui la suit, et ses gardes :
+`effacement_non_rattaches`.
 
 ## Ce qui entre dans la liste
 
@@ -125,14 +126,18 @@ def _cites(session: Session, prefixes: set[str]) -> dict[str, set[str]]:
     return trouves
 
 
-def relever(session: Session, maintenant: datetime | None = None) -> Releve:
+def relever(
+    session: Session, maintenant: datetime | None = None, *, seulement: int | None = None
+) -> Releve:
     """Les fichiers envoyés depuis plus de `AGE_JOURS` jours que rien ne cite. N'efface rien.
+    `seulement` : le même jugement, entier, pour un seul envoi — celui qu'on va effacer.
 
     Les citations se lisent APRÈS les envois : un objet créé entre les deux protège le sien."""
     limite = (maintenant or horloge.maintenant()) - timedelta(days=AGE_JOURS)
-    envois = session.exec(
-        select(FichierRecu).where(FichierRecu.cree_le < limite).order_by(FichierRecu.id)
-    ).all()
+    vises = select(FichierRecu).where(FichierRecu.cree_le < limite).order_by(FichierRecu.id)
+    if seulement is not None:
+        vises = vises.where(FichierRecu.id == seulement)
+    envois = session.exec(vises).all()
     releve = Releve(envois=len(envois))
     par_prefixe = {p: e for e in envois if (p := prefixe(e.cle))}
     releve.sans_prefixe = len(envois) - len(par_prefixe)
@@ -165,9 +170,9 @@ def relever(session: Session, maintenant: datetime | None = None) -> Releve:
 
 def en_clair(r: Releve) -> str:
     if r.etat != "complet":
-        return f"à blanc : INCONNU ({r.motif}), aucune liste"
+        return f"relevé INCONNU ({r.motif}), aucune liste"
     texte = (
-        f"à blanc : {len(r.fichiers)} fichier(s) non rattaché(s), "
+        f"relevé : {len(r.fichiers)} fichier(s) non rattaché(s), "
         f"{sum(f.octets for f in r.fichiers)} octet(s), sur {r.envois} envoi(s) de plus de "
         f"{AGE_JOURS} jours ; {r.cites} cité(s), {r.sans_fichier} sans fichier, "
         f"{r.sans_prefixe} sans préfixe"
@@ -182,7 +187,7 @@ def en_clair(r: Releve) -> str:
 
 
 def relever_chaque_nuit(session: Session | None = None) -> Releve:
-    """La tâche permanente. ⚠️ Ne lève jamais ; une erreur se dit INCONNU, sans liste."""
+    """Le premier temps de la tâche permanente. ⚠️ Ne lève jamais ; une erreur se dit INCONNU, sans liste."""
     from app import contexte
 
     try:
@@ -195,20 +200,6 @@ def relever_chaque_nuit(session: Session | None = None) -> Releve:
     return releve
 
 
-def enregistrer(planificateur) -> None:
-    """La tâche permanente, chaque jour à 05:20 — loin de la bascule (02:00) et après les purges
-    de 04:30 à 05:00 —, pour chaque copropriété. L'API ne tourne que sur le nœud actif."""
-    from app import contexte
-
-    planificateur.add_job(
-        contexte.pour_chaque_copropriete(relever_chaque_nuit, "fichiers_non_rattaches"),
-        "cron",
-        hour=5,
-        minute=20,
-        id="fichiers_non_rattaches",
-    )
-
-
 __all__ = [
     "AGE_JOURS",
     "AUTRES_COLONNES",
@@ -217,7 +208,6 @@ __all__ = [
     "Releve",
     "colonne_connue",
     "en_clair",
-    "enregistrer",
     "prefixe",
     "relever",
     "relever_chaque_nuit",
