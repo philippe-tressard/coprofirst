@@ -27,9 +27,12 @@ exactement le plafond qu'elle avait. Renommer et rerégler sont deux gestes.
 import logging
 
 from fastapi import HTTPException, Request
-from limits import parse
+from limits import parse, parse_many
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+
+from app.utils.reseau import reseau
+
 
 #  🔴 PAR VISITEUR depuis #1300 (25/09/2026) : `get_remote_address` lit l'adresse
 #  qu'uvicorn a établie (`--proxy-headers`, depuis ce que Caddy transmet). Avant,
@@ -37,12 +40,51 @@ from slowapi.util import get_remote_address
 #  site, et un attaquant qui épuisait `/auth/login` bloquait tous les résidents.
 #  Les valeurs ci-dessous n'ont pas changé : elles valent désormais par adresse.
 #
+#  Un visiteur IPv6 est son réseau, pas l'une de ses adresses (`utils/reseau`).
+#
 #  PAR ROUTE (`key_style="endpoint"`) : par défaut, slowapi compte par chemin reçu, et
 #  une route à paramètre avait autant de plafonds que d'adresses. Mesuré avant de changer,
 #  du 08 au 24/12/2026 (79 966 requêtes) : aucune route limitée à paramètre ne dépasse un
 #  appel par minute, tous visiteurs confondus, et les fichiers, 25 — aucune valeur n'a
 #  donc bougé. 🔒 `test_limite_par_route.py`.
-limiter = Limiter(key_func=get_remote_address, key_style="endpoint")
+def visiteur(request: Request) -> str:
+    return reseau(get_remote_address(request))
+
+
+limiter = Limiter(key_func=visiteur, key_style="endpoint")
+
+
+def il_en_reste(limite: str, *cles: str, cout: int = 1) -> bool:
+    """La limite de ces clés laisse-t-elle encore passer `cout` ? Ne compte rien."""
+    if not limiter.enabled:
+        return True
+    return all(limiter.limiter.test(une, *cles, cost=cout) for une in parse_many(limite))
+
+
+def compter(limite: str, *cles: str, cout: int = 1) -> bool:
+    """Compte `cout` sous ces clés — un compte, un destinataire —, et rend `False` sans rien
+    compter si la limite est atteinte. En mémoire, comme celles des routes : un redémarrage
+    de l'API remet à zéro, et rien ne se garde de la personne."""
+    if not limiter.enabled:
+        return True
+    if not il_en_reste(limite, *cles, cout=cout):
+        return False
+    for une in parse_many(limite):
+        limiter.limiter.hit(une, *cles, cost=cout)
+    return True
+
+
+def oublier(limite: str, *cles: str) -> None:
+    """Remet à zéro ce que ces clés ont compté."""
+    for une in parse_many(limite):
+        limiter.limiter.clear(une, *cles)
+
+
+def compter_par_compte(limite: str, intention: str, compte_id: int, cout: int = 1) -> bool:
+    """`compter`, par COMPTE : la même limite d'où qu'il se connecte."""
+    from app import contexte  # différé : `contexte` précède les utilitaires
+
+    return compter(limite, intention, contexte.courante().identifiant, str(compte_id), cout=cout)
 
 
 def _sans_adresse_ni_chemin(ligne: logging.LogRecord) -> bool:
@@ -74,7 +116,7 @@ def compter_tentative_secret(request: Request) -> None:
     🔒 `test_limites_debit_auth.py` exige l'une ou l'autre forme.
     """
     if limiter.enabled and not limiter.limiter.hit(
-        parse(LIMITE_SECRET_EPROUVE), "tentative_secret", get_remote_address(request)
+        parse(LIMITE_SECRET_EPROUVE), "tentative_secret", visiteur(request)
     ):
         raise HTTPException(429, "Trop de tentatives : réessayez dans une minute.")
 
@@ -101,6 +143,24 @@ LIMITE_COURRIEL_DECLENCHE = "3/minute"
 #: transmission d'une affaire (#1357). La limite ci-dessus, plus un plafond à
 #: l'heure : trois par minute tenus une heure feraient 180 envois.
 LIMITE_PARTAGE_COURRIEL = "3/minute;20/hour"
+
+#: Le même geste, compté par COMPTE : changer de réseau n'en rend pas davantage. Une personne
+#: transmet un lien de temps en temps — aucun en trois mois de relevé — ; cinquante par jour couvrent une assemblée générale.
+LIMITE_PARTAGE_PAR_COMPTE = "20/hour;50/day"
+
+#: Les courriels qu'une demande ANONYME fait partir vers un même compte : mot de passe oublié,
+#: vérification d'adresse. Relevé sur trois mois (29/12/2026) : au plus quatre en une heure pour
+#: une même personne. Au-delà, rien ne part, la réponse est la même, et le dernier lien
+#: envoyé vaut toujours : il vit au moins la fenêtre d'une heure. D'où PAS de plafond au jour,
+#: qui priverait la personne de tout lien parce qu'un autre en a demandé pour elle.
+LIMITE_COURRIEL_PAR_DESTINATAIRE = "10/hour"
+
+#: Les changements d'adresse demandés pour un même compte : chacun écrit à deux adresses.
+LIMITE_CHANGEMENT_ADRESSE = "10/day"
+
+#: Les mots de passe ratés sur une même adresse, par réseau (`auth/essais_connexion`). On en
+#: rate deux ou trois avant de demander un lien ; vingt laissent une famille s'y reprendre.
+LIMITE_ESSAIS_PAR_ADRESSE = "20/hour"
 
 #: Une requête qui manipule une **session** sans éprouver de secret : rotation de
 #: jeton, déconnexion.
@@ -142,6 +202,17 @@ LIMITE_RECHERCHE_DE_PERSONNES = "20/minute"
 #: affaire, et bornent un remplissage.
 LIMITE_TELEVERSEMENT = "30/minute"
 
+#: Ce qu'un compte dépose dans une journée : le nombre de fichiers, et les mégaoctets écrits.
+#: Mesuré sur toute la vie du site (29/12/2026) : au plus 8 fichiers et 6 Mo pour un même
+#: compte dans une même journée. Soixante fois plus de fichiers, et cent soixante fois plus de
+#: place ; la relève des courriels et les tâches de fond n'y comptent pas.
+LIMITE_FICHIERS_PAR_COMPTE = "500/day"
+LIMITE_MEGAOCTETS_PAR_COMPTE = "1000/day"
+
+#: Les demandes de badge d'un compte : chacune sonne et écrit à tout le conseil. Une seule en
+#: deux mois d'usage ; vingt par heure laissent un bailleur en faire une par lot.
+LIMITE_COMMANDE_ACCES = "20/hour"
+
 #: Rendre un lot, le retirer, commenter un bail (#4055) : des gestes rares, dont chacun laisse
 #: une ligne gardée trois ans, et dont le premier sonne la cloche du bailleur.
 LIMITE_COMMENTAIRE_LOCATION = "10/minute"
@@ -165,6 +236,13 @@ LIMITE_COLLECTE_AUDIENCE = "10/minute;500/day"
 #: le formulaire d'inscription affiche. La limite n'y protège rien d'autre que le
 #: serveur, d'où un plafond large.
 LIMITE_LECTURE_PUBLIQUE = "60/minute"
+
+#: Un **document rendu en PDF** à la demande : une fiche, le manuel, un compte rendu. Un
+#: rendu occupe un cœur du Raspberry Pi de deux à vingt secondes : à la main, on en ouvre
+#: quelques-uns par minute ; vingt laissent le conseil imprimer une série de fiches. Combien
+#: se rendent EN MÊME TEMPS, c'est `utils/tours` qui le dit.
+#: 🔒 `tests/test_limite_rendu_pdf.py` l'exige de toute route qui atteint `html_to_pdf`.
+LIMITE_RENDU_PDF = "20/minute"
 
 #: Un appel qui **se facture** : le fournisseur d'IA (`utils.llm.demander`) —
 #: synthèse de contrat, assistant de description, test de configuration.
@@ -214,7 +292,7 @@ LIMITE_AIGUILLAGE = "10/minute;30/hour"
 #: Un écran de hall qui **demande un appairage** (`POST /ecrans/appairage`, #2770) :
 #: public, et il ÉCRIT une demande. Un écran légitime en demande une, et une autre
 #: toutes les dix minutes si personne ne l'a confirmée ; le plafond à l'heure borne le
-#: remplissage, que `appairage_ecran.DEMANDES_EN_COURS_MAX` arrête de toute façon.
+#: remplissage, et `appairage_ecran.DEMANDES_EN_COURS_MAX` la taille de la table.
 LIMITE_APPAIRAGE = "5/minute;30/hour"
 
 #: Un écran qui **interroge** pour savoir si son appairage est confirmé (#2770). Le

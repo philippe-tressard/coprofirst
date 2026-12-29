@@ -42,6 +42,7 @@ reste lui-même sur fond sombre : on ne devine pas le dessin d'une résidence.
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import Literal
 
@@ -49,6 +50,7 @@ from sqlmodel import Session
 
 from app.utils.config_site import config_site
 from app import contexte
+from app.utils import tours
 from app.utils.images import carres_png
 from app.utils.liens import base_site
 from app.utils.stockage import stockage
@@ -109,6 +111,10 @@ def cran(taille: int) -> int:
     return next((c for c in CRANS if c >= taille), CRANS[-1])
 
 
+#: Un seul décodage à la fois : les premières requêtes d'après un redémarrage s'attendent.
+_VERROU = threading.Lock()
+
+
 def _carres(source: Path, place: str) -> dict[int, bytes] | None:
     """Les crans du fichier `source`, rendus une fois puis gardés en mémoire — None
     s'il est illisible.
@@ -122,13 +128,20 @@ def _carres(source: Path, place: str) -> dict[int, bytes] | None:
     memoire = contexte.etat("logo_carres")
     cle = str(source)
     courant = memoire.get(place)
-    if courant is None or courant[0] != cle:
-        try:
-            rendus = carres_png(source.read_bytes(), CRANS)
-        except ValueError:
-            rendus = None
-        courant = (cle, rendus)
-        memoire[place] = courant  # un seul geste : jamais une clé sans ses rendus
+    if courant is not None and courant[0] == cle:
+        return courant[1]
+    with _VERROU:
+        #  Relu SOUS le verrou : un rendu a pu aboutir pendant l'attente.
+        courant = memoire.get(place)
+        if courant is None or courant[0] != cle:
+            try:
+                #  Jamais refusé : toutes les pages le montrent, et il ne se rend qu'une fois.
+                with tours.sans_refus():
+                    rendus = carres_png(source.read_bytes(), CRANS)
+            except ValueError:
+                rendus = None
+            courant = (cle, rendus)
+            memoire[place] = courant  # un seul geste : jamais une clé sans ses rendus
     return courant[1]
 
 

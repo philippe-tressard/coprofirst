@@ -25,6 +25,7 @@ import base64
 import logging
 
 from app.config import get_settings
+from app.utils import tours
 from app.utils.fichiers import chemins_locaux
 from app.utils.images import reduire_sous_budget
 from app.utils.liens import adresse_du_site
@@ -70,7 +71,8 @@ def image_pour_bridge(image_url: str | None) -> str | None:
         return None
 
     budget = budget_photo_octets()
-    reduite = reduire_sous_budget(octets, budget)
+    with tours.sans_refus():  # le message part déjà : sa photo attend, elle ne se perd pas
+        reduite = reduire_sous_budget(octets, budget)
     if len(reduite) != len(octets):
         logger.info(
             "Photo WhatsApp réduite pour tenir le budget : %d → %d octets (budget %d).",

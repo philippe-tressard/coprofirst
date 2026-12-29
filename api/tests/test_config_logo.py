@@ -87,6 +87,16 @@ def test_l_administrateur_televerse_et_le_logo_est_servi(moteur, tmp_path):
     assert publique.get(logo.CLE_LOGO) == nom, "le front ne saurait pas qu'un logo existe"
 
 
+def test_un_logo_refuse_faute_de_place_ne_laisse_aucun_fichier(moteur, tmp_path, monkeypatch):
+    from app.utils import tours
+
+    admin, _ = client_http(moteur, RoleUtilisateur.admin)
+    monkeypatch.setattr(tours, "PREMIERES_MAX", 0)
+    r = _televerser(admin, _png())
+    assert r.status_code == 429, r.text
+    assert not list((tmp_path / logo.DOSSIER).glob("*")), "le fichier refusé est resté"
+
+
 def test_remplacer_le_logo_efface_l_ancien_fichier(moteur, tmp_path):
     admin, _ = client_http(moteur, RoleUtilisateur.admin)
     premier = _televerser(admin, _png()).json()[logo.CLE_LOGO]

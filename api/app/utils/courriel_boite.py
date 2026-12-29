@@ -65,6 +65,7 @@ from app.utils.courriel_authenticite import (
     VerificationReportee,
     verifier_expediteur,
 )
+from app.utils.courriel_bornes import ou_renoncer
 from app.utils.courriel_delegation import delegations_du_site
 from app.utils.courriel_expediteur import EXPEDITEUR_INCONNU, autres_en_tetes
 from app.utils.courriel_decodage import _corps_lisible
@@ -388,7 +389,9 @@ def relever() -> dict[str, int]:
                 try:
                     #  DKIM vérifié ICI, sur les octets reçus (28/09/2026) — jamais lu
                     #  dans un en-tête que l'expéditeur aurait pu écrire.
-                    auth = verifier_expediteur(brut[0][1], delegues=delegues)
+                    auth = ou_renoncer(
+                        lambda: verifier_expediteur(brut[0][1], delegues=delegues), brut[0][1]
+                    )
                     decision = traiter(
                         session,
                         entetes,

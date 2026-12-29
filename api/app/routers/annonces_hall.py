@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import datetime
+from app.utils.limiter import LIMITE_RENDU_PDF, limiter
 from app.utils import horloge
 from typing import Optional
 
@@ -309,6 +310,8 @@ def creer_annonce_hall(
 
     try:
         pdf = generer_pdf(**params)
+    except HTTPException:  # la file des rendus est pleine (`utils/tours`)
+        raise
     except Exception as exc:  # pragma: no cover - dépend de l'environnement de rendu
         raise HTTPException(500, f"Génération du PDF impossible : {exc}") from exc
 
@@ -388,6 +391,7 @@ def creer_annonce_hall(
     response_model=AnnonceHallRead,
     summary="Créer une annonce de hall (CS/Admin)",
 )
+@limiter.limit(LIMITE_RENDU_PDF)
 def create_annonce_hall(
     body: AnnonceHallCreate,
     background_tasks: BackgroundTasks,

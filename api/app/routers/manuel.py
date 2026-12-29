@@ -16,6 +16,7 @@ requête (le choix du compte, sinon l'appareil).
 
 from __future__ import annotations
 
+from app.utils.limiter import LIMITE_RENDU_PDF, limiter
 from app.utils import horloge
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -33,6 +34,7 @@ NOM_DU_FICHIER = {"fr": "manuel-utilisateur", "en": "user-manual"}
 
 
 @router.get("/pdf")
+@limiter.limit(LIMITE_RENDU_PDF)
 def manuel_pdf(
     request: Request, langue: str | None = None, session: Session = Depends(get_session)
 ):
@@ -40,6 +42,9 @@ def manuel_pdf(
     langue = langue if langue in LANGUES else langue_de_la_requete(request)
     identite = identite_du_manuel(session)
     site_nom = identite["site_nom"]
+    #  Rien de plus à lire : la connexion se rend, un manuel à recomposer prend vingt secondes
+    #  et ses lecteurs s'attendent l'un l'autre (`manuel_pdf`).
+    session.rollback()
 
     try:
         pdf = generer_manuel_pdf(**identite, langue=langue)

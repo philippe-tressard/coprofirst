@@ -54,6 +54,8 @@ import multiprocessing
 import os
 import sys
 
+from app.utils import tours
+
 
 class EchecIsole(RuntimeError):
     """L'enfant n'a rien rendu : délai dépassé, mort en route, ou exception levée.
@@ -106,6 +108,7 @@ def executer_isole(
     *args,
     delai_s: float,
     nom: str,
+    file: str,
     memoire_max_octets: int | None = None,
 ) -> tuple[object, dict]:
     """`module.fonction(*args)` exécutée dans un enfant `spawn`. Rend `(valeur, témoin)`.
@@ -113,7 +116,23 @@ def executer_isole(
     Les arguments et la valeur traversent un tube : ils doivent être sérialisables
     (des octets, des nombres, des tuples). Lève `EchecIsole` si l'enfant dépasse
     `delai_s`, meurt sans répondre (mémoire, plantage du moteur), ou lève.
+
+    `file` est celle où l'appel attend son tour (`utils/tours.PLACES`) : aucun enfant ne
+    démarre hors d'une file, et `delai_s` ne compte pas l'attente. Une file pleine lève le
+    refus 429 de `tours` — jamais `EchecIsole`, qui dirait à tort « illisible ».
     """
+    with tours.tour(file):
+        return _executer(module, fonction, args, delai_s, nom, memoire_max_octets)
+
+
+def _executer(
+    module: str,
+    fonction: str,
+    args: tuple,
+    delai_s: float,
+    nom: str,
+    memoire_max_octets: int | None,
+) -> tuple[object, dict]:
     contexte = multiprocessing.get_context("spawn")
     lecture, ecriture = contexte.Pipe(duplex=False)
     enfant = contexte.Process(

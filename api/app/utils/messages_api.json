@@ -2533,6 +2533,42 @@
     "cette_personne_ne_loue_aucun_de_ces_lots": {
       "fr": "Cette personne ne loue aucun de ces lots",
       "en": "This person rents none of these units"
+    },
+    "trop_de_demandes_en_meme_temps_patientez_une_minute": {
+      "fr": "Trop de demandes en même temps : patientez une minute, puis réessayez.",
+      "en": "Too many requests at the same time: wait a minute, then try again."
+    },
+    "trop_de_demandes_d_affilee_patientez_quelques_minute": {
+      "fr": "Trop de demandes d'affilée : patientez quelques minutes, puis réessayez.",
+      "en": "Too many requests in a row: wait a few minutes, then try again."
+    },
+    "cette_image_est_trop_grande_reduisez_la_puis_renvoye": {
+      "fr": "Cette image est trop grande : réduisez-la, puis renvoyez-la.",
+      "en": "This image is too large: make it smaller, then send it again."
+    },
+    "ce_classeur_est_trop_grand_pour_etre_importe_ne_gard": {
+      "fr": "Ce classeur est trop grand pour être importé : ne gardez que la feuille et les lignes de la liste, puis recommencez.",
+      "en": "This workbook is too large to import: keep only the sheet and the rows of the list, then try again."
+    },
+    "trop_d_essais_pour_cette_adresse": {
+      "fr": "Trop d'essais pour cette adresse : patientez une heure, ou passez par « Mot de passe oublié ».",
+      "en": "Too many attempts for this address: wait an hour, or use “Forgot password”."
+    },
+    "trop_de_fichiers_aujourd_hui": {
+      "fr": "Vous avez envoyé trop de fichiers aujourd'hui : réessayez demain.",
+      "en": "You have sent too many files today: try again tomorrow."
+    },
+    "trop_de_liens_transmis": {
+      "fr": "Vous avez déjà transmis beaucoup de liens : réessayez plus tard, ou copiez le lien.",
+      "en": "You have already sent many links: try again later, or copy the link."
+    },
+    "trop_de_demandes_de_badge_en_attente": {
+      "fr": "Trop de vos demandes de badge attendent une réponse : le conseil doit d'abord les traiter.",
+      "en": "Too many of your access fob requests are awaiting a reply: the co-owners' council must deal with them first."
+    },
+    "trop_de_changements_d_adresse_aujourd_hui": {
+      "fr": "Trop de changements d'adresse demandés aujourd'hui : réessayez demain.",
+      "en": "Too many address changes requested today: try again tomorrow."
     }
   },
   "textes": {

@@ -20,7 +20,8 @@ from app.auth.origine_session import origine_de
 from app.auth.passkey_admin import exiger_passkey_enregistree
 from app.database import get_session
 from app.utils.nature_affaire import est_actualite
-from app.utils import langue
+from app import contexte
+from app.utils import langue, tours
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.models.core import (
@@ -63,6 +64,7 @@ def _get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session invalidée — reconnectez-vous.",
         )
+    tours.nommer_le_compte(contexte.courante().identifiant, user.id)
     return user
 
 

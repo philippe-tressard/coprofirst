@@ -17,7 +17,7 @@ droits, il ne verra rien »* — pour TOUT objet qui porte un 🔗.
 
 ## Ce qui tient pour les deux
 
-- **Plafonnée** (`LIMITE_PARTAGE_COURRIEL`) : sans quoi le site devient un relais
+- **Plafonnée** (`LIMITE_PARTAGE_COURRIEL`, et par compte `LIMITE_PARTAGE_PAR_COMPTE`) : sans quoi le site devient un relais
   d'expédition vers des adresses choisies par l'appelant.
 - **Tracée sans l'adresse** : qui, quoi — jamais le destinataire, donnée
   personnelle d'un tiers qui n'a rien demandé.
@@ -34,13 +34,22 @@ from app.database import get_session
 from app.models.core import Ticket, Utilisateur
 from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.config_site import config_site, contexte_site
-from app.utils.limiter import LIMITE_PARTAGE_COURRIEL, limiter
+from app.utils.limiter import (
+    LIMITE_PARTAGE_COURRIEL,
+    LIMITE_PARTAGE_PAR_COMPTE,
+    compter_par_compte,
+    limiter,
+)
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.liens import OBJETS_TRANSMISSIBLES, lien_transmissible
 from app.utils.messages_api import texte
 from app.utils.noms import contexte_personne
 from app.utils.recuperer import ou_404
 from app.utils.visibility import ticket_visible
+
+TROP_DE_PARTAGES = (
+    "Vous avez déjà transmis beaucoup de liens : réessayez plus tard, ou copiez le lien."
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/partage", tags=["partage"])
@@ -51,6 +60,11 @@ class PartageCourriel(CorpsRecu):
     objet: TexteCourt
     id: int
     email: EmailStr
+
+
+def _compter(user: Utilisateur) -> None:
+    if not compter_par_compte(LIMITE_PARTAGE_PAR_COMPTE, "partage", user.id):
+        raise HTTPException(429, TROP_DE_PARTAGES)
 
 
 @router.post("", status_code=204)
@@ -71,6 +85,7 @@ def partager_par_courriel(
         ticket = ou_404(session, Ticket, body.id, "Dossier")
         if not ticket_visible(ticket, user):
             raise HTTPException(403, "Accès refusé")
+        _compter(user)
         background_tasks.add_task(
             send_email,
             code="ticket_partage",
@@ -82,6 +97,7 @@ def partager_par_courriel(
             },
         )
     elif body.objet in OBJETS_TRANSMISSIBLES:
+        _compter(user)
         background_tasks.add_task(
             send_email,
             code="lien_partage",

@@ -108,6 +108,7 @@ _SENSIBLES = (
     "api/app/utils/cache_relu.py",
     "api/app/utils/corrections",
     "api/app/utils/dates_fr.py",
+    "api/app/utils/depots.py",
     # La santé sur laquelle le failover décide, et que l'annonce de l'état du site atteste.
     "api/app/utils/etat_base.py",
     "api/app/utils/demo.py",
@@ -120,11 +121,13 @@ _SENSIBLES = (
     "api/app/utils/palettes.py",
     "api/app/utils/pdf_theme.py",
     "api/app/utils/perimetres/",
+    "api/app/utils/reseau.py",
     "api/app/utils/saisi_pour.py",
     "api/app/utils/signatures_fichiers.py",
     "api/app/utils/slug.py",
     "api/app/utils/stockage.py",
     "api/app/utils/texte_brut.py",
+    "api/app/utils/tours.py",
     "api/app/utils/valeurs.py",
 )
 #: Ce qu'une app installée lit : un changement s'y juge avec les versions en circulation.
