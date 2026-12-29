@@ -10,7 +10,7 @@ import { enregistrer, ouvrirNouvelleAffaire, retenirLesEnvois } from './affaire-
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { sectionFormulaire } from './sections';
 
-const PRESTATAIRES = [{ id: 3, nom: 'Signalétique Témoin', specialite: null, actif: true }];
+const PRESTATAIRES = [{ id: 3, nom: 'Plomberie Témoin', specialite: null, actif: true }];
 
 const DOSSIER = {
 	id: 62,
