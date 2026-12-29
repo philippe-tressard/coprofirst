@@ -20,6 +20,7 @@ reçu : une adresse peut porter un jeton (#3900).
 
 from __future__ import annotations
 
+import json
 import logging
 import traceback
 from contextlib import AsyncExitStack
@@ -39,6 +40,8 @@ from fastapi.exceptions import (
 )
 from fastapi.responses import JSONResponse
 from fastapi.utils import is_body_allowed_for_status_code
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy.exc import OperationalError
 
 from app import contexte, erreurs_validation
@@ -84,6 +87,21 @@ def erreur_non_geree(request: Request, exc: Exception):
         status_code=500,
         content=_phrase(request, "Erreur interne du serveur."),
     )
+
+
+#: Le refus d'une limite de débit (`utils/limiter`), quelle que soit la limite.
+TROP_DE_REQUETES = "Trop de demandes d'affilée : patientez quelques minutes, puis réessayez."
+
+
+def trop_de_requetes(request: Request, exc: RateLimitExceeded):
+    """Le 429 de slowapi, avec la phrase que lit la personne : le sien n'a qu'une clé
+    `error`, en anglais, qu'aucun client n'affiche. Elle reste, avec ses en-têtes."""
+    d_origine = _rate_limit_exceeded_handler(request, exc)
+    corps = {**json.loads(d_origine.body), **_phrase(request, TROP_DE_REQUETES)}
+    entetes = {
+        c: v for c, v in d_origine.headers.items() if c not in ("content-length", "content-type")
+    }
+    return JSONResponse(corps, status_code=d_origine.status_code, headers=entetes)
 
 
 def _phrase(request: Request, phrase: str) -> dict[str, Any]:

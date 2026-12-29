@@ -21,12 +21,14 @@ standard met en garde.
 import io
 import re
 import unicodedata
+import zipfile
 from pathlib import Path
 from typing import Callable, Optional
 
 from sqlmodel import Session, select
 
 from app import contexte
+from app.utils import tours
 
 #: Les porteurs d'accès qui ne sont PAS des résidents — parkings publics, accès
 #: de la mairie, prestataire d'entretien. Une ligne à leur nom n'a personne à
@@ -75,6 +77,63 @@ def note_numero_ambigu(ligne: int) -> str:
 NOTE_NOM_PARTAGE = "Deux foyers portent ce nom : lot à choisir"
 
 
+#: Ce qu'un classeur peut peser une fois DÉCOMPRESSÉ, et ce qu'il peut compter. Mesuré sur
+#: les six classeurs réels de la résidence (29/12/2026) : au plus 127 Ko décompressés, 274
+#: lignes et 22 colonnes. Vingt mille lignes, c'est soixante-dix résidences comme elle.
+DECOMPRESSE_MAX_MO = 40
+LIGNES_MAX = 20_000
+#: Au-delà, une colonne n'est qu'une mise en forme tirée jusqu'au bord de la feuille : ses
+#: cellules ne se gardent pas, et le classeur se lit.
+COLONNES_MAX = 256
+#: La dernière ligne qu'Excel sait numéroter.
+_DERNIERE_LIGNE_EXCEL = 1_048_576
+
+CLASSEUR_DEMESURE = (
+    "Ce classeur est trop grand pour être importé : ne gardez que la feuille et les lignes "
+    "de la liste, puis recommencez."
+)
+
+
+def _demesure():
+    from fastapi import HTTPException
+
+    return HTTPException(413, CLASSEUR_DEMESURE)
+
+
+def _refuser_un_classeur_demesure(source) -> None:
+    """La taille décompressée que l'archive annonce, AVANT de la lire : `zipfile` ne rend
+    jamais plus d'octets qu'annoncé."""
+    with zipfile.ZipFile(source) as archive:
+        taille = sum(piece.file_size for piece in archive.infolist())
+    if taille > DECOMPRESSE_MAX_MO * 1024 * 1024:
+        raise _demesure()
+
+
+def _valeurs(feuille) -> list:
+    """Les lignes d'une feuille, jusqu'à la dernière qui porte une valeur.
+
+    Une mise en forme tirée jusqu'en bas de la feuille laisse des lignes vides après la
+    liste : elles ne se gardent pas, et ne font pas refuser le classeur.
+    """
+    largeur = min(feuille.max_column, COLONNES_MAX) if feuille.max_column else None
+    lignes: list = []
+    vides: list = []
+    for rang, ligne in enumerate(feuille.iter_rows(max_col=largeur, values_only=True), start=1):
+        if rang > _DERNIERE_LIGNE_EXCEL:
+            raise _demesure()
+        ligne = ligne[:COLONNES_MAX]
+        if all(valeur is None for valeur in ligne):
+            if rang <= LIGNES_MAX:
+                vides.append(ligne)
+            continue
+        if rang > LIGNES_MAX:
+            raise _demesure()
+        lignes += vides
+        vides.clear()
+        lignes.append(ligne)
+    return lignes
+
+
 def normaliser(s: Optional[str]) -> str:
     """Normalise une chaîne : majuscules, sans accents, espaces normalisés.
 
@@ -89,6 +148,7 @@ def normaliser(s: Optional[str]) -> str:
     return " ".join(s.split())
 
 
+@tours.tour(tours.CLASSEUR)
 def _lignes(source) -> list:
     """Toutes les lignes de la première feuille, classeur refermé derrière.
 
@@ -101,9 +161,10 @@ def _lignes(source) -> list:
     except ImportError:
         raise RuntimeError(_ERREUR_OPENPYXL)
 
+    _refuser_un_classeur_demesure(source)
     classeur = openpyxl.load_workbook(source, read_only=True, data_only=True)
     try:
-        return list(classeur.active.iter_rows(values_only=True))
+        return _valeurs(classeur.active)
     finally:
         #  Fermeture dans un `finally` : en `read_only`, openpyxl garde un
         #  descripteur ouvert sur l'archive. Les trois copies d'origine
@@ -117,6 +178,7 @@ def lignes_du_classeur(contenu: bytes) -> list:
     return _lignes(io.BytesIO(contenu))
 
 
+@tours.tour(tours.CLASSEUR)
 def feuille_du_classeur(contenu: bytes, nom: str) -> list | None:
     """Les lignes de la feuille `nom` (casse et accents ignorés), `None` si elle manque —
     la feuille « Clés » facultative de l'état descriptif (#2251)."""
@@ -125,11 +187,13 @@ def feuille_du_classeur(contenu: bytes, nom: str) -> list | None:
     except ImportError:
         raise RuntimeError(_ERREUR_OPENPYXL)
 
-    classeur = openpyxl.load_workbook(io.BytesIO(contenu), read_only=True, data_only=True)
+    source = io.BytesIO(contenu)
+    _refuser_un_classeur_demesure(source)
+    classeur = openpyxl.load_workbook(source, read_only=True, data_only=True)
     try:
         for feuille in classeur.worksheets:
             if normaliser(feuille.title) == normaliser(nom):
-                return list(feuille.iter_rows(values_only=True))
+                return _valeurs(feuille)
         return None
     finally:
         classeur.close()

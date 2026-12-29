@@ -11,7 +11,6 @@ from app.utils import horloge, purges_quotidiennes
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
@@ -361,7 +360,7 @@ app = FastAPI(
 )
 
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_exception_handler(RateLimitExceeded, erreurs_globales.trop_de_requetes)
 app.add_middleware(SlowAPIMiddleware)
 
 

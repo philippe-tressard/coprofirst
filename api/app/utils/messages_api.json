@@ -2533,6 +2533,22 @@
     "cette_personne_ne_loue_aucun_de_ces_lots": {
       "fr": "Cette personne ne loue aucun de ces lots",
       "en": "This person rents none of these units"
+    },
+    "trop_de_demandes_en_meme_temps_patientez_une_minute": {
+      "fr": "Trop de demandes en même temps : patientez une minute, puis réessayez.",
+      "en": "Too many requests at the same time: wait a minute, then try again."
+    },
+    "trop_de_demandes_d_affilee_patientez_quelques_minute": {
+      "fr": "Trop de demandes d'affilée : patientez quelques minutes, puis réessayez.",
+      "en": "Too many requests in a row: wait a few minutes, then try again."
+    },
+    "cette_image_est_trop_grande_reduisez_la_puis_renvoye": {
+      "fr": "Cette image est trop grande : réduisez-la, puis renvoyez-la.",
+      "en": "This image is too large: make it smaller, then send it again."
+    },
+    "ce_classeur_est_trop_grand_pour_etre_importe_ne_gard": {
+      "fr": "Ce classeur est trop grand pour être importé : ne gardez que la feuille et les lignes de la liste, puis recommencez.",
+      "en": "This workbook is too large to import: keep only the sheet and the rows of the list, then try again."
     }
   },
   "textes": {

@@ -82,6 +82,7 @@ import dkim
 import dns.exception
 import dns.resolver
 
+from app.utils import courriel_bornes
 from app.utils.courriel_expediteur import (
     EXPEDITEUR_INCONNU,
     ExpediteurIllisible,
@@ -243,6 +244,18 @@ def _resultats_dkim(constat: str) -> list[tuple[bool, str, str]]:
     return resultats
 
 
+def _champs(valeur: bytes) -> dict | None:
+    """Les champs d'une `DKIM-Signature`, ou None si elle ne se lit pas."""
+    try:
+        return dkim.util.parse_tag_value(re.sub(rb"\s+", b"", valeur))
+    except dkim.util.InvalidTagValueList:
+        return None
+
+
+def _domaine_signataire(champs: dict | None) -> str:
+    return (champs or {}).get(b"d", b"").decode("ascii", "replace").lower().rstrip(".")
+
+
 def _signatures_constatees(entetes, constat: str) -> list[tuple[str, str | None]]:
     """Les signatures que le constat dit valides ET que le message porte :
     `(domaine, écart)`, l'écart valant None quand la signature tient nos règles.
@@ -256,12 +269,11 @@ def _signatures_constatees(entetes, constat: str) -> list[tuple[str, str | None]
     for nom, valeur in entetes:
         if nom.strip().lower() != b"dkim-signature":
             continue
-        try:
-            champs = dkim.util.parse_tag_value(re.sub(rb"\s+", b"", valeur))
-        except dkim.util.InvalidTagValueList:
+        champs = _champs(valeur)
+        if champs is None:
             illisible = True
             continue
-        domaine = champs.get(b"d", b"").decode("ascii", "replace").lower().rstrip(".")
+        domaine = _domaine_signataire(champs)
         signatures.setdefault(domaine, []).append(champs)
 
     resultats = _resultats_dkim(constat)
@@ -297,6 +309,8 @@ def constat_de_redirection(
     Lève `VerificationReportee` si le DNS ne répond pas.
     """
     arc = dkim.ARC(brut, logger=_journal_dkim)
+    if arc.sorted_arc_headers()[0] > courriel_bornes.SCEAUX_MAX:
+        return None
     try:
         cv, resultats, _raison = arc.verify(dnsfunc=dnsfunc)
     except dkim.DKIMException:
@@ -343,11 +357,19 @@ def verifier_expediteur(
         lu = lire_expediteur(brut)
     except ExpediteurIllisible as exc:
         return Authenticite(False, str(exc))
-    expediteur = domaine_de(lu)
+    dnsfunc = courriel_bornes.cles_du_message(dnsfunc)
+    try:
+        ok, motif = _juger(brut, domaine_de(lu), dnsfunc, delegues)
+    except courriel_bornes.CouteTropCher:
+        return Authenticite(False, courriel_bornes.TROP_LONGUE, lu)
+    return Authenticite(ok, motif, lu)
 
+
+def _juger(brut: bytes, expediteur: str, dnsfunc, delegues) -> tuple[bool, str]:
+    """La signature lue directement, puis le constat scellé avant la redirection."""
     ok, motif = _signature_directe(brut, expediteur, dnsfunc, delegues)
     if ok:
-        return Authenticite(ok, motif, lu)
+        return ok, motif
     #  Le repli : la signature a pu être valide à l'arrivée et cassée par la
     #  redirection. Seul le constat scellé par le serveur de réception le dit.
     constat = constat_de_redirection(brut, dnsfunc=dnsfunc)
@@ -358,9 +380,9 @@ def verifier_expediteur(
                 continue
             if ecart is None:
                 motif = f"signé par {signataire}, constaté par {scelleur} avant la redirection"
-                return Authenticite(True, motif, lu)
+                return True, motif
             motif = MOTIFS_ECART[ecart]
-    return Authenticite(False, motif, lu)
+    return False, motif
 
 
 #: Pourquoi aucune signature n'a suffi — un motif par cas (#1448). Ils étaient
@@ -412,8 +434,12 @@ def _ecart(champs: dict, entetes_signes, cle_absente: bool, valide: bool) -> str
 def _signature_directe(brut: bytes, expediteur: str, dnsfunc, delegues) -> tuple[bool, str]:
     """La signature DKIM lue sur les octets reçus, sans intermédiaire."""
     message = dkim.DKIM(brut, logger=_journal_dkim)
-    nombre = sum(1 for nom, _ in message.headers if nom.lower() == b"dkim-signature")
-    if not nombre:
+    repondent = [
+        repond_de(_domaine_signataire(_champs(valeur)), expediteur, delegues)
+        for nom, valeur in message.headers
+        if nom.lower() == b"dkim-signature"
+    ]
+    if not repondent:
         return False, (
             "le message ne porte aucune signature DKIM : il n'a pas pu être attribué "
             "avec certitude à son expéditeur apparent"
@@ -431,11 +457,17 @@ def _signature_directe(brut: bytes, expediteur: str, dnsfunc, delegues) -> tuple
 
     signataires: list[str] = []
     ecarts: set[str] = set()
-    for idx in range(nombre):
+    for idx in courriel_bornes.a_verifier(repondent):
         cles_absentes.clear()
         try:
             valide = message.verify(idx=idx, dnsfunc=dns_note)
         except VerificationReportee:
+            if repondent[idx]:
+                raise
+            #  Cette signature ne répond pas de l'expéditeur : sa clé ne changerait rien.
+            ecarts.add("cle_introuvable")
+            continue
+        except courriel_bornes.CouteTropCher:
             raise
         except Exception:  # noqa: BLE001 — une signature mal formée ne vaut rien
             ecarts.add("modifiee")

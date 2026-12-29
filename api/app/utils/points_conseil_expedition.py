@@ -32,6 +32,7 @@ from typing import Optional
 
 from sqlmodel import Session
 
+from app.utils import tours
 from app.utils.email.langue_envoi import selon_langue
 from app.models.core import Utilisateur
 from app.models.points_conseil import A_VALIDER, VALIDE, PointConseil, PresentPoint
@@ -193,7 +194,8 @@ def _preparer_expedition(session: Session, point: PointConseil):
 
     point_id = point.id
     try:
-        contenu = pdf_du_point(session, point, None)
+        with tours.sans_refus():  # le compte rendu est validé : son PDF attend son tour
+            contenu = pdf_du_point(session, point, None)
         cle = f"{DOSSIER_PDF}/point-{point.id}-{point.debut:%Y-%m-%d}.pdf"
         depot = stockage()
         depot.ecrire(cle, contenu)

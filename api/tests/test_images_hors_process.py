@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from app.utils import images
+from app.utils import images, tours
 from tests.aides_sources import modules_app
 
 MOTEUR_REL = "utils/images_moteur.py"
@@ -213,6 +213,7 @@ def test_l_enfant_n_a_pas_la_base_donc_ce_n_est_pas_un_fork():
         (_png(40),),
         delai_s=60,
         nom=ENFANT_D_ESSAI,
+        file=tours.IMAGE,
         memoire_max_octets=images.MEMOIRE_MAX_OCTETS,
     )
     assert tailles == [(40, 20)]

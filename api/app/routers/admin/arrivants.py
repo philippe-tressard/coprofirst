@@ -20,6 +20,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas_communs import CorpsRecu, TexteCourt
+from app.utils.limiter import LIMITE_RENDU_PDF, limiter
 from app.utils.annuaire import membres_du_conseil, membres_du_syndic
 from app.utils.destinataires import syndic_principal as _syndic_principal
 from app.utils.syndic import nom_du_syndic
@@ -333,6 +334,7 @@ NOM_DE_LA_FICHE = {"fr": "fiche-arrivant", "en": "welcome-sheet"}
 
 
 @router.get("/fiche-arrivant")
+@limiter.limit(LIMITE_RENDU_PDF)
 def get_fiche_arrivant(
     request: Request,
     langue: Literal["fr", "en"] | None = None,

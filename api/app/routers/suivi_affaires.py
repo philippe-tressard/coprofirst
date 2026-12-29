@@ -35,7 +35,7 @@ from app.utils.config_site import config_site
 from app.utils.palettes import CLE_PALETTE
 from app.utils.langue import langue_de_la_requete, langue_des_envois
 from app.utils.lecture import lire_objet
-from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
+from app.utils.limiter import LIMITE_APPEL_FACTURE, LIMITE_RENDU_PDF, limiter
 from app.utils.liens import nom_site
 from app.utils.llm import ErreurLLM
 from app.utils.logo import logo_televerse_png
@@ -232,7 +232,9 @@ def _a_resumer(session: Session, user: Utilisateur) -> Releve:
 
 
 @router.post("/pdf", summary="Le rapport Suivi des dossiers en PDF (CS/Admin)")
+@limiter.limit(LIMITE_RENDU_PDF)
 def exporter_pdf(
+    request: Request,
     mode: str = MODE_AFFAIRES,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),

@@ -20,7 +20,11 @@ from app.auth.deps import require_admin
 from app.database import get_session
 from app.models.core import ConfigSite, Utilisateur
 from app.utils.config_site import ecrire_cle
-from app.utils.fichiers import enregistrer_fichier_recu, lire_fichier_recu
+from app.utils.fichiers import (
+    enregistrer_fichier_recu,
+    lire_fichier_recu,
+    verifier_fichier_recu,
+)
 from app.utils.images import IMAGE_ILLISIBLE, carre_png
 from app.utils.stockage import stockage
 from app.utils.logo import (
@@ -59,16 +63,17 @@ def televerser_logo(
         raise HTTPException(409, "Téléversez d'abord le logo de la résidence.")
     cle = CLES[variante]
     octets = lire_fichier_recu(file, "logo")
+    verifier_fichier_recu(octets, file.filename, file.content_type, "logo", user)
+    try:
+        #  La signature dit « PNG » : encore faut-il que l'image se lise. Un
+        #  fichier tronqué passerait le contrôle des premiers octets. AVANT de l'écrire :
+        #  un refus, quel qu'il soit, ne laisse aucun fichier derrière lui.
+        carre_png(octets, 32)
+    except ValueError:
+        raise HTTPException(400, IMAGE_ILLISIBLE)
     nom = enregistrer_fichier_recu(
         octets, file.filename, file.content_type, "logo", DOSSIER, user=user, session=session
     )
-    try:
-        #  La signature dit « PNG » : encore faut-il que l'image se lise. Un
-        #  fichier tronqué passerait le contrôle des premiers octets.
-        carre_png(octets, 32)
-    except ValueError:
-        stockage().supprimer(f"{DOSSIER}/{nom}")
-        raise HTTPException(400, IMAGE_ILLISIBLE)
     ancien = fichier_logo(session, variante)
     ecrire_cle(session, cle, nom)
     session.commit()

@@ -24,10 +24,16 @@ import io
 from PIL import Image, ImageOps, ImageSequence
 from pillow_heif import register_heif_opener
 
+from app.utils.images import PIXELS_MAX, TROP_GRANDE
+
 #  Les photos HEIC/HEIF d'iPhone (#2389) : Pillow les ouvre comme les autres, et
 #  elles repartent en JPEG. Décodage seul — l'image n'embarque aucun encodeur HEVC
 #  (`api/Dockerfile`, `scripts/verifier_heif.py`).
 register_heif_opener()
+
+#  Pillow lit les dimensions dans l'en-tête et refuse, avant de décoder, au-delà de DEUX fois
+#  ce réglage (`DecompressionBombError`). Il vaut pour chaque `Image.open` de ce module.
+Image.MAX_IMAGE_PIXELS = PIXELS_MAX // 2
 
 
 def _ouvrir(data: bytes) -> Image.Image:
@@ -35,10 +41,20 @@ def _ouvrir(data: bytes) -> Image.Image:
     return ImageOps.exif_transpose(img) or img
 
 
-def reencoder(data: bytes, max_dim: int, qualite: int) -> bytes | None:
-    """Octets d'image → JPEG borné à `max_dim`, orientation redressée ; None si illisible."""
+def _ouvrir_reduite(data: bytes, cote: int) -> Image.Image:
+    """L'image pour en faire une de `cote` pixels : un JPEG plus de deux fois trop grand se
+    décode directement réduit — la marge que Pillow prend pour ses vignettes. 108 Mpx :
+    356 Mo au lieu de 1 324. Sans effet sur les autres formats."""
+    img = Image.open(io.BytesIO(data))
+    img.draft("RGB", (cote * 2, cote * 2))
+    return ImageOps.exif_transpose(img) or img
+
+
+def reencoder(data: bytes, max_dim: int, qualite: int) -> bytes | str | None:
+    """Octets d'image → JPEG borné à `max_dim`, orientation redressée ; None si illisible,
+    `TROP_GRANDE` au-delà de `PIXELS_MAX`."""
     try:
-        img = _ouvrir(data).convert("RGB")
+        img = _ouvrir_reduite(data, max_dim).convert("RGB")
         if max(img.size) > max_dim:
             img.thumbnail((max_dim, max_dim), Image.LANCZOS)
         #  Pillow recopie de l'original le commentaire JPEG, qui peut porter un lieu (#4010).
@@ -46,6 +62,8 @@ def reencoder(data: bytes, max_dim: int, qualite: int) -> bytes | None:
         sortie = io.BytesIO()
         img.save(sortie, format="JPEG", quality=qualite, optimize=True)
         return sortie.getvalue()
+    except Image.DecompressionBombError:
+        return TROP_GRANDE
     except Exception:  # noqa: BLE001 — toute erreur Pillow vaut « illisible »
         return None
 
@@ -59,7 +77,7 @@ def reduire(data: bytes, budget_octets: int, paliers: tuple[tuple[int, int], ...
     meilleur = data
     for max_dim, qualite in paliers:
         candidat = reencoder(data, max_dim, qualite)
-        if candidat is None:
+        if not isinstance(candidat, bytes):
             return meilleur
         if len(candidat) < len(meilleur):
             meilleur = candidat
