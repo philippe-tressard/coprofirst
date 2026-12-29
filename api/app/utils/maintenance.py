@@ -3,11 +3,13 @@
 import json
 import logging
 import threading
+import traceback
 from collections.abc import Callable, Collection
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
 from sqlalchemy import delete, or_, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import select
 
 from app.utils import horloge
@@ -224,6 +226,19 @@ FAMILLES: tuple[Famille, ...] = (
 )
 
 
+def _en_echec(etape: str, exc: Exception) -> str:
+    """Ce qu'un rapport dit d'une étape en échec : son nom et la CLASSE de l'erreur (#4348).
+
+    Le texte d'une exception porte parfois la donnée qui l'a causée, et ce rapport sort de
+    l'API par la clé partagée des scripts. Le détail va au journal : où l'erreur est née, et
+    le texte d'une erreur SQL seulement — le seul dont les valeurs sont retirées à la source
+    (`app/erreurs_sql`)."""
+    texte = f"{exc}\n" if isinstance(exc, SQLAlchemyError) else ""
+    ou = "".join(traceback.format_tb(exc.__traceback__))
+    logger.warning("Maintenance, %s : %s\n%s%s", etape, type(exc).__name__, texte, ou)
+    return f"{etape} : {type(exc).__name__} (détail au journal de l'API)"
+
+
 def _verrou() -> threading.Lock:
     """Le verrou des purges de la copropriété servie. Un verrou de PROCESSUS suffit : l'API
     n'en a qu'un (`start.sh`), et tous les appelants de `purger` y tournent."""
@@ -237,7 +252,7 @@ def _base_interdite() -> str | None:
         with contexte.nouvelle_session() as s:
             replique = s.execute(text("SELECT pg_is_in_recovery()")).scalar()
     except Exception as exc:  # noqa: BLE001 — INCONNU se dit, la purge n'a pas lieu
-        return f"rôle de la base illisible, rien n'a été purgé : {exc}"
+        return _en_echec("rôle de la base illisible, rien n'a été purgé", exc)
     return "la base est une réplique : rien n'a été purgé" if replique else None
 
 
@@ -248,7 +263,7 @@ def purger(cles: Collection[str] | None = None) -> tuple[dict[str, int], list[st
     /admin/maintenance/purges`, que `maintenance.sh` appelle chaque dimanche, et la tâche
     quotidienne (`purges_quotidiennes`, #4107), qui ne joue que les familles désignées par
     `cles`. Un seul passe à la fois. Une étape en échec n'arrête pas les suivantes : elle
-    s'inscrit dans `erreurs`, et le compte de ce qui a réussi reste juste.
+    s'inscrit dans `erreurs` (`_en_echec`), et le compte de ce qui a réussi reste juste.
     """
     comptes = {cle: 0 for famille in FAMILLES for cle in famille.cles}
     erreurs: list[str] = []
@@ -268,7 +283,7 @@ def purger(cles: Collection[str] | None = None) -> tuple[dict[str, int], list[st
                 rendu = famille.regle(maintenant)
                 comptes.update(rendu if isinstance(rendu, dict) else {famille.cles[0]: rendu})
             except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas les autres
-                erreurs.append(f"{famille.libelle}: {exc}")
+                erreurs.append(_en_echec(famille.libelle, exc))
     finally:
         verrou.release()
     return comptes, erreurs
@@ -312,7 +327,7 @@ def run_maintenance(history_id: int | None = None) -> None:
             ):
                 compacter(conn)
         except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
-            erreurs.append(f"VACUUM: {exc}")
+            erreurs.append(_en_echec("VACUUM", exc))
 
         # Taille de la base après compactage — inconnue (None) si la lecture échoue
         taille_db: int | None = None
