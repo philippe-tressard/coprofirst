@@ -197,12 +197,6 @@ export function declarations({ lire, valeur }) {
 			},
 		},
 		{
-			fichier: 'lib/components/UrgencesAccueil.svelte',
-			raison: 'le libellé d’une rubrique du fil (`NATURES_DU_FIL`, #lib/flux)',
-			cles: () =>
-				Object.values(valeur('src/lib/flux.ts', 'NATURES_DU_FIL', true)).map((n) => n.libelle),
-		},
-		{
 			fichier: 'routes/(app)/tableau-de-bord/+page.svelte',
 			raison:
 				'la salutation (`salutation`, #lib/date), le titre du fil (`TITRE_FIL`, #lib/flux) ' +

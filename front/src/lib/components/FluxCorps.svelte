@@ -20,7 +20,7 @@
 	import { fmtDatetimeShort } from '#lib/date.ts';
 	import { typeVoirLabel } from '#lib/flux.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { safeHtml } from '#lib/sanitize.ts';
+	import { safeDescription } from '#lib/sanitize.ts';
 	import PiecesJointes from './PiecesJointes.svelte';
 	import FluxAffaireEtapes from './FluxAffaireEtapes.svelte';
 
@@ -108,7 +108,7 @@
 		<!--  Le texte d'origine, en dessous : il rappelle DE QUOI il s'agit. -->
 		{#if item.meta?.full_html}
 			<div class="flux-full-content rich-content">
-				{@html safeHtml(String(item.meta.full_html))}
+				{@html safeDescription(String(item.meta.full_html))}
 			</div>
 		{:else if item.meta?.description}
 			<p class="flux-full-content">{item.meta.description}</p>

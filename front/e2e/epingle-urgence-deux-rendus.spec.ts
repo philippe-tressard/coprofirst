@@ -90,15 +90,15 @@ const FLUX = {
 	sante: {},
 };
 
-const simuler = (page: Page, tickets: object[] = [DOSSIER, ACTUALITE]) =>
+const simuler = (page: Page, tickets: object[] = [DOSSIER, ACTUALITE], flux: object = FLUX) =>
 	simulerApi(page, (chemin) => {
-		if (chemin === '/api/flux') return FLUX;
+		if (chemin === '/api/flux') return flux;
 		if (chemin === '/api/tickets') return tickets;
 		if (chemin === '/api/tickets/7') return DOSSIER;
 	});
 
 /** Le bandeau « 📌 Épinglé » — le même composant à l'accueil et dans Dossiers. */
-const bandeau = (page: Page) => page.locator('.epingle-bloc');
+const bandeau = (page: Page) => page.getByRole('region', { name: 'Épinglé' });
 
 const carteDe = (page: Page, titre: string) =>
 	page.locator('.carte-liste', { hasText: titre }).first();
@@ -113,9 +113,54 @@ test('le liseré rouge du dossier urgent : à l’accueil comme dans Dossiers', 
 	await expect(liste).toHaveClass(/\burgent\b/);
 
 	await page.goto('/tableau-de-bord');
-	const accueil = page.locator('.epingle-bloc .carte-liste', { hasText: DOSSIER.titre });
+	const accueil = bandeau(page).locator('.carte-liste', { hasText: DOSSIER.titre });
 	await expect(accueil).toContainText('⚡ Urgent');
 	await expect(accueil).toHaveClass(/\burgent\b/);
+});
+
+/** L'épaisseur du liseré gauche, telle que le navigateur la rend. */
+const lisere = (carte: ReturnType<Page['locator']>) =>
+	carte.evaluate((el) => parseFloat(getComputedStyle(el).borderLeftWidth));
+
+//  Arbitrage n° 128 (29/12/2026) : le rouge seul ne suffisait pas à attirer l'œil. On
+//  juge le RAPPORT entre deux cartes rendues, jamais une valeur en pixels.
+test('le liseré d’un urgent est deux fois plus épais que celui des autres cartes', async ({
+	page,
+}) => {
+	await simuler(page, [DOSSIER, { ...ACTUALITE, urgente: true }, AUTRE], {
+		...FLUX,
+		items: [
+			...FLUX.items,
+			{
+				...FLUX.items[0],
+				id: 'tk_com_9',
+				titre: AUTRE.titre,
+				meta: {
+					ticket_id: 9,
+					auteur: AUTRE.nom_proprietaire,
+					affaire: { ...LIGNE, numero: AUTRE.numero, urgente: false, epingle: false },
+				},
+			},
+		],
+	});
+
+	const comparer = async (urgents: string[]) => {
+		const ordinaire = carteDe(page, AUTRE.titre);
+		await expect(ordinaire).not.toHaveClass(/\burgent\b/);
+		const reference = await lisere(ordinaire);
+		//  Cas zéro : un liseré nul des deux côtés passerait le rapport sans rien dire.
+		expect(reference).toBeGreaterThan(0);
+		for (const titre of urgents) {
+			const carte = carteDe(page, titre);
+			await expect(carte).toHaveClass(/\burgent\b/);
+			expect(await lisere(carte), titre).toBe(2 * reference);
+		}
+	};
+
+	await page.goto('/tickets');
+	await comparer([DOSSIER.titre, ACTUALITE.titre]);
+	await page.goto('/tableau-de-bord');
+	await comparer([DOSSIER.titre]);
 });
 
 test('l’épinglé se dit une fois, par la pastille, sur toutes les cartes', async ({ page }) => {

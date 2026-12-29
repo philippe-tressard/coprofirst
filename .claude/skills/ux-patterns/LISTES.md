@@ -213,7 +213,7 @@ fait foi depuis le 27/09/2026 : le bord rouge **et** un seul glyphe, ⚡
   écriture, ne pas la recomposer ici.
 - Badges : toujours **après** le titre.
 - Épingle : la pastille « 📌 Épinglé » de la dernière ligne — plus de badge flottant (arbitrage n° 93) ; la liste
-  Dossiers regroupe en plus ses épinglées sous le bandeau « Épinglé » de l'accueil (`BandeauEpingle`, n° 94).
+  Dossiers regroupe en plus ses épinglées sous le bandeau « Épinglé » de l'accueil (`BandeauRegistre`, n° 94 et 129).
 
 ## 7. Prévisualisation — 3 lignes dans une CARTE, 5 ailleurs
 

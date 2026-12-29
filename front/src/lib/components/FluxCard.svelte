@@ -13,8 +13,8 @@
   volontaire, l'atténuation (`.older-timeline { opacity }`), qui est du ressort
   du conteneur.
 
-  Sert les trois registres du fil : urgences (via le bandeau dédié de la page),
-  épinglé et chronologie. Une carte se rend de la même façon partout.
+  Sert les trois registres du fil : urgences et épinglé (sous leur
+  `BandeauRegistre`), chronologie. Une carte se rend de la même façon partout.
 -->
 <script lang="ts">
 	import Badge from '#lib/components/Badge.svelte';
