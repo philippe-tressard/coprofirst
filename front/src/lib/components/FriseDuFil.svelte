@@ -22,10 +22,10 @@
   |---|---|---|
   | `fil` | le fil récent de l'accueil | rien |
   | `archives` | `ArchivesDuFil` | chaque carte a l'allure archivée (`CarteListe archive`) |
-  | `epingle` | le bandeau Épinglé | un seul groupe, sans intitulé : la gouttière y dit la DATE, pas l'heure |
+  | `bandeau` | les bandeaux Urgence et Épinglé | un seul groupe, sans intitulé : la gouttière y dit la DATE, pas l'heure |
 
   Un groupe sans intitulé (`label: null`) n'en affiche pas : c'est le cas du
-  bandeau Épinglé, qui n'a qu'un groupe. Ses cartes disent alors la date, et
+  bandeaux Urgence et Épinglé, qui n'ont qu'un groupe. Ses cartes disent alors la date, et
   non l'heure : sans intitulé, rien ne dirait le jour (12/10/2026).
 
   L'intitulé du jour (`.flux-day-label`) vit dans la charte (`composants.css`) ;
@@ -37,7 +37,7 @@
 	import { t } from '#lib/i18n/index.ts';
 
 	export let groupes: GroupeDuFil[] = [];
-	export let variante: 'fil' | 'archives' | 'epingle' = 'fil';
+	export let variante: 'fil' | 'archives' | 'bandeau' = 'fil';
 	/**  ⚠️ Une CHAÎNE (`pub-12`, `ticket-7`) : le fil mêle plusieurs tables, dont
 	 *   les identifiants numériques se recouvrent. */
 	export let itemDeplie: string | null = null;

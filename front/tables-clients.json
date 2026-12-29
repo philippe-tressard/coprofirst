@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.106.0",
+  "version": "1.107.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -759,9 +759,7 @@
         "Relancer|syndic": "Send a reminder",
         "Recommencer": "Start again",
         "Rédigez la synthèse avant de la valider": "Write the summary before approving it",
-        "En cours ({debut}–{fin})": "In progress ({debut}–{fin})",
-        "URGENCE": "URGENT",
-        "Concerne votre bâtiment": "Concerns your block",
+        "Urgence": "Urgent",
         "{n} dossier suivi": "{n} case followed",
         "{n} dossiers suivis": "{n} cases followed",
         "Hors fusion :": "Left out of the merge:",

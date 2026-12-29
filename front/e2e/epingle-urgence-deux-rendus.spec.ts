@@ -98,7 +98,7 @@ const simuler = (page: Page, tickets: object[] = [DOSSIER, ACTUALITE], flux: obj
 	});
 
 /** Le bandeau « 📌 Épinglé » — le même composant à l'accueil et dans Dossiers. */
-const bandeau = (page: Page) => page.locator('.epingle-bloc');
+const bandeau = (page: Page) => page.getByRole('region', { name: 'Épinglé' });
 
 const carteDe = (page: Page, titre: string) =>
 	page.locator('.carte-liste', { hasText: titre }).first();
@@ -113,7 +113,7 @@ test('le liseré rouge du dossier urgent : à l’accueil comme dans Dossiers', 
 	await expect(liste).toHaveClass(/\burgent\b/);
 
 	await page.goto('/tableau-de-bord');
-	const accueil = page.locator('.epingle-bloc .carte-liste', { hasText: DOSSIER.titre });
+	const accueil = bandeau(page).locator('.carte-liste', { hasText: DOSSIER.titre });
 	await expect(accueil).toContainText('⚡ Urgent');
 	await expect(accueil).toHaveClass(/\burgent\b/);
 });

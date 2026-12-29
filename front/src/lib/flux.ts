@@ -170,7 +170,7 @@ export const NATURES_DU_FIL = {
 	}, // 330° rose — ajouté le 11/10/2026, entre le fuchsia et le rouge
 };
 
-const { libelle: L, couleur: C, fond: F, icone: I, abrege: A } = parAttribut(NATURES_DU_FIL);
+const { libelle: L, couleur: C, icone: I, abrege: A } = parAttribut(NATURES_DU_FIL);
 
 export const TYPE_LABELS: Record<string, string> = L;
 /**  Ce qui CLASSE une carte du fil dans sa gouttière (10/10/2026, maquette B du
@@ -206,20 +206,15 @@ export function classeDuFlux(item: FluxItem, t: Traduire): ClasseGouttiere | nul
 	return { icone, abrege: t(abrege), libelle: t(libelle) };
 }
 export const TYPE_COLORS: Record<string, string> = C;
-export const TYPE_BG: Record<string, string> = F;
 
 //  Les défauts restent des VALEURS DE REPLI, pas une apparence acceptable : un
 //  type inconnu doit se voir comme tel plutôt que passer pour une rubrique
 //  normale. Ils sont lisibles (contraste 7,6:1) — c'est le garde-fou de test,
 //  pas le repli, qui empêche un type d'y rester.
 const COULEUR_INCONNUE = 'var(--fil-inconnu)';
-const FOND_INCONNU = 'var(--fil-inconnu-fond)';
 
 export function typeCouleur(type: string): string {
 	return TYPE_COLORS[type] ?? COULEUR_INCONNUE;
-}
-export function typeFond(type: string): string {
-	return TYPE_BG[type] ?? FOND_INCONNU;
 }
 export function typeLibelle(type: string): string {
 	return TYPE_LABELS[type] ?? type;
@@ -298,6 +293,27 @@ export function isNew(item: { cree_le?: string; date: string }): boolean {
 //  `estEpingle` et `estTicketUrgent` vivaient ici, et la même règle était recopiée dans les
 //  apps iOS et Android, puis dans l'écran de hall — quatre écritures, deux divergences.
 //  La règle unique : `api/app/utils/registre_fil.py` ; l'écran lit `item.registre`.
+
+/** Le bandeau des urgences n'en montre pas davantage : la taille d'un bandeau, pas la règle. */
+export const PLAFOND_URGENCES = 3;
+
+/**
+ * Range les lignes du fil dans les trois blocs de l'accueil — chacune dans UN seul (#4331).
+ *
+ * 🔴 Ce qui sort de la chronologie est ce qu'un bandeau MONTRE, pas ce qu'un registre
+ * désigne : la quatrième urgence, que le bandeau plafonné ne rend pas, reste au fil.
+ * L'écarter sur son seul registre la ferait disparaître de la page.
+ */
+export function repartirParRegistre(items: FluxItem[]): {
+	urgences: FluxItem[];
+	epingles: FluxItem[];
+	chronologie: FluxItem[];
+} {
+	const urgences = items.filter((i) => i.registre === 'urgent').slice(0, PLAFOND_URGENCES);
+	const epingles = items.filter((i) => i.registre === 'epingle');
+	const enBandeau = new Set([...urgences, ...epingles]);
+	return { urgences, epingles, chronologie: items.filter((i) => !enBandeau.has(i)) };
+}
 
 /** Reste en tête de la chronologie malgré son âge : ce qui n'est pas terminé
  *  n'est pas de l'histoire ancienne. */

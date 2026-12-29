@@ -37,7 +37,7 @@
 		filtrerAffaires,
 		rechercheAffaires,
 	} from '#lib/recherche-affaires.ts';
-	import BandeauEpingle from '#lib/components/BandeauEpingle.svelte';
+	import BandeauRegistre from '#lib/components/BandeauRegistre.svelte';
 	import { offrirLaPastille, selonPortee } from '#lib/me-concerne.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -284,9 +284,9 @@
 			: $t('Signalez un problème ou posez une question au conseil syndical.')}
 	>
 		{#if epinglees.length > 0}
-			<BandeauEpingle>
+			<BandeauRegistre registre="epingle">
 				<ListeTickets tickets={epinglees} {correspondances} {...etatListe} {gestes} />
-			</BandeauEpingle>
+			</BandeauRegistre>
 		{/if}
 		<ListeTickets tickets={suite} {correspondances} {...etatListe} {gestes} />
 	</EtatListe>

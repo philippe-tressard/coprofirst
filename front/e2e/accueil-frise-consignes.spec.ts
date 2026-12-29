@@ -114,7 +114,7 @@ test('l’épinglé a son bandeau, sans intitulé de jour, et sa gouttière dit 
 	page,
 }) => {
 	await accueil(page);
-	const bandeau = page.locator('.epingle-bloc');
+	const bandeau = page.getByRole('region', { name: 'Épinglé' });
 	await expect(bandeau.getByText('Règles du local vélos')).toBeVisible();
 	await expect(bandeau.locator('.flux-day-label')).toHaveCount(0);
 	const date = await page.evaluate(async (iso) => {
