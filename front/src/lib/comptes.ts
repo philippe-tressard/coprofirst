@@ -126,6 +126,11 @@ export function annonceDuGroupe(issue: AccueilArrivantResultat['groupe']): Annon
 			ton: 'info',
 			texte: t('La diffusion WhatsApp est désactivée : rien n’est parti au groupe.'),
 		};
+	if (issue === 'sans_annonce')
+		return {
+			ton: 'info',
+			texte: t('L’annonce d’arrivée n’est pas publiée à tous : rien n’est parti au groupe.'),
+		};
 	return null;
 }
 

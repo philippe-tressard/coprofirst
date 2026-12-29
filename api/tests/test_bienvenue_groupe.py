@@ -24,7 +24,7 @@ from app.routers.admin.arrivants import (
     accueil_arrivant,
     accueil_arrivant_me,
 )
-from app.utils import whatsapp
+from app.utils import bienvenue_groupe, whatsapp
 from tests.aides_base import compte
 from tests.aides_location import arrivant_saisi, conseil
 from tests.test_bienvenue_locataire import (
@@ -164,3 +164,14 @@ def test_un_envoi_manque_n_empeche_rien_et_ne_se_dit_pas_envoye(
     assert (arrivant.bienvenue_groupe_le is None) == se_refait
     rendu, _ = accueillir(partager_whatsapp=True)
     assert rendu["groupe"] == ("programme" if se_refait else "deja_envoye")
+
+
+def test_une_annonce_reservee_au_conseil_ne_part_pas_et_ne_se_dit_pas_diffusion_eteinte(
+    accueil, session, monkeypatch
+):
+    arrivant, _, accueillir = accueil
+    monkeypatch.setattr(bienvenue_groupe, "reservee_au_conseil", lambda _annonce: True)
+    rendu, envois = accueillir(partager_whatsapp=True)
+    assert (rendu["groupe"], envois) == ("sans_annonce", [])
+    session.refresh(arrivant)
+    assert arrivant.bienvenue_groupe_le is None

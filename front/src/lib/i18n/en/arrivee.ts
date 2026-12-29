@@ -58,6 +58,8 @@ export const ARRIVEE: Record<string, string> = {
 	'Le message de bienvenue part vers le groupe.': 'The welcome message is on its way to the group.',
 	'Cette personne a déjà eu son message de bienvenue : rien n’est reparti au groupe.':
 		'This person has already had their welcome message: nothing was sent to the group again.',
+	'L’annonce d’arrivée n’est pas publiée à tous : rien n’est parti au groupe.':
+		'The arrival announcement is not published to everyone: nothing was sent to the group.',
 	'La diffusion WhatsApp est désactivée : rien n’est parti au groupe.':
 		'WhatsApp sharing is turned off: nothing was sent to the group.',
 	'Arrivée ou achat': 'Arrival or purchase',
