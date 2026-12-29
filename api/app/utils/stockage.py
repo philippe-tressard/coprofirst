@@ -175,10 +175,8 @@ class StockageDisque:
         if not self.noter:
             chemin.unlink(missing_ok=True)
             return
-        from app.utils.effacements import (
-            noter_effacement,
-            oublier_l_envoi,
-        )  # effacements → stockage
+        #  À l'appel : `effacements` importe déjà ce module.
+        from app.utils.effacements import noter_effacement, oublier_l_envoi
 
         noter_effacement(cle)
         chemin.unlink(missing_ok=True)
