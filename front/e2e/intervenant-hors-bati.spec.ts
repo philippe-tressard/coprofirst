@@ -6,7 +6,7 @@
  *  sections se décidaient ensemble ; une charge qui les confondrait encore
  *  perdrait le prestataire choisi sans un mot.
  */
-import { enregistrer, ouvrirNouvelleAffaire } from './affaire-neuve';
+import { enregistrer, ouvrirNouvelleAffaire, retenirLesEnvois } from './affaire-neuve';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { sectionFormulaire } from './sections';
 
@@ -79,19 +79,12 @@ test('une suite sur une nuisance désigne l’intervenant, sans parler d’équi
 	page,
 }) => {
 	await simulerApi(page, servir);
-	const envois: unknown[] = [];
-	await page.route(
-		(url) => url.pathname === '/api/tickets/62/evolutions',
-		(route) => {
-			if (route.request().method() !== 'POST') return route.fallback();
-			envois.push(route.request().postDataJSON());
-			return route.fulfill({
-				status: 201,
-				contentType: 'application/json',
-				body: JSON.stringify({ id: 92, ticket_id: 62, type: 'etat', fichiers_urls: [] }),
-			});
-		},
-	);
+	const envois = await retenirLesEnvois(page, '/api/tickets/62/evolutions', 201, {
+		id: 92,
+		ticket_id: 62,
+		type: 'etat',
+		fichiers_urls: [],
+	});
 	await page.goto('/tickets/62');
 	await attendreHydratation(page);
 	await page.getByRole('button', { name: 'Ajouter une suite' }).first().click();

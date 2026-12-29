@@ -28,6 +28,29 @@ export const ARBRE: Perimetre[] = [
 	}),
 ];
 
+/** Retient ce qui est POSTÉ sur `chemin`, et y répond. */
+export async function retenirLesEnvois(
+	page: Page,
+	chemin: string,
+	status: number,
+	reponse: unknown,
+) {
+	const envois: unknown[] = [];
+	await page.route(
+		(url) => url.pathname === chemin,
+		(route) => {
+			if (route.request().method() !== 'POST') return route.fallback();
+			envois.push(route.request().postDataJSON());
+			return route.fulfill({
+				status,
+				contentType: 'application/json',
+				body: JSON.stringify(reponse),
+			});
+		},
+	);
+	return envois;
+}
+
 /**
  *  Ouvre « Nouvelle affaire » sur `/tickets` et choisit la nature. Les charges
  *  postées s'accumulent dans `envois` ; `creee` est la réponse du serveur.
@@ -43,25 +66,13 @@ export async function ouvrirNouvelleAffaire(
 	},
 ): Promise<{ formulaire: Locator; envois: unknown[] }> {
 	const { creee, moi = MEMBRE_CS, reponses = () => undefined } = options;
-	const envois: unknown[] = [];
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/perimetres') return ARBRE;
 		if (chemin === '/api/auth/me') return moi;
 		return reponses(chemin);
 	});
 	//  Enregistrée APRÈS : Playwright essaie la dernière route d'abord.
-	await page.route(
-		(url) => url.pathname === '/api/tickets',
-		(route) => {
-			if (route.request().method() !== 'POST') return route.fallback();
-			envois.push(route.request().postDataJSON());
-			return route.fulfill({
-				status: 200,
-				contentType: 'application/json',
-				body: JSON.stringify(creee),
-			});
-		},
-	);
+	const envois = await retenirLesEnvois(page, '/api/tickets', 200, creee);
 	await page.goto('/tickets');
 	await attendreHydratation(page);
 	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
