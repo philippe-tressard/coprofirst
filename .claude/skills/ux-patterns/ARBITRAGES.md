@@ -416,3 +416,9 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : demande de l'utilisateur, sans raison donnée ; les maquettes du 29/10/2026 le voulaient à 130 px et 25 %.
 - **Écarté** : descendre le message sous le décor doublé — les champs et les cartes le couvraient.
 - **Tenu par** : `front/e2e/decor-fete.spec.ts`, `front/e2e/message-fete.spec.ts`.
+
+### n° 126 · en vigueur — « À confirmer » a sa pastille dans le filtre Suivi
+29/12/2026 · #4320 · l'utilisateur, sur capture · non écrit dans `SKILL.md`
+- **Décidé** : le filtre Suivi dit « Ouvert · En cours · À confirmer · Résolu ». « En cours » réunit À l'AG, Chez le syndic et Chez le prestataire, sans « À confirmer ». Comme les autres, la pastille ne paraît que si un tel dossier est dans la liste.
+- **Pourquoi** : un dossier à confirmer attend un constat, pas un traitement ; fondu dans « En cours », rien ne permettait de l'isoler.
+- **Tenu par** : `npm run lint:filtre-statuts`, `front/e2e/recherche-affaires.spec.ts`.

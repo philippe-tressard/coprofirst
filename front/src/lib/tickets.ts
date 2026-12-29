@@ -137,6 +137,8 @@ export const STATUTS_TICKET_ACTIFS: readonly string[] = STATUTS_TICKET.map((s) =
 //: syndic et Chez le prestataire sont trois étapes du TRAITEMENT — le kanban
 //: et la fiche les distinguent, la liste n'a besoin que de savoir que ça avance.
 //: Un groupe ne paraît que si l'un de ses états est présent (règle ci-dessus).
+//: « À confirmer » reste HORS du groupe (#4320, arbitrage n° 126) : il attend un
+//: constat, pas un traitement, et le conseil veut l'isoler.
 export const GROUPES_SUIVI: readonly {
 	value: string;
 	label: string;
@@ -145,7 +147,7 @@ export const GROUPES_SUIVI: readonly {
 	{
 		value: 'en_cours',
 		label: '\u{1F7E1} En cours',
-		statuts: ['en_ag', 'en_cours', 'chez_prestataire', 'a_confirmer'],
+		statuts: ['en_ag', 'en_cours', 'chez_prestataire'],
 	},
 ];
 

@@ -107,3 +107,29 @@ test('la ligne Catégorie a disparu', async ({ page }) => {
 	await expect(page.getByRole('group', { name: 'Catégorie' })).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'Suivi' })).toBeVisible();
 });
+
+//  « À confirmer » a sa pastille, avant « Résolu » (#4320) : « En cours » ne le montre plus.
+test('le filtre Suivi isole les dossiers à confirmer', async ({ page }) => {
+	const dossiers = [
+		{ ...affaire(1, 'Porte du hall'), statut: 'chez_prestataire' },
+		{ ...affaire(2, 'Tache au plafond'), statut: 'a_confirmer' },
+		{ ...affaire(3, 'Dégât des eaux au parking'), statut: 'résolu' },
+	];
+	await simulerApi(page, (chemin) => (chemin === '/api/tickets' ? dossiers : undefined));
+	await page.goto('/tickets');
+	const suivi = page.getByRole('group', { name: 'Suivi' });
+	await expect(suivi.getByRole('button')).toHaveText([
+		/Tous/,
+		/🟡 En cours/,
+		/🟤 À confirmer/,
+		/🟢 Résolu/,
+	]);
+
+	await suivi.getByRole('button', { name: /À confirmer/ }).click();
+	await expect(page.locator('.carte-liste')).toHaveCount(1);
+	await expect(page.locator('.carte-liste')).toContainText('Tache au plafond');
+
+	await suivi.getByRole('button', { name: /En cours/ }).click();
+	await expect(page.locator('.carte-liste')).toHaveCount(1);
+	await expect(page.locator('.carte-liste')).toContainText('Porte du hall');
+});
