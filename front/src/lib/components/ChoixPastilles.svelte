@@ -48,6 +48,7 @@
 
 <script lang="ts">
 	import type { Pays } from '#lib/i18n/index.ts';
+	import LibellePastille from '#lib/components/LibellePastille.svelte';
 	import Pastille from '#lib/components/Pastille.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -258,7 +259,7 @@
 					on:click={() => (valeur = o.val)}
 					on:change={() => (valeur = o.val)}
 				>
-					{o.label}<span slot="detail">{o.desc}</span>
+					<LibellePastille label={o.label} /><span slot="detail">{o.desc}</span>
 				</Pastille>
 			{:else}
 				<Pastille
@@ -273,7 +274,7 @@
 					on:click={() => (valeur = o.val)}
 					on:change={() => (valeur = o.val)}
 				>
-					{o.label}
+					<LibellePastille label={o.label} />
 				</Pastille>
 			{/if}
 		{/each}

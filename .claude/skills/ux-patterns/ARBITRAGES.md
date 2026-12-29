@@ -402,3 +402,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : on ignore quand les travaux ont été faits ; le passage à confirmer est la date la plus proche connue.
 - **Écarté** : dater du jour de la clôture ; refermer la lecture à l'entrée.
 - **Tenu par** : `api/tests/test_a_confirmer.py`, `front/e2e/case-montree-charge-envoyee.spec.ts`.
+
+### n° 124 · en vigueur — Un état du suivi se dit par un disque de couleur, jamais blanc
+29/12/2026 · #4311 · l'utilisateur (capture) ; coordination (teinte) · non écrit dans `SKILL.md`
+- **Décidé** : « À confirmer » prend 🟤, qu'aucun autre état n'emploie. Aucun `emoji:` déclaré dans `front/src` n'est blanc ou creux. Au sombre, le ⚫ d'« Annulé » prend un liseré clair (`LibellePastille`, jeton `--color-lisere-disque-noir`).
+- **Pourquoi** : ❔, blanc sur une pastille blanche, ne se voyait pas.
+- **Écarté** : ❓ (rouge), déjà la catégorie « Question ».
+- **Tenu par** : `npm run lint:pictogrammes`, `front/e2e/correction-suite.spec.ts`.
