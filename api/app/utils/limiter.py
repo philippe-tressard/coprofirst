@@ -145,14 +145,15 @@ LIMITE_COURRIEL_DECLENCHE = "3/minute"
 LIMITE_PARTAGE_COURRIEL = "3/minute;20/hour"
 
 #: Le même geste, compté par COMPTE : changer de réseau n'en rend pas davantage. Une personne
-#: transmet quelques liens par semaine ; cinquante par jour couvrent une assemblée générale.
+#: transmet un lien de temps en temps — aucun en trois mois de relevé — ; cinquante par jour couvrent une assemblée générale.
 LIMITE_PARTAGE_PAR_COMPTE = "20/hour;50/day"
 
 #: Les courriels qu'une demande ANONYME fait partir vers un même compte : mot de passe oublié,
-#: vérification d'adresse. Au-delà, rien ne part, la réponse est la même, et le dernier lien
+#: vérification d'adresse. Relevé sur trois mois (29/12/2026) : au plus quatre en une heure pour
+#: une même personne. Au-delà, rien ne part, la réponse est la même, et le dernier lien
 #: envoyé vaut toujours : il vit au moins la fenêtre d'une heure. D'où PAS de plafond au jour,
 #: qui priverait la personne de tout lien parce qu'un autre en a demandé pour elle.
-LIMITE_COURRIEL_PAR_DESTINATAIRE = "3/hour"
+LIMITE_COURRIEL_PAR_DESTINATAIRE = "10/hour"
 
 #: Les changements d'adresse demandés pour un même compte : chacun écrit à deux adresses.
 LIMITE_CHANGEMENT_ADRESSE = "10/day"

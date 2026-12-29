@@ -51,8 +51,8 @@ INTERVALLE = 5
 #: Le code court : huit consonnes, sans voyelle (aucun mot), sans lettre ambiguë.
 ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
 LONGUEUR_CODE = 8
-#: La taille de la table. Un réseau n'en fait pas plus de trente par heure (`LIMITE_APPAIRAGE`) :
-#: il en faudrait des dizaines, dans les dix minutes que dure une demande, pour en écarter une.
+#: La taille de la table, très au-dessus de l'usage : une TV en laisse une à la fois, qui dure
+#: dix minutes, et `LIMITE_APPAIRAGE` borne chaque réseau.
 DEMANDES_EN_COURS_MAX = 1000
 
 
