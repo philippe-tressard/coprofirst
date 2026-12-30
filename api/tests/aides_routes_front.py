@@ -257,12 +257,19 @@ _MOTIF_CHAMP_PAGE = re.compile(
 )
 
 
+#: Les pages dont un chemin se dit aussi SANS la rubrique : « Espace CS › Baux » est écrit
+#: partout, les rubriques n'y rangent que la rangée d'onglets (#4363). L'administration,
+#: elle, se dit avec son groupe.
+_RUBRIQUE_FACULTATIVE = {"Espace CS"}
+
+
 def ecrans_ranges() -> set[str]:
     """Chaque écran que la table des pages range, sous les noms que le front lui donne.
 
     « Page › onglet », ou « Page › groupe › onglet » quand l'onglet a un groupe
-    (l'administration). La page se nomme par son `nom` (en-tête, recherche) ou son
-    `navLabel` (menu) : « Ma résidence » et « Admin » sont tous deux des noms du front.
+    (l'administration ; l'Espace CS, sous les deux formes). La page se nomme par son
+    `nom` (en-tête, recherche) ou son `navLabel` (menu) : « Ma résidence » et « Admin »
+    sont tous deux des noms du front.
     Une page sans onglet se nomme seule ; une page à onglets, jamais : elle n'est
     pas un écran, chacun de ses onglets l'est. Libellés échappements décodés.
     """
@@ -283,7 +290,10 @@ def ecrans_ranges() -> set[str]:
             if not onglets:
                 ecrans.add(nom)
             for label, groupe in onglets:
-                ecrans.add(f"{nom} › {groupe} › {label}" if groupe else f"{nom} › {label}")
+                if groupe:
+                    ecrans.add(f"{nom} › {groupe} › {label}")
+                if not groupe or nom in _RUBRIQUE_FACULTATIVE:
+                    ecrans.add(f"{nom} › {label}")
     return ecrans
 
 

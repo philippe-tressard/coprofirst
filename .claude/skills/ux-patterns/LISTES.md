@@ -64,6 +64,10 @@ aucun écran.
   « Carnet d'entretien » s'affichait au locataire dont la route répond 403 (#1039).
   Rien ne pouvait le signaler — il n'existait aucun endroit où la réservation était
   *écrite*.
+- Une page qui a trop d'onglets pour une rangée les range par `groupe:` dans la table :
+  une rangée de rubriques, puis les onglets de la rubrique ouverte (Admin, n° 75 ; Espace
+  CS, n° 135). Les onglets d'une rubrique se suivent dans la table, et la première
+  rubrique porte l'onglet par défaut.
 - **Ne jamais utiliser** le pattern `view-toggle` / `view-btn` (pattern non-standard, supprimé)
 
 ⚠️ `?onglet=` était la convention jusque-là. Les anciennes adresses partent en

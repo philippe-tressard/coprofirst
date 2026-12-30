@@ -248,3 +248,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Sécurité** : le QR code d'une clé se colle à son rangement, jamais sur elle — il nomme la résidence ; l'étiquette ne porte que le repère. La cloche ne dit que le repère (« C-03 vous est confié »), jamais ce que la clé ouvre ni où elle se range.
 - **Écarté** : un stock de consommables (ampoules) et la file d'attente sans réseau, hors de ce lot ; deux onglets, un par nature.
 - **Tenu par** : `front/e2e/materiel-cles.spec.ts`, `api/tests/test_materiel.py`, `api/tests/test_materiel_rappels.py`.
+
+### n° 135 · en vigueur — L'Espace CS rangé en quatre rubriques, sur deux rangées
+30/12/2026 · #4363 · l'utilisateur, sur proposition écrite · §4
+- **Décidé** : 📥 À traiter (Comptes & accès, Courriels dossiers), 🏠 Lots & occupants (Fiches, Baux, Plan des lots), 🔑 Accès & matériel (Badges & télécommandes, Matériel & clés), 📣 Conseil (Reporting, Annonces Hall, Annuaire) ; le motif du n° 75 (`groupe`, `BarreOnglets`). `/espace-cs` ouvre toujours Comptes & accès, aucune adresse ne change.
+- **Pourquoi** : « réorganise les sous-menus car il a beaucoup évolué » — neuf onglets puis dix sur une rangée.
+- **Écarté** : trois rubriques (une « Patrimoine » à cinq onglets) ; une seule rangée réordonnée.
+- **Tenu par** : `front/e2e/espace-cs-rubriques.spec.ts`.
