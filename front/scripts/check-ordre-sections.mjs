@@ -369,6 +369,12 @@ if (process.argv.includes('--selftest')) {
 		"<SectionFormulaire titre={$t('Diffusion')} /><SectionFormulaire titre={$t('Suivi')} />",
 		1,
 	);
+	//  Le contexte d'une clé ne s'affiche pas (#4379) : gardé, l'intitulé devenait inconnu.
+	t(
+		'un intitulé à contexte se lit sans lui',
+		"<SectionFormulaire titre={$t('Diffusion|x')} /><SectionFormulaire titre={$t('Suivi')} />",
+		1,
+	);
 	//  Un titre inconnu — « Catégorie », « Format » — n'est pas classé.
 	t('un intitulé inconnu est ignoré', '<SectionFormulaire titre="Catégorie" />', 0);
 	//  🔴 LE CAS QUI A RENDU CE CONTRÔLE MUET : un `=>` dans les props. Sans

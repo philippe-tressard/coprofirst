@@ -84,4 +84,10 @@ export const CLES_A_CONTEXTE = {
 			'lib/components/ChampsRubriqueConsigne.svelte',
 		],
 	},
+	'Note|fiche': {
+		raison:
+			'le texte libre d’une fiche de clé ou de matériel se dit « Note » ; les étoiles d’un ' +
+			'avis, « Rating » (#4379)',
+		fichiers: ['lib/components/materiel/ChampsObjet.svelte'],
+	},
 };
