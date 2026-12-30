@@ -28,6 +28,7 @@ from app.routers.acces.vues import AccesAdminOut
 from app.routers.bailleur.commun import BailArrivantOut
 from app.routers.delegations import DelegationRead
 from app.routers.lots import LotRead
+from app.utils.demandes_acces.schemas import Etape
 from app.schemas_nom_servi import NomServi
 from app.schemas_ventes import VenteFiche
 from app.utils import constats
@@ -180,7 +181,8 @@ class CommandeFiche(BaseModel):
     quantite: int
     lot_nom: str = ""
     cree_le: datetime
-    #: « Étape 2 sur 6 » (#4370).
+    #: L'étape à faire (#4370), son rang et leur nombre : « Étape 2 sur 6 ».
+    etape: Optional[Etape] = None
     rang: int = 1
     total: int = 1
 

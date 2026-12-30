@@ -1,6 +1,6 @@
 """Le stock du conseil : ce qui reste, l'entrée en stock, et l'alerte (#4370).
 
-Un badge en stock est un badge du registre sans lot, ni porteur, ni prestataire : ce module les
+Un badge en stock est un badge du registre que personne ne tient (`DETENTEURS`) : ce module les
 COMPTE, il n'en tient pas une seconde liste. Une correction se fait donc dans « Tous les badges de
 la copropriété », comme pour n'importe quel badge.
 
@@ -47,6 +47,10 @@ from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
 Cle = tuple[str, Optional[int]]
 
 
+#: Qui peut tenir un badge. Aucun d'eux : il est en réserve.
+DETENTEURS = ("lot_id", "user_id", "prestataire_id", "personne_exterieure_id")
+
+
 @dataclass
 class LigneStock:
     type_acces: str
@@ -72,9 +76,7 @@ def reserve(session: Session, type_cle: str) -> list:
         session.exec(
             select(modele)
             .where(
-                col(modele.lot_id).is_(None),
-                col(modele.user_id).is_(None),
-                col(modele.prestataire_id).is_(None),
+                *(col(getattr(modele, champ)).is_(None) for champ in DETENTEURS),
                 modele.statut == StatutAcces.actif,
             )
             .order_by(modele.cree_le, modele.id)
@@ -84,7 +86,7 @@ def reserve(session: Session, type_cle: str) -> list:
 
 def est_en_stock(objet) -> bool:
     """PURE. La même question pour UN badge déjà lu."""
-    detenu = objet.lot_id or objet.user_id or objet.prestataire_id
+    detenu = any(getattr(objet, champ) for champ in DETENTEURS)
     return not detenu and objet.statut == StatutAcces.actif
 
 

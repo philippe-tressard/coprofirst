@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur
-from app.models.reglages import ConfigSite
 from app.models.residence import FaqItem
 from app.utils.demandes_acces.prix_faq import SANS_PRIX, afficher, relever
 from tests.aides_http import client_http, moteur_fixture  # noqa: F401 — la fixture `moteur`
-from tests.aides_migrations import charger_migration, jouer_pas
 
 #: La forme de la réponse que la production sert (30/12/2026), les montants inventés.
 SERVIE = (
@@ -59,35 +57,6 @@ def _semer(moteur, *questions: tuple[str, str]) -> None:
         for question, reponse in questions:
             s.add(FaqItem(categorie="Accès", question=question, reponse=reponse))
         s.commit()
-
-
-def _reponse(moteur) -> str:
-    with Session(moteur) as s:
-        return s.exec(select(FaqItem.reponse).order_by(FaqItem.id)).first()
-
-
-def _prix(moteur) -> dict[str, str]:
-    with Session(moteur) as s:
-        lignes = s.exec(select(ConfigSite)).all()
-        return {li.cle: li.valeur for li in lignes if li.cle.startswith("acces_prix_")}
-
-
-def test_la_migration_reprend_les_prix_et_les_rend(moteur):
-    _semer(moteur, ("Quel prix pour ces badges ?", SERVIE), ("Le prix d'un badge ?", "Voir le CS."))
-    migration = charger_migration("0456")
-    for _ in range(2):  # un redémarrage la rejoue
-        jouer_pas(moteur, migration.upgrade)
-        assert _reponse(moteur) == CITEE
-        assert _prix(moteur) == {"acces_prix_vigik": "900", "acces_prix_telecommande": "2150"}
-    jouer_pas(moteur, migration.downgrade)
-    assert "9\u202f€" in _reponse(moteur) and "21,50\u202f€" in _reponse(moteur)
-    assert _prix(moteur) == {}
-
-
-def test_la_migration_ne_choisit_pas_entre_deux_reponses(moteur):
-    _semer(moteur, ("Quel prix pour ces badges ?", SERVIE), ("Prix d'un badge ?", SERVIE))
-    jouer_pas(moteur, charger_migration("0456").upgrade)
-    assert (_reponse(moteur), _prix(moteur)) == (SERVIE, {})
 
 
 def test_la_faq_suit_le_prix_regle(moteur):

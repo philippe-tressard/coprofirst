@@ -101,6 +101,14 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 	await expect(acces).toContainText('Inès DUPONT');
 	await expect(acces).toContainText('Remis en main propre');
 
+	//  Une demande de badge : où elle en est, et l'écran où elle se traite (#4370).
+	const compte = page.getByRole('region', { name: /Compte/ });
+	await expect(compte).toContainText('Étape 2 sur 5');
+	await expect(compte.getByRole('link', { name: 'Traiter' })).toHaveAttribute(
+		'href',
+		'/espace-cs/badges#demande-acces-31',
+	);
+
 	//  Le numéro d'un dossier mène au dossier, comme son titre.
 	const dossiers = page.getByRole('region', { name: /Dossiers/ });
 	await expect(dossiers.getByRole('link', { name: '2026-090' })).toHaveAttribute(
