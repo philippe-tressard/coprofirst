@@ -87,8 +87,8 @@
 	{:else}
 		<EtapesDemande {demande} {enCours} {faire} {onPlusTard} {onAjouterAuStock} />
 		{#if demande.statut === 'acceptee'}
-			<p role="status">
-				<strong>{$t('Demande terminée.')}</strong>
+			<p class="fin" role="status">{$t('Demande terminée.')}</p>
+			<p class="text-muted-sm facture">
 				{#if demande.montant_centimes !== null}
 					{$t('Facturé : {montant}.', { montant: fmtMontant(demande.montant_centimes / 100) })}
 				{/if}
@@ -120,6 +120,13 @@
 <style>
 	.titre-commentaire,
 	.commentaire {
+		margin: 0;
+	}
+	.fin {
+		margin: 0;
+		font-weight: 600;
+	}
+	.facture {
 		margin: 0;
 	}
 	.commentaire {

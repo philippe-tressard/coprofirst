@@ -195,8 +195,11 @@
 							{fmtNombre(cmd.quantite)} × {cmd.type_libelle}{SEPARATEUR.tiret}{cmd.lot_nom}
 							<span class="muted">({fmtDate(cmd.cree_le)})</span>
 							{#if cmd.etape}
-								<div class="demande-en-cours">
-									{$t('Étape {rang} sur {total}', { rang: cmd.rang, total: cmd.total })}
+								<div>
+									{$t('Étape {rang} sur {total}', {
+										rang: fmtNombre(cmd.rang),
+										total: fmtNombre(cmd.total),
+									})}
 									{#if !soi}
 										<a class="btn btn-sm btn-outline" href={adresseDemande(cmd.id)}>
 											{$t('Traiter')}

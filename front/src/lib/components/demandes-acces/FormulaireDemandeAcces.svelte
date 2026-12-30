@@ -3,7 +3,12 @@
   Avant d'envoyer, il lit ce que le syndic facturera et à qui — son bailleur, s'il est locataire.
 -->
 <script lang="ts">
-	import { mesDemandesAcces, type ConditionsDemande, type MonLot } from '#lib/api/index.ts';
+	import {
+		mesDemandesAcces,
+		type ConditionsDemande,
+		type MonLot,
+		type RaisonDemande,
+	} from '#lib/api/index.ts';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
@@ -14,7 +19,6 @@
 		phraseFacturation,
 		RAISONS_DEMANDE,
 	} from '#lib/demandes-acces.ts';
-	import type { RaisonDemande } from '#lib/api/index.ts';
 	import { tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { lotSitue } from '#lib/nom-lot.ts';
@@ -128,12 +132,7 @@
 					{annonce.suite}
 				</EncartAvertissement>
 			{/if}
-			<PiedFormulaire
-				{enCours}
-				desactive={incomplet}
-				libelle={$t('Envoyer la demande')}
-				on:annule={() => (ouvert = false)}
-			/>
+			<PiedFormulaire {enCours} desactive={incomplet} on:annule={() => (ouvert = false)} />
 		</form>
 	</FormulaireCreation>
 {/if}

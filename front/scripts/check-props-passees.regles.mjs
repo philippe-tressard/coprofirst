@@ -31,9 +31,6 @@ export const PLAFOND = {
 	//  La retirer écrit l'intitulé de la table : `lint:pliage-transmis` exige alors la
 	//  gouvernance de la section par la déclaration (en-tête de la prop).
 	'FormulaireDocument.svelte': ['libelleTitre'],
-	//  Gardées exprès par `check-pied-formulaire.mjs` (partie D, #822 et #3415) pour le
-	//  jour où un formulaire aura une raison de dire son verbe : un arbitrage à rendre.
-	'PiedFormulaire.svelte': ['libelleAnnuler'],
 	//  Va avec `TITRE_HISTORIQUE` (`#lib/archives`, dette de `lint:exports-morts`) : le
 	//  fil n'a plus de titre propre depuis #2017 (rubrique « La suite »), mais #516
 	//  garde les deux titres côte à côte. Un seul arbitrage pour les deux.

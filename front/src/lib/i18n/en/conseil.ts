@@ -106,17 +106,11 @@ export const CONSEIL: Record<string, string> = {
 	'Aucune demande en attente.': 'No pending request.',
 	'Compte approuvé': 'Account approved',
 	'Compte rejeté': 'Account rejected',
-	'Commande approuvée': 'Order approved',
-	'Commande rejetée': 'Order rejected',
 	'Bât. #{id}': 'Block #{id}',
 	"Les numéros de bâtiment peuvent s'afficher « Bât. ? » — faute d'avoir pu les lire.":
 		'Block numbers may show as “Block ?” — they could not be read.',
 	Reporting: 'Reporting',
 	'Redirection vers Ma résidence › Règlement…': 'Redirecting to My residence › Rules…',
-	'Accepter la commande': 'Accept the order',
-	'Les codes des badges remis seront posés sur le lot commandé. Laissez vide si vous ne les connaissez pas encore.':
-		"The codes of the access fobs handed over will be set on the ordered unit. Leave empty if you don't know them yet.",
-	'Codes, séparés par des virgules': 'Codes, separated by commas',
 	'Tous les badges de la copropriété': 'All the access fobs of the co-owned building',
 	enregistrer: 'record',
 	"Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut {enregistrer} un accès pour un copropriétaire ou un prestataire, le {corriger} et l'{exporter} ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.":

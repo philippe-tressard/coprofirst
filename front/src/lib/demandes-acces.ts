@@ -15,7 +15,7 @@ import type {
 	MotifEcart,
 	RaisonDemande,
 } from '#lib/api/index.ts';
-import { classeDe, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
+import { classeTraduite, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
 import { TYPES_ACCES } from '#lib/types-acces.ts';
 import { fmtMontant } from '#lib/utils.ts';
@@ -33,16 +33,22 @@ export const RAISONS_DEMANDE: readonly { val: RaisonDemande; label: string }[] =
 export const raisonLabel = (raison: RaisonDemande | null): string =>
 	RAISONS_DEMANDE.find((r) => r.val === raison)?.label ?? 'non précisé';
 
-const TITRES_ETAPES: Record<Exclude<EtapeDemande, 'site'>, string> = {
+const TITRES_ETAPES: Record<Exclude<EtapeDemande, 'site' | 'affectation'>, string> = {
 	ancien: 'Désactiver l’ancien badge',
 	stock: 'Prendre dans le stock',
-	affectation: 'Affecter dans Hostachy',
 	remise: 'Remettre au demandeur',
 	facturation: 'Envoyer la facturation',
 };
 
-/** Le titre d'une étape. « site » dit où, quand le réglage le nomme. */
-export function titreEtape(etape: EtapeDemande, d: DemandeDetail, t: Traduire): string {
+/** Le titre d'une étape. Deux affectations se suivent, ici puis là où le badge se programme :
+ *  chacune nomme son site — `nomIci`, celui de la copropriété, et le réglage. */
+export function titreEtape(
+	etape: EtapeDemande,
+	d: DemandeDetail,
+	t: Traduire,
+	nomIci: string,
+): string {
+	if (etape === 'affectation') return t('Affecter dans {site}', { site: nomIci });
 	if (etape !== 'site') return t(TITRES_ETAPES[etape]);
 	if (d.site) return t('Affecter dans {site}', { site: d.site });
 	return d.type === 'vigik' ? t('Programmer le Vigik') : t('Programmer la télécommande');
@@ -69,11 +75,8 @@ const MARQUES_TYPE: Readonly<Record<string, MarqueGouttiere>> = {
 	telecommande: ['antenna', 'Téléc.'],
 };
 
-export function classeDemande(type: string, t: Traduire): ClasseGouttiere | null {
-	const types = TYPES_ACCES.map((x) => ({ val: x.val, label: t(x.label) }));
-	const classe = classeDe(types, MARQUES_TYPE, type);
-	return classe && { ...classe, abrege: t(classe.abrege) };
-}
+export const classeDemande = (type: string, t: Traduire): ClasseGouttiere | null =>
+	classeTraduite(TYPES_ACCES, MARQUES_TYPE, type, t);
 
 /** Où le badge est déposé : la boîte du bailleur ne vaut que pour un locataire. */
 export function lieuxDeRemise(d: DemandeDetail, t: Traduire): { val: LieuRemise; label: string }[] {

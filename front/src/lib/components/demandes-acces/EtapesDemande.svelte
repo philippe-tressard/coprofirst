@@ -10,6 +10,7 @@
 	import { titreEtape } from '#lib/demandes-acces.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { siteNomStore } from '#lib/stores/pageConfig.ts';
 	import EtapeAffectation from './EtapeAffectation.svelte';
 	import EtapeAncien from './EtapeAncien.svelte';
 	import EtapeFacturation from './EtapeFacturation.svelte';
@@ -52,7 +53,7 @@
 				{#if e.fait_le}<Icon name="check" size={14} />{:else}{rang + 1}{/if}
 			</span>
 			<div class="contenu">
-				<h4 class="titre">{titreEtape(e.cle, demande, $t)}</h4>
+				<h4 class="titre">{titreEtape(e.cle, demande, $t, $siteNomStore)}</h4>
 				{#if e.fait_le}
 					<p class="text-muted-sm">
 						{$t('Fait le {date}', { date: fmtDate(e.fait_le) })}
@@ -92,7 +93,10 @@
 							{...commun}
 							onChangerDeCode={() => (reprise = 'stock')}
 							onValider={() =>
-								jouer(() => demandesAcces.affecter(demande.id), $t('Affecté dans Hostachy'))}
+								jouer(
+									() => demandesAcces.affecter(demande.id),
+									$t('Affecté dans {site}', { site: $siteNomStore }),
+								)}
 						/>
 					{:else if e.cle === 'site'}
 						<EtapeSite

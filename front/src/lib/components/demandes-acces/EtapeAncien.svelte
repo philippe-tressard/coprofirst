@@ -1,5 +1,5 @@
 <!--
-  Désactiver le badge perdu ou volé (#4370) : dans Hostachy, et là où il ouvre. Les deux cases
+  Désactiver le badge perdu ou volé (#4370) : ici, et là où il ouvre. Les deux cases
   sont exigées : marqué « Perdu » ici, il ouvrirait encore.
 -->
 <script lang="ts">
@@ -7,7 +7,7 @@
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import { t } from '#lib/i18n/index.ts';
-	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { siteNomStore } from '#lib/stores/pageConfig.ts';
 
 	export let demande: DemandeDetail;
 	export let enCours = false;
@@ -57,15 +57,15 @@
 		</label>
 	{:else}
 		<p class="aide">
-			{$t('Aucun badge de ce type n’est enregistré pour ce lot.')}{SEPARATEUR.tiret}{$t(
-				'il ouvre encore tant qu’il n’est pas désactivé.',
+			{$t(
+				'Aucun badge de ce type n’est enregistré pour ce lot : il ouvre encore tant qu’il n’est pas désactivé.',
 			)}
 		</p>
 	{/if}
 	{#if inscrit}
 		<label class="field case">
 			<input type="checkbox" bind:checked={marque} />
-			{$t('Le marquer « Perdu » dans Hostachy')}
+			{$t('Le marquer « Perdu » dans {site}', { site: $siteNomStore })}
 		</label>
 	{/if}
 	<label class="field case">

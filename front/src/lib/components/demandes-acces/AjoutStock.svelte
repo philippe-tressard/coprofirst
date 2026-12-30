@@ -20,6 +20,7 @@
 	import { cleStock, decouperCodes, phraseEcart } from '#lib/demandes-acces.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
+	import { fmtNombre } from '#lib/utils.ts';
 
 	export let stock: StockBadges;
 	/** N'ouvrir que ce type : la demande qui attend un Vigik. `''` : tous. */
@@ -116,7 +117,7 @@
 							{#if n}
 								{$tn('{n} code', '{n} codes', n)}
 							{:else if l.nombre}
-								{$tn('{n} déjà dans la liste', '{n} déjà dans la liste', l.nombre)}
+								{$t('{n} dans la liste', { n: fmtNombre(l.nombre) })}
 							{/if}
 						</span>
 						{#each ecartsDe(cle, lues) as ecart (`${ecart.code}-${ecart.motif}`)}
@@ -126,6 +127,9 @@
 				{/each}
 			</div>
 			<p class="aide" role="status">
+				{#if retenus}
+					{$tn('{n} badge entrera en stock.', '{n} badges entreront en stock.', retenus)}
+				{/if}
 				{#if ecartes}
 					{$tn('{n} code sera laissé de côté.', '{n} codes seront laissés de côté.', ecartes)}
 				{/if}
@@ -141,16 +145,7 @@
 					{nonVerifie}
 				</EncartAvertissement>
 			{/if}
-			<PiedFormulaire
-				{enCours}
-				desactive={!retenus && !initiale}
-				libelle={retenus
-					? $tn('Enregistrer {n} badge', 'Enregistrer {n} badges', retenus)
-					: initiale
-						? $t('Enregistrer')
-						: $t('Écrire au moins un code')}
-				on:annule={onAnnuler}
-			/>
+			<PiedFormulaire {enCours} desactive={!retenus && !initiale} on:annule={onAnnuler} />
 		</form>
 	</FormulaireCreation>
 </div>
@@ -159,7 +154,7 @@
 	.ajout {
 		margin-top: 1rem;
 	}
-	textarea {
+	.field textarea {
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 	}
 	.ecart {

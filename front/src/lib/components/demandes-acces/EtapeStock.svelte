@@ -86,11 +86,11 @@
 		</div>
 	{:else}
 		<EncartAvertissement role="note">
-			<strong>
+			<p class="titre-stock">
 				{demande.stock_compte
 					? $t('Rien en stock : {stock}.', { stock: demande.stock_libelle })
 					: $t('Stock à initialiser : {stock}.', { stock: demande.stock_libelle })}
-			</strong>
+			</p>
 			{$t('La demande attend depuis le {date}.', { date: fmtDate(demande.cree_le) })}
 			<div class="ajout">
 				<button type="button" class="btn btn-outline btn-sm" on:click={onAjouter}>
@@ -107,7 +107,7 @@
 			type="text"
 			bind:value={autre}
 			on:input={ecrire}
-			placeholder={demande.quantite > 1 ? $t('V-2101, V-2102') : 'V-2101'}
+			placeholder={demande.quantite > 1 ? 'V-2101, V-2102' : 'V-2101'}
 		/>
 		{#if demande.quantite > 1}
 			<span class="aide">{$t('Plusieurs codes : séparez-les par une virgule.')}</span>
@@ -122,6 +122,10 @@
 		align-items: center;
 		gap: 0.4rem;
 		margin: 0.4rem 0 0.8rem;
+	}
+	.titre-stock {
+		margin: 0;
+		font-weight: 600;
 	}
 	.ajout {
 		margin-top: 0.5rem;

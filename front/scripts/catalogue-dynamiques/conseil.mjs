@@ -25,24 +25,19 @@ export function declarations({ valeur }) {
 			raison:
 				'le titre du formulaire (`ACCES`), les pastilles du type (`TYPES_ACCES`) et de ' +
 				'l’état (`STATUT_ACCES_OPTIONS` : pictogramme et libellé de `STATUTS_ACCES`), et du ' +
-				'détenteur (`DETENTEURS_ACCES`, #lib/saisie-acces)',
+				'détenteur (`DETENTEURS_CORRECTION`, #lib/saisie-acces)',
 			cles: () => [
 				acces().libelleNouveau,
 				acces().libelleModifier,
 				...typesAcces(),
 				...statutsAcces().map((s) => `${s.emoji} ${s.label}`),
-				...valeur('src/lib/saisie-acces.ts', 'DETENTEURS_ACCES', true).map((x) => x.label),
+				...valeur('src/lib/saisie-acces.ts', 'DETENTEURS_CORRECTION', true).map((x) => x.label),
 			],
 		},
 		{
 			fichier: 'lib/components/TableParcAcces.svelte',
 			raison: 'l’état d’un accès du parc (`statutAccesLabel`, #lib/types-acces)',
 			cles: () => statutsAcces().map((s) => s.label),
-		},
-		{
-			fichier: 'routes/(app)/espace-cs/+page.svelte',
-			raison: 'le type d’accès d’une commande à traiter (`typeAccesLabel`, #lib/types-acces)',
-			cles: typesAcces,
 		},
 		{
 			fichier: 'lib/components/OngletCourriels.svelte',

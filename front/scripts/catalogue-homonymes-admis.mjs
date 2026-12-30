@@ -38,6 +38,8 @@ export const HOMONYMES_ADMIS = {
 	//  Le plan (#3990) : la légende développe l'abrégé français, inutile en anglais.
 	Stairs: FORME_COURTE, // ["ESC : escalier","Escalier"]
 	Lift: FORME_COURTE, // ["ASC : ascenseur","Ascenseur"]
+	Remote: FORME_COURTE, // ["TC","Téléc."] — le tableau des badges et la gouttière d'une demande (#4370)
+	'Vigik access fob': FORME_COURTE, // ["Badge Vigik","Vigik"]
 	//  L'explication d'un lot (#3495) : « Ce logement » / « Cette place » contribue.
 	'It contributes to service charges: {parts}.': ACCORD, // ["Elle contribue aux charges {parts}.","Il contribue aux charges {parts}."]
 	'New case': SYNONYMES, // ["Nouveau ticket","Nouveau dossier"] — le fil garde son mot français (#3392)

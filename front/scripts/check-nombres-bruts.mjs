@@ -51,7 +51,6 @@ import { controler, fichiersSources } from './lib-source-unique.mjs';
  */
 const NON_QUANTITES = {
 	id: 'un identifiant (n° de compte, de ligne) : « 1 204 » ne désigne rien',
-	user_id: 'un identifiant de compte',
 	lot_id: 'un identifiant de lot',
 	batiment_id: 'un identifiant de bâtiment, affiché en repli de son nom',
 	conditions_acceptees: 'la version des conditions acceptées (« Contrat v3 »)',

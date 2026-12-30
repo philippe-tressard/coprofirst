@@ -105,7 +105,9 @@
 								{l.libelle}
 								{#if l.en_attente}
 									<span class="text-muted-sm">
-										{$tn('{n} demande en attente', '{n} demandes en attente', l.en_attente)}
+										{$tn('{n} demande en attente', '{n} demandes en attente', l.en_attente, {
+											n: fmtNombre(l.en_attente),
+										})}
 									</span>
 								{/if}
 							</span>

@@ -376,24 +376,6 @@
 	.pending-form {
 		margin-bottom: 0.6rem;
 	}
-	.pending-row {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 1rem;
-		margin-bottom: 0.5rem;
-		flex-wrap: wrap;
-	}
-	.pending-info {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-	}
-	.pending-actions {
-		display: flex;
-		gap: 0.5rem;
-		flex-shrink: 0;
-	}
 	.btn-success {
 		background: var(--color-success-plein);
 		color: var(--color-sur-plein);
