@@ -28,13 +28,13 @@ from app.utils.acces_gestes import (
 )
 from app.utils.cloche import sonner, sonner_systeme
 from app.utils.dates_fr import date_courte
-from app.utils.demandes_acces import badges, etapes, facturation, stock
+from app.utils.demandes_acces import badges, demandeurs, etapes, facturation, stock
 from app.utils.demandes_acces.etapes import Faites
 from app.utils.destinataires import membres_cs_ou_admin
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.langue import LANGUE_PAR_DEFAUT, LANGUES, langue_des_envois
 from app.utils.libelles_lot import nom_du_lot
-from app.utils.lots_rattaches import est_au_lot, loue_le_lot
+from app.utils.lots_rattaches import loue_le_lot
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_rien
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
@@ -76,7 +76,7 @@ def desactiver_ancien(
 
 def _exiger_encore_au_lot(session: Session, commande: CommandeAcces) -> None:
     """409 si le demandeur a quitté le lot depuis sa demande : le badge ne serait à personne."""
-    if not est_au_lot(session, commande.user_id, commande.lot_id):
+    if not demandeurs.encore_au_lot(session, commande):
         raise HTTPException(409, "Le demandeur n'est plus à ce lot : refusez la demande")
 
 
@@ -132,9 +132,11 @@ def poser_les_badges(
     voulus = list(dict.fromkeys(c.strip() for c in codes if c and c.strip()))
     if voulus:
         _exiger_encore_au_lot(session, commande)
-    bail = facturation.bail_du_demandeur(session, commande)
-    #  Le bail d'aujourd'hui dit qui paiera, même si le locataire part avant la facturation.
-    commande.bail_id = bail.id if bail else None
+    bail = demandeurs.bail_en_place(session, commande)
+    #  Le bail d'aujourd'hui dit qui paiera, même si le locataire part avant la facturation. Celui
+    #  d'une personne sans compte est noté dès la saisie : il la désigne.
+    if commande.user_id is not None:
+        commande.bail_id = bail.id if bail else None
     session.add(commande)
     locataire = loue_le_lot(session, commande.user_id, commande.lot_id)
     for code in voulus:
@@ -259,6 +261,8 @@ def valider_la_remise(
     etapes.marquer_faite(session, commande, deja, etapes.REMISE, acteur.id)
     if avant == (par_id, par_nom, le, lieu):
         return  # enregistré deux fois : le demandeur le sait déjà
+    if demandeurs.sans_compte(commande):
+        return
     sonner_systeme(
         session,
         "sa_demande",
@@ -305,6 +309,8 @@ def fermer_la_demande(
     commande.motif_refus = motif_refus
     _fermer(commande, statut, acteur)
     session.add(commande)
+    if demandeurs.sans_compte(commande):
+        return
     sonner_systeme(
         session,
         "sa_demande",
@@ -326,7 +332,7 @@ def dire_la_decision(session: Session, commande: CommandeAcces, taches: Backgrou
     """
     from app.utils.email import send_email
 
-    demandeur = session.get(Utilisateur, commande.user_id)
+    demandeur = demandeurs.compte(session, commande)
     if not demandeur or not demandeur.email:
         return
     accepte = commande.statut == StatutCommande.acceptee
@@ -355,12 +361,11 @@ def prevenir_le_bailleur(session: Session, commande: CommandeAcces) -> None:
     qui = facturation.payeur(session, commande)
     if qui.bailleur is None:
         return
-    demandeur = session.get(Utilisateur, commande.user_id)
+    nom = demandeurs.nom(session, commande)
     lot = session.get(Lot, commande.lot_id)
-    if demandeur is None or lot is None:
+    if not nom or lot is None:
         return
     noms = {langue: nom_du_lot(lot, langue) for langue in LANGUES}
-    nom = nom_affiche(demandeur.prenom, demandeur.nom)
     libelle = libelle_type_acces(commande.type, langue=LANGUE_PAR_DEFAUT)
     sonner(
         session,
@@ -376,6 +381,8 @@ def demander_a_verifier(
     session: Session, commande: CommandeAcces, deja: Faites, acteur: Utilisateur
 ) -> None:
     """Le demandeur est invité à relire ses badges ; renvoyée, la liste attend une réponse neuve."""
+    if demandeurs.sans_compte(commande):
+        raise HTTPException(409, "Cette personne n'a pas de compte : rien ne lui est envoyé")
     if ancienne := deja.pop(etapes.LISTE_VERIFIEE, None):
         session.delete(ancienne)
     etapes.marquer_faite(session, commande, deja, etapes.LISTE_ENVOYEE, acteur.id)

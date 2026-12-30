@@ -23,15 +23,14 @@ from app.models.validations import CommandeAcces
 from app.models.ventes import RoleVente
 from app.utils import montants
 from app.utils.batiment_du_lot import situation_du_lot
-from app.utils.baux_en_cours import clause_en_place
 from app.utils.dates_fr import date_longue
-from app.utils.demandes_acces import etapes
+from app.utils.demandes_acces import demandeurs, etapes
 from app.utils.demandes_acces.reglages import Reglages
 from app.utils.demandes_acces.stock import codes_pris
 from app.utils.destinataires import formule_appel, interlocuteurs_syndic
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import nom_du_lot
-from app.utils.lots_rattaches import lien_compte_lot, loue_le_lot
+from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.noms import nom_affiche
 from app.utils.proprietaires_du_lot import noms_des_bailleurs, noms_des_proprietaires
 from app.utils.recuperer import ou_rien, precharger
@@ -51,16 +50,6 @@ class Payeur:
     bailleur: Optional[Utilisateur]
     #: Le demandeur loue ce lot : ce n'est pas lui qui paie.
     locataire: bool
-
-
-def bail_du_demandeur(session: Session, commande: CommandeAcces) -> Optional[LocationBail]:
-    return session.exec(
-        select(LocationBail).where(
-            LocationBail.lot_id == commande.lot_id,
-            LocationBail.locataire_id == commande.user_id,
-            clause_en_place(),
-        )
-    ).first()
 
 
 def _vendeurs_depuis(session: Session, commande: CommandeAcces) -> Optional[list[Utilisateur]]:
@@ -88,6 +77,8 @@ def _vendeurs_depuis(session: Session, commande: CommandeAcces) -> Optional[list
 
 def _louait(session: Session, commande: CommandeAcces) -> bool:
     """Le demandeur a demandé ce badge en locataire, parti ou non depuis."""
+    if commande.user_id is None:
+        return False  # son bail l'a déjà dit (`demandeurs.loue`)
     lien = lien_compte_lot(session, commande.user_id, commande.lot_id)
     return bool(lien) and valeur(lien.type_lien) == TypeLien.locataire.value
 
@@ -96,11 +87,10 @@ def payeur(session: Session, commande: CommandeAcces) -> Payeur:
     """Qui paie : le propriétaire du lot. Le badge affecté, c'est celui de ce jour-là : ni une
     vente ni un départ survenus avant la facturation ne la font passer à un autre."""
     bail = ou_rien(session, LocationBail, commande.bail_id)
-    locataire = (
-        bail is not None
-        or loue_le_lot(session, commande.user_id, commande.lot_id)
-        or _louait(session, commande)
-    )
+    locataire = bail is not None or demandeurs.loue(session, commande) or _louait(session, commande)
+    if demandeurs.sans_compte(commande) and not locataire:
+        #  Le propriétaire qui l'a demandé, même s'il a vendu depuis.
+        return Payeur(demandeurs.nom(session, commande), None, False)
     vendeurs = _vendeurs_depuis(session, commande)
     if vendeurs is not None:
         noms = sorted(nom_affiche(v.prenom, v.nom) for v in vendeurs)
@@ -109,7 +99,7 @@ def payeur(session: Session, commande: CommandeAcces) -> Payeur:
             ", ".join(noms), vendeurs[0] if locataire and len(vendeurs) == 1 else None, locataire
         )
     if bail is None and locataire:
-        bail = bail_du_demandeur(session, commande)
+        bail = demandeurs.bail_en_place(session, commande)
     if bail is not None:
         bailleur = session.get(Utilisateur, bail.bailleur_id) if bail.bailleur_id else None
         return Payeur(noms_des_bailleurs(session, [bail])[bail.id], bailleur, True)
@@ -137,7 +127,6 @@ def contexte_facturation(session: Session, commande: CommandeAcces, montant_cent
     from app.utils.email.langue_envoi import figee, selon_langue
 
     qui = payeur(session, commande)
-    demandeur = session.get(Utilisateur, commande.user_id)
     lot = session.get(Lot, commande.lot_id)
     return {
         "interlocuteurs": formule_appel(interlocuteurs_syndic(session)),
@@ -151,16 +140,13 @@ def contexte_facturation(session: Session, commande: CommandeAcces, montant_cent
         "proprietaire": qui.nom,
         "lot": figee(lambda langue: lieu_du_lot(session, lot, langue)),
         "date_remise": selon_langue(date_longue, commande.remis_le) if commande.remis_le else "",
-        "locataire": nom_affiche(demandeur.prenom, demandeur.nom)
-        if qui.locataire and demandeur
-        else "",
+        "locataire": demandeurs.nom(session, commande) if qui.locataire else "",
     }
 
 
 __all__ = [
     "CODE_COURRIEL",
     "Payeur",
-    "bail_du_demandeur",
     "contexte_facturation",
     "lieu_du_lot",
     "montant_propose",

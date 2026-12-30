@@ -34,7 +34,6 @@ from app.models.validations import (
     StatutCommande,
     StatutDemandeProfil,
 )
-from app.routers.admin.fiches_annuaire import FICHIER, Annuaire, reference_du_fichier
 from app.routers.admin.fiches_lecture import (
     TYPES,
     Nommeur,
@@ -59,6 +58,7 @@ from app.routers.admin.fiches_soi_schemas import MaFiche
 from app.routers.delegations import lire_delegation
 from app.routers.lots import lot_read
 from app.utils.acces_constats import cle_de_lot
+from app.utils.annuaire_sans_compte import FICHIER, Annuaire, reference_du_fichier
 from app.utils.batiments import libelle_batiment
 from app.utils.baux_en_cours import clause_en_place
 from app.utils.communaute import ban_en_cours, fin_du_ban

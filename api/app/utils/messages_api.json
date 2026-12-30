@@ -2710,6 +2710,18 @@
       "fr": "Le demandeur n'est plus à ce lot : refusez la demande",
       "en": "The requester is no longer in this unit: refuse the request"
     },
+    "lot_pas_a_cette_personne": {
+      "fr": "Ce lot n'est pas à cette personne",
+      "en": "This unit does not belong to this person"
+    },
+    "recap_sans_destinataire": {
+      "fr": "Personne ne reçoit ce récapitulatif",
+      "en": "Nobody receives this summary"
+    },
+    "demandeur_sans_compte": {
+      "fr": "Cette personne n'a pas de compte : rien ne lui est envoyé",
+      "en": "This person has no account: nothing is sent to them"
+    },
     "demande_badge_commencee_sur_le_site": {
       "fr": "Cette demande est en cours de traitement : terminez-la sur le site",
       "en": "This request is being processed: finish it on the website"

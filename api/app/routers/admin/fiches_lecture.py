@@ -22,7 +22,6 @@ from app.models.bailleur import LocationBail
 from app.models.copropriete import Lot
 from app.models.core import Mandat, RoleUtilisateur, Ticket, Utilisateur
 from app.routers.acces.vues import acces_admin_out
-from app.routers.admin.fiches_annuaire import BAIL, FICHIER, Mention, reference_du_bail
 from app.routers.admin.fiches_schemas import (
     AccesFiche,
     AffaireFiche,
@@ -33,12 +32,12 @@ from app.routers.admin.fiches_schemas import (
 from app.utils.acces_constats import ecarts_dits_par_badge
 from app.utils.acces_constats_telecommandes import ecart_de_telecommande, ecarts_par_telecommande
 from app.utils.alertes_lot import pour_le_conseil
+from app.utils.annuaire_sans_compte import BAIL, FICHIER, Mention, reference_du_bail
 from app.utils.comptes import est_compte_technique
 from app.utils.constats import AVERTISSEMENT, INFORMATION, Constat, constat
 from app.utils.entree_bail import entree_servie
 from app.utils.etat_affaire import affaire_close, libelle_etat
 from app.utils.lecture import lire_objet
-from app.utils.locataire_du_bail import champs_du_locataire
 from app.utils.liaisons_comptes import Liaisons
 from app.utils.libelles_fiche import (
     libelle_lien,
@@ -47,6 +46,7 @@ from app.utils.libelles_fiche import (
     libelle_statut_bail,
 )
 from app.utils.libelles_lot import nom_du_lot
+from app.utils.locataire_du_bail import champs_du_locataire
 from app.utils.messages_api import formuler
 from app.utils.noms import cle_de_personne, nom_affiche, nom_auteur
 from app.utils.porteurs_acces import comptes_porteurs, porteurs_par_acces
@@ -112,7 +112,7 @@ class Nommeur:
         **coordonnees,
     ):
         """Quelqu'un que la fiche nomme sans compte — `source` dit d'où vient son nom, `fiche`
-        la référence de la sienne (`fiches_annuaire`)."""
+        la référence de la sienne (`utils/annuaire_sans_compte`)."""
         du_fichier = source == FICHIER
         return PersonneLiee(
             nom=nom,

@@ -8,10 +8,8 @@ from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, NaiveDatetime
-from sqlmodel import Session, select
-from app.utils.batiment_du_lot import situation_du_lot, situations
-from app.utils.batiments import libelle_batiment_ou
-from app.utils.libelles_lot import SANS_TYPE, libelle_du_type, nom_du_lot
+from sqlmodel import Session, col, select
+
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -23,17 +21,20 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas_communs import CorpsRecu
+from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
+from app.utils.batiment_du_lot import situation_du_lot, situations
+from app.utils.batiments import libelle_batiment_ou
+from app.utils.comptes import comptes_ouverts
 from app.utils.demandes_acces import etapes, gestes, stock
+from app.utils.langue import langue_de_la_requete
+from app.utils.libelles_lot import SANS_TYPE, libelle_du_type, nom_du_lot
 from app.utils.lots_delegues import eteindre
 from app.utils.lots_rattaches import retirer_des_lignes
-from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
-from app.utils.rattachement_locataire import supprimer_lien
 from app.utils.nom_valide import nom_de
 from app.utils.noms import nom_affiche
+from app.utils.rattachement_locataire import supprimer_lien
 from app.utils.recuperer import ou_404, precharger
 from app.utils.valeurs import valeur
-from app.utils.langue import langue_de_la_requete
-from app.utils.comptes import comptes_ouverts
 
 router = APIRouter()
 
@@ -91,7 +92,12 @@ def list_commandes_acces(
     """
     commandes = session.exec(
         select(CommandeAcces)
-        .where(CommandeAcces.statut == StatutCommande.en_attente)
+        .where(
+            CommandeAcces.statut == StatutCommande.en_attente,
+            #  Les apps publiées, seules à lire cette liste, exigent un compte : une demande sans
+            #  compte se traite sur le site (`/acces/demandes`).
+            col(CommandeAcces.user_id).is_not(None),
+        )
         .order_by(CommandeAcces.cree_le)
     ).all()
     #  Demandeurs, lots et bâtiments chargés d'une requête chacun (#3431) : les

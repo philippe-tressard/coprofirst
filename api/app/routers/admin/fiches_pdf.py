@@ -20,7 +20,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from app.routers.admin.fiches_annuaire import BAIL, FICHIER
 from app.routers.admin.fiches_pdf_blocs import (
     Texte,
     _acces,
@@ -33,10 +32,10 @@ from app.routers.admin.fiches_pdf_blocs import (
     _jour,
     _lots,
     _mandats,
-    _ventes,
     _participation,
     _personne,
     _table,
+    _ventes,
 )
 from app.routers.admin.fiches_schemas import (
     FicheLot,
@@ -45,6 +44,7 @@ from app.routers.admin.fiches_schemas import (
 )
 from app.routers.admin.fiches_soi_schemas import MaFiche
 from app.utils import horloge
+from app.utils.annuaire_sans_compte import BAIL, FICHIER
 from app.utils.dates_fr import date_courte, datetime_longue_paris
 from app.utils.messages_api import formuler_document
 from app.utils.palettes import recolorer

@@ -41,7 +41,12 @@ def connus(session: Session, commande: CommandeAcces) -> list[tuple[str, object]
     trouves: list[tuple[str, object]] = []
     for type_acces in TYPES_ACCES.values():
         modele = type_acces.modele
-        siens = {o.id: o for o in acces_de(session, type_acces, commande.user_id)}
+        #  Sans compte, une personne n'a en main que ce que son lot a.
+        siens = (
+            {}
+            if commande.user_id is None
+            else {o.id: o for o in acces_de(session, type_acces, commande.user_id)}
+        )
         du_lot = session.exec(select(modele).where(modele.lot_id == commande.lot_id)).all()
         siens.update({o.id: o for o in du_lot})
         trouves += [(type_acces.cle, o) for _, o in sorted(siens.items())]
@@ -51,13 +56,12 @@ def connus(session: Session, commande: CommandeAcces) -> list[tuple[str, object]
 def remplacables(session: Session, commande: CommandeAcces) -> list:
     """Les badges de ce type que celui-ci peut remplacer, les perdus d'abord."""
     modele = TYPES_ACCES[commande.type].modele
+    a_lui = modele.lot_id == commande.lot_id
+    #  🔴 Sans compte, jamais `user_id IS NULL` : ce serait tout le stock, et les badges des autres.
+    if commande.user_id is not None:
+        a_lui = or_(a_lui, modele.user_id == commande.user_id)
     objets = session.exec(
-        select(modele)
-        .where(
-            or_(modele.lot_id == commande.lot_id, modele.user_id == commande.user_id),
-            col(modele.prestataire_id).is_(None),
-        )
-        .order_by(modele.id)
+        select(modele).where(a_lui, col(modele.prestataire_id).is_(None)).order_by(modele.id)
     ).all()
     return sorted(objets, key=lambda o: o.statut != StatutAcces.perdu)
 
