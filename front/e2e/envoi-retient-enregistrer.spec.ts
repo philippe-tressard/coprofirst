@@ -50,10 +50,15 @@ interface Pret {
 	bouton?: string;
 }
 
+/** La section des pièces jointes, repliée tant qu'on ne l'ouvre pas (l'affiche la laisse ouverte). */
+const piecesPliees = (formulaire: Locator) =>
+	formulaire.locator('button.section-pliee', { hasText: 'Pièces jointes' });
+
 async function affaireNeuve(page: Page, nature: RegExp): Promise<Pret> {
 	const pret = await ouvrirNouvelleAffaire(page, nature, { creee: { ...AFFAIRE, id: 8 } });
 	await pret.formulaire.getByRole('textbox', { name: /^Titre/ }).fill('Porte du hall');
 	await pret.formulaire.getByRole('textbox', { name: /^Description/ }).fill('Voir la photo.');
+	await piecesPliees(pret.formulaire).click();
 	return pret;
 }
 
@@ -74,6 +79,7 @@ async function sousLAffaire(page: Page, geste: string, route: string): Promise<P
 	await page.getByRole('button', { name: geste }).first().click();
 	const formulaire = page.getByRole('group', { name: geste });
 	await formulaire.getByRole('textbox', { name: /Commentaire/ }).fill('Voir la photo.');
+	await piecesPliees(formulaire).click();
 	return { formulaire, envois };
 }
 
@@ -132,8 +138,6 @@ async function retenirLeFichier(page: Page, status: number): Promise<() => void>
 }
 
 async function choisirUnePhoto(formulaire: Locator) {
-	const pliee = formulaire.locator('button.section-pliee', { hasText: 'Pièces jointes' });
-	if ((await pliee.count()) > 0) await pliee.click();
 	await formulaire
 		.locator('.fichiers-upload input[type="file"]')
 		.setInputFiles({ name: 'hall.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8]) });
@@ -175,9 +179,7 @@ test('réponse : passer en message interne pendant l’envoi ne bloque pas le fo
 	await choisirUnePhoto(formulaire);
 	await formulaire.getByRole('button', { name: /^Diffusion/ }).click();
 	//  Repliée, la section dit encore ce qui retient « Enregistrer ».
-	await expect(
-		formulaire.locator('button.section-pliee', { hasText: 'Pièces jointes' }),
-	).toContainText('Envoi…');
+	await expect(piecesPliees(formulaire)).toContainText('Envoi…');
 	await formulaire.getByRole('checkbox', { name: /Message interne/ }).check();
 	await expect(formulaire.locator('.fichiers-upload')).toHaveCount(0);
 	finir();

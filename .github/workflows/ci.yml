@@ -1880,22 +1880,15 @@ jobs:
           npm run lint:ordre-sections
 
           # ▸ Le pliage atteint les composants porteurs de section
-          # 🔴 LE PLIAGE N'ATTEIGNAIT PAS LES COMPOSANTS PORTEURS (22/09/2026).
-          #
-          # La table dit `pliee: true` pour Pieces jointes, et la section restait
-          # depliee a l'ecran : `SectionsPiecesJointes`, `ChampSaisiPour` et
-          # `SectionWorkflow` PORTENT leur section au lieu de l'ecrire dans la page,
-          # et aucun ne recevait de prop `pliable` — le chemin n'existait pas.
-          #
-          # C'est l'angle mort deja paye par `lint:ordre-sections` : plus un ecran
-          # suit la regle en deleguant a un composant, moins il est controle.
-          # Signale deux fois par l'utilisateur avant qu'un controle le voie.
+          # 🔴 La table dit `pliee: true`, et la section restait depliee a l'ecran : un
+          # composant qui PORTE sa section ne recevait pas `pliable` (22/09/2026, signale
+          # deux fois). L'angle mort de `lint:ordre-sections` ; le recit est dans l'en-tete
+          # du controle.
           npm run lint:pliage-transmis
 
           # ▸ Une piece jointe qui part encore retient l'enregistrement
-          # Un fichier choisi part aussitot ; quatre formulaires n'en savaient rien, et
-          # « Enregistrer » pendant l'envoi perdait la photo sans un mot (#4366). Le
-          # controle suit `bind:envoi` de `FichiersUpload` jusqu'au bouton.
+          # « Enregistrer » pendant l'envoi perdait la photo sans un mot (#4366) : le controle
+          # suit `bind:envoi` de `FichiersUpload` jusqu'au bouton.
           npm run lint:envoi-lie
 
           # ▸ Une section se nomme par son titre
