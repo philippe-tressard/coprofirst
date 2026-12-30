@@ -132,9 +132,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "après le démarrage (#3878, `utils/effacements`) — un fichier effacé sur l'actif revient "
     "avec le pair à la bascule : l'effacement promis par la politique de confidentialité "
     "n'est plus tenu que sur un nœud",
-    "fichiers_non_rattaches": "le relevé, chaque nuit, des fichiers envoyés depuis plus de "
-    "trente jours que rien ne cite (`utils/fichiers_non_rattaches`) — ceux des formulaires "
-    "abandonnés s'accumulent sans que personne ne le voie",
+    "fichiers_non_rattaches": "le relevé puis l'effacement, chaque nuit, des fichiers envoyés "
+    "depuis plus de trente jours que rien ne cite (`utils/effacement_non_rattaches`) — ceux des "
+    "formulaires abandonnés restent sur le disque sans que personne ne le voie",
     "canari_ia": "le canari nocturne de l'assistant IA (#2369) — plus rien ne prouve que le "
     "modèle qui lit les courriels reçus refuse d'obéir à un courriel piégé, ni que la porte "
     "écarte ce qu'il écrirait ; le contrôle de 06:00 le dit alors INCONNU",

@@ -6,7 +6,7 @@ et servis en statique via /uploads/*.
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
 import logging
 
@@ -23,7 +23,7 @@ from app.utils.fichiers import (
     message_format_refuse,
 )
 from app.utils.images import enregistrer_image_recue
-from app.utils.limiter import LIMITE_TELEVERSEMENT, limiter
+from app.utils.limiter import LIMITE_PREFERENCE, LIMITE_TELEVERSEMENT, limiter
 from sqlmodel import Session, select
 
 logger = logging.getLogger(__name__)
@@ -84,6 +84,27 @@ def upload_avatar(
     session.add(user)
     session.commit()
     return {"url": url}
+
+
+@router.delete(
+    "/avatar",
+    status_code=204,
+    response_class=Response,
+    summary="Retirer la photo de profil",
+)
+@limiter.limit(LIMITE_PREFERENCE)
+def retirer_avatar(
+    request: Request,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(get_current_user),
+):
+    """Retire la photo de la personne connectée, et d'elle seule. Sans photo, rien à faire."""
+    #  Le fichier part après la validation, comme au remplacement (#4351).
+    effacer_apres_validation(session, [user.photo_url])
+    user.photo_url = None
+    session.add(user)
+    session.commit()
+    return Response(status_code=204)
 
 
 @router.post("/residence", summary="Ajouter une photo de la résidence (CS/Admin)")

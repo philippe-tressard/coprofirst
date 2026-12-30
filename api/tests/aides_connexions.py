@@ -54,6 +54,14 @@ SECONDES_CONNEXIONS: dict[str, str] = {
         "après le commit de la route (`apres_validation`) : le fichier lâché n'est effacé "
         "que s'il n'est plus cité, relu hors de la transaction validée (#3832)"
     ),
+    "utils/effacements.py:noter_effacement": (
+        "au même moment : l'effacement se note pour l'autre nœud dans sa transaction, après "
+        "le commit de la route qui a lâché le fichier (#3878)"
+    ),
+    "utils/effacements.py:oublier_l_envoi": (
+        "juste après : la ligne de l'envoi ne part qu'une fois son fichier effacé, donc hors "
+        "de la transaction de la route (#4233)"
+    ),
     "utils/question_reglement/transcription.py:_ranger_transcription": _IA,
     "utils/question_reglement/transcription.py:_ligne_en_cours": _IA,
     "utils/question_reglement/texte.py:categorie": _IA,

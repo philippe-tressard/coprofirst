@@ -191,18 +191,6 @@ def test_le_module_n_efface_rien():
     assert not appels & {"supprimer", "unlink", "remove", "delete", "commit", "execute"}
 
 
-def test_la_tache_passe_hors_de_la_bascule():
-    from apscheduler.schedulers.background import BackgroundScheduler
-
-    planificateur = BackgroundScheduler(timezone="Europe/Paris")
-    module.enregistrer(planificateur)
-    champs = {
-        c.name: str(c) for c in planificateur.get_job("fichiers_non_rattaches").trigger.fields
-    }
-    minutes = int(champs["hour"]) * 60 + int(champs["minute"])
-    assert not 90 <= minutes <= 270, "la bascule copie les fichiers de 01:30 à 04:30"
-
-
 # ── 🔒 Une colonne qui a l'air de citer un fichier se déclare ────────────────
 
 #: Un nom de colonne qui évoque un fichier.

@@ -251,5 +251,7 @@ export function uploadExcel<T = CompteImportTableur>(
 
 export const uploads = {
 	avatar: (file: File) => uploadFile('/uploads/avatar', file),
+	/**  Sa propre photo, et elle seule : la route ne reçoit aucun identifiant. */
+	retirerAvatar: () => api.delete<void>('/uploads/avatar'),
 	residence: (file: File) => uploadFile('/uploads/residence', file),
 };

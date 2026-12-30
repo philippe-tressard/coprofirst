@@ -143,6 +143,9 @@ _NIVEAUX: dict[str, int] = {
     #  Le relevé de la nuit des fichiers envoyés que rien ne cite : identifiant, jour, type et
     #  taille, jamais un nom ni qui l'a envoyé.
     "fichiers_non_rattaches": logging.WARNING,
+    #  Puis leur effacement : une ligne par fichier parti, et le bilan du passage.
+    "fichier_non_rattache_efface": logging.WARNING,
+    "effacement_non_rattaches": logging.WARNING,
     #  Le compte rendu d'un point CS / Syndic validé (#2042) : par le lien d'un
     #  présent (sans compte — le jeton seul l'identifie), par le conseil, ou
     #  d'office au bout de 7 jours. Il rend des textes lisibles à l'affaire.
