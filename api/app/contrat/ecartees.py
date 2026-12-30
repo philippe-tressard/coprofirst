@@ -22,7 +22,8 @@ Refusé (`mal_declarees`), jugé sur le contrat figé du plancher, celui que l'a
 - un chemin absent du plancher — il ne protège ni ne libère rien ;
 - un chemin dont une opération n'y est pas dépréciée : une app s'en sert peut-être, et le
   générateur ne l'en avertissait pas ;
-- un chemin dont la version déclare par ailleurs se servir (réponse relue, jeton d'appareil, corps greffé).
+- un chemin dont la version déclare par ailleurs se servir (réponse relue, jeton d'appareil, corps ou
+  méthode greffés).
 
 Un chemin s'écarte à l'identique, jamais par préfixe : `/ecrans` ne dit rien de
 `/ecrans/appairage`, que l'app TV garde. 🔒 `tests/test_contrat_ecartees.py`.
@@ -49,6 +50,7 @@ def mal_declarees(
         {_chemin(cible.partition(" → ")[0]) for g in greffes for cible in g.reponses}
         | {_chemin(op) for g in greffes for op in g.jetons}
         | {chemin for g in greffes for chemin in g.corps}
+        | {cite.rpartition(":")[0] for g in greffes for cite in g.methodes}
     )
     refus = []
     for chemin in chemins:

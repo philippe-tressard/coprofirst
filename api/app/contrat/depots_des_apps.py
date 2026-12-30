@@ -7,7 +7,7 @@ les comprend et compare, sans réseau :
 - l'iOS : `scripts/generateurs/_plancher.py` et `contrat.py`, par l'arbre syntaxique.
 Les routes que l'app ne compile pas se confrontent dans `ecartees`.
 🔒 `tests/test_contrat_greffes.py`, `tests/test_contrat_corps_greffes.py`,
-`tests/test_contrat_entrees_greffees.py`.
+`tests/test_contrat_entrees_greffees.py`, `tests/test_contrat_methodes_greffees.py`.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ CLES_PLANCHER_ENV = (
     "GREFFES",
     "CHAMPS",
     "CORPS",
+    "METHODES",
     "PARAMETRES",
     "VALEURS",
     "FACULTATIFS",
@@ -90,6 +91,7 @@ def ecarts_au_depot(
             GREFFES=" ".join(g.chemins),
             CHAMPS=" ".join(g.champs),
             CORPS=" ".join(g.corps),
+            METHODES=" ".join(g.methodes),
             PARAMETRES=" ".join(g.parametres),
             VALEURS=" ".join(g.valeurs),
             FACULTATIFS=" ".join(g.facultatifs),
@@ -112,7 +114,7 @@ LIMITE_IOS = (
     "les réponses relues hors du client (`Relecture.auDessusDuPlancher`), les champs envoyés hors "
     "du client (`CorpsEnvoye.completer`), une valeur d'énumération envoyée au-dessus du plancher, "
     "et le nom d'un paramètre ou d'un champ complété se relèvent à la main à l'étiquette : la CI ne "
-    "compare que le plancher, les routes greffées, et les routes et schémas complétés"
+    "compare que le plancher, les routes et méthodes greffées, et les routes et schémas complétés"
 )
 
 
@@ -135,14 +137,44 @@ def lire_depot_ios(plancher_py: str, contrat_py: str) -> tuple[str, dict]:
     ) or {}
 
 
+def _par_etiquette(contrat_py: str, nom: str) -> set[tuple[str, str]]:
+    """PURE. `{(étiquette, élément)}` d'un dictionnaire porte → éléments : l'étiquette est celle
+    de sa porte. Absent vaut vide ; une porte inconnue ou une autre forme lève `ValueError`, dont
+    le contrôle fait un INCONNU — une virgule oubliée lirait le chemin lettre par lettre."""
+    portes = _affectation(contrat_py, "AU_DESSUS_DU_PLANCHER") or {}
+    par_porte = _affectation(contrat_py, nom) or {}
+    if perdues := sorted(set(par_porte) - set(portes)):
+        raise ValueError(f"{nom} sans porte : {', '.join(perdues)}")
+    if any(isinstance(elements, str) for elements in par_porte.values()):
+        raise ValueError(f"{nom} (contrat.py) : autre chose qu'un tuple par porte")
+    return {(portes[porte][0], e) for porte, elements in par_porte.items() for e in elements}
+
+
 def lire_routes_completees(contrat_py: str) -> set[tuple[str, str]]:
     """PURE. `{(étiquette, route)}` de `ROUTES_COMPLETEES` (porte → routes du plancher qu'elle
-    complète, coprofirst-ios#875) : l'étiquette est celle de sa porte. Absent vaut vide."""
-    portes = _affectation(contrat_py, "AU_DESSUS_DU_PLANCHER") or {}
-    completees = _affectation(contrat_py, "ROUTES_COMPLETEES") or {}
-    if perdues := sorted(set(completees) - set(portes)):
-        raise ValueError(f"ROUTES_COMPLETEES sans porte : {', '.join(perdues)}")
-    return {(portes[porte][0], route) for porte, routes in completees.items() for route in routes}
+    complète, coprofirst-ios#875)."""
+    return _par_etiquette(contrat_py, "ROUTES_COMPLETEES")
+
+
+def lire_methodes_ajoutees(contrat_py: str) -> set[tuple[str, str]]:
+    """PURE. `{(étiquette, /route:methode)}` de `METHODES_AJOUTEES` (porte → méthodes qu'une route
+    du plancher gagne, #4357)."""
+    return _par_etiquette(contrat_py, "METHODES_AJOUTEES")
+
+
+def ecarts_des_methodes(
+    nom: str, greffes: tuple[Greffe, ...], ajoutees: set[tuple[str, str]]
+) -> list[str]:
+    """PURE. Ce qui sépare les méthodes déclarées de celles du dépôt de l'iOS, dans les deux sens :
+    contrairement à une route complétée, le dépôt dit la méthode exacte."""
+    declarees = {(g.au_dessus, cite) for g in greffes for cite in g.methodes}
+    return [
+        f"{nom} : méthode {cite} ({e}) ajoutée au dépôt (`METHODES_AJOUTEES`), non déclarée"
+        for e, cite in sorted(ajoutees - declarees)
+    ] + [
+        f"{nom} : méthode {cite} ({e}) déclarée, absente du dépôt (`METHODES_AJOUTEES`)"
+        for e, cite in sorted(declarees - ajoutees)
+    ]
 
 
 def routes_completees_oubliees(
@@ -195,7 +227,8 @@ def ecarts_au_depot_ios(
         for porte, (e, _, chemins) in sorted(portes.items())
         if not chemins
         and not any(
-            g.au_dessus == e and (g.jetons or g.reponses or g.pages or g.lues_a_la_release)
+            g.au_dessus == e
+            and (g.jetons or g.reponses or g.pages or g.methodes or g.lues_a_la_release)
             for g in greffes
         )
     ]

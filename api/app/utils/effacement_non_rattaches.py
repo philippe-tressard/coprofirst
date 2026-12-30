@@ -5,6 +5,8 @@
 L'envoi est noté dans `fichier_recu`, il a plus de `AGE_JOURS` jours, rien ne le cite : ce que
 rend `fichiers_non_rattaches.relever`, et lui seul. L'accord vaut pour la résidence de
 référence ; ailleurs, le relevé se fait et rien ne s'efface.
+La politique servie le dit là, et là seulement (`seed/contenus_legaux_fichiers`) : étendre
+l'effacement, c'est l'écrire au gabarit dans le même lot.
 
 ## Au moindre doute, on s'arrête
 
