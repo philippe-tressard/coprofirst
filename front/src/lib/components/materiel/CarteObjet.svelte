@@ -11,17 +11,16 @@
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import CarteModifiable from '#lib/components/CarteModifiable.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
-	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { MATERIEL } from '#lib/entites/materiel.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { classeObjet, etatObjet, objetIncomplet, type SaisieObjet } from '#lib/materiel.ts';
+	import { classeObjet, etatObjet, type SaisieObjet } from '#lib/materiel.ts';
 	import type { GestesObjet } from '#lib/materiel-gestes.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import ApercuObjet from './ApercuObjet.svelte';
-	import ChampsObjet from './ChampsObjet.svelte';
 	import CorpsObjet from './CorpsObjet.svelte';
+	import FormulaireObjet from './FormulaireObjet.svelte';
 
 	export let objet: ObjetCommun;
 	export let gestes: GestesObjet;
@@ -39,8 +38,6 @@
 	export let onSupprimer: () => void;
 	/** Une photo ajoutée ou retirée pendant la correction : la fiche est déjà à jour. */
 	export let onPhotos: (maj: ObjetCommun) => void;
-
-	let envoiPhoto = false;
 
 	$: etat = etatObjet(objet.etat);
 	$: plusieurs = objet.quantite > 1;
@@ -99,21 +96,16 @@
 	</svelte:fragment>
 
 	<svelte:fragment slot="edition">
-		<form on:submit|preventDefault={onEnregistrer}>
-			<ChampsObjet
-				bind:saisie
-				bind:envoi={envoiPhoto}
-				etat="edition"
-				{rangements}
-				objetId={objet.id}
-				{onPhotos}
-			/>
-			<PiedFormulaire
-				enCours={enregistrement}
-				desactive={objetIncomplet(saisie) || envoiPhoto}
-				on:annule={onAnnuler}
-			/>
-		</form>
+		<FormulaireObjet
+			bind:saisie
+			etat="edition"
+			{rangements}
+			objetId={objet.id}
+			{enregistrement}
+			{onEnregistrer}
+			{onAnnuler}
+			{onPhotos}
+		/>
 	</svelte:fragment>
 
 	<svelte:fragment slot="detail">

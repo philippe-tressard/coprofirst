@@ -19,7 +19,6 @@
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import ListeEtArchives from '#lib/components/ListeEtArchives.svelte';
-	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { archiverPuis, confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
@@ -43,7 +42,7 @@
 	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 	import { remplacerParId } from '#lib/utils.ts';
 	import CarteObjet from './CarteObjet.svelte';
-	import ChampsObjet from './ChampsObjet.svelte';
+	import FormulaireObjet from './FormulaireObjet.svelte';
 
 	/** Courants et archivés ensemble : une fiche visée par un QR code se cherche dans les deux. */
 	let objets: ObjetCommun[] = [];
@@ -60,7 +59,6 @@
 	let editId: number | null = null;
 	let form = saisieViergeObjet();
 	let enregistrement = false;
-	let envoiPhoto = false;
 
 	const pdf = ouverturePdf();
 
@@ -215,29 +213,26 @@
 
 {#if creationOuverte}
 	<FormulaireCreation titre={$t(MATERIEL.libelleNouveau)}>
-		<form on:submit|preventDefault={creer}>
-			<ChampsObjet bind:saisie={nouveau} bind:envoi={envoiPhoto} {rangements} />
-			<PiedFormulaire
-				enCours={enregistrement}
-				desactive={objetIncomplet(nouveau) || envoiPhoto}
-				on:annule={() => (creationOuverte = false)}
-			/>
-		</form>
+		<FormulaireObjet
+			bind:saisie={nouveau}
+			{rangements}
+			{enregistrement}
+			onEnregistrer={creer}
+			onAnnuler={() => (creationOuverte = false)}
+		/>
 	</FormulaireCreation>
 {/if}
 
-{#if chargement || erreur || liste.length === 0}
-	<EtatListe
-		{chargement}
-		{erreur}
-		vide={liste.length === 0}
-		titreErreur={$t('Impossible d’afficher les clés et le matériel')}
-		titreVide={filtre ? $t('Rien ne correspond') : $t('Aucune clé, aucun matériel')}
-		messageVide={filtre
-			? ''
-			: $t('Un nom et un rangement suffisent pour commencer ; les étiquettes s’impriment après.')}
-	/>
-{:else}
+<EtatListe
+	{chargement}
+	{erreur}
+	vide={liste.length === 0}
+	titreErreur={$t('Impossible d’afficher les clés et le matériel')}
+	titreVide={filtre ? $t('Rien ne correspond') : $t('Aucune clé, aucun matériel')}
+	messageVide={filtre
+		? ''
+		: $t('Un nom et un rangement suffisent pour commencer ; les étiquettes s’impriment après.')}
+>
 	<ListeEtArchives
 		{liste}
 		titreVideCourant={filtre ? $t('Rien ne correspond hors des Archives') : $t('Tout est archivé')}
@@ -262,4 +257,4 @@
 			/>
 		{/each}
 	</ListeEtArchives>
-{/if}
+</EtatListe>
