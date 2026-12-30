@@ -280,3 +280,15 @@ def test_un_locataire_sait_que_son_bailleur_paiera(scene):
     (cloche,) = [c for c in scene.cloches(scene.proprio_id) if "locataire" in c.titre]
     assert "Le syndic vous le facturera." in cloche.corps and "sœur" not in cloche.corps
     assert scene.lire(demande["id"])["locataire"] is True
+
+
+def test_la_fiche_d_une_personne_dit_ou_en_est_sa_demande(scene):
+    """La fiche du conseil, et celle que la personne lit d'elle-même : l'étape, son rang."""
+    demande = scene.demander()["id"]
+    scene.badge(code="V-7", batiment=scene.batiment)
+    scene.geste(demande, "codes", codes=["V-7"])
+    fiche = scene.conseil.get(f"/admin/fiches/personnes/{scene.proprio_id}").json()
+    sienne = scene.proprio.get("/ma-fiche").json()
+    for lue in (fiche, sienne):
+        [commande] = lue["commandes"]
+        assert (commande["etape"], commande["rang"], commande["total"]) == ("affectation", 2, 5)

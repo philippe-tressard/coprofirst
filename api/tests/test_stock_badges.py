@@ -9,9 +9,13 @@
 
 from __future__ import annotations
 
+import pytest
+
+from app.models.acces import PersonneExterieure, Telecommande
 from app.utils.demandes_acces.reglages import COMMUN
-from app.utils.demandes_acces.stock import codes_du_texte
+from app.utils.demandes_acces.stock import DETENTEURS, codes_du_texte, est_en_stock, reserve
 from app.utils.types_acces import TELECOMMANDE, VIGIK
+from tests.aides_affaire import _prestataire
 from tests.aides_demandes_acces import (  # noqa: F401 — `scene_fixture`, la fixture
     SYNDIC,
     corps_rendu,
@@ -88,6 +92,35 @@ def test_une_case_designe_un_stock_qui_existe(scene):
         {"type": "telecommande", "batiment_id": scene.batiment, "codes": "TC-1"},
     ]:
         assert scene.conseil.post("/acces/stock", json={"entrees": [case]}).status_code == 422
+
+
+@pytest.mark.parametrize("champ", DETENTEURS)
+def test_un_badge_que_quelqu_un_detient_n_est_pas_en_reserve(scene, champ):
+    """Chacun des détenteurs du modèle, et pour la liste comme pour UN badge. Une personne
+    extérieure sans lot se refuse à la saisie : la réserve ne compte pas là-dessus."""
+    scene.badge(TELECOMMANDE, "T-1")
+    with scene.session() as s:
+        infirmiere = PersonneExterieure(fonction="Infirmière", nom="Inès DUPONT")
+        s.add(infirmiere)
+        s.flush()
+        detenteurs = {
+            "lot_id": scene.logement,
+            "user_id": scene.proprio_id,
+            "prestataire_id": _prestataire(s).id,
+            "personne_exterieure_id": infirmiere.id,
+        }
+        assert set(detenteurs) == set(DETENTEURS)
+        pris = Telecommande(code="T-2", **{champ: detenteurs[champ]})
+        s.add(pris)
+        s.commit()
+        assert [b.code for b in reserve(s, TELECOMMANDE.cle)] == ["T-1"]
+        assert not est_en_stock(pris)
+
+
+def test_les_detenteurs_sont_ceux_du_modele():
+    """Une main de plus au modèle (`_ObjetAcces`) : la réserve doit l'apprendre."""
+    cles = {c.name for c in Telecommande.__table__.columns if c.foreign_keys}
+    assert cles - {"bail_id", "modifie_par_id"} == set(DETENTEURS)
 
 
 def test_un_vigik_d_un_autre_batiment_ne_se_propose_pas(scene):
