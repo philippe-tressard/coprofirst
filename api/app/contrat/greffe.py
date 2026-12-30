@@ -20,6 +20,8 @@ et c'est lui que `inventaire.comparer` juge — sans changer de règle.
 Ce qu'une greffe fige, pris à la release `au_dessus` :
 - une ROUTE (`chemins`) : chacune de ses opérations, entière, telle que sa référence
   la décrit ;
+- une MÉTHODE (`methodes`, `/route:methode`, #4357) qu'une route du plancher gagne : cette
+  opération seule, entière. `METHODES` de l'Android, `METHODES_AJOUTEES` de l'iOS ;
 - un CHAMP (`Schéma.champ`, l'Android) : les chemins de réponse qu'il ajoute —
   descendants compris — aux opérations du plancher, au type de la référence. Le schéma se
   lit dans l'`openapi.json` de la release, la référence ne nommant pas les schémas : il ne
@@ -58,7 +60,7 @@ qu'aucun corps ne porte.
 
 `purge-paquets.sh` retire les releases (et leur `openapi.json`) ; les étiquettes git, et
 donc `reference.json` à chacune, restent. La CI (`verifier`) ne lit donc QUE les deux
-références : routes, réponses et jetons se recalculent à l'identique ; les chemins d'un
+références : routes, méthodes, réponses et jetons se recalculent à l'identique ; les chemins d'un
 champ doivent être au-dessus du plancher, au type de `au_dessus`, et nommer un champ
 déclaré ; d'un corps, elle ne sait que les champs requis, et qu'un facultatif s'y ajoute. 🔒 `tests/test_contrat_greffes.py` ; la concordance avec le dépôt de l'app :
 `scripts/check_versions_en_circulation.py` (CI).
@@ -76,6 +78,9 @@ from app.contrat import inventaire as inv
 #: Les clés d'un figé que l'app ENVOIE, chacune par opération (`envois_perdus`).
 ENVOYES = ("envois", "parametres", "valeurs")
 
+#: `/route:methode`, la méthode comme l'`openapi.json` l'écrit — une faute de frappe est refusée.
+_METHODE = re.compile(r"(/\S*):(get|post|put|patch|delete|head|options|trace)")
+
 
 @dataclass(frozen=True)
 class Greffe:
@@ -89,6 +94,7 @@ class Greffe:
     #: les champs REQUIS à `au_dessus` que l'app lit facultatifs — figés au type de la
     #: référence : plus strict que l'app, sans risque pour elle
     facultatifs: tuple[str, ...] = ()
+    methodes: tuple[str, ...] = ()  #: `/route:methode`, qu'une route du PLANCHER gagne
     pages: tuple[str, ...] = ()  #: les pages du site qu'ouvre une porte sans route (l'iOS)
     corps: tuple[str, ...] = ()  #: les routes du PLANCHER dont le corps prend un schéma neuf
     parametres: tuple[str, ...] = ()  #: `/route?parametre`, facultatif, d'une route du PLANCHER
@@ -135,6 +141,27 @@ def _routes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]
                 refus.append(f"route {op} : déjà au plancher — retirer la greffe")
             else:
                 operations[op] = reference[op]
+    return operations, refus
+
+
+def _methodes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
+    """Les méthodes greffées, figées comme une route : la référence les dit entières."""
+    operations, refus = {}, []
+    for cite in g.methodes:
+        forme = _METHODE.fullmatch(cite)
+        if not forme:
+            refus.append(f"méthode {cite} : ne s'écrit pas /route:methode")
+            continue
+        chemin, methode = forme.groups()
+        op = f"{methode.upper()} {chemin}"
+        if chemin not in map(_chemin, plancher):
+            refus.append(f"méthode {cite}{eg.HORS_PLANCHER}")
+        elif op in plancher:
+            refus.append(f"méthode {cite} : déjà au plancher — retirer la greffe")
+        elif op not in reference:
+            refus.append(f"méthode {cite} : absente de {g.au_dessus}")
+        else:
+            operations[op] = reference[op]
     return operations, refus
 
 
@@ -277,14 +304,16 @@ def extraire(
     `Greffe.lues_a_la_release`).
 
     Rend `({"au_dessus", "operations", "reponses", "jetons"}, refus)` — `operations` : les
-    routes greffées, entières ; `reponses` : par opération, les chemins de réponse
+    routes et les méthodes greffées, entières ; `reponses` : par opération, les chemins de réponse
     greffés ; `jetons` : les opérations où le jeton d'un appareil est greffé ; et, s'il y
     en a, `envois` : par opération, les champs du corps que l'app écrit, puis `parametres` et
     `valeurs` (`entrees_greffees.figer`)."""
     operations, refus = _routes(greffe, plancher, reference)
+    methodes, rm = _methodes(greffe, plancher, reference)
+    operations.update(methodes)
     reponses, r = _reponses(greffe, plancher, reference)
     jetons, rj = _jetons(greffe, plancher, reference)
-    refus += r + rj + _corps_refuses(greffe, plancher, reference)
+    refus += rm + r + rj + _corps_refuses(greffe, plancher, reference)
     refus += eg.refus_sans_release(greffe, plancher, reference)
     envois: dict[str, list[str]] = {}
     entrees: dict[str, dict] = {}
