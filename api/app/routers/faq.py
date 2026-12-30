@@ -13,7 +13,9 @@ from app.auth.deps import est_moderateur, get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import FaqItem, Utilisateur
 from app.schemas_communs import CorpsRecu, TexteCourt
+from app.utils.demandes_acces import prix_faq, reglages
 from app.utils.faq_categories import categorie_lue_par, libelle_categorie_faq
+from app.utils.lecture import lire_objet
 from app.utils.recuperer import ou_404, present_ou_404
 
 router = APIRouter(prefix="/faq", tags=["faq"])
@@ -51,7 +53,10 @@ class FaqItemRead(BaseModel):
     id: int
     categorie: str
     question: str
+    #: Telle qu'elle se lit : les prix réglés y sont écrits (`prix_faq`, #4370).
     reponse: str
+    #: Telle qu'elle s'écrit, avec `{prix_vigik}` : ce que le rédacteur modifie. Servie à lui seul.
+    reponse_source: Optional[str] = None
     ordre: int
     actif: bool
     cree_le: datetime
@@ -95,6 +100,19 @@ def creer_entree(session: Session, body: FaqItemCreate) -> FaqItem:
     return item
 
 
+def _lues(session: Session, items: list[FaqItem], *, source: bool) -> list[FaqItemRead]:
+    prix = reglages.lire(session).prix
+    return [
+        lire_objet(
+            FaqItemRead,
+            i,
+            reponse=prix_faq.afficher(i.reponse, prix),
+            reponse_source=i.reponse if source else None,
+        )
+        for i in items
+    ]
+
+
 # ── Endpoints ──────────────────────────────────────────────────────────────
 
 
@@ -114,9 +132,9 @@ def list_faq(
         .where(FaqItem.actif == True)  # noqa: E712
         .order_by(FaqItem.categorie, FaqItem.ordre, FaqItem.id)
     ).all()
-    if est_moderateur(user):
-        return items
-    return [i for i in items if categorie_lue_par(i.categorie, user.statut)]
+    if not est_moderateur(user):
+        items = [i for i in items if categorie_lue_par(i.categorie, user.statut)]
+    return _lues(session, list(items), source=False)
 
 
 @router.get("/gestes", response_model=GestesFaq)
@@ -170,9 +188,10 @@ def list_faq_all(
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Retourne toutes les entrées FAQ (actives + inactives), pour la gestion CS/Admin."""
-    return session.exec(
+    items = session.exec(
         select(FaqItem).order_by(FaqItem.categorie, FaqItem.ordre, FaqItem.id)
     ).all()
+    return _lues(session, list(items), source=True)
 
 
 @router.post("", response_model=FaqItemRead, status_code=201)
@@ -181,7 +200,7 @@ def create_faq(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
-    return creer_entree(session, body)
+    return _lues(session, [creer_entree(session, body)], source=True)[0]
 
 
 @router.patch("/reorder", status_code=204)
@@ -208,13 +227,17 @@ def update_faq(
 ):
     item = ou_404(session, FaqItem, item_id, "Entrée FAQ")
     data = body.model_dump(exclude_unset=True)
+    #  Les apps publiées renvoient la réponse telle qu'elles la lisent, prix écrits : inchangée,
+    #  elle garde ses repères.
+    if data.get("reponse") == _lues(session, [item], source=False)[0].reponse:
+        del data["reponse"]
     for k, v in data.items():
         setattr(item, k, v)
     item.mis_a_jour_le = horloge.maintenant()
     session.add(item)
     session.commit()
     session.refresh(item)
-    return item
+    return _lues(session, [item], source=True)[0]
 
 
 @router.delete("/{item_id}", status_code=204)

@@ -1,3 +1,5 @@
+import type { Traduire } from '#lib/i18n/index.ts';
+
 /**
  *  Ce qui CLASSE un objet, tel que la gouttière d'une carte l'écrit
  *  (`Gouttiere.svelte`) : pictogramme au trait, libellé entier (infobulle) et
@@ -27,4 +29,16 @@ export function classeDe(
 	const m = val ? marques[val] : undefined;
 	if (!t || !m) return null;
 	return { icone: m[0], abrege: m[1], libelle: t.label.replace(/^[^\p{L}]+/u, '') };
+}
+
+/** Le même, dans la langue de l'écran : libellé et mot abrégé traduits. */
+export function classeTraduite(
+	table: readonly { val: string; label: string }[],
+	marques: Readonly<Record<string, MarqueGouttiere>>,
+	val: string | null | undefined,
+	t: Traduire,
+): ClasseGouttiere | null {
+	const traduite = table.map((x) => ({ val: x.val, label: t(x.label) }));
+	const classe = classeDe(traduite, marques, val);
+	return classe && { ...classe, abrege: t(classe.abrege) };
 }

@@ -45,6 +45,10 @@
 	export let chargement = false;
 	/** L'envoi est en cours : le bouton principal se verrouille. */
 	export let envoi = false;
+	/**  Les mots d'un envoi qui n'est pas la création d'un dossier (#4370) : le stock au
+	 *   syndic, la facturation d'un badge. Absents, ceux du formulaire d'une affaire. */
+	export let libelleRetour: string | undefined = undefined;
+	export let libelleSansEnvoi: string | undefined = undefined;
 
 	const dispatch = createEventDispatcher<{
 		envoyer: void;
@@ -64,64 +68,67 @@
 	styleBoite="max-width:720px;width:100%"
 	on:fermer={() => dispatch('annuler')}
 >
-	<p class="apercu-intro">
-		{$t('Voici ce qui partira, tel que les destinataires le recevront.')}
-	</p>
+	<div class="modal-body">
+		<p class="apercu-intro">
+			{$t('Voici ce qui partira, tel que les destinataires le recevront.')}
+		</p>
 
-	{#if chargement}
-		<EtatListe chargement messageChargement={$t('Composition du message…')} />
-	{:else if canaux.length === 0}
-		<div class="empty-state">
-			<h3>{$t('Aucun canal de diffusion coché')}</h3>
-			<p>{$t('Le dossier sera créé sans notification.')}</p>
-		</div>
-	{:else}
-		{#each canaux as canal (canal.canal)}
-			<section class="apercu-canal" class:apercu-canal-inactif={!canal.actif}>
-				<h3 class="apercu-canal-titre">
-					{#if canal.canal === 'whatsapp'}
-						<Icon name="whatsapp" size={18} /> {$t('Groupe WhatsApp')}
+		{#if chargement}
+			<EtatListe chargement messageChargement={$t('Composition du message…')} />
+		{:else if canaux.length === 0}
+			<div class="empty-state">
+				<h3>{$t('Aucun canal de diffusion coché')}</h3>
+				<p>{$t('Le dossier sera créé sans notification.')}</p>
+			</div>
+		{:else}
+			<!--  Par rang : la facturation d'un badge envoie DEUX courriels, donc deux fois le même
+		      canal (#4370). -->
+			{#each canaux as canal, rang (rang)}
+				<section class="apercu-canal" class:apercu-canal-inactif={!canal.actif}>
+					<h3 class="apercu-canal-titre">
+						{#if canal.canal === 'whatsapp'}
+							<Icon name="whatsapp" size={18} /> {$t('Groupe WhatsApp')}
+						{:else}
+							<span class="ico" aria-hidden="true">✉️</span> {$t('E-mail')}
+						{/if}
+						{#if canal.actif}
+							<span class="badge badge-green">{$t('Partira')}</span>
+						{:else}
+							<span class="badge badge-red">{$t('Ne partira pas')}</span>
+						{/if}
+					</h3>
+
+					{#if !canal.actif}
+						<p class="apercu-motif">{canal.inactif_motif}</p>
 					{:else}
-						<span class="ico" aria-hidden="true">✉️</span> {$t('E-mail')}
+						<p class="apercu-destinataires">
+							<strong>{$t('À :')}</strong>
+							{canal.destinataires.join(SEPARATEUR.point)}
+						</p>
 					{/if}
-					{#if canal.actif}
-						<span class="badge badge-green">{$t('Partira')}</span>
-					{:else}
-						<span class="badge badge-red">{$t('Ne partira pas')}</span>
-					{/if}
-				</h3>
 
-				{#if !canal.actif}
-					<p class="apercu-motif">{canal.inactif_motif}</p>
-				{:else}
-					<p class="apercu-destinataires">
-						<strong>{$t('À :')}</strong>
-						{canal.destinataires.join(SEPARATEUR.point)}
-					</p>
-				{/if}
-
-				<!--  Ceux que le canal visait et qui ne recevront rien, avec le motif
+					<!--  Ceux que le canal visait et qui ne recevront rien, avec le motif
 				      (#2006) : l'aperçu annonçait deux membres du conseil que l'envoi
 				      écartait ensuite, sans un mot. -->
-				{#if canal.ecartes?.length}
-					<div class="apercu-ecartes">
-						<EncartAvertissement role="note">
-							<strong>{$t('Ne recevront rien :')}</strong>
-							<ul>
-								{#each canal.ecartes as ecarte, i (i)}
-									<li>{ecarte.qui}{SEPARATEUR.tiret}{ecarte.motif}</li>
-								{/each}
-							</ul>
-						</EncartAvertissement>
-					</div>
-				{/if}
+					{#if canal.ecartes?.length}
+						<div class="apercu-ecartes">
+							<EncartAvertissement role="note">
+								<strong>{$t('Ne recevront rien :')}</strong>
+								<ul>
+									{#each canal.ecartes as ecarte, i (i)}
+										<li>{ecarte.qui}{SEPARATEUR.tiret}{ecarte.motif}</li>
+									{/each}
+								</ul>
+							</EncartAvertissement>
+						</div>
+					{/if}
 
-				{#if canal.actif}
-					{#if canal.canal === 'email'}
-						{#if canal.sujet}
-							<p class="apercu-sujet"><strong>{$t('Objet :')}</strong> {canal.sujet}</p>
-						{/if}
-						<!--  🔴 Un IFRAME CLOISONNÉ, et non `{@html safeHtml(...)}` (#529).
+					{#if canal.actif}
+						{#if canal.canal === 'email'}
+							{#if canal.sujet}
+								<p class="apercu-sujet"><strong>{$t('Objet :')}</strong> {canal.sujet}</p>
+							{/if}
+							<!--  🔴 Un IFRAME CLOISONNÉ, et non `{@html safeHtml(...)}` (#529).
 							      Signalé à l'écran : *« le style de l'aperçu n'est pas celui du
 							      mail, plus difficile à valider »*.
 
@@ -143,52 +150,53 @@
 							      `allow-same-origin` le document n'a accès ni au DOM parent, ni
 							      aux cookies, ni au stockage. Le `srcdoc` ne peut donc rien
 							      faire d'autre que s'afficher. -->
-						<iframe
-							class="apercu-corps-cadre ilot-clair"
-							title={$t("Aperçu de l'e-mail")}
-							sandbox=""
-							srcdoc={canal.corps_html ?? ''}
-						></iframe>
-					{:else}
-						{#if canal.ampute}
-							<p class="apercu-avertissement">
-								&#x26A0;&#xFE0F; <PhraseBalisee
-									phrase={$t(
-										"Ce message partira {contenu} : le groupe est commun à toute la copropriété, et le périmètre visé ne s'adresse pas à tous ceux qui le liraient.",
-									)}
-									gras={{ contenu: $t('sans son contenu') }}
-								/>
+							<iframe
+								class="apercu-corps-cadre ilot-clair"
+								title={$t("Aperçu de l'e-mail")}
+								sandbox=""
+								srcdoc={canal.corps_html ?? ''}
+							></iframe>
+						{:else}
+							{#if canal.ampute}
+								<p class="apercu-avertissement">
+									&#x26A0;&#xFE0F; <PhraseBalisee
+										phrase={$t(
+											"Ce message partira {contenu} : le groupe est commun à toute la copropriété, et le périmètre visé ne s'adresse pas à tous ceux qui le liraient.",
+										)}
+										gras={{ contenu: $t('sans son contenu') }}
+									/>
+								</p>
+							{/if}
+							<pre class="apercu-whatsapp" lang="fr">{canal.texte}</pre>
+							<p class="apercu-note">
+								{#if canal.avec_photo}
+									&#x1F4F7; {$t('La première photo accompagnera le message.')}
+								{:else}
+									{$t('Aucune photo ne partira avec ce message.')}
+								{/if}
 							</p>
 						{/if}
-						<pre class="apercu-whatsapp" lang="fr">{canal.texte}</pre>
-						<p class="apercu-note">
-							{#if canal.avec_photo}
-								&#x1F4F7; {$t('La première photo accompagnera le message.')}
-							{:else}
-								{$t('Aucune photo ne partira avec ce message.')}
-							{/if}
-						</p>
 					{/if}
-				{/if}
-			</section>
-		{/each}
+				</section>
+			{/each}
 
-		{#if apercu?.attribues_a_la_creation?.length}
-			<p class="apercu-note apercu-attribues">
-				<PhraseBalisee
-					phrase={$t('Attribués à la création, donc absents de cet aperçu : {noms}.')}
-					gras={{ noms: apercu.attribues_a_la_creation.join(', ') }}
-				/>
-			</p>
+			{#if apercu?.attribues_a_la_creation?.length}
+				<p class="apercu-note apercu-attribues">
+					<PhraseBalisee
+						phrase={$t('Attribués à la création, donc absents de cet aperçu : {noms}.')}
+						gras={{ noms: apercu.attribues_a_la_creation.join(', ') }}
+					/>
+				</p>
+			{/if}
 		{/if}
-	{/if}
+	</div>
 
 	<div class="modal-footer">
 		<button type="button" class="btn btn-outline" on:click={() => dispatch('annuler')}>
 			{$t('Annuler')}
 		</button>
 		<button type="button" class="btn btn-outline" on:click={() => dispatch('retour')}>
-			&#x2190; {$t('Retour au formulaire')}
+			&#x2190; {libelleRetour ?? $t('Retour au formulaire')}
 		</button>
 		<button
 			type="button"
@@ -199,7 +207,7 @@
 			{#if envoi}
 				{$t('Envoi…')}
 			{:else if rienNePartira}
-				{$t('Créer sans notifier')}
+				{libelleSansEnvoi ?? $t('Créer sans notifier')}
 			{:else}
 				{$t('Confirmer et envoyer')}
 			{/if}

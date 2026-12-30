@@ -226,6 +226,7 @@ NOMS_DE_DONNEES: dict[str, str] = {
     "cle": "le code d'un réglage, ou une clé de la réponse de l'assistant",
     "minutes": "un nombre",
     "plus_profond": "un nombre",
+    "quantite": "un nombre",
     "sens": "le sens reçu (un code)",
     "extensions": "les extensions admises",
 }

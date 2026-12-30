@@ -322,6 +322,12 @@ EXIGENCES = [
         ("models/materiel.py", "class DetentionObjet"),
         ("une clé ou un matériel de la copropriété",),
     ),
+    (
+        #  #4370 : ce qu'une demande de badge garde, et ce que le syndic en reçoit.
+        "le suivi d'une demande de badge",
+        ("models/demandes_acces.py", "class EtapeDemandeAcces"),
+        ("qui a fait chaque étape et quand", "le syndic reçoit le nom du propriétaire"),
+    ),
 ]
 
 #: #3801 : CHAQUE usage de l'assistant (`utils/llm_usages.USAGES`) a sa mention dans la

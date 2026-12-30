@@ -45,6 +45,7 @@ from tests.aides_hasard import marque_unique
 
 #: Les colonnes `*_id` sans clé étrangère qui NE désignent PAS un compte.
 PAS_UN_COMPTE: dict[tuple[str, str], str] = {
+    ("commande_acces", "bail_id"): "un bail, simple repère : qui paie le badge (#4370)",
     ("geste_bail", "bail_id"): "un bail, simple repère : l'historique lui survit (#3974)",
     ("geste_bail", "lot_id"): "un lot, simple repère, pour nommer un bail supprimé (#3974)",
     ("remise_acces", "bail_id"): "un bail, simple repère : la trace lui survit (#3934)",

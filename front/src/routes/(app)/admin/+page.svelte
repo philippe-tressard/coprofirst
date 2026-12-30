@@ -7,6 +7,7 @@
 		admin as adminApi,
 		auth as authApi,
 		config as configApi,
+		demandesAcces,
 		instance as instanceApi,
 		suppressionCompte,
 		type TextesLegauxSource,
@@ -46,6 +47,7 @@
 		lots: () => import('#lib/components/OngletLots.svelte'),
 		audit_lots: () => import('#lib/components/OngletAuditLots.svelte'),
 		imports: () => import('#lib/components/OngletImports.svelte'),
+		badges: () => import('#lib/components/OngletReglagesBadges.svelte'),
 	};
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -111,7 +113,7 @@
 	//  Les files de « À traiter », et la liste des utilisateurs : chacune avec son
 	//  attente et son échec, jamais l'un sans l'autre (`#lib/liste-chargee`, #816 #1459).
 	const comptes = listeChargee(() => adminApi.comptesEnAttenteEnrichis());
-	const commandes = listeChargee(() => adminApi.commandesAccesEnAttente()); // commandes d'accès
+	const commandes = listeChargee(() => demandesAcces.list()); // commandes d'accès
 	const demandesProfil = listeChargee(() => adminApi.demandesProfil()); // modification de profil
 	const demandesSuppression = listeChargee(() => suppressionCompte.enAttente()); // de compte (#2699)
 

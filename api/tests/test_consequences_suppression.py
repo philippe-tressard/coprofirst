@@ -87,6 +87,8 @@ OMIS: dict[tuple[str, str], str] = {
         "une clé ou un matériel de la copropriété encore dehors ou rendu : rien que la personne "
         "ait écrit ; la politique de confidentialité en donne la durée (#4362)"
     ),
+    ("etape_demande_acces", "fait_par_id"): "un geste du conseil sur une demande, sans contenu",
+    ("commande_acces", "remis_par_id"): "un geste du conseil sur une demande, sans contenu",
     ("delegation", "cree_par_id"): (
         "qui a créé une délégation : la délégation elle-même est dite effacée"
     ),

@@ -31,7 +31,14 @@ from sqlmodel import Session, select
 
 from app.models.acces import StatutAcces, Telecommande
 from app.utils.acces_choix import codes_fixes
-from app.utils.acces_constats import Repere, du_conseil, phrase_de_l_ecart, rediger, repere
+from app.utils.acces_constats import (
+    Repere,
+    du_conseil,
+    hors_stock,
+    phrase_de_l_ecart,
+    rediger,
+    repere,
+)
 from app.utils.acces_prestataire import archives_parmi
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -107,13 +114,13 @@ def _ecarts_des_objets(session: Session, objets: list, fixes: set[str]) -> dict[
 def ecarts_par_telecommande(session: Session) -> dict[int, list[str]]:
     """`{id de la télécommande active: les codes de ses écarts}` ; vide tant qu'aucun accès
     fixe n'est réglé (elles ne se jugent pas, et le parc le dit). Sans écart, pas d'entrée."""
-    objets = session.exec(
-        select(Telecommande).where(Telecommande.statut == StatutAcces.actif)
-    ).all()
+    objets = hors_stock(
+        session.exec(select(Telecommande).where(Telecommande.statut == StatutAcces.actif)).all()
+    )
     fixes = set(codes_fixes(session, TELECOMMANDE))
     if not objets or not fixes:
         return {}
-    par_objet = _ecarts_des_objets(session, list(objets), fixes)
+    par_objet = _ecarts_des_objets(session, objets, fixes)
     return {i: ecarts for i, ecarts in par_objet.items() if ecarts}
 
 
@@ -124,9 +131,9 @@ def ecart_de_telecommande(code: str, langue: str = LANGUE_PAR_DEFAUT) -> tuple[s
 
 def constater_telecommandes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[Constat]:
     """Les écarts des télécommandes actives — avertissements, inconnus, jamais bloquants."""
-    objets = session.exec(
-        select(Telecommande).where(Telecommande.statut == StatutAcces.actif)
-    ).all()
+    objets = hors_stock(
+        session.exec(select(Telecommande).where(Telecommande.statut == StatutAcces.actif)).all()
+    )
     if not objets:
         return []
     fixes = set(codes_fixes(session, TELECOMMANDE))

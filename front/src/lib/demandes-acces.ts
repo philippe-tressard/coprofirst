@@ -1,0 +1,179 @@
+/**
+ * Traiter une demande de badge ou de télécommande (#4370) : ses mots, et ce que l'écran
+ * calcule de lui-même. Les étapes, leur ordre et le stock viennent du serveur.
+ *
+ * Les tables restent en français ; l'écran les traduit au rendu.
+ */
+import type {
+	ConditionsDemande,
+	DemandeDetail,
+	DemandeLigne,
+	DemandeSuivie,
+	EtapeDemande,
+	LieuRemise,
+	LigneStock,
+	MotifEcart,
+	RaisonDemande,
+} from '#lib/api/index.ts';
+import { classeTraduite, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
+import { TYPES_ACCES } from '#lib/types-acces.ts';
+import { fmtMontant } from '#lib/utils.ts';
+
+/** Le commentaire du demandeur, celui du conseil et le motif d'un refus (`COMMENTAIRE_MAX`). */
+export const COMMENTAIRE_DEMANDE_MAX = 1000;
+
+/** Pourquoi on demande un badge. */
+export const RAISONS_DEMANDE: readonly { val: RaisonDemande; label: string }[] = [
+	{ val: 'perte', label: 'Perte' },
+	{ val: 'vol', label: 'Vol' },
+	{ val: 'supplementaire', label: 'Supplémentaire' },
+];
+
+export const raisonLabel = (raison: RaisonDemande | null): string =>
+	RAISONS_DEMANDE.find((r) => r.val === raison)?.label ?? 'non précisé';
+
+const TITRES_ETAPES: Record<Exclude<EtapeDemande, 'site' | 'affectation'>, string> = {
+	ancien: 'Désactiver l’ancien badge',
+	stock: 'Prendre dans le stock',
+	remise: 'Remettre au demandeur',
+	facturation: 'Envoyer la facturation',
+};
+
+/** Le titre d'une étape. Deux affectations se suivent, ici puis là où le badge se programme :
+ *  chacune nomme son site — `nomIci`, celui de la copropriété, et le réglage. */
+export function titreEtape(
+	etape: EtapeDemande,
+	d: DemandeDetail,
+	t: Traduire,
+	nomIci: string,
+): string {
+	if (etape === 'affectation') return t('Affecter dans {site}', { site: nomIci });
+	if (etape !== 'site') return t(TITRES_ETAPES[etape]);
+	if (d.site) return t('Affecter dans {site}', { site: d.site });
+	return d.type === 'vigik' ? t('Programmer le Vigik') : t('Programmer la télécommande');
+}
+
+/** Où en est une demande, en un mot et sa teinte. */
+export function etatDemande(d: DemandeLigne, t: Traduire): { label: string; badge: string } {
+	if (d.statut === 'refusee') return { label: t('Refusée'), badge: 'badge-red' };
+	if (d.statut === 'acceptee') return { label: t('Terminée'), badge: 'badge-green' };
+	if (d.en_attente_de_stock) return { label: t('En attente de stock'), badge: 'badge-orange' };
+	if (d.rang <= 1) return { label: t('Nouvelle'), badge: 'badge-blue' };
+	return {
+		label: t('Étape {rang} sur {total}', { rang: d.rang, total: d.total }),
+		badge: 'badge-blue',
+	};
+}
+
+/** « 2 × Badge Vigik » : ce qui est demandé. */
+export const objetDemande = (d: Pick<DemandeLigne, 'quantite' | 'type_libelle'>): string =>
+	d.quantite > 1 ? `${d.quantite} × ${d.type_libelle}` : d.type_libelle;
+
+const MARQUES_TYPE: Readonly<Record<string, MarqueGouttiere>> = {
+	vigik: ['key-round', 'Vigik'],
+	telecommande: ['antenna', 'Téléc.'],
+};
+
+export const classeDemande = (type: string, t: Traduire): ClasseGouttiere | null =>
+	classeTraduite(TYPES_ACCES, MARQUES_TYPE, type, t);
+
+/** Où le badge est déposé : la boîte du bailleur ne vaut que pour un locataire. */
+export function lieuxDeRemise(d: DemandeDetail, t: Traduire): { val: LieuRemise; label: string }[] {
+	return [
+		{ val: 'bal_demandeur', label: t('Boîte aux lettres de {nom}', { nom: d.demandeur_nom }) },
+		...(d.locataire
+			? [
+					{
+						val: 'bal_bailleur' as const,
+						label: d.proprietaire_nom
+							? t('Boîte aux lettres de {nom}, bailleur', { nom: d.proprietaire_nom })
+							: t('Boîte aux lettres du bailleur'),
+					},
+				]
+			: []),
+		{ val: 'main_propre', label: t('En main propre') },
+	];
+}
+
+/** Les codes écrits ou collés : un par ligne, ou séparés par une virgule ou un point-virgule. */
+export const decouperCodes = (texte: string): string[] =>
+	texte
+		.split(/[\n,;\t]+/)
+		.map((c) => c.trim().replace(/\s+/g, ' '))
+		.filter(Boolean);
+
+/** Ce que l'écran dit d'un code laissé de côté — `precision` : qui, quelle case, quel statut. */
+export function phraseEcart(
+	ecart: { code: string; motif: MotifEcart; precision: string },
+	t: Traduire,
+): string {
+	const { code, motif, precision } = ecart;
+	if (motif === 'double') return t('{code} est écrit deux fois.', { code });
+	if (motif === 'en_stock') return t('{code} est déjà en stock.', { code });
+	if (motif === 'hors_service')
+		return t('{code} est déjà enregistré, et {statut}.', { code, statut: precision });
+	if (motif === 'autre_case')
+		return t('{code} est déjà écrit dans « {case} ».', { code, case: precision });
+	return precision
+		? t('{code} est déjà au nom de {nom}.', { code, nom: precision })
+		: t('{code} est déjà attribué.', { code });
+}
+
+/** La clé d'une ligne de stock : son type et son bâtiment. */
+export const cleStock = (l: { type: string; batiment_id: number | null }): string =>
+	`${l.type}-${l.batiment_id ?? 'tous'}`;
+
+/** Le nombre d'une ligne de stock, ou pourquoi il n'y en a pas. */
+export function etatStock(l: LigneStock, t: Traduire): { label: string; badge: string } | null {
+	if (!l.compte) return { label: t('À initialiser'), badge: 'badge-gray' };
+	if (l.nombre === 0) return { label: t('Épuisé'), badge: 'badge-red' };
+	if (l.bas) return { label: t('À commander'), badge: 'badge-orange' };
+	return null;
+}
+
+/** Des centimes servis à la valeur d'un champ en euros ; vide : non réglé. */
+export const eurosDepuis = (centimes: number | null | undefined): number | null =>
+	centimes === null || centimes === undefined ? null : centimes / 100;
+
+/** Le champ en euros vers les centimes ; `null` : vide ou impossible. */
+export function centimesDepuis(euros: number | null | undefined): number | null {
+	if (euros === null || euros === undefined || Number.isNaN(euros) || euros < 0) return null;
+	return Math.round(euros * 100);
+}
+
+/** L'adresse qui ouvre une demande, dans l'Espace CS — la même que l'API (`utils/liens`). */
+export const adresseDemande = (id: number): string => `/espace-cs/badges#demande-acces-${id}`;
+
+/** La teinte du suivi servi à qui a fait la demande. */
+export const TEINTES_SUIVI: Record<DemandeSuivie['suivi'], string> = {
+	recue: 'badge-gray',
+	en_preparation: 'badge-blue',
+	remise: 'badge-green',
+	terminee: 'badge-green',
+	refusee: 'badge-red',
+};
+
+/** Ce que le syndic facturera, et à qui, avant d'envoyer la demande. Sans prix réglé, il n'y a
+ *  rien à annoncer au propriétaire ; au locataire, si : son bailleur paiera. */
+export function phraseFacturation(
+	conditions: ConditionsDemande,
+	type: string,
+	quantite: number,
+	t: Traduire,
+): { titre: string; suite: string } | null {
+	const centimes = conditions.prix.find((p) => p.type === type)?.prix_centimes ?? null;
+	const montant = centimes === null ? null : fmtMontant((centimes * quantite) / 100);
+	if (conditions.facture_au_bailleur)
+		return {
+			titre: montant
+				? t('Votre bailleur sera facturé {montant}.', { montant })
+				: t('Votre bailleur sera facturé.'),
+			suite: t(
+				'Le syndic lui enverra la facture, et il est prévenu de votre demande, sans votre commentaire.',
+			),
+		};
+	return montant
+		? { titre: t('Le syndic vous facturera {montant}.', { montant }), suite: '' }
+		: null;
+}

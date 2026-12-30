@@ -16,6 +16,7 @@ from app.models.core import (
     FaqItem,
 )
 from app.utils.badges_fil import LIBELLES_BADGE_FIL
+from app.utils.demandes_acces import prix_faq, reglages
 from app.utils.liens import lien_element
 from app.utils.messages_api import formuler
 from app.utils.visibility import document_visible
@@ -42,6 +43,8 @@ def _collecter_faq(ctx: ContexteFlux) -> list[FluxItem]:
         .where(FaqItem.actif, FaqItem.cree_le >= ctx.since)
         .order_by(FaqItem.cree_le.desc())
     ).all()
+    prix = reglages.lire(ctx.session).prix if faqs else {}
+    lues = [(f, prix_faq.afficher(f.reponse, prix)) for f in faqs]
     return [
         FluxItem(
             id=f"faq_{f.id}",
@@ -49,13 +52,13 @@ def _collecter_faq(ctx: ContexteFlux) -> list[FluxItem]:
             date=f.cree_le,
             cree_le=f.cree_le,
             titre=f.question,
-            detail=strip_html(f.reponse),
+            detail=strip_html(reponse),
             icon="❓",
             badges=[f.categorie] if f.categorie else [],
             lien=lien_element("faq", f.id),
-            meta={"faq_id": f.id, "categorie": f.categorie, "resume": strip_html(f.reponse, 400)},
+            meta={"faq_id": f.id, "categorie": f.categorie, "resume": strip_html(reponse, 400)},
         )
-        for f in faqs
+        for f, reponse in lues
     ]
 
 

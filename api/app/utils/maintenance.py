@@ -28,6 +28,7 @@ from app.utils.conservation_donnees import purger as purger_conservation
 from app.utils.llm_journal import limite_conservation
 from app.utils.materiel.conservation import purger as purger_detentions
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
+from app.utils.demandes_acces.conservation import purger as purger_demandes_acces
 from app import contexte
 from app.dialecte import compacter, taille_base
 from app.models.core import HistoriqueEmail, HistoriqueMaintenance
@@ -133,6 +134,13 @@ def _detentions(maintenant: datetime) -> int:
     return n
 
 
+def _demandes_acces(maintenant: datetime) -> int:
+    with contexte.nouvelle_session() as s:
+        n = purger_demandes_acces(s, maintenant)
+        s.commit()
+    return n
+
+
 def _whatsapp(_maintenant: datetime) -> int:
     """Le journal des envois au groupe : sa règle vit avec lui."""
     from app.utils.whatsapp_scheduler import _prune_logs
@@ -230,6 +238,8 @@ FAMILLES: tuple[Famille, ...] = (
     ),
     #  Qui a eu une clé ou un matériel de la copropriété (#4362) : la règle vit avec eux.
     Famille(("detentions",), "purge des anciens détenteurs", _detentions),
+    #  Ce que les gens ont écrit dans une demande de badge close (#4370) : même règle.
+    Famille(("demandes_acces",), "purge des textes des demandes de badge", _demandes_acces),
     Famille(("whatsapp",), "logs WhatsApp", _whatsapp),
     #  🔴 Plus de purge des « évolutions archivées » (#1381, 27/09/2026) : l'historique des
     #  affaires vit dans `ticket_evolution`, qu'aucune purge ne touche.

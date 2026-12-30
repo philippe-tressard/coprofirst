@@ -3,6 +3,7 @@
  *  Sorti d'`aides.ts`, qui atteignait 500 lignes (#4043).
  */
 import type { ArriveeDuConseil } from '../src/lib/api';
+import { CONDITIONS_TEMOINS, REGLAGES_BADGES_TEMOINS, STOCK_VIDE } from './demandes-acces';
 import { REFERENTIELS_TEMOINS } from './referentiels-temoins';
 
 /**
@@ -231,6 +232,11 @@ export const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
 		lignes: [],
 		filtres: { batiments: [], etages: [], natures: [] },
 	},
+	//  `StockBadges`, `ReglagesBadges`, `ConditionsDemande` : le traitement des demandes de
+	//  badge (#4370) — rien en stock, aucun prix réglé.
+	'/api/acces/stock': STOCK_VIDE,
+	'/api/acces/reglages': REGLAGES_BADGES_TEMOINS,
+	'/api/acces/commandes/conditions': CONDITIONS_TEMOINS,
 	//  `SchemaCoupe` : Espace CS › Plan des lots.
 	'/api/lots/schema-coupe': { batiments: [], sous_sols: [], non_situes: [] },
 	//  `SuiviAffaires` : Espace CS › Reporting — aucun dossier ouvert.
