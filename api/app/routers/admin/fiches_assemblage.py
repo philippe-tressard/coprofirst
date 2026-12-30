@@ -115,13 +115,14 @@ def _commandes(nommeur: Nommeur, user_id: int) -> list[CommandeFiche]:
     faites = etapes.faites(nommeur.session, [c.id for c in commandes])
     sortie = []
     for c in commandes:
-        _, rang, total = etapes.avancement(c, faites[c.id])
+        etape, rang, total = etapes.avancement(c, faites[c.id])
         sortie.append(
             lire_objet(
                 CommandeFiche,
                 c,
                 type_libelle=libelle_type_acces(c.type, nommeur.langue),
                 lot_nom=nommeur.lot(c.lot_id),
+                etape=etape,
                 rang=rang,
                 total=total,
             )
