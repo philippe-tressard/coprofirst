@@ -9,6 +9,7 @@
  */
 import type { Page } from '@playwright/test';
 import type { Bail } from '../src/lib/api/bailleur';
+import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import {
 	bandeau,
@@ -229,9 +230,6 @@ test('ouvrir une section garde son bandeau à l’écran @mise-en-page', async (
 	await ouvrirLaPersonne(cartes.nth(5));
 	await ouvrirLaPersonne(cartes.nth(6));
 	await expect(bandeau(cartes.nth(6))).toBeInViewport({ ratio: 1 });
-	const largeurs = await page.evaluate(() => [
-		document.documentElement.scrollWidth,
-		document.documentElement.clientWidth,
-	]);
-	expect(largeurs[0]).toBeLessThanOrEqual(largeurs[1]);
+	await elargirLeTexte(page);
+	await attendreSansDefilementHorizontal(page);
 });
