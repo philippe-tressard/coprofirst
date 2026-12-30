@@ -159,17 +159,20 @@ test('les deux sections rendent leurs membres, pastilles de rôle habillées', a
 	await expect(syndic.locator('.summary-fonction')).toHaveText('Gestionnaire');
 });
 
+/** Les deux champs du nom de la fiche ouverte, et ce qu'elle dit du lien. */
+const ficheOuverte = (section: Locator) => ({
+	prenom: section.getByPlaceholder('Prénom', { exact: true }),
+	nom: section.getByPlaceholder('NOM', { exact: true }),
+	lie: section.getByText(/🔗 Inscrit lié/),
+	personne: section.getByText(/Aucun inscrit lié/),
+	delier: section.getByRole('button', { name: 'Délier' }),
+});
+
 /** « + Nouveau membre CS », et ses deux champs du nom. */
 async function nouveauMembre(page: Page) {
 	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await conseil.getByRole('button', { name: /Nouveau membre CS/ }).click();
-	return {
-		conseil,
-		prenom: conseil.getByPlaceholder('Prénom', { exact: true }),
-		nom: conseil.getByPlaceholder('NOM', { exact: true }),
-		lie: conseil.getByText(/🔗 Inscrit lié/),
-		personne: conseil.getByText(/Aucun inscrit lié/),
-	};
+	return { conseil, ...ficheOuverte(conseil) };
 }
 
 test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part', async ({ page }) => {
@@ -221,6 +224,13 @@ test('un lien enregistré survit à la correction du prénom', async ({ page }) 
 	await expect(lie).toBeVisible();
 });
 
+/** « Jean Bernard » saisi dans une fiche : l'inscrit 42, que le serveur trouve. */
+async function saisirJeanBernard({ prenom, nom, lie }: ReturnType<typeof ficheOuverte>) {
+	await nom.fill('Bernard');
+	await prenom.fill('Jean');
+	await expect(lie).toHaveText(/Inscrit lié : Jean BERNARD/);
+}
+
 /** Le conseil, dont la seule fiche est liée au compte de la personne qu'elle nomme. */
 const LIEE = {
 	...CS,
@@ -233,37 +243,49 @@ const LIEE = {
 	],
 };
 
+/** Ouvre en modification la fiche liée à « Anne DURAND ». */
+async function modifierLaFicheLiee(page: Page) {
+	const envois = await ouvrir(page, SYNDIC, LIEE);
+	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
+	await conseil.getByRole('button', { name: 'Modifier' }).last().click();
+	return { envois, conseil, boite: page.getByRole('dialog'), ...ficheOuverte(conseil) };
+}
+
 test('« Délier » se dit au serveur, et la frappe suivante cherche de nouveau', async ({ page }) => {
 	const envois = await ouvrir(page);
-	const { conseil, prenom, nom, lie, personne } = await nouveauMembre(page);
-	await nom.fill('Bernard');
-	await prenom.fill('Jean');
-	await expect(lie).toHaveText(/Inscrit lié : Jean BERNARD/);
-	await conseil.getByRole('button', { name: 'Délier' }).click();
-	await expect(lie).toHaveCount(0);
+	const fiche = await nouveauMembre(page);
+	await saisirJeanBernard(fiche);
+	await fiche.delier.click();
+	await expect(fiche.lie).toHaveCount(0);
 	//  Un inscrit porte ce nom : dire qu'il en manque un serait faux.
-	await expect(personne).toHaveText('Aucun inscrit lié');
+	await expect(fiche.personne).toHaveText('Aucun inscrit lié');
 	//  Le nom retapé désigne de nouveau quelqu'un, et l'écran le montre.
-	await prenom.fill('Jeanne');
-	await prenom.fill('Jean');
-	await expect(lie).toBeVisible();
-	await conseil.getByRole('button', { name: 'Délier' }).click();
-	await enregistrer(conseil, envois);
-	const ajoute = envois[0].corps.membres.find((m) => m.nom === 'Bernard');
-	expect(ajoute).toMatchObject({ user_id: null, lien_retire: true, batiment_id: 4 });
+	await fiche.prenom.fill('Jeanne');
+	await saisirJeanBernard(fiche);
+	await fiche.delier.click();
+	await enregistrer(fiche.conseil, envois);
+	expect(envois[0].corps.membres[1]).toMatchObject({
+		nom: 'Bernard',
+		user_id: null,
+		lien_retire: true,
+		batiment_id: 4,
+	});
 });
 
 test('« Délier » part aussi du côté du syndic', async ({ page }) => {
 	const envois = await ouvrir(page);
 	const syndic = sectionAnnuaire(page, 'Syndic');
 	await syndic.getByRole('button', { name: /Nouveau membre Syndic/ }).click();
-	await syndic.getByPlaceholder('NOM', { exact: true }).fill('Bernard');
-	await syndic.getByPlaceholder('Prénom', { exact: true }).fill('Jean');
+	const fiche = ficheOuverte(syndic);
+	await saisirJeanBernard(fiche);
 	await syndic.getByPlaceholder('ex. 01 23 45 67 89').fill('0612345678');
-	await syndic.getByRole('button', { name: 'Délier' }).click();
+	await fiche.delier.click();
 	await enregistrer(syndic, envois);
-	const ajoute = envois[0].corps.membres.find((m) => m.nom === 'Bernard');
-	expect(ajoute).toMatchObject({ user_id: null, lien_retire: true });
+	expect(envois[0].corps.membres[1]).toMatchObject({
+		nom: 'Bernard',
+		user_id: null,
+		lien_retire: true,
+	});
 });
 
 test('la fiche nomme l’inscrit lié, en lecture comme en modification', async ({ page }) => {
@@ -277,21 +299,18 @@ test('la fiche nomme l’inscrit lié, en lecture comme en modification', async 
 });
 
 test('une fiche liée devenue celle d’un autre se confirme avant de partir', async ({ page }) => {
-	const envois = await ouvrir(page, SYNDIC, LIEE);
-	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
-	const boite = page.getByRole('dialog');
-	await conseil.getByRole('button', { name: 'Modifier' }).last().click();
-	await conseil.getByPlaceholder('Prénom', { exact: true }).fill('Paul');
-	await conseil.getByPlaceholder('NOM', { exact: true }).fill('Martin');
+	const { envois, conseil, boite, prenom, nom, lie, delier } = await modifierLaFicheLiee(page);
+	await prenom.fill('Paul');
+	await nom.fill('Martin');
 	//  Le lien posé ne bouge pas, et il dit toujours à qui il mène.
-	await expect(conseil.locator('.user-linked')).toHaveText(/Inscrit lié : Anne DURAND/);
+	await expect(lie).toHaveText(/Inscrit lié : Anne DURAND/);
 	const enregistre = conseil.getByRole('button', { name: 'Enregistrer', exact: true });
 	await enregistre.click();
 	await expect(boite).toContainText('Anne DURAND');
 	await expect(boite).toContainText('Paul MARTIN');
 	//  Revenir à la fiche n'envoie rien, et la laisse ouverte sur « Délier ».
 	await boite.getByRole('button', { name: 'Revenir à la fiche' }).click();
-	await expect(conseil.getByRole('button', { name: 'Délier' })).toBeVisible();
+	await expect(delier).toBeVisible();
 	expect(envois).toHaveLength(0);
 	await enregistre.click();
 	await boite.getByRole('button', { name: 'Garder le lien' }).click();
@@ -300,27 +319,23 @@ test('une fiche liée devenue celle d’un autre se confirme avant de partir', a
 });
 
 test('enregistrer aussitôt le nom tapé attend de savoir s’il faut confirmer', async ({ page }) => {
-	const envois = await ouvrir(page, SYNDIC, LIEE);
+	const { envois, conseil, boite, prenom, nom } = await modifierLaFicheLiee(page);
 	const relacher = await retenirApi(
 		page,
 		(chemin) => chemin === '/api/admin/annuaire/rapprochement',
 		() => ({ ...RIEN, lien_a_revoir: true }),
 	);
-	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
-	await conseil.getByRole('button', { name: 'Modifier' }).last().click();
-	await conseil.getByPlaceholder('Prénom', { exact: true }).fill('Paul');
-	await conseil.getByPlaceholder('NOM', { exact: true }).fill('Martin');
+	await nom.fill('Martin');
+	await prenom.fill('Paul');
 	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 	relacher();
-	await expect(page.getByRole('dialog')).toContainText('Anne DURAND');
+	await expect(boite).toContainText('Anne DURAND');
 	expect(envois).toHaveLength(0);
 });
 
 test('un prénom corrigé sur une fiche liée ne demande rien', async ({ page }) => {
-	const envois = await ouvrir(page, SYNDIC, LIEE);
-	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
-	await conseil.getByRole('button', { name: 'Modifier' }).last().click();
-	await conseil.getByPlaceholder('Prénom', { exact: true }).fill('Annie');
+	const { envois, conseil, prenom } = await modifierLaFicheLiee(page);
+	await prenom.fill('Annie');
 	await enregistrer(conseil, envois);
 	expect(envois[0].corps.membres[0]).toMatchObject({ user_id: 7, lien_retire: false });
 });
@@ -334,10 +349,8 @@ test('un membre ajouté garde son identifiant à l’enregistrement suivant', as
 		const gardes = membres.map((m, i) => ({ ...CS.membres[0], ...m, id: m.id ?? 90 + i }));
 		return route.fulfill({ json: { ok: true, ...CS, membres: gardes } });
 	});
-	const { conseil, prenom, nom, lie } = await nouveauMembre(page);
-	await nom.fill('Bernard');
-	await prenom.fill('Jean');
-	await expect(lie).toBeVisible();
+	const { conseil, ...fiche } = await nouveauMembre(page);
+	await saisirJeanBernard(fiche);
 	await enregistrer(conseil, envois);
 	await conseil.locator('.header-summary').getByRole('button', { name: 'Modifier' }).click();
 	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();

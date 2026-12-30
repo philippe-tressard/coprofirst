@@ -68,9 +68,7 @@
 	export let nouveau: () => T;
 	/** Envoie la liste ENTIÈRE : l'en-tête et chaque fiche partent ensemble. Rend celle que
 	 *  le serveur a enregistrée, dans le même ordre. */
-	export let envoyer: (
-		membres: T[],
-	) => Promise<{
+	export let envoyer: (membres: T[]) => Promise<{
 		membres: (Pick<LienInscrit, 'user_id' | 'inscrit_nom_affiche'> & { id: number })[];
 	}>;
 	/** Ce qui empêche d'enregistrer ce membre, ou `null`. */
