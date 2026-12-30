@@ -23,7 +23,10 @@ PHRASES = (
     "matériel de la copropriété (résident, entreprise ou autre personne), depuis quand et "
     "jusqu'à quand. Pour une personne sans compte, il note sa fonction, son nom et, s'ils sont "
     "donnés, son téléphone et son adresse électronique. Seuls le conseil syndical et "
-    "l'administration les lisent ; ils ne figurent ni dans les journaux ni dans les notifications.",
+    "l'administration les lisent. Une personne qui a un compte est prévenue qu'un objet lui est "
+    "confié, puis que son retour est dépassé, par une notification qui ne porte que le repère de "
+    "l'objet et la date de retour. Aucun nom ni aucune coordonnée ne figure dans ces "
+    "notifications ni dans les journaux.",
     "et les détenteurs de badges, de télécommandes, de clés et de matériel de la copropriété.",
     "Clés et matériel de la copropriété : le nom de la personne qui a eu un objet en main est "
     "effacé 12 mois après son retour ou sa perte ; celui de la dernière personne à l'avoir eu, "
@@ -35,7 +38,10 @@ PHRASES_EN = (
     "a piece of equipment of the co-owned building in hand (resident, company or other person), "
     "since when and until when. For a person without an account, it records their role, their "
     "name and, if given, their telephone and e-mail address. Only the co-owners' council and the "
-    "administrators read them; they appear neither in the logs nor in the notifications.",
+    "administrators read them. A person with an account is told that an item has been handed over "
+    "to them, then that its return is overdue, by a notification that carries only the item's tag "
+    "and the return date. No name and no contact detail appears in these notifications or in the "
+    "logs.",
     "and the keys and equipment of the co-owned building.",
     "Keys and equipment of the co-owned building: the name of the person who had an item in hand "
     "is deleted 12 months after its return or its loss; the name of the last person who had it, "

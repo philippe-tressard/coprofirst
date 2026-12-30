@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from io import BytesIO
 
 import pytest
+from pypdf import PdfReader
 from sqlmodel import Session, select
 
 from app.models.core import Notification, RoleUtilisateur
@@ -15,6 +17,7 @@ from tests.aides_base import compte
 from tests.aides_horloge import il_y_a_jours
 from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_pdf import besoin_weasyprint
 
 #  Les anciennetés se comptent en jours civils (#2257).
 pytestmark = pytest.mark.usefixtures("heure_hostile")
@@ -195,3 +198,23 @@ def test_la_planche_se_rend(moteur, s, monkeypatch):
     _objet(s, "M-01", nature="materiel")
     r = http.get("/materiel/etiquettes.pdf?nature=cle")
     assert r.headers["content-type"] == "application/pdf" and len(r.content) == 5
+
+
+def test_un_nom_trop_long_est_coupe_et_ne_passe_pas_sous_le_qr_code(s, monkeypatch):
+    long = _objet(s, nature="materiel", libelle="Nettoyeur haute pression " * 4, repere="M-02")
+    html, _ = _planche(monkeypatch, long)
+    dessous = html.split('<span class="dessous">')[1].split("</span>")[0]
+    assert len(dessous) <= etiquettes.NOM_MAX + 1 and dessous.endswith("…")
+    assert 'class="etiquette avec-qr"' in html
+
+
+@besoin_weasyprint
+def test_la_planche_se_rend_par_le_vrai_moteur(s, monkeypatch):
+    """Dix étiquettes par nature tiennent en deux pages, et le PDF dit chaque repère."""
+    monkeypatch.setattr(etiquettes, "adresse_du_site", lambda: "https://residence.exemple.test")
+    objets = [_objet(s, repere=f"C-{n:02d}") for n in range(1, 11)]
+    objets += [_objet(s, nature="materiel", repere=f"M-{n:02d}") for n in range(1, 11)]
+    pages = PdfReader(BytesIO(etiquettes.planche_pdf(objets))).pages
+    lu = "".join(page.extract_text() for page in pages)
+    assert len(pages) == 2
+    assert [lu.count(o.repere) for o in objets] == [2] * 10 + [1] * 10
