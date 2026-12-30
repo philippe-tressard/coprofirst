@@ -139,7 +139,7 @@ def rattachements_du_compte(session: Session, user_id: int) -> list[tuple[Lot, U
     Par IDENTIFIANT (#3428) : quatre modules qui n'avaient que `user_id` avaient
     réécrit la jointure sans tri ni dédoublonnage. Un lien par compte et par lot :
     `uq_user_lot` le tient (#4368), sauf sur une base qui portait déjà des doublons
-    (migration 0448), où un lien en double se lirait deux fois.
+    (migration 0450), où un lien en double se lirait deux fois.
     """
     lignes = session.exec(
         select(Lot, UserLot)

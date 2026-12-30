@@ -1,4 +1,4 @@
-"""La 0448 pose trois unicités, et n'arrête jamais le site sur un doublon déjà là (#4368)."""
+"""La 0450 pose trois unicités, et n'arrête jamais le site sur un doublon déjà là (#4368)."""
 
 import logging
 
@@ -18,7 +18,7 @@ def _posees(moteur, unicites) -> set[str]:
 
 def test_un_doublon_retient_sa_seule_contrainte_et_se_dit(caplog):
     moteur = moteur_de_test()
-    migration = charger_migration("0448")
+    migration = charger_migration("0450")
     toutes = {nom for _, nom, _ in migration.UNICITES}
     assert _posees(moteur, migration.UNICITES) == toutes  # une base neuve les a du modèle
     jouer_pas(moteur, migration.downgrade)
@@ -31,13 +31,13 @@ def test_un_doublon_retient_sa_seule_contrainte_et_se_dit(caplog):
         s.add_all([VoteIdee(idee_id=idee.id, user_id=u) for u in (votant, votant, None, None)])
         s.commit()
 
-    with caplog.at_level(logging.WARNING, logger="alembic.0448"):
+    with caplog.at_level(logging.WARNING, logger="alembic.0450"):
         jouer_pas(moteur, migration.upgrade)
 
     assert _posees(moteur, migration.UNICITES) == toutes - {"uq_vote_idee"}
-    assert [r.getMessage() for r in caplog.records] == [
-        "vote_idee : 1 doublon(s), uq_vote_idee n'est pas posée"
-    ]
+    #  Ses avertissements à elle : le journal d'Alembic parle aussi, selon l'ordre des tests.
+    dits = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert dits == ["vote_idee : 1 doublon(s), uq_vote_idee n'est pas posée"]
     with moteur.begin() as conn:
         #  Rien n'est retiré ; les votes sans auteur ne sont pas des doublons.
         assert conn.execute(text("select count(*) from vote_idee")).scalar_one() == 4

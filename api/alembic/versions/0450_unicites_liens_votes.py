@@ -8,8 +8,8 @@ dit lequel retirer, et une migration qui échoue arrêterait le site (`start.sh`
 
 L'image précédente vérifie avant d'écrire : elle vit avec ces contraintes (#1757).
 
-Revision ID: 0448
-Revises: 0447
+Revision ID: 0450
+Revises: 0449
 """
 
 import logging
@@ -18,8 +18,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import nb_doublons, unicites_presentes
 
-revision = "0448"
-down_revision = "0447"
+revision = "0450"
+down_revision = "0449"
 branch_labels = None
 depends_on = None
 
@@ -30,7 +30,7 @@ UNICITES = (
     ("vote_idee", "uq_vote_idee", ("idee_id", "user_id")),
 )
 
-journal = logging.getLogger("alembic.0448")
+journal = logging.getLogger("alembic.0450")
 
 
 def upgrade() -> None:
