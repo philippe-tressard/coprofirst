@@ -127,12 +127,20 @@
 				</label>
 			</div>
 			{#if annonce}
-				<EncartAvertissement role="status">
-					<strong>{annonce.titre}</strong>
-					{annonce.suite}
-				</EncartAvertissement>
+				<div class="facturation">
+					<EncartAvertissement role="status">
+						<strong>{annonce.titre}</strong>
+						{annonce.suite}
+					</EncartAvertissement>
+				</div>
 			{/if}
 			<PiedFormulaire {enCours} desactive={incomplet} on:annule={() => (ouvert = false)} />
 		</form>
 	</FormulaireCreation>
 {/if}
+
+<style>
+	.facturation {
+		margin-top: 0.8rem;
+	}
+</style>

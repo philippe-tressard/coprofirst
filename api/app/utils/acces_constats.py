@@ -48,7 +48,10 @@ Les télécommandes ont leur constat, bâti sur les mêmes aides :
 
 Un même code de badge deux fois ne se constate pas : la base le refuse (`code` unique).
 
-Ce qui ne se juge pas le dit (`standards/04` §1) : un badge sans lot ni porteur rattaché,
+Un badge **en stock** (`demandes_acces.stock.est_en_stock`) n'est à personne : il n'est pas
+lu ici (`hors_stock`, #4370).
+
+Ce qui ne se juge pas le dit (`standards/04` §1) : un badge dont le porteur n'a aucun lot,
 ou dont les lots n'ont ni bâtiment ni circulation (l'état descriptif n'est pas encore
 appliqué), rend INCONNU — jamais « rien à signaler ». Un badge sans accès enregistré
 (« on ne sait pas », #953) n'est pas un écart : il est compté.
@@ -75,6 +78,7 @@ from app.utils.acces_choix import codes_batiments, codes_fixes
 from app.utils.acces_prestataire import archives_parmi
 from app.utils.acces_portes import lots_du_badge, portes_de_lot
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
+from app.utils.demandes_acces.stock import est_en_stock
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler, formuler_selon_nombre
 from app.utils.perimetres import code_par_defaut, perimetre_label
@@ -149,6 +153,12 @@ class Repere(NamedTuple):
     est_un_lot: bool
 
 
+def hors_stock(objets: Iterable) -> list:
+    """Les objets que quelqu'un détient : un badge en réserve n'a ni lot ni accès, et c'est
+    normal (#4370) — il ne se juge pas, et ne se compte pas parmi ceux à compléter."""
+    return [o for o in objets if not est_en_stock(o)]
+
+
 def du_conseil(session: Session, porteurs: dict[int, set[int]]) -> set[int]:
     """Parmi tous ces porteurs, ceux qui ont le profil du conseil syndical — lu en direct."""
     ids = set().union(*porteurs.values()) if porteurs else set()
@@ -193,7 +203,9 @@ class _Lecture:
         self.batiments = set(codes_batiments())
         self.racine = code_par_defaut()
         self.fixes = set(codes_fixes(session, VIGIK))
-        self.badges = session.exec(select(Vigik).where(Vigik.statut == StatutAcces.actif)).all()
+        self.badges = hors_stock(
+            session.exec(select(Vigik).where(Vigik.statut == StatutAcces.actif)).all()
+        )
         self.porteurs = porteurs_par_acces(session, self.badges)
         self.copros = copros_par_lot(session)
         self.locataires = locataires_par_lot(session)

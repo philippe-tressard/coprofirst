@@ -100,7 +100,7 @@
 					'Écrivez ou collez les codes gardés en réserve, un par ligne. Ils rejoignent la liste des badges, « En stock ».',
 				)}
 			</p>
-			<div class="form-grid">
+			<div class="form-grid cases">
 				{#each montrees as l (cleStock(l))}
 					{@const cle = cleStock(l)}
 					{@const n = decouperCodes(textes[cle]).length}
@@ -153,6 +153,9 @@
 <style>
 	.ajout {
 		margin-top: 1rem;
+	}
+	.cases {
+		margin: 0.8rem 0;
 	}
 	.field textarea {
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

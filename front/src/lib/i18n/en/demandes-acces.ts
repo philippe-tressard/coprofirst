@@ -55,7 +55,8 @@ export const DEMANDES_ACCES: Record<string, string> = {
 	'{n} dans la liste': '{n} in the list',
 	'Impossible d’afficher le stock': 'Unable to display the stock',
 	'C’est le moment de commander.': 'Time to order.',
-	'{stock} : {n} restant(s)': '{stock}: {n} left',
+	'{stock} : {n} restant': '{stock}: {n} left',
+	'{stock} : {n} restants': '{stock}: {n} left',
 	'{n} demande en attente': '{n} request waiting',
 	'{n} demandes en attente': '{n} requests waiting',
 	'Aucune alerte ne part pour un stock à initialiser : personne ne l’a encore compté.':
@@ -126,10 +127,16 @@ export const DEMANDES_ACCES: Record<string, string> = {
 	'Le demandeur est prévenu dans l’application.': 'The requester is notified in the app.',
 	'Programmez ce Vigik pour le bâtiment, au nom du demandeur.':
 		'Program this Vigik for the block, in the requester’s name.',
+	'Programmez ces Vigik pour le bâtiment, au nom du demandeur.':
+		'Program these Vigik fobs for the block, in the requester’s name.',
 	'Dans {site}, passez cette télécommande de « STOCK » au nom du demandeur.':
 		'In {site}, change this remote from “STOCK” to the requester’s name.',
+	'Dans {site}, passez ces télécommandes de « STOCK » au nom du demandeur.':
+		'In {site}, change these remotes from “STOCK” to the requester’s name.',
 	'Sur le site des télécommandes, passez celle-ci de « STOCK » au nom du demandeur.':
 		'On the remotes website, change this one from “STOCK” to the requester’s name.',
+	'Sur le site des télécommandes, passez celles-ci de « STOCK » au nom du demandeur.':
+		'On the remotes website, change these from “STOCK” to the requester’s name.',
 	'C’est fait dans {site}': 'Done in {site}',
 	'Le Vigik est programmé': 'The Vigik is programmed',
 	'C’est fait': 'It’s done',

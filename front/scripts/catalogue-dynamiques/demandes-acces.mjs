@@ -31,6 +31,11 @@ export function declarations({ valeur }) {
 			],
 		},
 		{
+			fichier: 'lib/components/demandes-acces/BadgesDuDemandeur.svelte',
+			raison: 'l’état d’un badge déjà enregistré (`statutAccesLabel`, #lib/types-acces)',
+			cles: () => libelles('src/lib/types-acces.ts', 'STATUTS_ACCES'),
+		},
+		{
 			fichier: 'lib/components/demandes-acces/CarteDemande.svelte',
 			raison: 'le motif d’une demande (`raisonLabel`, `RAISONS_DEMANDE`)',
 			cles: raisons,

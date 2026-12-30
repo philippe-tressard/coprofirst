@@ -63,12 +63,12 @@
 		</p>
 	{/if}
 	{#if inscrit}
-		<label class="field case">
+		<label class="case">
 			<input type="checkbox" bind:checked={marque} />
 			{$t('Le marquer « Perdu » dans {site}', { site: $siteNomStore })}
 		</label>
 	{/if}
-	<label class="field case">
+	<label class="case">
 		<input type="checkbox" bind:checked={coupe} />
 		{#if demande.site}
 			{$t('Désactivé dans {site}', { site: demande.site })}

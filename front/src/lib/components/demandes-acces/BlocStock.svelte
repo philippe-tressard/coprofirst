@@ -87,7 +87,10 @@
 						<ul>
 							{#each bas as l (cleStock(l))}
 								<li>
-									{$t('{stock} : {n} restant(s)', { stock: l.libelle, n: fmtNombre(l.nombre) })}
+									{$tn('{stock} : {n} restant', '{stock} : {n} restants', l.nombre, {
+										stock: l.libelle,
+										n: fmtNombre(l.nombre),
+									})}
 								</li>
 							{/each}
 						</ul>
@@ -112,7 +115,7 @@
 								{/if}
 							</span>
 							{#if etat}<Badge teinte={etat.badge}>{etat.label}</Badge>{/if}
-							<strong>{nombre(l)}</strong>
+							{#if nombre(l)}<strong>{nombre(l)}</strong>{/if}
 						</button>
 					</li>
 				{/each}

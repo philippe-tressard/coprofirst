@@ -10,7 +10,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
-	import { statutAccesBadge } from '#lib/types-acces.ts';
+	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 
 	export let demande: DemandeDetail;
 	export let enCours = false;
@@ -44,7 +44,7 @@
 						{b.type_libelle}{SEPARATEUR.point}<strong>{b.code}</strong>
 						{#if b.lot}<span class="text-muted-sm">{b.lot}</span>{/if}
 					</span>
-					<Badge teinte={statutAccesBadge(b.statut)}>{b.statut_libelle}</Badge>
+					<Badge teinte={statutAccesBadge(b.statut)}>{$t(statutAccesLabel(b.statut))}</Badge>
 				</li>
 			{/each}
 		</ul>

@@ -5,7 +5,7 @@
 <script lang="ts">
 	import type { DemandeDetail } from '#lib/api/index.ts';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 	import FicheLignes from './FicheLignes.svelte';
 
 	export let demande: DemandeDetail;
@@ -17,12 +17,23 @@
 
 <GesteEnPlace
 	question={demande.type === 'vigik'
-		? $t('Programmez ce Vigik pour le bâtiment, au nom du demandeur.')
+		? $tn(
+				'Programmez ce Vigik pour le bâtiment, au nom du demandeur.',
+				'Programmez ces Vigik pour le bâtiment, au nom du demandeur.',
+				demande.codes.length,
+			)
 		: demande.site
-			? $t('Dans {site}, passez cette télécommande de « STOCK » au nom du demandeur.', {
-					site: demande.site,
-				})
-			: $t('Sur le site des télécommandes, passez celle-ci de « STOCK » au nom du demandeur.')}
+			? $tn(
+					'Dans {site}, passez cette télécommande de « STOCK » au nom du demandeur.',
+					'Dans {site}, passez ces télécommandes de « STOCK » au nom du demandeur.',
+					demande.codes.length,
+					{ site: demande.site },
+				)
+			: $tn(
+					'Sur le site des télécommandes, passez celle-ci de « STOCK » au nom du demandeur.',
+					'Sur le site des télécommandes, passez celles-ci de « STOCK » au nom du demandeur.',
+					demande.codes.length,
+				)}
 	libelle={demande.site
 		? $t('C’est fait dans {site}', { site: demande.site })
 		: demande.type === 'vigik'

@@ -85,21 +85,23 @@
 			{/if}
 		</div>
 	{:else}
-		<EncartAvertissement role="note">
-			<p class="titre-stock">
-				{demande.stock_compte
-					? $t('Rien en stock : {stock}.', { stock: demande.stock_libelle })
-					: $t('Stock à initialiser : {stock}.', { stock: demande.stock_libelle })}
-			</p>
-			{$t('La demande attend depuis le {date}.', { date: fmtDate(demande.cree_le) })}
-			<div class="ajout">
-				<button type="button" class="btn btn-outline btn-sm" on:click={onAjouter}>
-					{demande.type === 'vigik'
-						? $t('J’ai reçu des Vigik, les ajouter')
-						: $t('J’ai reçu des télécommandes, les ajouter')}
-				</button>
-			</div>
-		</EncartAvertissement>
+		<div class="vide">
+			<EncartAvertissement role="note">
+				<p class="titre-stock">
+					{demande.stock_compte
+						? $t('Rien en stock : {stock}.', { stock: demande.stock_libelle })
+						: $t('Stock à initialiser : {stock}.', { stock: demande.stock_libelle })}
+				</p>
+				{$t('La demande attend depuis le {date}.', { date: fmtDate(demande.cree_le) })}
+				<div class="ajout">
+					<button type="button" class="btn btn-outline btn-sm" on:click={onAjouter}>
+						{demande.type === 'vigik'
+							? $t('J’ai reçu des Vigik, les ajouter')
+							: $t('J’ai reçu des télécommandes, les ajouter')}
+					</button>
+				</div>
+			</EncartAvertissement>
+		</div>
 	{/if}
 	<label class="field champ-moyen">
 		{$t('Ou un code qui n’est pas dans le stock')}
@@ -107,7 +109,7 @@
 			type="text"
 			bind:value={autre}
 			on:input={ecrire}
-			placeholder={demande.quantite > 1 ? 'V-2101, V-2102' : 'V-2101'}
+			placeholder={demande.type === 'vigik' ? 'V-2101' : '417D5927'}
 		/>
 		{#if demande.quantite > 1}
 			<span class="aide">{$t('Plusieurs codes : séparez-les par une virgule.')}</span>
@@ -122,6 +124,9 @@
 		align-items: center;
 		gap: 0.4rem;
 		margin: 0.4rem 0 0.8rem;
+	}
+	.vide {
+		margin-bottom: 0.8rem;
 	}
 	.titre-stock {
 		margin: 0;

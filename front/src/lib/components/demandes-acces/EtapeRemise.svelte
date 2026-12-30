@@ -71,15 +71,23 @@
 			</label>
 		{/if}
 	</div>
-	<ChoixPastilles
-		options={lieuxDeRemise(demande, $t)}
-		bind:valeur={lieu}
-		tous={false}
-		defilante={false}
-		radio="remise-lieu-{demande.id}"
-		libelle={$t('Où')}
-		libelleVisible
-		requis
-	/>
+	<div class="lieu">
+		<ChoixPastilles
+			options={lieuxDeRemise(demande, $t)}
+			bind:valeur={lieu}
+			tous={false}
+			defilante={false}
+			radio="remise-lieu-{demande.id}"
+			libelle={$t('Où')}
+			libelleVisible
+			requis
+		/>
+	</div>
 	<p class="aide">{$t('Le demandeur est prévenu dans l’application.')}</p>
 </GesteEnPlace>
+
+<style>
+	.lieu {
+		margin: 0.8rem 0;
+	}
+</style>
