@@ -65,7 +65,7 @@
 	 *   Par défaut, celui de la page courante — une carte de liste vit sur la route
 	 *   de sa rubrique, qui est justement l'adresse qu'on veut envoyer. */
 	export let chemin: string | null = null;
-	/** Ce dont on copie le lien, pour l'annonce vocale : « Copier le lien de … ». */
+	/** Ce dont on copie le lien, pour l'annonce vocale : « Copier le lien vers … » — « de le matériel » ne se dit pas. */
 	export let quoi: string | undefined = undefined;
 	$: _quoi = quoi ?? $t('la publication');
 	/**  Ce que le lien désigne, s'il peut aussi partir par courriel (#1357) :
@@ -132,7 +132,7 @@
 	class="btn-icon"
 	type="button"
 	title={$t('Copier le lien')}
-	aria-label={$t('Copier le lien de {quoi}', { quoi: _quoi })}
+	aria-label={$t('Copier le lien vers {quoi}', { quoi: _quoi })}
 	aria-expanded={bulle !== null}
 	on:click|stopPropagation={copier}
 >

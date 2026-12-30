@@ -39,6 +39,8 @@
 	export let rangements: string[] = [];
 	/** La fiche corrigée : ses photos s'envoient une à une. */
 	export let objetId: number | null = null;
+	/** Une photo part : le formulaire attend avant de s'enregistrer. */
+	export let envoi = false;
 	export let onPhotos: (maj: ObjetCommun) => void = () => {};
 
 	const id = `objet-commun-${++compteur}`;
@@ -78,7 +80,7 @@
 	rempli={!!saisie.rangement.trim() && !!saisie.quantite}
 >
 	<label class="field champ-large">
-		<span>{$t('Où il se range')}<EtoileRequis vide={!saisie.rangement.trim()} /></span>
+		<span>{$t('Lieu exact')}<EtoileRequis vide={!saisie.rangement.trim()} /></span>
 		<input
 			bind:value={saisie.rangement}
 			maxlength={RANGEMENT_MAX}
@@ -97,7 +99,7 @@
 			<span class="aide">{$t('Les exemplaires identiques, sous un seul repère.')}</span>
 		</label>
 		<label class="field">
-			{$t('Repère')}
+			{$t('Repère sur l’étiquette')}
 			<input
 				bind:value={saisie.repere}
 				maxlength={REPERE_MAX}
@@ -106,8 +108,8 @@
 			/>
 			<span class="aide">
 				{etat === 'creation'
-					? $t('Ce que dit l’étiquette. Vide, le numéro suivant.')
-					: $t('Ce que dit l’étiquette : le changer oblige à la réimprimer.')}
+					? $t('Vide, le numéro suivant de la série.')
+					: $t('Le changer oblige à réimprimer l’étiquette.')}
 			</span>
 		</label>
 	</div>
@@ -150,5 +152,11 @@
 		? $tn('{n} photo', '{n} photos', saisie.photos.length)
 		: $t('aucune')}
 >
-	<PhotosObjet id="{id}-photos" bind:urls={saisie.photos} {objetId} onChange={onPhotos} />
+	<PhotosObjet
+		id="{id}-photos"
+		bind:urls={saisie.photos}
+		bind:envoi
+		{objetId}
+		onChange={onPhotos}
+	/>
 </SectionFormulaire>

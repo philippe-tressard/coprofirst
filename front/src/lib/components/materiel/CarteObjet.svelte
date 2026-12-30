@@ -18,6 +18,7 @@
 	import type { GestesObjet } from '#lib/materiel-gestes.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
+	import { fmtNombre } from '#lib/utils.ts';
 	import ApercuObjet from './ApercuObjet.svelte';
 	import ChampsObjet from './ChampsObjet.svelte';
 	import CorpsObjet from './CorpsObjet.svelte';
@@ -39,7 +40,14 @@
 	/** Une photo ajoutée ou retirée pendant la correction : la fiche est déjà à jour. */
 	export let onPhotos: (maj: ObjetCommun) => void;
 
+	let envoiPhoto = false;
+
 	$: etat = etatObjet(objet.etat);
+	$: plusieurs = objet.quantite > 1;
+	$: place = $t('{n} sur {total} à sa place', {
+		n: fmtNombre(objet.disponibles),
+		total: fmtNombre(objet.quantite),
+	});
 	$: enRetard = objet.sorties.some((d) => d.en_retard);
 </script>
 
@@ -60,11 +68,11 @@
 	{onArchiver}
 >
 	<svelte:fragment slot="tags">
-		<Badge teinte={etat.badge}>{$t(etat.label)}</Badge>
-		{#if objet.quantite > 1}
-			<span class="badge badge-gray">
-				{$t('{n} sur {total}', { n: objet.disponibles, total: objet.quantite })}
-			</span>
+		<Badge teinte={etat.badge}>
+			{plusieurs && objet.etat === 'disponible' ? place : $t(etat.label)}
+		</Badge>
+		{#if plusieurs && objet.disponibles > 0 && objet.etat !== 'disponible'}
+			<Badge teinte="badge-gray">{place}</Badge>
 		{/if}
 		{#if enRetard}<Badge teinte="badge-red">{$t('En retard')}</Badge>{/if}
 		{#if objet.a_verifier && !objet.archivee}
@@ -92,10 +100,17 @@
 
 	<svelte:fragment slot="edition">
 		<form on:submit|preventDefault={onEnregistrer}>
-			<ChampsObjet bind:saisie etat="edition" {rangements} objetId={objet.id} {onPhotos} />
+			<ChampsObjet
+				bind:saisie
+				bind:envoi={envoiPhoto}
+				etat="edition"
+				{rangements}
+				objetId={objet.id}
+				{onPhotos}
+			/>
 			<PiedFormulaire
 				enCours={enregistrement}
-				desactive={objetIncomplet(saisie)}
+				desactive={objetIncomplet(saisie) || envoiPhoto}
 				on:annule={onAnnuler}
 			/>
 		</form>

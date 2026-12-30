@@ -25,7 +25,7 @@
 		aria-describedby="{id}-aide"
 	/>
 </div>
-<label class="field case">
+<label class="case">
 	<input type="checkbox" bind:checked={permanent} />
 	{$t('Garde permanente')}
 </label>
@@ -36,3 +36,9 @@
 				'Passé ce jour, un rappel part : à la personne si elle a un compte, sinon à qui l’a confié.',
 			)}
 </p>
+
+<style>
+	.field {
+		margin-top: 0.75rem;
+	}
+</style>

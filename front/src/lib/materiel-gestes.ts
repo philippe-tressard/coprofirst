@@ -19,7 +19,7 @@ import { toast } from '#lib/components/Toast.svelte';
 import { confirmer } from '#lib/confirmation.ts';
 import { fmtDate } from '#lib/date.ts';
 import { tenter } from '#lib/erreurs.ts';
-import { t as traduction } from '#lib/i18n/index.ts';
+import { t as traduction, type Traduire } from '#lib/i18n/index.ts';
 
 export interface GestesObjet {
 	/** La fiche dont un geste est en cours : ses boutons se figent. */
@@ -47,21 +47,19 @@ export function gestesObjet(
 	async function faire(
 		o: ObjetCommun,
 		action: () => Promise<ObjetCommun>,
-		annonce: (maj: ObjetCommun) => string,
+		annonce: (maj: ObjetCommun, t: Traduire) => string,
 	): Promise<boolean> {
 		if (get(enCours) !== null) return false;
 		enCours.set(o.id);
 		const fait = await tenter(async () => {
 			const maj = await action();
 			remplacer(maj);
-			toast('success', annonce(maj));
+			toast('success', annonce(maj, get(traduction)));
 		});
 		if (!fait && navigator.onLine) await tenter(relire);
 		enCours.set(null);
 		return fait;
 	}
-
-	const t = () => get(traduction);
 
 	return {
 		enCours,
@@ -69,8 +67,8 @@ export function gestesObjet(
 			faire(
 				o,
 				() => materielApi.prendre(o.id, de ? { detention_id: de.id } : {}),
-				(maj) =>
-					t()('{repere} : retour attendu le {date}', {
+				(maj, t) =>
+					t('{repere} : retour attendu le {date}', {
 						repere: o.repere,
 						//  Le plus récent : on peut en avoir déjà un autre en main.
 						date: fmtDate(maj.sorties.findLast((d) => d.moi)?.retour_prevu),
@@ -80,8 +78,8 @@ export function gestesObjet(
 			faire(
 				o,
 				() => materielApi.rendre(d.id),
-				(maj) =>
-					t()('{repere} est rendu : {rangement}', {
+				(maj, t) =>
+					t('{repere} est rendu : {rangement}', {
 						repere: o.repere,
 						rangement: maj.rangement,
 					}),
@@ -90,59 +88,60 @@ export function gestesObjet(
 			faire(
 				o,
 				() => materielApi.confier(o.id, remise),
-				() => t()('{repere} est confié', { repere: o.repere }),
+				(_maj, t) => t('{repere} est confié', { repere: o.repere }),
 			),
 		changerRetour: (o, d, jour) =>
 			faire(
 				o,
 				() => materielApi.changerRetour(d.id, jour),
-				() =>
+				(_maj, t) =>
 					jour
-						? t()('{repere} : retour attendu le {date}', { repere: o.repere, date: fmtDate(jour) })
-						: t()('{repere} : garde permanente', { repere: o.repere }),
+						? t('{repere} : retour attendu le {date}', { repere: o.repere, date: fmtDate(jour) })
+						: t('{repere} : garde permanente', { repere: o.repere }),
 			),
 		vu: (o) =>
 			faire(
 				o,
 				() => materielApi.vu(o.id),
-				() => t()('{repere} : vu aujourd’hui', { repere: o.repere }),
+				(_maj, t) => t('{repere} : vu aujourd’hui', { repere: o.repere }),
 			),
 		async perdre(o, d) {
+			const t = get(traduction);
 			const oui = await confirmer({
-				titre: t()('Introuvable'),
+				titre: t('Introuvable'),
 				message: d
-					? t()('{nom} a perdu {repere} ? L’exemplaire ne compte plus parmi ceux qui restent.', {
+					? t('{nom} a perdu {repere} ? L’exemplaire ne compte plus parmi ceux qui restent.', {
 							nom: d.nom,
 							repere: o.repere,
 						})
-					: t()(
+					: t(
 							'Un exemplaire de {repere} n’est plus à sa place ? Il ne compte plus parmi ceux qui restent.',
 							{ repere: o.repere },
 						),
-				libelleConfirmer: t()('Déclarer perdu'),
+				libelleConfirmer: t('Déclarer perdu'),
 				danger: true,
 			});
 			if (!oui) return false;
 			return faire(
 				o,
 				() => materielApi.perdre(o.id, d?.id ?? null),
-				() => t()('{repere} : un exemplaire perdu', { repere: o.repere }),
+				(_maj, t) => t('{repere} : un exemplaire perdu', { repere: o.repere }),
 			);
 		},
 		retrouver: (o) =>
 			faire(
 				o,
 				() => materielApi.retrouver(o.id),
-				() => t()('{repere} est retrouvé', { repere: o.repere }),
+				(_maj, t) => t('{repere} est retrouvé', { repere: o.repere }),
 			),
 		panne: (o, enPanne) =>
 			faire(
 				o,
 				() => materielApi.update(o.id, { en_panne: enPanne }),
-				() =>
+				(_maj, t) =>
 					enPanne
-						? t()('{repere} est noté en panne', { repere: o.repere })
-						: t()('{repere} fonctionne de nouveau', { repere: o.repere }),
+						? t('{repere} est noté en panne', { repere: o.repere })
+						: t('{repere} fonctionne de nouveau', { repere: o.repere }),
 			),
 	};
 }

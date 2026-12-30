@@ -12,10 +12,11 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { lienNouvelleAffaire } from '#lib/formulaire-affaire.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
-	import { retourPropose } from '#lib/materiel.ts';
+	import { lemien, retourPropose } from '#lib/materiel.ts';
 	import type { GestesObjet } from '#lib/materiel-gestes.ts';
 	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { fmtNombre } from '#lib/utils.ts';
 	import ChampRetour from './ChampRetour.svelte';
 	import FormulaireConfier from './FormulaireConfier.svelte';
 	import HistoriqueObjet from './HistoriqueObjet.svelte';
@@ -45,6 +46,9 @@
 	}
 
 	$: fige = $enCours !== null;
+	//  L'action primaire de la carte : rendre le mien, sinon prendre, sinon le retour du premier.
+	$: mien = lemien(objet);
+	$: principale = mien ?? (objet.disponibles > 0 ? undefined : objet.sorties[0]);
 	$: etiquette = materielApi.urlEtiquettes({ objetId: objet.id });
 	$: d = objet.derniere;
 </script>
@@ -54,6 +58,7 @@
 		{objet}
 		detention={sortie}
 		{gestes}
+		principal={sortie === principale}
 		onConfier={() => (geste = { quoi: 'confier', de: sortie })}
 		onDate={() => ouvrirDate(sortie)}
 	/>
@@ -83,8 +88,8 @@
 	<div>
 		📍 {objet.rangement}
 		{#if objet.quantite > 1}{SEPARATEUR.point}{$t('{n} sur {total} à sa place', {
-				n: objet.disponibles,
-				total: objet.quantite,
+				n: fmtNombre(objet.disponibles),
+				total: fmtNombre(objet.quantite),
 			})}{/if}
 	</div>
 	<div class="text-muted-sm">
@@ -103,7 +108,9 @@
 			{#if objet.disponibles > 0}
 				<button
 					type="button"
-					class="btn btn-sm btn-primary"
+					class="btn btn-sm"
+					class:btn-primary={!mien}
+					class:btn-outline={mien}
 					disabled={fige}
 					on:click={() => gestes.prendre(objet)}
 				>
@@ -144,14 +151,17 @@
 					{$t('Retrouvé')}
 				</button>
 			{/if}
-			<button
-				type="button"
-				class="btn btn-sm btn-outline"
-				disabled={fige}
-				on:click={() => gestes.panne(objet, !objet.en_panne)}
-			>
-				{objet.en_panne ? $t('Réparé') : $t('En panne')}
-			</button>
+			<!--  Une clé ne tombe pas en panne : c'est la serrure, et c'est un dossier. -->
+			{#if objet.nature === 'materiel' || objet.en_panne}
+				<button
+					type="button"
+					class="btn btn-sm btn-outline"
+					disabled={fige}
+					on:click={() => gestes.panne(objet, !objet.en_panne)}
+				>
+					{objet.en_panne ? $t('Réparé') : $t('En panne')}
+				</button>
+			{/if}
 			{#if objet.en_panne}
 				<a class="btn btn-sm btn-outline" href={lienNouvelleAffaire('panne')}>
 					{$t('Ouvrir un dossier')}
@@ -169,7 +179,9 @@
 	{/if}
 	{#if objet.perdus > 0}
 		<p class="perdus">
-			{$tn('{n} exemplaire perdu', '{n} exemplaires perdus', objet.perdus)}
+			{$tn('{n} exemplaire perdu', '{n} exemplaires perdus', objet.perdus, {
+				n: fmtNombre(objet.perdus),
+			})}
 		</p>
 	{/if}
 </div>

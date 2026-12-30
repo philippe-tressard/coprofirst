@@ -60,6 +60,7 @@
 	let editId: number | null = null;
 	let form = saisieViergeObjet();
 	let enregistrement = false;
+	let envoiPhoto = false;
 
 	const pdf = ouverturePdf();
 
@@ -215,10 +216,10 @@
 {#if creationOuverte}
 	<FormulaireCreation titre={$t(MATERIEL.libelleNouveau)}>
 		<form on:submit|preventDefault={creer}>
-			<ChampsObjet bind:saisie={nouveau} {rangements} />
+			<ChampsObjet bind:saisie={nouveau} bind:envoi={envoiPhoto} {rangements} />
 			<PiedFormulaire
 				enCours={enregistrement}
-				desactive={objetIncomplet(nouveau)}
+				desactive={objetIncomplet(nouveau) || envoiPhoto}
 				on:annule={() => (creationOuverte = false)}
 			/>
 		</form>

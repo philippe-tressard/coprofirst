@@ -16,6 +16,8 @@
 	export let urls: string[] = [];
 	/** La fiche corrigée ; `null` à la création, où les photos partent avec elle. */
 	export let objetId: number | null = null;
+	/** Une photo part : enregistrer maintenant la perdrait. */
+	export let envoi = false;
 	export let onChange: (maj: ObjetCommun) => void = () => {};
 
 	async function retoucher(objet: number, geste: { ajouter?: string[]; retirer?: string[] }) {
@@ -46,6 +48,7 @@
 <FichiersUpload
 	{id}
 	bind:urls
+	bind:envoi
 	mode="photos"
 	titre=""
 	max={PHOTOS_OBJET_MAX}

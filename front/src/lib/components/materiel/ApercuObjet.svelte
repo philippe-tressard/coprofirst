@@ -31,7 +31,10 @@
 				<div>
 					{d.moi
 						? $t('👤 Vous l’avez depuis le {date}', { date: fmtDate(d.pris_le) })
-						: $t('👤 {nom}, depuis le {date}', { nom: d.nom, date: fmtDate(d.pris_le) })}
+						: $t('👤 {nom}, depuis le {date}', {
+								nom: d.fonction ? `${d.nom} (${d.fonction})` : d.nom,
+								date: fmtDate(d.pris_le),
+							})}
 				</div>
 			{/each}
 		</div>

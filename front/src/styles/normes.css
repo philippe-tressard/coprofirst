@@ -662,6 +662,7 @@ qu'il surcharge. C'est pour cela qu'il est ici et non dans le socle.
 details,
 .section-formulaire,
 .reponses-zone,
+.cible-lien,
 .cible-defilement {
 	scroll-margin-top: 4rem;
 }
@@ -673,7 +674,6 @@ details,
    visibles était visé — d'où la surbrillance, qui s'efface d'elle-même. */
 .cible-lien {
 	animation: cible-lien-pulse 2.5s ease-out;
-	scroll-margin-top: 1rem;
 }
 
 @keyframes cible-lien-pulse {

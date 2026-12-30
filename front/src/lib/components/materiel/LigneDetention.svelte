@@ -14,6 +14,8 @@
 	export let objet: ObjetCommun;
 	export let detention: Detention;
 	export let gestes: GestesObjet;
+	/** Le geste attendu sur cette fiche est ici : une seule action primaire par carte. */
+	export let principal = false;
 	export let onConfier: () => void;
 	export let onDate: () => void;
 
@@ -33,7 +35,9 @@
 	<div class="text-muted-sm">
 		{$t('depuis le {date}', { date: fmtDate(d.pris_le) })}{SEPARATEUR.point}{d.retour_prevu
 			? $t('retour attendu le {date}', { date: fmtDate(d.retour_prevu) })
-			: $t('garde permanente')}{#if d.saisi_par_nom && !d.moi}{SEPARATEUR.point}{$t(
+			: $t(
+					'garde permanente',
+				)}{#if d.saisi_par_nom && d.saisi_par_nom !== d.nom}{SEPARATEUR.point}{$t(
 				'noté par {auteur}',
 				{ auteur: d.saisi_par_nom },
 			)}{/if}
@@ -41,7 +45,9 @@
 	<div class="gestes">
 		<button
 			type="button"
-			class="btn btn-sm btn-primary"
+			class="btn btn-sm"
+			class:btn-primary={principal}
+			class:btn-outline={!principal}
 			disabled={fige}
 			on:click={() => gestes.rendre(objet, d)}
 		>

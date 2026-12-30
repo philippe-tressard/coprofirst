@@ -105,6 +105,14 @@ const LIEUX = {
 		occurrences: 3,
 		motif: 'la localisation d’un membre du conseil — bâtiment et étage de son lot',
 	},
+	'lib/components/materiel/ApercuObjet.svelte': {
+		occurrences: 1,
+		motif: 'où se range une clé ou un matériel (`rangement`) : un crochet, une armoire',
+	},
+	'lib/components/materiel/CorpsObjet.svelte': {
+		occurrences: 1,
+		motif: 'le même rangement, dans la fiche dépliée',
+	},
 };
 
 /**  Compte les occurrences RÉELLES — hors commentaires. PURE. */
