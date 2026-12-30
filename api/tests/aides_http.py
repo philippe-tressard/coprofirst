@@ -82,9 +82,7 @@ def client_http(moteur, role: RoleUtilisateur | None, **champs) -> tuple[TestCli
         ident = compte(
             s,
             prefixe=role.value,
-            nom=role.value,
-            prenom="Test",
-            **{"roles_json": role.value, **champs},
+            **{"nom": role.value, "prenom": "Test", "roles_json": role.value, **champs},
         ).id
     http.cookies.set("access_token", creer_jeton_acces(ident, "x"))
     return http, ident

@@ -14,17 +14,15 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, MEMBRE_CS, retenirApi, simulerApi, test } from './aides';
+import { DEMANDE } from './demandes-acces';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
-const COMMANDES = [
-	{ id: 1, user_id: 7, type: 'badge', lot_id: 12, cree_le: '2026-10-11T10:00:00' },
-];
 
 /** Retient `/config/admin` et `/config/textes-legaux` jusqu'à `relacher()`. */
 async function retenirParametrage(page: Page) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
-		if (chemin === '/api/admin/commandes-acces') return COMMANDES;
+		if (chemin === '/api/acces/demandes') return [DEMANDE];
 		return undefined;
 	});
 	return retenirApi(
@@ -46,7 +44,7 @@ test('Admin › À traiter : les files s’affichent sans attendre le paramétra
 	const relacher = await retenirParametrage(page);
 	await page.goto('/admin');
 	//  Le paramétrage est toujours retenu : la file est là quand même.
-	await expect(page.getByRole('cell', { name: '#7' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Traiter la demande de Anne DURAND' })).toBeVisible();
 	relacher();
 });
 

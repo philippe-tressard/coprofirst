@@ -104,8 +104,6 @@ export const ADMIN_4: Record<string, string> = {
 	'En cours…': 'In progress…',
 	"Lancer les actions d'accueil": 'Start the welcome actions',
 	'Compte refusé.': 'Account refused.',
-	'Commande acceptée.': 'Order accepted.',
-	'Commande refusée.': 'Order refused.',
 	'Comptes en attente': 'Pending accounts',
 	'Impossible d’afficher les comptes en attente': 'Unable to display pending accounts',
 	'Aucun compte en attente': 'No pending account',

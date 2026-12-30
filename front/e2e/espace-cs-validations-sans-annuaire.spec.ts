@@ -14,32 +14,15 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, MEMBRE_CS, retenirApi, simulerApi, test } from './aides';
+import { DEMANDE } from './demandes-acces';
 import { releverDemandes } from './releves';
 
-const COMMANDE = {
-	id: 5,
-	user_id: 7,
-	lot_id: 12,
-	type: 'telecommande',
-	quantite: 1,
-	motif: null,
-	statut: 'en_attente',
-	traite_par_id: null,
-	motif_refus: null,
-	cree_le: '2026-10-11T10:00:00',
-	traite_le: null,
-	demandeur_nom: 'Anne DURAND',
-	lot: 'Parking 12',
-	batiment: 'Bât. 4',
-};
 const REFERENCE = ['/api/admin/utilisateurs', '/api/lots/admin/tous', '/api/lots/admin/imports'];
 
 /** Retient `/lots/admin/imports` jusqu'à `relacher()`, et note les chemins demandés. */
 async function retenirImports(page: Page) {
 	const demandes = releverDemandes(page);
-	await simulerApi(page, (chemin) =>
-		chemin === '/api/admin/commandes-acces' ? [COMMANDE] : undefined,
-	);
+	await simulerApi(page, (chemin) => (chemin === '/api/acces/demandes' ? [DEMANDE] : undefined));
 	const relacher = await retenirApi(page, (chemin) => chemin === '/api/lots/admin/imports');
 	return { demandes, relacher };
 }

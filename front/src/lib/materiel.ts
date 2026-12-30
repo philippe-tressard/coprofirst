@@ -12,7 +12,7 @@ import type {
 	ObjetModifie,
 } from '#lib/api/index.ts';
 import { jourIso } from '#lib/date.ts';
-import { classeDe, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
+import { classeTraduite, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
 import { contientTousLesMots } from '#lib/texte.ts';
 
@@ -38,11 +38,8 @@ const MARQUES_NATURE: Record<string, MarqueGouttiere> = {
 };
 
 /** Ce qui le classe dans la gouttière de sa carte, dans la langue de l'écran. */
-export function classeObjet(nature: NatureObjet, t: Traduire): ClasseGouttiere | null {
-	const natures = NATURES_OBJET.map((n) => ({ val: n.val, label: t(n.label) }));
-	const classe = classeDe(natures, MARQUES_NATURE, nature);
-	return classe && { ...classe, abrege: t(classe.abrege) };
-}
+export const classeObjet = (nature: NatureObjet, t: Traduire): ClasseGouttiere | null =>
+	classeTraduite(NATURES_OBJET, MARQUES_NATURE, nature, t);
 
 /** L'état que le serveur sert (`lecture.etat`) : un seul mot pour la carte. */
 export const ETATS_OBJET = [

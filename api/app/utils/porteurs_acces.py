@@ -189,7 +189,9 @@ def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
         elif o.lot_id and o.lot_id in fichier:
             lus[o.id] = (nom_du_fichier_affiche(fichier[o.lot_id]), ("fichier", o.lot_id), True)
         else:
-            lus[o.id] = ("—" if o.lot_id else "En stock", None, False)
+            #  Perdu ou suspendu, il n'est pas en réserve (`demandes_acces.stock`, #4370).
+            stocke = not o.lot_id and o.statut == StatutAcces.actif
+            lus[o.id] = ("En stock" if stocke else "—", None, False)
     return lus
 
 

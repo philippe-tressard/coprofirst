@@ -46,6 +46,10 @@ from app.seed.contenus_legaux_sauvegardes import (
     SERVEUR_DE_SECOURS_EN,
     VERSIONS_SAUVEGARDE,
 )
+from app.seed.contenus_legaux_badges import (
+    CONSERVATION_DEMANDES_DE_BADGE_EN,
+    DEMANDES_DE_BADGE_EN,
+)
 from app.seed.contenus_legaux_materiel import (
     CLES_ET_MATERIEL_EN,
     CONSERVATION_CLES_ET_MATERIEL_EN,
@@ -162,6 +166,7 @@ _COLLECTE = (
     "<li><strong>Access devices:</strong> Vigik access fobs and car park remote controls, with "
     "their holder and the unit they are attached to.</li>"
     + CLES_ET_MATERIEL_EN
+    + DEMANDES_DE_BADGE_EN
     + "<li><strong>Internal audience measurement (telemetry):</strong> "
     + anonyme.COLLECTE_EN
     + " no advertising and does not leave the application. You "
@@ -389,6 +394,7 @@ _CONSERVATION = (
     + DEPART_DE_LA_RESIDENCE_EN
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
     + CONSERVATION_CLES_ET_MATERIEL_EN
+    + CONSERVATION_DEMANDES_DE_BADGE_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"
 )

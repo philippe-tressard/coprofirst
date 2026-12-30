@@ -16,6 +16,7 @@ import json
 
 from sqlmodel import Session, select
 from app.auth.adresse_compte import normaliser_adresse
+from app.utils.demandes_acces.stock import apres_mouvement
 from app.utils.liaison_annuaire import lier_a_l_annuaire
 from app.utils.liens import adresse_du_site
 from app.utils.liens import nom_site
@@ -169,6 +170,8 @@ def _auto_match_acces(user, session: Session, type_acces: TypeAcces) -> int:
             rattacher(type_acces, imp, session)
         session.add(imp)
         apparies += 1
+    if apparies:
+        apres_mouvement(session)  # un badge en réserve a pu trouver son lot
     return apparies
 
 

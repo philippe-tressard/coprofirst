@@ -9,6 +9,7 @@
 import { api, BASE } from './client';
 import type { AccesAdmin, PersonneExterieure } from './acces';
 import type { Bail } from './bailleur';
+import type { EtapeDemande } from './demandes-acces';
 import type { ConstatPatrimoine } from './etat-descriptif';
 import type { MonLot } from './patrimoine';
 import type { Delegation } from './types-administration';
@@ -129,6 +130,10 @@ export interface CommandeFiche {
 	quantite: number;
 	lot_nom: string;
 	cree_le: string;
+	/** L'étape à faire (#4370), son rang et leur nombre : « étape 2 sur 6 ». */
+	etape: EtapeDemande | null;
+	rang: number;
+	total: number;
 }
 
 /** Un sondage voté, une idée ou une annonce : son titre, sa date, le lien SERVI qui l'ouvre. */

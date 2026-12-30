@@ -24,6 +24,7 @@ from app import contrat
 from app.auth import operateur
 from app.inscription import suspension
 from app.utils import demo, pied_de_page, whatsapp
+from app.utils.demandes_acces import reglages as reglages_acces
 from app.utils.llm_usages import USAGES, champs
 from app.utils.services import CLES_ACTIVATION
 from app.utils.textes_legaux.identite import CLE_CONTACT
@@ -151,6 +152,11 @@ REFUSEES: dict[str, str] = {
     #  Réglés périmètre par périmètre (#2060) : la liste se compose sur le serveur.
     "acces_fixes_vigik": "Les accès fixes se cochent sur chaque périmètre (PATCH /perimetres/{id}).",
     "acces_fixes_telecommande": "Les accès fixes se cochent sur chaque périmètre (PATCH /perimetres/{id}).",
+    #  Le traitement d'une demande de badge (#4370) : prix en centimes, seuil borné, mode fermé.
+    **{
+        cle: "Les prix, les sites et le stock des badges se règlent par PUT /acces/reglages."
+        for cle in reglages_acces.CLES
+    },
 }
 
 #: Le premier essai d'un usage de l'IA : le serveur seul l'écrit (`llm_limites`).

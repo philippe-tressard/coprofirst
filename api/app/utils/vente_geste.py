@@ -22,6 +22,7 @@ from app.schemas_ventes import Devenir, VenteEnregistrement
 from app.utils import horloge
 from app.utils.acces_personne_exterieure import reprendre
 from app.utils.historique_bail import tracer
+from app.utils.demandes_acces.stock import sortir_du_stock
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lots_rattaches import poser_titre
 from app.utils.mes_batiments import invalider_cache
@@ -137,6 +138,7 @@ class _Ecriture:
         for cle, objet, vendeur in self.plan.rendus:
             self.effet(NatureEffet.badge, vendeur.id, **{f"{cle}_id": objet.id})
             changer_de_main(self.session, TYPES_ACCES[cle], objet, None, self.acteur)
+            sortir_du_stock(objet)  # sans lot, il est encore chez le vendeur
             objet.modifie_le = self.le  # l'annulation y lit que personne n'y a touché depuis
             self.session.add(objet)
         #  Sa fiche s'efface comme à toute reprise, et l'annulation ne la rend pas : la garder

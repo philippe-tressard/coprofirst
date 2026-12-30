@@ -67,6 +67,7 @@ from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils.acces_passation import suit_au_lot, suivre_la_main
 from app.utils.acces_possession import chez_le_locataire
 from app.utils.auto_match_service import rattacher_lot_unique
+from app.utils.demandes_acces.stock import apres_mouvement
 from app.utils.homonymes import comptes_nommables, foyer_nomme
 from app.utils.lot_des_imports import noter_le_partage, trouveur_de_lot
 from app.utils.rapprochement_noms import _matches_user
@@ -282,6 +283,7 @@ def patch(
         )
 
     session.add(imp)
+    apres_mouvement(session)
     session.commit()
     session.refresh(imp)
     return imp
@@ -294,6 +296,7 @@ def resoudre(
     imp = _charger(type_import, import_id, session)
     parti = locataire_parti(session, imp)
     objet = rattacher(type_import, imp, session, acteur_id)
+    apres_mouvement(session)
     session.commit()
     session.refresh(objet)
     #  La clé de sortie garde le nom de l'objet : le front lit `telecommande` ou

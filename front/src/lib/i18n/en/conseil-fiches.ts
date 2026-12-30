@@ -27,7 +27,6 @@ export const CONSEIL_FICHES: Record<string, string> = {
 	'Bail en cours': 'Current lease',
 	'Changement de profil': 'Profile change',
 	'Clos le': 'Closed on',
-	'Commandes en attente': 'Pending orders',
 	'Compte fermé le': 'Account closed on',
 	'Compte au même nom': 'Account with the same name',
 	'Connu par': 'Known from',

@@ -1874,6 +1874,10 @@
       "fr": "Les accès fixes se cochent sur chaque périmètre (PATCH /perimetres/{id}).",
       "en": "Fixed accesses are ticked on each scope (PATCH /perimetres/{id})."
     },
+    "les_prix_les_sites_et_le_stock_des_badges_se_reglent_par_put": {
+      "fr": "Les prix, les sites et le stock des badges se règlent par PUT /acces/reglages.",
+      "en": "The prices, sites and stock of access fobs are set by PUT /acces/reglages."
+    },
     "cle_est_ecrit_par_le_serveur_seul": {
       "fr": "« {cle} » est écrit par le serveur seul.",
       "en": "“{cle}” is written by the server only."
@@ -2629,6 +2633,98 @@
     "aucune_etiquette_a_imprimer": {
       "fr": "Aucune étiquette à imprimer.",
       "en": "No label to print."
+    },
+    "facturation_montant_requis": {
+      "fr": "Indiquez le montant à facturer",
+      "en": "Enter the amount to bill"
+    },
+    "courriel_non_parti_reessayez": {
+      "fr": "Le courriel n'est pas parti : rien n'est enregistré, réessayez.",
+      "en": "The email was not sent: nothing has been saved, please try again."
+    },
+    "syndic_principal_sans_adresse": {
+      "fr": "Le gestionnaire principal du syndic n'a pas d'adresse",
+      "en": "The managing agent's main manager has no email address"
+    },
+    "envoi_des_courriels_coupe": {
+      "fr": "L'envoi des courriels est coupé dans l'administration",
+      "en": "Sending emails is turned off in the administration"
+    },
+    "stock_une_case_par_batiment": {
+      "fr": "Chaque bâtiment n'a qu'une case",
+      "en": "Each block has only one box"
+    },
+    "stock_preciser_le_batiment": {
+      "fr": "Précisez le bâtiment de ces Vigik",
+      "en": "Specify the block of these Vigik"
+    },
+    "stock_commun_a_la_copropriete": {
+      "fr": "Ce stock est commun à toute la copropriété",
+      "en": "This stock is shared by the whole co-owned building"
+    },
+    "demande_badge_autre_etape": {
+      "fr": "Cette étape n'est pas la prochaine à faire : rafraîchissez la demande.",
+      "en": "This step is not the next one to do: refresh the request."
+    },
+    "choisissez_qui_remet_le_badge": {
+      "fr": "Choisissez qui remet le badge",
+      "en": "Choose who hands over the access fob"
+    },
+    "remettant_hors_conseil": {
+      "fr": "Cette personne n'est pas du conseil syndical",
+      "en": "This person is not on the co-owners' council"
+    },
+    "remise_dans_le_futur": {
+      "fr": "La remise ne peut pas être dans le futur",
+      "en": "The handover cannot be in the future"
+    },
+    "demandeur_pas_locataire": {
+      "fr": "Le demandeur n'est pas locataire de ce lot",
+      "en": "The requester is not a tenant of this unit"
+    },
+    "demande_badge_deja_affectee": {
+      "fr": "Un badge est déjà posé au nom du demandeur : terminez la demande",
+      "en": "An access fob is already assigned to the requester: finish the request"
+    },
+    "liste_de_badges_pas_demandee": {
+      "fr": "Le conseil ne vous a pas demandé de vérifier vos badges",
+      "en": "The co-owners' council has not asked you to check your access fobs"
+    },
+    "badge_ni_au_demandeur_ni_a_son_lot": {
+      "fr": "Ce badge n'est ni au demandeur ni à son lot",
+      "en": "This access fob belongs neither to the requester nor to their unit"
+    },
+    "code_deja_choisi_pour_une_autre_demande": {
+      "fr": "{code} est déjà choisi pour une autre demande",
+      "en": "{code} is already chosen for another request"
+    },
+    "codes_autant_que_demande": {
+      "fr": "Il faut {quantite} code(s) pour cette demande",
+      "en": "This request needs {quantite} code(s)"
+    },
+    "demandeur_parti_du_lot": {
+      "fr": "Le demandeur n'est plus à ce lot : refusez la demande",
+      "en": "The requester is no longer in this unit: refuse the request"
+    },
+    "demande_badge_commencee_sur_le_site": {
+      "fr": "Cette demande est en cours de traitement : terminez-la sur le site",
+      "en": "This request is being processed: finish it on the website"
+    },
+    "demande_badge_type_inconnu": {
+      "fr": "Ce type de badge ne se traite plus ici",
+      "en": "This type of access fob is no longer handled here"
+    },
+    "anciens_badges_au_plus": {
+      "fr": "Cette demande remplace {quantite} badge(s) au plus",
+      "en": "This request replaces at most {quantite} access fob(s)"
+    },
+    "code_enregistre_au_meme_instant": {
+      "fr": "{code} vient d'être enregistré : reprenez la demande",
+      "en": "{code} has just been recorded: resume the request"
+    },
+    "demande_introuvable": {
+      "fr": "Demande introuvable",
+      "en": "Request not found"
     }
   },
   "textes": {
@@ -2945,7 +3041,17 @@
     "Niveau": "Level",
     "Zone": "Plan area",
     "Clé ou matériel": "Key or equipment",
-    "Exemplaire sorti": "Handed-out item"
+    "Exemplaire sorti": "Handed-out item",
+    "Reçue": "Received",
+    "En préparation": "In preparation",
+    "Remis": "Handed over",
+    "Terminée": "Finished",
+    "Refusée": "Refused",
+    "actif": "active",
+    "suspendu": "suspended",
+    "perdu": "lost",
+    "Télécommandes": "Remotes",
+    "Vigik sans bâtiment": "Vigik with no block"
   },
   "notifications": {
     "demande_de_suppression_de_compte": {
@@ -3480,6 +3586,68 @@
     "objet_pas_revenu_conseil": {
       "fr": "Confié à quelqu'un d'autre, son retour était attendu le {attendu}.",
       "en": "Handed to someone else, it was expected back on {attendu}."
+    },
+    "votre_badge_est_remis": {
+      "fr": "Votre badge est remis : {libelle_type_acces}",
+      "en": "Your access fob has been handed over: {libelle_type_acces}",
+      "traduits": [
+        "libelle_type_acces"
+      ]
+    },
+    "votre_locataire_demande_un_badge": {
+      "fr": "Votre locataire demande un badge : {libelle}",
+      "en": "Your tenant is requesting an access fob: {libelle}",
+      "traduits": [
+        "libelle"
+      ]
+    },
+    "locataire_lot_le_syndic_vous_le_facturera": {
+      "fr": "{nom} — {noms}. Le syndic vous le facturera.",
+      "en": "{nom} — {noms}. The managing agent will bill you for it."
+    },
+    "vos_badges_a_verifier": {
+      "fr": "Vos badges et télécommandes : à vérifier",
+      "en": "Your access fobs and remotes: to be checked"
+    },
+    "vos_badges_a_verifier_corps": {
+      "fr": "Le conseil syndical vous demande de dire si leur liste est à jour.",
+      "en": "The co-owners' council asks you to say whether their list is up to date."
+    },
+    "badges_verifies_par_le_demandeur": {
+      "fr": "Badges vérifiés par le demandeur",
+      "en": "Access fobs checked by the requester"
+    },
+    "badges_verifies_corps": {
+      "fr": "{nom_affiche} : sa liste de badges est à jour.",
+      "en": "{nom_affiche}: their list of access fobs is up to date."
+    },
+    "stock_de_badges_bas": {
+      "fr": "Stock de badges bas : c'est le moment de commander",
+      "en": "Access fob stock is low: time to order"
+    },
+    "remise_bal_demandeur": {
+      "fr": "Dans votre boîte aux lettres le {jour}, par {nom}.",
+      "en": "In your letterbox on {jour}, by {nom}."
+    },
+    "remise_bal_bailleur": {
+      "fr": "Dans la boîte aux lettres de votre bailleur le {jour}, par {nom}.",
+      "en": "In your landlord's letterbox on {jour}, by {nom}."
+    },
+    "remise_main_propre": {
+      "fr": "En main propre le {jour}, par {nom}.",
+      "en": "Handed over in person on {jour}, by {nom}."
+    },
+    "remise_bal_demandeur_sans_nom": {
+      "fr": "Dans votre boîte aux lettres le {jour}.",
+      "en": "In your letterbox on {jour}."
+    },
+    "remise_bal_bailleur_sans_nom": {
+      "fr": "Dans la boîte aux lettres de votre bailleur le {jour}.",
+      "en": "In your landlord's letterbox on {jour}."
+    },
+    "remise_main_propre_sans_nom": {
+      "fr": "En main propre le {jour}.",
+      "en": "Handed over in person on {jour}."
     }
   },
   "courriels": {

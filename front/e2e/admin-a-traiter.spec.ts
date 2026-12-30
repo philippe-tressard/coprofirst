@@ -11,13 +11,11 @@
  */
 import { expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
+import { DEMANDE } from './demandes-acces';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 
-const COMMANDES = [
-	{ id: 1, user_id: 7, type: 'badge', lot_id: 12, cree_le: '2026-09-30T10:00:00' },
-	{ id: 2, user_id: 8, type: 'télécommande', lot_id: 14, cree_le: '2026-09-30T11:00:00' },
-];
+const COMMANDES = [DEMANDE, { ...DEMANDE, id: 6, demandeur_nom: 'Paul MARTIN' }];
 const DEMANDES = [
 	{
 		id: 3,
@@ -56,7 +54,7 @@ test('Admin › À traiter : trois sections en accordéon, Télémétrie en gest
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
 		if (chemin === '/api/admin/comptes-en-attente/enrichis') return [];
-		if (chemin === '/api/admin/commandes-acces') return COMMANDES;
+		if (chemin === '/api/acces/demandes') return COMMANDES;
 		if (chemin === '/api/admin/demandes-profil') return DEMANDES;
 		return undefined;
 	});
@@ -81,14 +79,15 @@ test('Admin › À traiter : trois sections en accordéon, Télémétrie en gest
 	await expect(entete("Commandes d'accès")).toHaveAttribute('aria-expanded', 'true');
 	await expect(entete("Commandes d'accès").locator('.compte')).toHaveText('2');
 	await expect(entete('Demandes de profil')).toHaveAttribute('aria-expanded', 'false');
-	await expect(page.getByRole('cell', { name: '#7' })).toBeVisible();
+	const traiter = page.getByRole('link', { name: 'Traiter la demande de Anne DURAND' });
+	await expect(traiter).toBeVisible();
 
 	//  Accordéon : ouvrir les demandes replie les commandes.
 	await entete('Demandes de profil').click();
 	await expect(entete('Demandes de profil')).toHaveAttribute('aria-expanded', 'true');
 	await expect(entete("Commandes d'accès")).toHaveAttribute('aria-expanded', 'false');
 	await expect(page.getByText('Alice Dupont')).toBeVisible();
-	await expect(page.getByRole('cell', { name: '#7' })).toHaveCount(0);
+	await expect(traiter).toHaveCount(0);
 
 	//  Un second clic replie : plus rien d'ouvert.
 	await entete('Demandes de profil').click();
@@ -139,8 +138,9 @@ test('Admin › À traiter : trois sections en accordéon, Télémétrie en gest
 	const cartes = page.locator('.onglet-card');
 	//  19 depuis l'onglet « Installations » du registre (#1880) — et toujours 19
 	//  après le rangement par niveau (#2062) : quatre partis, quatre venus. 20 depuis
-	//  l'onglet « Lots » de Copropriété (#2216), 21 depuis « Équipements » (#2442).
-	await expect(cartes).toHaveCount(21);
+	//  l'onglet « Lots » de Copropriété (#2216), 21 depuis « Équipements » (#2442), 22 depuis
+	//  « Badges et télécommandes » (#4370).
+	await expect(cartes).toHaveCount(22);
 	await expect(cartes.first().locator('input').first()).toHaveValue('À traiter');
 
 	await attendreSansDefilementHorizontal(page);

@@ -741,3 +741,24 @@ qu'a un seul doit vivre dans son `<style>`, avec son balisage.
 	color: var(--color-text-muted);
 	margin-bottom: 0.6rem;
 }
+
+/* Une ligne qui attend un geste du conseil : qui, quoi, et le bouton (validations de l'Espace CS,
+   demandes de badge, #4370). */
+.pending-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 1rem;
+	margin-bottom: 0.5rem;
+	flex-wrap: wrap;
+}
+.pending-info {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+}
+.pending-actions {
+	display: flex;
+	gap: 0.5rem;
+	flex-shrink: 0;
+}

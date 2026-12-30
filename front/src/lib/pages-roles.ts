@@ -228,6 +228,14 @@ export const PAGES_ROLES: PageDef[] = [
 					'Les lots selon le règlement — ce qui les dessert, leurs périmètres, et ce qui ne tombe pas juste.',
 			},
 			{
+				id: 'badges',
+				route: '/admin?onglet=badges',
+				label: 'Badges et télécommandes',
+				groupe: '🏢 Copropriété',
+				descriptif:
+					'Ce que le syndic facture pour un badge ou une télécommande, où ils se programment, et quand commander.',
+			},
+			{
 				id: 'fonctionnement',
 				route: '/admin?onglet=fonctionnement',
 				label: 'Fonctionnement',

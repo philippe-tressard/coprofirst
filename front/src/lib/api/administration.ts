@@ -9,7 +9,6 @@
 //  ⚠️ La surface publique NE BOUGE PAS : `index.ts` réexporte tout, et les
 //  quarante et un `from '#lib/api/index.ts'` du front ne changent pas d'une ligne.
 import { api, BASE, buildQuery, postFormData } from './client';
-import type { CommandeAccesEnAttente, CommandeTraitee } from './acces';
 import type { ConsommationIA, UsageIA } from './assistant';
 import type { ServiceCopropriete } from './services';
 import type { FiltreGestionnaire, PorteeTelemetrie, TableauTelemetrie } from './telemetrie';
@@ -92,12 +91,6 @@ export const admin = {
 		//  peu, elle fait recopier la route en entier (#801). Le `<any>` posé alors
 		//  ici est devenu `CompteTraite`, lu dans `traiter_compte` (#1572).
 		api.post<CompteTraite>(`/admin/comptes/${id}/traiter`, data),
-	// Commandes accès
-	commandesAccesEnAttente: () => api.get<CommandeAccesEnAttente[]>('/admin/commandes-acces'),
-	traiterCommandeAcces: (
-		id: number,
-		data: { action: string; motif_refus?: string; codes?: string[] },
-	) => api.post<CommandeTraitee>(`/admin/commandes-acces/${id}/traiter`, data),
 	// Sauvegardes
 	backupConfig: () => api.get<ConfigSauvegarde | null>('/admin/sauvegardes/config'),
 	//  L'API n'écrit que ces deux réglages (#2055) : la sauvegarde est quotidienne.

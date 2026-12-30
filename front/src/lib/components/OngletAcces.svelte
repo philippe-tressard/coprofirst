@@ -55,6 +55,7 @@
 	//  sur l'écran du parc.
 	import { isBailleur, isLocataire, quandAuthResolue } from '#lib/stores/auth.ts';
 	import MesAcces from '#lib/components/MesAcces.svelte';
+	import MesDemandesAcces from '#lib/components/demandes-acces/MesDemandesAcces.svelte';
 	import AccesConnexes from '#lib/components/AccesConnexes.svelte';
 	import { bailEnCours, nomLocataire } from '#lib/bail.ts';
 	import { seRend } from '#lib/acces-bail.ts';
@@ -68,19 +69,12 @@
 	let mesBaux: Bail[] = [];
 	let loading = true;
 
-	// Formulaire demande
-	let formLotId = '';
-	let formType = 'vigik';
-	let formQuantite = 1;
-	let formMotif = '';
-	let submitting = false;
+	/** Avance à chaque demande envoyée : « Mes demandes » se relit. */
+	let demandesEnvoyees = 0;
 
 	//  Pas `onMount` : il précède le layout qui charge l'utilisateur (#1486).
 	quandAuthResolue(async () => {
 		try {
-			//  ⚠️ `mesCommandes()` n'est plus appelée (12/09/2026) : la section
-			//  Archives a quitté ces onglets, et charger une liste que rien
-			//  n'affiche serait un aller-retour pour personne.
 			//  Une liste par rôle, chacune à SA place : un locataire qui est aussi
 			//  bailleur recevait ses accès reçus à la place de ses baux, les deux
 			//  lisant le quatrième résultat.
@@ -100,25 +94,6 @@
 			loading = false;
 		}
 	});
-
-	async function soumettreCommande() {
-		if (!formLotId) {
-			toast('error', $t('Sélectionnez un lot'));
-			return;
-		}
-		submitting = true;
-		await tenter(async () => {
-			await accesApi.creerCommande({
-				lot_id: Number(formLotId),
-				type: formType,
-				quantite: formQuantite,
-				motif: formMotif || undefined,
-			});
-			showForm = false;
-			formMotif = '';
-		}, $t('Demande envoyée au conseil syndical'));
-		submitting = false;
-	}
 
 	//  Après un badge confié ou repris (#3777) : la fiche de la personne se relit au serveur.
 	async function relireMesBadges() {
@@ -288,17 +263,15 @@
 		bind:showForm
 		bind:showDeclareForm
 		{mesLots}
-		{soumettreCommande}
+		demandeEnvoyee={() => (demandesEnvoyees += 1)}
 		{declarerBadge}
-		bind:formLotId
-		bind:formType
-		bind:formQuantite
-		bind:formMotif
-		{submitting}
 		{declaring}
 		bind:declareType
 		bind:declareCode
 	/>
+
+	<!--  Les deux types ensemble, sous chaque onglet : on suit une demande, pas un type. -->
+	<MesDemandesAcces version={demandesEnvoyees} />
 
 	<!-- Vue par locataire (bailleurs uniquement) -->
 	{#if $isBailleur && mesBaux.length > 0}

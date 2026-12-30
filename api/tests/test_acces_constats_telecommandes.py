@@ -70,13 +70,26 @@ def test_une_tc_sans_lot_est_citee_par_son_code_jamais_comme_un_lot(session, fix
     lot = _lot(session, "705")
     _tc(session, "T5", lot, '["portail"]')
     _tc(session, "T6", lot, '["portail"]')
-    session.add(Telecommande(code="TC-0003", perimetre_cible='["portail"]'))
+    session.add(
+        Telecommande(
+            code="TC-0003", user_id=_compte(session, "SansLot").id, perimetre_cible='["portail"]'
+        )
+    )
     session.commit()
     manque = _constats(session)["tc_sans_acces_fixe"]
     assert manque.lots == ["705 (2 télécommandes)"]
     assert manque.objets == ["télécommande TC-0003"]
     en = _constats(session, "en")["tc_sans_acces_fixe"]
     assert (en.lots, en.objets) == (["705 (2 remote controls)"], ["remote control TC-0003"])
+
+
+def test_une_telecommande_en_stock_ne_se_juge_pas(session, fixes):
+    """#4370 : elle n'est à personne ; ses accès viendront du lot qui la recevra."""
+    session.add_all(
+        [Telecommande(code="TC-0010"), Telecommande(code="TC-0011", perimetre_cible='["portail"]')]
+    )
+    session.commit()
+    assert _constats(session) == {}
 
 
 def test_un_lot_du_conseil_n_est_pas_en_exces(session, fixes):

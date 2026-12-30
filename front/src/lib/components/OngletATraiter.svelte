@@ -27,20 +27,19 @@
 	import BadgeStatutCompte from '#lib/components/BadgeStatutCompte.svelte';
 	import {
 		admin as adminApi,
-		type CommandeAccesEnAttente,
 		type CompteEnAttenteEnrichi,
+		type DemandeLigne,
 		type DemandeProfil,
 		type DemandeSuppressionEnAttente,
 		type User,
 	} from '#lib/api/index.ts';
 	import DemandesSuppressionATraiter from '#lib/components/DemandesSuppressionATraiter.svelte';
 	import DemandesProfilATraiter from '#lib/components/DemandesProfilATraiter.svelte';
+	import FileDemandesAcces from '#lib/components/demandes-acces/FileDemandesAcces.svelte';
 	import { badgeRole, libelleRole } from '#lib/roles.ts';
-	import { typeAccesLabel } from '#lib/types-acces.ts';
 	import { basculer } from '#lib/accordeon.ts';
 	import { demandeVierge, validerCompte } from '#lib/comptes.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
-	import { accepterCommandeAcces, refuserCommandeAcces } from '#lib/commandes-acces.ts';
 	import { fmtDatetimeShort } from '#lib/date.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
@@ -54,7 +53,7 @@
 	export let comptesLoading = true;
 	/** Non vide = on n'a PAS pu regarder. Distinct de « la liste est vide ». */
 	export let erreurComptes = '';
-	export let commandes: CommandeAccesEnAttente[] = [];
+	export let commandes: DemandeLigne[] = [];
 	export let commandesLoading = true;
 	export let erreurCommandes = '';
 	export let demandesProfil: DemandeProfil[] = [];
@@ -133,27 +132,6 @@
 			toast('error', messageErreur(e));
 		} finally {
 			cvSubmitting = false;
-		}
-	}
-
-	//  Commandes d'accès
-	async function accepterCommande(id: number) {
-		try {
-			if (!(await accepterCommandeAcces(id))) return;
-			toast('success', $t('Commande acceptée.'));
-			commandes = commandes.filter((c) => c.id !== id);
-		} catch (e) {
-			toast('error', messageErreur(e));
-		}
-	}
-
-	async function refuserCommande(id: number, motif: string) {
-		try {
-			await refuserCommandeAcces(id, motif);
-			toast('info', $t('Commande refusée.'));
-			commandes = commandes.filter((c) => c.id !== id);
-		} catch (e) {
-			toast('error', messageErreur(e));
 		}
 	}
 </script>
@@ -298,34 +276,7 @@
 			messageVide={$t('Toutes les demandes d’accès ont été traitées.')}
 		/>
 	{:else}
-		<div class="card">
-			<table class="table">
-				<thead>
-					<tr>
-						<th>{$t('Utilisateur')}</th><th>{$t('Type')}</th><th>{$t('Lot')}</th>
-						<th>{$t('Date')}</th><th>{$t('Actions')}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each commandes as cmd (cmd.id)}
-						<tr>
-							<td class="nom-compte">#{cmd.user_id}</td>
-							<td><span class="badge badge-blue">{$t(typeAccesLabel(cmd.type))}</span></td>
-							<td class="muted">{cmd.lot_id ?? ''}</td>
-							<td class="text-muted-sm">{fmtDatetimeShort(cmd.cree_le)}</td>
-							<td>
-								<div class="action-row">
-									<AccepterRefuser
-										onAccepter={() => accepterCommande(cmd.id)}
-										onRefuser={(motif) => refuserCommande(cmd.id, motif)}
-									/>
-								</div>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<FileDemandesAcces demandes={commandes} />
 	{/if}
 </SectionRepliee>
 

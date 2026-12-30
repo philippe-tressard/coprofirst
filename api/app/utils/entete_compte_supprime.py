@@ -57,7 +57,7 @@ def _avec_entete(session: Session, modele, colonne) -> list:
     )
 
 
-def _nom_propre_au_compte(session: Session, compte: Utilisateur) -> str:
+def nom_propre_au_compte(session: Session, compte: Utilisateur) -> str:
     """La clé de son nom — vide si une autre personne connue porte le même."""
     cle = cle_du_nom(nom_affiche(compte.prenom, compte.nom))
     autres = [
@@ -137,7 +137,7 @@ def retirer_le_nom(session: Session, compte: Utilisateur) -> int:
         if e.par is not None and dossier.saisi_pour_user_id == compte.id:
             auteur.add(e.ligne)
 
-    son_nom = _nom_propre_au_compte(session, compte)
+    son_nom = nom_propre_au_compte(session, compte)
 
     def remplacer(e: Entete) -> tuple[str | None, str | None]:
         est_auteur = e.ligne in auteur or (son_nom and cle_du_nom(e.nom) == son_nom)

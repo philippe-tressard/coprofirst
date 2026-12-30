@@ -4,7 +4,7 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-from typing import Any, Optional
+from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, NaiveDatetime
@@ -23,7 +23,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas_communs import CorpsRecu
-from app.utils import horloge, messages_api
+from app.utils.demandes_acces import etapes, gestes, stock
 from app.utils.lots_delegues import eteindre
 from app.utils.lots_rattaches import retirer_des_lignes
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
@@ -32,10 +32,7 @@ from app.utils.nom_valide import nom_de
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404, precharger
 from app.utils.valeurs import valeur
-from app.utils.email.langue_envoi import selon_langue
-from app.utils.types_acces import libelle_statut_commande, libelle_type_acces
-from app.utils.cloche import sonner_systeme
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.utils.langue import langue_de_la_requete
 from app.utils.comptes import comptes_ouverts
 
 router = APIRouter()
@@ -128,34 +125,6 @@ class CommandeAction(CorpsRecu):
     codes: list[str] = []
 
 
-def _poser_les_badges(session: Session, cmd: CommandeAcces, codes: list[str]) -> None:
-    """Une commande acceptée pose ses badges sur le lot commandé (#1194, V3).
-
-    🔴 Elle n'en créait AUCUN : le badge remis au résident n'existait nulle part,
-    ni dans sa liste, ni au parc — il fallait le déclarer une seconde fois. Les
-    codes se saisissent à l'acceptation quand on les connaît ; sans code, rien
-    n'est créé (un badge sans numéro ne désigne aucun objet).
-    """
-    from app.utils.acces_gestes import _acces_json
-    from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
-    from app.utils.types_acces import TYPES_ACCES
-
-    type_acces = TYPES_ACCES.get(cmd.type)
-    if type_acces is None:
-        return
-    for code in {c.strip() for c in codes if c and c.strip()}:
-        exiger_code_libre(session, type_acces, code)
-        objet = type_acces.modele(
-            code=code,
-            lot_id=cmd.lot_id,
-            user_id=cmd.user_id,
-            perimetre_cible=_acces_json(session, type_acces, None, cmd.lot_id, cmd.user_id),
-        )
-        session.add(objet)
-        session.flush()
-        synchroniser_import(session, type_acces, objet)
-
-
 @router.post("/commandes-acces/{cmd_id}/traiter", response_model=CommandeTraitee)
 def traiter_commande(
     cmd_id: int,
@@ -164,61 +133,24 @@ def traiter_commande(
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_cs_or_admin),
 ):
+    """Accepter ou refuser d'un seul geste — ce qu'appellent les apps publiées.
+
+    Le site traite la demande étape par étape (`routers/acces/demandes`, #4370). Les deux passent
+    par les mêmes gestes : un badge accepté se pose sur le lot, et sort du stock s'il y était. Une
+    demande dont une étape est faite se termine sur le site : 409.
+    """
     if body.action not in _DECISIONS:
         raise HTTPException(400, "Action invalide (accepter | refuser)")
     cmd = ou_404(session, CommandeAcces, cmd_id, "Commande")
-    #  Deux membres du conseil la traitent en même temps : le second lit la décision du premier.
-    session.refresh(cmd, with_for_update=True)
-    if cmd.statut != StatutCommande.en_attente:
-        raise HTTPException(409, "Cette commande a déjà été traitée.")
-
-    cmd.statut = _DECISIONS[body.action]
-    cmd.traite_par_id = admin.id
-    cmd.traite_le = horloge.maintenant()
-    cmd.motif_refus = body.motif_refus
-    if cmd.statut == StatutCommande.acceptee:
-        _poser_les_badges(session, cmd, body.codes)
-
-    sonner_systeme(
-        session,
-        "sa_demande",
-        destinataire_id=cmd.user_id,
-        type="vigik",
-        #  Composé en français, traduit entier pour son destinataire (`cloche.rediger`, #3392).
-        titre=f"Commande {libelle_type_acces(cmd.type, langue=LANGUE_PAR_DEFAUT)} : "
-        f"{libelle_statut_commande(cmd.statut, langue=LANGUE_PAR_DEFAUT)}",
-        corps=body.motif_refus or "Votre demande a été traitée.",
-        lien="/mon-lot",
-    )
-    session.add(cmd)
-
-    # ── Email au demandeur ────────────────────────────────────────────────
-    # Les modèles `vigik_accepte` / `vigik_refuse` existaient depuis l'origine
-    # sans qu'aucun code ne les envoie : le demandeur n'était prévenu que par une
-    # notification dans l'application, qu'il ne voit que s'il l'ouvre. Pour une
-    # demande de badge ou de télécommande — un objet qu'il faut ensuite venir
-    # retirer — l'e-mail est le canal qui atteint vraiment (01/08/2026).
-    accepte = cmd.statut == StatutCommande.acceptee
-    demandeur = session.get(Utilisateur, cmd.user_id)
-    if demandeur and demandeur.email:
-        from app.utils.email import send_email
-
-        ctx_vigik: dict[str, Any] = {
-            "destinataire": {"prenom": demandeur.prenom, "nom": demandeur.nom},
-            "type": selon_langue(libelle_type_acces, cmd.type),
-        }
-        if not accepte:
-            ctx_vigik["motif"] = body.motif_refus or selon_langue(
-                messages_api.texte, "Aucun motif précisé."
-            )
-        background_tasks.add_task(
-            send_email,
-            code="vigik_accepte" if accepte else "vigik_refuse",
-            to=demandeur.email,
-            context=ctx_vigik,
-            destinataire_id=demandeur.id,
-        )
-
+    deja = etapes.verrouiller(session, cmd)
+    statut = _DECISIONS[body.action]
+    if statut == StatutCommande.acceptee:
+        gestes.accepter_d_un_geste(session, cmd, deja, body.codes, admin)
+    else:
+        gestes.exiger_refusable(deja)
+    gestes.fermer_la_demande(session, cmd, statut, body.motif_refus, admin)
+    stock.apres_mouvement(session)
+    gestes.dire_la_decision(session, cmd, background_tasks)
     session.commit()
     return {"statut": cmd.statut}
 

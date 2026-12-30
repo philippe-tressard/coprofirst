@@ -8,6 +8,8 @@ export interface EntreeFaq {
 	categorie: string;
 	question: string;
 	reponse: string;
+	/** La réponse telle qu'elle s'écrit, `{prix_vigik}` compris (#4370) — au conseil seul. */
+	reponse_source?: string | null;
 	ordre: number;
 	/** Toujours vrai dans `list` ; `listAll` (CS/admin) rend aussi les inactives. */
 	actif: boolean;

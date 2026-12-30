@@ -234,6 +234,9 @@ EMPLACEMENTS: dict[str, str] = {
     #  Une clé ou un matériel (#4362) : l'adresse que porte le QR code de son étiquette, et
     #  celle du rappel envoyé au conseil. L'ancre survit au passage par la connexion.
     "objet": "/espace-cs/materiel",
+    #  Une demande de badge ou de télécommande (#4370) : le conseil la traite au-dessus de la
+    #  liste des badges, et la cloche l'ouvre directement.
+    "demande-acces": "/espace-cs/badges",
 }
 
 

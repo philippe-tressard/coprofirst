@@ -180,6 +180,9 @@ class CommandeFiche(BaseModel):
     quantite: int
     lot_nom: str = ""
     cree_le: datetime
+    #: « Étape 2 sur 6 » (#4370).
+    rang: int = 1
+    total: int = 1
 
 
 class ElementParticipation(BaseModel):

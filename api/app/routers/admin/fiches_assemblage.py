@@ -63,6 +63,7 @@ from app.utils.batiments import libelle_batiment
 from app.utils.baux_en_cours import clause_en_place
 from app.utils.communaute import ban_en_cours, fin_du_ban
 from app.utils.comptes import est_compte_technique
+from app.utils.demandes_acces import etapes
 from app.utils.etages import etage_label
 from app.utils.lecture import lire_objet
 from app.utils.lecture_lots import designations
@@ -111,15 +112,21 @@ def _commandes(nommeur: Nommeur, user_id: int) -> list[CommandeFiche]:
         .order_by(CommandeAcces.cree_le)
     ).all()
     nommeur.precharger(lots=[c.lot_id for c in commandes])
-    return [
-        lire_objet(
-            CommandeFiche,
-            c,
-            type_libelle=libelle_type_acces(c.type, nommeur.langue),
-            lot_nom=nommeur.lot(c.lot_id),
+    faites = etapes.faites(nommeur.session, [c.id for c in commandes])
+    sortie = []
+    for c in commandes:
+        _, rang, total = etapes.avancement(c, faites[c.id])
+        sortie.append(
+            lire_objet(
+                CommandeFiche,
+                c,
+                type_libelle=libelle_type_acces(c.type, nommeur.langue),
+                lot_nom=nommeur.lot(c.lot_id),
+                rang=rang,
+                total=total,
+            )
         )
-        for c in commandes
-    ]
+    return sortie
 
 
 def _baux_en_cours(session: Session, lot_ids: list[int]) -> dict[int, LocationBail]:
