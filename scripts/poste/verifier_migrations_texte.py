@@ -216,6 +216,9 @@ def principal(site: str, base: str) -> str:
     )
     os.environ.setdefault("SECRET_KEY", "verification-hors-base-" + "x" * 24)
     os.environ.setdefault("FICHIER_ENV", os.devnull)
+    #  Les textes lus sont ceux de la référence : une migration qui n'agit que chez elle
+    #  (0447) se tairait sous un autre rôle, et le point rendrait OK sans l'avoir jouée.
+    os.environ["ROLE_INSTALLATION"] = "reference"
     chemins = migrations_du_lot(base)
     candidates = [c for c in chemins if nomme_un_texte_servi(c)]
     hors_portee = [
