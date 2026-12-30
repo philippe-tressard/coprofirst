@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.114.0",
+  "version": "1.115.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -2796,6 +2796,13 @@
         "{nom} est maintenant président du CS": "{nom} is now chair of the co-owners' council",
         "+ Nouveau membre CS": "+ New co-owners' council member",
         "Inscrit lié": "Linked account",
+        "Inscrit lié : {nom}": "Linked account: {nom}",
+        "Aucun inscrit lié": "No linked account",
+        "Fiche liée à un autre inscrit": "Record linked to another account",
+        "{fiche} : cette fiche reste liée à un autre inscrit, {inscrit}. Les résidents y verront la photo de ce compte.": "{fiche}: this record is still linked to another account, {inscrit}. Residents will see that account's photo on it.",
+        "Si ce n’est plus la même personne, revenez à la fiche et cliquez sur « Délier ».": "If this is no longer the same person, go back to the record and click “Unlink”.",
+        "Garder le lien": "Keep the link",
+        "Revenir à la fiche": "Back to the record",
         "Délier": "Unlink",
         "Aucun inscrit lié : il en faut un seul à ce prénom et ce NOM": "No linked account: exactly one must have this first name and SURNAME",
         "Civilité": "Title",

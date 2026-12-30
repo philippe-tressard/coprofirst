@@ -156,19 +156,26 @@ def annuaire(
 # ── Annuaire CS — gestion (CS + admin) ──────────────────────────────────────
 #
 #  Typé le 05/11/2026 (#2522) : l'administration lit ce que les résidents lisent,
-#  plus les deux champs de gestion (`ordre`, `user_id`) — `pour_administration`
-#  de `utils/annuaire`. Les écritures rendent la composition ENREGISTRÉE : le lien
+#  plus les champs de gestion (`ordre`, `user_id` et le nom de cet inscrit) —
+#  `pour_administration` de `utils/annuaire`. Les écritures rendent la composition ENREGISTRÉE : le lien
 #  à un inscrit et le logement que le serveur vient de rapprocher s'y lisent.
 
 
-class MembreConseilAdmin(MembreConseilLu):
+class ChampsDeGestion(BaseModel):
+    """Ce que l'administration lit d'une fiche en plus des résidents."""
+
     ordre: int
     user_id: Optional[int] = None
+    #: « Prénom NOM » du compte lié : la fiche peut en porter un autre (#4386).
+    inscrit_nom_affiche: Optional[str] = None
 
 
-class MembreSyndicAdmin(MembreSyndicLu):
-    ordre: int
-    user_id: Optional[int] = None
+class MembreConseilAdmin(ChampsDeGestion, MembreConseilLu):
+    pass
+
+
+class MembreSyndicAdmin(ChampsDeGestion, MembreSyndicLu):
+    pass
 
 
 class CompositionConseil(ConseilLu):
@@ -198,6 +205,11 @@ class Rapprochement(LibellesDansLaLangue):
 
     #: Le seul inscrit de ce nom et de ce prénom — aucun si l'appel ne donne pas le prénom.
     user_id: Optional[int] = None
+    #: « Prénom NOM » de cet inscrit.
+    inscrit_nom_affiche: Optional[str] = None
+    #: La fiche est déjà liée à un compte (`user_id` de la demande) dont elle ne porte plus ni
+    #: le prénom ni le nom : à confirmer avant d'enregistrer (#4386).
+    lien_a_revoir: bool = False
     batiment_id: Optional[int] = None
     #: Le NUMÉRO du bâtiment (« A »).
     batiment_nom: Optional[str] = None
@@ -215,22 +227,32 @@ def rapprocher_un_nom(
     nom: str,
     prenom: Optional[str] = None,
     localiser: bool = True,
+    user_id: Optional[int] = None,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le nom qu'on saisit dans une fiche : l'inscrit qu'il désigne avec le prénom, et son
-    logement.
+    logement. `user_id` : l'inscrit auquel la fiche est déjà liée.
 
     L'écran le montre dès la frappe ; le `PUT` applique la même règle à ce qu'il
     reçoit — l'app iOS n'a rien à rapprocher elle-même (#2522).
     """
     return Rapprochement.model_validate(
-        rapprochement(session, nom, prenom, localiser=localiser)
+        rapprochement(session, nom, prenom, localiser=localiser, lie=user_id)
     ).dans_la_langue(langue_de_la_requete(request))
 
 
-class MembreCSIn(CorpsRecu):
+class LienDuMembreIn(CorpsRecu):
+    """Le lien d'une fiche à un inscrit, tel que l'écran l'envoie."""
+
+    user_id: Optional[int] = None
+    #: Le conseil vient de délier cette fiche : `user_id` absent est voulu, le serveur ne
+    #: cherche pas d'inscrit (#4386). Faux par défaut : une app publiée ne l'envoie pas.
+    lien_retire: bool = False
+
+
+class MembreCSIn(LienDuMembreIn):
     #  🔴 L'IDENTIFIANT, ajouté le 31/08/2026. Le front le renvoyait DÉJÀ — il
     #  repasse la liste telle que le GET la lui a donnée — et ce schéma le jetait
     #  en silence. Sans lui, le PUT ne peut pas savoir qui est qui, et il ne lui
@@ -242,7 +264,6 @@ class MembreCSIn(CorpsRecu):
     batiment_id: Optional[int] = None
     etage: Optional[int] = None
     est_president: bool = False
-    user_id: Optional[int] = None
 
 
 class CompositionCSIn(CorpsRecu):
@@ -323,7 +344,7 @@ def put_composition_cs(
 # ── Annuaire Syndic — gestion (CS + admin) ──────────────────────────────────
 
 
-class MembreSyndicIn(CorpsRecu):
+class MembreSyndicIn(LienDuMembreIn):
     #  L'identifiant, comme `MembreCSIn` : sans lui le PUT ne sait pas qui est
     #  qui et recrée tout le monde (09/10/2026, voir `reconcilier_membres`).
     id: Optional[int] = None
@@ -334,7 +355,6 @@ class MembreSyndicIn(CorpsRecu):
     email: Optional[TexteCourt] = None
     telephone: Optional[TexteCourt] = None
     est_principal: bool = False
-    user_id: Optional[int] = None
 
 
 class SyndicIn(CorpsRecu):

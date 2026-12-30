@@ -54,7 +54,7 @@
   |---|---|
   | la carte, son en-tête, le geste asymétrique, l'accent de bordure | les champs propres, par les `<slot>` |
   | l'identité — civilité, prénom, NOM — et sa saisie | ce qu'on fait du nom saisi (`on:nom`, qui dit le champ) |
-  | le lien vers un inscrit : « Inscrit lié », « Délier », « Aucun inscrit » | qui est lié, par `membre.user_id` |
+  | le lien vers un inscrit : « Inscrit lié : Prénom NOM », « Délier », « Aucun inscrit » | qui est lié (`LienInscrit`) |
   | le pied Enregistrer / Annuler | ce que « enregistrer » veut dire, par `on:enregistrer` |
 
   ⚠️ Le « Prénom NOM » du titre n'est PAS composé ici : la saisie le demande au
@@ -63,6 +63,7 @@
 <script context="module" lang="ts">
 	import CarteListe from '#lib/components/CarteListe.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import { type LienInscrit } from '#lib/annuaire-rapprochement.ts';
 	/**
 	 *  Ce que TOUT membre d'annuaire porte, quel que soit son côté.
 	 *
@@ -72,12 +73,10 @@
 	 *  chose divergeraient au premier champ ajouté ; ici, un champ ajouté à la
 	 *  base arrive dans les deux.
 	 */
-	export interface MembreBase {
+	export interface MembreBase extends LienInscrit {
 		genre: string;
 		prenom: string;
 		nom: string;
-		/** L'inscrit rapproché de ce membre, ou `null` s'il n'en a pas. */
-		user_id: number | null;
 	}
 </script>
 
@@ -140,6 +139,12 @@
 	 *   dans les deux copies, avec la même valeur. */
 	$: sansCorrespondance =
 		!membre.user_id && membre.prenom.trim() !== '' && membre.nom.trim().length >= 2;
+
+	/**  À QUI la fiche est liée : elle peut porter un autre nom que l'inscrit, dont elle
+	 *   montre la photo à tous les résidents (#4386). */
+	$: inscritLie = membre.inscrit_nom_affiche
+		? $t('Inscrit lié : {nom}', { nom: membre.inscrit_nom_affiche })
+		: $t('Inscrit lié');
 </script>
 
 <!--  `role="presentation"` et non `role="button"` : le conteneur n'est plus
@@ -222,14 +227,16 @@
 				<div class="user-link-indicator">
 					{#if membre.user_id}
 						<span class="user-linked">
-							<span>&#x1F517; {$t('Inscrit lié')}</span>
+							<span>&#x1F517; {inscritLie}</span>
 							<button type="button" class="btn-unlink" on:click={() => dispatch('delier')}>
 								{$t('Délier')}
 							</button>
 						</span>
 					{:else if sansCorrespondance}
 						<span class="user-no-match">
-							{$t('Aucun inscrit lié : il en faut un seul à ce prénom et ce NOM')}
+							{membre.lien_retire
+								? $t('Aucun inscrit lié')
+								: $t('Aucun inscrit lié : il en faut un seul à ce prénom et ce NOM')}
 						</span>
 					{/if}
 				</div>
@@ -262,7 +269,7 @@
 				      les deux copies l'affichaient, chacune avec son balisage. -->
 				{#if membre.user_id}
 					<div class="user-link-indicator">
-						<span class="user-linked">&#x1F517; {$t('Inscrit lié')}</span>
+						<span class="user-linked">&#x1F517; {inscritLie}</span>
 					</div>
 				{/if}
 			{/if}

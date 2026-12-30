@@ -26,6 +26,8 @@ export interface MembreConseilAdmin {
 	photo_url: string | null;
 	ordre: number;
 	user_id: number | null;
+	/** « Prénom NOM » du compte lié : la fiche peut en porter un autre (#4386). */
+	inscrit_nom_affiche: string | null;
 }
 
 /**  `GET /admin/annuaire/cs` (`CompositionConseil`). */
@@ -56,6 +58,8 @@ export interface MembreSyndicAdmin {
 	photo_url: string | null;
 	ordre: number;
 	user_id: number | null;
+	/** « Prénom NOM » du compte lié : la fiche peut en porter un autre (#4386). */
+	inscrit_nom_affiche: string | null;
 }
 
 /**  `GET /admin/annuaire/syndic` (`InfoSyndicAdmin`). Le nom vient du CONTRAT quand
@@ -82,6 +86,10 @@ export interface SyndicEnregistre extends InfoSyndicAdmin {
  *   inscrit de ce prénom et de ce NOM, et le logement d'après le registre importé (#2522). */
 export interface Rapprochement {
 	user_id: number | null;
+	/** « Prénom NOM » de cet inscrit. */
+	inscrit_nom_affiche: string | null;
+	/** La fiche est déjà liée à un inscrit dont elle ne porte plus ni le prénom ni le NOM. */
+	lien_a_revoir: boolean;
 	batiment_id: number | null;
 	/** Le NUMÉRO du bâtiment (« A »). */
 	batiment_nom: string | null;
@@ -96,9 +104,15 @@ export const annuaireAdmin = {
 	getSyndic: () => api.get<InfoSyndicAdmin>('/admin/annuaire/syndic'),
 	putSyndic: (data: unknown) => api.put<SyndicEnregistre>('/admin/annuaire/syndic', data),
 	/** Ce qu'un nom saisi désigne : l'inscrit de ce prénom et de ce NOM (#4368), et
-	 *  (`localiser`) le logement au NOM (#2522). */
-	rapprocher: (nom: string, prenom: string, localiser: boolean) =>
+	 *  (`localiser`) le logement au NOM (#2522). `lie` : l'inscrit auquel la fiche est
+	 *  déjà liée, pour savoir si elle est devenue celle d'un autre (#4386). */
+	rapprocher: (nom: string, prenom: string, localiser: boolean, lie: number | null) =>
 		api.get<Rapprochement>(
-			`/admin/annuaire/rapprochement${buildQuery({ nom, prenom, localiser: String(localiser) })}`,
+			`/admin/annuaire/rapprochement${buildQuery({
+				nom,
+				prenom,
+				localiser: String(localiser),
+				user_id: lie?.toString(),
+			})}`,
 		),
 };

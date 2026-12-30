@@ -20,11 +20,38 @@ import { annuaireAdmin } from '#lib/api/index.ts';
 /** Le nom le plus court qui vaille une question — le serveur n'en cherche pas plus court. */
 const NOM_MIN = 2;
 
+/** Le lien d'une fiche à un inscrit, tel que l'écran le tient (#4386). */
+export interface LienInscrit {
+	/** L'inscrit rapproché de ce membre, ou `null` s'il n'en a pas. */
+	user_id: number | null;
+	/** « Prénom NOM » de cet inscrit : la fiche peut en porter un autre. */
+	inscrit_nom_affiche: string | null;
+	/** « Délier » : le serveur ne cherche pas d'inscrit à l'enregistrement. */
+	lien_retire: boolean;
+	/** La fiche liée est devenue celle d'un autre — jugé par le SERVEUR, à confirmer. */
+	lien_a_revoir: boolean;
+}
+
+export const SANS_LIEN: LienInscrit = {
+	user_id: null,
+	inscrit_nom_affiche: null,
+	lien_retire: false,
+	lien_a_revoir: false,
+};
+
+/** Le lien d'un membre que le serveur vient de rendre. */
+export const lienServi = (
+	m: Pick<LienInscrit, 'user_id' | 'inscrit_nom_affiche'>,
+): LienInscrit => ({
+	...SANS_LIEN,
+	user_id: m.user_id ?? null,
+	inscrit_nom_affiche: m.inscrit_nom_affiche ?? null,
+});
+
 /** Ce qu'une fiche donne à rapprocher — `CarteMembre` en porte davantage. */
-interface FicheSaisie {
+interface FicheSaisie extends LienInscrit {
 	prenom: string;
 	nom: string;
-	user_id: number | null;
 }
 
 /** Le champ qu'on vient de saisir : le prénom ne dit rien du logement. */
@@ -44,7 +71,11 @@ export type ChampDuNom = 'prenom' | 'nom';
  * 🔴 Un lien trouvé en chemin se retire à la frappe suivante, AVANT la question :
  * « Jean » désigne quelqu'un d'autre que « Jean-Baptiste », et le `PUT` garde le lien
  * qu'on lui envoie. Un lien ENREGISTRÉ ne bouge pas (`enregistre`, après un envoi
- * réussi) : seul « Délier » l'ôte.
+ * réussi) : seul « Délier » l'ôte. Si la fiche devient celle d'un autre, elle le
+ * garde — `lien_a_revoir` le dit, et l'écran le fait confirmer (#4386).
+ *
+ * « Délier » vaut pour le nom affiché : retapé, il se cherche de nouveau, et l'écran
+ * montre qui il trouve. C'est ainsi qu'une fiche change de personne.
  *
  * ⚠️ Un échec ne se dit pas ici, et c'est voulu : le `PUT` refait le rapprochement
  * côté serveur, donc rien ne se perd — un toast à chaque lettre, en revanche,
@@ -60,20 +91,19 @@ export function rapprochementParNom(localiser: boolean) {
 
 	async function surSaisie(fiche: FicheSaisie, champ: ChampDuNom): Promise<boolean> {
 		const numero = ++derniere;
-		if (trouvees.delete(fiche)) fiche.user_id = null;
+		if (trouvees.delete(fiche)) Object.assign(fiche, SANS_LIEN);
+		fiche.lien_retire = false;
 		if (champ === 'nom' && localiser) aLoger.add(fiche);
 		if (fiche.nom.trim().length < NOM_MIN) return false;
 		try {
-			const { user_id, ...logement } = await annuaireAdmin.rapprocher(
-				fiche.nom,
-				fiche.prenom,
-				aLoger.has(fiche),
-			);
+			const { user_id, inscrit_nom_affiche, lien_a_revoir, ...logement } =
+				await annuaireAdmin.rapprocher(fiche.nom, fiche.prenom, aLoger.has(fiche), fiche.user_id);
 			if (numero !== derniere) return false;
 			aLoger.delete(fiche);
+			fiche.lien_a_revoir = lien_a_revoir;
 			if (logement.batiment_id !== null || logement.etage !== null) Object.assign(fiche, logement);
 			if (user_id !== null && fiche.user_id === null) {
-				fiche.user_id = user_id;
+				Object.assign(fiche, { user_id, inscrit_nom_affiche });
 				trouvees.add(fiche);
 			}
 			return true;
