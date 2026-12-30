@@ -6,8 +6,8 @@ ignore, revenir en arrière reste un changement d'image (#1757).
 Les télécommandes déjà gardées en réserve dans le registre valent un stock compté : elles viennent
 du site de gestion. Les Vigik n'y sont pas — leur stock reste à compter, bâtiment par bâtiment.
 
-Revision ID: 0450
-Revises: 0449
+Revision ID: 0454
+Revises: 0453
 """
 
 import sqlalchemy as sa
@@ -15,8 +15,8 @@ import sqlalchemy as sa
 from alembic import op
 from app.utils.colonnes_presentes import colonnes_presentes, tables_presentes
 
-revision = "0450"
-down_revision = "0449"
+revision = "0454"
+down_revision = "0453"
 branch_labels = None
 depends_on = None
 

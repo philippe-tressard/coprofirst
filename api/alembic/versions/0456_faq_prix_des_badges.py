@@ -7,8 +7,8 @@ ni la réponse ni les réglages ne changent, et les prix se saisissent dans l'ad
 
 Revenir à l'image précédente montrerait le repère au lieu du prix, dans cette seule réponse.
 
-Revision ID: 0452
-Revises: 0451
+Revision ID: 0456
+Revises: 0455
 """
 
 import logging
@@ -20,15 +20,15 @@ from alembic import op
 from app.utils.demandes_acces.prix_faq import afficher, cite_un_prix, relever
 from app.utils.demandes_acces.reglages import cle_prix
 
-revision = "0452"
-down_revision = "0451"
+revision = "0456"
+down_revision = "0455"
 branch_labels = None
 depends_on = None
 
 #: La question que deux écrans visent par `/faq#badge-prix` (`#lib/faq`, `estQuestionPrixBadge`).
 QUESTION = re.compile(r"prix.*badge|badge.*prix", re.I)
 
-journal = logging.getLogger("alembic.0452")
+journal = logging.getLogger("alembic.0456")
 
 _faq = sa.table("faq_item", sa.column("id"), sa.column("question"), sa.column("reponse"))
 _config = sa.table("config_site", sa.column("cle"), sa.column("valeur"))

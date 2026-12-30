@@ -65,7 +65,7 @@
 	$: onglets = ongletsOuverts(pageId, $droitsOnglet).filter((o) => !masques.includes(o.id));
 	//  Les GROUPES de la rangée (`groupe` dans la table), dans l'ordre de la
 	//  table. Une page sans groupe n'en a qu'un, sans nom — c'est le cas de
-	//  toutes, sauf l'administration.
+	//  toutes, sauf l'administration et l'Espace CS (arbitrage n° 135).
 	//
 	//  🔴 Deux rangées depuis le 21/10/2026 (#2062, variante A de la maquette) :
 	//  les GROUPES, puis les onglets du SEUL groupe actif. L'administration en

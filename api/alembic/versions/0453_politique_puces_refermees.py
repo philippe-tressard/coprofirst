@@ -9,7 +9,7 @@ forme de l'éditeur, une installation neuve — ne le contient pas, et ne change
 l'image précédente lit la même clé (#1757).
 
 Revision ID: 0453
-Revises: 0449
+Revises: 0450
 """
 
 from alembic import op
@@ -18,7 +18,7 @@ from app.seed.contenus_legaux_destinataires import CONSERVATION_BAUX_FIN
 from app.utils.textes_livres import forme_editeur, remplacer_passage
 
 revision = "0453"
-down_revision = "0449"
+down_revision = "0450"
 branch_labels = None
 depends_on = None
 

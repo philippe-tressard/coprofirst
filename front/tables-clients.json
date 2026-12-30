@@ -2519,6 +2519,10 @@
         "Réponses aux questions fréquentes sur la vie en résidence, les services et la réglementation de la copropriété.": "Answers to frequently asked questions about life in the residence, its services and the regulations of the co-owned building.",
         "Espace Conseil Syndical (CS)": "Co-owners' council area",
         "Tableau de bord des membres du Conseil Syndical (CS) : suivi des comptes, reporting, relance syndic et demandes d'accès — réservé au Conseil Syndical. Les dossiers de la résidence se traitent depuis la page <a href=\"/tickets\">Dossiers</a>.": "Dashboard for co-owners' council members: account follow-up, reporting, managing agent reminders and access requests — reserved for the co-owners' council. The residence's cases are handled from the <a href=\"/tickets\">Cases</a> page.",
+        "📥 À traiter": "📥 To handle",
+        "🏠 Lots & occupants": "🏠 Units & occupants",
+        "🔑 Accès & matériel": "🔑 Access & equipment",
+        "📣 Conseil": "📣 Co-owners' council",
         "✅ Comptes & accès": "✅ Accounts & access",
         "Comptes en attente, demandes d'accès et validations à traiter.": "Pending accounts, access requests and approvals to handle.",
         "🏷️ Badges & télécommandes": "🏷️ Access fobs & remotes",
@@ -6705,48 +6709,21 @@
               "id": "validations",
               "route": "/espace-cs",
               "label": "✅ Comptes & accès",
+              "groupe": "📥 À traiter",
               "descriptif": "Comptes en attente, demandes d'accès et validations à traiter."
-            },
-            {
-              "id": "badges",
-              "route": "/espace-cs/badges",
-              "label": "🏷️ Badges & télécommandes",
-              "descriptif": "Tous les badges Vigik et télécommandes de la copropriété, avec leur porteur et leur lot, à tenir à jour et à exporter. Le fichier du syndic s’importe depuis l’administration (Admin › Imports)."
-            },
-            {
-              "id": "materiel",
-              "route": "/espace-cs/materiel",
-              "label": "🔑 Matériel & clés",
-              "descriptif": "Où est chaque clé et chaque matériel de la copropriété, et qui l’a en main : prendre, rendre ou confier en un appui, depuis la liste ou le QR code de l’étiquette."
-            },
-            {
-              "id": "reporting",
-              "route": "/espace-cs/reporting",
-              "label": "📊 Reporting",
-              "descriptif": "Synthèses et indicateurs du conseil syndical, de l’état des dossiers ouverts aux échéances des contrats — à consulter ou à exporter."
-            },
-            {
-              "id": "annonces-hall",
-              "route": "/espace-cs/annonces-hall",
-              "label": "📄 Annonces Hall",
-              "descriptif": "Créez une annonce à afficher dans le hall des bâtiments : PDF à la charte de la résidence, envoyé par mail aux membres du CS concernés, puis conservé dans l'historique."
-            },
-            {
-              "id": "annuaire",
-              "route": "/espace-cs/annuaire",
-              "label": "📒 Annuaire CS & Syndic",
-              "descriptif": "Coordonnées des membres du CS et du syndic."
             },
             {
               "id": "courriels",
               "route": "/espace-cs/courriels",
               "label": "📨 Courriels dossiers",
+              "groupe": "📥 À traiter",
               "descriptif": "Ce que le site a fait de chaque message reçu à l'adresse des dossiers — réponses du syndic, fils transférés par le conseil : ajouté à un dossier, refusé ou ignoré, et pourquoi. Un message refusé se corrige puis se transfère de nouveau."
             },
             {
               "id": "fiches",
               "route": "/espace-cs/fiches",
               "label": "🗂️ Fiches",
+              "groupe": "🏠 Lots & occupants",
               "descriptif": "La fiche complète d'une personne ou d'un lot : identité, lots, baux, mandats, badges, dossiers, participation — et ce qui reste à vérifier. La recherche combine ses filtres : bâtiment, étage, nature du lot, lien, bail, badge."
             },
             {
@@ -6763,13 +6740,50 @@
                 }
               ],
               "label": "📋 Baux",
+              "groupe": "🏠 Lots & occupants",
               "descriptif": "Tous les baux de la résidence, actifs et terminés : enregistrer un nouvel arrivant, corriger un locataire, ses accès, la fin d’un bail."
             },
             {
               "id": "plan-lots",
               "route": "/espace-cs/plan-lots",
               "label": "🏢 Plan des lots",
+              "groupe": "🏠 Lots & occupants",
               "descriptif": "Où se trouve chaque lot : le plan à l’échelle de chaque étage dessiné par l’administration, et la coupe — les bâtiments étage par étage, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène."
+            },
+            {
+              "id": "badges",
+              "route": "/espace-cs/badges",
+              "label": "🏷️ Badges & télécommandes",
+              "groupe": "🔑 Accès & matériel",
+              "descriptif": "Tous les badges Vigik et télécommandes de la copropriété, avec leur porteur et leur lot, à tenir à jour et à exporter. Le fichier du syndic s’importe depuis l’administration (Admin › Imports)."
+            },
+            {
+              "id": "materiel",
+              "route": "/espace-cs/materiel",
+              "label": "🔑 Matériel & clés",
+              "groupe": "🔑 Accès & matériel",
+              "descriptif": "Où est chaque clé et chaque matériel de la copropriété, et qui l’a en main : prendre, rendre ou confier en un appui, depuis la liste ou le QR code de l’étiquette."
+            },
+            {
+              "id": "reporting",
+              "route": "/espace-cs/reporting",
+              "label": "📊 Reporting",
+              "groupe": "📣 Conseil",
+              "descriptif": "Synthèses et indicateurs du conseil syndical, de l’état des dossiers ouverts aux échéances des contrats — à consulter ou à exporter."
+            },
+            {
+              "id": "annonces-hall",
+              "route": "/espace-cs/annonces-hall",
+              "label": "📄 Annonces Hall",
+              "groupe": "📣 Conseil",
+              "descriptif": "Créez une annonce à afficher dans le hall des bâtiments : PDF à la charte de la résidence, envoyé par mail aux membres du CS concernés, puis conservé dans l'historique."
+            },
+            {
+              "id": "annuaire",
+              "route": "/espace-cs/annuaire",
+              "label": "📒 Annuaire CS & Syndic",
+              "groupe": "📣 Conseil",
+              "descriptif": "Coordonnées des membres du CS et du syndic."
             }
           ]
         },

@@ -4,8 +4,8 @@ Deux passages (`seed/contenus_legaux_badges`) : ce qui est collecté, la durée.
 l'ancre exacte de sa voisine : un texte que l'administrateur a réécrit ne change pas, et le
 journal dit combien ont été posés. Donnée seule : l'image précédente lit la même clé (#1757).
 
-Revision ID: 0451
-Revises: 0450
+Revision ID: 0455
+Revises: 0454
 """
 
 import logging
@@ -15,15 +15,15 @@ from alembic import op
 from app.seed.contenus_legaux_badges import PASSAGES_DEMANDES
 from app.utils.textes_livres import lire_texte, remplacer_passages
 
-revision = "0451"
-down_revision = "0450"
+revision = "0455"
+down_revision = "0454"
 branch_labels = None
 depends_on = None
 
 TABLE, COLONNE = "config_site", "valeur"  # identifiants : constantes du fichier
 CLE = {"cle": "politique_confidentialite"}
 
-journal = logging.getLogger("alembic.0451")
+journal = logging.getLogger("alembic.0455")
 
 
 def upgrade() -> None:

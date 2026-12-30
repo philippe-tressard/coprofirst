@@ -1,4 +1,4 @@
-"""La 0451 pose les deux passages d'une demande de badge, puce par puce (#4370).
+"""La 0455 pose les deux passages d'une demande de badge, puce par puce (#4370).
 
 Relu sur le HTML exact, sous les deux formes : le gabarit, et celle de l'éditeur que la
 production sert (`<li><p>…&nbsp;…</p></li>`), où deux puces collées sortaient mal fermées (#4371).
@@ -37,7 +37,7 @@ def _sans_le_lot() -> str:
 def test_aller_second_passage_et_retour(forme):
     d_avant, attendu = forme(_sans_le_lot()), forme(DEFAULT_LEGAL[CLE])
     assert d_avant != attendu
-    migration = charger_migration("0451")
+    migration = charger_migration("0455")
     moteur = base_au_texte(CLE, d_avant)
     for _ in range(2):  # un redémarrage la rejoue
         jouer_pas(moteur, migration.upgrade)
@@ -50,7 +50,7 @@ def test_sur_un_extrait_servi_chaque_puce_a_son_paragraphe():
     puces = CLES_ET_MATERIEL + "<li>Voisine.</li>", CONSERVATION_CLES_ET_MATERIEL
     servi = "".join(forme_de_l_editeur(f"<ul>{p}</ul>") for p in puces)
     moteur = base_au_texte(CLE, servi)
-    migration = charger_migration("0451")
+    migration = charger_migration("0455")
     jouer_pas(moteur, migration.upgrade)
     pose = texte_en_base(moteur, CLE)
     assert (
@@ -67,5 +67,5 @@ def test_sur_un_extrait_servi_chaque_puce_a_son_paragraphe():
 
 def test_une_politique_reecrite_ne_bouge_pas():
     moteur = base_au_texte(CLE, "<p>Notre politique.</p>")
-    jouer_pas(moteur, charger_migration("0451").upgrade)
+    jouer_pas(moteur, charger_migration("0455").upgrade)
     assert texte_en_base(moteur, CLE) == "<p>Notre politique.</p>"

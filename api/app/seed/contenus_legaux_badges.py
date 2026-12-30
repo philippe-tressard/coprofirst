@@ -1,4 +1,4 @@
-"""Une demande de badge et son suivi, dans la politique (#4370, migration 0451).
+"""Une demande de badge et son suivi, dans la politique (#4370, migration 0455).
 
 Le conseil syndical traite la demande étape par étape (`utils/demandes_acces`) : la politique dit
 ce qui est noté, qui le lit et ce que le syndic en reçoit (« 2. Données collectées », après les

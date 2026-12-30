@@ -74,7 +74,7 @@ def _prix(moteur) -> dict[str, str]:
 
 def test_la_migration_reprend_les_prix_et_les_rend(moteur):
     _semer(moteur, ("Quel prix pour ces badges ?", SERVIE), ("Le prix d'un badge ?", "Voir le CS."))
-    migration = charger_migration("0452")
+    migration = charger_migration("0456")
     for _ in range(2):  # un redémarrage la rejoue
         jouer_pas(moteur, migration.upgrade)
         assert _reponse(moteur) == CITEE
@@ -86,7 +86,7 @@ def test_la_migration_reprend_les_prix_et_les_rend(moteur):
 
 def test_la_migration_ne_choisit_pas_entre_deux_reponses(moteur):
     _semer(moteur, ("Quel prix pour ces badges ?", SERVIE), ("Prix d'un badge ?", SERVIE))
-    jouer_pas(moteur, charger_migration("0452").upgrade)
+    jouer_pas(moteur, charger_migration("0456").upgrade)
     assert (_reponse(moteur), _prix(moteur)) == (SERVIE, {})
 
 
