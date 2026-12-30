@@ -45,7 +45,8 @@ from app.routers.patrimoine import PARENT_INCONNU, PerimetreRead, _noeud, _un
 from app.schemas_communs import CorpsRecu, TexteCourt
 from app.utils import horloge
 from app.utils.acces_choix import fixer_acces, types_fixes_par_code
-from app.utils.perimetres import code_par_defaut, invalider_cache, perimetre_du_batiment
+from app.utils.perimetres import code_par_defaut, invalider_cache
+from app.utils.perimetres.batiment import exiger_batiment_libre
 from app.utils.perimetres.branche import (
     CHAMPS_RECOPIES,
     code_copie,
@@ -124,11 +125,7 @@ def _verifier_batiment(
         raise HTTPException(422, "Choisissez le bâtiment que représente la copie.")
     if session.get(Batiment, body.batiment_id) is None:
         raise HTTPException(422, "Bâtiment inconnu.")
-    #  La question « ce bâtiment a-t-il son périmètre ? » est celle de l'arbre —
-    #  et celle que la boîte pose pour ne proposer que les bâtiments libres.
-    deja = perimetre_du_batiment(body.batiment_id)
-    if deja:
-        raise HTTPException(422, f"Ce bâtiment a déjà son périmètre : « {deja.libelle} ».")
+    exiger_batiment_libre(session, body.batiment_id)
     return None
 
 

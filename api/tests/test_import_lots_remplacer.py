@@ -298,6 +298,28 @@ def test_une_cave_sans_ligne_d_import_ne_se_double_pas(session, residence, rempl
     assert (_lots(session), _liens(session)) == (lots, liens)
 
 
+@pytest.mark.parametrize("remplacer", [False, True], ids=["ajouter", "remplacer"])
+def test_un_numero_ecrit_avec_des_zeros_designe_le_meme_lot(session, residence, remplacer):
+    """« 012 » est le lot 12, comme pour l'état descriptif : un second lot naissait (#4368)."""
+    b1, _b2, logement, cave, place = residence
+    _poser_les_lignes(session, residence)
+    lots = _lots(session)
+    contenu = classeur(
+        [
+            EN_TETE,
+            [b1, "012", "AP", "1ER", None, "C1", "DUPONT Jean"],
+            ["", "0040", "CA", "1SS", None, "C1", "DUPONT Jean"],
+            ["P", "090", "PS", "", "", "C1", "DUPONT Jean"],
+        ]
+    )
+
+    assert _importer(session, contenu, remplacer)["erreurs"] == []
+
+    assert _lots(session) == lots
+    lignes = [li.lot_id for li in session.exec(select(LotImport))]
+    assert sorted(lignes) == sorted([logement.id, cave.id, place.id])
+
+
 def test_par_la_route_rien_ne_change_et_l_ambigu_se_dit():
     """Le téléversement tel que l'écran l'appelle, et la réponse qu'il affiche."""
     with base_http() as moteur:

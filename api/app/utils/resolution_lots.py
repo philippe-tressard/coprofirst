@@ -44,6 +44,7 @@ from app.utils import horloge
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
+from app.utils.etat_descriptif import numero_de_lot
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
 from app.utils.lots_rattaches import lien_compte_lot, occupants_de
 from app.utils.recuperer import ou_rien
@@ -71,8 +72,21 @@ def _lien(valeur: str):
         return TypeLien.propriétaire
 
 
+def emplacement(batiment_id: int | None, numero: str) -> tuple[int | None, str]:
+    """Où une ligne et un lot se retrouvent : le bâtiment, et le numéro sous sa forme comparable
+    — « 012 » et « 12 » sont le même lot, comme pour l'état descriptif (#4368)."""
+    return batiment_id, numero_de_lot(numero)
+
+
+def lot_a(index: dict, batiment_id: int | None, numero: str):
+    """Le lot de cet emplacement dans `index_des_lots`, ou `None` — écrit pareil d'abord, puis
+    sous sa forme comparable."""
+    return index.get((batiment_id, numero)) or index.get(emplacement(batiment_id, numero))
+
+
 def index_des_lots(session: Session) -> dict:
-    """`{(bâtiment, numéro): lot}` — où une ligne d'import cherche le lot qu'elle nomme.
+    """`{(bâtiment, numéro): lot}` — où une ligne d'import cherche le lot qu'elle nomme. Se lit
+    par `lot_a`.
 
     ⚠️ La ligne d'une PLACE n'a pas de bâtiment, mais l'état descriptif en donne un au lot :
     la place s'y retrouve donc aussi par son seul numéro. Sans cela, réimporter un export
@@ -83,13 +97,16 @@ def index_des_lots(session: Session) -> dict:
 
     lots = session.exec(select(Lot)).all()
     index = {(lot.batiment_id, lot.numero): lot for lot in lots}
-    places: dict[str, list] = {}
+    par_emplacement: dict[tuple, list] = {}
     for lot in lots:
+        ou = {emplacement(lot.batiment_id, lot.numero)}
         if lot.type == TypeLot.parking:
-            places.setdefault(lot.numero, []).append(lot)
-    for numero, memes in places.items():
+            ou.add(emplacement(None, lot.numero))
+        for cle in ou:
+            par_emplacement.setdefault(cle, []).append(lot)
+    for cle, memes in par_emplacement.items():
         if len(memes) == 1:
-            index.setdefault((None, numero), memes[0])
+            index.setdefault(cle, memes[0])
     return index
 
 
@@ -104,8 +121,8 @@ def _place_existe(session: Session, imp) -> bool:
     """
     from app.models.core import Lot, TypeLot
 
-    places = select(Lot.id).where(Lot.type == TypeLot.parking, Lot.numero == imp.numero)
-    return session.exec(places).first() is not None
+    places = session.exec(select(Lot.numero).where(Lot.type == TypeLot.parking)).all()
+    return numero_de_lot(imp.numero) in {numero_de_lot(numero) for numero in places}
 
 
 def lot_de_import_ou_409(session: Session, imp):
@@ -130,10 +147,10 @@ def lot_de_import(session: Session, imp, index: dict | None = None):
     if lot:
         return lot
     index = index_des_lots(session) if index is None else index
-    emplacement = (imp.batiment_id, imp.numero)
-    if emplacement not in index and emplacement[0] is None and _place_existe(session, imp):
+    lot = lot_a(index, imp.batiment_id, imp.numero)
+    if lot is None and imp.batiment_id is None and _place_existe(session, imp):
         raise PlaceAmbigue("plusieurs places portent ce numéro — à rattacher à la main")
-    if emplacement not in index:
+    if lot is None:
         type_lot, type_appartement = type_de_lot(imp.type_raw)
         lot = Lot(
             batiment_id=imp.batiment_id,  # None pour un parking
@@ -144,8 +161,9 @@ def lot_de_import(session: Session, imp, index: dict | None = None):
         )
         session.add(lot)
         session.flush()
-        index[emplacement] = lot
-    return index[emplacement]
+        index[(imp.batiment_id, imp.numero)] = lot
+        index.setdefault(emplacement(imp.batiment_id, imp.numero), lot)
+    return lot
 
 
 def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> bool:
@@ -334,7 +352,7 @@ def rapprocher_imports(session: Session) -> int:
     from app.utils.rapprochement_noms import nomme_la_personne
 
     comptes = session.exec(select(Utilisateur)).all()
-    par_emplacement = index_des_lots(session)
+    index = index_des_lots(session)
 
     attente = session.exec(
         select(LotImport).where(LotImport.statut == StatutLotImport.en_attente)
@@ -346,7 +364,7 @@ def rapprocher_imports(session: Session) -> int:
         #  Une ligne qui a repris son lot (`reprise_import_lots`) est déjà rapprochée.
         change = bool(imp.lot_id)
         if not imp.lot_id:
-            lot = par_emplacement.get((imp.batiment_id, imp.numero))
+            lot = lot_a(index, imp.batiment_id, imp.numero)
             if lot:
                 imp.lot_id = lot.id
                 change = True
@@ -379,7 +397,9 @@ __all__ = [
     "PlaceAmbigue",
     "lot_de_import_ou_409",
     "TYPES_COPROPRIETAIRES",
+    "emplacement",
     "index_des_lots",
+    "lot_a",
     "lot_de_import",
     "rapprocher_imports",
     "resoudre_imports",

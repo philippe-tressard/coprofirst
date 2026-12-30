@@ -35,3 +35,31 @@ def tables_presentes(conn) -> set[str]:
     Dans une migration : `tables_presentes(op.get_bind())`.
     """
     return set(sa.inspect(conn).get_table_names())
+
+
+def unicites_presentes(conn, table: str) -> set[str]:
+    """Les noms des contraintes d'unicité de `table` — pour une migration qui en ajoute une,
+    rejouable (#4368).
+
+    Dans une migration : `unicites_presentes(op.get_bind(), TABLE)`.
+    """
+    return {c["name"] for c in sa.inspect(conn).get_unique_constraints(table)}
+
+
+def nb_doublons(conn, table: str, colonnes: tuple[str, ...]) -> int:
+    """Combien de combinaisons de `colonnes` figurent sur plusieurs lignes de `table` — ce qui
+    ferait échouer la pose d'une unicité (#4368). Une valeur vide n'en double aucune autre,
+    comme PostgreSQL en juge.
+
+    Dans une migration : `nb_doublons(op.get_bind(), TABLE, ("a", "b"))`.
+    """
+    champs = [sa.column(c) for c in colonnes]
+    doubles = (
+        sa.select(*champs)
+        .select_from(sa.table(table))
+        .where(*(c.is_not(None) for c in champs))
+        .group_by(*champs)
+        .having(sa.func.count() > 1)
+        .subquery()
+    )
+    return conn.execute(sa.select(sa.func.count()).select_from(doubles)).scalar_one()

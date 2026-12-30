@@ -22,7 +22,6 @@
 	import { comparerParNom } from '#lib/noms.ts';
 	import { nomsConnus, nomSaisiImmediat } from '#lib/apercu-nom.ts';
 	import { localisationMembre } from '#lib/utils.ts';
-	import { rapprochementParNom } from '#lib/annuaire-rapprochement.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import ActionsMembre from '#lib/components/ActionsMembre.svelte';
 	import AnnuaireMembres from '#lib/components/AnnuaireMembres.svelte';
@@ -94,24 +93,6 @@
 		est_president: false,
 	});
 
-	/** Le nom saisi localise le membre (registre importé) et le lie à un inscrit —
-	 *  le SERVEUR le dit (`GET /admin/annuaire/rapprochement`, #2522). */
-	const rapprocher = rapprochementParNom(true);
-	async function surNom(i: number) {
-		const membre = membresCS[i];
-		const trouve = await rapprocher(membre.nom);
-		//  La fiche a pu changer pendant la question : on ne touche qu'à la même.
-		if (!trouve || membresCS[i] !== membre) return;
-		const { batiment_id, batiment_nom, etage, etage_libelle, user_id } = trouve;
-		const logement = batiment_id !== null || etage !== null;
-		membresCS[i] = {
-			...membre,
-			...(logement ? { batiment_id, batiment_nom, etage, etage_libelle } : {}),
-			user_id: membre.user_id ?? user_id,
-		};
-		membresCS = [...membresCS];
-	}
-
 	/** Un seul président : en désigner un second demande de remplacer le premier. */
 	async function surPresident(i: number) {
 		if (!membresCS[i].est_president) {
@@ -159,7 +140,7 @@
 	{charger}
 	{nouveau}
 	{envoyer}
-	{surNom}
+	localiser
 	accent={(m) => (m.est_president ? 'president' : null)}
 	libelleAjout={$t('+ Nouveau membre CS')}
 >

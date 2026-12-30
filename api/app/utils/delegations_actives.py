@@ -25,7 +25,7 @@ from __future__ import annotations
 from app.utils import horloge
 from typing import Optional
 
-from sqlmodel import Session, and_, or_, select
+from sqlmodel import Session, and_, col, or_, select
 
 from app.models.core import Delegation, StatutDelegation
 
@@ -49,6 +49,20 @@ def delegations_de_l_aidant(
     if mandant_id is not None:
         requete = requete.where(Delegation.mandant_id == mandant_id)
     return list(session.exec(requete).all())
+
+
+def delegation_en_cours(session: Session, mandant_id: int, aidant_id: int) -> Optional[Delegation]:
+    """La délégation qui lie déjà ces deux personnes, en attente ou acceptée, et pas terminée :
+    une seconde ne s'ajoute pas (#4368). La question des deux gestes qui en créent une — le
+    conseil (`routers/delegations`), l'activation d'un aidant (`aide_du_compte`)."""
+    return session.exec(
+        select(Delegation).where(
+            Delegation.mandant_id == mandant_id,
+            Delegation.aidant_id == aidant_id,
+            col(Delegation.statut).in_([StatutDelegation.en_attente, StatutDelegation.active]),
+            or_(col(Delegation.date_fin).is_(None), Delegation.date_fin >= horloge.aujourd_hui()),
+        )
+    ).first()
 
 
 def est_aidant_designe(session: Session, aidant_id: int) -> bool:

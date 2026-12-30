@@ -8,13 +8,14 @@ from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
 from app.models.bailleur import LocationBail
-from app.models.core import Lot, UserLot, Utilisateur
+from app.models.core import Lot, TypeLien, UserLot, Utilisateur
 from app.models.ventes import Vente
 from app.utils.acces_bail import remettre
 from app.utils.fin_de_bail import mettre_fin
 from app.utils.rattachement_locataire import lier_locataire, rendre_acces_declares
 from app.utils.vente_annulation import motif_de_refus
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_location import rattacher_au_lot
 from tests.aides_vente import BAILLEUR, vendre, vente_enregistree
 from tests.aides_import_acces import (
     REPRENDRE,
@@ -144,8 +145,7 @@ def test_rattacher_une_seconde_ligne_du_meme_code_le_rend_a_son_bail(
 
 
 def _coproprietaire(s, compte_id, lot_id, nature="bailleur") -> None:
-    s.add(UserLot(user_id=compte_id, lot_id=lot_id, type_lien=nature))
-    s.commit()
+    rattacher_au_lot(s, s.get(Utilisateur, compte_id), s.get(Lot, lot_id), TypeLien(nature))
 
 
 def _repris(moteur, http, cas, geste, *, liens, lot) -> tuple:

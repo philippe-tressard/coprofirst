@@ -8,7 +8,7 @@ from app.utils import horloge
 from enum import Enum
 from typing import List, Optional
 
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Field, Relationship, SQLModel, UniqueConstraint
 from pydantic import NaiveDatetime
 
 #  Réexportation : `Copropriete`, `Batiment`, `Lot` et `TypeLot` vivent dans
@@ -183,6 +183,8 @@ class Utilisateur(CumulRoles, SQLModel, table=True):
 
 class UserLot(SQLModel, table=True):
     __tablename__ = "user_lot"
+    #  Un lien par compte et par lot, actif ou éteint : il se rouvre, il ne se double pas (#4368).
+    __table_args__ = (UniqueConstraint("user_id", "lot_id", name="uq_user_lot"),)
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="utilisateur.id", index=True)
     lot_id: int = Field(foreign_key="lot.id", index=True)
