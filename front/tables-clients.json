@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.109.0",
+  "version": "1.110.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -417,6 +417,7 @@
         "Catégorie": "Category",
         "Changer": "Change",
         "Changer la photo": "Change photo",
+        "Retirer la photo": "Remove photo",
         "Chargement…": "Loading…",
         "Chez le prestataire": "With the contractor",
         "À confirmer": "To be confirmed",
@@ -2290,6 +2291,7 @@
         "Supprimer cette notification": "Delete this notification",
         "Profil mis à jour": "Profile updated",
         "Photo de profil mise à jour": "Profile photo updated",
+        "Photo de profil retirée": "Profile photo removed",
         "Préférences enregistrées": "Preferences saved",
         "Erreur lors de l'enregistrement": "Error while saving",
         "Sélectionnez au moins un changement (profil d'utilisateur ou bâtiment)": "Select at least one change (user profile or block)",

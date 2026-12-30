@@ -209,6 +209,7 @@ export const PROFIL: Record<string, string> = {
 	'Supprimer cette notification': 'Delete this notification',
 	'Profil mis à jour': 'Profile updated',
 	'Photo de profil mise à jour': 'Profile photo updated',
+	'Photo de profil retirée': 'Profile photo removed',
 	'Préférences enregistrées': 'Preferences saved',
 	"Erreur lors de l'enregistrement": 'Error while saving',
 	"Sélectionnez au moins un changement (profil d'utilisateur ou bâtiment)":

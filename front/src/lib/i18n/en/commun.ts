@@ -33,6 +33,7 @@ export const COMMUN: Record<string, string> = {
 	Catégorie: 'Category',
 	Changer: 'Change',
 	'Changer la photo': 'Change photo',
+	'Retirer la photo': 'Remove photo',
 	'Chargement…': 'Loading…',
 	'Chez le prestataire': 'With the contractor',
 	'À confirmer': 'To be confirmed',

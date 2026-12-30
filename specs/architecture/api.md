@@ -350,6 +350,7 @@
 | # | Méthode | Chemin | Description | Auth |
 |---|---------|--------|-------------|------|
 | 1 | POST | `/uploads/avatar` | Photo de profil (400 px max) | Authentifié |
+| 1 bis | DELETE | `/uploads/avatar` | Retirer sa photo de profil, la sienne seule (204, même sans photo) | Authentifié |
 | 2 | POST | `/uploads/residence` | Photo résidence (1600 px max) | CS/Admin |
 | 3 | POST | `/uploads/publication/{pub_id}` | Image publication (1200 px max), utilisée avant partage WhatsApp avec photo | CS/Admin |
 
