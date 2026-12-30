@@ -25,6 +25,7 @@ pour `create_all`, ni pour Alembic.
 """
 
 from app.utils import horloge
+from datetime import date
 from enum import Enum
 from typing import Optional
 
@@ -42,19 +43,50 @@ class StatutCommande(str, Enum):
     refusee = "refusee"
 
 
+#: La longueur d'un commentaire sur une demande — quelques phrases, pas un dossier.
+COMMENTAIRE_DEMANDE_MAX = 1000
+
+
 class CommandeAcces(SQLModel, table=True):
+    """Une demande de badge ou de télécommande, de son dépôt à la facturation.
+
+    `statut` reste `en_attente` tant que le conseil la traite (#4370) : les étapes faites se
+    lisent dans `etape_demande_acces`, et les règles dans `utils/demandes_acces`. Les colonnes
+    qui suivent `traite_le` sont ce que ces étapes ont décidé ; vides, la demande n'en est pas
+    là — ou elle a été réglée d'un geste (✓/✗), comme le font encore les apps publiées.
+    """
+
     __tablename__ = "commande_acces"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="utilisateur.id")
     lot_id: int = Field(foreign_key="lot.id")
     type: str  # vigik | telecommande
     quantite: int = 1
+    #: Ce que le demandeur écrit : lu par lui et par le conseil, jamais envoyé au syndic ni au
+    #: bailleur. Le nom vient d'avant #4370, où la raison s'écrivait en toutes lettres.
     motif: Optional[str] = None
     statut: StatutCommande = StatutCommande.en_attente
     traite_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
     motif_refus: Optional[str] = None
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     traite_le: Optional[NaiveDatetime] = None
+    #: Pourquoi : « perte », « vol » ou « supplementaire » (`demandes_acces.etapes`). `None` :
+    #: une demande d'avant #4370, ou d'une app qui n'envoie que le texte.
+    raison: Optional[str] = Field(default=None, max_length=20)
+    #: 🔒 Le mot du conseil sur la demande : lu par le conseil SEUL.
+    commentaire_cs: Optional[str] = None
+    #: Le badge perdu ou volé que celui-ci remplace. Sans clé : la trace lui survit.
+    ancien_objet_id: Optional[int] = None
+    #: Les codes choisis, en JSON : autant que la quantité demandée.
+    codes_pris: Optional[str] = None
+    #: Qui l'a remis : un membre du conseil, ou un nom écrit (« une autre personne »).
+    remis_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
+    remis_par_nom: Optional[str] = Field(default=None, max_length=120)
+    remis_le: Optional[date] = None
+    #: Où : `demandes_acces.etapes.LIEUX`.
+    remis_lieu: Optional[str] = Field(default=None, max_length=20)
+    #: Ce que le syndic a été prié de facturer, pour toute la demande.
+    montant_centimes: Optional[int] = None
 
 
 # ──────────────────────────────────────────────

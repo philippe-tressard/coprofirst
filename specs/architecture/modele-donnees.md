@@ -402,6 +402,10 @@ Une détention finie s'efface après douze mois, la dernière de chaque objet ap
 | `vigik_commande_recue` | Demande de vigik soumise | CS | non |
 | `vigik_accepte` | Demande de vigik acceptée | Demandeur | non |
 | `vigik_refuse` | Demande de vigik refusée | Demandeur | non |
+| `badge_facturation_syndic` | Badge remis, à facturer (#4370) | Syndic | non |
+| `badge_recap` | Demande de badge terminée : ses badges, le neuf surligné, et le montant facturé (#4370) | Demandeur, et son bailleur s’il est locataire | non |
+| `badge_stock_syndic` | Stock de badges envoyé par le conseil (#4370) | Syndic | non |
+| `badge_liste_a_verifier` | Le conseil demande de relire la liste des badges (#4370) | Demandeur | non |
 | `calendrier_evenement_cree` | Nouvel événement calendrier | Résidents du périmètre | non |
 | `document_publie` | Nouveau document déposé | Ayants droit selon profil | non |
 | `digest_quotidien` | Cron 18 h (si opt-in) | Utilisateur abonné | non |

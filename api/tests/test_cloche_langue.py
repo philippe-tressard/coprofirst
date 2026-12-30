@@ -43,6 +43,14 @@ DYNAMIQUES: dict[str, str] = {
     "routers/acces/resident.py:f'{nom_affiche(user.prenom, user.nom)} — {noms_du_lot[langue_des_envois(membre)]}'": (
         "le demandeur, et le nom du lot déjà composé dans la langue du destinataire (#3975)"
     ),
+    "routers/acces/demandes.py:(body.motif or '').strip()": "contenu saisi : le motif du refus",
+    "routers/acces/demandes.py:None": "aucun motif : le repli de la porte est au catalogue",
+    "utils/demandes_acces/gestes.py:phrase_de_remise(session, commande, langue=LANGUE_PAR_DEFAUT)": (
+        "les trois phrases de remise sont au catalogue, traduites entières (#4370)"
+    ),
+    "utils/demandes_acces/stock.py:phrases[langue_des_envois(membre)]": (
+        "les lignes du stock, déjà dites dans la langue du destinataire (#4370)"
+    ),
     "routers/avis.py:couper_au_mot(avis.titre, 200)": "contenu saisi : le titre de l'avis",
     "routers/documents_publication.py:doc.description": "contenu saisi : la description du document",
     "routers/documents_publication.py:doc.titre": "contenu saisi : le titre du document",
@@ -83,7 +91,7 @@ DYNAMIQUES: dict[str, str] = {
 #: en français ; son corps est composé dans la langue du destinataire. Aucune dette ajoutée.
 #: 22 depuis le 25/12/2026 (#4053) : le corps d'une alerte ⚡, une phrase fixe, devient le
 #: début de l'actualité, un contenu saisi. Aucune dette ajoutée.
-PLAFOND_DYNAMIQUES = 22
+PLAFOND_DYNAMIQUES = 26
 
 
 @pytest.fixture(scope="module")

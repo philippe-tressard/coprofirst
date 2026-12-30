@@ -19,7 +19,10 @@ from fastapi import (
 )
 from sqlmodel import Session, func, select
 
-from app.auth.appartenance import exiger_acces_du_porteur
+from app.auth.appartenance import (
+    exiger_acces_du_porteur,
+    exiger_objet_autorise,
+)
 from app.auth.deps import est_rattache_au_lot, get_current_user
 from app.database import get_session
 from app.models.core import (
@@ -42,6 +45,9 @@ from app.schemas_communs import CorpsRecu
 from app.utils.acces_declare import prevenir_le_conseil
 from app.utils.acces_gestes import etat_avant, noter_si_modifie
 from app.utils.cloche import sonner
+from app.utils.demandes_acces.gestes import dire_a_jour, lien_demande, prevenir_le_bailleur
+from app.utils.demandes_acces.schemas import ConditionsCommande
+from app.utils.demandes_acces.suivi import CommandeSuivie, conditions, suivre
 from app.utils.destinataires import membres_cs_notifiables
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.langue import (
@@ -220,21 +226,59 @@ def mes_telecommandes(
     return _mes_acces(session, TELECOMMANDE, user, langue_de_la_requete(request))
 
 
-@router.get("/mes-commandes", response_model=list[CommandeAccesRead])
+@router.get("/mes-commandes", response_model=list[CommandeSuivie])
 def mes_commandes(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return session.exec(
+    """Mes demandes, les dernières d'abord, avec ce que le conseil en a fait."""
+    commandes = session.exec(
         select(CommandeAcces)
         .where(CommandeAcces.user_id == user.id)
         .order_by(CommandeAcces.cree_le.desc())
     ).all()
+    return suivre(session, list(commandes), langue_de_la_requete(request))
+
+
+@router.post("/mes-commandes/{commande_id}/liste-verifiee", response_model=CommandeSuivie)
+def liste_verifiee(
+    commande_id: int,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """« Ma liste de badges est à jour » : le conseil qui l'a demandé l'apprend."""
+    #  Parmi les siennes : celle d'un autre n'existe pas pour lui.
+    commande = session.exec(
+        select(CommandeAcces)
+        .where(CommandeAcces.id == commande_id)
+        .where(CommandeAcces.user_id == user.id)
+    ).first()
+    if commande is None:
+        raise HTTPException(404, "Demande introuvable")
+    dire_a_jour(session, commande, user)
+    session.commit()
+    return suivre(session, [commande], langue_de_la_requete(request))[0]
+
+
+@router.get("/commandes/conditions", response_model=ConditionsCommande)
+def conditions_de_commande(
+    lot_id: int,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(get_current_user),
+):
+    """Ce que le badge coûtera, et qui le paiera : le demandeur, ou son bailleur."""
+    if not est_rattache_au_lot(user, lot_id):
+        raise HTTPException(403, PAS_SON_LOT)
+    return conditions(session, user.id, lot_id)
 
 
 #: Au-delà, le conseil a de quoi répondre : une demande de plus attend les réponses. Un bailleur
 #: en fait une par lot ; en deux mois, le site n'en a jamais eu deux en attente.
 COMMANDES_EN_ATTENTE_MAX = 20
+
+PAS_SON_LOT = "Vous n'êtes pas associé à ce lot"
 
 TROP_DE_COMMANDES = (
     "Trop de vos demandes de badge attendent une réponse : le conseil doit d'abord les traiter."
@@ -268,7 +312,7 @@ def creer_commande(
     #  badge pour ce lot (#1028). La question s'écrit une fois, dans
     #  `auth/deps.est_rattache_au_lot`, qui exige le lien actif.
     if not est_rattache_au_lot(user, body.lot_id):
-        raise HTTPException(403, "Vous n'êtes pas associé à ce lot")
+        raise HTTPException(403, PAS_SON_LOT)
     _exiger_une_demande_de_plus(session, user)
 
     cmd = CommandeAcces(
@@ -276,10 +320,12 @@ def creer_commande(
         lot_id=body.lot_id,
         type=body.type,
         quantite=body.quantite,
+        raison=body.raison,
         motif=body.motif,
     )
     session.add(cmd)
     session.flush()
+    prevenir_le_bailleur(session, cmd)
 
     # Le lot tel qu'il se nomme partout (`nom_du_lot`, #3975) — `lot_id` est un
     # identifiant interne, illisible pour un membre du CS qui reçoit la demande.
@@ -303,7 +349,7 @@ def creer_commande(
             #  Composé en français, traduit entier pour son destinataire (`cloche.rediger`, #3392).
             titre=f"Nouvelle demande de {libelle_type_acces(body.type, langue=LANGUE_PAR_DEFAUT)}",
             corps=f"{nom_affiche(user.prenom, user.nom)} — {noms_du_lot[langue_des_envois(membre)]}",
-            lien="/espace-cs",
+            lien=lien_demande(cmd),
         )
 
     # ── Email au CS ───────────────────────────────────────────────────────

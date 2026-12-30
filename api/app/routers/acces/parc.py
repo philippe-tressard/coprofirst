@@ -74,6 +74,7 @@ from app.utils.acces_gestes import (
     journaliser_acces,
     noter_si_modifie,
 )
+from app.utils.demandes_acces.stock import apres_mouvement
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
 from app.utils.langue import langue_de_la_requete
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK
@@ -240,6 +241,7 @@ def creer_acces_admin(
         porteur = session.get(Utilisateur, bail.locataire_id)
     journaliser_acces(user, type_acces, objet, None)  # une porte posée laisse sa trace
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
+    apres_mouvement(session)
     session.commit()
     session.refresh(objet)
 
@@ -314,6 +316,7 @@ def modifier_acces_admin(
     noter_si_modifie(objet, etat, user)
     session.add(objet)
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
+    apres_mouvement(session)
     session.commit()
     session.refresh(objet)
     _tracer_sur_ticket(session, ticket, user, type_acces, "corrigé")
@@ -341,6 +344,7 @@ def supprimer_acces_admin(
     _acces_admin(session, type_acces, objet_id)
     detacher_acces(session, objet_id, type_acces.modele_import, type_acces.colonne_import)
     session.delete(session.get(type_acces.modele, objet_id))
+    apres_mouvement(session)
     session.commit()
 
 

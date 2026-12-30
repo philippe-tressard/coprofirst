@@ -253,6 +253,7 @@ def test_les_exceptions_au_glossaire_servent_encore():
 #: valeurs françaises, identifiants ; seuls les libellés ont un anglais.
 TABLES_DE_LIBELLES: tuple[tuple[str, str], ...] = (
     ("app.utils.types_acces", "LIBELLES_STATUT_COMMANDE"),
+    ("app.utils.demandes_acces.suivi", "LIBELLES_SUIVI"),
     ("app.utils.echeance_affaire", "LIBELLES_ETAT"),
     ("app.utils.canaux_audience", "_LIBELLES"),
     ("app.utils.canaux_audience", "_LIBELLES_APPAREIL"),

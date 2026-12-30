@@ -59,6 +59,14 @@ MOTS: dict[str, dict[str, str]] = {
         "historique": "Historique",
         "bonjour": "Bonjour",
         "signature_cs": "Ce message vous a été transmis par le Conseil Syndical de la copropriété ",
+        "badge": "Badge",
+        "lot": "Lot",
+        "acces": "Accès",
+        "statut": "Statut",
+        "nouveau": "Nouveau",
+        "chez_locataire": "Chez le locataire",
+        "pour_l_occupant": "Pour l’occupant\u202f:",
+        "aucun_badge": "Aucun.",
     },
     "en": {
         "voir_pj": "📎 See the attachments below.",
@@ -66,6 +74,14 @@ MOTS: dict[str, dict[str, str]] = {
         "historique": "History",
         "bonjour": "Hello",
         "signature_cs": "This message was sent to you by the co-owners' council of the co-owned building ",
+        "badge": "Access fob",
+        "lot": "Unit",
+        "acces": "Access",
+        "statut": "Status",
+        "nouveau": "New",
+        "chez_locataire": "With the tenant",
+        "pour_l_occupant": "For the occupant:",
+        "aucun_badge": "None.",
     },
 }
 
@@ -84,6 +100,8 @@ BORD = "#D0D8E4"
 OR = "#C9983A"
 TEXTE = "#1A1A2E"
 GRIS = "#5A6070"
+#: Ce qui vient de changer dans un tableau : l'or de la charte, très clair.
+SURLIGNE = "#FFF3D6"
 GRIS_CLAIR = "#8A8FA0"
 
 BORDURE_FINE = f"1px solid {BORD}"
@@ -282,6 +300,38 @@ HISTORIQUE_SOBRE = historique_sobre(langue=LANGUE_PAR_DEFAUT)
 HISTORIQUE_TITRE = historique_titre(langue=LANGUE_PAR_DEFAUT)
 
 
+def tableau_des_badges(langue: str = "fr") -> str:
+    """Les badges et télécommandes d'une personne (#4370), tels que « Mes lots & accès » les montre.
+
+    Celui qui vient d'être remis (`badge.neuf`) est surligné, ET dit « Nouveau » : une couleur
+    seule ne se lit ni par tous, ni dans toutes les messageries.
+    """
+    mots = MOTS[langue]
+    entete = "padding:8px;text-align:left;font-size:12px;color:" + GRIS
+    cellule = (
+        f"padding:8px;vertical-align:top;border-top:1px solid {BORD};font-size:14px;color:{BLEU}"
+    )
+    fond = f"{{% if badge.neuf %}}background:{SURLIGNE}{{% endif %}}"
+    return (
+        f'{{% if badges %}}<table style="width:100%;border-collapse:collapse;margin:0 0 20px;border:1px solid {BORD}">'
+        f'<tr style="background:{CREME}">'
+        + "".join(
+            f'<th style="{entete}">{mots[cle]}</th>' for cle in ("badge", "lot", "acces", "statut")
+        )
+        + '</tr>{% for badge in badges %}<tr style="'
+        + fond
+        + f'"><td style="{cellule}">{{% if badge.neuf %}}<strong style="font-size:12px">{mots["nouveau"]}</strong><br>{{% endif %}}'
+        "{{ badge.type }}<br><strong>{{ badge.code }}</strong>"
+        f'{{% if badge.chez_locataire %}}<br><span style="font-size:12px;color:{GRIS}">{mots["chez_locataire"]}</span>{{% endif %}}</td>'
+        f'<td style="{cellule}">{{{{ badge.lot }}}}</td><td style="{cellule}">{{{{ badge.acces }}}}</td>'
+        f'<td style="{cellule}">{{{{ badge.statut|capitalize }}}}</td></tr>'
+        '{% if badge.note %}<tr style="'
+        + fond
+        + f'"><td colspan="4" style="padding:0 8px 8px;font-size:13px;color:{GRIS}"><strong>{mots["pour_l_occupant"]}</strong> {{{{ badge.note }}}}</td></tr>{{% endif %}}'
+        f'{{% endfor %}}</table>{{% else %}}<p style="margin:0 0 20px">{mots["aucun_badge"]}</p>{{% endif %}}'
+    )
+
+
 #: L'adresse au destinataire. ⚠️ Le PRÉNOM seul, jamais `nom_affiche` : ici on
 #: s'adresse à quelqu'un, on ne l'identifie pas — « Bonjour DUPONT » crierait.
 #: C'est la distinction posée par `utils/noms` (#959).
@@ -290,6 +340,7 @@ def bonjour(langue: str = "fr", *, marge: int = 12) -> str:
 
 
 BONJOUR = bonjour(langue=LANGUE_PAR_DEFAUT)
+TABLEAU_DES_BADGES = tableau_des_badges(langue=LANGUE_PAR_DEFAUT)
 SEPARATEUR = f'<hr style="border:none;border-top:1px solid {BORD};margin:20px 0 16px">'
 
 #: Le pied de message, en petit et centré.

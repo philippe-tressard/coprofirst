@@ -82,6 +82,7 @@ Une divergence légitime qui ne se déclare pas est indistinguable d'un oubli
 from fastapi import APIRouter
 
 from . import (
+    demandes,
     imports_export,
     imports_telecommandes,
     imports_vigik,
@@ -90,11 +91,15 @@ from . import (
     personne_exterieure,
     portes,
     resident,
+    stock,
 )
 
 router = APIRouter(prefix="/acces", tags=["acces"])
 
 router.include_router(resident.router)
+#  Le parcours d'une demande et le stock (#4370) : `/demandes…`, `/stock…`, `/reglages`.
+router.include_router(demandes.router)
+router.include_router(stock.router)
 #  La personne extérieure (#3777) : chemins à trois segments dont le dernier est fixe
 #  (`/{type_cle}/{objet_id}/personne-exterieure`) — ni le parc ni les imports n'en ont.
 router.include_router(personne_exterieure.router)

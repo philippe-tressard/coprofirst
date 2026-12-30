@@ -96,6 +96,11 @@ INTENTIONS_PAR_MODELE: dict[str, str] = {
     #  pas forcément — et l'intention commande l'adresse d'expédition.
     "ticket_nouveau_cs": "action_requise",
     "vigik_commande_recue": "action_requise",
+    #  Facturer un badge remis, commander un stock (#4370) : le syndic peut répondre.
+    "badge_facturation_syndic": "action_requise",
+    "badge_stock_syndic": "action_requise",
+    "badge_liste_a_verifier": "action_requise",
+    "badge_recap": "information",
     "annonce_hall": "action_requise",
     "nouvel_arrivant_bal": "action_requise",
     "alerte_systeme": "action_requise",

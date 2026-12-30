@@ -224,6 +224,10 @@ from app.models.validations import (  # noqa: E402
     StatutDemandeProfil as StatutDemandeProfil,
 )
 
+#  Le parcours d'une demande de badge et le stock du conseil (#4370) — vus par Alembic ici.
+from app.models.demandes_acces import EtapeDemandeAcces as EtapeDemandeAcces  # noqa: E402
+from app.models.demandes_acces import StockAcces as StockAcces  # noqa: E402
+
 
 #  `Publication` et `PublicationEvolution` — copie gelée des actualités d'avant
 #  0210 — ont été supprimées avec leurs tables le 30/09/2026 (#1177, migration
