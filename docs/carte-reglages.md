@@ -36,6 +36,7 @@ mindmap
       Palette de couleurs du site, des courriels et des affiches
       Fiche de la copropriété
       Périmètres
+      Badges et télécommandes
       Modèles de courriel
       Provenance du règlement
       Noms protégés des citations du règlement
@@ -89,6 +90,7 @@ mindmap
 | Palette de couleurs du site, des courriels et des affiches | Admin › 🏢 Copropriété › Identité | config_site (`site_palette`) | `PUT /config/palette` |
 | Fiche de la copropriété : identité, adresse, syndic, références | Admin › 🏢 Copropriété › Identité ; Ma résidence › 🏢 Fiche | table `copropriete` (+ `config_site.site_nom`) | `PATCH /copropriete` |
 | Périmètres (arbre des bâtiments et espaces) et leurs accès fixes | Admin › 🏢 Copropriété › Périmètres | table `perimetre` | `PATCH /perimetres/{perimetre_id}` |
+| Badges et télécommandes : prix facturés, sites de gestion, stock par bâtiment et seuil de commande | Admin › 🏢 Copropriété › Badges et télécommandes | `config_site.acces_*` | `PUT /acces/reglages` |
 | Modèles de courriel | Admin › 🎨 Présentation › Modèles e-mail | table `modele_email` | `PATCH /admin/modeles-email/{modele_id}` |
 | Provenance du règlement | Ma résidence › ⚖️ Règlement (mode administration) | table / `config_site` | `PUT /reglement/provenance` |
 | Noms protégés des citations du règlement | Ma résidence › ⚖️ Règlement (mode administration) | table / `config_site` | `PUT /reglement/noms-proteges` |

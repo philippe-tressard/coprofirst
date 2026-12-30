@@ -38,6 +38,14 @@ def cle_site(type_cle: str) -> str:
     return f"acces_site_{type_cle}"
 
 
+#: Toutes les clés du parcours : `PUT /config` les refuse (`utils/reglages.REFUSEES`).
+CLES = frozenset(
+    {cle_prix(t) for t in TYPES_ACCES}
+    | {cle_site(t) for t in TYPES_ACCES}
+    | {CLE_STOCK_VIGIK, CLE_SEUIL}
+)
+
+
 @dataclass(frozen=True)
 class Reglages:
     #: `{type: prix d'UN badge en centimes}`, `None` tant que personne ne l'a saisi.
@@ -53,8 +61,7 @@ def _entier(texte: Optional[str]) -> Optional[int]:
 
 
 def lire(session: Session) -> Reglages:
-    cles = {cle_prix(t) for t in TYPES_ACCES} | {cle_site(t) for t in TYPES_ACCES}
-    lues = lire_cles(session, cles | {CLE_STOCK_VIGIK, CLE_SEUIL})
+    lues = lire_cles(session, CLES)
     mode = lues.get(CLE_STOCK_VIGIK)
     seuil = _entier(lues.get(CLE_SEUIL))
     return Reglages(
@@ -76,6 +83,7 @@ def ecrire(session: Session, reglages: Reglages) -> None:
 
 
 __all__ = [
+    "CLES",
     "CLE_SEUIL",
     "CLE_STOCK_VIGIK",
     "COMMUN",

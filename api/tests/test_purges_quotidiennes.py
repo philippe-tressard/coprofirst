@@ -452,6 +452,7 @@ ANNONCES = {
     "ia": "appels à l'assistant de rédaction",
     "historique": "compte rendu des tâches automatiques",
     "detentions": "le nom de la personne qui a eu un objet en main",
+    "demandes_acces": "les commentaires, le motif d'un refus",
     "releves": "Journal des réponses reçues par courriel",
     "a_classer": "jusqu'à ce que le conseil syndical le classe",
 }

@@ -34,6 +34,7 @@ from app.utils.langue import LANGUE_PAR_DEFAUT, LANGUES, langue_des_envois
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.lots_rattaches import loue_le_lot
 from app.utils.noms import nom_affiche
+from app.utils.recuperer import ou_rien
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
 from app.utils.types_acces import TYPES_ACCES, libelle_statut_commande, libelle_type_acces
 
@@ -170,7 +171,7 @@ def phrase_de_remise(
 def nom_du_remettant(session: Session, commande: CommandeAcces) -> str:
     if commande.remis_par_nom:
         return commande.remis_par_nom
-    compte = session.get(Utilisateur, commande.remis_par_id) if commande.remis_par_id else None
+    compte = ou_rien(session, Utilisateur, commande.remis_par_id)
     return nom_affiche(compte.prenom, compte.nom) if compte else "le conseil syndical"
 
 

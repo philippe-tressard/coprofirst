@@ -21,7 +21,6 @@ from sqlmodel import Session, func, select
 
 from app.auth.appartenance import (
     exiger_acces_du_porteur,
-    exiger_objet_autorise,
 )
 from app.auth.deps import est_rattache_au_lot, get_current_user
 from app.database import get_session
@@ -61,6 +60,7 @@ from app.utils.limiter import LIMITE_COMMANDE_ACCES, compter_par_compte
 from app.utils.lots_rattaches import loue_le_lot
 from app.utils.noms import contexte_personne, nom_affiche
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
+from app.utils.recuperer import present_ou_404
 from app.utils.resolution_acces import exiger_code_libre, rattacher
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK, TypeAcces, libelle_type_acces
 from app.utils.ventes import sorti_par_une_vente
@@ -250,13 +250,14 @@ def liste_verifiee(
 ):
     """« Ma liste de badges est à jour » : le conseil qui l'a demandé l'apprend."""
     #  Parmi les siennes : celle d'un autre n'existe pas pour lui.
-    commande = session.exec(
-        select(CommandeAcces)
-        .where(CommandeAcces.id == commande_id)
-        .where(CommandeAcces.user_id == user.id)
-    ).first()
-    if commande is None:
-        raise HTTPException(404, "Demande introuvable")
+    commande = present_ou_404(
+        session.exec(
+            select(CommandeAcces)
+            .where(CommandeAcces.id == commande_id)
+            .where(CommandeAcces.user_id == user.id)
+        ).first(),
+        "Demande introuvable",
+    )
     dire_a_jour(session, commande, user)
     session.commit()
     return suivre(session, [commande], langue_de_la_requete(request))[0]

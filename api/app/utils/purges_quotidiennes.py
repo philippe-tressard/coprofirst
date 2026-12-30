@@ -71,6 +71,7 @@ FAMILLES_DU_JOUR = frozenset(
         "ia",
         "historique",
         "detentions",
+        "demandes_acces",
         *ECHUES_SANS_USAGE,
     }
 )

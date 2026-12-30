@@ -39,6 +39,7 @@ changement de la purge (#2959).
 
 from app.seed import contenus_legaux_anonyme as anonyme
 from app.seed import contenus_legaux_assistant as assistant
+from app.seed import contenus_legaux_badges as badges
 from app.seed import contenus_legaux_bases as bases
 from app.seed import contenus_legaux_materiel as materiel
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
@@ -300,6 +301,7 @@ DEFAULT_LEGAL = {
         + PHOTOS_SOUS_SOLS
         + materiel.OBJETS_D_ACCES
         + materiel.CLES_ET_MATERIEL
+        + badges.DEMANDES_DE_BADGE
         + TELEMETRIE_COLLECTE
         + TELEMETRIE_ERREURS
         + TELEMETRIE_PERFORMANCE
@@ -379,6 +381,7 @@ DEFAULT_LEGAL = {
         + DEPART_DE_LA_RESIDENCE
         + CONSERVATION_PERSONNES_EXTERIEURES
         + materiel.CONSERVATION_CLES_ET_MATERIEL
+        + badges.CONSERVATION_DEMANDES_DE_BADGE
         + CONSERVATION_DONNEES.replace(bases.AUTEUR_TRANSFERE_ANCIEN, bases.AUTEUR_TRANSFERE)
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
         "des droits d'accès (art.\xa015), rectification (art.\xa016), "

@@ -96,6 +96,8 @@ CONTENUS_GARDES: dict[tuple[str, str], str] = {
     ),
     ("detention_objet", "saisi_par_id"): "qui a enregistré la sortie d'une clé ou d'un matériel",
     ("detention_objet", "rendu_par_id"): "qui a enregistré son retour ou sa perte",
+    ("etape_demande_acces", "fait_par_id"): "qui a fait une étape d'une demande de badge",
+    ("commande_acces", "remis_par_id"): "qui a remis un badge à un autre résident",
     (
         "delegation",
         "cree_par_id",

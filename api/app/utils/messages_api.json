@@ -2693,6 +2693,10 @@
     "codes_autant_que_demande": {
       "fr": "Il faut {quantite} code(s) pour cette demande",
       "en": "This request needs {quantite} code(s)"
+    },
+    "demande_introuvable": {
+      "fr": "Demande introuvable",
+      "en": "Request not found"
     }
   },
   "textes": {
