@@ -1,11 +1,12 @@
 /*
  *  **Le conseil saisit une demande de badge au nom d'un résident** (#4370) — reçue de vive voix
- *  ou par courriel, elle s'ouvre aussitôt et se traite comme les autres.
+ *  ou par courriel, elle s'ouvre aussitôt et se traite comme les autres. Quelqu'un sans compte,
+ *  connu par son bail, se choisit aussi : l'écran dit que le site ne lui envoie rien.
  *
  *  Comptes, lots et badges fictifs.
  */
 import type { Page, Request } from '@playwright/test';
-import type { Demandeur } from '../src/lib/api';
+import type { Demandeur, DemandeDetail } from '../src/lib/api';
 import { attendreHydratation, choisirPastille, expect, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
 import { DEMANDE_OUVERTE } from './demandes-acces';
@@ -21,6 +22,16 @@ const COMPTE = {
 	nb_a_verifier: 0,
 	rang_coproprietaire: null,
 	coproprietaire: '',
+};
+/** Son `id` est celui de son lot : il vaut ici celui du compte. */
+const SANS_COMPTE = {
+	...COMPTE,
+	type: 'lot',
+	titre: 'Paul MARTIN',
+	sous_titre: 'Sans compte',
+	liens: ['Logement 112'],
+	sans_compte: true,
+	fiche_sans_compte: 'bail-71',
 };
 const LOTS: Demandeur = {
 	prix: [
@@ -38,7 +49,11 @@ const LOTS: Demandeur = {
 	],
 };
 
-async function ouvrirLaSaisie(page: Page, demandeur: Demandeur) {
+async function ouvrirLaSaisie(
+	page: Page,
+	demandeur: Demandeur,
+	{ qui = COMPTE.titre, demande = DEMANDE_OUVERTE }: { qui?: string; demande?: DemandeDetail } = {},
+) {
 	const ecritures: Request[] = [];
 	page.on('request', (r) => {
 		if (r.url().endsWith('/api/acces/demandes') && r.method() === 'POST') ecritures.push(r);
@@ -46,21 +61,22 @@ async function ouvrirLaSaisie(page: Page, demandeur: Demandeur) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/admin/fiches/recherche')
 			return {
-				lignes: [COMPTE, { ...COMPTE, id: 22, titre: 'Paul MARTIN', sans_compte: true }],
+				lignes: [COMPTE, SANS_COMPTE],
 				filtres: { batiments: [], etages: [], natures: [] },
 			};
 		if (chemin === '/api/acces/demandes/demandeurs/21') return demandeur;
+		if (chemin === '/api/acces/demandes/demandeurs-sans-compte/bail-71') return demandeur;
 		//  La liste est lue à l'arrivée ; la même adresse rend ensuite la demande saisie.
-		if (chemin === '/api/acces/demandes') return ecritures.length ? DEMANDE_OUVERTE : [];
-		if (chemin === '/api/acces/demandes/5') return DEMANDE_OUVERTE;
+		if (chemin === '/api/acces/demandes') return ecritures.length ? demande : [];
+		if (chemin === '/api/acces/demandes/5') return demande;
 		return undefined;
 	});
 	await page.goto('/espace-cs/badges');
 	await attendreHydratation(page);
 	await page.getByRole('button', { name: 'Saisir une demande' }).click();
 	const formulaire = page.locator('.formulaire-creation');
-	await formulaire.getByRole('searchbox').fill('durand');
-	await formulaire.getByRole('button', { name: /Anne DURAND/ }).click();
+	await formulaire.getByRole('searchbox').fill(qui);
+	await formulaire.getByRole('button', { name: qui }).click();
 	return { formulaire, ecritures };
 }
 
@@ -96,8 +112,44 @@ test('sans lot, la demande ne s’enregistre pas, et l’écran dit pourquoi', a
 	const { formulaire } = await ouvrirLaSaisie(page, { ...LOTS, lots: [] });
 	await expect(formulaire).toContainText('Ce compte n’est rattaché à aucun lot');
 	await expect(formulaire.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
-	//  Quelqu'un sans compte ne se propose pas : une demande a besoin d'un compte.
 	await formulaire.getByRole('button', { name: /Changer/ }).click();
-	await formulaire.getByRole('searchbox').fill('martin');
-	await expect(formulaire).toContainText('Aucun compte trouvé');
+	await formulaire.getByRole('searchbox').fill('inconnu');
+	await expect(formulaire).toContainText('Personne à ce nom');
+});
+
+test('sans compte : la demande part à son nom, et rien ne lui est envoyé @mise-en-page', async ({
+	page,
+}) => {
+	const demande: DemandeDetail = {
+		...DEMANDE_OUVERTE,
+		demandeur_nom: SANS_COMPTE.titre,
+		sans_compte: true,
+		user_id: 0,
+		recap_a: [],
+	};
+	const { formulaire, ecritures } = await ouvrirLaSaisie(page, LOTS, {
+		qui: SANS_COMPTE.titre,
+		demande,
+	});
+	await expect(formulaire).toContainText('Sans compte · Logement 112');
+	await expect(formulaire).toContainText('le site ne lui envoie rien');
+	await formulaire.getByRole('combobox').selectOption('13');
+	await choisirPastille(page, 'Supplémentaire');
+	await attendreSansDefilementHorizontal(page);
+	await formulaire.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	await expect.poll(() => ecritures.length).toBe(1);
+	expect(ecritures[0].postDataJSON()).toEqual({
+		fiche_sans_compte: 'bail-71',
+		lot_id: 13,
+		type: 'vigik',
+		quantite: 1,
+		raison: 'supplementaire',
+		commentaire_cs: null,
+	});
+	const carte = page.locator('#demande-acces-5');
+	await expect(carte.getByText('Sans compte', { exact: true })).toBeVisible();
+	//  Ses badges se lisent, mais la liste ne peut pas lui être envoyée.
+	await expect(carte.getByRole('button', { name: /Déjà enregistrés/ })).toBeVisible();
+	await expect(carte.getByRole('button', { name: /sa liste/ })).toHaveCount(0);
+	await attendreSansDefilementHorizontal(page);
 });

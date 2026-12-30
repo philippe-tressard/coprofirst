@@ -57,6 +57,7 @@ export const DEMANDE: DemandeLigne = {
 	cree_le: '2026-12-28T10:00:00',
 	traite_le: null,
 	demandeur_nom: 'Anne DURAND',
+	sans_compte: false,
 	lot: 'Parking (lot 12)',
 	batiment_situation: 'Bât. 4',
 	etape: 'stock',

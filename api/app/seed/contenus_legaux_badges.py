@@ -5,6 +5,10 @@ ce qui est noté, qui le lit et ce que le syndic en reçoit (« 2. Données coll
 clés et le matériel), puis combien de temps (« 5. Durée de conservation »). La durée est celle
 que `demandes_acces/conservation` applique.
 
+La demande d'une personne SANS compte (migration 0458) : son nom est noté, elle ne reçoit rien, et
+la demande entière s'efface un an après sa fin — les deux phrases que Philippe a acceptées le
+30/12/2026. Les passages de la 0455 restent tels qu'elle les a posés : c'est eux que la 0458 change.
+
 L'anglais suit le français ; il n'est servi que relu (`utils/textes_legaux/traductions`).
 """
 
@@ -51,6 +55,28 @@ PASSAGES_DEMANDES = (
     ),
 )
 
+_RIEN_AU_BAILLEUR = "Aucun commentaire n'est transmis au syndic ni au bailleur."
+_AVEC_LE_COMPTE = "La demande est supprimée avec le compte de la personne qui l'a faite."
+#: Les deux phrases acceptées, au mot près. « Un an » : `CONSERVATION_TEXTES_JOURS`, en toutes
+#: lettres (🔒 `test_politique_demande_sans_compte.py`).
+SANS_COMPTE = (
+    "Le conseil syndical peut aussi enregistrer une demande pour une personne sans compte\xa0: son "
+    "nom y est alors noté, et elle ne reçoit aucun message du site."
+)
+CONSERVATION_SANS_COMPTE = (
+    "La demande d'une personne sans compte est supprimée un an après sa fin ou, si elle reste "
+    "ouverte, un an après le dernier geste fait sur elle."
+)
+#: (passage d'avant, passage servi) : ce que la 0458 pose.
+PASSAGES_SANS_COMPTE = (
+    (_RIEN_AU_BAILLEUR, f"{_RIEN_AU_BAILLEUR} {SANS_COMPTE}"),
+    (_AVEC_LE_COMPTE, f"{_AVEC_LE_COMPTE} {CONSERVATION_SANS_COMPTE}"),
+)
+DEMANDES_DE_BADGE_SERVI = DEMANDES_DE_BADGE.replace(*PASSAGES_SANS_COMPTE[0])
+CONSERVATION_DEMANDES_DE_BADGE_SERVI = CONSERVATION_DEMANDES_DE_BADGE.replace(
+    *PASSAGES_SANS_COMPTE[1]
+)
+
 DEMANDES_DE_BADGE_EN = (
     "<li><strong>Requests for an access fob or a remote control:</strong> the type, the quantity, "
     "the unit, the reason (loss, theft or additional access fob) and, if you write one, a comment; "
@@ -63,7 +89,9 @@ DEMANDES_DE_BADGE_EN = (
     "whether it is a replacement or an additional access fob and, if the requester is a tenant, "
     "their name. A landlord who has an account is told of their tenant's request, with the tenant's "
     "name and the unit; once the billing has been sent, they receive the codes, the handover date "
-    "and the amount. No comment is passed on to the managing agent or to the landlord.</li>"
+    "and the amount. No comment is passed on to the managing agent or to the landlord. "
+    "The co-owners' council may also record a request for a person without an account: their name is "
+    "then noted in it, and they receive no message from the site.</li>"
 )
 
 CONSERVATION_DEMANDES_DE_BADGE_EN = (
@@ -72,13 +100,18 @@ CONSERVATION_DEMANDES_DE_BADGE_EN = (
     "or, if it stays open, after the last action on it; the name, as typed in, of the person who "
     f"handed over the access fob is erased {duree_annoncee(CONSERVATION_TEXTES_JOURS, 'en')} after "
     "the handover; a notification that repeats them is kept for as long as notifications are. The "
-    "request is deleted with the account of the person who made it.</li>"
+    "request is deleted with the account of the person who made it. The request of a person without "
+    "an account is deleted one year after it ends or, if it stays open, one year after the last "
+    "action on it.</li>"
 )
 
 __all__ = [
     "CONSERVATION_DEMANDES_DE_BADGE",
     "CONSERVATION_DEMANDES_DE_BADGE_EN",
+    "CONSERVATION_DEMANDES_DE_BADGE_SERVI",
     "DEMANDES_DE_BADGE",
     "DEMANDES_DE_BADGE_EN",
+    "DEMANDES_DE_BADGE_SERVI",
     "PASSAGES_DEMANDES",
+    "PASSAGES_SANS_COMPTE",
 ]
