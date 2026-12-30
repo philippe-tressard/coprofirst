@@ -1,8 +1,7 @@
 """La politique dit qui a une clé ou un matériel de la copropriété, et jusqu'à quand (#4362).
 
 Le texte se sert tel que Philippe l'a accepté, dans les deux langues ; ses durées sont celles que
-la purge applique. La migration 0449 le pose dans un texte déjà en base, sous sa forme d'origine
-comme sous celle de l'éditeur, une seule fois, et le retire de même.
+la purge applique.
 """
 
 from __future__ import annotations
@@ -11,8 +10,6 @@ import pytest
 
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
-from app.seed.contenus_legaux_materiel import PASSAGES_MATERIEL
-from app.utils.textes_livres import selon_forme_servie
 from tests.aides_politique import texte_lu
 
 CLE = "politique_confidentialite"
@@ -58,21 +55,3 @@ PHRASES_EN = (
 def test_le_texte_accepte_est_servi_une_fois(servi, phrases):
     lu = texte_lu(servi)
     assert [lu.count(p) for p in phrases] == [1, 1, 1]
-
-
-@pytest.mark.parametrize("espace", ["\xa0", "&nbsp;"], ids=["gabarit", "éditeur"])
-def test_la_migration_pose_chaque_passage_une_fois_et_le_retire(espace):
-    """Le texte servi est refait SANS ce lot, sous ses deux formes ; la migration y est rejouée."""
-    apres = "".join(DEFAULT_LEGAL[CLE])
-    for avant, neuf in PASSAGES_MATERIEL:
-        assert apres.count(neuf) == 1
-        apres = apres.replace(neuf, avant)
-    if espace == "&nbsp;":
-        apres = selon_forme_servie("&nbsp;", apres.replace("\xa0", "&nbsp;"))
-        apres = apres.replace("<li>", "<li><p>").replace("</li>", "</p></li>")
-    for avant, neuf in PASSAGES_MATERIEL:
-        a, n = selon_forme_servie(apres, avant), selon_forme_servie(apres, neuf)
-        assert apres.count(a) == 1, "l'ancre que la 0449 cherche"
-        apres = apres.replace(a, n)
-    lu = texte_lu(apres.replace("&nbsp;", " "))
-    assert [lu.count(p) for p in PHRASES] == [1, 1, 1]

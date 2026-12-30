@@ -17,7 +17,9 @@ Il lit les textes légaux SERVIS (`GET /api/config/legal`, public), puis joue en
 mémoire chaque migration AJOUTÉE par le lot qui nomme une clé légale, ses appels à
 `textes_livres` remplacés par des doublures qui opèrent sur ces textes. Chaque
 passage visé — gabarit et forme de l'éditeur réunis — doit avoir pris, ou être déjà
-servi ; sinon : ÉCHEC, avec le passage. Aucune écriture, aucune base, rien que la
+servi ; sinon : ÉCHEC, avec le passage. Et le texte obtenu doit rester bien formé : une
+migration qui ajoute une balise mal fermée échoue aussi (#4362 : deux puces collées, dont
+une seule habillée ; les totaux de `<p>` et de `</p>` restaient égaux). Aucune écriture, aucune base, rien que la
 lecture d'une page publique.
 
 ## Ce qu'il ne mesure pas
@@ -41,6 +43,8 @@ import subprocess
 import sys
 import types
 import urllib.request
+from collections import Counter
+from html.parser import HTMLParser
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 VERSIONS = "api/alembic/versions"
@@ -59,6 +63,50 @@ def normaliser(texte: str) -> str:
         .replace("<li><p>", "<li>")
         .replace("</p></li>", "</li>")
     )
+
+
+#: Les éléments sans fermeture (HTML), qu'on n'attend jamais refermés.
+SANS_FERMETURE = frozenset({"br", "hr", "img", "input", "wbr"})
+
+
+class _Balises(HTMLParser):
+    """Les fermetures qui ne ferment pas ce qui est ouvert, et ce qui reste ouvert."""
+
+    def __init__(self):
+        super().__init__()
+        self.ouvertes: list[str] = []
+        self.fautes: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in SANS_FERMETURE:
+            self.ouvertes.append(tag)
+
+    def handle_endtag(self, tag):
+        if self.ouvertes and self.ouvertes[-1] == tag:
+            self.ouvertes.pop()
+            return
+        self.fautes.append(
+            f"</{tag}> sur <{self.ouvertes[-1] if self.ouvertes else ''}>"
+        )
+        if tag in self.ouvertes:
+            del self.ouvertes[len(self.ouvertes) - 1 - self.ouvertes[::-1].index(tag) :]
+
+
+def fautes_html(texte: str) -> Counter:
+    """Les balises mal fermées d'un texte, comptées par forme. (PURE)"""
+    lecteur = _Balises()
+    lecteur.feed(texte)
+    lecteur.close()
+    return Counter(lecteur.fautes + [f"<{b}> jamais fermé" for b in lecteur.ouvertes])
+
+
+def malformations_ajoutees(avant: dict[str, str], apres: dict[str, str]) -> list[str]:
+    """Ce que la migration ajoute de mal formé : une faute déjà servie n'est pas la sienne."""
+    return [
+        f"{cle} : HTML mal formé, {', '.join(sorted(neuves))}"
+        for cle in apres
+        if (neuves := fautes_html(apres[cle]) - fautes_html(avant.get(cle, "")))
+    ]
 
 
 class TextesEnMemoire:
@@ -122,7 +170,8 @@ def jouer(
     module: types.ModuleType, textes: dict[str, str]
 ) -> tuple[list[str], str | None]:
     """Joue `upgrade()` du module sur `textes`, qu'il modifie comme la base le serait :
-    (passages sans prise, erreur)."""
+    (passages sans prise et HTML mal formé, erreur)."""
+    d_avant = dict(textes)
     doublures = TextesEnMemoire(textes)
     for geste in GESTES:
         if hasattr(module, geste):
@@ -141,7 +190,8 @@ def jouer(
     finally:
         for geste, vrai in vrais.items():
             setattr(livres, geste, vrai)
-    return passages_sans_prise(doublures.journal, doublures.textes), None
+    manques = passages_sans_prise(doublures.journal, doublures.textes)
+    return manques + malformations_ajoutees(d_avant, doublures.textes), None
 
 
 def migrations_du_lot(base: str) -> list[pathlib.Path]:
@@ -187,7 +237,7 @@ def textes_servis(site: str) -> dict[str, str] | None:
 def verdict(candidates, textes, resultats, hors_portee) -> str:
     """La ligne `VERDICT|détail`. (PURE)
     candidates : noms des migrations de texte légal du lot · textes : servis ou None ·
-    resultats : {nom: (passages sans prise, erreur)} · hors_portee : noms non mesurables."""
+    resultats : {nom: (écarts, erreur)} · hors_portee : noms non mesurables."""
     hors = (
         f" ; hors portée (texte non servi) : {', '.join(hors_portee)}"
         if hors_portee
@@ -202,8 +252,8 @@ def verdict(candidates, textes, resultats, hors_portee) -> str:
         return f"INCONNU|non jouée(s) en mémoire : {'; '.join(erreurs)}{hors}"
     manques = [f"{n} → {p}" for n, (ps, _) in resultats.items() for p in ps]
     if manques:
-        return f"FAIL|sans prise sur le texte servi : {' | '.join(manques)}{hors}"
-    return f"OK|{len(candidates)} migration(s) de texte légal : chaque passage prend ou est déjà servi{hors}"
+        return f"FAIL|sans prise sur le texte servi, ou HTML mal formé : {' | '.join(manques)}{hors}"
+    return f"OK|{len(candidates)} migration(s) de texte légal : chaque passage prend ou est déjà servi, HTML bien formé{hors}"
 
 
 def principal(site: str, base: str) -> str:
@@ -335,6 +385,32 @@ def autotest() -> int:
     attendu(
         sans_prise == [[], []], "la seconde prend sur le texte laissé par la première"
     )
+
+    # 4 quater. Deux puces collées dont une seule est habillée (#4362) : autant de `<p>` que de
+    #           `</p>`, et pourtant mal formé. La même faute, déjà servie, n'est pas la sienne.
+    def poser(ajout):
+        return _migration(
+            lambda m: m.inserer_apres(
+                None, "config_site", cle, "valeur", "Un.</p></li>", ajout
+            )
+        )
+
+    base = "<ul><li><p>Un.</p></li></ul>"
+    collees = "<li><p>Deux.</li><li>Trois.</p></li>"
+    ps, _ = jouer(poser(collees), {"politique_confidentialite": base})
+    attendu(
+        len(ps) == 1 and "mal formé" in ps[0], "deux puces mal habillées → refusées"
+    )
+    ps, _ = jouer(
+        poser("<li><p>Deux.</p></li><li><p>Trois.</p></li>"),
+        {"politique_confidentialite": base},
+    )
+    attendu(ps == [], "deux puces habillées chacune → rien à dire")
+    ps, _ = jouer(
+        poser("<li><p>Quatre.</p></li>"),
+        {"politique_confidentialite": base + f"<ul>{collees}</ul>"},
+    )
+    attendu(ps == [], "un défaut déjà servi n'est pas reproché à la migration")
     # 5. Une migration qui fait autre chose : erreur nommée, jamais un OK silencieux.
     autre = _migration(lambda m: m.op.add_column("t", "c"))
     _, err = jouer(autre, servi_renseigne)
