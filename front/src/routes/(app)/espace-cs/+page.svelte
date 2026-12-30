@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { fmtNombre } from '#lib/utils.ts';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import type { User } from '#lib/api/types.ts';
@@ -16,9 +15,9 @@
 	import {
 		admin as adminApi,
 		auth as authApi,
-		type CommandeAccesEnAttente,
+		type DemandeLigne,
+		demandesAcces,
 	} from '#lib/api/index.ts';
-	import { typeAccesLabel } from '#lib/types-acces.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import {
 		getPageConfig,
@@ -30,7 +29,7 @@
 	import { marquerDonneesAffichees, trackTabView } from '#lib/telemetry.ts';
 	import BarreOnglets from '#lib/components/BarreOnglets.svelte';
 	import { agitPourAutrui, libelleStatutAbrege } from '#lib/roles.ts';
-	import { accepterCommandeAcces, refuserCommandeAcces } from '#lib/commandes-acces.ts';
+	import FileDemandesAcces from '#lib/components/demandes-acces/FileDemandesAcces.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -64,7 +63,7 @@
 	/** Le numéro de chaque bâtiment, par identifiant. */
 	let numerosBatiment: Record<number, string> = {};
 	let comptesEnAttente: User[] = [];
-	let commandesEnAttente: CommandeAccesEnAttente[] = [];
+	let commandesEnAttente: DemandeLigne[] = [];
 	let loading = true;
 	$: nbComptes = comptesEnAttente.length;
 	/** Les départs enregistrés depuis l'ouverture : la liste « Départs » se relit à chacun. */
@@ -95,7 +94,7 @@
 		try {
 			const [comptes, commandes, [batList, eBat]] = await Promise.all([
 				adminApi.comptesEnAttente(),
-				adminApi.commandesAccesEnAttente(),
+				demandesAcces.list(),
 				essayer<{ id: number; numero: string }[]>(authApi.batiments(), []),
 			]);
 			erreurBatiments = eBat;
@@ -158,16 +157,6 @@
 				comptesEnAttente = comptesEnAttente.filter((u) => u.id !== id);
 			},
 			decision === 'approuver' ? $t('Compte approuvé') : $t('Compte rejeté'),
-		);
-	}
-	async function traiterCommande(id: number, decision: 'approuver' | 'rejeter') {
-		await tenter(
-			async () => {
-				if (decision === 'rejeter') await refuserCommandeAcces(id);
-				else if (!(await accepterCommandeAcces(id))) return;
-				commandesEnAttente = commandesEnAttente.filter((c) => c.id !== id);
-			},
-			decision === 'approuver' ? $t('Commande approuvée') : $t('Commande rejetée'),
 		);
 	}
 </script>
@@ -288,35 +277,7 @@
 			{#if commandesEnAttente.length === 0}
 				<p class="text-muted-sm">{$t('Aucune demande en attente.')}</p>
 			{:else}
-				{#each commandesEnAttente as cmd (cmd.id)}
-					<div class="pending-row card">
-						<div class="pending-info">
-							<strong>{cmd.demandeur_nom}</strong>
-							<span class="text-muted-sm">
-								{cmd.batiment_situation
-									? `${cmd.batiment_situation}${SEPARATEUR.point}`
-									: ''}{cmd.lot}{SEPARATEUR.point}{$t(
-									typeAccesLabel(cmd.type),
-								)}{SEPARATEUR.point}{fmtNombre(cmd.quantite)}
-							</span>
-							<span class="text-muted-sm">{fmtDateShort(cmd.cree_le)}</span>
-						</div>
-						<div class="pending-actions">
-							<button
-								class="btn btn-sm btn-success"
-								on:click={() => traiterCommande(cmd.id, 'approuver')}
-							>
-								{$t('✓ Approuver')}
-							</button>
-							<button
-								class="btn btn-sm btn-danger"
-								on:click={() => traiterCommande(cmd.id, 'rejeter')}
-							>
-								{$t('✗ Rejeter')}
-							</button>
-						</div>
-					</div>
-				{/each}
+				<FileDemandesAcces demandes={commandesEnAttente} />
 			{/if}
 		</section>
 		<!--  Un compte validé ouvre les gestes du premier bloc, un départ remplit le second :
@@ -414,24 +375,6 @@
 	}
 	.pending-form {
 		margin-bottom: 0.6rem;
-	}
-	.pending-row {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 1rem;
-		margin-bottom: 0.5rem;
-		flex-wrap: wrap;
-	}
-	.pending-info {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-	}
-	.pending-actions {
-		display: flex;
-		gap: 0.5rem;
-		flex-shrink: 0;
 	}
 	.btn-success {
 		background: var(--color-success-plein);

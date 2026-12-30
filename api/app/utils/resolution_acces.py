@@ -287,6 +287,13 @@ def changer_de_main(session: Session, type_acces, objet, user_id: int | None, ac
     synchroniser_import(session, type_acces, objet)
 
 
+def _le_stock_a_bouge(session: Session) -> None:
+    """Une ligne « STOCK » entre en réserve, ou un badge en réserve trouve son lot (#4370)."""
+    from app.utils.demandes_acces.stock import apres_mouvement  # il lit ce module
+
+    apres_mouvement(session)
+
+
 def rattacher_les_reconnues(type_acces, session: Session, acteur_id: int | None = None) -> dict:
     """Le rattachement en masse : toutes les lignes dont le lot est connu."""
     modele = type_acces.modele_import
@@ -301,6 +308,7 @@ def rattacher_les_reconnues(type_acces, session: Session, acteur_id: int | None 
             partis.append(locataire_parti(session, imp))
             rattacher(type_acces, imp, session, acteur_id)
             rattachees += 1
+    _le_stock_a_bouge(session)
     session.commit()
     return {
         "rattachees": rattachees,

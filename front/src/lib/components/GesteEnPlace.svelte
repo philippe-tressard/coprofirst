@@ -47,6 +47,9 @@
 	export let danger = false;
 	/**  Le libellé du bouton qui valide, quand « Enregistrer » ne dit pas le geste. */
 	export let libelle: string | undefined = undefined;
+	/**  Celui du bouton qui sort, quand « Annuler » mentirait : l'étape suivante d'une demande
+	 *   n'a rien à annuler, elle se fait « Plus tard » (#4370). */
+	export let libelleAnnuler: string | undefined = undefined;
 
 	export let onAnnuler: () => void = () => {};
 	export let onValider: () => void = () => {};
@@ -65,6 +68,7 @@
 		{desactive}
 		{danger}
 		{libelle}
+		{libelleAnnuler}
 		soumission={false}
 		on:annule={onAnnuler}
 		on:enregistre={onValider}

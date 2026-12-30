@@ -25,11 +25,18 @@
 	import CadreFormulaire from '#lib/components/CadreFormulaire.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import SectionTitre from '#lib/components/SectionTitre.svelte';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
-	import { categorieSaisie, NOUVELLE_CATEGORIE, type SaisieFaq } from '#lib/faq.ts';
+	import {
+		categorieSaisie,
+		estQuestionPrixBadge,
+		NOUVELLE_CATEGORIE,
+		REPERES_PRIX,
+		type SaisieFaq,
+	} from '#lib/faq.ts';
 	import { FAQ } from '#lib/entites/faq.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -133,6 +140,16 @@
 		placeholder={$t('La réponse…')}
 		bind:valeur={form.reponse}
 	/>
+	{#if form.reponse.includes('{prix_') || estQuestionPrixBadge(form.question)}
+		<p class="aide">
+			<PhraseBalisee
+				phrase={$t(
+					'{reperes} s’affichent aux prix réglés dans Admin › Badges et télécommandes : ils se changent là, une seule fois.',
+				)}
+				code={{ reperes: REPERES_PRIX }}
+			/>
+		</p>
+	{/if}
 	<!--  `.form-actions` d'`app.css` : Annuler en `btn-outline` PUIS la soumission
 	      en `btn-primary`. Un ordre qui change d'un écran à l'autre fait cliquer
 	      de travers par mémoire du geste (`lint:soumission`). -->

@@ -10,14 +10,6 @@ export function declarations({ valeur }) {
 	const natures = () => valeur(TABLES, 'NATURES_OBJET', true);
 	return [
 		{
-			fichier: 'lib/materiel.ts',
-			raison: 'le type et son mot de gouttière (`NATURES_OBJET`, `MARQUES_NATURE`)',
-			cles: () => [
-				...natures().map((n) => n.label),
-				...Object.values(valeur(TABLES, 'MARQUES_NATURE')).map((m) => m[1]),
-			],
-		},
-		{
 			fichier: 'lib/components/materiel/CarteObjet.svelte',
 			raison: 'l’état servi (`ETATS_OBJET`)',
 			cles: () => valeur(TABLES, 'ETATS_OBJET', true).map((e) => e.label),

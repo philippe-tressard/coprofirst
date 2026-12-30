@@ -89,8 +89,11 @@ from app.seed import EMAIL_TEMPLATES
 #: ⬇️ Mise à jour le 28/12/2026 (#4231) : un modèle AJOUTÉ, `television_appairee_avis`, de même.
 #: ⬇️ Mise à jour le 29/12/2026 (#4330) : un modèle AJOUTÉ, `compte_ferme_echeance`, de même.
 #: Les autres corps sont inchangés.
-EMPREINTE = "9ac843f389628d5fc2ac4a095726c34ef8951ccf05b911cc297d0bd5f5391bc8"
-NOMBRE_ATTENDU = 49  # + compte_ferme_echeance (#4330), television_appairee_avis, delegation_ouverte_avis, role_donne_avis, moyens_d_entree_avis (#4231), compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
+#: ⬇️ Mise à jour le 30/12/2026 (#4370) : quatre modèles AJOUTÉS, `badge_facturation_syndic`,
+#: `badge_liste_a_verifier`, `badge_recap` et `badge_stock_syndic`, posés par le seed. Les autres
+#: corps sont inchangés (vérifié : aucun ne diffère de ceux de `dev`).
+EMPREINTE = "3bc387207bf996e60970b493b97e2504a75cb62f6c434111eed14adb0c0d3daf"
+NOMBRE_ATTENDU = 53  # + badge_facturation_syndic, badge_liste_a_verifier, badge_recap, badge_stock_syndic (#4370), compte_ferme_echeance (#4330), television_appairee_avis, delegation_ouverte_avis, role_donne_avis, moyens_d_entree_avis (#4231), compte_fermeture_depart, sortie_locataire (#4132), vente_lot (#4129), identite_externe_ajoutee_avis, passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
 #  point_conseil_valide (#2082), suppression_compte_demandee et

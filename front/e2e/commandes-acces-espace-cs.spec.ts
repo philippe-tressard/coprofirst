@@ -1,43 +1,18 @@
 /*
- *  **Espace CS › Comptes & accès : une demande de badge s'affiche (#1679).**
+ *  **Espace CS › Comptes & accès : une demande de badge s'affiche (#1679), et se traite.**
  *
- *  Trouvé en typant le client (#1572) : l'écran lisait `cmd.lot.batiment.nom`,
- *  `cmd.proprietaire`, `cmd.lot.reference` et `cmd.type_acces` — des champs que
- *  `GET /admin/commandes-acces` n'a jamais rendus. Dès qu'une commande
- *  attendait, le rendu de l'onglet levait une exception ; la conversion
- *  `as unknown as PendingAcces[]` le taisait au compilateur.
+ *  Trouvé en typant le client (#1572) : l'écran lisait des champs que le serveur n'a jamais
+ *  rendus. Dès qu'une commande attendait, le rendu de l'onglet levait une exception ; la
+ *  conversion `as unknown as PendingAcces[]` le taisait au compilateur. L'API simulée rend
+ *  donc le TYPE du client (`DEMANDE`), jamais une forme inventée.
  *
- *  L'API simulée rend ici la forme RÉELLE du serveur — la ligne
- *  `commande_acces`, plus ce que la route y ajoute pour la rendre lisible
- *  (`demandeur_nom`, `lot`, `batiment`). Une forme inventée pour l'écran
- *  ferait passer le test sur un défaut qui reste en production.
+ *  Depuis #4370, la ligne ne valide plus rien : elle ouvre la demande là où elle se traite.
  */
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-
-const COMMANDE = {
-	id: 5,
-	user_id: 7,
-	lot_id: 12,
-	type: 'telecommande',
-	quantite: 2,
-	motif: null,
-	statut: 'en_attente',
-	traite_par_id: null,
-	motif_refus: null,
-	cree_le: '2026-09-30T10:00:00',
-	traite_le: null,
-	demandeur_nom: 'Anne DURAND',
-	lot: 'Parking 12',
-	//  L'acte ne range ce parking nulle part ; l'ascenseur du bâtiment 4 le dessert (#4022).
-	batiment: null,
-	batiment_situation: 'Bât. 4',
-};
+import { DEMANDE } from './demandes-acces';
 
 test('une demande d’accès en attente s’affiche, lisible', async ({ page }) => {
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/admin/commandes-acces') return [COMMANDE];
-		return undefined;
-	});
+	await simulerApi(page, (chemin) => (chemin === '/api/acces/demandes' ? [DEMANDE] : undefined));
 	await page.goto('/espace-cs');
 	await attendreHydratation(page);
 
@@ -47,8 +22,11 @@ test('une demande d’accès en attente s’affiche, lisible', async ({ page }) 
 	const ligne = section.locator('.pending-row');
 	await expect(ligne).toHaveCount(1);
 	await expect(ligne).toContainText('Anne DURAND');
-	await expect(ligne).toContainText('Bât. 4 · Parking 12');
-	await expect(ligne).toContainText('Télécommande parking');
-	await expect(ligne).toContainText('2');
+	//  L'acte ne range ce parking nulle part ; l'ascenseur du bâtiment 4 le dessert (#4022).
+	await expect(ligne).toContainText('Bât. 4 · Parking (lot 12) · 2 × Télécommande');
+	await expect(ligne).toContainText('motif : Supplémentaire');
 	await expect(page.locator('.kpi-card', { hasText: "Demande(s) d'accès" })).toContainText('1');
+	await expect(
+		ligne.getByRole('link', { name: 'Traiter la demande de Anne DURAND' }),
+	).toHaveAttribute('href', '/espace-cs/badges#demande-acces-5');
 });

@@ -227,6 +227,14 @@ NOTIONS: tuple[Notion, ...] = (
         ("PATCH", "/perimetres/{perimetre_id}"),
     ),
     Notion(
+        "badges_acces",
+        "Badges et télécommandes : prix facturés, sites de gestion, stock par bâtiment et seuil de commande",
+        Acces.ADMIN,
+        f"Admin › {G_COPROPRIETE} › Badges et télécommandes",
+        "`config_site.acces_*`",
+        ("PUT", "/acces/reglages"),
+    ),
+    Notion(
         "modeles_email",
         "Modèles de courriel",
         Acces.ADMIN,

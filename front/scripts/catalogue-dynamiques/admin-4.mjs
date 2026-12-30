@@ -43,11 +43,6 @@ export function declarations({ valeur }) {
 			cles: statutsAbreges,
 		},
 		{
-			fichier: 'lib/components/OngletATraiter.svelte',
-			raison: 'le type d’une commande d’accès (`typeAccesLabel`, `TYPES_ACCES`, #lib/types-acces)',
-			cles: () => valeur('src/lib/types-acces.ts', 'TYPES_ACCES', true).map((x) => x.label),
-		},
-		{
 			fichier: 'lib/components/OngletUtilisateurs.svelte',
 			raison: 'les étiquettes d’un compte (`ETIQUETTES_COMPTE`, #lib/comptes)',
 			cles: etiquettes,

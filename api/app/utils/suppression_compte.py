@@ -54,6 +54,8 @@ from app.models.core import (
 from app.models.bailleur import NatureGeste
 from app.models.communaute import PetiteAnnonce
 from app.utils.acces_bail import objets_remis
+from app.utils.demandes_acces.conservation import oublier_le_remettant
+from app.utils.demandes_acces.stock import sortir_du_stock
 from app.utils.entete_compte_supprime import retirer_le_nom
 from app.utils.historique_bail import tracer
 from app.utils.fichiers_sans_porteur import effacer_apres_validation
@@ -67,7 +69,8 @@ from app.utils.types_acces import TYPES_ACCES
 
 #: Ce qu'un compte supprimé LAISSE, sans nom (#1688, #1821 — arbitrages du
 #: 10/10/2026) : la référence est facultative, la purge la délie, l'écran dit
-#: « Ancien résident » (`utils/noms.nom_auteur`).
+#: « Ancien résident » (`utils/noms.nom_auteur`) — ou ne nomme personne, sur une
+#: demande de badge (#4370).
 CONTENUS_GARDES: dict[tuple[str, str], str] = {
     ("ticket", "auteur_id"): "un dossier — la mémoire de la copropriété, le carnet d'entretien",
     ("ticket_evolution", "auteur_id"): "le fil d'un dossier",
@@ -96,6 +99,8 @@ CONTENUS_GARDES: dict[tuple[str, str], str] = {
     ),
     ("detention_objet", "saisi_par_id"): "qui a enregistré la sortie d'une clé ou d'un matériel",
     ("detention_objet", "rendu_par_id"): "qui a enregistré son retour ou sa perte",
+    ("etape_demande_acces", "fait_par_id"): "qui a fait une étape d'une demande de badge",
+    ("commande_acces", "remis_par_id"): "qui a remis un badge à un autre résident",
     (
         "delegation",
         "cree_par_id",
@@ -196,6 +201,7 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
     #  quelles lignes sont les siennes.
     if (compte := session.get(Utilisateur, user_id)) is not None:
         retirer_le_nom(session, compte)
+        oublier_le_remettant(session, compte)
 
     # 1. Tokens d'authentification
     for t in session.exec(select(RefreshToken).where(RefreshToken.user_id == user_id)).all():
@@ -258,7 +264,16 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
 
     #  8. Les badges RESTENT sur leur lot (arbitrage du 23/09/2026, #1194) : la
     #  purge délie `user_id`, désormais facultatif. Ils étaient supprimés, et
-    #  avec eux la trace d'objets physiques toujours en circulation.
+    #  avec eux la trace d'objets physiques toujours en circulation. Sans lot, un badge
+    #  n'est plus à personne, et n'est pas en réserve pour autant (#4370).
+    for type_acces in TYPES_ACCES.values():
+        porte = type_acces.modele
+        for objet in session.exec(
+            select(porte).where(porte.user_id == user_id, porte.lot_id == None)  # noqa: E711
+        ).all():
+            objet.user_id = None
+            sortir_du_stock(objet)
+            session.add(objet)
     #  9. Les lignes d'import perdent ce compte ; une ligne résolue le reste —
     #  son badge existe toujours.
     for type_acces in TYPES_ACCES.values():

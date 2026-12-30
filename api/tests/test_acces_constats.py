@@ -182,8 +182,9 @@ def test_inconnu_compte_ordre_des_lots_et_jamais_bloquant(session):
         lot = lot_de_nature(session, numero, L, batiment_id=batiment)
         _lier(session, _compte(session, f"R{numero}"), lot)
         _badges(session, lot, '["bat:4"]')
-    session.add(Vigik(code="V4", perimetre_cible='["bat:2"]'))  # ni lot ni porteur
-    session.add(Vigik(code="V5"))  # sans accès : compté
+    sans_lot = _compte(session, "SansLot").id
+    session.add(Vigik(code="V4", user_id=sans_lot, perimetre_cible='["bat:2"]'))
+    session.add(Vigik(code="V5", user_id=sans_lot))  # sans accès : compté
     session.commit()
     trouves = _constats(session)
     assert trouves["badge_manque"].lots == ["15", "109", "110"]
@@ -195,10 +196,19 @@ def test_inconnu_compte_ordre_des_lots_et_jamais_bloquant(session):
     assert all(c.gravite != BLOQUANT for c in trouves.values())
 
 
+def test_un_badge_en_stock_ne_se_juge_pas(session):
+    """#4370 : ni « ne peut pas être jugé », ni compté parmi ceux sans accès enregistré."""
+    session.add_all([Vigik(code="S1", perimetre_cible='["bat:2"]'), Vigik(code="S2")])
+    session.commit()
+    assert _constats(session) == {}
+
+
 def test_le_constat_se_dit_dans_la_langue_de_la_requete(session):
     _, logement = _menage(session)
     _badges(session, logement, '["bat:1"]', '["bat:1"]')
-    session.add_all([Vigik(code="V4", perimetre_cible='["bat:2"]'), Vigik(code="V5")])
+    sans_lot = _compte(session, "SansLot").id
+    session.add(Vigik(code="V4", user_id=sans_lot, perimetre_cible='["bat:2"]'))
+    session.add(Vigik(code="V5", user_id=sans_lot))
     session.commit()
     trouves = _constats(session, "en")
     assert trouves["badge_manque"].message.startswith("Access fob that does not open")

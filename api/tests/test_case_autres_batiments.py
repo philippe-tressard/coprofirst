@@ -176,7 +176,10 @@ SANS_BATIMENT: dict[tuple[str, str], str] = {
     ("routers/documents_publication.py", "notifier_document_publie"): (
         "un document part à qui peut le lire ; l'écran le dit (#4133, règle figée plus haut)"
     ),
-    ("routers/admin/acces.py", "traiter_commande"): "la réponse à sa propre demande de badge",
+    ("routers/acces/demandes.py", "envoyer_la_liste"): "ses propres badges, à vérifier (#4370)",
+    ("routers/acces/demandes.py", "geste"): "l'avancée de sa propre demande de badge",
+    ("utils/demandes_acces/gestes.py", "dire_la_decision"): "la réponse à sa demande de badge",
+    ("utils/demandes_acces/recap.py", "envoyer"): "ses propres badges, la demande terminée",
     ("routers/tickets/messages.py", "_prevenir"): "un échange auquel il participe",
     ("routers/tickets/notifier_auteur.py", "_notifier_auteur"): "la vie de son propre dossier",
     ("utils/fusion_affaires.py", "prevenir_auteurs"): "la vie de son propre dossier",

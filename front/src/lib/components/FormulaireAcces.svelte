@@ -42,6 +42,7 @@
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import {
 		DETENTEURS_ACCES,
+		DETENTEURS_CORRECTION,
 		saisieIncomplete,
 		type BailEnMain,
 		type SaisieAcces,
@@ -132,7 +133,8 @@
 			proposition = []; // une proposition absente ne bloque aucun geste
 		}
 	}
-	$: proposer(accesSuitLeLot && !parPrestataire, saisie.porteur_id, saisie.lot_id);
+	$: enStock = saisie.detenteur === 'stock';
+	$: proposer(accesSuitLeLot && !parPrestataire && !enStock, saisie.porteur_id, saisie.lot_id);
 	$: dejaRepris =
 		proposition.length > 0 && proposition.every((p) => saisie.perimetre_cible.includes(p.code));
 	function reprendre() {
@@ -378,7 +380,10 @@
 			<!--  Qui détient l'objet (18/12/2026) : un badge appartient à un lot, OU à un
 			      prestataire — jamais aux deux : seul le choix retenu part au serveur (`corpsDeSaisie`). -->
 			<ChoixPastilles
-				options={DETENTEURS_ACCES.map((o) => ({ ...o, label: $t(o.label) }))}
+				options={(modeEdition ? DETENTEURS_CORRECTION : DETENTEURS_ACCES).map((o) => ({
+					...o,
+					label: $t(o.label),
+				}))}
 				bind:valeur={saisie.detenteur}
 				tous={false}
 				libelle={$t('Détenu par')}
@@ -399,6 +404,12 @@
 						)}
 					</span>
 				</label>
+			{:else if saisie.detenteur === 'stock'}
+				<p class="aide">
+					{$t(
+						'Il attend en réserve : ni lot, ni personne en main. Pour un Vigik, son bâtiment est celui qu’il ouvre, dans « Accès ».',
+					)}
+				</p>
 			{:else}
 				<label class="field champ-large">
 					<span>

@@ -23,7 +23,7 @@
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
-	import { lotSitue } from '#lib/nom-lot.ts';
+	import FormulaireDemandeAcces from '#lib/components/demandes-acces/FormulaireDemandeAcces.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Les formulaires ouverts — liés à l'en-tête, qui porte les boutons. */
@@ -35,16 +35,11 @@
 
 	/**  Ce que l'hôte sait faire : il tient les listes, donc il enregistre.
 	 *   Ce composant ne parle qu'à l'utilisateur. */
-	export let soumettreCommande: () => void;
+	/** Une demande vient de partir : elle entre dans « Mes demandes ». */
+	export let demandeEnvoyee: () => void;
 	export let declarerBadge: () => void;
 
-	export let formLotId = '';
-	export let formType = 'vigik';
-	export let formQuantite = 1;
-	export let formMotif = '';
-	export let submitting = false;
-	/** L'enregistrement d'une DÉCLARATION est en cours (distinct de `submitting`,
-	 *  qui porte la demande : les deux formulaires peuvent être ouverts). */
+	/** L'enregistrement d'une déclaration est en cours. */
 	export let declaring = false;
 	export let declareType = 'telecommande';
 	export let declareCode = '';
@@ -53,48 +48,7 @@
 	$: typesAcces = TYPES_ACCES.map((o) => ({ ...o, label: $t(o.label) }));
 </script>
 
-{#if showForm}
-	<FormulaireCreation titre={$t("Nouvelle demande d'accès")}>
-		<!--  Le pied STANDARD (#1329) : ces deux formulaires ont quitté leur fenêtre
-		      le 06/09 et en gardaient le corps et le pied (`.modal-body`,
-		      `.modal-footer`), écrits à la main. -->
-		<form on:submit|preventDefault={soumettreCommande}>
-			<div>
-				<div class="form-grid">
-					<ChoixPastilles
-						options={typesAcces}
-						bind:valeur={formType}
-						tous={false}
-						libelle={$t("Type d'accès")}
-						libelleVisible
-						requis
-						radio="commande-type"
-						defilante={false}
-					/>
-					<label class="field">
-						<span>{$t('Lot concerné')}<EtoileRequis vide={!formLotId} /></span>
-						<select bind:value={formLotId} required>
-							<option value="">{$t('— Sélectionner —')}</option>
-							{#each mesLots as lot (lot.id)}
-								<option value={lot.id}>{lotSitue(lot.batiment_situation, lot.nom_du_lot)}</option>
-							{/each}
-						</select>
-					</label>
-					<label class="field">
-						<span>{$t('Quantité')}<EtoileRequis vide={!formQuantite} /></span>
-						<input type="number" bind:value={formQuantite} min="1" max="5" />
-					</label>
-					<label class="field">
-						{$t('Motif')}
-						<textarea bind:value={formMotif} rows="2" placeholder={$t('Raison de la demande…')}
-						></textarea>
-					</label>
-				</div>
-			</div>
-			<PiedFormulaire enCours={submitting} on:annule={() => (showForm = false)} />
-		</form>
-	</FormulaireCreation>
-{/if}
+<FormulaireDemandeAcces bind:ouvert={showForm} {mesLots} onEnvoyee={demandeEnvoyee} />
 
 {#if showDeclareForm}
 	<FormulaireCreation titre={$t('Déclarer un accès existant')}>

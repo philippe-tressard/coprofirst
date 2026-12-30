@@ -33,6 +33,7 @@ from app.schemas_ventes import AcheteurSaisi, Devenir, VenteSaisie
 from app.utils import horloge
 from app.utils.comptes import est_compte_technique
 from app.utils.dates_fr import date_courte
+from app.utils.demandes_acces import etapes
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
@@ -345,16 +346,21 @@ def _gestion(session: Session, plan: Plan, vendeurs: set[int]) -> None:
     )
     partis = {v.compte.id for v in plan.vendeurs if v.devenir != Devenir.locataire}
     finis = {(a.compte.id, a.lien.lot_id) for a in plan.acces_finis}
+    demandes = session.exec(
+        select(CommandeAcces).where(
+            col(CommandeAcces.lot_id).in_(plan.lot_ids),
+            CommandeAcces.statut == StatutCommande.en_attente,
+        )
+    ).all()
+    #  Un badge déjà posé n'est plus une demande à refuser (#4370) : il reste à remettre et à
+    #  facturer au vendeur (`demandes_acces.facturation.payeur`).
+    faites = etapes.faites(session, [c.id for c in demandes])
     plan.commandes = [
         c
-        for c in session.exec(
-            select(CommandeAcces).where(
-                col(CommandeAcces.lot_id).in_(plan.lot_ids),
-                CommandeAcces.statut == StatutCommande.en_attente,
-            )
-        ).all()
+        for c in demandes
         if (c.user_id in partis or (c.user_id, c.lot_id) in finis)
         and (c.user_id, c.lot_id) not in plan.acces_gardes
+        and not etapes.affectee(faites[c.id])
     ]
 
 

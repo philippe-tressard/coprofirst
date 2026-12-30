@@ -91,6 +91,7 @@ test('administrateur : six groupes, l’Exploitation réduite à Maintenance', a
 		'Périmètres',
 		'Équipements', // ce sur quoi l'on intervient, administrés (#2442)
 		'Lots', // les lots selon le règlement (#2216)
+		'Badges et télécommandes', // prix, stock, sites de gestion (#4370)
 		'Fonctionnement',
 		'Pages légales',
 	]);
