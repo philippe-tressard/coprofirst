@@ -23,7 +23,8 @@
   | ajouter, retirer, délier, enregistrer une fiche | le membre vierge (`nouveau`), l'envoi (`envoyer`) |
   | refuser un enregistrement, avec son motif | le motif (`refus`) — le syndic exige un téléphone |
   | monter / descendre, sauvegardés en silence | `ordonnable` — l'ordre du syndic est celui que lit un arrivant |
-  | — | les gestes en plus (`gestes`), l'accent, le rapprochement par le prénom et le NOM (`surNom`) |
+  | lier et loger la fiche dont on saisit le prénom ou le NOM (`#lib/annuaire-rapprochement`) | si ses membres ont un logement (`localiser`) |
+  | — | les gestes en plus (`gestes`), l'accent |
   | — | le contenu des fiches, par les emplacements de `CarteMembre` |
 
   L'en-tête (AG du conseil, `EnteteSyndic`) reste chez l'appelant : ce sont
@@ -34,7 +35,7 @@
 <script lang="ts" generics="T extends MembreBase">
 	import { onDestroy, onMount } from 'svelte';
 	import { listeMembre } from '#lib/accordeon.ts';
-	import { type ChampDuNom } from '#lib/annuaire-rapprochement.ts';
+	import { rapprochementParNom, type ChampDuNom } from '#lib/annuaire-rapprochement.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import { nomSaisiImmediat } from '#lib/apercu-nom.ts';
@@ -69,8 +70,8 @@
 	export let ordonnable = false;
 	/** Les gestes propres à cette liste, rendus après ↑ / ↓. */
 	export let gestes: (i: number, m: T) => Geste[] = () => [];
-	/** Le NOM d'une fiche vient d'être saisi : l'appelant y rapproche ce qu'il sait. */
-	export let surNom: (i: number, champ: ChampDuNom) => void = () => {};
+	/** Ces membres habitent la résidence : le NOM saisi les loge aussi. */
+	export let localiser = false;
 
 	let chargement = true;
 	let enregistrement = false;
@@ -109,6 +110,19 @@
 		membres = [...membres];
 	}
 
+	const rapprochement = rapprochementParNom(localiser);
+	/** Le prénom ou le NOM vient d'être saisi : le SERVEUR dit qui c'est (#2522). */
+	async function surNom(i: number, champ: ChampDuNom) {
+		const question = rapprochement.surSaisie(membres[i], champ);
+		membres = [...membres]; // le lien d'une frappe précédente vient d'être retiré
+		if (await question) membres = [...membres];
+	}
+	/** Envoie la liste entière ; ce qui est enregistré ne vient plus de la frappe. */
+	async function envoyerTout(): Promise<void> {
+		await envoyer(membres);
+		rapprochement.enregistre();
+	}
+
 	async function deplacer(i: number, sens: -1 | 1) {
 		const j = i + sens;
 		if (j < 0 || j >= membres.length) return;
@@ -118,7 +132,7 @@
 		etat = REPLIE;
 		// Sauvegarde silencieuse de l'ordre
 		try {
-			await envoyer(copie);
+			await envoyerTout();
 		} catch {
 			/* silencieux */
 		}
@@ -159,7 +173,7 @@
 			return false;
 		}
 		enregistrement = true;
-		const ok = await tenter(() => envoyer(membres), succes);
+		const ok = await tenter(envoyerTout, succes);
 		enregistrement = false;
 		return ok;
 	}
@@ -172,7 +186,7 @@
 		}
 		enregistrementIdx = i;
 		const nom = await nomSaisiImmediat(membres[i]);
-		if (await tenter(() => envoyer(membres), $t('{nom} enregistré', { nom }))) etat = REPLIE;
+		if (await tenter(envoyerTout, $t('{nom} enregistré', { nom }))) etat = REPLIE;
 		enregistrementIdx = null;
 	}
 </script>

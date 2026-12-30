@@ -75,3 +75,17 @@ def test_un_prenom_corrige_cherche_l_inscrit_sans_toucher_au_logement(moteur):
     corrige = enregistrer(prenom="Alice")
     assert (corrige["user_id"], corrige["etage"], corrige["batiment_id"]) == (alice_id, 5, None)
     assert enregistrer(prenom="Alix", user_id=alice_id)["user_id"] == alice_id
+
+
+def test_valider_un_compte_relie_sa_fiche(moteur):
+    """Par la route : le compte s'ouvre et se relie dans la même transaction. La règle demande
+    un compte OUVERT — jugé trop tôt, plus aucune fiche ne se relierait, sans un mot."""
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    with Session(moteur) as s:
+        ident = _fiche(s, MembreCS, "Alice").id
+        alice_id = compte(s, nom="Durand", prenom="Alice", actif=False).id
+    r = http.post(f"/admin/comptes/{alice_id}/traiter", json={"action": "valider"})
+    assert r.status_code == 200, r.text
+    assert r.json()["auto_match"]["annuaire_cs"] == 1
+    with Session(moteur) as s:
+        assert s.get(MembreCS, ident).user_id == alice_id

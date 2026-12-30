@@ -65,7 +65,7 @@ const SYNDIC = {
 	],
 };
 //  Ce que le serveur rapproche (`Rapprochement`) : le logement de « Bernard », au
-//  1er étage du bâtiment 4 ; et l'inscrit 42 pour « Luc Bernard » seulement (#4368).
+//  1er étage du bâtiment 4 ; et l'inscrit 42 pour « Jean Bernard » seulement (#4368).
 //  L'étage en clair est SERVI (`etage_libelle`, #2633) : l'écran le lit.
 const RAPPROCHE = {
 	user_id: 42,
@@ -83,7 +83,7 @@ const RIEN = {
 };
 
 function rapproche(p: URLSearchParams): typeof RAPPROCHE | typeof RIEN {
-	const lie = p.get('nom') === 'Bernard' && p.get('prenom') === 'Luc';
+	const lie = p.get('nom') === 'Bernard' && p.get('prenom') === 'Jean';
 	const loge = p.get('nom') === 'Bernard' && p.get('localiser') === 'true';
 	return { ...(loge ? RAPPROCHE : RIEN), user_id: lie ? RAPPROCHE.user_id : null };
 }
@@ -158,8 +158,10 @@ test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part',
 	//  Le NOM seul loge, il ne lie personne — et rien ne se dit avant le prénom.
 	await expect(lie).toHaveCount(0);
 	await expect(personne).toHaveCount(0);
-	await prenom.fill('Luc');
+	await prenom.fill('Jean');
 	await expect(lie).toBeVisible();
+	//  La réponse ne recrée pas la carte : on continue de taper dans le même champ.
+	await expect(prenom).toBeFocused();
 	await expect(conseil.locator('.localisation-info')).toContainText('Bât. 4 — 1er étage');
 
 	await enregistrer(conseil, envois);
@@ -169,18 +171,32 @@ test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part',
 });
 
 test('un inscrit trouvé en chemin ne reste pas lié à un autre prénom', async ({ page }) => {
-	//  « Luc » désigne l'inscrit 42 ; « Luc-Antoine » est quelqu'un d'autre (#4368).
+	//  « Jean » désigne l'inscrit 42 ; « Jean-Baptiste » est quelqu'un d'autre (#4368).
 	const envois = await ouvrir(page);
 	const { conseil, prenom, nom, lie, personne } = await nouveauMembre(page);
 	await nom.fill('Bernard');
-	await prenom.fill('Luc');
+	await prenom.fill('Jean');
 	await expect(lie).toBeVisible();
-	await prenom.fill('Luc-Antoine');
+	await prenom.fill('Jean-Baptiste');
 	await expect(personne).toBeVisible();
 	await expect(lie).toHaveCount(0);
 	await enregistrer(conseil, envois);
 	const ajoute = envois[0].corps.membres.find((m) => m.nom === 'Bernard');
 	expect(ajoute).toMatchObject({ user_id: null, batiment_id: 4 });
+});
+
+test('un lien enregistré survit à la correction du prénom', async ({ page }) => {
+	//  Trouvé à la frappe, puis ENREGISTRÉ : seul « Délier » l'ôte (#4368).
+	const envois = await ouvrir(page);
+	const { conseil, prenom, nom, lie } = await nouveauMembre(page);
+	await nom.fill('Bernard');
+	await prenom.fill('Jean');
+	await expect(lie).toBeVisible();
+	await enregistrer(conseil, envois);
+	const carte = conseil.locator('.carte-membre').filter({ hasText: 'BERNARD' });
+	await carte.getByRole('button', { name: 'Modifier' }).click();
+	await prenom.fill('Jean-Baptiste');
+	await expect(lie).toBeVisible();
 });
 
 test('le syndic refuse un membre sans téléphone, et n’envoie rien', async ({ page }) => {
