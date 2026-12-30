@@ -68,6 +68,12 @@ def courante(commande: CommandeAcces, deja: Faites) -> Optional[str]:
     return next((e for e in etapes_de(commande) if e not in deja), None)
 
 
+def avancement(commande: CommandeAcces, deja: Faites) -> tuple[Optional[str], int, int]:
+    """PURE. L'étape à faire (`None` : close), son rang, et le nombre d'étapes : « 2 sur 6 »."""
+    parcours, etape = etapes_de(commande), courante(commande, deja)
+    return etape, parcours.index(etape) + 1 if etape else len(parcours), len(parcours)
+
+
 def affectee(deja: Faites) -> bool:
     """PURE. Un badge est posé au nom du demandeur : la demande ne se refuse plus."""
     return AFFECTATION in deja
@@ -119,6 +125,7 @@ __all__ = [
     "SUPPLEMENTAIRE",
     "VOL",
     "affectee",
+    "avancement",
     "courante",
     "etapes_de",
     "exiger",

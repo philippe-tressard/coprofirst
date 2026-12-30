@@ -88,7 +88,9 @@
 |---|---------|--------|-------------|------|
 | 1 | GET | `/acces/mes-vigiks` | Vigiks de l'utilisateur | Authentifié |
 | 2 | GET | `/acces/mes-telecommandes` | Télécommandes de l'utilisateur | Authentifié |
-| 3 | GET | `/acces/mes-commandes` | Commandes d'accès de l'utilisateur | Authentifié |
+| 3 | GET | `/acces/mes-commandes` | Mes demandes, avec leur suivi (#4370) | Authentifié |
+| 3 bis | POST | `/acces/mes-commandes/{commande_id}/liste-verifiee` | « Ma liste de badges est à jour » : le conseil l'apprend | Authentifié |
+| 3 ter | GET | `/acces/commandes/conditions` | Ce que le badge coûtera, et qui le paiera (`lot_id`) | Authentifié |
 | 4 | POST | `/acces/commandes` | Créer commande d'accès (notifie CS) | Authentifié |
 | 5 | PATCH | `/acces/vigiks/{vigik_id}/perdu` | Signaler vigik perdu | Authentifié |
 | 6 | PATCH | `/acces/telecommandes/{tc_id}/perdu` | Signaler télécommande perdue | Authentifié |
@@ -122,6 +124,18 @@
 
 | 30 | POST | `/acces/admin/imports-vigik/{import_id}/ignorer` | Ignorer un import vigik | CS/Admin |
 | 30 bis | DELETE | `/acces/admin/imports-vigik/{import_id}` | Supprimer une ligne erronée — le badge éventuel reste au parc | Admin |
+| 31 | GET | `/acces/demandes` | Les demandes à traiter, ou closes depuis un an (`etat`) — #4370 | CS/Admin |
+| 32 | GET | `/acces/demandes/{demande_id}` | Une demande, avec tout ce que ses étapes demandent | CS/Admin |
+| 33 | POST | `/acces/demandes/{demande_id}/ancien` · `/codes` · `/affectation` · `/site` · `/remise` · `/facturation` | Une étape, dans l'ordre ; 409 si ce n'est pas la prochaine | CS/Admin |
+| 34 | GET | `/acces/demandes/{demande_id}/facturation/apercu` · `/recap/apercu` | Le courriel tel qu'il partira au syndic, au demandeur | CS/Admin |
+| 35 | POST | `/acces/demandes/{demande_id}/refus` | Refuser, tant qu'aucun badge n'est posé | CS/Admin |
+| 36 | PUT | `/acces/demandes/{demande_id}/commentaire` | Le commentaire du conseil, lu par le conseil seul | CS/Admin |
+| 37 | POST | `/acces/demandes/{demande_id}/liste` | Envoyer au demandeur la liste de ses badges, à vérifier | CS/Admin |
+| 38 | GET · POST | `/acces/stock` | Lire le stock ; y ajouter des codes, un par ligne | CS/Admin |
+| 39 | GET | `/acces/stock/apercu` | Le stock tel qu'il partira au syndic, sans aucun nom | CS/Admin |
+| 40 | POST | `/acces/stock/envoi` | L'envoyer au syndic, pour une commande groupée | CS/Admin |
+| 41 | GET | `/acces/reglages` | Prix, sites de gestion, stock, seuil | CS/Admin |
+| 42 | PUT | `/acces/reglages` | Les changer | Admin |
 
 ---
 

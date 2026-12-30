@@ -80,8 +80,7 @@ def _lignes(session: Session, commandes: list[CommandeAcces], langue: str) -> li
     sortie = []
     for commande in commandes:
         lot = lots.get(commande.lot_id)
-        parcours, deja = etapes.etapes_de(commande), faites[commande.id]
-        etape = etapes.courante(commande, deja)
+        etape, rang, total = etapes.avancement(commande, faites[commande.id])
         attend = (
             etape == etapes.STOCK and stock.cle_du_lot(lot, commande.type, batiments) in epuisees
         )
@@ -95,8 +94,8 @@ def _lignes(session: Session, commandes: list[CommandeAcces], langue: str) -> li
                 lot=nom_du_lot(lot, langue) if lot else "?",
                 batiment_situation=situes.get(commande.lot_id),
                 etape=etape,
-                rang=parcours.index(etape) + 1 if etape else len(parcours),
-                total=len(parcours),
+                rang=rang,
+                total=total,
                 en_attente_de_stock=attend,
             )
         )
