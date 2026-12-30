@@ -100,6 +100,16 @@
 			"prenom": "",
 			"nom": "",
 			"nom_affiche": ""
+		},
+		{
+			"prenom": "Jean",
+			"nom": "Bernard",
+			"nom_affiche": "Jean BERNARD"
+		},
+		{
+			"prenom": "Jean-Baptiste",
+			"nom": "Bernard",
+			"nom_affiche": "Jean-Baptiste BERNARD"
 		}
 	]
 }

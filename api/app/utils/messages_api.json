@@ -1627,6 +1627,10 @@
       "fr": "Une délégation active existe déjà entre ces deux personnes",
       "en": "An active delegation already exists between these two people"
     },
+    "une_delegation_attend_deja_l_accord_de_l_aidant": {
+      "fr": "Une délégation attend déjà l'accord de l'aidant",
+      "en": "A delegation is already waiting for the carer's approval"
+    },
     "une_demande_de_suppression_est_deja_en_cours": {
       "fr": "Une demande de suppression est déjà en cours.",
       "en": "A deletion request is already pending."

@@ -78,8 +78,8 @@ export interface SyndicEnregistre extends InfoSyndicAdmin {
 	ok: true;
 }
 
-/**  `GET /admin/annuaire/rapprochement` : ce qu'un NOM saisi désigne — l'inscrit
- *   actif de même nom, et son logement d'après le registre importé (#2522). */
+/**  `GET /admin/annuaire/rapprochement` : ce qu'un nom saisi désigne — le seul
+ *   inscrit de ce prénom et de ce NOM, et le logement d'après le registre importé (#2522). */
 export interface Rapprochement {
 	user_id: number | null;
 	batiment_id: number | null;
@@ -95,9 +95,10 @@ export const annuaireAdmin = {
 	putCS: (data: unknown) => api.put<ConseilEnregistre>('/admin/annuaire/cs', data),
 	getSyndic: () => api.get<InfoSyndicAdmin>('/admin/annuaire/syndic'),
 	putSyndic: (data: unknown) => api.put<SyndicEnregistre>('/admin/annuaire/syndic', data),
-	/** Ce qu'un nom saisi désigne : l'inscrit, et (`localiser`) son logement (#2522). */
-	rapprocher: (nom: string, localiser: boolean) =>
+	/** Ce qu'un nom saisi désigne : l'inscrit de ce prénom et de ce NOM (#4368), et
+	 *  (`localiser`) le logement au NOM (#2522). */
+	rapprocher: (nom: string, prenom: string, localiser: boolean) =>
 		api.get<Rapprochement>(
-			`/admin/annuaire/rapprochement${buildQuery({ nom, localiser: String(localiser) })}`,
+			`/admin/annuaire/rapprochement${buildQuery({ nom, prenom, localiser: String(localiser) })}`,
 		),
 };
