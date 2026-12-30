@@ -86,6 +86,8 @@
 	 *  et la petite annonce en a eu besoin pour ses PHOTOS (#1186). */
 	export let differes = false;
 	export let fichiersDifferes: File[] = [];
+	/** Une pièce part : enregistrer maintenant la perdrait (#4366). À LIER par le formulaire. */
+	export let envoi = false;
 	/** Plafond de la section — `MAX_FICHIERS` sauf quand l'objet en fixe un plus bas. */
 	export let max: number = MAX_FICHIERS;
 	//  Le libellé que l'auteur donne à une pièce vit dans CHAQUE `FichiersUpload`
@@ -107,8 +109,12 @@
 	//  Ce que la section annonce quand elle est pliée : un nombre, pas un mot
 	//  vide. « Aucune » se lit d'un coup d'œil et évite de déplier pour rien.
 	$: nbFichiers = photos.length + documents.length;
-	$: resumeFichiers =
-		nbFichiers === 0 ? $t('Aucune') : $tn('{n} fichier', '{n} fichiers', nbFichiers);
+	//  Un envoi en cours s'y lit aussi : c'est lui qui retient « Enregistrer ».
+	$: resumeFichiers = envoi
+		? $t('Envoi…')
+		: nbFichiers === 0
+			? $t('Aucune')
+			: $tn('{n} fichier', '{n} fichiers', nbFichiers);
 
 	/**  La liste que l'auteur voit : photos et documents mêlés, dans l'ordre où
 	 *   il les a posés. */
@@ -160,6 +166,7 @@
 					avecLibelle
 					differe={differes}
 					bind:fichiers={fichiersDifferes}
+					bind:envoi
 					{max}
 					size={80}
 				/>
@@ -176,6 +183,7 @@
 						avecLibelle
 						differe={differes}
 						bind:fichiers={fichiersDifferes}
+						bind:envoi
 						{max}
 						size={80}
 					/>
@@ -198,6 +206,7 @@
 							differe={differes}
 							bind:urls={documents}
 							bind:fichiers={fichiersDifferes}
+							bind:envoi
 						/>
 					{/if}
 				</div>

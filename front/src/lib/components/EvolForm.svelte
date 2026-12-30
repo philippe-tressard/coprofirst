@@ -198,6 +198,7 @@
 	let envoyerCs = defaultEnvoyerCs;
 	let envoyerAuteur = false;
 	let emailExterne = '';
+	let envoi = false; // une pièce part : enregistrer maintenant la perdrait (#4366)
 	let affairesLiees: AffaireLiee[] = [];
 	//  L'état INITIAL d'une entrée (périmètre, destinataires, pièces) : `#lib/evolutions` (17/09/2026).
 	let {
@@ -273,6 +274,7 @@
 	$: assistantEffectif = avecNouvelEtat(assistant, evolType, nouveauStatut, statutLabels);
 	$: canSubmit =
 		!saving &&
+		!envoi &&
 		entreeEnregistrable(evolType, contenu, allFichiersUrls.length) &&
 		(!pause.stand_by || (!!pause.stand_by_reprise && !contenuRicheVide(contenu)));
 
@@ -401,6 +403,7 @@
 		bind:photos
 		avecDocuments={sections.piecesJointes}
 		bind:documents={docs}
+		bind:envoi
 		idDocuments="docs"
 	/>
 

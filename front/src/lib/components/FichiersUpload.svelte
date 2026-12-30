@@ -183,7 +183,8 @@
 
 	const dispatch = createEventDispatcher<{ change: string[] }>();
 
-	/** Un fichier part : à lier par un formulaire dont l'enregistrement le perdrait (#4362). */
+	/** Un fichier part : à lier par un formulaire dont l'enregistrement le perdrait (#4362).
+	 *  🔒 `npm run lint:envoi-lie`. */
 	export let envoi = false;
 
 	//  Aperçus des fichiers RETENUS (mode différé). Mémorisés dans une `Map` et
