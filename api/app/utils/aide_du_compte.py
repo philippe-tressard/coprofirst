@@ -10,13 +10,13 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import BackgroundTasks
-from sqlmodel import Session, col, or_, select
+from sqlmodel import Session
 
 from app.auth.passkeys_avis import contexte_passkey
 from app.models.core import StatutUtilisateur, UserLot, Utilisateur
 from app.models.delegations import Delegation, StatutDelegation
-from app.utils import horloge
 from app.utils.cloche import sonner_systeme
+from app.utils.delegations_actives import delegation_en_cours
 from app.utils.homonymes import porteurs_du_nom
 from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
 from app.utils.noms import nom_affiche
@@ -57,14 +57,7 @@ def _deleguer(
     session: Session, aide: Utilisateur, aidant: Utilisateur, acteur_id: int
 ) -> tuple[Delegation, bool]:
     """La délégation en cours entre eux, et si elle vient d'être créée."""
-    existante = session.exec(
-        select(Delegation).where(
-            Delegation.mandant_id == aide.id,
-            Delegation.aidant_id == aidant.id,
-            col(Delegation.statut).in_([StatutDelegation.en_attente, StatutDelegation.active]),
-            or_(col(Delegation.date_fin).is_(None), Delegation.date_fin >= horloge.aujourd_hui()),
-        )
-    ).first()
+    existante = delegation_en_cours(session, aide.id, aidant.id)
     if existante:
         return existante, False
     delegation = Delegation(

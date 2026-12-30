@@ -13,6 +13,7 @@ from app.auth.deps import est_moderateur, get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import Delegation, StatutDelegation, Utilisateur
 from app.utils.noms import nom_affiche
+from app.utils.delegations_actives import delegation_en_cours
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import ou_404
 from app.utils.revocation_delegation import revoquer
@@ -131,15 +132,10 @@ def create_delegation(
     if body.mandant_id == body.aidant_id:
         raise HTTPException(400, "Le mandant et l'aidant doivent être différents")
 
-    # Vérifier qu'il n'y a pas déjà une délégation active entre ces deux personnes
-    existing = session.exec(
-        select(Delegation).where(
-            Delegation.mandant_id == body.mandant_id,
-            Delegation.aidant_id == body.aidant_id,
-            Delegation.statut == StatutDelegation.active,
-        )
-    ).first()
-    if existing:
+    existante = delegation_en_cours(session, body.mandant_id, body.aidant_id)
+    if existante and _en_attente(existante):
+        raise HTTPException(400, "Une délégation attend déjà l'accord de l'aidant")
+    if existante:
         raise HTTPException(400, "Une délégation active existe déjà entre ces deux personnes")
 
     delegation = Delegation(

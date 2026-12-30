@@ -196,7 +196,7 @@ class SyndicEnregistre(InfoSyndicAdmin):
 class Rapprochement(LibellesDansLaLangue):
     """Ce qu'un nom saisi désigne (`utils/annuaire.rapprochement`)."""
 
-    #: L'inscrit actif de même nom, s'il y en a un.
+    #: Le seul inscrit de ce nom et de ce prénom — aucun si l'appel ne donne pas le prénom.
     user_id: Optional[int] = None
     batiment_id: Optional[int] = None
     #: Le NUMÉRO du bâtiment (« A »).
@@ -213,18 +213,20 @@ class Rapprochement(LibellesDansLaLangue):
 @router.get("/annuaire/rapprochement", response_model=Rapprochement)
 def rapprocher_un_nom(
     nom: str,
+    prenom: Optional[str] = None,
     localiser: bool = True,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    """Le nom qu'on saisit dans une fiche : l'inscrit qu'il désigne, et son logement.
+    """Le nom qu'on saisit dans une fiche : l'inscrit qu'il désigne avec le prénom, et son
+    logement.
 
     L'écran le montre dès la frappe ; le `PUT` applique la même règle à ce qu'il
     reçoit — l'app iOS n'a rien à rapprocher elle-même (#2522).
     """
     return Rapprochement.model_validate(
-        rapprochement(session, nom, localiser=localiser)
+        rapprochement(session, nom, prenom, localiser=localiser)
     ).dans_la_langue(langue_de_la_requete(request))
 
 
