@@ -66,7 +66,8 @@ export interface DemandeDetail extends DemandeLigne {
 	liste_verifiee_le: string | null;
 	/** Les badges que celui-ci peut remplacer, les perdus d'abord. */
 	remplacables: BadgeConnu[];
-	ancien: BadgeConnu | null;
+	/** Ceux qui ont été désactivés pour cette demande. */
+	anciens: BadgeConnu[];
 	/** Les codes libres, les plus anciens d'abord. */
 	disponibles: string[];
 	/** « Vigik, bât. 2 » : le stock où elle se sert. */
@@ -120,7 +121,7 @@ export interface StockBadges {
 	dernier_envoi_le: string | null;
 }
 
-export type MotifEcart = 'double' | 'autre_case' | 'en_stock' | 'attribue';
+export type MotifEcart = 'double' | 'autre_case' | 'en_stock' | 'attribue' | 'hors_service';
 
 export interface EntreeStock {
 	type: string;
@@ -133,7 +134,7 @@ export interface EntreeStockLue {
 	type: string;
 	batiment_id: number | null;
 	nouveaux: string[];
-	/** `precision` : la case où il est déjà écrit, ou la personne qui le détient. */
+	/** `precision` : la case où il est déjà écrit, la personne qui le détient, ou « perdu ». */
 	ecartes: { code: string; motif: MotifEcart; precision: string }[];
 }
 
@@ -187,8 +188,7 @@ export interface NouvelleDemande {
 	motif: string | null;
 }
 
-const geste = (id: number, suite: string, corps: unknown = {}) =>
-	api.post<DemandeDetail>(`/acces/demandes/${id}/${suite}`, corps);
+const geste = (adresse: string, corps: unknown = {}) => api.post<DemandeDetail>(adresse, corps);
 
 /** Le montant de l'aperçu, quand il est connu. */
 const montantEnRequete = (centimes: number | null) =>
@@ -198,22 +198,26 @@ export const demandesAcces = {
 	list: (etat: 'ouvertes' | 'closes' = 'ouvertes') =>
 		api.get<DemandeLigne[]>(`/acces/demandes?etat=${etat}`),
 	get: (id: number) => api.get<DemandeDetail>(`/acces/demandes/${id}`),
-	desactiverAncien: (id: number, objetId: number | null) =>
-		geste(id, 'ancien', { objet_id: objetId, desactive: true }),
-	prendre: (id: number, codes: string[]) => geste(id, 'codes', { codes }),
-	affecter: (id: number) => geste(id, 'affectation'),
-	programmer: (id: number) => geste(id, 'site'),
-	remettre: (id: number, remise: RemiseBadge) => geste(id, 'remise', remise),
+	/** Vide : ils ne sont pas dans la liste. */
+	desactiverAnciens: (id: number, objetIds: number[]) =>
+		geste(`/acces/demandes/${id}/ancien`, { objet_ids: objetIds, desactive: true }),
+	prendre: (id: number, codes: string[]) => geste(`/acces/demandes/${id}/codes`, { codes }),
+	affecter: (id: number) => geste(`/acces/demandes/${id}/affectation`),
+	programmer: (id: number) => geste(`/acces/demandes/${id}/site`),
+	remettre: (id: number, remise: RemiseBadge) => geste(`/acces/demandes/${id}/remise`, remise),
 	facturer: (id: number, montantCentimes: number | null, sansEnvoi: boolean) =>
-		geste(id, 'facturation', { montant_centimes: montantCentimes, sans_envoi: sansEnvoi }),
+		geste(`/acces/demandes/${id}/facturation`, {
+			montant_centimes: montantCentimes,
+			sans_envoi: sansEnvoi,
+		}),
 	apercuFacturation: (id: number, montantCentimes: number) =>
 		api.get<ApercuCanal>(
 			`/acces/demandes/${id}/facturation/apercu${montantEnRequete(montantCentimes)}`,
 		),
 	apercuRecap: (id: number, montantCentimes: number | null) =>
 		api.get<ApercuCanal>(`/acces/demandes/${id}/recap/apercu${montantEnRequete(montantCentimes)}`),
-	refuser: (id: number, motif: string | null) => geste(id, 'refus', { motif }),
-	envoyerSaListe: (id: number) => geste(id, 'liste'),
+	refuser: (id: number, motif: string | null) => geste(`/acces/demandes/${id}/refus`, { motif }),
+	envoyerSaListe: (id: number) => geste(`/acces/demandes/${id}/liste`),
 	commenter: (id: number, commentaire: string | null) =>
 		api.put<DemandeDetail>(`/acces/demandes/${id}/commentaire`, { commentaire }),
 };

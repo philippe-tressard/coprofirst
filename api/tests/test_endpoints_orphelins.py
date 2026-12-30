@@ -45,6 +45,9 @@ SANS_CONSOMMATEUR_FRONT = {
     #  `lib/api/langue.ts`, `lib/server/langue.ts`). `/glossaire` n'est pas déclarée : le
     #  motif la voit dans `contrat/glossaire.json`, que `lib-contrat-version.sh` joint à la
     #  release.
+    "/admin/commandes-acces": "lue par les applications iOS et Android en circulation ; le site lit "
+    "`/acces/demandes`, qui porte les étapes du parcours (#4370)",
+    "/admin/commandes-acces/{cmd_id}/traiter": "idem : leur ✓ et leur refus d'une demande de badge",
     "/admin/maintenance/racine": "geste unique (#4142), à la main sur l'accord de l'administrateur "
     "de la copropriété ; aucun écran — le compte à blanc arrive par `maintenance.sh`",
     "/admin/maintenance/images": "geste d'entretien à la main, sur l'accord de l'administrateur de "

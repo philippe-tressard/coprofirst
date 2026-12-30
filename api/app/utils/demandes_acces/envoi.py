@@ -12,8 +12,8 @@ from typing import Optional
 from fastapi import HTTPException
 from sqlmodel import Session
 
-from app.models.core import MembreSyndic
 from app.utils.destinataires import syndic_principal
+from app.utils.preferences_mail import Designe
 
 SANS_ADRESSE = "Le gestionnaire principal du syndic n'a pas d'adresse"
 ENVOI_COUPE = "L'envoi des courriels est coupé dans l'administration"
@@ -30,20 +30,26 @@ def impossible(session: Session) -> Optional[str]:
     return None if envoi_actif(session) else ENVOI_COUPE
 
 
-def exiger_possible(session: Session) -> MembreSyndic:
-    """Le gestionnaire à qui écrire. 409 si rien ne partirait."""
+def exiger_possible(session: Session) -> str:
+    """L'adresse du gestionnaire à qui écrire. 409 si rien ne partirait.
+
+    🔴 L'adresse seule : `send_email` lui appliquerait sinon la préférence de son compte, et le
+    courriel ne partirait jamais (#2006). Le conseil l'a désigné, comme par la case « syndic ».
+    """
     motif = impossible(session)
     if motif == SANS_ADRESSE:
         raise HTTPException(409, SANS_ADRESSE)
     if motif == ENVOI_COUPE:
         raise HTTPException(409, ENVOI_COUPE)
-    return syndic_principal(session)
+    return syndic_principal(session).email
 
 
 def destinataires(session: Session) -> list[tuple[Optional[int], str]]:
     """À qui l'aperçu dit que le courriel part ; vide sans adresse."""
     syndic = syndic_principal(session)
-    return [(syndic.user_id, syndic.email)] if syndic and (syndic.email or "").strip() else []
+    return (
+        [Designe(syndic.user_id, syndic.email)] if syndic and (syndic.email or "").strip() else []
+    )
 
 
 def exiger_parti(parti: bool) -> None:

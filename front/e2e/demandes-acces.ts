@@ -110,7 +110,7 @@ export const DEMANDE_OUVERTE: DemandeDetail = {
 			lot: 'Logement (lot 214)',
 		},
 	],
-	ancien: null,
+	anciens: [],
 	disponibles: ['V-2101', 'V-2102'],
 	stock_libelle: 'Vigik, bât. 2',
 	stock_compte: true,

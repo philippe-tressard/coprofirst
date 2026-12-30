@@ -14,6 +14,7 @@ from sqlmodel import Session, col, select
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.models.validations import CommandeAcces, StatutCommande
+from app.schemas_communs import liste_depuis_json
 from app.utils import horloge, messages_api
 from app.utils.acces_gestes import _acces_json
 from app.utils.batiment_du_lot import situations
@@ -138,14 +139,12 @@ def detail(session: Session, commande: CommandeAcces, langue: str) -> DemandeDet
         (
             li
             for li in stock.lignes(session, langue=langue, reglages=regles)
-            if (li.type_acces, li.batiment_id) == cle
+            if (li.type_acces, li.batiment_id) == cle and not li.sans_batiment
         ),
         None,
     )
-    ancien = (
-        session.get(type_acces.modele, commande.ancien_objet_id)
-        if commande.ancien_objet_id
-        else None
+    anciens = precharger(
+        session, type_acces.modele, map(int, liste_depuis_json(commande.anciens_objets))
     )
     qui = facturation.payeur(session, commande)
     ouverts = _acces_json(session, type_acces, None, commande.lot_id, commande.user_id)
@@ -175,9 +174,7 @@ def detail(session: Session, commande: CommandeAcces, langue: str) -> DemandeDet
         remplacables=_badges_connus(
             session, [(commande.type, o) for o in badges.remplacables(session, commande)], langue
         ),
-        ancien=next(
-            iter(_badges_connus(session, [(commande.type, ancien)] if ancien else [], langue)), None
-        ),
+        anciens=_badges_connus(session, [(commande.type, o) for o in anciens], langue),
         disponibles=stock.disponibles(session, commande, regles),
         stock_libelle=ou_se_servir.libelle if ou_se_servir else ligne.type_libelle,
         stock_compte=bool(ou_se_servir and ou_se_servir.compte),

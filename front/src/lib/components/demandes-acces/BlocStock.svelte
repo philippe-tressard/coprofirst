@@ -99,9 +99,11 @@
 			{/if}
 			<ul class="liste-bordee">
 				{#each stock.lignes as l (cleStock(l))}
-					{@const etat = l.sans_batiment
-						? { label: $t('À corriger'), badge: 'badge-orange' }
-						: etatStock(l, $t)}
+					{@const etat = !l.sans_batiment
+						? etatStock(l, $t)
+						: l.nombre
+							? { label: $t('À corriger'), badge: 'badge-orange' }
+							: null}
 					<li>
 						<button type="button" class="ligne-cliquable ligne" on:click={() => onVoir(l)}>
 							<span class="nom">

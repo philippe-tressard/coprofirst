@@ -31,7 +31,9 @@ class EtapeDemandeAcces(SQLModel, table=True):
     etape: str = Field(max_length=20)
     fait_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     #: Vide : un compte supprimé depuis (« Ancien résident »).
-    fait_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
+    fait_par_id: Optional[int] = Field(
+        default=None, foreign_key="utilisateur.id", index=True, ondelete="SET NULL"
+    )
 
 
 class StockAcces(SQLModel, table=True):

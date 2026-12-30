@@ -136,7 +136,8 @@ def traiter_commande(
     """Accepter ou refuser d'un seul geste — ce qu'appellent les apps publiées.
 
     Le site traite la demande étape par étape (`routers/acces/demandes`, #4370). Les deux passent
-    par les mêmes gestes : un badge accepté se pose sur le lot, et sort du stock s'il y était.
+    par les mêmes gestes : un badge accepté se pose sur le lot, et sort du stock s'il y était. Une
+    demande dont une étape est faite se termine sur le site : 409.
     """
     if body.action not in _DECISIONS:
         raise HTTPException(400, "Action invalide (accepter | refuser)")
@@ -144,7 +145,7 @@ def traiter_commande(
     deja = etapes.verrouiller(session, cmd)
     statut = _DECISIONS[body.action]
     if statut == StatutCommande.acceptee:
-        gestes.poser_les_badges(session, cmd, body.codes, admin)
+        gestes.accepter_d_un_geste(session, cmd, deja, body.codes, admin)
     else:
         gestes.exiger_refusable(deja)
     gestes.fermer_la_demande(session, cmd, statut, body.motif_refus, admin)

@@ -2694,6 +2694,26 @@
       "fr": "Il faut {quantite} code(s) pour cette demande",
       "en": "This request needs {quantite} code(s)"
     },
+    "demandeur_parti_du_lot": {
+      "fr": "Le demandeur n'est plus à ce lot : refusez la demande",
+      "en": "The requester is no longer in this unit: refuse the request"
+    },
+    "demande_badge_commencee_sur_le_site": {
+      "fr": "Cette demande est en cours de traitement : terminez-la sur le site",
+      "en": "This request is being processed: finish it on the website"
+    },
+    "demande_badge_type_inconnu": {
+      "fr": "Ce type de badge ne se traite plus ici",
+      "en": "This type of access fob is no longer handled here"
+    },
+    "anciens_badges_au_plus": {
+      "fr": "Cette demande remplace {quantite} badge(s) au plus",
+      "en": "This request replaces at most {quantite} access fob(s)"
+    },
+    "code_enregistre_au_meme_instant": {
+      "fr": "{code} vient d'être enregistré : reprenez la demande",
+      "en": "{code} has just been recorded: resume the request"
+    },
     "demande_introuvable": {
       "fr": "Demande introuvable",
       "en": "Request not found"
@@ -3608,6 +3628,18 @@
     "remise_main_propre": {
       "fr": "En main propre le {jour}, par {nom}.",
       "en": "Handed over in person on {jour}, by {nom}."
+    },
+    "remise_bal_demandeur_sans_nom": {
+      "fr": "Dans votre boîte aux lettres le {jour}.",
+      "en": "In your letterbox on {jour}."
+    },
+    "remise_bal_bailleur_sans_nom": {
+      "fr": "Dans la boîte aux lettres de votre bailleur le {jour}.",
+      "en": "In your landlord's letterbox on {jour}."
+    },
+    "remise_main_propre_sans_nom": {
+      "fr": "En main propre le {jour}.",
+      "en": "Handed over in person on {jour}."
     }
   },
   "courriels": {

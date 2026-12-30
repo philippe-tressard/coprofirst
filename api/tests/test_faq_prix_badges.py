@@ -46,6 +46,14 @@ def test_un_prix_non_regle_ne_s_invente_pas():
     assert afficher("Vigik : {prix_vigik}", {}) == f"Vigik : {SANS_PRIX}"
 
 
+def test_le_fil_dit_le_prix_pas_son_repere(moteur):
+    conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    _semer(moteur, ("Quel prix ?", CITEE))
+    r = conseil.get("/flux")
+    assert r.status_code == 200, r.text
+    assert SANS_PRIX in r.text and "{prix_" not in r.text
+
+
 def _semer(moteur, *questions: tuple[str, str]) -> None:
     with Session(moteur) as s:
         for question, reponse in questions:

@@ -1,17 +1,21 @@
 <!--
   Désactiver le badge perdu ou volé (#4370) : ici, et là où il ouvre. Les deux cases
-  sont exigées : marqué « Perdu » ici, il ouvrirait encore.
+  sont exigées : marqué « Perdu » ici, il ouvrirait encore. Deux badges demandés : deux
+  anciens au plus, cochés dans la liste.
 -->
 <script lang="ts">
 	import type { DemandeDetail } from '#lib/api/index.ts';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
+	import LibelleGroupe from '#lib/components/LibelleGroupe.svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { siteNomStore } from '#lib/stores/pageConfig.ts';
+	import { basculerDans } from '#lib/utils.ts';
 
 	export let demande: DemandeDetail;
 	export let enCours = false;
-	export let onValider: (objetId: number | null) => void;
+	export let onValider: (objetIds: number[]) => void;
 	export let onAnnuler: () => void;
 	export let libelleAnnuler: string | undefined = undefined;
 
@@ -22,22 +26,57 @@
 			: demande.remplacables.length === 1
 				? demande.remplacables[0].id
 				: null;
+	let coches = new Set<number>();
+	let absents = false;
 	let marque = false;
 	let coupe = false;
 
-	$: inscrit = !!choix;
-	$: incomplet = choix === null || !coupe || (inscrit && !marque);
+	$: plusieurs = demande.quantite > 1 && demande.remplacables.length > 1;
+	$: anciens = plusieurs ? [...coches] : choix ? [choix] : [];
+	$: aChoisir = plusieurs ? !coches.size && !absents : choix === null;
+	$: incomplet = aChoisir || !coupe || (anciens.length > 0 && !marque);
+
+	function cocher(id: number) {
+		coches = basculerDans(coches, id);
+		if (coches.size) absents = false;
+	}
 </script>
 
 <GesteEnPlace
-	libelle={$t('L’ancien est désactivé')}
+	libelle={plusieurs ? $t('Les anciens sont désactivés') : $t('L’ancien est désactivé')}
 	{enCours}
 	desactive={incomplet}
 	{onAnnuler}
 	{libelleAnnuler}
-	onValider={() => onValider(choix || null)}
+	onValider={() => onValider(anciens)}
 >
-	{#if demande.remplacables.length}
+	{#if plusieurs}
+		<LibelleGroupe
+			titre={demande.raison === 'vol' ? $t('Badges volés') : $t('Badges perdus')}
+			requis
+			vide={aChoisir}
+			id="anciens-{demande.id}"
+		>
+			<div class="choix">
+				{#each demande.remplacables as b (b.id)}
+					<label class="case">
+						<input
+							type="checkbox"
+							checked={coches.has(b.id)}
+							disabled={!coches.has(b.id) && coches.size >= demande.quantite}
+							on:change={() => cocher(b.id)}
+						/>
+						{b.code}{b.lot ? SEPARATEUR.tiret + b.lot : ''} ({b.statut_libelle})
+					</label>
+				{/each}
+				<label class="case">
+					<input type="checkbox" bind:checked={absents} disabled={coches.size > 0} />
+					{$t('Ils ne sont pas dans la liste')}
+				</label>
+			</div>
+			<span class="aide">{$t('Ils ouvrent encore tant qu’ils ne sont pas désactivés.')}</span>
+		</LibelleGroupe>
+	{:else if demande.remplacables.length}
 		<label class="field">
 			<span>
 				{demande.raison === 'vol' ? $t('Badge volé') : $t('Badge perdu')}<EtoileRequis
@@ -62,10 +101,12 @@
 			)}
 		</p>
 	{/if}
-	{#if inscrit}
+	{#if anciens.length}
 		<label class="case">
 			<input type="checkbox" bind:checked={marque} />
-			{$t('Le marquer « Perdu » dans {site}', { site: $siteNomStore })}
+			{anciens.length > 1
+				? $t('Les marquer « Perdu » dans {site}', { site: $siteNomStore })
+				: $t('Le marquer « Perdu » dans {site}', { site: $siteNomStore })}
 		</label>
 	{/if}
 	<label class="case">
@@ -79,3 +120,10 @@
 		{/if}
 	</label>
 </GesteEnPlace>
+
+<style>
+	.choix {
+		display: grid;
+		gap: 0.6rem;
+	}
+</style>

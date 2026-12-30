@@ -103,17 +103,17 @@ def test_un_badge_perdu_se_desactive_d_abord(scene, raison):
 
     scene.geste(demande, "codes", 409, codes=["V-9"])
     #  « Désactivé sur le lecteur » n'est pas facultatif : perdu ici, il ouvrirait encore.
-    scene.geste(demande, "ancien", 422, objet_id=ancien, desactive=False)
-    scene.geste(demande, "ancien", 422, objet_id=ailleurs, desactive=True)
-    suite = scene.geste(demande, "ancien", objet_id=ancien, desactive=True)
-    assert (suite["etape"], suite["ancien"]["code"]) == ("stock", "V-1")
+    scene.geste(demande, "ancien", 422, objet_ids=[ancien], desactive=False)
+    scene.geste(demande, "ancien", 422, objet_ids=[ailleurs], desactive=True)
+    suite = scene.geste(demande, "ancien", objet_ids=[ancien], desactive=True)
+    assert (suite["etape"], [b["code"] for b in suite["anciens"]]) == ("stock", ["V-1"])
     assert _objet(scene, VIGIK, ancien).statut == StatutAcces.perdu
 
 
 def test_un_ancien_badge_absent_du_registre_ne_bloque_pas(scene):
     regler(scene)
     demande = scene.demander(raison="perte")["id"]
-    assert scene.geste(demande, "ancien", objet_id=None, desactive=True)["etape"] == "stock"
+    assert scene.geste(demande, "ancien", objet_ids=[], desactive=True)["etape"] == "stock"
 
 
 def test_un_code_ne_se_prend_pas_deux_fois(scene):

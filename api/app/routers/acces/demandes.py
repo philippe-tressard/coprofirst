@@ -37,12 +37,16 @@ from app.utils.demandes_acces.schemas import (
 )
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
+from app.utils.types_acces import TYPES_ACCES
 
 router = APIRouter(prefix="/demandes")
 
 
 def _demande(session: Session, demande_id: int) -> CommandeAcces:
-    return ou_404(session, CommandeAcces, demande_id, "Demande")
+    commande = ou_404(session, CommandeAcces, demande_id, "Demande")
+    if commande.type not in TYPES_ACCES:
+        raise HTTPException(409, "Ce type de badge ne se traite plus ici")
+    return commande
 
 
 def _etape(
@@ -99,7 +103,7 @@ def desactiver_ancien(
         session,
         demande_id,
         request,
-        lambda c, deja: gestes.desactiver_ancien(session, c, deja, body.objet_id, user),
+        lambda c, deja: gestes.desactiver_ancien(session, c, deja, body.objet_ids, user),
     )
 
 
@@ -221,6 +225,7 @@ def _clore(session: Session, demande_id: int, montant: Optional[int], user: Util
 
 
 def _rouvrir(session: Session, demande_id: int) -> None:
+    session.rollback()  # un envoi interrompu a pu laisser la session en échec
     commande = _demande(session, demande_id)
     commande.statut, commande.traite_par_id = StatutCommande.en_attente, None
     commande.traite_le, commande.montant_centimes = None, None
@@ -250,19 +255,21 @@ def facturer(
         return lecture.detail(session, commande, langue)
     if body.montant_centimes is None:
         raise HTTPException(422, "Indiquez le montant à facturer")
-    syndic = envoi.exiger_possible(session)
-    ctx = contexte_facturation(session, commande, body.montant_centimes)
+    adresse = envoi.exiger_possible(session)
     _clore(session, demande_id, body.montant_centimes, user)
     #  Attendu, dans le fil de la route : la demande ne se dit terminée que si le syndic a reçu.
-    parti = asyncio.run(
-        send_email(
-            code="badge_facturation_syndic",
-            to=syndic.email,
-            context=ctx,
-            session=session,
-            destinataire_id=syndic.user_id,
+    try:
+        parti = asyncio.run(
+            send_email(
+                code="badge_facturation_syndic",
+                to=adresse,
+                context=contexte_facturation(session, commande, body.montant_centimes),
+                session=session,
+            )
         )
-    )
+    except Exception:
+        _rouvrir(session, demande_id)
+        raise
     if not parti:
         _rouvrir(session, demande_id)
     envoi.exiger_parti(parti)

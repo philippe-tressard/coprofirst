@@ -60,8 +60,8 @@
 						{#if e.fait_par}{SEPARATEUR.point}{e.fait_par}{/if}
 						{#if e.cle === 'stock' && demande.codes.length}
 							{SEPARATEUR.point}{demande.codes.join(', ')}
-						{:else if e.cle === 'ancien' && demande.ancien}
-							{SEPARATEUR.point}{demande.ancien.code}
+						{:else if e.cle === 'ancien' && demande.anciens.length}
+							{SEPARATEUR.point}{demande.anciens.map((b) => b.code).join(', ')}
 						{/if}
 					</p>
 				{/if}
@@ -69,10 +69,12 @@
 					{#if e.cle === 'ancien'}
 						<EtapeAncien
 							{...commun}
-							onValider={(id) =>
+							onValider={(ids) =>
 								jouer(
-									() => demandesAcces.desactiverAncien(demande.id, id),
-									$t('L’ancien badge est désactivé'),
+									() => demandesAcces.desactiverAnciens(demande.id, ids),
+									demande.quantite > 1
+										? $t('Les anciens badges sont désactivés')
+										: $t('L’ancien badge est désactivé'),
 								)}
 						/>
 					{:else if e.cle === 'stock'}

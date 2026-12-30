@@ -75,16 +75,21 @@ class CommandeAcces(SQLModel, table=True):
     raison: Optional[str] = Field(default=None, max_length=20)
     #: 🔒 Le mot du conseil sur la demande : lu par le conseil SEUL.
     commentaire_cs: Optional[str] = None
-    #: Le badge perdu ou volé que celui-ci remplace. Sans clé : la trace lui survit.
-    ancien_objet_id: Optional[int] = None
+    #: Les badges perdus ou volés que ceux-ci remplacent, leurs identifiants en JSON.
+    anciens_objets: Optional[str] = None
     #: Les codes choisis, en JSON : autant que la quantité demandée.
     codes_pris: Optional[str] = None
     #: Qui l'a remis : un membre du conseil, ou un nom écrit (« une autre personne »).
-    remis_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
+    remis_par_id: Optional[int] = Field(
+        default=None, foreign_key="utilisateur.id", index=True, ondelete="SET NULL"
+    )
     remis_par_nom: Optional[str] = Field(default=None, max_length=120)
     remis_le: Optional[date] = None
     #: Où : `demandes_acces.etapes.LIEUX`.
     remis_lieu: Optional[str] = Field(default=None, max_length=20)
+    #: Le bail du demandeur quand le badge lui a été affecté : c'est ce bailleur qui paie, même si
+    #: le locataire est parti depuis. Un repère, sans clé, comme `RemiseAcces.bail_id`.
+    bail_id: Optional[int] = None
     #: Ce que le syndic a été prié de facturer, pour toute la demande.
     montant_centimes: Optional[int] = None
 

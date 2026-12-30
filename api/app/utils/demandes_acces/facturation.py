@@ -17,8 +17,10 @@ from sqlmodel import Session, select
 
 from app.models.bailleur import LocationBail
 from app.models.copropriete import Lot
-from app.models.core import Utilisateur
+from app.models.core import TypeLien, Utilisateur
+from app.models.demandes_acces import EtapeDemandeAcces
 from app.models.validations import CommandeAcces
+from app.models.ventes import RoleVente
 from app.utils import montants
 from app.utils.batiment_du_lot import situation_du_lot
 from app.utils.baux_en_cours import clause_en_place
@@ -29,10 +31,13 @@ from app.utils.demandes_acces.stock import codes_pris
 from app.utils.destinataires import formule_appel, interlocuteurs_syndic
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import nom_du_lot
-from app.utils.lots_rattaches import loue_le_lot
+from app.utils.lots_rattaches import lien_compte_lot, loue_le_lot
 from app.utils.noms import nom_affiche
 from app.utils.proprietaires_du_lot import noms_des_bailleurs, noms_des_proprietaires
+from app.utils.recuperer import ou_rien, precharger
 from app.utils.types_acces import libelle_type_acces
+from app.utils.valeurs import valeur
+from app.utils.ventes import parties_de, ventes_en_vigueur
 
 CODE_COURRIEL = "badge_facturation_syndic"
 
@@ -58,9 +63,51 @@ def bail_du_demandeur(session: Session, commande: CommandeAcces) -> Optional[Loc
     ).first()
 
 
+def _vendeurs_depuis(session: Session, commande: CommandeAcces) -> Optional[list[Utilisateur]]:
+    """Qui a vendu ce lot APRÈS que le badge y a été affecté ; `None` : il n'a pas été vendu."""
+    affectee_le = session.exec(
+        select(EtapeDemandeAcces.fait_le).where(
+            EtapeDemandeAcces.commande_id == commande.id,
+            EtapeDemandeAcces.etape == etapes.AFFECTATION,
+        )
+    ).first()
+    if affectee_le is None:
+        return None
+    ventes = [
+        v for v in ventes_en_vigueur(session, commande.lot_id) if v.enregistree_le > affectee_le
+    ]
+    if not ventes:
+        return None
+    vendeurs = {
+        p.compte_id
+        for p in parties_de(session, ventes[-1].id)  # la première depuis l'affectation
+        if p.role == RoleVente.vendeur.value and p.compte_id
+    }
+    return precharger(session, Utilisateur, vendeurs)
+
+
+def _louait(session: Session, commande: CommandeAcces) -> bool:
+    """Le demandeur a demandé ce badge en locataire, parti ou non depuis."""
+    lien = lien_compte_lot(session, commande.user_id, commande.lot_id)
+    return bool(lien) and valeur(lien.type_lien) == TypeLien.locataire.value
+
+
 def payeur(session: Session, commande: CommandeAcces) -> Payeur:
-    locataire = loue_le_lot(session, commande.user_id, commande.lot_id)
-    bail = bail_du_demandeur(session, commande) if locataire else None
+    """Qui paie : le propriétaire du lot. Le badge affecté, c'est celui de ce jour-là : ni une
+    vente ni un départ survenus avant la facturation ne la font passer à un autre."""
+    bail = ou_rien(session, LocationBail, commande.bail_id)
+    locataire = (
+        bail is not None
+        or loue_le_lot(session, commande.user_id, commande.lot_id)
+        or _louait(session, commande)
+    )
+    vendeurs = _vendeurs_depuis(session, commande)
+    if vendeurs is not None:
+        nom = ", ".join(sorted(nom_affiche(v.prenom, v.nom) for v in vendeurs))
+        #  À plusieurs, rien ne dit lequel était le bailleur.
+        return Payeur(nom, vendeurs[0] if locataire and len(vendeurs) == 1 else None, locataire)
+    if bail is None and locataire:
+        bail = bail_du_demandeur(session, commande)
     if bail is not None:
         bailleur = session.get(Utilisateur, bail.bailleur_id) if bail.bailleur_id else None
         return Payeur(noms_des_bailleurs(session, [bail])[bail.id], bailleur, True)

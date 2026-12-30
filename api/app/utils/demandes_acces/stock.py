@@ -31,6 +31,7 @@ from app.utils.batiment_du_lot import ids_situants
 from app.utils.batiments import libelle_batiment
 from app.utils.cloche import sonner_systeme
 from app.utils.demandes_acces import etapes
+from app.utils.demandes_acces.badges import libelle_statut_acces
 from app.utils.demandes_acces.reglages import PAR_BATIMENT, Reglages, lire
 from app.utils.destinataires import membres_cs_ou_admin
 from app.utils.langue import LANGUE_PAR_DEFAUT, LANGUES, langue_des_envois
@@ -55,7 +56,7 @@ class LigneStock:
     #: Quelqu'un l'a compté. Sinon le nombre ne dit rien.
     compte: bool
     #: Des Vigik en réserve dont on ne sait pas quel bâtiment ils ouvrent : à corriger dans la
-    #: liste, jamais à commander.
+    #: liste, jamais à commander. Et les demandes d'un lot dont le bâtiment n'est pas connu.
     sans_batiment: bool = False
     #: Ceux que personne n'a choisis pour une demande en cours.
     libres: int = 0
@@ -85,6 +86,13 @@ def est_en_stock(objet) -> bool:
     """PURE. La même question pour UN badge déjà lu."""
     detenu = objet.lot_id or objet.user_id or objet.prestataire_id
     return not detenu and objet.statut == StatutAcces.actif
+
+
+def sortir_du_stock(objet) -> None:
+    """Un badge sans lot dont le porteur s'en va — vente, compte supprimé — circule encore : il
+    devient « suspendu », et ne se compte pas en réserve. Récupéré, le conseil le remet « actif »."""
+    if est_en_stock(objet):
+        objet.statut = StatutAcces.suspendu
 
 
 def _batiment_ouvert(objet) -> Optional[int]:
@@ -183,7 +191,7 @@ def lignes(
             compte=compte,
             sans_batiment=sans_batiment,
             libres=sum((cle[0], o.code) not in retenus for o in objets),
-            en_attente=0 if sans_batiment else attendues.get(cle, 0),
+            en_attente=attendues.get(cle, 0),
             bas=compte and nombre <= reglages.seuil,
         )
 
@@ -205,7 +213,8 @@ def lignes(
         ligne((VIGIK.cle, b.id), _libelle_vigik(b, langue), par_batiment.get(b.id, []))
         for b in batiments
     ]
-    if orphelins := par_batiment.get(None):
+    orphelins = par_batiment.get(None, [])
+    if orphelins or (VIGIK.cle, None) in attendues:
         nom = messages_api.texte("Vigik sans bâtiment", langue)
         sortie.append(ligne((VIGIK.cle, None), nom, orphelins, sans_batiment=True))
     return sortie
@@ -216,11 +225,13 @@ def lignes(
 
 @dataclass(frozen=True)
 class CodeEcarte:
-    """Un code laissé de côté, et pourquoi : `double`, `autre_case`, `en_stock`, `attribue`."""
+    """Un code laissé de côté, et pourquoi : `double`, `autre_case`, `en_stock`, `attribue`,
+    `hors_service` (perdu ou suspendu, à personne)."""
 
     code: str
     motif: str
-    #: Pour `autre_case`, la ligne de stock ; pour `attribue`, la personne — vide si inconnue.
+    #: Pour `autre_case`, la ligne de stock ; pour `attribue`, la personne — vide si inconnue ;
+    #: pour `hors_service`, le statut.
     precision: str = ""
 
 
@@ -239,16 +250,23 @@ def codes_du_texte(texte: str) -> list[str]:
     return [code for ligne in texte.splitlines() if (code := " ".join(ligne.split()))]
 
 
-def _detenteurs(session: Session, type_cle: str, codes: set[str]) -> dict[str, tuple[str, str]]:
+def _detenteurs(
+    session: Session, type_cle: str, codes: set[str], langue: str
+) -> dict[str, tuple[str, str]]:
     """`{code: (motif, précision)}` de ceux qui existent déjà, au registre ou dans un import."""
     type_acces = TYPES_ACCES[type_cle]
     modele = type_acces.modele
     objets = list(session.exec(select(modele).where(col(modele.code).in_(codes))).all())
     porteurs = colonne_porteurs(session, [o for o in objets if not est_en_stock(o)])
-    connus = {
-        o.code: ("en_stock", "") if est_en_stock(o) else ("attribue", porteurs[o.id].nom)
-        for o in objets
-    }
+
+    def situation(objet) -> tuple[str, str]:
+        if est_en_stock(objet):
+            return "en_stock", ""
+        if objet.lot_id or objet.user_id or objet.prestataire_id:
+            return "attribue", porteurs[objet.id].nom
+        return "hors_service", libelle_statut_acces(objet.statut, langue)
+
+    connus = {o.code: situation(o) for o in objets}
     imports = session.exec(
         select(type_acces.modele_import).where(
             col(type_acces.champ_code_import).in_(codes),
@@ -273,7 +291,7 @@ def analyser(
     }
     connus = {
         type_cle: _detenteurs(
-            session, type_cle, {c for t, _, cs in lues if t == type_cle for c in cs}
+            session, type_cle, {c for t, _, cs in lues if t == type_cle for c in cs}, langue
         )
         for type_cle in {t for t, _, _ in lues}
     }
@@ -326,7 +344,15 @@ def apres_mouvement(session: Session) -> None:
     fois au conseil quand un stock compté descend au seuil ; la remontée réarme.
     """
     session.flush()
-    comptes = {(s.type_acces, s.batiment_id): s for s in session.exec(select(StockAcces)).all()}
+    #  Verrouillés et relus : deux gestes au même instant se comptent l'un après l'autre, et la
+    #  cloche ne sonne ni deux fois, ni jamais.
+    suivis = (
+        select(StockAcces)
+        .order_by(StockAcces.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    comptes = {(s.type_acces, s.batiment_id): s for s in session.exec(suivis).all()}
     if (TELECOMMANDE.cle, None) not in comptes and reserve(session, TELECOMMANDE.cle):
         #  Les télécommandes en réserve viennent du site de gestion, par l'import : elles y ont
         #  été comptées. Personne n'a à les recompter ici.
@@ -408,4 +434,5 @@ __all__ = [
     "lignes",
     "noter_envoi",
     "reserve",
+    "sortir_du_stock",
 ]

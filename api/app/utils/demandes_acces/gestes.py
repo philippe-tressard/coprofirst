@@ -7,10 +7,12 @@ aucune ne committe. Les routes : `routers/acces/demandes` (le parcours) et `rout
 
 from __future__ import annotations
 
+import json
 from datetime import date
 from typing import Any, Iterable, Optional
 
 from fastapi import BackgroundTasks, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.models.copropriete import Lot
@@ -32,7 +34,7 @@ from app.utils.destinataires import membres_cs_ou_admin
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.langue import LANGUE_PAR_DEFAUT, LANGUES, langue_des_envois
 from app.utils.libelles_lot import nom_du_lot
-from app.utils.lots_rattaches import loue_le_lot
+from app.utils.lots_rattaches import est_au_lot, loue_le_lot
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_rien
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
@@ -45,13 +47,17 @@ def desactiver_ancien(
     session: Session,
     commande: CommandeAcces,
     deja: Faites,
-    objet_id: Optional[int],
+    objet_ids: list[int],
     acteur: Utilisateur,
 ) -> None:
-    """L'ancien badge passe « Perdu ». `objet_id` vide : il n'est pas au registre."""
+    """Les anciens badges passent « Perdu », un par badge demandé au plus. Vide : ils ne sont pas
+    au registre."""
     etapes.exiger(commande, deja, etapes.ANCIEN)
-    if objet_id is not None:
-        candidats = {o.id: o for o in badges.remplacables(session, commande)}
+    voulus = list(dict.fromkeys(objet_ids))
+    if len(voulus) > commande.quantite:
+        raise HTTPException(422, f"Cette demande remplace {commande.quantite} badge(s) au plus")
+    candidats = {o.id: o for o in badges.remplacables(session, commande)}
+    for objet_id in voulus:
         objet = candidats.get(objet_id)
         if objet is None:
             raise HTTPException(422, "Ce badge n'est ni au demandeur ni à son lot")
@@ -60,7 +66,7 @@ def desactiver_ancien(
         noter_si_modifie(objet, etat, acteur)
         session.add(objet)
         synchroniser_import(session, TYPES_ACCES[commande.type], objet)
-    commande.ancien_objet_id = objet_id
+    commande.anciens_objets = json.dumps(voulus) if voulus else None
     session.add(commande)
     etapes.noter(session, commande, deja, etapes.ANCIEN, acteur.id)
 
@@ -68,10 +74,27 @@ def desactiver_ancien(
 # ── Prendre, puis affecter ───────────────────────────────────────────────────
 
 
+def _exiger_encore_au_lot(session: Session, commande: CommandeAcces) -> None:
+    """409 si le demandeur a quitté le lot depuis sa demande : le badge ne serait à personne."""
+    if not est_au_lot(session, commande.user_id, commande.lot_id):
+        raise HTTPException(409, "Le demandeur n'est plus à ce lot : refusez la demande")
+
+
+def _badge_retenu(session: Session, modele, code: str):
+    """Le badge de ce code, verrouillé et relu : deux gestes au même instant ne le donnent pas
+    deux fois."""
+    return session.exec(
+        select(modele)
+        .where(modele.code == code)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).first()
+
+
 def _exiger_prenable(session: Session, commande: CommandeAcces, code: str) -> None:
     """Ce code est en stock, ou neuf — et personne d'autre ne l'a choisi."""
     type_acces = TYPES_ACCES[commande.type]
-    objet = session.exec(select(type_acces.modele).where(type_acces.modele.code == code)).first()
+    objet = _badge_retenu(session, type_acces.modele, code)
     if objet is None or not stock.est_en_stock(objet):
         exiger_code_libre(session, type_acces, code)
     if (commande.type, code) in stock.codes_retenus(session, sauf=commande.id):
@@ -83,6 +106,7 @@ def prendre(
 ) -> None:
     """Les codes remis pour cette demande : autant que demandé, en stock ou non."""
     etapes.exiger(commande, deja, etapes.STOCK)
+    _exiger_encore_au_lot(session, commande)
     voulus = list(dict.fromkeys(" ".join(c.split()) for c in codes if c.strip()))
     if len(voulus) != commande.quantite:
         raise HTTPException(422, f"Il faut {commande.quantite} code(s) pour cette demande")
@@ -105,10 +129,16 @@ def poser_les_badges(
     if type_acces is None:
         return
     modele = type_acces.modele
+    voulus = list(dict.fromkeys(c.strip() for c in codes if c and c.strip()))
+    if voulus:
+        _exiger_encore_au_lot(session, commande)
     bail = facturation.bail_du_demandeur(session, commande)
+    #  Le bail d'aujourd'hui dit qui paiera, même si le locataire part avant la facturation.
+    commande.bail_id = bail.id if bail else None
+    session.add(commande)
     locataire = loue_le_lot(session, commande.user_id, commande.lot_id)
-    for code in dict.fromkeys(c.strip() for c in codes if c and c.strip()):
-        objet = session.exec(select(modele).where(modele.code == code)).first()
+    for code in voulus:
+        objet = _badge_retenu(session, modele, code)
         if objet is None or not stock.est_en_stock(objet):
             exiger_code_libre(session, type_acces, code)
             objet = modele(code=code)
@@ -118,7 +148,14 @@ def poser_les_badges(
         objet.perimetre_cible = _acces_json(
             session, type_acces, None, commande.lot_id, commande.user_id
         )
-        session.flush()
+        try:
+            session.flush()
+        except IntegrityError as exc:
+            #  Un code neuf, enregistré au même instant par un autre geste.
+            session.rollback()
+            raise HTTPException(
+                409, f"{code} vient d'être enregistré : reprenez la demande"
+            ) from exc
         if bail is not None:
             remettre(session, type_acces.cle, objet, bail, acteur.id)
         elif locataire:
@@ -128,6 +165,21 @@ def poser_les_badges(
         session.flush()
         synchroniser_import(session, type_acces, objet)
         journaliser_acces(acteur, type_acces, objet, ouvrait)
+
+
+def accepter_d_un_geste(
+    session: Session, commande: CommandeAcces, deja: Faites, codes: list[str], acteur: Utilisateur
+) -> None:
+    """Le ✓ des apps publiées. Le parcours commencé se termine sur le site : ce geste sauterait
+    la remise et la facturation, et poserait un second badge."""
+    if any(etape in deja for etape in etapes.etapes_de(commande)):
+        raise HTTPException(
+            409, "Cette demande est en cours de traitement : terminez-la sur le site"
+        )
+    voulus = [" ".join(c.split()) for c in codes if c.strip()]
+    for code in voulus:
+        _exiger_prenable(session, commande, code)
+    poser_les_badges(session, commande, voulus, acteur)
 
 
 def affecter(session: Session, commande: CommandeAcces, deja: Faites, acteur: Utilisateur) -> None:
@@ -150,29 +202,33 @@ _REMISES = {
     etapes.BAL_BAILLEUR: "Dans la boîte aux lettres de votre bailleur le {jour}, par {nom}.",
     etapes.MAIN_PROPRE: "En main propre le {jour}, par {nom}.",
 }
+#: Le nom écrit s'efface un an après (`conservation`), un compte se supprime : le jour et le lieu
+#: restent.
+_REMISES_SANS_NOM = {
+    etapes.BAL_DEMANDEUR: "Dans votre boîte aux lettres le {jour}.",
+    etapes.BAL_BAILLEUR: "Dans la boîte aux lettres de votre bailleur le {jour}.",
+    etapes.MAIN_PROPRE: "En main propre le {jour}.",
+}
 
 
 def phrase_de_remise(
     session: Session, commande: CommandeAcces, langue: str = LANGUE_PAR_DEFAUT
 ) -> str:
     """« Dans votre boîte aux lettres le 30/12/2026, par … » — vide tant que rien n'est remis."""
-    gabarit = _REMISES.get(commande.remis_lieu or "")
+    nom = nom_du_remettant(session, commande)
+    gabarit = (_REMISES if nom else _REMISES_SANS_NOM).get(commande.remis_lieu or "")
     if gabarit is None or commande.remis_le is None:
         return ""
-    return messages_api.formuler(
-        gabarit,
-        langue,
-        "notifications",
-        jour=date_courte(commande.remis_le),
-        nom=nom_du_remettant(session, commande),
-    )
+    valeurs = {"jour": date_courte(commande.remis_le), **({"nom": nom} if nom else {})}
+    return messages_api.formuler(gabarit, langue, "notifications", **valeurs)
 
 
 def nom_du_remettant(session: Session, commande: CommandeAcces) -> str:
+    """Vide : son nom est effacé, ou son compte supprimé."""
     if commande.remis_par_nom:
         return commande.remis_par_nom
     compte = ou_rien(session, Utilisateur, commande.remis_par_id)
-    return nom_affiche(compte.prenom, compte.nom) if compte else "le conseil syndical"
+    return nom_affiche(compte.prenom, compte.nom) if compte else ""
 
 
 def valider_la_remise(
@@ -194,7 +250,7 @@ def valider_la_remise(
         raise HTTPException(422, "Cette personne n'est pas du conseil syndical")
     if le > horloge.aujourd_hui():
         raise HTTPException(422, "La remise ne peut pas être dans le futur")
-    if lieu == etapes.BAL_BAILLEUR and not loue_le_lot(session, commande.user_id, commande.lot_id):
+    if lieu == etapes.BAL_BAILLEUR and not facturation.payeur(session, commande).locataire:
         raise HTTPException(422, "Le demandeur n'est pas locataire de ce lot")
     avant = (commande.remis_par_id, commande.remis_par_nom, commande.remis_le, commande.remis_lieu)
     commande.remis_par_id, commande.remis_par_nom = par_id, par_nom
@@ -362,6 +418,7 @@ def lien_demande(commande: CommandeAcces) -> str:
 
 
 __all__ = [
+    "accepter_d_un_geste",
     "affecter",
     "demander_a_verifier",
     "desactiver_ancien",

@@ -238,8 +238,11 @@
 		return a.code ?? '';
 	}
 
-	/** Ni lot, ni détenteur, ni prestataire : le badge attend en stock, sans porteur à nommer. */
-	const enStock = (a: AccesAdmin) => !a.lot_id && !a.porteur_id && !a.prestataire_id;
+	/** Ni lot, ni détenteur, ni prestataire : personne à nommer. */
+	const sansPorteur = (a: AccesAdmin) => !a.lot_id && !a.porteur_id && !a.prestataire_id;
+
+	/** Celui-là attend en stock — perdu ou suspendu, il n'y est pas. */
+	const enStock = (a: AccesAdmin) => sansPorteur(a) && a.statut === 'actif';
 
 	/** Les badges d'une ligne du stock : les mêmes, ici, où ils se corrigent et se retirent. */
 	function voirLeStock(ligne: LigneStock) {
@@ -271,7 +274,7 @@
 		.sort((x, y) => {
 			const ordre = triAsc ? 1 : -1;
 			if (triCol === 'porteur') {
-				if (enStock(x) !== enStock(y)) return enStock(x) ? 1 : -1;
+				if (sansPorteur(x) !== sansPorteur(y)) return sansPorteur(x) ? 1 : -1;
 				return ordre * (x.porteur_rang - y.porteur_rang);
 			}
 			return ordre * cle(x).localeCompare(cle(y), 'fr', { sensitivity: 'base', numeric: true });

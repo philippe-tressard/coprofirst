@@ -16,7 +16,7 @@ Etape = Literal["ancien", "stock", "affectation", "site", "remise", "facturation
 Lieu = Literal["bal_demandeur", "bal_bailleur", "main_propre"]
 ModeStock = Literal["par_batiment", "commun"]
 #: Pourquoi un code n'entre pas au stock.
-MotifEcart = Literal["double", "autre_case", "en_stock", "attribue"]
+MotifEcart = Literal["double", "autre_case", "en_stock", "attribue", "hors_service"]
 
 Montant = Annotated[int, Field(ge=0, le=PRIX_MAX_CENTIMES * 5)]
 Commentaire = Annotated[str, Field(max_length=COMMENTAIRE_DEMANDE_MAX)]
@@ -93,7 +93,7 @@ class DemandeDetail(DemandeLigne):
 
     #: Les badges que celui-ci peut remplacer, les perdus d'abord ; celui qui a été désactivé.
     remplacables: list[BadgeConnu]
-    ancien: Optional[BadgeConnu] = None
+    anciens: list[BadgeConnu] = []
 
     #: Les codes libres, les plus anciens d'abord, et ceux choisis pour la demande.
     disponibles: list[str]
@@ -150,7 +150,7 @@ class StockOut(BaseModel):
 class CodeEcarteOut(BaseModel):
     code: str
     motif: MotifEcart
-    #: La case où il est déjà écrit, ou la personne qui le détient.
+    #: La case où il est déjà écrit, la personne qui le détient, ou « perdu ».
     precision: str = ""
 
 
@@ -189,8 +189,8 @@ class ConditionsCommande(BaseModel):
 
 
 class AncienIn(CorpsRecu):
-    #: Vide : ce badge n'est pas dans la liste.
-    objet_id: Optional[int] = None
+    #: Un par badge demandé au plus ; vide : ils ne sont pas dans la liste.
+    objet_ids: list[int] = Field(default=[], max_length=5)
     #: Désactivé sur le lecteur ou dans le site de gestion : l'étape l'exige.
     desactive: Literal[True]
 

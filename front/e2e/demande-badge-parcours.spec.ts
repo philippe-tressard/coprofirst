@@ -16,7 +16,7 @@ async function ouvrirLaDemande(page: Page, depart: DemandeDetail) {
 	let demande = depart;
 	const gestes: Request[] = [];
 	const suites: Record<string, () => DemandeDetail> = {
-		ancien: () => demandeA(1, { ancien: DEMANDE_OUVERTE.badges[0] }),
+		ancien: () => demandeA(1, { anciens: [DEMANDE_OUVERTE.badges[0]] }),
 		codes: () => demandeA(2, { codes: ['V-2102'] }),
 		affectation: () => demandeA(3, { codes: ['V-2102'], peut_refuser: false }),
 		site: () => demandeA(4, { codes: ['V-2102'], peut_refuser: false }),
@@ -74,7 +74,7 @@ test('les six étapes s’enchaînent ; le syndic ne reçoit rien avant la relec
 	await expect(ancien).toBeDisabled();
 	await carte.getByLabel(/Le marquer « Perdu »/).check();
 	await ancien.click();
-	expect(await dernier('ancien')).toEqual({ objet_id: 31, desactive: true });
+	expect(await dernier('ancien')).toEqual({ objet_ids: [31], desactive: true });
 
 	//  2. Le stock propose le plus ancien ; un autre code se choisit.
 	await expect(carte.getByRole('button', { name: 'Prendre V-2101' })).toBeVisible();
@@ -106,6 +106,24 @@ test('les six étapes s’enchaînent ; le syndic ne reçoit rien avant la relec
 	await fenetre.getByRole('button', { name: 'Confirmer et envoyer' }).click();
 	expect(await dernier('facturation')).toEqual({ montant_centimes: 1200, sans_envoi: false });
 	await expect(carte).toContainText('Demande terminée.');
+});
+
+test('deux badges perdus se désactivent ensemble, pas un troisième', async ({ page }) => {
+	const [premier] = DEMANDE_OUVERTE.remplacables;
+	const { carte, dernier } = await ouvrirLaDemande(page, {
+		...DEMANDE_OUVERTE,
+		quantite: 2,
+		remplacables: [31, 32, 33].map((id) => ({ ...premier, id, code: `V-10${id}` })),
+	});
+	const valider = carte.getByRole('button', { name: 'Les anciens sont désactivés' });
+	await carte.getByLabel(/Désactivé sur le lecteur/).check();
+	await expect(valider).toBeDisabled(); // lesquels ?
+	await carte.getByRole('checkbox', { name: /^V-1031/ }).check();
+	await carte.getByRole('checkbox', { name: /^V-1032/ }).check();
+	await expect(carte.getByRole('checkbox', { name: /^V-1033/ })).toBeDisabled();
+	await carte.getByLabel(/Les marquer « Perdu »/).check();
+	await valider.click();
+	expect(await dernier('ancien')).toEqual({ objet_ids: [31, 32], desactive: true });
 });
 
 test('stock vide : la demande attend, et rien ne se prend', async ({ page }) => {

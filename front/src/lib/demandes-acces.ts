@@ -103,7 +103,7 @@ export const decouperCodes = (texte: string): string[] =>
 		.map((c) => c.trim().replace(/\s+/g, ' '))
 		.filter(Boolean);
 
-/** Ce que l'écran dit d'un code laissé de côté — `precision` : qui, ou quelle case. */
+/** Ce que l'écran dit d'un code laissé de côté — `precision` : qui, quelle case, quel statut. */
 export function phraseEcart(
 	ecart: { code: string; motif: MotifEcart; precision: string },
 	t: Traduire,
@@ -111,6 +111,8 @@ export function phraseEcart(
 	const { code, motif, precision } = ecart;
 	if (motif === 'double') return t('{code} est écrit deux fois.', { code });
 	if (motif === 'en_stock') return t('{code} est déjà en stock.', { code });
+	if (motif === 'hors_service')
+		return t('{code} est déjà enregistré, et {statut}.', { code, statut: precision });
 	if (motif === 'autre_case')
 		return t('{code} est déjà écrit dans « {case} ».', { code, case: precision });
 	return precision

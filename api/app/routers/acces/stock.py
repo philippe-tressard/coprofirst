@@ -140,16 +140,15 @@ def envoyer_le_stock(
     """Le stock complet part au syndic, à tout moment, pour une commande groupée."""
     from app.utils.email import send_email
 
-    syndic = envoi.exiger_possible(session)
+    adresse = envoi.exiger_possible(session)
     ctx = contexte_stock(session)
     envoi.exiger_parti(
         asyncio.run(
             send_email(
                 code="badge_stock_syndic",
-                to=syndic.email,
+                to=adresse,
                 context=ctx,
                 session=session,
-                destinataire_id=syndic.user_id,
             )
         )
     )

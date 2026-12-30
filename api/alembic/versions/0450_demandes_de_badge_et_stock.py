@@ -1,6 +1,6 @@
 """Une demande de badge se traite étape par étape, et le conseil compte son stock (#4370)
 
-Deux tables neuves et neuf colonnes facultatives sur `commande_acces` : l'image précédente les
+Deux tables neuves et dix colonnes facultatives sur `commande_acces` : l'image précédente les
 ignore, revenir en arrière reste un changement d'image (#1757).
 
 Les télécommandes déjà gardées en réserve dans le registre valent un stock compté : elles viennent
@@ -24,19 +24,23 @@ COMMANDE, ETAPE, STOCK = "commande_acces", "etape_demande_acces", "stock_acces"
 
 
 def _compte(nom: str) -> sa.Column:
-    return sa.Column(nom, sa.Integer(), sa.ForeignKey("utilisateur.id"), nullable=True, index=True)
+    """La base délie elle-même un compte supprimé : l'image précédente ignore ces colonnes, et
+    sa suppression échouerait."""
+    cle = sa.ForeignKey("utilisateur.id", ondelete="SET NULL")
+    return sa.Column(nom, sa.Integer(), cle, nullable=True, index=True)
 
 
 def _colonnes() -> list[sa.Column]:
     return [
         sa.Column("raison", sa.String(length=20), nullable=True),
         sa.Column("commentaire_cs", sa.String(), nullable=True),
-        sa.Column("ancien_objet_id", sa.Integer(), nullable=True),
+        sa.Column("anciens_objets", sa.String(), nullable=True),
         sa.Column("codes_pris", sa.String(), nullable=True),
         _compte("remis_par_id"),
         sa.Column("remis_par_nom", sa.String(length=120), nullable=True),
         sa.Column("remis_le", sa.Date(), nullable=True),
         sa.Column("remis_lieu", sa.String(length=20), nullable=True),
+        sa.Column("bail_id", sa.Integer(), nullable=True),
         sa.Column("montant_centimes", sa.Integer(), nullable=True),
     ]
 
