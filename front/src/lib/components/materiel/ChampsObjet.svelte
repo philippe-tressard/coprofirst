@@ -129,7 +129,7 @@
 {/if}
 
 <SectionFormulaire
-	titre={$t('Note')}
+	titre={$t('Note|fiche')}
 	pliable={pliageDe(MATERIEL, 'description')}
 	requis={requisDe(MATERIEL, 'description')}
 	rempli={noteSaisie}

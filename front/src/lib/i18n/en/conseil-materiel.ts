@@ -107,6 +107,8 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'Vide, le numéro suivant de la série.': 'Leave empty for the next number in the series.',
 	'Le changer oblige à réimprimer l’étiquette.': 'Changing it means printing the label again.',
 	'Ce qu’elle ouvre': 'What it opens',
+	//  « Note » seul est la note d’un avis, « Rating » (#4379).
+	'Note|fiche': 'Note',
 	'Photographiez le trousseau ou le matériel, jamais le profil d’une clé ni son numéro de fabricant : ils suffisent à la refaire.':
 		'Photograph the bunch of keys or the equipment, never the profile of a key or its manufacturer number: they are enough to copy it.',
 	'Fiche ajoutée': 'Record added',
