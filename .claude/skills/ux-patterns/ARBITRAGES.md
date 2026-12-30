@@ -248,3 +248,12 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Sécurité** : le QR code d'une clé se colle à son rangement, jamais sur elle — il nomme la résidence ; l'étiquette ne porte que le repère. La cloche ne dit que le repère (« C-03 vous est confié »), jamais ce que la clé ouvre ni où elle se range.
 - **Écarté** : un stock de consommables (ampoules) et la file d'attente sans réseau, hors de ce lot ; deux onglets, un par nature.
 - **Tenu par** : `front/e2e/materiel-cles.spec.ts`, `api/tests/test_materiel.py`, `api/tests/test_materiel_rappels.py`.
+
+### n° 135 · en vigueur — Une demande de badge se traite en étapes imposées, au-dessus de la liste qu'elle modifie
+30/12/2026 · #4370 · l'utilisateur (maquette validée) ; règles dérivées (l'ordre, le stock non compté) · non écrit dans `SKILL.md`
+- **Décidé** : Espace CS › Badges & télécommandes garde sa liste, avec son crayon (conseil) et sa corbeille (administrateur seul), badges en stock compris. Deux blocs s'ajoutent au-dessus, « Demandes à traiter » et « Stock ». Une demande avance dans un ordre imposé — désactiver l'ancien (perte, vol), prendre dans le stock, affecter ici, programmer sur le site de gestion, remettre, facturer — et une seule étape est ouverte. « Refuser la demande » s'offre jusqu'à l'affectation. Comptes & accès, Admin › À traiter et la fiche d'une personne y mènent par « Traiter », sans copie du parcours.
+- **Le stock est un compte, pas un registre** : un badge en stock est un badge sans détenteur, donc la même ligne que dans la liste. Avant son premier compte, il se dit « À initialiser », jamais 0, et n'alerte personne.
+- **Deux commentaires** : celui du demandeur, lu par lui et le conseil ; celui du conseil, lu par lui seul. Aucun ne part dans un courriel.
+- **Ce qui part se relit** : la facturation et le stock ne partent au syndic que sur un clic, après aperçu. Le récapitulatif au demandeur surligne le badge remis et ne montre que ses badges à lui.
+- **Écarté** : un onglet à part ; une validation du bailleur (il est informé) ; un prix écrit dans la FAQ (réglé en Admin).
+- **Tenu par** : `front/e2e/demande-badge-parcours.spec.ts`, `stock-badges.spec.ts`, `demande-badge-resident.spec.ts`, `api/tests/test_demandes_badge_parcours.py`, `test_demandes_badge_courriels.py`, `test_stock_badges.py`.
