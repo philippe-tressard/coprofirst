@@ -14,6 +14,7 @@ import {
 	neutraliserCommentaires as sansCommentaires,
 	neutraliserCommentairesHtml,
 } from './lib-commentaires.mjs';
+import { sansContexte } from '../src/lib/i18n/contexte.ts';
 
 /**
  * Un appel de traduction à clé LITTÉRALE — `t('…')`, `$t("…")` — dont la clé est le
@@ -39,7 +40,8 @@ export const MOTIF_CLE_PLURIEL =
  * 🔴 Les contrôles qui lisent un intitulé en clair (`titre="…"`, `libelle="…"`)
  * devenaient aveugles dès que l'écran passait par le catalogue (#3300) : un
  * intitulé falsifié traduit passait au vert. Ils lisent la source par ici.
- * Une clé qui porte un guillemet double reste telle quelle.
+ * Une clé qui porte un guillemet double reste telle quelle. Une clé à contexte
+ * (`Note|fiche`, `#lib/i18n/contexte`) se lit comme à l'écran, sans lui (#4379).
  */
 export function attributsEnClair(source) {
 	return source.replace(
@@ -47,7 +49,7 @@ export function attributsEnClair(source) {
 		(tout, simple, double) => {
 			const cle = (simple ?? double).replace(/\\(.)/g, '$1');
 			if (cle.includes('"')) return tout;
-			const clair = `="${cle}"`;
+			const clair = `="${sansContexte(cle)}"`;
 			return clair + ' '.repeat(tout.length - clair.length);
 		},
 	);
