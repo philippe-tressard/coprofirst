@@ -8,10 +8,11 @@
 	import { mesDemandesAcces, type DemandeSuivie } from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
+	import { essayer } from '#lib/chargement.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { fmtDate } from '#lib/date.ts';
 	import { objetDemande, raisonLabel, TEINTES_SUIVI } from '#lib/demandes-acces.ts';
-	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import { tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { remplacerParId } from '#lib/utils.ts';
@@ -24,12 +25,7 @@
 	let enCours = false;
 
 	async function lire() {
-		try {
-			demandes = await mesDemandesAcces.list();
-			erreur = '';
-		} catch (e) {
-			erreur = messageErreur(e);
-		}
+		[demandes, erreur] = await essayer(mesDemandesAcces.list(), demandes);
 	}
 	onMount(lire);
 

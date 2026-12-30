@@ -14,6 +14,7 @@ import type { AccesAdmin, StockBadges } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
 import { courriel, ligneStock } from './demandes-acces';
+import { enregistrerUneFois } from './parc-acces';
 
 const TC = { type: 'telecommande', batiment_id: null };
 
@@ -163,12 +164,10 @@ test('une ligne du stock montre ses badges : le crayon y corrige, sans leur inve
 		page.getByRole('button', { name: 'Personne : il est en stock', exact: true }),
 	).toHaveClass(/active/);
 	await page.locator('#acces-code').fill('417D5929');
-	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-	await expect.poll(() => ecritures.length).toBe(1);
+	const parti = (await enregistrerUneFois(page, ecritures)) as Record<string, unknown>;
 	expect(new URL(ecritures[0].url()).pathname).toBe('/api/acces/admin/telecommande/8');
-	expect(ecritures[0].postDataJSON()).toMatchObject({ code: '417D5929' });
-	const { lot_id, porteur_id, prestataire_id } = ecritures[0].postDataJSON();
-	expect([lot_id, porteur_id, prestataire_id].filter((v) => v)).toEqual([]);
+	expect(parti).toMatchObject({ code: '417D5929' });
+	expect([parti.lot_id, parti.porteur_id, parti.prestataire_id].filter((v) => v)).toEqual([]);
 });
 
 test('l’administrateur retire un badge en stock, après confirmation', async ({ page }) => {

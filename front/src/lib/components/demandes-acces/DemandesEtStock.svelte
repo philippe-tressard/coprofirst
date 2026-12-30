@@ -6,8 +6,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { stockBadges, type LigneStock, type StockBadges } from '#lib/api/index.ts';
+	import { essayer } from '#lib/chargement.ts';
 	import { revelerCible } from '#lib/deepLink.ts';
-	import { messageErreur } from '#lib/erreurs.ts';
 	import BlocStock from './BlocStock.svelte';
 	import DemandesATraiter from './DemandesATraiter.svelte';
 
@@ -24,12 +24,7 @@
 	let revision = 0;
 
 	async function lire() {
-		try {
-			stock = await stockBadges.get();
-			erreur = '';
-		} catch (e) {
-			erreur = messageErreur(e);
-		}
+		[stock, erreur] = await essayer(stockBadges.get(), stock);
 	}
 	onMount(lire);
 

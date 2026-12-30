@@ -5,7 +5,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { demandesAcces, type DemandeDetail, type DemandeLigne } from '#lib/api/index.ts';
-	import { basculer } from '#lib/accordeon.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -14,7 +13,7 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import { remplacerParId } from '#lib/utils.ts';
-	import CarteDemande from './CarteDemande.svelte';
+	import ListeDemandes from './ListeDemandes.svelte';
 
 	/** Avance à chaque mouvement du stock fait ailleurs. */
 	export let revision = 0;
@@ -88,16 +87,13 @@
 		titreErreur={$t('Impossible d’afficher les demandes')}
 		titreVide={$t('Aucune demande en attente')}
 	>
-		{#each ouvertes as d (d.id)}
-			<CarteDemande
-				demande={d}
-				expanded={ouverte === d.id}
-				{revision}
-				onBasculer={() => (ouverte = basculer(ouverte, d.id))}
-				onChange={changer}
-				{onAjouterAuStock}
-			/>
-		{/each}
+		<ListeDemandes
+			demandes={ouvertes}
+			bind:ouverte
+			{revision}
+			onChange={changer}
+			{onAjouterAuStock}
+		/>
 	</EtatListe>
 	{#if !chargement && !erreur}
 		<SectionRepliee
@@ -113,16 +109,13 @@
 				vide={closes?.length === 0}
 				titreVide={$t('Aucune demande close')}
 			>
-				{#each closes ?? [] as d (d.id)}
-					<CarteDemande
-						demande={d}
-						expanded={ouverte === d.id}
-						{revision}
-						onBasculer={() => (ouverte = basculer(ouverte, d.id))}
-						onChange={changer}
-						{onAjouterAuStock}
-					/>
-				{/each}
+				<ListeDemandes
+					demandes={closes ?? []}
+					bind:ouverte
+					{revision}
+					onChange={changer}
+					{onAjouterAuStock}
+				/>
 			</EtatListe>
 		</SectionRepliee>
 	{/if}
