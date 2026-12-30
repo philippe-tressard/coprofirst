@@ -30,7 +30,7 @@ from sqlmodel import Session, select
 from app.models.core import Lot, LotImport, TypeLot
 from app.utils.coproprietaires_exportes import coproprietaires_par_lot, lignes_situees
 from app.utils.import_xlsx import normaliser
-from app.utils.resolution_lots import index_des_lots
+from app.utils.resolution_lots import emplacement, index_des_lots, lot_a
 
 
 class Rangee(NamedTuple):
@@ -49,7 +49,7 @@ class Rangee(NamedTuple):
 
     @property
     def emplacement(self) -> tuple[Optional[int], str]:
-        return (self.batiment_retenu, self.numero)
+        return emplacement(self.batiment_retenu, self.numero)
 
 
 class LigneEffacee(NamedTuple):
@@ -63,7 +63,7 @@ class LigneEffacee(NamedTuple):
 
     @property
     def emplacement(self) -> tuple[Optional[int], str]:
-        return (self.champs["batiment_id"], self.champs["numero"])
+        return emplacement(self.champs["batiment_id"], self.champs["numero"])
 
     def meme_coproprietaire(self, rangee: Rangee) -> bool:
         numero = self.champs["no_coproprietaire"]
@@ -89,7 +89,7 @@ def lignes_a_effacer(session: Session, statuts: Iterable) -> list[LigneEffacee]:
     return [
         LigneEffacee(
             champs=ligne.model_dump(exclude={"id"}),
-            lot=(lot.batiment_id, normaliser(lot.numero)),
+            lot=emplacement(lot.batiment_id, lot.numero),
             est_cave=lot.type == TypeLot.cave,
             noms=frozenset(
                 normaliser(nom or "")
@@ -131,21 +131,22 @@ def reprendre(session: Session, effacees: list[LigneEffacee], rangees: list[Rang
 
     for r in rangees:
         #  Une cave écrite par l'export : la colonne A dit son vrai bâtiment.
-        ecrit = (r.batiment_ecrit, r.numero)
+        ecrit = emplacement(r.batiment_ecrit, r.numero)
         if r.est_cave and prendre(r, lambda li: li.est_cave and li.lot == ecrit):
             continue
         #  Une cave se cherche AVANT le lot que son emplacement désigne : ce bâtiment est
         #  déduit du logement, et la cave qui s'y trouve peut être celle d'un voisin.
-        if r.est_cave or r.emplacement not in connus:
+        if r.est_cave or lot_a(connus, r.batiment_retenu, r.numero) is None:
             prendre(r, lambda li: li.emplacement == r.emplacement)
 
     for r in rangees:
-        if not r.est_cave or r.rang in sortie.reprises or r.emplacement in connus:
+        if not r.est_cave or r.rang in sortie.reprises:
             continue
+        if lot_a(connus, r.batiment_retenu, r.numero) is not None:
+            continue
+        ecrit = emplacement(r.batiment_ecrit, r.numero)
         for ligne in libres:
-            if ligne.est_cave and (
-                ligne.lot == (r.batiment_ecrit, r.numero) or ligne.emplacement == r.emplacement
-            ):
+            if ligne.est_cave and (ligne.lot == ecrit or ligne.emplacement == r.emplacement):
                 libres.remove(ligne)
                 sortie.contestees[r.rang] = ligne
                 break

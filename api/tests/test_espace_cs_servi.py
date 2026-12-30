@@ -336,12 +336,16 @@ def test_un_membre_inchange_n_est_pas_relocalise(moteur):
 
 
 def test_le_rapprochement_se_demande_avant_d_enregistrer(moteur):
-    """L'écran (et l'app) montrent le lien et le logement dès la frappe du nom."""
+    """L'écran montre le logement dès la frappe du nom, et le lien avec le prénom (#4368). Une app
+    qui n'envoie que le nom ne reçoit pas de lien : c'est le `PUT` qui le pose."""
     http, _ = client_http(moteur, CS)
     with Session(moteur) as s:
         bat_id = _residence(s)
         luc_id = compte(s, prefixe="luc", prenom="Luc", nom="Bernard").id
-    r = http.get("/admin/annuaire/rapprochement", params={"nom": "BERNARD"})
+    adresse = "/admin/annuaire/rapprochement"
+    seul = http.get(adresse, params={"nom": "BERNARD"}).json()
+    assert (seul["user_id"], seul["batiment_id"]) == (None, bat_id)
+    r = http.get(adresse, params={"nom": "BERNARD", "prenom": "luc"})
     assert r.status_code == 200, r.text
     assert r.json() == {
         "user_id": luc_id,

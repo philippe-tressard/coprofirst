@@ -55,6 +55,7 @@ from app.utils.perimetres import (
     parse_json_perimetres,
     parse_perimetres,
 )
+from app.utils.perimetres.batiment import exiger_batiment_libre
 from app.utils.perimetres.branche import (
     descendants,
     enfants_par_parent,
@@ -366,6 +367,7 @@ def creer_perimetre(
     )
     if trop_bas:
         raise HTTPException(422, trop_bas)
+    exiger_batiment_libre(session, body.batiment_id)
 
     noeud = Perimetre(
         code=code,
@@ -399,6 +401,10 @@ def modifier_perimetre(
 ):
     noeud = _noeud(session, perimetre_id)
     donnees = body.model_dump(exclude_unset=True)
+    #  Au moment où il PREND ce bâtiment seulement : un nœud déjà en double se renomme encore.
+    batiment_id = donnees.get("batiment_id", noeud.batiment_id)
+    if donnees.get("actif", noeud.actif) and (not noeud.actif or batiment_id != noeud.batiment_id):
+        exiger_batiment_libre(session, batiment_id, sauf_id=noeud.id)
     #  Le parent et `selectionnable` (un regroupement qui devient une cible fait
     #  descendre toute sa branche d'un niveau) changent des niveaux : on compare
     #  l'arbre avant et après, sans rien écrire tant que l'écart n'est pas jugé.
