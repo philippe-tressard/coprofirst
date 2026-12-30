@@ -19,6 +19,7 @@ from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.validations import CommandeAcces, StatutCommande
+from app.utils import horloge
 from app.utils.apercu_diffusion import ApercuCanal, apercu_email
 from app.utils.demandes_acces import envoi, etapes, facturation, gestes, lecture, recap
 from app.utils.demandes_acces.badges import contexte_liste
@@ -311,6 +312,7 @@ def commenter(
     """Le commentaire du conseil, lu par le conseil seul ; la demande close le garde."""
     commande = _demande(session, demande_id)
     commande.commentaire_cs = (body.commentaire or "").strip() or None
+    commande.mouvement_le = horloge.maintenant()
     session.add(commande)
     session.commit()
     return lecture.detail(session, commande, langue_de_la_requete(request))

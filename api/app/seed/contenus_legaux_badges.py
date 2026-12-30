@@ -33,11 +33,13 @@ DEMANDES_DE_BADGE = (
 
 #: « 5. Durée de conservation » — après `CONSERVATION_CLES_ET_MATERIEL`.
 CONSERVATION_DEMANDES_DE_BADGE = (
-    "<li>Demandes de badge ou de télécommande\xa0: les commentaires, le motif d'un refus et le nom "
-    "saisi de la personne qui a remis le badge sont effacés de la demande "
-    f"{duree_annoncee(CONSERVATION_TEXTES_JOURS, LANGUE_PAR_DEFAUT)} après sa fin\xa0; une "
-    "notification qui les reprend suit la durée des notifications. La demande est supprimée avec le "
-    "compte de la personne qui l'a faite.</li>"
+    "<li>Demandes de badge ou de télécommande\xa0: les commentaires et le motif d'un refus sont "
+    "effacés de la demande "
+    f"{duree_annoncee(CONSERVATION_TEXTES_JOURS, LANGUE_PAR_DEFAUT)} après sa fin ou, si elle reste "
+    "ouverte, après le dernier geste fait sur elle\xa0; le nom saisi de la personne qui a remis le "
+    f"badge l'est {duree_annoncee(CONSERVATION_TEXTES_JOURS, LANGUE_PAR_DEFAUT)} après la remise\xa0; "
+    "une notification qui les reprend suit la durée des notifications. La demande est supprimée "
+    "avec le compte de la personne qui l'a faite.</li>"
 )
 
 #: (passage d'avant, passage servi), sous la forme du gabarit : ce que la migration pose.
@@ -65,11 +67,12 @@ DEMANDES_DE_BADGE_EN = (
 )
 
 CONSERVATION_DEMANDES_DE_BADGE_EN = (
-    "<li>Requests for an access fob or a remote control: the comments, the reason for a refusal "
-    "and the name, as typed in, of the person who handed over the access fob are erased from the "
-    f"request {duree_annoncee(CONSERVATION_TEXTES_JOURS, 'en')} after it ends; a notification that "
-    "repeats them is kept for as long as notifications are. The request is deleted with the account "
-    "of the person who made it.</li>"
+    "<li>Requests for an access fob or a remote control: the comments and the reason for a refusal "
+    f"are erased from the request {duree_annoncee(CONSERVATION_TEXTES_JOURS, 'en')} after it ends "
+    "or, if it stays open, after the last action on it; the name, as typed in, of the person who "
+    f"handed over the access fob is erased {duree_annoncee(CONSERVATION_TEXTES_JOURS, 'en')} after "
+    "the handover; a notification that repeats them is kept for as long as notifications are. The "
+    "request is deleted with the account of the person who made it.</li>"
 )
 
 __all__ = [

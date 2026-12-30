@@ -1,6 +1,6 @@
 """Une demande de badge se traite étape par étape, et le conseil compte son stock (#4370)
 
-Deux tables neuves et dix colonnes facultatives sur `commande_acces` : l'image précédente les
+Deux tables neuves et onze colonnes facultatives sur `commande_acces` : l'image précédente les
 ignore, revenir en arrière reste un changement d'image (#1757).
 
 Les télécommandes déjà gardées en réserve dans le registre valent un stock compté : elles viennent
@@ -32,6 +32,7 @@ def _compte(nom: str) -> sa.Column:
 
 def _colonnes() -> list[sa.Column]:
     return [
+        sa.Column("mouvement_le", sa.DateTime(), nullable=True),
         sa.Column("raison", sa.String(length=20), nullable=True),
         sa.Column("commentaire_cs", sa.String(), nullable=True),
         sa.Column("anciens_objets", sa.String(), nullable=True),

@@ -1,18 +1,21 @@
 """Ce qu'une demande close garde de quelqu'un, et combien de temps (#4370).
 
 La demande reste : elle dit quel badge est parti chez qui, et ce qu'il a coûté. Ce que les gens y
-ont ÉCRIT — le commentaire du demandeur, celui du conseil, le motif d'un refus, le nom de qui a
-remis le badge — ne sert plus un an après : il s'efface. La demande part avec le compte.
+ont ÉCRIT ne sert plus un an après, et s'efface :
 
-Jouée chaque nuit, une famille de `maintenance.FAMILLES`. La politique de confidentialité compose
-sa durée de cette constante.
+- le commentaire du demandeur, celui du conseil, le motif d'un refus : un an après la fin de la
+  demande ou, si elle ne finit pas, après le dernier geste fait sur elle ;
+- le nom tapé de qui a remis le badge : un an après la remise, même si la facturation traîne.
+
+La demande part avec le compte. Jouée chaque nuit, une famille de `maintenance.FAMILLES`. La
+politique de confidentialité compose sa durée de cette constante.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import or_, update
+from sqlalchemy import func, or_, update
 from sqlmodel import Session, col, select
 
 from app.models.core import Utilisateur
@@ -24,23 +27,24 @@ from app.utils.rapprochement_noms import rien_que_son_nom
 CONSERVATION_TEXTES_JOURS = 365
 
 
-def purger(session: Session, maintenant: datetime) -> int:
-    """Efface les textes échus. Sans `commit` : l'appelant valide."""
-    textes = (
-        CommandeAcces.motif,
-        CommandeAcces.commentaire_cs,
-        CommandeAcces.motif_refus,
-        CommandeAcces.remis_par_nom,
-    )
+def _vider(session: Session, colonnes: tuple, echue) -> int:
+    """Vide ces colonnes sur les demandes échues qui en portent une."""
     return session.execute(
         update(CommandeAcces)
-        .where(
-            col(CommandeAcces.traite_le) < maintenant - timedelta(days=CONSERVATION_TEXTES_JOURS),
-            or_(*(col(texte).is_not(None) for texte in textes)),
-        )
-        .values(motif=None, commentaire_cs=None, motif_refus=None, remis_par_nom=None)
+        .where(echue, or_(*(col(c).is_not(None) for c in colonnes)))
+        .values({c: None for c in colonnes})
         .execution_options(synchronize_session=False)
     ).rowcount
+
+
+def purger(session: Session, maintenant: datetime) -> int:
+    """Efface les textes échus, et rend leur compte. Sans `commit` : l'appelant valide."""
+    limite = maintenant - timedelta(days=CONSERVATION_TEXTES_JOURS)
+    fin = func.coalesce(CommandeAcces.traite_le, CommandeAcces.mouvement_le, CommandeAcces.cree_le)
+    textes = (CommandeAcces.motif, CommandeAcces.commentaire_cs, CommandeAcces.motif_refus)
+    return _vider(session, textes, fin < limite) + _vider(
+        session, (CommandeAcces.remis_par_nom,), col(CommandeAcces.remis_le) < limite.date()
+    )
 
 
 def oublier_le_remettant(session: Session, compte: Utilisateur) -> None:

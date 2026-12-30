@@ -102,7 +102,8 @@ def noter(session: Session, commande: CommandeAcces, deja: Faites, etape: str, a
     """L'étape est faite, par cette personne, maintenant. Refaite, elle prend la dernière."""
     ligne = deja.get(etape) or EtapeDemandeAcces(commande_id=commande.id, etape=etape)
     ligne.fait_le, ligne.fait_par_id = horloge.maintenant(), acteur_id
-    session.add(ligne)
+    commande.mouvement_le = ligne.fait_le
+    session.add_all([ligne, commande])
     deja[etape] = ligne
 
 

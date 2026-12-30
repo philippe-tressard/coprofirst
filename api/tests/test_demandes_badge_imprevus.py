@@ -287,6 +287,34 @@ def test_le_syndic_recoit_meme_s_il_a_coupe_ses_courriels(scene, monkeypatch):
 # ── Ce que l'écran dit ───────────────────────────────────────────────────────
 
 
+def test_une_demande_jamais_close_ne_garde_pas_ses_textes_sans_fin(scene):
+    """Remise, jamais facturée : sans fin, rien ne s'effaçait. Le nom compte de la remise ; les
+    commentaires, du dernier geste — celui qu'on vient d'écrire ne part pas la nuit d'après."""
+    regler(scene)
+    demande = scene.demander(motif="Le soir.")["id"]
+    _posee(scene, demande)
+    scene.geste(demande, "site")
+    scene.geste(demande, "remise", remis_par_nom="Le gardien", le="2026-12-30", lieu="main_propre")
+    r = scene.conseil.put(
+        f"/acces/demandes/{demande}/commentaire", json={"commentaire": "Relancé."}
+    )
+    assert r.status_code == 200, r.text
+
+    def purge(jours: int) -> tuple:
+        with scene.session() as s:
+            s.get(CommandeAcces, demande).mouvement_le = horloge.maintenant() + timedelta(days=100)
+            s.commit()
+            purger(s, horloge.maintenant() + timedelta(days=jours))
+            s.commit()
+            c = s.get(CommandeAcces, demande)
+            assert c.traite_le is None
+            return c.remis_par_nom, c.motif, c.commentaire_cs
+
+    assert purge(364) == ("Le gardien", "Le soir.", "Relancé.")
+    assert purge(400) == (None, "Le soir.", "Relancé.")
+    assert purge(470) == (None, None, None)
+
+
 def test_un_an_apres_la_remise_se_dit_sans_inventer_qui(scene):
     regler(scene)
     demande = scene.demander()["id"]

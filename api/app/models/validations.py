@@ -70,6 +70,9 @@ class CommandeAcces(SQLModel, table=True):
     motif_refus: Optional[str] = None
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     traite_le: Optional[NaiveDatetime] = None
+    #: Le dernier geste fait sur elle : une étape, un commentaire du conseil. Une demande qui ne
+    #: finit jamais compte de là (`demandes_acces/conservation`).
+    mouvement_le: Optional[NaiveDatetime] = None
     #: Pourquoi : « perte », « vol » ou « supplementaire » (`demandes_acces.etapes`). `None` :
     #: une demande d'avant #4370, ou d'une app qui n'envoie que le texte.
     raison: Optional[str] = Field(default=None, max_length=20)

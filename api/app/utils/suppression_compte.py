@@ -69,7 +69,8 @@ from app.utils.types_acces import TYPES_ACCES
 
 #: Ce qu'un compte supprimé LAISSE, sans nom (#1688, #1821 — arbitrages du
 #: 10/10/2026) : la référence est facultative, la purge la délie, l'écran dit
-#: « Ancien résident » (`utils/noms.nom_auteur`).
+#: « Ancien résident » (`utils/noms.nom_auteur`) — ou ne nomme personne, sur une
+#: demande de badge (#4370).
 CONTENUS_GARDES: dict[tuple[str, str], str] = {
     ("ticket", "auteur_id"): "un dossier — la mémoire de la copropriété, le carnet d'entretien",
     ("ticket_evolution", "auteur_id"): "le fil d'un dossier",

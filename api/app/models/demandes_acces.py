@@ -30,7 +30,7 @@ class EtapeDemandeAcces(SQLModel, table=True):
     #: `demandes_acces.etapes` : une étape du parcours, ou la liste envoyée au demandeur.
     etape: str = Field(max_length=20)
     fait_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
-    #: Vide : un compte supprimé depuis (« Ancien résident »).
+    #: Vide : son compte est supprimé. L'écran garde la date et ne nomme personne.
     fait_par_id: Optional[int] = Field(
         default=None, foreign_key="utilisateur.id", index=True, ondelete="SET NULL"
     )
