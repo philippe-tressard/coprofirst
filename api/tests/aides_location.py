@@ -15,6 +15,7 @@ from sqlmodel import select
 
 from app.models.acces import RemiseAcces
 from app.models.core import LocationBail, Lot, TypeLien, UserLot, Vigik
+from app.utils.lots_rattaches import lien_compte_lot, poser_titre
 
 #  Le jour d'entrée des arrivants saisis par le conseil.
 ARRIVEE = date(2026, 12, 15)
@@ -30,8 +31,12 @@ def lot_neuf(session, numero: str) -> Lot:
 
 
 def rattacher_au_lot(session, user, lot, type_lien: TypeLien, actif: bool = True) -> None:
-    """Lie ce compte à ce lot, sous cette nature de lien."""
-    session.add(UserLot(user_id=user.id, lot_id=lot.id, type_lien=type_lien, actif=actif))
+    """Lie ce compte à ce lot, sous cette nature de lien. Déjà rattaché, son lien change de
+    titre : un compte n'en a qu'un par lot (`uq_user_lot`, #4368)."""
+    lien = lien_compte_lot(session, user.id, lot.id) or UserLot(user_id=user.id, lot_id=lot.id)
+    poser_titre(lien, type_lien)
+    lien.actif = actif
+    session.add(lien)
     session.commit()
     session.refresh(user)
 
