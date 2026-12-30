@@ -21,12 +21,16 @@ copropriété réécrit reste dans sa langue.
 6. **Le brouillon anglais suit le français** : mêmes champs, mêmes balises, mêmes nombres,
    aucune traduction que le glossaire a retirée (« co-ownership regulations »,
    « council » seul, #3566), et chaque terme de copropriété dit par le glossaire (#3579).
+7. **Le HTML des deux langues est bien formé** : chaque balise ouverte se ferme, à sa place
+   (#4371). La règle est celle du pré-check (point 0h), qui la joue sur le texte servi.
 """
 
 from __future__ import annotations
 
 import json
+import pathlib
 import re
+import sys
 from collections import Counter
 from datetime import date
 
@@ -43,6 +47,9 @@ from app.utils.textes_legaux.identite import identite_legale
 from tests import aides_glossaire
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts" / "poste"))
+from verifier_migrations_texte import fautes_html  # noqa: E402
 
 CLES = tuple(relecture.TEXTES)
 ANGLAIS = {"Accept-Language": "en-GB,en;q=0.9"}
@@ -303,6 +310,15 @@ MOTS_D_UNE_PHRASE = 12
 def _mots_par_bloc(html: str) -> list[int]:
     blocs = re.split(r"</?(?:h[1-6]|p|li|ul)\b[^>]*>", html)
     return [len(re.findall(r"\w+", _lisible(b))) for b in blocs if b.strip()]
+
+
+@pytest.mark.parametrize("gabarit", [DEFAULT_LEGAL, DEFAULT_LEGAL_EN], ids=["fr", "en"])
+@pytest.mark.parametrize("cle", CLES)
+def test_le_html_du_gabarit_est_bien_forme(cle, gabarit):
+    texte = gabarit[cle]
+    assert not fautes_html(texte)
+    #  Le témoin : deux puces dont une seule paire est habillée, comptes de `<p>` égaux.
+    assert fautes_html(texte + "<ul><li><p>Un.</li><li>Deux.</p></li></ul>")
 
 
 @pytest.mark.parametrize("cle", CLES)
