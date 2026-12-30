@@ -10,6 +10,7 @@ from app.utils.langue import langue_de_la_requete
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.utils.liens import lien_sondage
@@ -32,6 +33,8 @@ from app.schemas_communs import CorpsRecu
 
 
 router = APIRouter()
+
+DEJA_VOTE = "Vous avez déjà voté"
 
 
 class VoteBody(CorpsRecu):
@@ -63,7 +66,7 @@ def voter(
         )
     ).first()
     if existant:
-        raise HTTPException(400, "Vous avez déjà voté")
+        raise HTTPException(400, DEJA_VOTE)
 
     opt = session.get(OptionSondage, body.option_id)
     if not opt or opt.sondage_id != sondage_id:
@@ -78,6 +81,12 @@ def voter(
             reponse_libre=reponse_libre_val,
         )
     )
+    try:
+        session.flush()
+    except IntegrityError:
+        #  Deux envois simultanés : la base tient « un vote par personne » (`uq_vote_sondage`).
+        session.rollback()
+        raise HTTPException(400, DEJA_VOTE) from None
 
     if body.commentaire and body.commentaire.strip():
         contenu = body.commentaire.strip()

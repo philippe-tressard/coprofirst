@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.112.0",
+  "version": "1.113.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -2795,7 +2795,7 @@
         "+ Nouveau membre CS": "+ New co-owners' council member",
         "Inscrit lié": "Linked account",
         "Délier": "Unlink",
-        "Aucun inscrit avec ce NOM": "No registered user with this SURNAME",
+        "Aucun inscrit lié : il en faut un seul à ce prénom et ce NOM": "No linked account: exactly one must have this first name and SURNAME",
         "Civilité": "Title",
         "Enregistrer ce membre": "Save this member",
         "Erreur chargement annuaire": "Error loading the directory",

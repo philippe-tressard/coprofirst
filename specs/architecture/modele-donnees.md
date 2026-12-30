@@ -694,6 +694,11 @@ ConfigSite  (clé/valeur — configuration UI + contenus légaux, admin)
 - Un `syndic` a `role = résident` (lecture seule) — il n'a pas de droits d'écriture applicatifs.
 - `UserLot` : un lot peut avoir plusieurs entrées `type_lien = propriétaire` (co-propriété, ex. couple).
 - `UserLot` : un locataire (`type_lien = locataire`) ne peut être lié qu'à un lot dont au moins un propriétaire est `copropriétaire_bailleur`.
-- `VoteSondage` : unicité `(sondage_id, user_id)` — un vote par utilisateur par sondage.
-- `Mandat` : unicité `(mandataire_id, lot_id)` — un mandataire actif par lot.
+- `UserLot` : unicité `(user_id, lot_id)` — un seul lien par compte et par lot, actif ou éteint ; tenue en base (`uq_user_lot`, #4368).
+- `VoteSondage` : unicité `(sondage_id, user_id)` — un vote par utilisateur par sondage ; `VoteIdee` : `(idee_id, user_id)`. Tenues en base (`uq_vote_sondage`, `uq_vote_idee`, #4368) ; les votes d'un compte supprimé, sans auteur, coexistent.
+- `Perimetre` : un seul nœud actif par bâtiment — tenu par le code (`perimetres/batiment.exiger_batiment_libre`).
+- `Delegation` : une seule en attente ou active entre un mandant et un aidant — tenue par le code (`delegations_actives.delegation_en_cours`).
+- `Lot` : le numéro n'est **pas** unique dans un bâtiment en base — l'état descriptif fait foi et l'écran signale un numéro en double ; l'import ne crée pas un second lot pour un même numéro, zéros de tête ignorés (`resolution_lots.emplacement`).
+- `MembreCS`, `MembreSyndic` : la fiche désigne le seul compte ouvert de ce nom **et** de ce prénom ; aucun s'il y en a plusieurs (`liaison_annuaire.compte_de_la_fiche`).
+- `Mandat` : un mandataire actif par lot — la règle attendue ; rien ne la tient, aucun écran ne crée de mandat.
 - Lorsqu'un locataire crée un ticket, le système notifie : tous les propriétaires du lot (UserLot `type_lien = propriétaire`) **et** les mandataires actifs du lot (`Mandat.date_fin IS NULL OR date_fin >= aujourd'hui`).

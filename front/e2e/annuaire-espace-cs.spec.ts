@@ -9,7 +9,8 @@
  *  • les deux sections s'amorcent seules et rendent leurs membres, avec les
  *    pastilles de rôle HABILLÉES (leur style a changé de fichier : une pastille
  *    nue ne lèverait rien, v2.67.11) ;
- *  • un NOM saisi lie le membre à un inscrit et le localise — le SERVEUR le dit
+ *  • un prénom et un NOM saisis lient le membre à un inscrit (#4368), et le NOM le
+ *    localise — le SERVEUR le dit
  *    depuis #2522 (`GET /admin/annuaire/rapprochement`) —, et c'est ce qui PART ;
  *  • le syndic refuse un membre sans téléphone, sans rien envoyer.
  *
@@ -20,6 +21,7 @@
  *  interlocuteur principal, et l'en-tête qui envoie la liste entière.
  */
 import type { Locator, Page } from '@playwright/test';
+import type { Rapprochement } from '#lib/api/index.ts';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { sectionAnnuaire } from './sections';
 import { nomServi } from './noms-servis';
@@ -63,17 +65,17 @@ const SYNDIC = {
 		},
 	],
 };
-//  Ce que le serveur rapproche d'un nom (`Rapprochement`) : l'inscrit 42, au
-//  1er étage du bâtiment 4 — pour « Bernard » seulement.
+//  Ce que le serveur rapproche (`Rapprochement`) : le logement de « Bernard », au
+//  1er étage du bâtiment 4 ; et l'inscrit 42 pour « Jean Bernard » seulement (#4368).
 //  L'étage en clair est SERVI (`etage_libelle`, #2633) : l'écran le lit.
-const RAPPROCHE = {
+const RAPPROCHE: Rapprochement = {
 	user_id: 42,
 	batiment_id: 4,
 	batiment_nom: '4',
 	etage: 1,
 	etage_libelle: '1er étage',
 };
-const RIEN = {
+const RIEN: Rapprochement = {
 	user_id: null,
 	batiment_id: null,
 	batiment_nom: null,
@@ -81,8 +83,17 @@ const RIEN = {
 	etage_libelle: '',
 };
 
+function rapproche(p: URLSearchParams): Rapprochement {
+	const lie = p.get('nom') === 'Bernard' && p.get('prenom') === 'Jean';
+	const loge = p.get('nom') === 'Bernard' && p.get('localiser') === 'true';
+	return { ...(loge ? RAPPROCHE : RIEN), user_id: lie ? RAPPROCHE.user_id : null };
+}
+
 //  Ce que l'écran envoie, tel que les assertions le lisent.
-type Envoi = { chemin: string; corps: { membres: { id?: number; nom: string }[] } };
+type Envoi = {
+	chemin: string;
+	corps: { membres: { id?: number; nom: string; user_id?: number | null }[] };
+};
 
 /** Enregistre la section, et attend l'unique envoi qui en part. */
 async function enregistrer(section: Locator, envois: Envoi[]): Promise<void> {
@@ -101,7 +112,7 @@ async function ouvrir(page: Page, syndic: typeof SYNDIC = SYNDIC): Promise<Envoi
 		if (chemin === '/api/admin/annuaire/cs') return CS;
 		if (chemin === '/api/admin/annuaire/syndic') return syndic;
 		if (chemin === '/api/admin/annuaire/rapprochement')
-			return new URL(adresse).searchParams.get('nom') === 'Bernard' ? RAPPROCHE : RIEN;
+			return rapproche(new URL(adresse).searchParams);
 		if (chemin === '/api/auth/batiments') return [{ id: 4, numero: '4' }];
 	});
 	await page.goto('/espace-cs/annuaire');
@@ -127,20 +138,66 @@ test('les deux sections rendent leurs membres, pastilles de rôle habillées', a
 	await expect(syndic.locator('.summary-fonction')).toHaveText('Gestionnaire');
 });
 
-test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part', async ({ page }) => {
-	const envois = await ouvrir(page);
+/** « + Nouveau membre CS », et ses deux champs du nom. */
+async function nouveauMembre(page: Page) {
 	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await conseil.getByRole('button', { name: /Nouveau membre CS/ }).click();
-	const nom = conseil.getByPlaceholder('NOM', { exact: true });
+	return {
+		conseil,
+		prenom: conseil.getByPlaceholder('Prénom', { exact: true }),
+		nom: conseil.getByPlaceholder('NOM', { exact: true }),
+		lie: conseil.getByText(/🔗 Inscrit lié/),
+		personne: conseil.getByText(/Aucun inscrit lié/),
+	};
+}
+
+test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part', async ({ page }) => {
+	const envois = await ouvrir(page);
+	const { conseil, prenom, nom, lie, personne } = await nouveauMembre(page);
 	await nom.fill('Bernard');
-	await nom.dispatchEvent('input');
 	await expect(conseil.locator('.localisation-info')).toContainText('Bât. 4 — 1er étage');
-	await expect(conseil.getByText(/Inscrit lié/).first()).toBeVisible();
+	//  Le NOM seul loge, il ne lie personne — et rien ne se dit avant le prénom.
+	await expect(lie).toHaveCount(0);
+	await expect(personne).toHaveCount(0);
+	await prenom.fill('Jean');
+	await expect(lie).toBeVisible();
+	//  La réponse ne recrée pas la carte : on continue de taper dans le même champ.
+	await expect(prenom).toBeFocused();
+	await expect(conseil.locator('.localisation-info')).toContainText('Bât. 4 — 1er étage');
 
 	await enregistrer(conseil, envois);
 	expect(envois[0].chemin).toBe('/api/admin/annuaire/cs');
 	const ajoute = envois[0].corps.membres.find((m) => m.nom === 'Bernard');
 	expect(ajoute).toMatchObject({ user_id: 42, batiment_id: 4, batiment_nom: '4', etage: 1 });
+});
+
+test('un inscrit trouvé en chemin ne reste pas lié à un autre prénom', async ({ page }) => {
+	//  « Jean » désigne l'inscrit 42 ; « Jean-Baptiste » est quelqu'un d'autre (#4368).
+	const envois = await ouvrir(page);
+	const { conseil, prenom, nom, lie, personne } = await nouveauMembre(page);
+	await nom.fill('Bernard');
+	await prenom.fill('Jean');
+	await expect(lie).toBeVisible();
+	await prenom.fill('Jean-Baptiste');
+	await expect(personne).toBeVisible();
+	await expect(lie).toHaveCount(0);
+	await enregistrer(conseil, envois);
+	const ajoute = envois[0].corps.membres.find((m) => m.nom === 'Bernard');
+	expect(ajoute).toMatchObject({ user_id: null, batiment_id: 4 });
+});
+
+test('un lien enregistré survit à la correction du prénom', async ({ page }) => {
+	//  Trouvé à la frappe, puis ENREGISTRÉ : seul « Délier » l'ôte (#4368).
+	const envois = await ouvrir(page);
+	const { conseil, prenom, nom, lie } = await nouveauMembre(page);
+	await nom.fill('Bernard');
+	await prenom.fill('Jean');
+	await expect(lie).toBeVisible();
+	await enregistrer(conseil, envois);
+	const carte = conseil.locator('.carte-membre').filter({ hasText: 'BERNARD' });
+	await carte.getByRole('button', { name: 'Modifier' }).click();
+	await prenom.fill('Jean-Baptiste');
+	await expect(lie).toBeVisible();
 });
 
 test('le syndic refuse un membre sans téléphone, et n’envoie rien', async ({ page }) => {

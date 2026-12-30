@@ -53,7 +53,7 @@
   | Porté ici | Laissé à l'appelant |
   |---|---|
   | la carte, son en-tête, le geste asymétrique, l'accent de bordure | les champs propres, par les `<slot>` |
-  | l'identité — civilité, prénom, NOM — et sa saisie | ce qu'on fait du NOM saisi (`on:nom`) |
+  | l'identité — civilité, prénom, NOM — et sa saisie | ce qu'on fait du nom saisi (`on:nom`, qui dit le champ) |
   | le lien vers un inscrit : « Inscrit lié », « Délier », « Aucun inscrit » | qui est lié, par `membre.user_id` |
   | le pied Enregistrer / Annuler | ce que « enregistrer » veut dire, par `on:enregistrer` |
 
@@ -88,6 +88,7 @@
 	import EnteteCarte from '#lib/components/EnteteCarte.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { CIVILITES } from '#lib/annuaire.ts';
+	import { type ChampDuNom } from '#lib/annuaire-rapprochement.ts';
 	import { nomSaisi } from '#lib/apercu-nom.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -129,15 +130,16 @@
 		supprimer: void;
 		enregistrer: void;
 		annuler: void;
-		/** Le NOM vient d'être saisi : l'appelant y rapproche ce qu'il sait. */
-		nom: void;
+		/** Le prénom ou le NOM vient d'être saisi : l'appelant y rapproche ce qu'il sait. */
+		nom: ChampDuNom;
 		delier: void;
 	}>();
 
-	/**  « Aucun inscrit avec ce NOM » ne s'affiche qu'à partir de deux lettres :
-	 *   en dessous, l'absence de correspondance ne dit rien. Le seuil était écrit
+	/**  « Aucun inscrit lié » ne s'affiche qu'une fois le prénom saisi, et deux lettres du
+	 *   NOM : avant, l'absence de correspondance ne dit rien. Le seuil était écrit
 	 *   dans les deux copies, avec la même valeur. */
-	$: sansCorrespondance = !membre.user_id && membre.nom.trim().length >= 2;
+	$: sansCorrespondance =
+		!membre.user_id && membre.prenom.trim() !== '' && membre.nom.trim().length >= 2;
 </script>
 
 <!--  `role="presentation"` et non `role="button"` : le conteneur n'est plus
@@ -191,7 +193,12 @@
 					/>
 					<label class="field">
 						{$t('Prénom')}
-						<input type="text" bind:value={membre.prenom} placeholder={$t('Prénom')} />
+						<input
+							type="text"
+							bind:value={membre.prenom}
+							placeholder={$t('Prénom')}
+							on:input={() => dispatch('nom', 'prenom')}
+						/>
 					</label>
 					<label class="field">
 						{$t('NOM')}
@@ -200,7 +207,7 @@
 							bind:value={membre.nom}
 							placeholder={$t('NOM')}
 							class="input-nom"
-							on:input={() => dispatch('nom')}
+							on:input={() => dispatch('nom', 'nom')}
 						/>
 					</label>
 					<!--  Les champs propres à l'entité prennent place dans la MÊME grille :
@@ -221,7 +228,9 @@
 							</button>
 						</span>
 					{:else if sansCorrespondance}
-						<span class="user-no-match">{$t('Aucun inscrit avec ce NOM')}</span>
+						<span class="user-no-match">
+							{$t('Aucun inscrit lié : il en faut un seul à ce prénom et ce NOM')}
+						</span>
 					{/if}
 				</div>
 

@@ -7,7 +7,7 @@
  *
  *  `espace-cs/+page.svelte` rendait DEUX fiches modifiables : le membre du
  *  conseil syndical et celui du syndic. Les trois champs d'identité, le lien
- *  vers un inscrit (« Inscrit lié », « Délier », « Aucun inscrit avec ce NOM »)
+ *  vers un inscrit (« Inscrit lié », « Délier », « Aucun inscrit lié… »)
  *  et le geste de dépliage y étaient recopiés au caractère près.
  *
  *  🔴 **Et les copies avaient divergé sur ce qui coûte** : la fiche du syndic
