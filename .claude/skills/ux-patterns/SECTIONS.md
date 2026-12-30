@@ -51,6 +51,10 @@ bonne volonté :
   prop `pliable`, la table a beau dire `pliee: true`, la section s'ouvre.
   Signalé deux fois à l'écran avant qu'un contrôle le voie : corriger la table
   ne suffit pas si le porteur ne la lit pas.
+* 🔒 `npm run lint:envoi-lie` (#4366) : un fichier part dès qu'il est choisi, avant
+  l'objet. Tout formulaire qui enregistre des adresses de fichiers lie `bind:envoi`
+  et l'ajoute à ce qui désactive « Enregistrer » (`desactive={… || envoi}`) ; sinon
+  l'objet part sans la pièce, sans un mot.
 
 ⚠️ Un épinglage ne se met JAMAIS dans la Diffusion, même quand il en dépend. Le
 calendrier avait un motif réel — un événement absent du fil ne peut pas y être

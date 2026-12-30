@@ -248,6 +248,8 @@
 	export let differes = false;
 	export let fichiersDifferes: File[] = [];
 	export let piecesMax: number = MAX_FICHIERS;
+	/** Une pièce part : à lier à ce qui désactive l'enregistrement (#4366). */
+	export let envoi = false;
 	/**  Qui rend le CONTRÔLE des documents. `interne` (défaut) : `FichiersUpload`,
 	     comme partout. `slot` : l'écran fournit le sien — les documents d'une
 	     publication sont des entités `Document` avec un identifiant, qu'on ajoute
@@ -379,6 +381,7 @@
 			max={piecesMax}
 			bind:documents
 			bind:fichiersDifferes
+			bind:envoi
 		>
 			<svelte:fragment slot="documents">{@render creneauDocuments?.()}</svelte:fragment>
 		</SectionsPiecesJointes>

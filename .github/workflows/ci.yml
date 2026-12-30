@@ -1892,6 +1892,12 @@ jobs:
           # Signale deux fois par l'utilisateur avant qu'un controle le voie.
           npm run lint:pliage-transmis
 
+          # ▸ Une piece jointe qui part encore retient l'enregistrement
+          # Un fichier choisi part aussitot ; quatre formulaires n'en savaient rien, et
+          # « Enregistrer » pendant l'envoi perdait la photo sans un mot (#4366). Le
+          # controle suit `bind:envoi` de `FichiersUpload` jusqu'au bouton.
+          npm run lint:envoi-lie
+
           # ▸ Une section se nomme par son titre
           # UNE SECTION SE NOMME PAR SON TITRE, JAMAIS PAR UN LIBELLE DE CHAMP
           # (23/09/2026, signale a l'ecran : « TITRE » ne ressemblait pas aux autres
