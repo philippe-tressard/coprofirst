@@ -57,7 +57,12 @@ export function saisieFaqVide(): SaisieFaq {
 /**  La saisie d'une question existante : sa catégorie est choisie si elle est
  *   en service, sinon elle se présente comme une nouvelle catégorie à nommer. */
 export function saisieFaqDepuis(
-	it: { question: string; reponse: string; categorie?: string | null },
+	it: {
+		question: string;
+		reponse: string;
+		reponse_source?: string | null;
+		categorie?: string | null;
+	},
 	categories: readonly string[],
 ): SaisieFaq {
 	const cat = it.categorie ?? '';
@@ -67,7 +72,8 @@ export function saisieFaqDepuis(
 		nouvelleCategorie: connue ? '' : cat,
 		estNouvelleCategorie: !connue,
 		question: it.question,
-		reponse: it.reponse,
+		//  Le texte SOURCE : enregistrer la réponse affichée figerait les prix du jour (#4370).
+		reponse: it.reponse_source ?? it.reponse,
 	};
 }
 
@@ -81,3 +87,6 @@ export function categorieSaisie(f: SaisieFaq): string {
 export function estQuestionPrixBadge(question: string | null | undefined): boolean {
 	return !!question && /quel\s+prix.*badge|prix.*badge|badge.*prix/i.test(question);
 }
+
+/** Ce qui s'écrit dans une réponse et s'affiche au prix réglé (`utils/demandes_acces/prix_faq`). */
+export const REPERES_PRIX = '{prix_vigik}, {prix_telecommande}';

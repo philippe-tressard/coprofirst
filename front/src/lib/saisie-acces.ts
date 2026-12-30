@@ -13,14 +13,22 @@ import { bailEnCours } from '#lib/bail.ts';
 import { personneIncomplete, saisieDePersonne } from '#lib/personne-exterieure.ts';
 
 /** Qui détient l'objet : un lot (ou un résident qui l'a en main), une personne
- *  extérieure à qui le lot l'a confié (#3777), ou un prestataire. */
-export type Detenteur = 'lot' | 'personne' | 'prestataire';
+ *  extérieure à qui le lot l'a confié (#3777), un prestataire — ou personne : il est en
+ *  stock (#4370). */
+export type Detenteur = 'lot' | 'personne' | 'prestataire' | 'stock';
 
 /** Les trois détenteurs, en pastilles : sous le seuil des listes courtes (`ux-patterns` §0). */
 export const DETENTEURS_ACCES = [
 	{ val: 'lot', label: 'Un lot ou un résident' },
 	{ val: 'personne', label: 'Une personne extérieure' },
 	{ val: 'prestataire', label: 'Un prestataire' },
+] as const;
+
+/** À la correction seulement (#4370) : un badge en stock se corrige sans lui inventer un
+ *  détenteur, et un badge rendu y retourne. On y ENTRE par « + Ajouter au stock ». */
+export const DETENTEURS_CORRECTION = [
+	...DETENTEURS_ACCES,
+	{ val: 'stock', label: 'Personne : il est en stock' },
 ] as const;
 
 /** Ce qu'un bail dit de son locataire — tout ce que « En main » en lit (#3958). */
@@ -139,7 +147,13 @@ export function saisieDepuis(
 		avaitBail: !!a.bail_id || (!!bail_id && a.chez_locataire),
 		lot_id: a.lot_id ?? null,
 		prestataire_id: a.prestataire_id ?? null,
-		detenteur: a.prestataire_id ? 'prestataire' : a.personne_exterieure ? 'personne' : 'lot',
+		detenteur: a.prestataire_id
+			? 'prestataire'
+			: a.personne_exterieure
+				? 'personne'
+				: !a.lot_id && !a.porteur_id && !bail_id
+					? 'stock'
+					: 'lot',
 		personne: saisieDePersonne(a.personne_exterieure),
 		avaitPersonne: !!a.personne_exterieure,
 		perimetre_cible: [...(a.perimetre_cible ?? [])],
@@ -159,15 +173,20 @@ export function corpsDeSaisie(saisie: SaisieAcces, edition: boolean) {
 	const delie = edition ? 0 : null;
 	const parPrestataire = saisie.detenteur === 'prestataire';
 	const parPersonne = saisie.detenteur === 'personne';
-	const bail = parPrestataire || parPersonne ? null : saisie.bail_id;
+	const enStock = saisie.detenteur === 'stock';
+	const bail = parPrestataire || parPersonne || enStock ? null : saisie.bail_id;
 	return {
 		code: saisie.code.trim(),
 		//  « Personne de connu » se dit `0` en correction : vide, le serveur ne changerait rien.
-		porteur_id: parPrestataire || parPersonne || bail ? null : (saisie.porteur_id ?? delie),
+		porteur_id: enStock
+			? delie
+			: parPrestataire || parPersonne || bail
+				? null
+				: (saisie.porteur_id ?? delie),
 		bail_id: bail ?? (edition && saisie.avaitBail ? 0 : null),
 		personne_exterieure: parPersonne ? saisie.personne : null,
 		sans_personne_exterieure: edition && saisie.avaitPersonne && !parPersonne,
-		lot_id: parPrestataire ? delie : (saisie.lot_id ?? delie),
+		lot_id: parPrestataire || enStock ? delie : (saisie.lot_id ?? delie),
 		prestataire_id: parPrestataire ? saisie.prestataire_id : delie,
 		perimetre_cible: saisie.perimetre_cible,
 		statut: saisie.statut,
@@ -181,6 +200,7 @@ export function corpsDeSaisie(saisie: SaisieAcces, edition: boolean) {
 /** La saisie est-elle incomplète ? Un code, et un détenteur selon le choix. */
 export function saisieIncomplete(saisie: SaisieAcces): boolean {
 	if (!saisie.code.trim()) return true;
+	if (saisie.detenteur === 'stock') return false;
 	if (saisie.detenteur === 'prestataire') return !saisie.prestataire_id;
 	if (saisie.detenteur === 'personne') return !saisie.lot_id || personneIncomplete(saisie.personne);
 	return !saisie.lot_id && !saisie.porteur_id;

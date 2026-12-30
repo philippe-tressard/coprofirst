@@ -22,6 +22,7 @@
 	import Badge from '#lib/components/Badge.svelte';
 	import BadgeStatutCompte from '#lib/components/BadgeStatutCompte.svelte';
 	import { fmtDate, fmtDatetime } from '#lib/date.ts';
+	import { adresseDemande } from '#lib/demandes-acces.ts';
 	import { sectionsDeLaPersonne, type SectionDeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -187,12 +188,22 @@
 				<dd>{fmtDate(c.compte_ferme_le)}</dd>
 			{/if}
 			{#if fiche.commandes.length}
-				<dt>{$t('Commandes en attente')}</dt>
+				<dt>{$t('Demandes de badge')}</dt>
 				<dd>
 					{#each fiche.commandes as cmd (cmd.id)}
 						<div>
 							{fmtNombre(cmd.quantite)} × {cmd.type_libelle}{SEPARATEUR.tiret}{cmd.lot_nom}
 							<span class="muted">({fmtDate(cmd.cree_le)})</span>
+							{#if cmd.etape}
+								<div class="demande-en-cours">
+									{$t('Étape {rang} sur {total}', { rang: cmd.rang, total: cmd.total })}
+									{#if !soi}
+										<a class="btn btn-sm btn-outline" href={adresseDemande(cmd.id)}>
+											{$t('Traiter')}
+										</a>
+									{/if}
+								</div>
+							{/if}
 						</div>
 					{/each}
 				</dd>

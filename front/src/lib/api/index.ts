@@ -76,6 +76,7 @@ export * from './ventes';
 export * from './arrivees';
 export * from './departs';
 export * from './locataires';
+export * from './demandes-acces';
 export * from './materiel';
 export * from './telemetrie';
 export * from './synthese';

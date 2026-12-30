@@ -45,6 +45,10 @@
 	export let chargement = false;
 	/** L'envoi est en cours : le bouton principal se verrouille. */
 	export let envoi = false;
+	/**  Les mots d'un envoi qui n'est pas la création d'un dossier (#4370) : le stock au
+	 *   syndic, la facturation d'un badge. Absents, ceux du formulaire d'une affaire. */
+	export let libelleRetour: string | undefined = undefined;
+	export let libelleSansEnvoi: string | undefined = undefined;
 
 	const dispatch = createEventDispatcher<{
 		envoyer: void;
@@ -76,7 +80,9 @@
 			<p>{$t('Le dossier sera créé sans notification.')}</p>
 		</div>
 	{:else}
-		{#each canaux as canal (canal.canal)}
+		<!--  Par rang : la facturation d'un badge envoie DEUX courriels, donc deux fois le même
+		      canal (#4370). -->
+		{#each canaux as canal, rang (rang)}
 			<section class="apercu-canal" class:apercu-canal-inactif={!canal.actif}>
 				<h3 class="apercu-canal-titre">
 					{#if canal.canal === 'whatsapp'}
@@ -188,7 +194,7 @@
 			{$t('Annuler')}
 		</button>
 		<button type="button" class="btn btn-outline" on:click={() => dispatch('retour')}>
-			&#x2190; {$t('Retour au formulaire')}
+			&#x2190; {libelleRetour ?? $t('Retour au formulaire')}
 		</button>
 		<button
 			type="button"
@@ -199,7 +205,7 @@
 			{#if envoi}
 				{$t('Envoi…')}
 			{:else if rienNePartira}
-				{$t('Créer sans notifier')}
+				{libelleSansEnvoi ?? $t('Créer sans notifier')}
 			{:else}
 				{$t('Confirmer et envoyer')}
 			{/if}

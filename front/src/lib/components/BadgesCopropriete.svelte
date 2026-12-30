@@ -59,7 +59,8 @@
 	import { TYPES_ACCES, type ColonneParc } from '#lib/types-acces.ts';
 	import { onMount } from 'svelte';
 	import ConstatsBadges from '#lib/components/ConstatsBadges.svelte';
-	import { acces as accesApi, type AccesAdmin } from '#lib/api/index.ts';
+	import { acces as accesApi, type AccesAdmin, type LigneStock } from '#lib/api/index.ts';
+	import DemandesEtStock from '#lib/components/demandes-acces/DemandesEtStock.svelte';
 	import { chargerPropositions, propositionsVides } from '#lib/propositions-acces.ts';
 	import { corpsDeSaisie, saisieDepuis, saisieVierge } from '#lib/saisie-acces.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
@@ -67,7 +68,8 @@
 	import FormulaireAcces from '#lib/components/FormulaireAcces.svelte';
 	import TableParcAcces from '#lib/components/TableParcAcces.svelte';
 	import { confirmerPuis } from '#lib/confirmation.ts';
-	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import { revelerCible } from '#lib/deepLink.ts';
+	import { messageErreur, relireApresEcriture, tenter } from '#lib/erreurs.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
@@ -89,7 +91,11 @@
 	//  La liste vit dans `#lib/types-acces` : elle était écrite trois fois (#1329).
 	const TYPES = TYPES_ACCES;
 	let filtreType = '';
+	/** « En stock » : ce qui n'est à personne, donc ce que le bloc du dessus compte (#4370). */
+	let filtreOu = '';
 	let recherche = '';
+	/** Avance à chaque écriture de cette liste : le stock en est le compte. */
+	let version = 0;
 
 	//  ── Les gestes, ouverts le 14/09/2026 (#953) ────────────────────────────
 	//
@@ -143,6 +149,7 @@
 				await accesApi.creerAcces(saisie.type, corps);
 			}
 			await recharger();
+			version += 1;
 			fermer();
 		});
 		enregistrement = false;
@@ -167,16 +174,14 @@
 			async () => {
 				await accesApi.supprimerAcces(a.type, a.id);
 				await recharger();
+				version += 1;
 			},
 		);
 	}
 
 	onMount(async () => {
 		try {
-			[vigiks, telecommandes] = await Promise.all([
-				accesApi.listVigiks(),
-				accesApi.listTelecommandes(),
-			]);
+			await recharger();
 			propositions = await chargerPropositions();
 		} catch (e) {
 			erreur = messageErreur(e, $t('Chargement impossible'));
@@ -236,8 +241,20 @@
 	/** Ni lot, ni détenteur, ni prestataire : le badge attend en stock, sans porteur à nommer. */
 	const enStock = (a: AccesAdmin) => !a.lot_id && !a.porteur_id && !a.prestataire_id;
 
+	/** Les badges d'une ligne du stock : les mêmes, ici, où ils se corrigent et se retirent. */
+	function voirLeStock(ligne: LigneStock) {
+		filtreType = ligne.type;
+		filtreOu = 'stock';
+		recherche = '';
+		//  Par accès : ceux d'un même bâtiment se suivent.
+		triCol = 'acces';
+		triAsc = true;
+		revelerCible('tous-les-badges');
+	}
+
 	$: filtrees = toutes
 		.filter((a) => !filtreType || a.type === filtreType)
+		.filter((a) => !filtreOu || enStock(a))
 		.filter((a) => contientTousLesMots([a.code, a.porteur_nom, a.lot_libelle], recherche))
 		//  ⚠️ Trié APRÈS les filtres : trier d'abord ferait le même travail sur des
 		//  lignes qu'on s'apprête à écarter.
@@ -267,7 +284,13 @@
 	>;
 </script>
 
-<section class="card bc-carte">
+<DemandesEtStock
+	{version}
+	onVoirLeStock={voirLeStock}
+	onRegistre={() => void relireApresEcriture(recharger)}
+/>
+
+<section class="card bc-carte" id="tous-les-badges">
 	<div class="section-header">
 		<h2 class="section-title">{$t('Tous les badges de la copropriété')}</h2>
 	</div>
@@ -308,6 +331,14 @@
 			bind:valeur={filtreType}
 			compte={filtrees.length}
 			libelle={$t('Type')}
+			libelleDevant
+		/>
+		<ChoixPastilles
+			options={[{ val: 'stock', label: $t('En stock') }]}
+			bind:valeur={filtreOu}
+			tous={$t('Partout')}
+			compte={filtrees.length}
+			libelle={$t('Où')}
 			libelleDevant
 		/>
 	</ReglagesListe>
