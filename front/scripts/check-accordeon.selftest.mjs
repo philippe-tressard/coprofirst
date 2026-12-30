@@ -8,7 +8,7 @@
  * d'ouverture tenu par un `Set`. La forme `<details>` est éprouvée par
  * `e2e/accordeon.spec.ts`.
  */
-import { basculer, listeMembre, membre } from '../src/lib/accordeon.ts';
+import { basculer, listeMembre, membre, ouvertOuSeul } from '../src/lib/accordeon.ts';
 import { autotest } from './lib-autotest.mjs';
 
 /** Ouvrir B dans le groupe de A : l'état de [A, B]. */
@@ -61,12 +61,27 @@ function deuxListes() {
 }
 
 export function autotestAccordeon(setsOuverture) {
-	const essais = { basculer, deuxMembres, membreApresLiberation, deuxListes, sets: setsOuverture };
+	const seul = (liste, choix) => ouvertOuSeul(liste, choix, (e, c) => e === c);
+	const essais = {
+		basculer,
+		seul,
+		deuxMembres,
+		membreApresLiberation,
+		deuxListes,
+		sets: setsOuverture,
+	};
 	const { cas, fin } = autotest('lint:accordeon', (nom, ...args) => essais[nom](...args));
 	//  L'état pur.
 	cas('ouvrir un bloc', 3, 'basculer', null, 3);
 	cas('en ouvrir un autre remplace le premier', 5, 'basculer', 3, 5);
 	cas('recliquer le ferme', null, 'basculer', 5, 5);
+	//  L'élément seul de sa liste s'ouvre sans clic, et reste fermé si on l'a fermé (#4364).
+	cas('rien de choisi, un seul élément : ouvert', 7, 'seul', [7], undefined);
+	cas('rien de choisi, deux éléments : aucun', null, 'seul', [7, 8], undefined);
+	cas('le choisi', 8, 'seul', [7, 8], 8);
+	cas('replié à la main, même seul : fermé', null, 'seul', [7], null);
+	cas('le choisi a quitté la liste, il en reste un : lui', 7, 'seul', [7], 8);
+	cas('le choisi a quitté la liste, il en reste deux : aucun', null, 'seul', [7, 9], 8);
 	//  Les groupes.
 	cas('ouvrir B replie A', [false, true], 'deuxMembres');
 	cas('un membre détruit a rendu la main', true, 'membreApresLiberation');

@@ -1,6 +1,6 @@
 /**
- * Le domaine « locataires » du catalogue anglais (#4323) : deux locataires sur un même lot, et ceux
- * qui s'y sont suivis. La clé est le libellé français. Contrôle : `npm run lint:catalogue`.
+ * Le domaine « locataires » du catalogue anglais (#4323) : deux locataires sur un même lot, ceux
+ * qui s'y sont suivis, et la liste des baux (#4364). La clé est le libellé français. Contrôle : `npm run lint:catalogue`.
  */
 export const LOCATAIRES: Record<string, string> = {
 	'Deux locataires sur un même lot': 'Two tenants in the same unit',
@@ -13,6 +13,12 @@ export const LOCATAIRES: Record<string, string> = {
 	'compte créé le {date}': 'account created on {date}',
 	'compte à valider': 'account to be approved',
 	'Propriétaire : {nom}': 'Owner: {nom}',
+	'Bailleur : {nom}': 'Landlord: {nom}',
+	'Bailleurs : {noms}': 'Landlords: {noms}',
+	'Bailleur non renseigné': 'Landlord not recorded',
+	'Dupont, 214, parking 12…': 'Dupont, 214, car park 12…',
+	'locataire, bailleur, lot, e-mail et téléphone': 'tenant, landlord, unit, email and phone',
+	'Aucun bail ne correspond à cette recherche.': 'No lease matches this search.',
 	'confirmé le {date} par {nom}': 'confirmed on {date} by {nom}',
 	'Validez d’abord son compte, plus haut.': 'Approve their account first, above.',
 	'Même foyer enregistré': 'Same household recorded',
