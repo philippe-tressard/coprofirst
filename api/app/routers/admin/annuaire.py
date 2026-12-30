@@ -168,6 +168,9 @@ class ChampsDeGestion(BaseModel):
     user_id: Optional[int] = None
     #: « Prénom NOM » du compte lié : la fiche peut en porter un autre (#4386).
     inscrit_nom_affiche: Optional[str] = None
+    #: Elle n'en porte plus ni le prénom ni le nom. Rendu aussi par le `PUT` : la question posée
+    #: à la frappe (`/annuaire/rapprochement`) peut être restée sans réponse.
+    lien_a_revoir: bool = False
 
 
 class MembreConseilAdmin(ChampsDeGestion, MembreConseilLu):

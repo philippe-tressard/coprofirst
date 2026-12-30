@@ -333,6 +333,84 @@ test('enregistrer aussitôt le nom tapé attend de savoir s’il faut confirmer'
 	expect(envois).toHaveLength(0);
 });
 
+/** Le `PUT` du conseil, tel que le serveur le rend : un identifiant, et l'écart qu'il juge. */
+async function conseilEnregistre(page: Page, ecart = false): Promise<void> {
+	await page.route('**/api/admin/annuaire/cs', (route) => {
+		if (route.request().method() !== 'PUT') return route.fallback();
+		const { membres } = route.request().postDataJSON() as Envoi['corps'];
+		const gardes = membres.map((m, i) => ({
+			...LIEE.membres[0],
+			...m,
+			id: m.id ?? 90 + i,
+			lien_a_revoir: ecart && m.user_id === 7,
+		}));
+		return route.fulfill({ json: { ok: true, ...CS, membres: gardes } });
+	});
+}
+
+test('sans réponse à la frappe, la confirmation suit l’enregistrement', async ({ page }) => {
+	const { envois, conseil, boite, prenom, nom, delier } = await modifierLaFicheLiee(page);
+	await conseilEnregistre(page, true);
+	await page.route('**/api/admin/annuaire/rapprochement*', (route) =>
+		route.fulfill({ status: 503, json: { detail: 'Indisponible' } }),
+	);
+	await prenom.fill('Paul');
+	await nom.fill('Martin');
+	await enregistrer(conseil, envois);
+	await expect(boite).toContainText('Anne DURAND');
+	await boite.getByRole('button', { name: 'Revenir à la fiche' }).click();
+	await expect(delier).toBeVisible();
+	//  Un lien gardé ne se redemande pas à chaque enregistrement.
+	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	await boite.getByRole('button', { name: 'Garder le lien' }).click();
+	await expect.poll(() => envois.length).toBe(2);
+	await expect(boite).toHaveCount(0);
+	await expect(delier).toHaveCount(0);
+});
+
+test('un lien gardé autrefois ne se redemande pas au chargement suivant', async ({ page }) => {
+	const [membre] = LIEE.membres;
+	const gardee = { ...membre, prenom: 'Paul', nom: 'Martin', lien_a_revoir: true };
+	const envois = await ouvrir(page, SYNDIC, { ...CS, membres: [gardee] });
+	await conseilEnregistre(page, true);
+	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
+	await conseil.getByRole('button', { name: 'Modifier' }).last().click();
+	await enregistrer(conseil, envois);
+	await expect(ficheOuverte(conseil).prenom).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('une frappe sur une autre fiche n’écarte pas la question en attente', async ({ page }) => {
+	const [liee] = LIEE.membres;
+	const jean = { prenom: 'Jean', nom: 'Bernard' };
+	const seconde = { ...CS.membres[0], ...jean, id: 32, nom_affiche: nomServi(jean) };
+	const envois = await ouvrir(page, SYNDIC, { ...CS, membres: [liee, seconde] });
+	const lents: (() => void)[] = [];
+	await page.route('**/api/admin/annuaire/rapprochement*', async (route) => {
+		const p = new URL(route.request().url()).searchParams;
+		if (p.get('user_id') === '7') await new Promise<void>((suite) => lents.push(suite));
+		await route.fulfill({ json: rapproche(p) });
+	});
+	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
+	const modifier = (nomme: string) =>
+		conseil
+			.locator('.carte-membre')
+			.filter({ hasText: nomme })
+			.getByRole('button', { name: 'Modifier' })
+			.first();
+	const { prenom, nom } = ficheOuverte(conseil);
+	await modifier('DURAND').click();
+	await prenom.fill('Paul');
+	await nom.fill('Martin');
+	await expect.poll(() => lents.length).toBe(2);
+	await modifier('BERNARD').click();
+	await prenom.fill('Jeanne');
+	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	lents.forEach((suite) => suite());
+	await expect(page.getByRole('dialog')).toContainText('Anne DURAND');
+	expect(envois).toHaveLength(0);
+});
+
 test('un prénom corrigé sur une fiche liée ne demande rien', async ({ page }) => {
 	const { envois, conseil, prenom } = await modifierLaFicheLiee(page);
 	await prenom.fill('Annie');
@@ -343,12 +421,7 @@ test('un prénom corrigé sur une fiche liée ne demande rien', async ({ page })
 test('un membre ajouté garde son identifiant à l’enregistrement suivant', async ({ page }) => {
 	//  Sans lui, le serveur le recrée — et relie la fiche qu'on vient de délier (#4386).
 	const envois = await ouvrir(page);
-	await page.route('**/api/admin/annuaire/cs', (route) => {
-		if (route.request().method() !== 'PUT') return route.fallback();
-		const { membres } = route.request().postDataJSON() as Envoi['corps'];
-		const gardes = membres.map((m, i) => ({ ...CS.membres[0], ...m, id: m.id ?? 90 + i }));
-		return route.fulfill({ json: { ok: true, ...CS, membres: gardes } });
-	});
+	await conseilEnregistre(page);
 	const { conseil, ...fiche } = await nouveauMembre(page);
 	await saisirJeanBernard(fiche);
 	await enregistrer(conseil, envois);

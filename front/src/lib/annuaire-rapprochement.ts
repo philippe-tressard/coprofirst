@@ -28,24 +28,39 @@ export interface LienInscrit {
 	inscrit_nom_affiche: string | null;
 	/** « Délier » : le serveur ne cherche pas d'inscrit à l'enregistrement. */
 	lien_retire: boolean;
-	/** La fiche liée est devenue celle d'un autre — jugé par le SERVEUR, à confirmer. */
+	/** La fiche liée est devenue celle d'un autre — jugé par le SERVEUR. */
 	lien_a_revoir: boolean;
+	/** Le conseil a choisi de garder ce lien, ici ou à un enregistrement passé. */
+	lien_garde: boolean;
 }
+
+/** Ce que le serveur rend du lien d'un membre. */
+export type LienServi = Pick<LienInscrit, 'user_id' | 'inscrit_nom_affiche' | 'lien_a_revoir'>;
 
 export const SANS_LIEN: LienInscrit = {
 	user_id: null,
 	inscrit_nom_affiche: null,
 	lien_retire: false,
 	lien_a_revoir: false,
+	lien_garde: false,
 };
 
-/** Le lien d'un membre que le serveur vient de rendre. */
-export const lienServi = (
-	m: Pick<LienInscrit, 'user_id' | 'inscrit_nom_affiche'>,
+/** Le lien d'un membre LU au chargement : un écart déjà enregistré ne se redemande pas. */
+export const lienServi = (m: LienServi): LienInscrit => ({
+	...lienEnregistre(m, SANS_LIEN),
+	lien_garde: m.lien_a_revoir ?? false,
+});
+
+/** Le lien que le `PUT` vient d'enregistrer ; ce que le conseil a décidé en l'envoyant reste. */
+export const lienEnregistre = (
+	m: LienServi,
+	{ lien_retire, lien_garde }: Pick<LienInscrit, 'lien_retire' | 'lien_garde'>,
 ): LienInscrit => ({
-	...SANS_LIEN,
 	user_id: m.user_id ?? null,
 	inscrit_nom_affiche: m.inscrit_nom_affiche ?? null,
+	lien_a_revoir: m.lien_a_revoir ?? false,
+	lien_retire,
+	lien_garde,
 });
 
 /** Ce qu'une fiche donne à rapprocher — `CarteMembre` en porte davantage. */
@@ -62,8 +77,9 @@ export type ChampDuNom = 'prenom' | 'nom';
  * conseil seulement — le syndic n'habite pas ici).
  *
  * `surSaisie` pose dans la fiche ce que le serveur trouve, et rend vrai si elle a
- * changé. Une question à chaque frappe, dont seule la DERNIÈRE réponse compte : la
- * réponse lente à « Ber » ne doit pas écraser celle de « Bernard ».
+ * changé. Une question à chaque frappe, dont seule la DERNIÈRE réponse compte, fiche par
+ * fiche : la réponse lente à « Ber » ne doit pas écraser celle de « Bernard », et une
+ * frappe ailleurs ne doit pas l'écarter. `reponses` attend celles qui sont en route.
  *
  * 🔴 La fiche est modifiée EN PLACE : la liste est clée par l'objet, un objet neuf
  * recréerait la carte et le champ perdrait le focus en pleine frappe.
@@ -82,23 +98,31 @@ export type ChampDuNom = 'prenom' | 'nom';
  * couvrirait l'écran.
  */
 export function rapprochementParNom(localiser: boolean) {
-	let derniere = 0;
+	const derniere = new WeakMap<FicheSaisie, number>();
+	const enRoute = new Set<Promise<unknown>>();
 	//  Les fiches dont le lien vient de la frappe, pas encore enregistré.
 	let trouvees = new WeakSet<FicheSaisie>();
 	//  Celles dont le NOM saisi attend son logement : la question du prénom, partie avant
 	//  la réponse, le demande à sa place.
 	const aLoger = new WeakSet<FicheSaisie>();
 
-	async function surSaisie(fiche: FicheSaisie, champ: ChampDuNom): Promise<boolean> {
-		const numero = ++derniere;
+	function surSaisie(fiche: FicheSaisie, champ: ChampDuNom): Promise<boolean> {
+		const question = demander(fiche, champ);
+		enRoute.add(question);
+		return question.finally(() => enRoute.delete(question));
+	}
+
+	async function demander(fiche: FicheSaisie, champ: ChampDuNom): Promise<boolean> {
+		const numero = (derniere.get(fiche) ?? 0) + 1;
+		derniere.set(fiche, numero);
 		if (trouvees.delete(fiche)) Object.assign(fiche, SANS_LIEN);
-		fiche.lien_retire = false;
+		fiche.lien_retire = fiche.lien_garde = false;
 		if (champ === 'nom' && localiser) aLoger.add(fiche);
 		if (fiche.nom.trim().length < NOM_MIN) return false;
 		try {
 			const { user_id, inscrit_nom_affiche, lien_a_revoir, ...logement } =
 				await annuaireAdmin.rapprocher(fiche.nom, fiche.prenom, aLoger.has(fiche), fiche.user_id);
-			if (numero !== derniere) return false;
+			if (numero !== derniere.get(fiche)) return false;
 			aLoger.delete(fiche);
 			fiche.lien_a_revoir = lien_a_revoir;
 			if (logement.batiment_id !== null || logement.etage !== null) Object.assign(fiche, logement);
@@ -112,5 +136,9 @@ export function rapprochementParNom(localiser: boolean) {
 		}
 	}
 
-	return { surSaisie, enregistre: () => void (trouvees = new WeakSet()) };
+	return {
+		surSaisie,
+		reponses: () => Promise.all(enRoute),
+		enregistre: () => void (trouvees = new WeakSet()),
+	};
 }

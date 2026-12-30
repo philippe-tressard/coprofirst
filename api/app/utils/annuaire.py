@@ -99,13 +99,15 @@ class _Caches:
         return compte.photo_url if compte else None
 
     def champs_de_gestion(self, m: MembreCS | MembreSyndic) -> dict:
-        """Ce que l'administration lit de plus que les résidents : l'ordre, le compte lié, et
-        SON nom — la fiche peut en porter un autre, et c'est sa photo qu'elle montre (#4386)."""
+        """Ce que l'administration lit de plus que les résidents : l'ordre, le compte lié, SON
+        nom — la fiche peut en porter un autre, et c'est sa photo qu'elle montre —, et si elle
+        est devenue celle d'une autre personne (#4386)."""
         compte = self._compte(m.user_id)
         return {
             "ordre": m.ordre,
             "user_id": m.user_id,
             "inscrit_nom_affiche": _nom_du_compte(compte),
+            "lien_a_revoir": lien_a_revoir(compte, m.nom, m.prenom),
         }
 
 
@@ -306,7 +308,9 @@ def rapprochement(
     trouve: dict = {
         "user_id": None,
         "inscrit_nom_affiche": None,
-        "lien_a_revoir": lien_a_revoir(session, lie, nom, prenom),
+        "lien_a_revoir": lien_a_revoir(
+            session.get(Utilisateur, lie) if lie is not None else None, nom, prenom
+        ),
         "batiment_id": None,
         "batiment_nom": None,
         "etage": None,

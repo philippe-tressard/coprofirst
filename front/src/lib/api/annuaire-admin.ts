@@ -28,6 +28,8 @@ export interface MembreConseilAdmin {
 	user_id: number | null;
 	/** « Prénom NOM » du compte lié : la fiche peut en porter un autre (#4386). */
 	inscrit_nom_affiche: string | null;
+	/** Elle n'en porte plus ni le prénom ni le NOM : à confirmer, si ce n'est déjà fait. */
+	lien_a_revoir: boolean;
 }
 
 /**  `GET /admin/annuaire/cs` (`CompositionConseil`). */
@@ -60,6 +62,8 @@ export interface MembreSyndicAdmin {
 	user_id: number | null;
 	/** « Prénom NOM » du compte lié : la fiche peut en porter un autre (#4386). */
 	inscrit_nom_affiche: string | null;
+	/** Elle n'en porte plus ni le prénom ni le NOM : à confirmer, si ce n'est déjà fait. */
+	lien_a_revoir: boolean;
 }
 
 /**  `GET /admin/annuaire/syndic` (`InfoSyndicAdmin`). Le nom vient du CONTRAT quand

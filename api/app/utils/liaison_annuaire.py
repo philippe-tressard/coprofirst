@@ -23,7 +23,7 @@ from sqlmodel import Session, col, select
 
 from app.models.core import MembreCS, MembreSyndic, Utilisateur
 from app.utils.homonymes import porteurs_du_nom
-from app.utils.nom_valide import cle_de, nom_de
+from app.utils.nom_valide import cle_de, nom_de, noms_connus
 from app.utils.rapprochement_noms import _cle_de_nom
 
 
@@ -38,17 +38,14 @@ def compte_de_la_fiche(
     return porteurs[0] if len(porteurs) == 1 else None
 
 
-def lien_a_revoir(
-    session: Session, user_id: Optional[int], nom: Optional[str], prenom: Optional[str]
-) -> bool:
-    """La fiche liée à ce compte n'en porte plus NI le nom NI le prénom.
+def lien_a_revoir(compte: Optional[Utilisateur], nom: Optional[str], prenom: Optional[str]) -> bool:
+    """La fiche liée à ce compte n'en porte plus NI le nom NI le prénom, validés ou affichés.
 
     Un seul des deux qui diffère est une correction ou un nom d'usage : la même personne."""
-    compte = session.get(Utilisateur, user_id) if user_id is not None else None
     if compte is None:
         return False
-    nom_du_compte, prenom_du_compte = cle_de(compte)
-    return _cle_de_nom(nom) != nom_du_compte and _cle_de_nom(prenom) != prenom_du_compte
+    fiche = _cle_de_nom(nom), _cle_de_nom(prenom)
+    return all(fiche[0] != n and fiche[1] != p for n, p in noms_connus(compte))
 
 
 def lier_a_l_annuaire(user, session: Session) -> dict:

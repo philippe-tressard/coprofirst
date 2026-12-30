@@ -38,10 +38,10 @@
 	import { listeMembre } from '#lib/accordeon.ts';
 	import {
 		SANS_LIEN,
-		lienServi,
+		lienEnregistre,
 		rapprochementParNom,
 		type ChampDuNom,
-		type LienInscrit,
+		type LienServi,
 	} from '#lib/annuaire-rapprochement.ts';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -69,7 +69,7 @@
 	/** Envoie la liste ENTIÈRE : l'en-tête et chaque fiche partent ensemble. Rend celle que
 	 *  le serveur a enregistrée, dans le même ordre. */
 	export let envoyer: (membres: T[]) => Promise<{
-		membres: (Pick<LienInscrit, 'user_id' | 'inscrit_nom_affiche'> & { id: number })[];
+		membres: (LienServi & { id: number })[];
 	}>;
 	/** Ce qui empêche d'enregistrer ce membre, ou `null`. */
 	export let refus: (m: T) => string | null = () => null;
@@ -122,21 +122,20 @@
 	}
 
 	const rapprochement = rapprochementParNom(localiser);
-	//  La question de la dernière frappe : l'enregistrement attend sa réponse.
-	let question: Promise<boolean> | undefined;
 	/** Le prénom ou le NOM vient d'être saisi : le SERVEUR dit qui c'est (#2522). */
 	async function surNom(i: number, champ: ChampDuNom) {
-		const posee = (question = rapprochement.surSaisie(membres[i], champ));
+		const posee = rapprochement.surSaisie(membres[i], champ);
 		membres = [...membres]; // le lien d'une frappe précédente vient d'être retiré
 		if (await posee) membres = [...membres];
 	}
 	/**
 	 *  Une fiche liée devenue celle d'un autre garde le lien, donc la photo du premier,
 	 *  que tous les résidents voient : le conseil le confirme, ou revient à la fiche (#4386).
+	 *  Un lien gardé ne se redemande qu'au prochain changement de nom.
 	 */
 	async function liensConfirmes(): Promise<boolean> {
-		await question;
-		for (const m of membres.filter((m) => m.lien_a_revoir)) {
+		await rapprochement.reponses();
+		for (const m of membres.filter((m) => m.lien_a_revoir && !m.lien_garde)) {
 			const garder = await confirmer({
 				titre: $t('Fiche liée à un autre inscrit'),
 				message:
@@ -153,6 +152,7 @@
 				liste.ouvrir(editer(membres.indexOf(m)));
 				return false;
 			}
+			m.lien_garde = true;
 		}
 		return true;
 	}
@@ -166,15 +166,15 @@
 		const { membres: enregistres } = await envoyer(envoyes);
 		envoyes.forEach((m, i) => {
 			const garde = enregistres[i];
-			if (garde)
-				Object.assign(m, { id: garde.id, ...lienServi(garde), lien_retire: m.lien_retire });
+			if (garde) Object.assign(m, { id: garde.id, ...lienEnregistre(garde, m) });
 		});
 		membres = [...membres];
 		rapprochement.enregistre();
 	}
-	/** Confirmer ce qui doit l'être, envoyer, et le dire. */
+	/** Confirmer ce qui doit l'être, envoyer, et le dire — puis confirmer ce que seul
+	 *  l'enregistrement a révélé, la question posée à la frappe étant restée sans réponse. */
 	const enregistrer = async (succes: string): Promise<boolean> =>
-		(await liensConfirmes()) && (await tenter(envoyerTout, succes));
+		(await liensConfirmes()) && (await tenter(envoyerTout, succes)) && (await liensConfirmes());
 
 	async function deplacer(i: number, sens: -1 | 1) {
 		const j = i + sens;
