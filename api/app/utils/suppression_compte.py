@@ -54,6 +54,7 @@ from app.models.core import (
 from app.models.bailleur import NatureGeste
 from app.models.communaute import PetiteAnnonce
 from app.utils.acces_bail import objets_remis
+from app.utils.demandes_acces.conservation import oublier_le_remettant
 from app.utils.demandes_acces.stock import sortir_du_stock
 from app.utils.entete_compte_supprime import retirer_le_nom
 from app.utils.historique_bail import tracer
@@ -199,6 +200,7 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
     #  quelles lignes sont les siennes.
     if (compte := session.get(Utilisateur, user_id)) is not None:
         retirer_le_nom(session, compte)
+        oublier_le_remettant(session, compte)
 
     # 1. Tokens d'authentification
     for t in session.exec(select(RefreshToken).where(RefreshToken.user_id == user_id)).all():

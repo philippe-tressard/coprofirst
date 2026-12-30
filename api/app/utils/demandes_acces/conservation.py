@@ -13,9 +13,13 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from sqlalchemy import or_, update
-from sqlmodel import Session, col
+from sqlmodel import Session, col, select
 
+from app.models.core import Utilisateur
 from app.models.validations import CommandeAcces
+from app.utils.entete_compte_supprime import nom_propre_au_compte
+from app.utils.noms import nom_affiche
+from app.utils.rapprochement_noms import rien_que_son_nom
 
 CONSERVATION_TEXTES_JOURS = 365
 
@@ -39,4 +43,23 @@ def purger(session: Session, maintenant: datetime) -> int:
     ).rowcount
 
 
-__all__ = ["CONSERVATION_TEXTES_JOURS", "purger"]
+def oublier_le_remettant(session: Session, compte: Utilisateur) -> None:
+    """Son compte part : son nom, tapé à la main sur la remise d'un AUTRE, part avec lui. Son nom
+    complet seulement, et s'il n'est à personne d'autre (`nom_propre_au_compte`, #4137) — un nom
+    de famille seul peut être celui d'un proche. Sans `commit`."""
+    if not nom_propre_au_compte(session, compte):
+        return
+    entier = nom_affiche(compte.prenom, compte.nom)
+    for commande in session.exec(
+        select(CommandeAcces).where(col(CommandeAcces.remis_par_nom).is_not(None))
+    ).all():
+        saisi = commande.remis_par_nom
+        #  Dans les deux sens : ni un mot de plus, ni un de moins, civilité mise à part.
+        if rien_que_son_nom(saisi, compte.prenom, compte.nom) and rien_que_son_nom(
+            entier, saisi, None
+        ):
+            commande.remis_par_nom = None
+            session.add(commande)
+
+
+__all__ = ["CONSERVATION_TEXTES_JOURS", "oublier_le_remettant", "purger"]

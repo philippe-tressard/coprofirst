@@ -18,7 +18,7 @@ from sqlmodel import select
 
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import Lot
-from app.models.core import StatutAcces, UserLot, Utilisateur
+from app.models.core import RoleUtilisateur, StatutAcces, UserLot, Utilisateur
 from app.models.demandes_acces import EtapeDemandeAcces, StockAcces
 from app.models.gouvernance import MembreSyndic
 from app.models.validations import CommandeAcces
@@ -30,7 +30,7 @@ from app.utils.preferences_mail import trier_destinataires
 from app.utils.suppression_compte import supprimer_compte
 from app.utils.types_acces import TELECOMMANDE, VIGIK
 from tests.aides_demandes_acces import SYNDIC, louer, regler, scene_fixture  # noqa: F401 — fixture
-from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_http import client_http, moteur_et_batiments_fixture  # noqa: F401 — `moteur`
 from tests.aides_vente import compte_de, vendre
 
 
@@ -299,6 +299,37 @@ def test_un_an_apres_la_remise_se_dit_sans_inventer_qui(scene):
         s.commit()
     (suivie,) = scene.proprio.get("/acces/mes-commandes").json()
     assert suivie["remise"] == "En main propre le 30/12/2026."
+
+
+@pytest.mark.parametrize(
+    ("remettant", "reste"),
+    [
+        ({"remis_par_id": True}, ""),  # choisi dans la liste
+        ({"remis_par_nom": "Mme DURAND Test"}, ""),  # tapé à la main
+        ({"remis_par_nom": "M. Durand"}, ", par M. Durand"),  # peut-être un proche
+        ({"remis_par_nom": "Le gardien"}, ", par Le gardien"),
+    ],
+)
+def test_le_compte_qui_a_servi_un_autre_part_sans_laisser_son_nom(scene, moteur, remettant, reste):
+    """Sa part dans la demande d'un AUTRE : l'étape garde sa date, plus personne ne la signe."""
+    regler(scene)
+    demande = scene.demander()["id"]
+    _posee(scene, demande)
+    scene.geste(demande, "site")
+    if "remis_par_id" in remettant:
+        remettant = {"remis_par_id": scene.conseil_id}
+    scene.geste(demande, "remise", le="2026-12-30", lieu="main_propre", **remettant)
+    scene.geste(demande, "facturation", montant_centimes=1200)
+    with scene.session() as s:
+        supprimer_compte(s, scene.conseil_id)
+        s.commit()
+    collegue, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, nom="Petit")
+    lue = collegue.get(f"/acces/demandes/{demande}").json()
+    faites = [e for e in lue["etapes"] if e["fait_le"]]
+    assert len(faites) == 5 and {e["fait_par"] for e in faites} == {None}
+    assert lue["traite_par"] is None
+    (suivie,) = scene.proprio.get("/acces/mes-commandes").json()
+    assert suivie["remise"] == f"En main propre le 30/12/2026{reste}."
 
 
 def test_un_type_de_badge_disparu_ne_casse_pas_l_ecran(scene):
