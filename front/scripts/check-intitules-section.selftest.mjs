@@ -26,6 +26,11 @@ export function autotestIntitulesSection(relever) {
 		{ 'a.svelte': '<p />\n<SectionFormulaire titre={$t(\'Pièces jointes\')} pour="x">' },
 	);
 	cas(
+		'traduit par une clé à contexte : refusé aussi (#4379)',
+		{ endur: ['src/a.svelte:1  titre="Titre"'], mortes: [] },
+		{ 'a.svelte': "<SectionFormulaire titre={$t('Titre|rubrique')}>" },
+	);
+	cas(
 		'l’attribut sur la ligne suivant la balise : refusé',
 		{ endur: ['src/a.svelte:2  titre="Titre"'], mortes: [] },
 		{ 'a.svelte': '<SectionFormulaire\n\ttitre="Titre"\n>' },
