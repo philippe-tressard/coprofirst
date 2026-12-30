@@ -40,7 +40,7 @@ DYNAMIQUES: dict[str, str] = {
     "routers/admin/acces.py:body.motif_refus": "contenu saisi : le motif du refus",
     "routers/admin/comptes.py:body.motif": "contenu saisi : le motif du refus",
     "routers/admin/profils.py:body.motif_refus": "contenu saisi : le motif du refus",
-    "routers/acces/resident.py:f'{nom_affiche(user.prenom, user.nom)} — {noms_du_lot[langue_des_envois(membre)]}'": (
+    "utils/demandes_acces/creation.py:f'{nom} — {noms_du_lot[langue_des_envois(membre)]}'": (
         "le demandeur, et le nom du lot déjà composé dans la langue du destinataire (#3975)"
     ),
     "routers/acces/demandes.py:(body.motif or '').strip()": "contenu saisi : le motif du refus",

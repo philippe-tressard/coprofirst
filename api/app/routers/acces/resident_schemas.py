@@ -22,7 +22,7 @@ from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 from app.models.core import StatutAcces
 from app.schemas_communs import CorpsRecu, TexteCourt
-from app.utils.demandes_acces.schemas import Raison
+from app.utils.demandes_acces.schemas import Commentaire, Raison
 from app.utils.types_acces import TYPES_ACCES
 
 
@@ -40,13 +40,24 @@ def _type_connu(v: str) -> str:
 CleTypeAcces = Annotated[str, AfterValidator(_type_connu)]
 
 
-class CommandeAccesCreate(CorpsRecu):
+class _DemandeAcces(CorpsRecu):
     lot_id: int
     type: CleTypeAcces
     #: Le choix du formulaire, sur le site et dans les deux apps.
     quantite: int = Field(default=1, ge=1, le=5)
     #: Perte, vol ou badge supplémentaire (#4370) ; les apps publiées ne l'envoient pas.
     raison: Optional[Raison] = None
+
+
+class DemandeSaisieIn(_DemandeAcces):
+    """Le conseil la saisit au nom de celui qui a besoin du badge."""
+
+    user_id: int
+    #: Lu par le conseil seul.
+    commentaire_cs: Optional[Commentaire] = None
+
+
+class CommandeAccesCreate(_DemandeAcces):
     #: Ce que le demandeur a à dire, lu par lui et par le conseil.
     motif: Optional[str] = None
 

@@ -23,6 +23,31 @@ export const DEMANDES_ACCES: Record<string, string> = {
 	Stock: 'Stock',
 	Télécommande: 'Remote control',
 	'Intratone, par exemple': 'Intratone, for example',
+	'Un nom, ou son adresse pour l’ouvrir depuis la demande. Les deux conviennent : « Intratone https://… ».':
+		'A name, or its address to open it from the request. Both work: “Intratone https://…”.',
+	'Ouvrir {site}': 'Open {site}',
+	'+ Saisir une demande': '+ Enter a request',
+	'Saisir une demande pour un résident': 'Enter a request for a resident',
+	Demandeur: 'Requester',
+	'Changer de demandeur': 'Change requester',
+	'Ses lots n’ont pas pu être lus.': 'Their units could not be read.',
+	'Ce compte n’est rattaché à aucun lot : la demande ne peut pas être enregistrée.':
+		'This account is not linked to any unit: the request cannot be saved.',
+	'Le demandeur sera prévenu. S’il n’a pas de compte, affectez-lui un badge du stock avec le crayon de la liste.':
+		'The requester will be notified. If they have no account, assign them an access fob from the stock with the pencil in the list.',
+	'Lu par le conseil syndical seul.': 'Read by the co-owners’ council only.',
+	'Demande enregistrée': 'Request saved',
+	'Son bailleur sera facturé {montant}.': 'Their landlord will be billed {montant}.',
+	'Son bailleur sera facturé.': 'Their landlord will be billed.',
+	'S’il a un compte, il est prévenu de la demande.':
+		'If they have an account, they are notified of the request.',
+	'Le demandeur sera facturé {montant}.': 'The requester will be billed {montant}.',
+	'Saisie par {nom} le {date}, au nom du demandeur.':
+		'Entered by {nom} on {date}, on the requester’s behalf.',
+	'Saisie par le conseil le {date}, au nom du demandeur.':
+		'Entered by the co-owners’ council on {date}, on the requester’s behalf.',
+	'Enregistrée en votre nom par le conseil syndical.':
+		'Saved on your behalf by the co-owners’ council.',
 	Commander: 'Ordering',
 	'Prévenir le conseil quand il en reste': 'Alert the co-owners’ council when this many are left',
 	'Une seule fois par stock, jusqu’à ce qu’il remonte. Le courriel au syndic ne part jamais tout seul.':

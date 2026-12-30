@@ -81,6 +81,9 @@ class DemandeDetail(DemandeLigne):
     lot_id: int
     #: Lu par le conseil seul.
     commentaire_cs: Optional[str] = None
+    #: Le conseil l'a saisie au nom du demandeur : quand, et qui ; vide si c'est le demandeur.
+    saisie_le: Optional[NaiveDatetime] = None
+    saisie_par: Optional[str] = None
     motif_refus: Optional[str] = None
     traite_par: Optional[str] = None
     etapes: list[EtapeFaite]
@@ -104,8 +107,9 @@ class DemandeDetail(DemandeLigne):
 
     #: Ce que le badge ouvrira : « Bât. 2 (C) ».
     ouvre: str
-    #: Le nom du site de gestion, vide s'il n'est pas réglé.
+    #: Le nom du site de gestion, vide s'il n'est pas réglé, et son adresse s'il en a une.
     site: str
+    site_url: Optional[str] = None
 
     #: Le demandeur loue le lot : le bailleur paie, et sa boîte aux lettres se propose.
     locataire: bool
@@ -183,6 +187,21 @@ class ConditionsCommande(BaseModel):
     prix: list[PrixType]
     #: Le demandeur loue ce lot : le syndic facturera son bailleur.
     facture_au_bailleur: bool
+
+
+class LotDemandeur(BaseModel):
+    id: int
+    nom_du_lot: str
+    batiment_situation: Optional[str] = None
+    #: Il loue ce lot : le syndic facturera son bailleur.
+    facture_au_bailleur: bool
+
+
+class DemandeurOut(BaseModel):
+    """Pour qui le conseil saisit une demande : ses lots, et ce qu'un badge coûtera."""
+
+    prix: list[PrixType]
+    lots: list[LotDemandeur]
 
 
 # ── Reçues ───────────────────────────────────────────────────────────────────

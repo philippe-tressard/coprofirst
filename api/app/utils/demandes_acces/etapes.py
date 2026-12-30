@@ -31,6 +31,8 @@ _PARCOURS = (STOCK, AFFECTATION, SITE, REMISE, FACTURATION)
 #: Hors du parcours, et qui ne retient rien : la liste de ses badges envoyée au demandeur, et
 #: sa réponse « C'est à jour ».
 LISTE_ENVOYEE, LISTE_VERIFIEE = "liste_envoyee", "liste_verifiee"
+#: Hors du parcours aussi : le conseil l'a saisie au nom du demandeur.
+SAISIE = "saisie"
 
 #: Une étape faite se refait tant que la suivante attend : un autre code, une date corrigée.
 _REPRENABLES = {STOCK: AFFECTATION, REMISE: FACTURATION}
@@ -123,6 +125,7 @@ __all__ = [
     "PERTE",
     "RAISONS",
     "REMISE",
+    "SAISIE",
     "SITE",
     "STOCK",
     "SUPPLEMENTAIRE",

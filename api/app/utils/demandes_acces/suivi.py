@@ -16,15 +16,16 @@ from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.models.validations import CommandeAcces, StatutCommande
 from app.utils import messages_api
-from app.utils.demandes_acces import etapes, reglages, stock
+from app.utils.demandes_acces import etapes, stock
+from app.utils.demandes_acces.creation import prix_annonces
 from app.utils.demandes_acces.etapes import Faites
 from app.utils.demandes_acces.gestes import phrase_de_remise
-from app.utils.demandes_acces.schemas import ConditionsCommande, PrixType, Raison
+from app.utils.demandes_acces.schemas import ConditionsCommande, Raison
 from app.utils.lecture import lire_objet
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.lots_rattaches import loue_le_lot
 from app.utils.recuperer import precharger
-from app.utils.types_acces import TYPES_ACCES, libelle_type_acces
+from app.utils.types_acces import libelle_type_acces
 
 Suivi = Literal["recue", "en_preparation", "remise", "terminee", "refusee"]
 
@@ -61,6 +62,8 @@ class CommandeSuivie(BaseModel):
     motif_refus: Optional[str] = None
     #: Le conseil me demande de relire la liste de mes badges.
     a_verifier: bool = False
+    #: Le conseil l'a enregistrée en mon nom.
+    saisie_par_conseil: bool = False
 
 
 def _suivi(commande: CommandeAcces, deja: Faites) -> Suivi:
@@ -96,15 +99,15 @@ def suivre(session: Session, commandes: list[CommandeAcces], langue: str) -> lis
                 a_verifier=commande.statut == StatutCommande.en_attente
                 and etapes.LISTE_ENVOYEE in deja
                 and etapes.LISTE_VERIFIEE not in deja,
+                saisie_par_conseil=etapes.SAISIE in deja,
             )
         )
     return sortie
 
 
 def conditions(session: Session, user_id: int, lot_id: int) -> ConditionsCommande:
-    prix = reglages.lire(session).prix
     return ConditionsCommande(
-        prix=[PrixType(type=t, prix_centimes=prix[t]) for t in TYPES_ACCES],
+        prix=prix_annonces(session),
         facture_au_bailleur=loue_le_lot(session, user_id, lot_id),
     )
 
