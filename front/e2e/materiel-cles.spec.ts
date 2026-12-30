@@ -9,7 +9,8 @@
  */
 import type { Page } from '@playwright/test';
 import type { Detention, ObjetCommun } from '../src/lib/api';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { simulerAnglais } from './anglais';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
 import { releverEnvois } from './releves';
 
@@ -214,6 +215,17 @@ test('une photo qui part encore retient « Enregistrer », et part avec la fiche
 		quantite: 1,
 		photos: ['/uploads/fichiers/tondeuse.jpg'],
 	});
+});
+
+test('en anglais, la note d’une fiche reste une « Note », pas une « Rating » (#4379)', async ({
+	page,
+}) => {
+	await simulerAnglais(page, MEMBRE_CS, (chemin) => (chemin === '/api/materiel' ? [] : undefined));
+	await page.goto(ECRAN);
+	await attendreHydratation(page);
+	await page.getByRole('button', { name: 'Add a key or equipment' }).click();
+	await expect(page.getByText('Note', { exact: true })).toBeVisible();
+	await expect(page.getByText('Rating')).toHaveCount(0);
 });
 
 test('un refus du serveur se dit, et la liste se relit', async ({ page }) => {
