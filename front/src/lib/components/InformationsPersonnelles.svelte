@@ -111,6 +111,16 @@
 		);
 		uploadingAvatar = false;
 	}
+
+	/** Sans confirmation : la retirer est aussi simple que l'ajouter (#4351). */
+	async function retirerAvatar() {
+		uploadingAvatar = true;
+		await tenter(async () => {
+			await uploadsApi.retirerAvatar();
+			setUser({ ...$currentUser!, photo_url: undefined });
+		}, $t('Photo de profil retirée'));
+		uploadingAvatar = false;
+	}
 </script>
 
 <h2 class="section-title">{$t('Informations personnelles')}</h2>
@@ -123,6 +133,7 @@
 		shape="circle"
 		previewSize="100px"
 		uploading={uploadingAvatar}
+		onRetirer={retirerAvatar}
 		on:change={handleAvatarChange}
 	/>
 </div>

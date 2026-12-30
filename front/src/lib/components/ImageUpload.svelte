@@ -7,11 +7,12 @@
     - accept       : types MIME acceptés (défaut JPEG/PNG/WebP)
     - shape        : "circle" | "rect" (défaut "rect")
     - uploading    : état de chargement géré par le parent
+    - onRetirer    : retire l'image actuelle ; le bouton ne paraît que s'il y en a une
   Events :
     - change(detail: File) — émis quand l'utilisateur sélectionne un fichier
 -->
 <script lang="ts">
-	import { createEventDispatcher } from 'svelte';
+	import { createEventDispatcher, tick } from 'svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Posé sur le champ fichier, pour qu'un `<label for=…>` extérieur le désigne
@@ -28,10 +29,14 @@
 	export let previewSize = '120px';
 	/** L'aperçu se pose sur un fond SOMBRE : une image dessinée pour lui (logo du thème sombre). */
 	export let fondSombre = false;
+	/** Sans lui, l'image se change mais ne se retire pas. */
+	export let onRetirer: (() => Promise<void>) | undefined = undefined;
 
 	const dispatch = createEventDispatcher<{ change: File }>();
 
 	let input: HTMLInputElement;
+	let boutonChanger: HTMLButtonElement;
+	let boutonRetirer: HTMLButtonElement | undefined;
 	let localPreview: string | undefined;
 
 	$: displayUrl = localPreview ?? currentUrl;
@@ -42,6 +47,18 @@
 		// Prévisualisation locale immédiate
 		localPreview = URL.createObjectURL(file);
 		dispatch('change', file);
+	}
+
+	/** L'aperçu local et le fichier choisi s'oublient avec l'image, sinon elle resterait à
+	 *  l'écran et la rechoisir ne ferait rien. Le focus suit : le bouton pressé disparaît. */
+	async function retirer() {
+		await onRetirer?.();
+		await tick();
+		if (!currentUrl) {
+			localPreview = undefined;
+			input.value = '';
+		}
+		(boutonRetirer ?? boutonChanger).focus();
 	}
 </script>
 
@@ -73,9 +90,28 @@
 		</div>
 	</div>
 
-	<button type="button" class="btn-link" on:click={() => input.click()} disabled={uploading}>
-		{uploading ? $t('Chargement…') : libelle}
-	</button>
+	<div class="gestes">
+		<button
+			bind:this={boutonChanger}
+			type="button"
+			class="btn-link"
+			on:click={() => input.click()}
+			disabled={uploading}
+		>
+			{uploading ? $t('Chargement…') : libelle}
+		</button>
+		{#if onRetirer && currentUrl}
+			<button
+				bind:this={boutonRetirer}
+				type="button"
+				class="btn-link"
+				on:click={retirer}
+				disabled={uploading}
+			>
+				{$t('Retirer la photo')}
+			</button>
+		{/if}
+	</div>
 
 	<input bind:this={input} {id} type="file" {accept} class="champ-cache" on:change={handleChange} />
 </div>
@@ -170,6 +206,13 @@
 		border-top-color: var(--color-sur-voile);
 	}
 
+	.gestes {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.5rem 1.25rem;
+	}
+
 	.btn-link {
 		background: none;
 		border: none;
@@ -178,6 +221,13 @@
 		cursor: pointer;
 		padding: 0;
 		text-decoration: underline;
+	}
+
+	/*  Deux gestes voisins, dont un retire : au doigt, chacun a sa cible. */
+	@media (pointer: coarse) {
+		.btn-link {
+			min-height: 44px;
+		}
 	}
 
 	.btn-link:disabled {

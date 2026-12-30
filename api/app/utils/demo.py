@@ -195,6 +195,8 @@ GESTES_FERMES: tuple[Famille, ...] = (
         "Les visiteurs ne déposent pas de fichiers ; la démo apporte les siens.",
         (
             ("POST", "/uploads/avatar"),
+            #  Le retrait aussi (#4351) : la photo d'un compte publié ne reviendrait pas.
+            ("DELETE", "/uploads/avatar"),
             ("POST", "/uploads/fichier"),
             ("POST", "/uploads/residence"),
             ("POST", "/lots/admin/imports/upload"),
@@ -223,6 +225,7 @@ PERIMETRE: tuple[tuple[Optional[frozenset[str]], str], ...] = (
     (None, r"^/admin/(sauvegardes|maintenance|db|export-copropriete|installation)"),
     (frozenset({"POST", "PUT", "PATCH", "DELETE"}), r"^/admin/(telemetry|controle-sante)"),
     (frozenset({"POST"}), r"(^/uploads/|/upload$)"),
+    (frozenset({"DELETE"}), r"^/uploads/"),
     (frozenset({"POST", "PUT", "PATCH", "DELETE"}), r"^/partage"),
 )
 
