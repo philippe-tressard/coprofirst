@@ -1,5 +1,5 @@
 <!--
-  Espace CS › MATÉRIEL & CLÉS (#4362) — où est la clé du toit, qui a la tondeuse.
+  Espace CS › Matériel & clés (#4362) — où est la clé du toit, qui a la tondeuse.
 
   Un registre qu'on tient par gestes d'un appui (« Je prends », « Je rends »), depuis la liste
   ou depuis le QR code de l'étiquette, qui ouvre la fiche (`#objet-<id>`). Le reste se tient

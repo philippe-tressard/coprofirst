@@ -11,17 +11,13 @@ L'anglais suit le français ; il n'est servi que relu (`utils/textes_legaux/trad
 
 from __future__ import annotations
 
+from app.seed.contenus_legaux_conservation_donnees import _duree
 from app.seed.contenus_legaux_personnes_exterieures import CONSERVATION_PERSONNES_EXTERIEURES
-from app.utils.dates_fr import duree_conservation
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.materiel.conservation import (
     CONSERVATION_DERNIERE_DETENTION_JOURS,
     CONSERVATION_DETENTIONS_JOURS,
 )
-
-
-def _duree(jours: int, langue: str) -> str:
-    return duree_conservation(jours, "\xa0", langue)
 
 
 #: Sa voisine : les badges et les télécommandes, dont les clés sont distinctes.

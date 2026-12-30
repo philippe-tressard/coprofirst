@@ -147,7 +147,7 @@ test('confier à une personne sans compte : son nom, sa fonction et la date part
 	await fiche(page, 1)
 		.getByLabel(/^Fonction/)
 		.fill('Jardinier');
-	await fiche(page, 1).getByLabel(/^Nom/).fill('Dominique Exemple');
+	await fiche(page, 1).getByLabel(/^Nom/).fill('Camille Exemple');
 	await fiche(page, 1).getByLabel('Retour attendu le').fill('2099-01-15');
 	await confier.click();
 	await expect.poll(() => envois.length).toBe(1);
@@ -157,7 +157,7 @@ test('confier à une personne sans compte : son nom, sa fonction et la date part
 		detention_id: null,
 		retour_prevu: '2099-01-15',
 		sans_retour: false,
-		personne_exterieure: { fonction: 'Jardinier', nom: 'Dominique Exemple' },
+		personne_exterieure: { fonction: 'Jardinier', nom: 'Camille Exemple' },
 	});
 	await expect(confier).toHaveCount(0);
 });
@@ -251,10 +251,10 @@ test('les plus longs textes tiennent dans la page, repliés, dépliés et en sai
 						...SORTIE,
 						moi: false,
 						genre: 'exterieur',
-						nom: 'Marie-Dominique Exemple-Delavallée',
+						nom: 'Jean-Christophe Martin-Leroy',
 						fonction: 'Entreprise de nettoyage des vitres',
 						telephone: '06 12 34 56 78',
-						courriel: 'marie-dominique.exemple-delavallee@nettoyage.exemple.test',
+						courriel: 'jean-christophe.martin-leroy@nettoyage.exemple.test',
 						en_retard: true,
 						saisi_par_nom: 'Camille Exemple',
 					},
