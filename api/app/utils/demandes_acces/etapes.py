@@ -98,7 +98,9 @@ def exiger(commande: CommandeAcces, deja: Faites, etape: str) -> None:
     raise HTTPException(409, AUTRE_ETAPE)
 
 
-def noter(session: Session, commande: CommandeAcces, deja: Faites, etape: str, acteur_id) -> None:
+def marquer_faite(
+    session: Session, commande: CommandeAcces, deja: Faites, etape: str, acteur_id
+) -> None:
     """L'étape est faite, par cette personne, maintenant. Refaite, elle prend la dernière."""
     ligne = deja.get(etape) or EtapeDemandeAcces(commande_id=commande.id, etape=etape)
     ligne.fait_le, ligne.fait_par_id = horloge.maintenant(), acteur_id
@@ -131,6 +133,6 @@ __all__ = [
     "etapes_de",
     "exiger",
     "faites",
-    "noter",
+    "marquer_faite",
     "verrouiller",
 ]

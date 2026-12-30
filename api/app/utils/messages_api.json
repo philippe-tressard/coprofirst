@@ -1874,6 +1874,10 @@
       "fr": "Les accès fixes se cochent sur chaque périmètre (PATCH /perimetres/{id}).",
       "en": "Fixed accesses are ticked on each scope (PATCH /perimetres/{id})."
     },
+    "les_prix_les_sites_et_le_stock_des_badges_se_reglent_par_put": {
+      "fr": "Les prix, les sites et le stock des badges se règlent par PUT /acces/reglages.",
+      "en": "The prices, sites and stock of access fobs are set by PUT /acces/reglages."
+    },
     "cle_est_ecrit_par_le_serveur_seul": {
       "fr": "« {cle} » est écrit par le serveur seul.",
       "en": "“{cle}” is written by the server only."

@@ -258,13 +258,14 @@ def facturer(
         raise HTTPException(422, "Indiquez le montant à facturer")
     adresse = envoi.exiger_possible(session)
     _clore(session, demande_id, body.montant_centimes, user)
+    ctx = contexte_facturation(session, commande, body.montant_centimes)
     #  Attendu, dans le fil de la route : la demande ne se dit terminée que si le syndic a reçu.
     try:
         parti = asyncio.run(
             send_email(
                 code="badge_facturation_syndic",
                 to=adresse,
-                context=contexte_facturation(session, commande, body.montant_centimes),
+                context=ctx,
                 session=session,
             )
         )

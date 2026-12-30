@@ -14,6 +14,7 @@ from typing import Optional
 from fastapi import BackgroundTasks
 from sqlmodel import Session
 
+from app.auth.adresse_compte import normaliser_adresse
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.models.validations import CommandeAcces
@@ -33,8 +34,8 @@ def destinataires(session: Session, commande: CommandeAcces) -> list[Utilisateur
     demandeur = session.get(Utilisateur, commande.user_id)
     vus: dict[str, Utilisateur] = {}
     for compte in (demandeur, facturation.payeur(session, commande).bailleur):
-        if compte and (compte.email or "").strip():
-            vus.setdefault(compte.email.strip().lower(), compte)
+        if adresse := normaliser_adresse(compte.email if compte else None):
+            vus.setdefault(adresse, compte)
     return list(vus.values())
 
 

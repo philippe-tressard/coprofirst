@@ -103,9 +103,11 @@ def payeur(session: Session, commande: CommandeAcces) -> Payeur:
     )
     vendeurs = _vendeurs_depuis(session, commande)
     if vendeurs is not None:
-        nom = ", ".join(sorted(nom_affiche(v.prenom, v.nom) for v in vendeurs))
+        noms = sorted(nom_affiche(v.prenom, v.nom) for v in vendeurs)
         #  À plusieurs, rien ne dit lequel était le bailleur.
-        return Payeur(nom, vendeurs[0] if locataire and len(vendeurs) == 1 else None, locataire)
+        return Payeur(
+            ", ".join(noms), vendeurs[0] if locataire and len(vendeurs) == 1 else None, locataire
+        )
     if bail is None and locataire:
         bail = bail_du_demandeur(session, commande)
     if bail is not None:

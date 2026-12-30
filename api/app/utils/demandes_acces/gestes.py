@@ -68,7 +68,7 @@ def desactiver_ancien(
         synchroniser_import(session, TYPES_ACCES[commande.type], objet)
     commande.anciens_objets = json.dumps(voulus) if voulus else None
     session.add(commande)
-    etapes.noter(session, commande, deja, etapes.ANCIEN, acteur.id)
+    etapes.marquer_faite(session, commande, deja, etapes.ANCIEN, acteur.id)
 
 
 # ── Prendre, puis affecter ───────────────────────────────────────────────────
@@ -114,7 +114,7 @@ def prendre(
         _exiger_prenable(session, commande, code)
     commande.codes_pris = stock.codes_json(voulus)
     session.add(commande)
-    etapes.noter(session, commande, deja, etapes.STOCK, acteur.id)
+    etapes.marquer_faite(session, commande, deja, etapes.STOCK, acteur.id)
 
 
 def poser_les_badges(
@@ -185,14 +185,14 @@ def accepter_d_un_geste(
 def affecter(session: Session, commande: CommandeAcces, deja: Faites, acteur: Utilisateur) -> None:
     etapes.exiger(commande, deja, etapes.AFFECTATION)
     poser_les_badges(session, commande, stock.codes_pris(commande), acteur)
-    etapes.noter(session, commande, deja, etapes.AFFECTATION, acteur.id)
+    etapes.marquer_faite(session, commande, deja, etapes.AFFECTATION, acteur.id)
     stock.apres_mouvement(session)
 
 
 def programmer(session: Session, commande: CommandeAcces, deja: Faites, acteur) -> None:
     """« C'est fait » sur le site de gestion ou le lecteur : personne d'autre ne peut le dire."""
     etapes.exiger(commande, deja, etapes.SITE)
-    etapes.noter(session, commande, deja, etapes.SITE, acteur.id)
+    etapes.marquer_faite(session, commande, deja, etapes.SITE, acteur.id)
 
 
 # ── Remettre ─────────────────────────────────────────────────────────────────
@@ -256,7 +256,7 @@ def valider_la_remise(
     commande.remis_par_id, commande.remis_par_nom = par_id, par_nom
     commande.remis_le, commande.remis_lieu = le, lieu
     session.add(commande)
-    etapes.noter(session, commande, deja, etapes.REMISE, acteur.id)
+    etapes.marquer_faite(session, commande, deja, etapes.REMISE, acteur.id)
     if avant == (par_id, par_nom, le, lieu):
         return  # enregistré deux fois : le demandeur le sait déjà
     sonner_systeme(
@@ -284,7 +284,7 @@ def terminer(
     """La facturation est partie, ou faite autrement : la demande est terminée."""
     etapes.exiger(commande, deja, etapes.FACTURATION)
     commande.montant_centimes = montant
-    etapes.noter(session, commande, deja, etapes.FACTURATION, acteur.id)
+    etapes.marquer_faite(session, commande, deja, etapes.FACTURATION, acteur.id)
     _fermer(commande, StatutCommande.acceptee, acteur)
     session.add(commande)
 
@@ -378,7 +378,7 @@ def demander_a_verifier(
     """Le demandeur est invité à relire ses badges ; renvoyée, la liste attend une réponse neuve."""
     if ancienne := deja.pop(etapes.LISTE_VERIFIEE, None):
         session.delete(ancienne)
-    etapes.noter(session, commande, deja, etapes.LISTE_ENVOYEE, acteur.id)
+    etapes.marquer_faite(session, commande, deja, etapes.LISTE_ENVOYEE, acteur.id)
     sonner_systeme(
         session,
         "sa_demande",
@@ -398,7 +398,7 @@ def dire_a_jour(session: Session, commande: CommandeAcces, demandeur: Utilisateu
         raise HTTPException(409, "Le conseil ne vous a pas demandé de vérifier vos badges")
     if etapes.LISTE_VERIFIEE in deja:
         return
-    etapes.noter(session, commande, deja, etapes.LISTE_VERIFIEE, demandeur.id)
+    etapes.marquer_faite(session, commande, deja, etapes.LISTE_VERIFIEE, demandeur.id)
     if envoi.fait_par_id is not None:
         sonner_systeme(
             session,

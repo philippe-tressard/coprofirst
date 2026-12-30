@@ -351,7 +351,7 @@ def test_le_compte_qui_a_servi_un_autre_part_sans_laisser_son_nom(scene, moteur,
     with scene.session() as s:
         supprimer_compte(s, scene.conseil_id)
         s.commit()
-    collegue, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, nom="Petit")
+    collegue, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, nom="Perrin")
     lue = collegue.get(f"/acces/demandes/{demande}").json()
     faites = [e for e in lue["etapes"] if e["fait_le"]]
     assert len(faites) == 5 and {e["fait_par"] for e in faites} == {None}

@@ -50,6 +50,8 @@ NON_OUVERTS_PAR_L_APP = {
     "/point-cs/x": "validation d'une synthèse par jeton, dans le navigateur",
     "/delegations": "l'app n'ouvre cet écran qu'au conseil et aux aidants, et le courriel part à "
     "la personne aidée",
+    "/mon-lot": "la liste de ses badges se confirme, et une demande se suit, sur le site seul "
+    "(coprofirst-ios#908)",
 }
 
 #: Un `{{ app.url }}` suivi d'un chemin littéral. Un chemin qui finit par « / » est

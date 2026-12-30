@@ -455,6 +455,7 @@ ANNONCES = {
     "demandes_acces": "les commentaires, le motif d'un refus",
     "releves": "Journal des réponses reçues par courriel",
     "a_classer": "jusqu'à ce que le conseil syndical le classe",
+    "demandes_acces": "sont effacés de la demande",
 }
 
 
