@@ -101,6 +101,21 @@ def test_un_fige_retouche_est_refuse_sans_la_release():
     assert gr.verifier(gr.Greffe("v9.9.9"), fige, PLANCHER, HAUT) == ecart, "figée, non déclarée"
 
 
+def test_une_route_peut_gagner_un_corps_et_une_methode():
+    """La méthode écrit le champ neuf du corps, sans être au plancher : elle se juge à part."""
+    release = _openapi()
+    photo = release["components"]["schemas"]["Photo"]
+    photo["properties"] = {**CHAMPS, "legende": {"type": "string"}}
+    haut = inv.inventaire(release)
+    greffe = gr.Greffe(
+        "v9.9.9", champs=("Photo.legende",), corps=("/photo/{id}",), methodes=(CITE,)
+    )
+    fige, refus = gr.extraire(greffe, PLANCHER, haut, release)
+    assert refus == []
+    assert fige["envois"][OTER] == ["legende"], "le témoin ne combinerait rien"
+    assert gr.verifier(greffe, fige, PLANCHER, haut) == []
+
+
 def test_un_fige_neuf_ne_lit_pas_la_release():
     def purgee():
         raise AssertionError("la release est purgée")

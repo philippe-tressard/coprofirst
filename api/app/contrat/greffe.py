@@ -239,7 +239,12 @@ def _corps_mal_figes(g: Greffe, plancher: dict, envois: dict) -> list[str]:
     """PURE. Ce qui manque au figé d'un corps greffé : un champ requis, ou celui qui le greffe."""
     ecarts = []
     for chemin in g.corps:
-        figes = {op: set(champs) for op, champs in envois.items() if _chemin(op) == chemin}
+        #  Une méthode greffée sur la même route n'est pas au plancher : `operations` la tient.
+        figes = {
+            op: set(champs)
+            for op, champs in envois.items()
+            if _chemin(op) == chemin and op in plancher
+        }
         if not any(champs - _requis(plancher[op]) for op, champs in figes.items()):
             ecarts.append(f"corps {chemin} : aucun champ au-dessus du plancher n'est figé")
         ecarts += [
