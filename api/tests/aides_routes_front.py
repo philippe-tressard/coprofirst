@@ -162,7 +162,7 @@ _MOTIF_IMPORT_DIFFERE = re.compile(
 )
 
 
-def contenu_deplie(fichier: pathlib.Path, _profondeur: int = 4) -> str:
+def contenu_deplie(fichier: pathlib.Path, _profondeur: int = 5) -> str:
     """Le balisage d'une page, **composants locaux inclus**, à leur place d'appel.
 
     Une page qui rend `id="annonce-…"` directement, ou qui délègue à
@@ -187,6 +187,9 @@ def contenu_deplie(fichier: pathlib.Path, _profondeur: int = 4) -> str:
     FORMULAIRE de création, importé alors d'emblée. Quand le formulaire a été
     chargé à la demande (`ChargementDiffere`), le vert de rencontre a disparu.
     Un préfixe d'ancre trouvé ne dit pas QUEL élément le porte.
+    ⚠️ Et de 4 à 5 le 30/12/2026 (#4370) : l'Espace CS monte `BadgesCopropriete`, qui monte
+    `DemandesEtStock`, `DemandesATraiter`, `ListeDemandes`, puis `CarteDemande`, qui pose
+    `id="demande-acces-…"`.
 
     Le contenu du composant est **inséré** à l'endroit de sa balise plutôt que
     substitué : `_segments_par_onglet` découpe la page par onglet, et l'ancre doit
