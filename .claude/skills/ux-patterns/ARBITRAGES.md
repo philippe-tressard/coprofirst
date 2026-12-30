@@ -468,7 +468,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Remplace** : « l'intervenant, au bâti seul » (23/09/2026, #1092), jamais inscrit ici.
 - **Tenu par** : `api/tests/test_intervenant_affaire.py`, `api/tests/test_categories_ticket_concordance.py`, `front/e2e/intervenant-hors-bati.spec.ts`.
 
-### n° 133 · en vigueur — Une clé, un matériel : une carte, et un seul geste en avant
+### n° 134 · en vigueur — Une clé, un matériel : une carte, et un seul geste en avant
 30/12/2026 · #4362 · l'utilisateur (« efficace, rapide et donc à jour » ; clés et matériel ensemble, consommables en attente) ; règles dérivées (le geste, l'étiquette) · non écrit dans `SKILL.md`
 - **Décidé** : Espace CS › « Matériel & clés » tient les deux natures en une liste filtrée. La carte repliée porte le geste du moment, « Je prends » ou « Je rends », en un appui et sans rien demander (retour attendu sous sept jours). Dépliée, un seul bouton est plein : rendre le mien, sinon prendre, sinon le retour du premier. Pour ajouter, le nom et le rangement suffisent. « En panne » ne s'offre qu'au matériel.
 - **Pourquoi** : une liste qui demande une saisie à chaque sortie n'est plus à jour au bout d'un mois.
