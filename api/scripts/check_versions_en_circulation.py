@@ -21,7 +21,8 @@ de la release, que la purge retire (`purge-paquets.sh`) ; et la greffe déclaré
   `depots_des_apps` ne connaît pas est un écart (#4310) ;
 - l'iOS : `VERSION` de `scripts/generateurs/_plancher.py` et les routes des portes de
   `AU_DESSUS_DU_PLANCHER`, les routes et les schémas que `ROUTES_COMPLETEES` et
-  `SCHEMAS_COMPLETES` complètent (`contrat.py`), lus par l'arbre syntaxique ; ce qu'elle lit ou envoie hors du client ne se lit nulle part
+  `SCHEMAS_COMPLETES` complètent, les méthodes de `METHODES_AJOUTEES` (`contrat.py`), lus par
+  l'arbre syntaxique ; ce qu'elle lit ou envoie hors du client ne se lit nulle part
   (`depots_des_apps.LIMITE_IOS`).
 Une greffe oubliée dans la déclaration ne serait protégée par rien.
 
@@ -250,6 +251,7 @@ def _greffes_au_depot(v: circ.VersionPubliee, revision: str, sources: SourcesDeL
         return (
             da.ecarts_au_depot_ios(v.nom, v.plancher, v.greffes, plancher_lu, portes)
             + da.routes_completees_oubliees(v.nom, v.greffes, completees)
+            + da.ecarts_des_methodes(v.nom, v.greffes, da.lire_methodes_ajoutees(contrat_py))
             + da.schemas_completes_oublies(v.nom, v.greffes, contrat_py)
             + ec.ecarts_au_depot(v.nom, revision, v.ecartees, ec.lire_ios(plancher_py))
         )

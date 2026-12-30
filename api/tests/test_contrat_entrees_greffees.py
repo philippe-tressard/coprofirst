@@ -15,6 +15,7 @@ from app.contrat import circulation as circ
 from app.contrat import depots_des_apps as da
 from app.contrat import greffe as gr
 from app.contrat import inventaire as inv
+from tests.aides_depot_app import DepotDApp
 from tests.aides_remontees_bug import importer_script
 
 LIRE, SUITE = "GET /demande", "POST /suite"
@@ -237,27 +238,17 @@ def test_un_schema_complete_de_l_ios_se_declare():
     ]
 
 
-class _Depot:
-    """Les fichiers d'une app, comme `SourcesDeLApp` les rend."""
-
-    def __init__(self, **fichiers: str) -> None:
-        self.fichiers = fichiers
-
-    def lire(self, _revision: str, chemin: str) -> str:
-        return self.fichiers[chemin.rsplit("/", 1)[-1].partition(".")[0]]
-
-
 def test_la_ci_pose_les_deux_questions_a_chaque_version(monkeypatch):
     controle = importer_script(monkeypatch, "check_versions_en_circulation")
 
     def version(app):
         return circ.VersionPubliee(app, "9", "v1.0.0", "p", "v9.0.0", "essai", greffes=(GREFFE,))
 
-    android = _Depot(plancher=ENV + "ENTETES=x\n")
+    android = DepotDApp(plancher=ENV + "ENTETES=x\n")
     ecarts = controle._greffes_au_depot(version("coprofirst-android"), "v9.0.0", android)
     assert [e.split(" inconnue")[0] for e in ecarts] == ["coprofirst-android 9 : clé ENTETES"]
     ailleurs = CONTRAT_PY.replace('"/demande"', '"/autre"')
-    ios = _Depot(_plancher='VERSION = "v1.0.0"\n', contrat=ailleurs)
+    ios = DepotDApp(_plancher='VERSION = "v1.0.0"\n', contrat=ailleurs)
     ecarts = controle._greffes_au_depot(version("coprofirst-ios"), "v9.0.0", ios)
     assert [e.split(" complété")[0] for e in ecarts] == [
         "coprofirst-ios 9 : route /autre (v9.9.9)",
