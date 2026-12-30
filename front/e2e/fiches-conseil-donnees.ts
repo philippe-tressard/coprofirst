@@ -243,7 +243,18 @@ export const FICHE_PERSONNE: FichePersonne = {
 		],
 		liste_annonces: [],
 	},
-	commandes: [],
+	commandes: [
+		{
+			id: 31,
+			type_libelle: 'Vigik',
+			quantite: 1,
+			lot_nom: 'Logement (lot\u00a0214)',
+			cree_le: '2026-12-16T09:00:00',
+			etape: 'affectation',
+			rang: 2,
+			total: 5,
+		},
+	],
 	demande_profil_en_attente: false,
 	a_verifier: [A_VERIFIER],
 };

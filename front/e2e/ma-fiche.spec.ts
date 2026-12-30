@@ -103,7 +103,7 @@ const MA_FICHE: MaFiche = {
 		},
 	],
 	participation: FICHE_PERSONNE.participation,
-	commandes: [],
+	commandes: FICHE_PERSONNE.commandes,
 	demande_profil_en_attente: false,
 };
 
@@ -153,6 +153,10 @@ test('une résidente lit sa fiche et l’exporte, sans aucun lien vers les autre
 	for (const section of [lots, mandats, acces, page.getByRole('region', { name: /Baux/ })]) {
 		await expect(section.getByRole('link')).toHaveCount(0);
 	}
+	//  Sa demande de badge dit où elle en est ; la traiter reste au conseil (#4370).
+	const compte = page.getByRole('region', { name: /Compte/ });
+	await expect(compte).toContainText('Étape 2 sur 5');
+	await expect(compte.getByRole('link', { name: 'Traiter' })).toHaveCount(0);
 	//  Son dossier, lui, s'ouvre.
 	await expect(page.getByRole('link', { name: 'Porte du hall' })).toHaveAttribute(
 		'href',
