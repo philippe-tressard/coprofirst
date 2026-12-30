@@ -54,7 +54,7 @@ from app.utils.annuaire_sans_compte import BAIL, Annuaire
 from app.utils.batiment_du_lot import ids_situants
 from app.utils.batiments import libelle_batiment
 from app.utils.baux_en_cours import baux_en_cours
-from app.utils.comptes import condition_hors_comptes_techniques
+from app.utils.comptes import condition_hors_comptes_techniques, est_compte_ouvert
 from app.utils.designation_lot import nature_du_lot
 from app.utils.etages import etage_label, type_de_lot
 from app.utils.lecture_lots import designations
@@ -272,6 +272,7 @@ def _lignes_des_comptes(lu: _Lecture, criteres: Criteres) -> list[tuple[tuple, L
                     titre=lu.nom(compte),
                     sous_titre=libelle_statut(compte.statut, lu.langue),
                     liens=[nom_du_lot(lot, lu.langue) for lot in lots],
+                    compte_ouvert=est_compte_ouvert(compte),
                     nb_a_verifier=nb,
                 ),
             )

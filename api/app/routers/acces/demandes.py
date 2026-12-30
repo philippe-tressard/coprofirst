@@ -23,6 +23,7 @@ from app.routers.acces.resident_schemas import DemandeSaisieIn
 from app.utils import horloge
 from app.utils.annuaire_sans_compte import MOTIF_REFERENCE, Mention
 from app.utils.apercu_diffusion import ApercuCanal, apercu_email
+from app.utils.comptes import est_compte_ouvert
 from app.utils.demandes_acces import (
     creation,
     demandeurs,
@@ -103,6 +104,14 @@ def lire(
 # ── Saisir au nom d'un résident ──────────────────────────────────────────────
 
 
+def _compte_ouvert(session: Session, compte_id: int) -> Utilisateur:
+    """Un compte fermé ou technique ne demande rien : il ne lirait jamais la suite."""
+    compte = ou_404(session, Utilisateur, compte_id, "Compte")
+    if not est_compte_ouvert(compte):
+        raise HTTPException(409, "Ce compte n'est pas ouvert : choisissez une autre personne.")
+    return compte
+
+
 @router.get("/demandeurs/{compte_id}", response_model=DemandeurOut)
 def lire_le_demandeur(
     compte_id: int,
@@ -111,7 +120,7 @@ def lire_le_demandeur(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Ses lots, et ce qu'un badge coûtera pour chacun."""
-    compte = ou_404(session, Utilisateur, compte_id, "Compte")
+    compte = _compte_ouvert(session, compte_id)
     return creation.demandeur(session, compte, langue_de_la_requete(request))
 
 
@@ -138,7 +147,7 @@ def _mentions(session: Session, reference: str, lecteur: Utilisateur) -> list[Me
 def _a_qui(session: Session, body: DemandeSaisieIn, lecteur: Utilisateur) -> dict:
     """Les colonnes qui disent à qui est la demande, une fois vérifié que le lot est le sien."""
     if body.fiche_sans_compte is None:
-        compte = ou_404(session, Utilisateur, body.user_id, "Compte")
+        compte = _compte_ouvert(session, body.user_id)
         if not est_rattache_au_lot(compte, body.lot_id):
             raise HTTPException(409, "Ce compte n'est pas rattaché à ce lot")
         return {"user_id": compte.id}

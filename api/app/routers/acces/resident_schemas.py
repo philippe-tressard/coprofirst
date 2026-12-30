@@ -57,6 +57,8 @@ class DemandeSaisieIn(_DemandeAcces):
     user_id: Optional[int] = None
     #: `bail-71`, `fichier-34` (`utils/annuaire_sans_compte`).
     fiche_sans_compte: Optional[str] = Field(default=None, pattern=MOTIF_REFERENCE)
+    #: Exigée ici : sans elle, l'ancien badge perdu ou volé resterait actif.
+    raison: Raison
     #: Lu par le conseil seul.
     commentaire_cs: Optional[Commentaire] = None
 

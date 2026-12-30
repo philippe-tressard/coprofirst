@@ -241,12 +241,14 @@ export function phraseFacturationConseil(
 		: null;
 }
 
-/** Ceux pour qui le conseil peut saisir une demande : les comptes, et ceux qu'un bail ou le
+/** Ceux pour qui le conseil peut saisir une demande : les comptes ouverts, et ceux qu'un bail ou le
  *  fichier des lots nomme sans compte — leurs lots les distinguent d'un homonyme. */
 export const demandeursPossibles = async (): Promise<LigneRecherche[]> =>
-	(await fiches.rechercher({ objet: 'personnes' })).lignes.map((l) =>
-		l.sans_compte ? { ...l, sous_titre: [l.sous_titre, ...l.liens].join(SEPARATEUR.point) } : l,
-	);
+	(await fiches.rechercher({ objet: 'personnes' })).lignes
+		.filter((l) => l.sans_compte || l.compte_ouvert)
+		.map((l) =>
+			l.sans_compte ? { ...l, sous_titre: [l.sous_titre, ...l.liens].join(SEPARATEUR.point) } : l,
+		);
 
 export const lireDemandeur = (qui: LigneRecherche): Promise<Demandeur> =>
 	qui.fiche_sans_compte

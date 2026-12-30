@@ -284,6 +284,8 @@ class LigneRecherche(BaseModel):
     #: de ses lots que les filtres retiennent.
     sans_compte: bool = False
     fiche_sans_compte: str | None = None
+    #: Une personne : son compte est ouvert (`comptes.est_compte_ouvert`).
+    compte_ouvert: bool = False
     nb_a_verifier: int = 0
     #: Un lot : le rang de son copropriétaire, par nom puis prénom (`noms.rangs_de_classement`)
     #: — le premier copropriétaire inscrit, sinon celui du fichier des lots. `None` : aucun

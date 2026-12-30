@@ -19,6 +19,7 @@ const COMPTE = {
 	liens: [],
 	sans_compte: false,
 	fiche_sans_compte: null,
+	compte_ouvert: true,
 	nb_a_verifier: 0,
 	rang_coproprietaire: null,
 	coproprietaire: '',
@@ -32,6 +33,7 @@ const SANS_COMPTE = {
 	liens: ['Logement 112'],
 	sans_compte: true,
 	fiche_sans_compte: 'bail-71',
+	compte_ouvert: false,
 };
 const LOTS: Demandeur = {
 	prix: [
@@ -61,7 +63,11 @@ async function ouvrirLaSaisie(
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/admin/fiches/recherche')
 			return {
-				lignes: [COMPTE, SANS_COMPTE],
+				lignes: [
+					COMPTE,
+					SANS_COMPTE,
+					{ ...COMPTE, id: 23, titre: 'Zoé DURAND', compte_ouvert: false },
+				],
 				filtres: { batiments: [], etages: [], natures: [] },
 			};
 		if (chemin === '/api/acces/demandes/demandeurs/21') return demandeur;
@@ -113,8 +119,11 @@ test('sans lot, la demande ne s’enregistre pas, et l’écran dit pourquoi', a
 	await expect(formulaire).toContainText('Ce compte n’est rattaché à aucun lot');
 	await expect(formulaire.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
 	await formulaire.getByRole('button', { name: /Changer/ }).click();
-	await formulaire.getByRole('searchbox').fill('inconnu');
-	await expect(formulaire).toContainText('Personne à ce nom');
+	//  Un compte fermé ne se propose pas plus qu'un inconnu.
+	for (const nom of ['inconnu', 'Zoé']) {
+		await formulaire.getByRole('searchbox').fill(nom);
+		await expect(formulaire).toContainText('Personne à ce nom');
+	}
 });
 
 test('sans compte : la demande part à son nom, et rien ne lui est envoyé @mise-en-page', async ({
