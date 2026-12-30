@@ -14,7 +14,7 @@
 <script lang="ts">
 	import { annuaireAdmin, type MembreSyndicAdmin } from '#lib/api/index.ts';
 	import { nomsConnus } from '#lib/apercu-nom.ts';
-	import { rapprochementParNom } from '#lib/annuaire-rapprochement.ts';
+	import { rapprochementParNom, type ChampDuNom } from '#lib/annuaire-rapprochement.ts';
 	import EnteteSyndic from '#lib/components/EnteteSyndic.svelte';
 	import { type Geste } from '#lib/components/ActionsMembre.svelte';
 	import AnnuaireMembres from '#lib/components/AnnuaireMembres.svelte';
@@ -78,14 +78,15 @@
 		user_id: null,
 	});
 
-	/** Le nom saisi lie le membre à un inscrit — sans logement : il n'habite pas ici.
+	/** Le prénom et le nom saisis lient le membre à un inscrit — sans logement : il n'habite pas ici.
 	 *  Le SERVEUR le dit (`GET /admin/annuaire/rapprochement`, #2522). */
 	const rapprocher = rapprochementParNom(false);
-	async function surNom(i: number) {
+	async function surNom(i: number, champ: ChampDuNom) {
 		const membre = membresSyndic[i];
-		if (membre.user_id) return;
-		const trouve = await rapprocher(membre.nom);
-		if (!trouve?.user_id || membresSyndic[i] !== membre) return;
+		const question = rapprocher(membre, champ);
+		membresSyndic = [...membresSyndic]; // le lien d'une frappe précédente vient d'être retiré
+		const trouve = await question;
+		if (!trouve?.user_id || membre.user_id || membresSyndic[i] !== membre) return;
 		membresSyndic[i] = { ...membre, user_id: trouve.user_id };
 		membresSyndic = [...membresSyndic];
 	}

@@ -1,42 +1,53 @@
-"""Lier un compte qui s'inscrit à sa fiche du conseil ou du syndic, par son nom.
+"""Relier une fiche du conseil ou du syndic au compte de la personne — la règle, écrite UNE fois.
+
+Une fiche désigne le compte qui porte son nom **et** son prénom (#4368). Le nom de famille seul
+suffisait : deux personnes d'une même famille, et la fiche prenait le compte de l'une pour
+l'autre — sa photo, et les envois faits au membre du conseil. Deux comptes au même nom et au même
+prénom, même d'un seul foyer : aucun n'est deviné, comme pour la personne qu'un aidant déclare
+(`aide_du_compte`). Un lien déjà posé ne bouge pas.
+
+Deux gestes la posent : un compte qui s'ouvre (`lier_a_l_annuaire`), une fiche qu'on saisit
+(`annuaire.rapprochement`).
 
 Sorti d'`auto_match_service` le 26/12/2026 (#4128), qui touchait au plafond de modularité :
 l'annuaire du conseil et du syndic n'a rien à voir avec les fichiers d'import que ce service
-rapproche. Même règle, mêmes requêtes.
+rapproche.
 """
 
 from __future__ import annotations
 
-from sqlmodel import Session, select
+from typing import Optional
 
-from app.models.core import MembreCS, MembreSyndic
-from app.utils.nom_valide import cle_de
+from sqlmodel import Session, col, select
+
+from app.models.core import MembreCS, MembreSyndic, Utilisateur
+from app.utils.homonymes import porteurs_du_nom
+from app.utils.nom_valide import cle_de, nom_de
 from app.utils.rapprochement_noms import _cle_de_nom
 
 
+def compte_de_la_fiche(
+    session: Session, nom: Optional[str], prenom: Optional[str]
+) -> Optional[Utilisateur]:
+    """Le seul compte ouvert qui porte ce nom et ce prénom ; `None` si aucun, si plusieurs, ou
+    si le prénom manque."""
+    if not _cle_de_nom(prenom):
+        return None
+    porteurs = porteurs_du_nom(session, nom, prenom)
+    return porteurs[0] if len(porteurs) == 1 else None
+
+
 def lier_a_l_annuaire(user, session: Session) -> dict:
-    """Lie ce user aux membres CS et Syndic dont le NOM correspond (NFD, insensible casse).
+    """Relie ce compte aux fiches du conseil et du syndic qui le désignent, et rend leur nombre.
     Ne committe pas — l'appelant doit faire session.commit()."""
-    user_nom_norm = cle_de(user)[0]
-    if not user_nom_norm:
-        return {"cs": 0, "syndic": 0}
-
-    cs_linked = 0
-    for membre in session.exec(select(MembreCS)).all():
-        if membre.user_id:
-            continue
-        if membre.nom and _cle_de_nom(membre.nom) == user_nom_norm:
-            membre.user_id = user.id
-            session.add(membre)
-            cs_linked += 1
-
-    syndic_linked = 0
-    for membre in session.exec(select(MembreSyndic)).all():
-        if membre.user_id:
-            continue
-        if membre.nom and _cle_de_nom(membre.nom) == user_nom_norm:
-            membre.user_id = user.id
-            session.add(membre)
-            syndic_linked += 1
-
-    return {"cs": cs_linked, "syndic": syndic_linked}
+    lies = {"cs": 0, "syndic": 0}
+    designe = compte_de_la_fiche(session, *nom_de(user))
+    if designe is None or designe.id != user.id:
+        return lies
+    for cote, modele in (("cs", MembreCS), ("syndic", MembreSyndic)):
+        for membre in session.exec(select(modele).where(col(modele.user_id).is_(None))).all():
+            if (_cle_de_nom(membre.nom), _cle_de_nom(membre.prenom)) == cle_de(user):
+                membre.user_id = user.id
+                session.add(membre)
+                lies[cote] += 1
+    return lies

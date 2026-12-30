@@ -349,8 +349,8 @@ def perimetre_du_batiment(batiment_id: Optional[int]) -> Optional[Noeud]:
 
     Seul le nœud « bâtiment » porte un `batiment_id` ; ses espaces (hall,
     ascenseur…) l'héritent de leur ancêtre, ce que `batiments_cibles` exploite.
-    Si plusieurs nœuds actifs le portaient malgré tout — données reprises à la
-    main — on retient le plus prioritaire, jamais un au hasard.
+    Un seul nœud actif par bâtiment : `batiment.exiger_batiment_libre` (#4368). Si
+    plusieurs le portaient malgré tout — données d'avant cette garde — on retient le plus prioritaire, jamais un au hasard.
     """
     if batiment_id is None:
         return None

@@ -23,7 +23,7 @@
   | ajouter, retirer, délier, enregistrer une fiche | le membre vierge (`nouveau`), l'envoi (`envoyer`) |
   | refuser un enregistrement, avec son motif | le motif (`refus`) — le syndic exige un téléphone |
   | monter / descendre, sauvegardés en silence | `ordonnable` — l'ordre du syndic est celui que lit un arrivant |
-  | — | les gestes en plus (`gestes`), l'accent, le rapprochement par le NOM (`surNom`) |
+  | — | les gestes en plus (`gestes`), l'accent, le rapprochement par le prénom et le NOM (`surNom`) |
   | — | le contenu des fiches, par les emplacements de `CarteMembre` |
 
   L'en-tête (AG du conseil, `EnteteSyndic`) reste chez l'appelant : ce sont
@@ -34,6 +34,7 @@
 <script lang="ts" generics="T extends MembreBase">
 	import { onDestroy, onMount } from 'svelte';
 	import { listeMembre } from '#lib/accordeon.ts';
+	import { type ChampDuNom } from '#lib/annuaire-rapprochement.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import { nomSaisiImmediat } from '#lib/apercu-nom.ts';
@@ -69,7 +70,7 @@
 	/** Les gestes propres à cette liste, rendus après ↑ / ↓. */
 	export let gestes: (i: number, m: T) => Geste[] = () => [];
 	/** Le NOM d'une fiche vient d'être saisi : l'appelant y rapproche ce qu'il sait. */
-	export let surNom: (i: number) => void = () => {};
+	export let surNom: (i: number, champ: ChampDuNom) => void = () => {};
 
 	let chargement = true;
 	let enregistrement = false;
@@ -195,7 +196,7 @@
 			on:supprimer={() => retirerMembre(i)}
 			on:enregistrer={() => enregistrerMembre(i)}
 			on:annuler={() => (etat = REPLIE)}
-			on:nom={() => surNom(i)}
+			on:nom={(e) => surNom(i, e.detail)}
 			on:delier={() => delier(i)}
 		>
 			<svelte:fragment slot="badge"><slot name="badge" membre={m} index={i} /></svelte:fragment>

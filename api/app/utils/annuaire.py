@@ -41,6 +41,7 @@ from app.utils.destinataires import site_manager_user_id as _site_manager_user_i
 from app.utils import noms
 from app.utils.etages import etage_label
 from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.liaison_annuaire import compte_de_la_fiche
 from app.utils.telephones import telephones_de
 from app.utils.valeurs import valeur
 
@@ -257,12 +258,13 @@ def _hors_logement(imp, lot) -> bool:
     return lot is not None and valeur(lot.type) != "appartement"
 
 
-def rapprochement(session: Session, nom: Optional[str], *, localiser: bool = True) -> dict:
-    """Ce qu'un NOM saisi dans l'annuaire désigne : l'inscrit, et son logement.
+def rapprochement(
+    session: Session, nom: Optional[str], prenom: Optional[str] = None, *, localiser: bool = True
+) -> dict:
+    """Ce qu'un nom saisi dans l'annuaire désigne : l'inscrit, et son logement.
 
-    - l'inscrit : un compte ACTIF de même nom — casse, accents et ponctuation
-      ignorés (`rapprochement_noms._cle_de_nom`, la clé de l'appariement des
-      comptes) ;
+    - l'inscrit : le seul compte ouvert qui porte ce nom ET ce prénom
+      (`liaison_annuaire.compte_de_la_fiche`, la règle des fiches) — aucun sans prénom ;
     - le logement (`localiser`, le conseil seulement — le syndic n'habite pas
       ici) : la ligne du registre importé qui porte ce nom, l'APPARTEMENT
       l'emportant sur ce qui est non résolu ; caves et parkings écartés.
@@ -272,7 +274,6 @@ def rapprochement(session: Session, nom: Optional[str], *, localiser: bool = Tru
     from app.models.core import LotImport
     from app.models.copropriete import Lot
     from app.utils.import_xlsx import etage_de_lot
-    from app.utils.nom_valide import cle_de
     from app.utils.rapprochement_noms import _cle_de_nom
     from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
@@ -280,16 +281,7 @@ def rapprochement(session: Session, nom: Optional[str], *, localiser: bool = Tru
     cle = _cle_de_nom(nom)
     if len(cle) < NOM_MIN:
         return trouve
-    inscrit = next(
-        (
-            u
-            for u in session.exec(
-                select(Utilisateur).where(Utilisateur.actif == True).order_by(Utilisateur.id)  # noqa: E712
-            ).all()
-            if cle_de(u)[0] == cle
-        ),
-        None,
-    )
+    inscrit = compte_de_la_fiche(session, nom, prenom)
     trouve["user_id"] = inscrit.id if inscrit else None
     if not localiser:
         return trouve
@@ -316,10 +308,11 @@ def rapprochement(session: Session, nom: Optional[str], *, localiser: bool = Tru
 
 
 def rapprocher_les_saisies(session: Session, modele, entrees, *, localiser: bool) -> None:
-    """Complète, AVANT `reconcilier_membres`, les entrées dont le NOM vient d'être saisi.
+    """Complète, AVANT `reconcilier_membres`, les entrées dont le nom vient d'être saisi.
 
     Un nom est saisi pour une arrivée, ou quand il change : un membre inchangé ne
-    se rapproche pas — une correction à la main survit au `PUT` suivant. Le lien à
+    se rapproche pas — une correction à la main survit au `PUT` suivant. Un prénom
+    corrigé cherche l'inscrit, pas le logement, qui se lit au nom. Le lien à
     un inscrit ne remplace jamais un lien posé ; le logement ne remplace pas un
     champ que la même requête modifie (la saisie du conseil prime sur le registre).
     """
@@ -328,9 +321,12 @@ def rapprocher_les_saisies(session: Session, modele, entrees, *, localiser: bool
     existants = {m.id: m for m in session.exec(select(modele)).all()}
     for entree in entrees:
         ancien = existants.get(entree.id) if entree.id is not None else None
-        if ancien is not None and _cle_de_nom(ancien.nom) == _cle_de_nom(entree.nom):
+        nom_saisi = ancien is None or _cle_de_nom(ancien.nom) != _cle_de_nom(entree.nom)
+        if not nom_saisi and _cle_de_nom(ancien.prenom) == _cle_de_nom(entree.prenom):
             continue
-        trouve = rapprochement(session, entree.nom, localiser=localiser)
+        trouve = rapprochement(
+            session, entree.nom, entree.prenom, localiser=localiser and nom_saisi
+        )
         if entree.user_id is None:
             entree.user_id = trouve["user_id"]
         for champ in ("batiment_id", "etage") if localiser else ():

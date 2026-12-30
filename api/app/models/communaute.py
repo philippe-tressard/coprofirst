@@ -21,7 +21,7 @@ from app.utils import horloge
 from enum import Enum
 from typing import List, Optional
 
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Field, Relationship, SQLModel, UniqueConstraint
 
 from app.utils.perimetres import perimetre_cible_json
 
@@ -71,6 +71,8 @@ class OptionSondage(SQLModel, table=True):
 
 class VoteSondage(SQLModel, table=True):
     __tablename__ = "vote_sondage"
+    #  Un vote par personne (#4368) ; ceux des comptes supprimés, sans auteur, coexistent.
+    __table_args__ = (UniqueConstraint("sondage_id", "user_id", name="uq_vote_sondage"),)
     id: Optional[int] = Field(default=None, primary_key=True)
     sondage_id: int = Field(foreign_key="sondage.id", index=True)
     option_id: int = Field(foreign_key="option_sondage.id")
@@ -225,6 +227,8 @@ class Idee(AssisteIAMixin, table=True):
 
 class VoteIdee(SQLModel, table=True):
     __tablename__ = "vote_idee"
+    #  Même règle que `vote_sondage`.
+    __table_args__ = (UniqueConstraint("idee_id", "user_id", name="uq_vote_idee"),)
     id: Optional[int] = Field(default=None, primary_key=True)
     idee_id: int = Field(foreign_key="idee.id", index=True)
     user_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")

@@ -22,7 +22,7 @@
 	import { comparerParNom } from '#lib/noms.ts';
 	import { nomsConnus, nomSaisiImmediat } from '#lib/apercu-nom.ts';
 	import { localisationMembre } from '#lib/utils.ts';
-	import { rapprochementParNom } from '#lib/annuaire-rapprochement.ts';
+	import { rapprochementParNom, type ChampDuNom } from '#lib/annuaire-rapprochement.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import ActionsMembre from '#lib/components/ActionsMembre.svelte';
 	import AnnuaireMembres from '#lib/components/AnnuaireMembres.svelte';
@@ -94,12 +94,14 @@
 		est_president: false,
 	});
 
-	/** Le nom saisi localise le membre (registre importé) et le lie à un inscrit —
+	/** Le nom saisi localise le membre (registre importé) et, avec le prénom, le lie à un inscrit —
 	 *  le SERVEUR le dit (`GET /admin/annuaire/rapprochement`, #2522). */
 	const rapprocher = rapprochementParNom(true);
-	async function surNom(i: number) {
+	async function surNom(i: number, champ: ChampDuNom) {
 		const membre = membresCS[i];
-		const trouve = await rapprocher(membre.nom);
+		const question = rapprocher(membre, champ);
+		membresCS = [...membresCS]; // le lien d'une frappe précédente vient d'être retiré
+		const trouve = await question;
 		//  La fiche a pu changer pendant la question : on ne touche qu'à la même.
 		if (!trouve || membresCS[i] !== membre) return;
 		const { batiment_id, batiment_nom, etage, etage_libelle, user_id } = trouve;
