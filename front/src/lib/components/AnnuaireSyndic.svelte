@@ -14,7 +14,6 @@
 <script lang="ts">
 	import { annuaireAdmin, type MembreSyndicAdmin } from '#lib/api/index.ts';
 	import { nomsConnus } from '#lib/apercu-nom.ts';
-	import { rapprochementParNom } from '#lib/annuaire-rapprochement.ts';
 	import EnteteSyndic from '#lib/components/EnteteSyndic.svelte';
 	import { type Geste } from '#lib/components/ActionsMembre.svelte';
 	import AnnuaireMembres from '#lib/components/AnnuaireMembres.svelte';
@@ -77,18 +76,6 @@
 		est_principal: false,
 		user_id: null,
 	});
-
-	/** Le nom saisi lie le membre à un inscrit — sans logement : il n'habite pas ici.
-	 *  Le SERVEUR le dit (`GET /admin/annuaire/rapprochement`, #2522). */
-	const rapprocher = rapprochementParNom(false);
-	async function surNom(i: number) {
-		const membre = membresSyndic[i];
-		if (membre.user_id) return;
-		const trouve = await rapprocher(membre.nom);
-		if (!trouve?.user_id || membresSyndic[i] !== membre) return;
-		membresSyndic[i] = { ...membre, user_id: trouve.user_id };
-		membresSyndic = [...membresSyndic];
-	}
 
 	/**
 	 * La charge utile de `putSyndic`, écrite UNE fois : réordonnancement, en-tête
@@ -156,7 +143,6 @@
 	{nouveau}
 	{envoyer}
 	{refus}
-	{surNom}
 	ordonnable
 	gestes={designer}
 	accent={(m) => (m.est_principal ? 'principal' : null)}

@@ -6,6 +6,7 @@ from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import NaiveDatetime
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.auth.deps import (
@@ -287,7 +288,11 @@ def voter(
         return {"message": "Vote retiré"}
 
     session.add(VoteIdee(idee_id=idee_id, user_id=user.id))
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        #  Deux envois simultanés : le vote de l'autre est là (`uq_vote_idee`), et c'est celui-ci.
+        session.rollback()
     return {"message": "Vote enregistré"}
 
 

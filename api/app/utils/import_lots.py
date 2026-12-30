@@ -46,6 +46,7 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
 
 from app.models.core import Lot, LotImport, StatutLotImport, TypeLot
 from app.utils.reprise_import_lots import Rangee, lignes_a_effacer, reprendre
+from app.utils.resolution_lots import emplacement
 
 
 # -- Types de lots spéciaux ---------------------------------------------------
@@ -106,15 +107,10 @@ _PURGES_PAR_REMPLACER = (
 
 def _ligne_connue(session: Session, batiment_id: Optional[int], numero: str) -> bool:
     """Une ligne en attente ou traitée porte-t-elle déjà cet emplacement ?"""
-    return (
-        session.exec(
-            select(LotImport.id).where(
-                LotImport.numero == numero,
-                LotImport.batiment_id == batiment_id,
-            )
-        ).first()
-        is not None
-    )
+    connus = session.exec(
+        select(LotImport.numero).where(LotImport.batiment_id == batiment_id)
+    ).all()
+    return emplacement(batiment_id, numero) in {emplacement(batiment_id, n) for n in connus}
 
 
 def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
@@ -153,7 +149,7 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
                 owner_bat[no] = bid
 
     caves_connues = {
-        (batiment_id, normaliser(numero))
+        emplacement(batiment_id, numero)
         for batiment_id, numero in session.exec(
             select(Lot.batiment_id, Lot.numero)
             .join(LotImport, LotImport.lot_id == Lot.id)
@@ -200,7 +196,8 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
 
         #  Une cave que l'état descriptif a située ailleurs que chez son propriétaire : la
         #  règle ci-dessus la croirait neuve, et le rapprochement créerait un second lot.
-        if _est_cave(type_raw) and (_resolve_batiment_id(bat_raw), numero) in caves_connues:
+        ecrit = emplacement(_resolve_batiment_id(bat_raw), numero)
+        if _est_cave(type_raw) and ecrit in caves_connues:
             stats["doublons"] += 1
             continue
 

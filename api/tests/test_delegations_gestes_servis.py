@@ -59,6 +59,13 @@ def test_les_gestes_servis_sont_ceux_que_les_routes_acceptent():
         assert cree.status_code == 201, cree.text
         ident = cree.json()["id"]
 
+        #  Une seconde ne s'ajoute pas : ni en attente, ni acceptée (#4368).
+        def encore() -> tuple[int, str]:
+            r = cs.post("/delegations", json={"mandant_id": mandant_id, "aidant_id": aidant_id})
+            return r.status_code, r.json().get("detail", "")
+
+        assert encore() == (400, "Une délégation attend déjà l'accord de l'aidant")
+
         #  En attente : seul l'aidant accepte ; les deux parties et le conseil révoquent.
         assert _gestes(aidant) == (True, True)
         assert _gestes(mandant) == (False, True)
@@ -75,6 +82,8 @@ def test_les_gestes_servis_sont_ceux_que_les_routes_acceptent():
             True,
         )
 
+        assert encore() == (400, "Une délégation active existe déjà entre ces deux personnes")
+
         #  Active : plus rien à accepter, toujours révocable.
         assert _gestes(aidant) == (False, True)
         assert aidant.post(f"/delegations/{ident}/accepter").status_code == 400
@@ -85,3 +94,4 @@ def test_les_gestes_servis_sont_ceux_que_les_routes_acceptent():
         for lecteur in (aidant, mandant, cs):
             assert _gestes(lecteur) == (False, False)
         assert cs.post(f"/delegations/{ident}/revoquer").status_code == 400
+        assert encore()[0] == 201, "une délégation terminée laisse la place à une autre"

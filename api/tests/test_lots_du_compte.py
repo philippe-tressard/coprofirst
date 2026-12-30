@@ -1,7 +1,7 @@
 """Les lots d'un compte : rangés par lot, un lot une fois — même pour un lien en double (#3428).
 
-`user_lot` n'a pas de contrainte d'unicité sur (compte, lot) : deux liens actifs
-vers le même lot sont possibles. Avant #3428, le libellé des accès
+`uq_user_lot` refuse deux liens d'un compte au même lot (#4368), mais une base qui en portait
+déjà les garde, sans la contrainte (migration 0450). Avant #3428, le libellé des accès
 (`routers/acces/vues.libelle_lots`) réécrivait la jointure et lisait le lot deux
 fois, dans l'ordre rendu par la base.
 """
@@ -9,6 +9,8 @@ fois, dans l'ordre rendu par la base.
 from __future__ import annotations
 
 from types import SimpleNamespace
+
+from sqlalchemy import text
 
 from app.models.copropriete import Lot
 from app.models.core import TypeLien, UserLot
@@ -27,6 +29,13 @@ def _lier(session, user, lot, *, actif=True):
     )
 
 
+def _lier_en_double(session, user, lot):
+    """Le second lien d'une base qui le portait avant la 0450 : l'unicité n'y est pas posée."""
+    session.execute(text("alter table user_lot drop constraint uq_user_lot"))
+    _lier(session, user, lot)
+    _lier(session, user, lot)
+
+
 def _compte_a_deux_parkings(session):
     user = compte(session, prefixe="lots-compte")
     p1 = Lot(numero="P1", type="parking")
@@ -35,8 +44,7 @@ def _compte_a_deux_parkings(session):
     session.add_all([p1, p2, clos])
     session.flush()
     #  Liens posés à rebours, le second en DOUBLE, plus un lien clos.
-    _lier(session, user, p2)
-    _lier(session, user, p2)
+    _lier_en_double(session, user, p2)
     _lier(session, user, p1)
     _lier(session, user, clos, actif=False)
     session.commit()
@@ -62,8 +70,7 @@ def test_un_seul_lot_de_sa_nature_malgre_un_lien_en_double(session):
     appartement = Lot(numero="A9", type="appartement")
     session.add_all([parking, appartement])
     session.flush()
-    _lier(session, user, parking)
-    _lier(session, user, parking)
+    _lier_en_double(session, user, parking)
     _lier(session, user, appartement)
     session.commit()
     assert lot_unique_de_nature(session, TELECOMMANDE, user.id) == parking.id
