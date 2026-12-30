@@ -99,28 +99,28 @@ async function afficheDeHall(page: Page): Promise<Pret> {
 }
 
 /** Chaque formulaire, et le champ de sa charge qui porte la photo. */
-const FORMULAIRES: { nom: string; champ: string; ouvrir: (page: Page) => Promise<Pret> }[] = [
+const FORMULAIRES: { quoi: string; champ: string; ouvrir: (page: Page) => Promise<Pret> }[] = [
 	{
-		nom: 'dossier',
+		quoi: 'dossier',
 		champ: 'photos_urls',
 		ouvrir: (page) => affaireNeuve(page, /Ascenseur, chauffage, éclairage/),
 	},
 	{
-		nom: 'actualité',
+		quoi: 'actualité',
 		champ: 'photos_urls',
 		ouvrir: (page) => affaireNeuve(page, /Information — suivi optionnel/),
 	},
 	{
-		nom: 'suite d’un dossier',
+		quoi: 'suite d’un dossier',
 		champ: 'fichiers_urls',
 		ouvrir: (page) => sousLAffaire(page, 'Ajouter une suite', 'evolutions'),
 	},
 	{
-		nom: 'réponse',
+		quoi: 'réponse',
 		champ: 'fichiers_urls',
 		ouvrir: (page) => sousLAffaire(page, 'Répondre', 'messages'),
 	},
-	{ nom: 'affiche de hall', champ: 'images', ouvrir: afficheDeHall },
+	{ quoi: 'affiche de hall', champ: 'images', ouvrir: afficheDeHall },
 ];
 
 /** Retient l'envoi du fichier jusqu'à `finir` — `status` dit comment il s'achève. */
@@ -145,8 +145,8 @@ async function choisirUnePhoto(formulaire: Locator) {
 	await expect(formulaire.locator('.fichiers-ajout')).toContainText('Envoi…');
 }
 
-for (const { nom, champ, ouvrir } of FORMULAIRES) {
-	test(`${nom} : la photo qui part retient l’enregistrement, puis part avec`, async ({ page }) => {
+for (const { quoi, champ, ouvrir } of FORMULAIRES) {
+	test(`${quoi} : la photo qui part retient l’enregistrement, puis part avec`, async ({ page }) => {
 		const { formulaire, envois, bouton = 'Enregistrer' } = await ouvrir(page);
 		const enregistrement = formulaire.getByRole('button', { name: bouton });
 		await expect(enregistrement).toBeEnabled();
@@ -159,7 +159,7 @@ for (const { nom, champ, ouvrir } of FORMULAIRES) {
 		expect(await enregistrer(page, formulaire, envois, bouton)).toMatchObject({ [champ]: [PHOTO] });
 	});
 
-	test(`${nom} : un envoi en échec rend l’enregistrement`, async ({ page }) => {
+	test(`${quoi} : un envoi en échec rend l’enregistrement`, async ({ page }) => {
 		const { formulaire, bouton = 'Enregistrer' } = await ouvrir(page);
 		const enregistrement = formulaire.getByRole('button', { name: bouton });
 		const finir = await retenirLeFichier(page, 422);
