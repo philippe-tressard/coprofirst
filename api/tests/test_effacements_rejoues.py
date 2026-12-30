@@ -168,3 +168,50 @@ def test_un_fichier_efface_emporte_la_ligne_qui_garde_sa_cle(deux_noeuds):
 
     s.expire_all()
     assert not s.exec(select(FichierRecu).where(FichierRecu.cle == CLE)).all()
+
+
+def _disque_qui_refuse(monkeypatch):
+    def refuse(chemin, *_args, **_options):
+        raise PermissionError(13, "refusé", str(chemin))
+
+    monkeypatch.setattr(Path, "unlink", refuse)
+
+
+def test_un_fichier_que_le_disque_garde_garde_aussi_sa_ligne(deux_noeuds, monkeypatch):
+    """La ligne `fichier_recu` ne part qu'une fois le fichier parti : sans elle, un fichier
+    resté sur le disque ne se retrouverait plus."""
+    s, a, _b = deux_noeuds
+    _poser(a, CLE)
+    s.add(FichierRecu(cle=CLE))
+    s.commit()
+
+    with monkeypatch.context() as disque:
+        _disque_qui_refuse(disque)
+        with pytest.raises(PermissionError):
+            stockage().supprimer(CLE)
+
+    s.expire_all()
+    assert (a / CLE).exists()
+    assert s.exec(select(FichierRecu).where(FichierRecu.cle == CLE)).all()
+    assert s.exec(select(FichierEfface.empreinte)).all() == [empreinte(CLE)], "noté avant"
+
+    stockage().supprimer(CLE)
+    s.expire_all()
+    assert not (a / CLE).exists()
+    assert not s.exec(select(FichierRecu).where(FichierRecu.cle == CLE)).all()
+
+
+def test_le_rejeu_emporte_la_ligne_restee_apres_un_refus_du_disque(deux_noeuds, monkeypatch):
+    s, a, b = deux_noeuds
+    _poser(a, CLE), _poser(b, CLE)
+    s.add(FichierRecu(cle=CLE))
+    s.commit()
+    with monkeypatch.context() as disque:
+        _disque_qui_refuse(disque)
+        with pytest.raises(PermissionError):
+            stockage().supprimer(CLE)
+
+    assert rejouer_effacements(s, racine=b, appliquer=True)["fichiers_effaces"] == 1
+
+    s.expire_all()
+    assert not s.exec(select(FichierRecu).where(FichierRecu.cle == CLE)).all()

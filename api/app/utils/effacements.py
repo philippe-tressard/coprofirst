@@ -16,7 +16,8 @@ confidentialité n'était tenu que sur un nœud.
 - Tout effacement passe par `stockage().supprimer`, qui **note** l'empreinte de la clé
   dans la base (`fichier_efface`) AVANT d'effacer — l'empreinte, jamais la clé : celle
   d'une photo de profil porte le nom du fichier envoyé, souvent celui de la personne.
-  La note voyage avec la base, failover compris.
+  La note voyage avec la base, failover compris. La ligne `fichier_recu`, qui garde la
+  clé en clair, part APRÈS le fichier : un disque qui refuse la laisse, et lui avec.
 - Le nœud qui prend la main **rejoue** les notes sur SON volume, une minute après le
   démarrage de l'API (`ID_TACHE`, `TACHES_PERMANENTES`). Il n'efface un fichier que si
   son empreinte est notée, qu'aucune valeur de la base ne le cite plus
@@ -68,20 +69,15 @@ def empreinte(cle: str) -> str:
 
 
 def noter_effacement(cle: str) -> None:
-    """Note, AVANT l'effacement, que la clé part — dans une transaction à elle —, et retire
-    la ligne `fichier_recu` qui gardait la clé en clair (#3888) : elle porte souvent le nom
-    du fichier envoyé, et ne dit plus rien d'un fichier parti.
+    """Note, AVANT l'effacement, que la clé part — dans une transaction à elle.
 
     Ne lève jamais : l'effacement local se fait quand même, et l'échec se dit — le pair
     gardera ce fichier jusqu'à un rattrapage."""
     from app import contexte
 
     try:
-        from app.utils.stockage import cle_valide
-
         e = empreinte(cle)
         with contexte.nouvelle_session() as s:
-            s.exec(delete(FichierRecu).where(FichierRecu.cle == cle_valide(cle)))
             note = s.exec(select(FichierEfface).where(FichierEfface.empreinte == e)).first()
             note = note or FichierEfface(empreinte=e)
             note.efface_le = horloge.maintenant()
@@ -93,6 +89,25 @@ def noter_effacement(cle: str) -> None:
             dossier(cle),
             type(exc).__name__,
         )
+
+
+def oublier_l_envoi(cle: str) -> None:
+    """Retire, APRÈS l'effacement, la ligne `fichier_recu` qui gardait la clé en clair
+    (#3888) : elle porte souvent le nom du fichier envoyé, et ne dit plus rien d'un fichier
+    parti. Après, jamais avant : un fichier que le disque refuse d'effacer garde la sienne,
+    par quoi on le retrouve (`fichiers_non_rattaches`).
+
+    Ne lève jamais : le fichier est parti, et une ligne restée se compte « sans fichier »."""
+    from app import contexte
+
+    try:
+        from app.utils.stockage import cle_valide
+
+        with contexte.nouvelle_session() as s:
+            s.exec(delete(FichierRecu).where(FichierRecu.cle == cle_valide(cle)))
+            s.commit()
+    except Exception as exc:  # noqa: BLE001 — le fichier est déjà parti
+        logger.warning("Ligne d'envoi non retirée (%s/) : %s", dossier(cle), type(exc).__name__)
 
 
 def rejouer_effacements(
@@ -137,6 +152,7 @@ def rejouer_effacements(
                 try:
                     volume.supprimer(cle)
                     rendu["fichiers_effaces"] += 1
+                    oublier_l_envoi(cle)  # restée si le disque de l'autre nœud avait refusé
                 except OSError:
                     rendu["fichiers_en_echec"] += 1
     except Exception as exc:  # noqa: BLE001 — la tâche planifiée ne meurt pas
@@ -181,5 +197,6 @@ __all__ = [
     "empreinte",
     "enregistrer",
     "noter_effacement",
+    "oublier_l_envoi",
     "rejouer_effacements",
 ]

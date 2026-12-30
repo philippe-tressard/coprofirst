@@ -69,6 +69,10 @@ GESTES_SENSIBLES = {
     "et quand",
     ("utils/fichiers_non_rattaches.py", "relever_chaque_nuit"): "le relevé de la nuit des "
     "fichiers envoyés que rien ne cite : la liste se relit avant tout effacement",
+    ("utils/effacement_non_rattaches.py", "_effacer_un"): "un fichier envoyé que rien ne cite, "
+    "effacé : la seule trace de ce qui est parti, et quand",
+    ("utils/effacement_non_rattaches.py", "effacer"): "le bilan de cet effacement, et ce qui "
+    "l'a arrêté",
     ("routers/delegations.py", "create_delegation"): "une délégation créée : un "
     "tiers va lire au nom d'un résident",
     ("routers/delegations.py", "accepter_delegation"): "une délégation acceptée — "
