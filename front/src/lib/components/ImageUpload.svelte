@@ -54,6 +54,7 @@
 	async function retirer() {
 		await onRetirer?.();
 		await tick();
+		if (!input) return; // l'écran a été quitté pendant l'attente
 		if (!currentUrl) {
 			localPreview = undefined;
 			input.value = '';

@@ -92,6 +92,25 @@ test('un refus laisse la photo et le dit', async ({ page }) => {
 	await expect(retirer(page)).toBeFocused();
 });
 
+test('quitter l’écran pendant le retrait ne casse rien', async ({ page }) => {
+	await ouvrir(page, PHOTO);
+	let repondre = () => {};
+	const attente = new Promise<void>((ok) => (repondre = ok));
+	await page.route('**/api/uploads/avatar', async (r) => {
+		await attente;
+		await r.fulfill({ status: 204 });
+	});
+	await retirer(page).click();
+	await page.locator('a[href="/tableau-de-bord"]').first().dispatchEvent('click');
+	await expect(page.locator('.hero-avatar img')).toHaveCount(1);
+
+	repondre();
+
+	//  Le retrait aboutit ; une exception de la page ferait échouer le test (`./aides`).
+	await expect(page.locator('.hero-avatar img')).toHaveCount(0);
+	await expect(page.getByText('Photo de profil retirée')).toBeVisible();
+});
+
 test('les deux gestes tiennent côte à côte, à la taille du doigt @mise-en-page', async ({
 	page,
 	hasTouch,
