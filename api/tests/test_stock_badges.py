@@ -10,8 +10,10 @@
 from __future__ import annotations
 
 import pytest
+from sqlmodel import select
 
-from app.models.acces import PersonneExterieure, Telecommande
+from app.models.acces import PersonneExterieure, Telecommande, VigikImport
+from app.models.core import StatutImport
 from app.utils.demandes_acces.reglages import COMMUN
 from app.utils.demandes_acces.stock import DETENTEURS, codes_du_texte, est_en_stock, reserve
 from app.utils.types_acces import TELECOMMANDE, VIGIK
@@ -83,6 +85,33 @@ def test_les_codes_deja_connus_sont_laisses_de_cote(scene):
     stock = scene.stock()
     assert stock[("vigik", scene.batiment)]["nombre"] == 2
     assert stock[("vigik", scene.autre)]["nombre"] == 1
+
+
+def test_un_badge_supprime_revient_en_stock_malgre_sa_ligne_d_import(scene):
+    """Supprimé du registre, il laissait sa ligne du fichier au nom de l'ancien porteur : le code
+    était « déjà au nom de » quelqu'un que la liste ne montrait plus."""
+    regler(scene)
+    badge = scene.badge(VIGIK, "V-RENDU", lot=scene.logement)
+    with scene.session() as s:
+        s.add(
+            VigikImport(
+                code="V-RENDU",
+                nom_proprietaire="MARTIN",
+                vigik_id=badge,
+                lot_id=scene.logement,
+                statut=StatutImport.resolu,
+            )
+        )
+        s.commit()
+    assert scene.admin.delete(f"/acces/admin/vigik/{badge}").status_code == 204
+    lu = scene.compter("V-RENDU", batiment=scene.batiment)["entrees"][0]
+    assert (lu["nouveaux"], lu["ecartes"]) == (["V-RENDU"], [])
+    assert scene.stock()[("vigik", scene.batiment)]["nombre"] == 1
+    #  La ligne du fichier suit le badge : « Rattacher » ne le rendra pas à l'ancien lot.
+    with scene.session() as s:
+        ligne = s.exec(select(VigikImport)).one()
+        assert (ligne.statut, ligne.lot_id) == (StatutImport.resolu, None)
+        assert ligne.vigik_id is not None
 
 
 def test_une_case_designe_un_stock_qui_existe(scene):
