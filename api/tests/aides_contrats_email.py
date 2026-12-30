@@ -67,6 +67,7 @@ EXPECTED_VARS: dict[str, set[str]] = {
         "quantite",
         "codes",
         "remplacement",
+        "supplementaire",
         "montant",
         "proprietaire",
         "lot",

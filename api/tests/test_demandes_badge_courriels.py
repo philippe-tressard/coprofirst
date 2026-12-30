@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from app.models.core import Utilisateur
 from app.seed.emails.fragments import SURLIGNE
 from app.utils.types_acces import TELECOMMANDE, VIGIK
@@ -79,6 +81,25 @@ def test_le_locataire_et_son_bailleur_ont_chacun_leur_recap(scene):
     assert "V-NEUF" in corps and "214" in corps
     #  Aucun commentaire ne sort, vers personne.
     assert "Commentaire" not in _tout(scene)
+
+
+@pytest.mark.parametrize(
+    ("raison", "dit", "tu"),
+    [
+        ("supplementaire", "Badge supplémentaire", "remplacement"),
+        #  Une app publiée n'envoie pas de motif : le syndic ne lit pas ce que personne n'a dit.
+        (None, "Merci de facturer", "Badge supplémentaire"),
+    ],
+)
+def test_le_syndic_ne_lit_que_le_motif_donne(scene, raison, dit, tu):
+    regler(scene)
+    scene.badge(VIGIK, "V-NEUF", batiment=scene.batiment)
+    demande = scene.demander(raison=raison)["id"]
+    scene.jusqu_a_la_remise(demande, "V-NEUF")
+    scene.geste(demande, "facturation", montant_centimes=1200)
+    ((_, ctx),) = scene.recus("badge_facturation_syndic")
+    corps = corps_rendu("badge_facturation_syndic", ctx)
+    assert dit in corps and tu not in corps
 
 
 def test_une_facturation_faite_autrement_envoie_quand_meme_le_recap(scene):

@@ -96,6 +96,8 @@ def contexte_facturation(session: Session, commande: CommandeAcces, montant_cent
         "quantite": commande.quantite,
         "codes": ", ".join(codes_pris(commande)),
         "remplacement": commande.raison in (etapes.PERTE, etapes.VOL),
+        #  Une app publiée n'envoie pas de motif : le courriel n'en dit alors aucun.
+        "supplementaire": commande.raison == etapes.SUPPLEMENTAIRE,
         "montant": montants.montant_fr(montants.en_euros(montant_centimes)),
         "proprietaire": qui.nom,
         "lot": figee(lambda langue: lieu_du_lot(session, lot, langue)),
