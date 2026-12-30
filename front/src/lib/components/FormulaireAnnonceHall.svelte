@@ -166,6 +166,8 @@
 	export let valide = false;
 	export let saving = false;
 	export let apercuLoading = false;
+	/** Une photo part : l'affiche, comme son aperçu, sortirait sans elle (#4366). */
+	let envoi = false;
 
 	/** La page garde les appels d'API : le composant ne fait que les déclencher. */
 	export let onPrefill: (cle: string) => void;
@@ -318,6 +320,7 @@
 	<FichiersUpload
 		id="ah-photos"
 		bind:urls={photos}
+		bind:envoi
 		max={maxPhotos}
 		mode="photos"
 		titre=""
@@ -376,7 +379,7 @@
 	<button
 		type="button"
 		class="btn btn-outline"
-		disabled={!valide || apercuLoading}
+		disabled={!valide || apercuLoading || envoi}
 		on:click={onApercu}
 	>
 		{apercuLoading ? $t('Génération…') : $t('Aperçu')}
@@ -390,7 +393,12 @@
 	      (ux-patterns §9 quinquies bis) : cet écran ne crée pas un objet qu'on
 	      retrouvera dans une liste, il FABRIQUE un document à imprimer. Même
 	      famille que les imports, déjà hors périmètre de la règle. -->
-	<button type="button" class="btn btn-primary" disabled={!valide || saving} on:click={soumettre}>
+	<button
+		type="button"
+		class="btn btn-primary"
+		disabled={!valide || saving || envoi}
+		on:click={soumettre}
+	>
 		{saving ? $t('Génération…') : $t('Générer une affiche')}
 	</button>
 </div>
