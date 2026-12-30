@@ -90,8 +90,9 @@ export async function enregistrer(
 	page: Page,
 	formulaire: Locator,
 	envois: unknown[],
+	bouton = 'Enregistrer',
 ): Promise<unknown> {
-	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+	await formulaire.getByRole('button', { name: bouton }).click();
 	const confirmer = page
 		.getByRole('dialog', { name: /Avant d'envoyer/ })
 		.getByRole('button', { name: 'Confirmer et envoyer' });

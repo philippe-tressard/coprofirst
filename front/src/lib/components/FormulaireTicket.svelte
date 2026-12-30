@@ -152,6 +152,7 @@
 	//  en correction, car `PATCH` remplace la liste entière.
 	let photosUrls: string[] = [...(ticket?.photos_urls ?? [])];
 	let fichiersUrls: string[] = [...(ticket?.fichiers_urls ?? [])];
+	let envoi = false; // une pièce part : enregistrer maintenant la perdrait (#4366)
 	let affairesLiees = [...(ticket?.affaires_liees ?? [])];
 	let error = '';
 	let loading = false;
@@ -392,6 +393,7 @@
 			bind:photos={photosUrls}
 			avecDocuments={sectionPresente(TICKET, etat, 'pieces_jointes')}
 			bind:documents={fichiersUrls}
+			bind:envoi
 			avecDiffusion={$estModerateur && sectionPresente(TICKET, etat, 'diffusion')}
 			bind:whatsapp={partagerWhatsapp}
 			bind:syndic={destinataireSyndic}
@@ -460,6 +462,6 @@
 			{/snippet}
 		</ChampsCommuns>
 
-		<PiedFormulaire enCours={loading} on:annule />
+		<PiedFormulaire enCours={loading} desactive={envoi} on:annule />
 	</form>
 </CadreFormulaire>

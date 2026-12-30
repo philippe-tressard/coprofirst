@@ -74,6 +74,11 @@ export const INTERFACE_2: Record<string, string> = {
 	'Espace Conseil Syndical (CS)': "Co-owners' council area",
 	'Tableau de bord des membres du Conseil Syndical (CS) : suivi des comptes, reporting, relance syndic et demandes d\'accès — réservé au Conseil Syndical. Les dossiers de la résidence se traitent depuis la page <a href="/tickets">Dossiers</a>.':
 		"Dashboard for co-owners' council members: account follow-up, reporting, managing agent reminders and access requests — reserved for the co-owners' council. The residence's cases are handled from the <a href=\"/tickets\">Cases</a> page.",
+	//  Les rubriques des onglets du conseil (arbitrage n° 135).
+	'📥 À traiter': '📥 To handle',
+	'🏠 Lots & occupants': '🏠 Units & occupants',
+	'🔑 Accès & matériel': '🔑 Access & equipment',
+	'📣 Conseil': "📣 Co-owners' council",
 	'✅ Comptes & accès': '✅ Accounts & access',
 	"Comptes en attente, demandes d'accès et validations à traiter.":
 		'Pending accounts, access requests and approvals to handle.',
