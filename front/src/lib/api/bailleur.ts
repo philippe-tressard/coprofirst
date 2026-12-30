@@ -54,6 +54,9 @@ export interface Bail {
 	/** La PERSONNE du locataire, servie (`utils/locataire_du_bail.champs_du_locataire`) :
 	 *  les baux de même clé forment un bloc — un compte, ou le même nom complet. */
 	locataire_cle: string;
+	/**  « Prénom NOM » du bailleur, inscrit ou non ; vide si personne ne le connaît (servi aux
+	 *   routes du conseil seulement, #4364). */
+	bailleur_nom_affiche?: string | null;
 	/**  Le conseil confie et reprend les badges de ce bail : le lot n'a aucun copropriétaire
 	 *   inscrit (servi aux routes du conseil seulement, #3934). */
 	acces_par_le_conseil?: boolean;

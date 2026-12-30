@@ -259,6 +259,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Étendu le 24/12/2026** (#4032, l'utilisateur) : « Mes lots & accès » n'offre aucun lien vers les baux de la résidence, conseil et administrateur compris — « ce n'est que la vue de l'utilisateur, les vues globales sont dans admin ou CS ». Un ancien lien `/mon-lot/location` du conseil mène toujours à Espace CS › Baux ; l'administrateur sans rôle de conseil, qui n'a pas l'Espace CS au menu, y va par Admin › Audit lots.
 - **Pourquoi** : « la même UX que CS/BAUX sauf restreint aux lots appartenant au bailleur », « le bailleur est prioritaire », « un historique des actions en cas de litige ».
 - **Amendé le 25/12/2026** (n° 115) : le locataire ne fait plus que lire — il commente et rend un lot ; l'historique porte un texte libre, le commentaire, écrit pour être lu des deux parties.
+- **Amendé le 30/12/2026** (n° 133) : chez le conseil et le bailleur, le bloc se plie ; chez le locataire il reste ouvert.
 - **Limite connue** : l'historique commence à sa mise en service ; il dit qu'un nom, un contact ou une note a changé, jamais sa valeur ; corriger le nom du locataire, même d'une faute, coupe ce que le locataire lit d'avant, rien ne distinguant une faute d'un changement de personne.
 - **Écarté** : garder l'historique sans fin, ou l'effacer avec le bail ; retirer au conseil ses gestes quand un bailleur est inscrit ; recopier le nom ou les notes dans l'historique.
 - **Tenu par** : `api/tests/test_historique_bail.py`, `front/e2e/historique-bail.spec.ts`, `front/e2e/gestion-locative-ses-lots.spec.ts`.
@@ -467,3 +468,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Conséquence** : ces dossiers entrent au bilan et aux avis du prestataire, qui comptent toutes ses affaires (#1646).
 - **Remplace** : « l'intervenant, au bâti seul » (23/09/2026, #1092), jamais inscrit ici.
 - **Tenu par** : `api/tests/test_intervenant_affaire.py`, `api/tests/test_categories_ticket_concordance.py`, `front/e2e/intervenant-hors-bati.spec.ts`.
+
+### n° 133 · en vigueur — La liste des baux se cherche, nomme le bailleur, et se plie par locataire puis par lot
+30/12/2026 · #4364 · l'utilisateur ; règles dérivées (l'élément seul, la portée, le bail terminé) · §3 Règles
+- **Décidé** : Espace CS › Baux montre un bandeau par locataire (`SectionPersonneBaux`), son bailleur à côté de son nom, et dedans un bloc par lot ; un seul ouvert à chaque étage (n° 17). La recherche porte sur le locataire, le bailleur, le lot, l'e-mail et le téléphone, et garde tous les lots de la personne trouvée. Le bailleur vient de son compte, sinon du fichier des lots ; inconnu, l'écran le dit.
+- **Règles dérivées** : une section ou un lot SEUL s'ouvre sans clic (`ouvertOuSeul`) ; replié n'est pas détruit, sauf « Terminer », qui se désarme ; un bail terminé sans bailleur enregistré n'en nomme aucun, le lot ayant pu être vendu. « Gestion locative » du bailleur se plie aussi, sans recherche ni bailleur ; « Mes lots » du locataire reste ouvert (écart au n° 105 : il n'a que ses lots).
+- **Pourquoi** : « ajouter le nom du bailleur (qui manque à côté du locataire) », « une section principale est dépliée à la fois ». **Écarté** : des sections par bailleur.
+- **Tenu par** : `front/e2e/baux-sections.spec.ts`, `api/tests/test_bailleur_nomme_au_conseil.py`, `npm run lint:accordeon`.

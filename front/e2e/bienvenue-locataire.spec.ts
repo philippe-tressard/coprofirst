@@ -8,7 +8,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { BAIL } from './bail-donnees';
+import { BAIL, ouvrirLaPersonne } from './bail-donnees';
 import { lot } from './lot-donnees';
 
 const LOGEMENT = { ...BAIL, bienvenue_publiee: false };
@@ -52,8 +52,16 @@ test('un bouton par personne, WhatsApp coché d’avance, et le bouton disparaî
 	await ouvrir(page, false);
 	//  Trois blocs : celui aux deux lots a UN bouton ; la personne déjà accueillie et celle
 	//  installée depuis deux mois n'en ont aucun.
-	await expect(page.locator('.carte-locataire')).toHaveCount(3);
-	await expect(bouton(page)).toHaveCount(1);
+	const cartes = page.locator('.carte-locataire');
+	await expect(cartes).toHaveCount(3);
+	for (const [rang, boutons] of [
+		[2, 0],
+		[1, 0],
+		[0, 1],
+	]) {
+		await ouvrirLaPersonne(cartes.nth(rang));
+		await expect(bouton(page)).toHaveCount(boutons);
+	}
 
 	await bouton(page).click();
 	const cases = page.getByRole('checkbox');
@@ -68,6 +76,7 @@ test('un bouton par personne, WhatsApp coché d’avance, et le bouton disparaî
 
 test('la case laissée cochée part ; diffusion éteinte, l’écran le dit', async ({ page }) => {
 	await ouvrir(page, false);
+	await ouvrirLaPersonne(page.locator('.carte-locataire').first());
 	await bouton(page).click();
 	await expect(page.getByRole('checkbox', { name: 'Partager sur le groupe' })).toBeChecked();
 	expect(await publier(page)).toEqual({ partager_whatsapp: true });

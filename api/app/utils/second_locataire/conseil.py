@@ -12,11 +12,10 @@ from sqlmodel import Session
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.utils import horloge
-from app.utils.bailleur_du_lot import coproprietaires_des_lots
 from app.utils.comptes import est_en_attente
 from app.utils.libelles_lot import nom_du_lot
-from app.utils.lot_des_imports import nom_du_fichier_par_lot
-from app.utils.noms import nom_affiche, nom_du_fichier_affiche
+from app.utils.noms import nom_affiche
+from app.utils.proprietaires_du_lot import noms_des_proprietaires
 from app.utils.recuperer import precharger
 from app.utils.second_locataire.detection import Cas, Hypothese, detecter
 from app.utils.second_locataire.personnes import Personne
@@ -51,26 +50,10 @@ class SecondLocataireLu(BaseModel):
     decide_par: Optional[str] = None
 
 
-def _proprietaires(session: Session, cas: list[Cas]) -> dict[int, str]:
-    """`{lot: son propriétaire}` : les comptes inscrits, sinon le fichier des lots."""
-    lots = {i for c in cas for i in c.lots}
-    inscrits = coproprietaires_des_lots(session, lots)
-    comptes = {
-        c.id: nom_affiche(c.prenom, c.nom)
-        for c in precharger(session, Utilisateur, {i for ids in inscrits.values() for i in ids})
-    }
-    fichier = nom_du_fichier_par_lot(session) if lots else {}
-    return {
-        lot_id: ", ".join(sorted(comptes[i] for i in inscrits[lot_id]))
-        or nom_du_fichier_affiche(fichier.get(lot_id))
-        for lot_id in lots
-    }
-
-
 def lister(session: Session, langue: str) -> list[SecondLocataireLu]:
     """Ce qui attend le conseil, puis les foyers reconnus ; le plus récent d'abord."""
     cas = detecter(session)
-    proprietaires = _proprietaires(session, cas)
+    proprietaires = noms_des_proprietaires(session, {i for c in cas for i in c.lots})
     ids = {i for c in cas for i in c.lots.union(*c.quitterait.values())}
     lots = {
         lot.id: nom_du_lot(lot, langue)
