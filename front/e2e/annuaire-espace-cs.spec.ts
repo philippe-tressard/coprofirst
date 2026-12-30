@@ -21,6 +21,7 @@
  *  interlocuteur principal, et l'en-tête qui envoie la liste entière.
  */
 import type { Locator, Page } from '@playwright/test';
+import type { Rapprochement } from '#lib/api/index.ts';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { sectionAnnuaire } from './sections';
 import { nomServi } from './noms-servis';
@@ -67,14 +68,14 @@ const SYNDIC = {
 //  Ce que le serveur rapproche (`Rapprochement`) : le logement de « Bernard », au
 //  1er étage du bâtiment 4 ; et l'inscrit 42 pour « Jean Bernard » seulement (#4368).
 //  L'étage en clair est SERVI (`etage_libelle`, #2633) : l'écran le lit.
-const RAPPROCHE = {
+const RAPPROCHE: Rapprochement = {
 	user_id: 42,
 	batiment_id: 4,
 	batiment_nom: '4',
 	etage: 1,
 	etage_libelle: '1er étage',
 };
-const RIEN = {
+const RIEN: Rapprochement = {
 	user_id: null,
 	batiment_id: null,
 	batiment_nom: null,
@@ -82,7 +83,7 @@ const RIEN = {
 	etage_libelle: '',
 };
 
-function rapproche(p: URLSearchParams): typeof RAPPROCHE | typeof RIEN {
+function rapproche(p: URLSearchParams): Rapprochement {
 	const lie = p.get('nom') === 'Bernard' && p.get('prenom') === 'Jean';
 	const loge = p.get('nom') === 'Bernard' && p.get('localiser') === 'true';
 	return { ...(loge ? RAPPROCHE : RIEN), user_id: lie ? RAPPROCHE.user_id : null };
