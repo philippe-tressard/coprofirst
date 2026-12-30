@@ -135,6 +135,7 @@ SUPPRESSIONS: dict[str, tuple[str, str]] = {
     ),
     "/tickets/{ticket_id}/messages/{msg_id}": (AUTEUR, "son message dans une affaire"),
     "/tickets/{ticket_id}/synthese": (CONSEIL, "la synthèse d'une affaire"),
+    "/uploads/avatar": (TITULAIRE, "sa photo de profil (#4351)"),
 }
 
 PLANCHER = 40

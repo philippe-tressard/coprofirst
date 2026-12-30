@@ -1,6 +1,6 @@
 {
-"version": "4.44.0",
-"empreinte": "a22141012517867554f07d39f6274f2bde7e9236f3f2b539f4bef8e8c0cceba7",
+"version": "4.45.0",
+"empreinte": "1d555d665c00e8fcaf26fa2da71e1bc7e04018203aec7dc440c0b477093804ed",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string", "$[].objets": "liste?", "$[].objets[]": "string"}},
@@ -588,6 +588,7 @@
   "POST /tickets/{ticket_id}/transferts/{transfert_id}/annuler": {"deprecie": false, "entree": ["path:ticket_id", "path:transfert_id"], "reponse": {"$": "objet", "$.numero": "string", "$.ticket_id": "integer"}},
   "POST /tickets/{ticket_id}/transferts/{transfert_id}/deplacer": {"deprecie": false, "entree": ["corps", "path:ticket_id", "path:transfert_id"], "reponse": {"$": "objet", "$.numero": "string", "$.ticket_id": "integer"}},
   "POST /tickets/{ticket_id}/transferts/{transfert_id}/valider": {"deprecie": false, "entree": ["path:ticket_id", "path:transfert_id"], "reponse": {"$": "objet", "$.numero": "string", "$.ticket_id": "integer"}},
+  "DELETE /uploads/avatar": {"deprecie": false, "entree": [], "reponse": {}},
   "POST /uploads/avatar": {"deprecie": false, "entree": ["corps", "corps.file"], "reponse": {"$": "libre"}},
   "POST /uploads/fichier": {"deprecie": false, "entree": ["corps", "corps.file"], "reponse": {"$": "objet", "$.nom": "string", "$.type": "string", "$.url": "string"}},
   "POST /uploads/residence": {"deprecie": false, "entree": ["corps", "corps.file"], "reponse": {"$": "libre"}}
