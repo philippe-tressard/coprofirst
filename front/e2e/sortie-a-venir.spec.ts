@@ -8,7 +8,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { BAIL, BAILLEUR } from './bail-donnees';
+import { BAIL, BAILLEUR, ouvrirLaPersonne } from './bail-donnees';
 import { nomServi } from './noms-servis';
 
 const LOT = {
@@ -110,6 +110,7 @@ test('un refus dit qu’un autre locataire est attendu, et la sortie reste', asy
 			body: JSON.stringify({ detail: refus }),
 		}),
 	);
+	await ouvrirLaPersonne(page.locator('.carte-locataire').first());
 	await page.getByRole('button', { name: 'Annuler la sortie' }).click();
 	await expect(page.getByText(refus)).toBeVisible();
 	await expect(page.locator('.dates-bail').first()).toContainText('Sortie enregistrée');
@@ -165,11 +166,10 @@ for (const { cas, apres, dit } of [
 		});
 		await page.goto('/espace-cs/baux');
 		await attendreHydratation(page);
-		await page
-			.locator('.carte-locataire')
-			.filter({ hasText: ATTENDU.locataire_nom_affiche })
-			.getByRole('button', { name: 'Supprimer' })
-			.click();
+		const arrivant = await ouvrirLaPersonne(
+			page.locator('.carte-locataire').filter({ hasText: ATTENDU.locataire_nom_affiche }),
+		);
+		await arrivant.getByRole('button', { name: 'Supprimer' }).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
 		await expect(page.getByText(dit, { exact: true })).toBeVisible();
 	});

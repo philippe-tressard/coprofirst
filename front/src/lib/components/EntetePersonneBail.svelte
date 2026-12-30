@@ -1,6 +1,7 @@
 <!--
-  **L'en-tête d'une personne dans l'écran des baux** : son nom, de quoi la joindre, l'état
-  de son bail, et ses gestes — corriger la personne, l'accueillir. Ses accès se gèrent bail par
+  **L'en-tête d'une personne dans l'écran des baux** : de quoi la joindre, et ses gestes —
+  corriger la personne, l'accueillir. Son nom et l'état de son bail sont sur le bandeau qui
+  plie la section (`SectionPersonneBaux`, #4364). Ses accès se gèrent bail par
   bail (`BlocBail`) : ouverts d'ici, ils ne montraient que ceux du premier. Sorti
   d'`OngletGestionLocative` (23/12/2026) quand le regroupement par personne
   (`parPersonne`, `#lib/bail`) l'a fait passer au-dessus du seuil de saturation : c'est le
@@ -8,8 +9,6 @@
 -->
 <script lang="ts">
 	import BienvenueLocataire from '#lib/components/BienvenueLocataire.svelte';
-	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
-	import { nomLocataire } from '#lib/bail.ts';
 	import type { Bail } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -30,25 +29,16 @@
 		!!bail.locataire_nom_affiche;
 </script>
 
-<!-- En-tête locataire -->
-<div class="entete-locataire">
-	<div>
-		<div class="nom-locataire">{nomLocataire(bail, $t)}</div>
+{#if bail.locataire_email || bail.locataire_telephone}
+	<div class="joindre">
 		{#if bail.locataire_email}
-			<div class="text-muted-md">
-				{bail.locataire_email}
-			</div>
+			<div class="text-muted-md">{bail.locataire_email}</div>
 		{/if}
 		{#if bail.locataire_telephone}
-			<div class="text-muted-md">
-				{bail.locataire_telephone}
-			</div>
+			<div class="text-muted-md">{bail.locataire_telephone}</div>
 		{/if}
 	</div>
-	<div class="form-actions">
-		<BadgeStatutBail statut={bail.statut} />
-	</div>
-</div>
+{/if}
 
 <!-- Actions globales locataire -->
 {#if bail.statut !== 'termine'}
@@ -80,15 +70,9 @@
 {/if}
 
 <style>
-	.entete-locataire {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
+	.joindre {
 		margin-bottom: 1rem;
-	}
-	.nom-locataire {
-		font-weight: 700;
-		font-size: var(--fs-xl);
+		overflow-wrap: anywhere;
 	}
 	.gestes {
 		display: flex;

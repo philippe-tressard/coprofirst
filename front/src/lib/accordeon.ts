@@ -19,6 +19,7 @@
  * | Le bloc… | Forme |
  * |---|---|
  * | est un élément d'une liste que tient UN composant | `basculer(ouvert, id)` — un identifiant, jamais un `Set` |
+ * | est SEUL de sa liste, et doit s'ouvrir sans clic (recherche à un résultat, lot unique) | `ouvertOuSeul(liste, choix, est)` |
  * | vit dans un composant qui ne connaît pas ses voisins (section de formulaire, réponses) | `membre(groupe, replier)` |
  * | est une carte d'une `listeDepliable` que d'autres listes côtoient (annuaires) | `listeMembre(groupe, lire, ecrire)` |
  * | est un `<details>` natif (message d'origine, extraits d'un contenu riche) | `unSeulDetailsOuvert()`, posé une fois par le layout |
@@ -85,6 +86,29 @@ export function basculer<T>(ouvert: T | null, id: T): T | null {
 	return ouvert === id ? null : id;
 }
 
+/**
+ * PURE. L'élément ouvert d'une liste dont le SEUL élément s'ouvre de lui-même (#4364) : le
+ * replier derrière un clic ne cacherait rien d'autre que ce qu'on est venu lire.
+ *
+ * `choix` : `undefined` tant que personne n'a cliqué, `null` quand la personne a replié — on ne
+ * rouvre pas ce qu'elle a fermé —, sinon ce qu'elle a ouvert. Un choix qui n'est plus dans la
+ * liste (filtrée, relue) vaut « pas de choix ».
+ */
+export function ouvertOuSeul<E, C>(
+	liste: readonly E[],
+	choix: C | null | undefined,
+	est: (element: E, choix: C) => boolean,
+): E | null {
+	if (choix === null) return null;
+	const choisi = choix === undefined ? undefined : liste.find((e) => est(e, choix));
+	return choisi ?? (liste.length === 1 ? liste[0] : null);
+}
+
+/** Ramène un bloc à l'écran une fois le repli de ses voisins RENDU. */
+export function enVueApresRendu(el: Element | null | undefined): void {
+	void tick().then(() => amenerEnVue(el));
+}
+
 //  Les groupes nommés : les membres d'un même groupe ne se connaissent pas, ils
 //  partagent seulement QUI est ouvert. ⚠️ État de module, donc partagé côté
 //  serveur entre les requêtes : il ne porte qu'une identité d'objet, posée par
@@ -126,7 +150,7 @@ export function membre(nom: NomGroupe, replier: () => void): Membre {
 	return {
 		prendre: (el) => {
 			g.set(moi);
-			if (el) tick().then(() => amenerEnVue(el));
+			if (el) enVueApresRendu(el);
 		},
 		liberer: () => {
 			desabonner();

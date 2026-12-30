@@ -8,7 +8,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { BAIL, BAILLEUR } from './bail-donnees';
+import { BAIL, BAILLEUR, ouvrirLeLot } from './bail-donnees';
 import { lot } from './lot-donnees';
 
 const APPARTEMENT = lot({ id: 1, numero: '12' });
@@ -80,11 +80,13 @@ test('le bailleur : ses accès bail par bail, son historique, jamais « Supprime
 		if (chemin === `/api/bailleur/baux/${BAIL.id}/historique`) return GESTES;
 		if (chemin === '/api/bailleur/baux-supprimes') return [SUPPRIME];
 	});
-	await expect(page.locator('.bloc-bail')).toHaveCount(2);
-	await expect(page.getByRole('button', { name: /Accès$/ })).toHaveCount(2);
-	await expect(page.locator('.bloc-bail').getByRole('button', { name: /Supprimer/ })).toHaveCount(
-		0,
-	);
+	const lots = page.locator('.bloc-bail');
+	await expect(lots).toHaveCount(2);
+	for (const rang of [1, 0]) {
+		const ouvert = await ouvrirLeLot(lots.nth(rang));
+		await expect(ouvert.getByRole('button', { name: /Accès$/ })).toBeVisible();
+		await expect(ouvert.getByRole('button', { name: /Supprimer/ })).toHaveCount(0);
+	}
 	await litLesGestes(page);
 	await page.getByText(/Archives \(0\)/).click();
 	await page.getByRole('button', { name: /Baux supprimés/ }).click();
@@ -98,8 +100,9 @@ test('le conseil lit l’historique par sa route', async ({ page }) => {
 		if (chemin === '/api/bailleur/baux-du-conseil') return BAUX;
 		if (chemin === `/api/bailleur/arrivants/${BAIL.id}/historique`) return GESTES;
 	});
+	const premier = await ouvrirLeLot(page.locator('.bloc-bail').first());
 	await litLesGestes(page);
-	await expect(page.locator('.bloc-bail').first()).toContainText('Supprimer');
+	await expect(premier).toContainText('Supprimer');
 });
 
 test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste de gestion', async ({
