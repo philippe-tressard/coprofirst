@@ -103,6 +103,9 @@ def test_un_badge_supprime_revient_en_stock_malgre_sa_ligne_d_import(scene):
             )
         )
         s.commit()
+    #  Tant que le registre le donne à quelqu'un, il ne revient pas ; l'en retirer est à l'administrateur.
+    assert scene.compter("V-RENDU", batiment=scene.batiment)["entrees"][0]["nouveaux"] == []
+    assert scene.conseil.delete(f"/acces/admin/vigik/{badge}").status_code == 403
     assert scene.admin.delete(f"/acces/admin/vigik/{badge}").status_code == 204
     lu = scene.compter("V-RENDU", batiment=scene.batiment)["entrees"][0]
     assert (lu["nouveaux"], lu["ecartes"]) == (["V-RENDU"], [])
