@@ -14,10 +14,11 @@ from __future__ import annotations
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
 from app.utils.dates_fr import duree_conservation
 from app.utils.fichiers_non_rattaches import AGE_JOURS
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 FICHIER_NON_RATTACHE = (
     "<li>Fichier envoyé et jamais rattaché à une publication, une demande ou un document\xa0: "
-    f"supprimé après {duree_conservation(AGE_JOURS, chr(160))}.</li>"
+    f"supprimé après {duree_conservation(AGE_JOURS, chr(160), LANGUE_PAR_DEFAUT)}.</li>"
 )
 
 #: La puce qui la précède : la dernière de « 5. Durée de conservation ».
