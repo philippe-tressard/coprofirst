@@ -50,6 +50,7 @@ export type {
 } from './affaires-liees';
 export * from './referentiels-affaires';
 export * from './documents';
+export * from './faq';
 export * from './communaute';
 export * from './avis';
 export * from './patrimoine';
@@ -75,6 +76,7 @@ export * from './ventes';
 export * from './arrivees';
 export * from './departs';
 export * from './locataires';
+export * from './materiel';
 export * from './telemetrie';
 export * from './synthese';
 export * from './reglement';
@@ -125,26 +127,6 @@ export interface CompteRenduArrivee {
 	annonce_publiee: boolean;
 	/** Les consignes sont sorties de l'application (arrivant ET conseil servis). */
 	consignes_transmises: boolean;
-}
-
-/**  Une entrée de la FAQ — `FaqItemRead` (`routers/faq.py`). */
-export interface EntreeFaq {
-	id: number;
-	categorie: string;
-	question: string;
-	reponse: string;
-	ordre: number;
-	/** Toujours vrai dans `list` ; `listAll` (CS/admin) rend aussi les inactives. */
-	actif: boolean;
-	cree_le: string;
-	mis_a_jour_le: string;
-	/** Le libellé affiché de la catégorie — `faq_categories.libelle_categorie_faq` (#2506). */
-	categorie_libelle: string;
-}
-
-/**  `GET /faq/gestes` — ce que CE lecteur peut faire de la FAQ (`GestesFaq`, #2654). */
-export interface GestesFaq {
-	peut_rediger: boolean;
 }
 
 /**  Un membre du conseil syndical dans l'annuaire — `utils/annuaire.membres_du_conseil`.
@@ -426,22 +408,6 @@ export const flux = {
 };
 
 // ── Upload fichiers ─────────────────────────────────────────────────────────
-
-export const faq = {
-	list: () => api.get<EntreeFaq[]>('/faq'),
-	listAll: () => api.get<EntreeFaq[]>('/faq/all'),
-	gestes: () => api.get<GestesFaq>('/faq/gestes'),
-	categories: () => api.get<string[]>('/faq/categories'),
-	create: (data: unknown) => api.post<EntreeFaq>('/faq', data),
-	update: (id: number, data: unknown) => api.patch<EntreeFaq>(`/faq/${id}`, data),
-	reorder: (data: { id: number; ordre: number }[]) => api.patch<void>('/faq/reorder', data),
-	renameCategory: (old_name: string, new_name: string) =>
-		api.patch<{ count: number; new_name: string }>('/faq/categories/rename', {
-			old_name,
-			new_name,
-		}),
-	delete: (id: number) => api.delete(`/faq/${id}`),
-};
 
 export const annuaire = {
 	get: () => api.get<Annuaire>('/admin/annuaire'),

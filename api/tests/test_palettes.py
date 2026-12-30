@@ -187,6 +187,8 @@ PDF_SANS_PALETTE = {
     "utils/pdf_theme.py": "le moteur lui-même (`html_to_pdf`) : il rend ce qu'on lui donne",
     "demo/fichiers.py": "les documents FICTIFS de la démo, générés une fois avec elle — "
     "ni rapport ni manuel de la copropriété",
+    "utils/materiel/etiquettes.py": "des étiquettes à découper, noir sur blanc : aucune couleur "
+    "de la charte, pour que le repère et le QR code se lisent sur toute imprimante",
 }
 
 

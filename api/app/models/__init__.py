@@ -33,6 +33,8 @@ from app.models.plan import PlanZoneLot as PlanZoneLot
 from app.models.perimetre import Perimetre as Perimetre
 from app.models.equipements import Equipement as Equipement
 from app.models.equipements import EquipementPerimetre as EquipementPerimetre
+from app.models.materiel import DetentionObjet as DetentionObjet
+from app.models.materiel import ObjetCommun as ObjetCommun
 from app.models.charges import CleDeCharges as CleDeCharges
 from app.models.charges import QuotePartLot as QuotePartLot
 from app.models.etat_descriptif import ImportEtatDescriptif as ImportEtatDescriptif

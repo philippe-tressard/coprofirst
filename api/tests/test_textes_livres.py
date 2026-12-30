@@ -33,6 +33,7 @@ from app.utils.textes_livres import (
     remplacer_passage,
     remplacer_passages,
     remplacer_si_intact,
+    selon_forme_servie,
 )
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import sources_des_chaines
@@ -106,6 +107,26 @@ def test_plusieurs_passages_se_remplacent_une_fois_et_se_defont(editeur):
         assert lire_texte(conn, *ou) == attendu
         assert remplacer_passages(conn, *ou, [(b, a) for a, b in paires]) == 2
         assert lire_texte(conn, *ou) == avant
+
+
+@pytest.mark.parametrize(
+    ("passage", "attendu"),
+    [
+        ("<li>Un\xa0: a.</li>", "<li><p>Un&nbsp;: a.</p></li>"),
+        ("<li>Un.</li><li>Deux.</li>", "<li><p>Un.</p></li><li><p>Deux.</p></li>"),
+        (
+            "<li>Un.</li><li>Deux.</li><li>Trois.</li>",
+            "<li><p>Un.</p></li><li><p>Deux.</p></li><li><p>Trois.</p></li>",
+        ),
+        ("la fin.</li><li>Deux.</li>", "la fin.</p></li><li><p>Deux.</p></li>"),
+    ],
+    ids=["une", "deux", "trois", "fin-et-suivante"],
+)
+def test_chaque_puce_d_un_passage_a_son_paragraphe(passage, attendu):
+    """Des puces collées : chacune s'habille seule, sinon le `<p>` de la première ne se ferme
+    jamais (0407, servie ainsi, puis 0449 avant sa livraison, #4362)."""
+    assert selon_forme_servie("une&nbsp;marque", passage) == attendu
+    assert selon_forme_servie("aucune marque", passage) == passage
 
 
 # ── Les aides des migrations à venir : empreinte, pas nom (#2950) ──────────────

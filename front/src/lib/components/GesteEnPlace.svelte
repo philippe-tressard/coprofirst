@@ -40,6 +40,8 @@
 	/**  Les variables de `question` à mettre en gras (`{ nom: … }`). */
 	export let gras: Record<string, string | number> = {};
 	export let enCours = false;
+	/** La saisie du geste est incomplète : on ne valide pas encore (`PiedFormulaire`). */
+	export let desactive = false;
 	/**  Le geste est-il destructif ? Le pied le dit alors en rouge — c'est la
 	 *   seule variante admise, et elle porte sur le SENS, pas sur l'écran. */
 	export let danger = false;
@@ -60,6 +62,7 @@
 	      inerte — c'est le défaut #1132, trouvé ici par la même sonde. -->
 	<PiedFormulaire
 		{enCours}
+		{desactive}
 		{danger}
 		{libelle}
 		soumission={false}

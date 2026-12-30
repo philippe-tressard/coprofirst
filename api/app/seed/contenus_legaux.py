@@ -40,6 +40,7 @@ changement de la purge (#2959).
 from app.seed import contenus_legaux_anonyme as anonyme
 from app.seed import contenus_legaux_assistant as assistant
 from app.seed import contenus_legaux_bases as bases
+from app.seed import contenus_legaux_materiel as materiel
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
@@ -297,9 +298,8 @@ DEFAULT_LEGAL = {
         + APPAREILS_RELIES
         + PHOTOS_PIECES_JOINTES
         + PHOTOS_SOUS_SOLS
-        + "<li><strong>Objets d'accès\xa0:</strong> "
-        "badges Vigik et télécommandes de parking, avec leur porteur et le lot auquel ils sont "
-        "rattachés.</li>"
+        + materiel.OBJETS_D_ACCES
+        + materiel.CLES_ET_MATERIEL
         + TELEMETRIE_COLLECTE
         + TELEMETRIE_ERREURS
         + TELEMETRIE_PERFORMANCE
@@ -312,7 +312,7 @@ DEFAULT_LEGAL = {
         + VENTE_D_UN_LOT
         + ARRIVEE_RECENTE
         + "</ul><h2>3. Finalités et bases légales</h2><ul>"
-        + "".join(neuve for _, neuve in bases.BASES_LEGALES)
+        + "".join(neuve for _, neuve in bases.BASES_LEGALES).replace(*materiel.DETENTEURS)
         + bases.COURRIELS
         + AVIS_SITE_PRESENTATION
         + anonyme.BASE_GABARIT
@@ -378,6 +378,7 @@ DEFAULT_LEGAL = {
         + CONSERVATION_ARRIVEE
         + DEPART_DE_LA_RESIDENCE
         + CONSERVATION_PERSONNES_EXTERIEURES
+        + materiel.CONSERVATION_CLES_ET_MATERIEL
         + CONSERVATION_DONNEES.replace(bases.AUTEUR_TRANSFERE_ANCIEN, bases.AUTEUR_TRANSFERE)
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
         "des droits d'accès (art.\xa015), rectification (art.\xa016), "

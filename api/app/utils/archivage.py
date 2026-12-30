@@ -242,6 +242,13 @@ REGLES: dict[str, RegleArchivage] = {
         champ_actif="actif",
         declencheur="📦 Archivé par le conseil : immédiat. Aucun archivage automatique.",
     ),
+    #  🔑 Une clé, un matériel (#4362) : la tondeuse cédée, la clé d'une serrure changée. Un
+    #  objet encore dehors ne s'archive pas (`materiel/gestes.archiver`).
+    "objet_commun": RegleArchivage(
+        champs_date=(),
+        champ_archive_manuel="archive_manuel",
+        declencheur="📦 Archivé par le conseil : immédiat. Aucun archivage automatique.",
+    ),
 }
 
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from app.models.annonce_hall import AnnonceHall
 from app.models.communaute import Idee, PetiteAnnonce, Sondage
+from app.models.materiel import ObjetCommun
 from app.models.prestataires import ContratEntretien, Prestataire
 
 #  `Ticket` vit dans `models.core` mais son énumération dans `models.tickets` :
@@ -32,4 +33,5 @@ MODELES = {
     "annonce_hall": AnnonceHall,
     "prestataire": Prestataire,
     "contrat": ContratEntretien,
+    "objet_commun": ObjetCommun,
 }

@@ -259,6 +259,19 @@
 
 ---
 
+## `/materiel` — Matériel & clés de la copropriété (#4362)
+
+| # | Méthode | Chemin | Description | Auth |
+|---|---------|--------|-------------|------|
+| 1 | GET | `/materiel` · `/materiel/archives` | Les fiches, avec qui a chaque exemplaire | CS/Admin |
+| 2 | GET | `/materiel/etiquettes.pdf` | La planche à découper (`nature`, `objet_id`) ; 409 sans adresse publique | CS/Admin |
+| 3 | GET | `/materiel/{objet_id}/historique` | Qui l'a eu | CS/Admin |
+| 4 | POST · PATCH | `/materiel` · `/materiel/{objet_id}` | Créer (nom et rangement suffisent) · corriger | CS/Admin |
+| 5 | POST | `/materiel/{objet_id}/photos` | Ajouter ou retirer des photos, jamais la liste entière | CS/Admin |
+| 6 | PATCH · DELETE | `/materiel/{objet_id}/archivage` · `/materiel/{objet_id}` | Archiver, restaurer · supprimer (depuis les Archives) | CS/Admin · Admin |
+| 7 | POST | `/materiel/{objet_id}/prendre` · `/confier` · `/vu` · `/perdre` · `/retrouver` | Les gestes d'un appui ; chacun rend la fiche à jour | CS/Admin |
+| 8 | POST · PATCH | `/materiel/prets/{detention_id}/rendre` · `/materiel/prets/{detention_id}` | Rendre · changer la date de retour | CS/Admin |
+
 ## `/notifications` — Notifications in-app
 
 | # | Méthode | Chemin | Description | Auth |
@@ -374,13 +387,14 @@
 | faq | `/faq` | 5 | Authentifié + CS/Admin |
 | idees | `/idees` | 4 | Authentifié |
 | lots | `/lots` | 13 | Authentifié + CS/Admin |
+| materiel | `/materiel` | 16 | CS/Admin ; suppression : Admin |
 | notifications | `/notifications` | 4 | Authentifié |
 | prestataires | `/prestataires` | 23 | CS/Admin |
 | publications | `/publications` | 5 | Authentifié + CS/Admin |
 | sondages | `/sondages` | 9 | Authentifié |
 | tickets | `/tickets` | 9 | Authentifié + CS/Admin |
 | uploads | `/uploads` | 3 | Authentifié + CS/Admin |
-| **Total** | | **195** | |
+| **Total** | | **211** | |
 
 ---
 

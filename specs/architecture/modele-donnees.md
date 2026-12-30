@@ -185,6 +185,37 @@ Les deux axes restent distincts.
 | commentaire | string | Motif de refus ou note |
 | cree_le | datetime | — |
 
+### ObjetCommun *(clé ou matériel de la copropriété — #4362)*
+
+| Champ | Type | Description |
+|-------|------|-------------|
+| id | integer PK | — |
+| nature | string | `cle` \| `materiel`, immuable |
+| repere | string, unique | Ce que dit l'étiquette (« C-03 ») ; proposé à la création |
+| libelle | string | — |
+| quantite / perdus | integer | Exemplaires identiques sous un repère ; ceux qu'on a perdus |
+| perimetre_cible | JSON, nullable | Ce que la clé ouvre ; `null` = « on ne sait pas » |
+| rangement | string | Où l'objet se range, en clair |
+| en_panne | boolean | — |
+| note / photos_urls | text | Lues par le conseil seul |
+| vu_le / vu_par_id | datetime / FK Utilisateur | Le dernier retour, ou « Vu » ; plus d'un an = à vérifier |
+| archive_manuel | boolean | 📦 |
+
+L'état (`introuvable`, `en_panne`, `sorti`, `disponible`) et les exemplaires disponibles se **calculent** à la lecture (`utils/materiel/lecture`). Ce n'est ni un badge (qui appartient à un lot), ni l'objet remis avec un bail, ni un équipement.
+
+### DetentionObjet *(un exemplaire sorti)*
+
+| Champ | Type | Description |
+|-------|------|-------------|
+| id | integer PK | — |
+| objet_id | FK ObjetCommun | Cascade |
+| detenteur_id / prestataire_id / fonction + nom | — | Un compte, une entreprise du carnet **ou** une personne sans compte |
+| telephone / courriel | string | De la personne sans compte ; effacés au retour |
+| pris_le / retour_prevu / rappele_le | datetime / date / datetime | `retour_prevu` vide = garde permanente ; un seul rappel par date |
+| rendu_le / perdu | datetime / boolean | La fin ; vide = encore dehors |
+
+Une détention finie s'efface après douze mois, la dernière de chaque objet après trois ans (`utils/materiel/conservation`).
+
 ### Ticket *(demande / signalement)*
 
 | Champ | Type | Description |

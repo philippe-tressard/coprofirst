@@ -1,6 +1,10 @@
 {
   "format": 1,
   "messages": {
+    "cle_ou_materiel_introuvable": {
+      "fr": "Clé ou matériel introuvable",
+      "en": "Key or equipment not found"
+    },
     "la_date_de_fin_se_choisit_en_sortant_de_a_confirmer": {
       "fr": "La date de fin se choisit en sortant de « À confirmer »",
       "en": "The end date is chosen when leaving “To be confirmed”"
@@ -2569,6 +2573,58 @@
     "trop_de_changements_d_adresse_aujourd_hui": {
       "fr": "Trop de changements d'adresse demandés aujourd'hui : réessayez demain.",
       "en": "Too many address changes requested today: try again tomorrow."
+    },
+    "objet_aux_archives": {
+      "fr": "Cette fiche est aux Archives : ressortez-la d'abord.",
+      "en": "This record is in the Archives: restore it first."
+    },
+    "exemplaire_deja_rendu": {
+      "fr": "Cet exemplaire est déjà rendu : rafraîchissez la page.",
+      "en": "This one has already been returned: refresh the page."
+    },
+    "lieu_inconnu_codes": {
+      "fr": "Lieu inconnu : {inconnus}",
+      "en": "Unknown place: {inconnus}"
+    },
+    "repere_deja_pris": {
+      "fr": "Ce repère est déjà pris : choisissez-en un autre.",
+      "en": "This tag is already taken: choose another one."
+    },
+    "quantite_sous_les_sorties": {
+      "fr": "Des exemplaires sont sortis ou perdus : la quantité ne peut pas être plus petite.",
+      "en": "Some are out or lost: the quantity cannot be smaller."
+    },
+    "objet_encore_dehors": {
+      "fr": "Un exemplaire est encore dehors : enregistrez son retour ou sa perte avant d'archiver.",
+      "en": "One is still out: record its return or its loss before archiving."
+    },
+    "objet_supprime_aux_archives": {
+      "fr": "Archivez d'abord cette fiche : la suppression se fait aux Archives.",
+      "en": "Archive this record first: deletion happens in the Archives."
+    },
+    "date_de_retour_passee": {
+      "fr": "La date de retour est déjà passée.",
+      "en": "The return date has already passed."
+    },
+    "plus_d_exemplaire_a_sa_place": {
+      "fr": "Plus aucun exemplaire à sa place : rafraîchissez la page.",
+      "en": "None left in its place: refresh the page."
+    },
+    "designez_une_personne_ou_une_entreprise": {
+      "fr": "Désignez une personne ou une entreprise, et une seule.",
+      "en": "Name one person or one company, and only one."
+    },
+    "aucun_exemplaire_perdu": {
+      "fr": "Aucun exemplaire n'est perdu : rafraîchissez la page.",
+      "en": "None is lost: refresh the page."
+    },
+    "adresse_publique_non_reglee_qr": {
+      "fr": "L'adresse publique du site n'est pas réglée : le QR code ne mènerait nulle part.",
+      "en": "The site's public address is not set: the QR code would lead nowhere."
+    },
+    "aucune_etiquette_a_imprimer": {
+      "fr": "Aucune étiquette à imprimer.",
+      "en": "No label to print."
     }
   },
   "textes": {
@@ -2883,7 +2939,9 @@
     "Mon lot": "My unit",
     "Autres lots": "Other units",
     "Niveau": "Level",
-    "Zone": "Plan area"
+    "Zone": "Plan area",
+    "Clé ou matériel": "Key or equipment",
+    "Exemplaire sorti": "Handed-out item"
   },
   "notifications": {
     "demande_de_suppression_de_compte": {
@@ -3394,6 +3452,30 @@
     "une_personne_peut_lire_le_site_a_votre_place_corps": {
       "fr": "{nom} a indiqué vous aider, et le conseil syndical a validé son compte. Vous pouvez y mettre fin dans vos délégations.",
       "en": "{nom} stated that they help you, and the co-owners' council approved their account. You can end this in your delegations."
+    },
+    "objet_confie": {
+      "fr": "{repere} vous est confié",
+      "en": "{repere} has been handed to you"
+    },
+    "objet_confie_retour": {
+      "fr": "Le conseil syndical attend son retour le {attendu}.",
+      "en": "The co-owners' council expects it back on {attendu}."
+    },
+    "objet_confie_sans_retour": {
+      "fr": "Le conseil syndical vous en laisse la garde, sans date de retour.",
+      "en": "The co-owners' council leaves it in your care, with no return date."
+    },
+    "objet_pas_revenu": {
+      "fr": "{repere} n'est pas revenu",
+      "en": "{repere} has not come back"
+    },
+    "objet_pas_revenu_detenteur": {
+      "fr": "Son retour était attendu le {attendu}. Rendez-le au conseil syndical.",
+      "en": "It was expected back on {attendu}. Return it to the co-owners' council."
+    },
+    "objet_pas_revenu_conseil": {
+      "fr": "Confié à quelqu'un d'autre, son retour était attendu le {attendu}.",
+      "en": "Handed to someone else, it was expected back on {attendu}."
     }
   },
   "courriels": {
@@ -4326,6 +4408,22 @@
     "fiche_vente_aucune_vente_enregistree": {
       "fr": "Aucune vente enregistrée.",
       "en": "No sale recorded."
+    },
+    "etiquettes_titre": {
+      "fr": "Étiquettes",
+      "en": "Labels"
+    },
+    "etiquettes_trousseau": {
+      "fr": "À attacher au trousseau",
+      "en": "Attach to the key ring"
+    },
+    "etiquettes_rangement": {
+      "fr": "À coller là où la clé se range",
+      "en": "Stick where the key is kept"
+    },
+    "etiquettes_consigne": {
+      "fr": "Découpez en suivant les pointillés. Le QR code d'une clé se colle à l'endroit où elle se range, jamais sur la clé.",
+      "en": "Cut along the dotted lines. A key's QR code goes where the key is kept, never on the key."
     }
   },
   "lectures": {

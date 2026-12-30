@@ -70,6 +70,7 @@ FAMILLES_DU_JOUR = frozenset(
         "whatsapp",
         "ia",
         "historique",
+        "detentions",
         *ECHUES_SANS_USAGE,
     }
 )

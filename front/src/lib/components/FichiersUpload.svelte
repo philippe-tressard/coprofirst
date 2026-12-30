@@ -183,7 +183,8 @@
 
 	const dispatch = createEventDispatcher<{ change: string[] }>();
 
-	let envoi = false;
+	/** Un fichier part : à lier par un formulaire dont l'enregistrement le perdrait (#4362). */
+	export let envoi = false;
 
 	//  Aperçus des fichiers RETENUS (mode différé). Mémorisés dans une `Map` et
 	//  non recalculés : `apercuDe` est appelée depuis un bloc réactif, et créer

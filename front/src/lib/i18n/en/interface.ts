@@ -17,7 +17,7 @@ export const INTERFACE: Record<string, string> = {
 	Onglets: 'Tabs',
 	'Effacer la recherche': 'Clear search',
 	'la publication': 'the post',
-	'Copier le lien de {quoi}': 'Copy the link to {quoi}',
+	'Copier le lien vers {quoi}': 'Copy the link to {quoi}',
 	'Annuler la correction': 'Cancel editing',
 	'Archiver — rejoint les Archives, en bas de la liste':
 		'Archive — moves to the Archives, at the bottom of the list',

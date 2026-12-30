@@ -80,6 +80,9 @@ const HOMONYMES = {
 	'src/lib/components/ConciliationFusion.svelte': {
 		destinataires: '`o.resultat.destinataires` est la PHRASE qui dit qui lira l’affaire fusionnée',
 	},
+	'src/lib/components/materiel/CorpsObjet.svelte': {
+		note: '`objet.note` est la note TEXTE d’une clé ou d’un matériel',
+	},
 	'src/lib/components/TableauCharges.svelte': {
 		note: '`l.note` est la note TEXTE d’une ligne de charges',
 	},
