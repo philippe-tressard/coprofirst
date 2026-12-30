@@ -42,6 +42,14 @@
 	 *   sépare une section d'Archives de la liste qui la précède ; entre trois
 	 *   bandeaux qui se suivent, il en ferait trois blocs détachés (01/10/2026). */
 	export let enSerie = false;
+	/**  Ce qui se lit à côté du titre, plié compris, en texte ordinaire (« Bailleur : … »). */
+	export let precision = '';
+	/**  Le contenu déjà ouvert reste en place, masqué, au lieu d'être détruit : ce qu'on y
+	 *   tapait n'est pas perdu quand une section voisine s'ouvre (#4364). */
+	export let garder = false;
+
+	let vu = false;
+	$: if (ouvert) vu = true;
 </script>
 
 <div class="sr-section" class:en-serie={enSerie}>
@@ -50,12 +58,16 @@
 		on:click={() => (surBascule ? surBascule() : (ouvert = !ouvert))}
 		aria-expanded={ouvert}
 	>
-		<span class="sr-titre">{titre}</span>
+		<span class="sr-titre">
+			{titre}
+			{#if precision}<span class="sr-precision">{precision}</span>{/if}
+		</span>
+		<slot name="etat" />
 		{#if compte !== null}<Compte n={compte} />{/if}
 		<span class="sr-chevron">{ouvert ? '▲' : '▼'}</span>
 	</button>
-	{#if ouvert}
-		<div class="sr-contenu"><slot /></div>
+	{#if ouvert || (garder && vu)}
+		<div class="sr-contenu" hidden={!ouvert}><slot /></div>
 	{/if}
 </div>
 
@@ -135,8 +147,20 @@
 			color: var(--color-primary);
 		}
 	}
+	/*  La précision passe SOUS un titre trop long, d'un seul tenant, au lieu de s'y couper. */
 	.sr-titre {
 		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.1rem 0.75rem;
+		overflow-wrap: anywhere;
+	}
+	.sr-precision {
+		font-size: var(--fs-md);
+		font-weight: 400;
+		color: var(--color-text-muted);
 	}
 	.sr-chevron {
 		font-size: var(--fs-sm);
@@ -152,6 +176,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0;
+	}
+	/*  `display: flex` l'emporterait sur l'attribut. */
+	.sr-contenu[hidden] {
+		display: none;
 	}
 
 	/*  Cible tactile (socle 11 §10) : le bandeau est le seul geste de la section. */

@@ -20,6 +20,7 @@ from app.utils.entree_bail import entree_servie
 from app.utils.ordre_baux import ranger_par_personne
 from app.utils.lecture import lire_objet
 from app.utils.locataire_du_bail import champs_du_locataire
+from app.utils.proprietaires_du_lot import noms_des_bailleurs
 from app.models.core import (
     StatutBail,
     StatutObjet,
@@ -105,6 +106,10 @@ class BailArrivantOut(BailOut):
     """
 
     bailleur_id: Optional[int] = None
+    #: « Prénom NOM » du bailleur, inscrit ou non ; vide si personne ne le connaît
+    #: (`utils/proprietaires_du_lot.noms_des_bailleurs`). Au conseil seul. `None` : non calculé —
+    #: la fiche d'une personne (`BailFiche`) nomme le sien par `bailleur`.
+    bailleur_nom_affiche: Optional[str] = None
     #: Le conseil confie et reprend les badges de ce bail : le lot n'a aucun
     #: copropriétaire inscrit (`appartenance.conseil_decide_des_acces`, #3934).
     acces_par_le_conseil: bool = False
@@ -130,6 +135,8 @@ def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
             champs[id_]["bienvenue_publiee"] = publiee
         for id_, ancienne in arrivees_anciennes(session, cles).items():
             champs[id_]["arrivee_ancienne"] = ancienne
+        for id_, nom in noms_des_bailleurs(session, baux).items():
+            champs[id_]["bailleur_nom_affiche"] = nom
     ranges = ranger_par_personne(session, baux, {i: c["locataire_cle"] for i, c in champs.items()})
     return [lire_objet(schema, b, **champs[b.id], **entree_servie(b)) for b in ranges]
 

@@ -6,7 +6,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { BAIL } from './bail-donnees';
+import { BAIL, ouvrirLaPersonne } from './bail-donnees';
 import { lot } from './lot-donnees';
 
 const TROUVE = {
@@ -47,7 +47,8 @@ async function corrigerLeBail(page: Page, baux = [BAIL]) {
 	await page.clock.install();
 	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
+	await ouvrirLaPersonne(page.locator('.carte-locataire').first());
+	await page.getByRole('button', { name: 'Modifier', exact: true }).click();
 	const bloc = page.locator('.search-locataire-box');
 	const champ = bloc.getByLabel('Recherche', { exact: true });
 	const proposition = bloc.getByRole('button', { name: /Jeanne MARTIN/ });
@@ -116,7 +117,8 @@ test('la limite de recherches se dit, et la saisie à la main reste possible', a
 test('passer à un autre bail ne lui fait pas perdre son compte', async ({ page }) => {
 	const { champ, proposer } = await corrigerLeBail(page, [BAIL, AUTRE]);
 	await proposer();
-	await page.getByRole('button', { name: 'Modifier', exact: true }).nth(1).click();
+	const autre = await ouvrirLaPersonne(page.locator('.carte-locataire').nth(1));
+	await autre.getByRole('button', { name: 'Modifier', exact: true }).click();
 	await expect(page.getByLabel('Prénom')).toHaveValue(AUTRE.locataire_prenom);
 	await expect(champ).toHaveValue('');
 	expect(await envoye(page)).toBe(AUTRE.locataire_id);

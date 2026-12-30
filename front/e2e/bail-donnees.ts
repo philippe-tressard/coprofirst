@@ -3,8 +3,8 @@
  *  les specs de « Mes lots » côté bailleur (`lots-bailleur`, `acces-bail-selection`).
  *  Ils y étaient recopiés (#3462, plafond de clones de `front/e2e`).
  */
-import type { Page } from '@playwright/test';
-import { MEMBRE_CS } from './aides';
+import type { Locator, Page } from '@playwright/test';
+import { expect, MEMBRE_CS } from './aides';
 import { nomServi } from './noms-servis';
 
 export const BAILLEUR = {
@@ -31,6 +31,25 @@ export const BAIL = {
 	date_entree: '2026-01-01',
 	date_entree_connue: true,
 };
+
+/** Déplie, sans replier ce qui l'est déjà. */
+async function deplier(bouton: Locator) {
+	if ((await bouton.getAttribute('aria-expanded')) !== 'true') await bouton.click();
+	await expect(bouton).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Le bandeau d'un locataire : le premier de sa carte, « 📁 Historique du bail » en est un aussi. */
+export const bandeau = (carte: Locator) => carte.locator('.sr-entete').first();
+
+/** La liste des baux se plie (#4364) : une section par locataire, un bloc par lot. */
+export async function ouvrirLaPersonne(carte: Locator) {
+	await deplier(bandeau(carte));
+	return carte;
+}
+export async function ouvrirLeLot(bloc: Locator) {
+	await deplier(bloc.locator('.plier'));
+	return bloc;
+}
 
 /** Enregistrer, et rendre ce qui part vers la route du conseil. */
 export async function enregistrerLArrivant(page: Page) {
