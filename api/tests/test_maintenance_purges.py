@@ -95,6 +95,7 @@ def test_avec_la_cle_les_purges_ont_lieu_et_rendent_leurs_comptes(moteur):
         "verifications",
         "notifications",
         "historique",
+        "detentions",
         "emails",
         "ia",
         "whatsapp",

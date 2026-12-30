@@ -4,7 +4,8 @@
   un courriel, s'il le faut.
 
   Rendus par les deux écrans qui confient un badge : le conseil (`FormulaireAcces`) et
-  le copropriétaire du lot (`ConfierBadge`, Mes lots & accès). La saisie et ses règles
+  le copropriétaire du lot (`ConfierBadge`, Mes lots & accès), et par celui qui confie une
+  clé ou un matériel de la copropriété (`materiel/FormulaireConfier`, #4362). La saisie et ses règles
   vivent dans `#lib/personne-exterieure` ; ce composant ne fait que la lier.
 -->
 <script lang="ts">
@@ -22,6 +23,8 @@
 	export let personne: PersonneExterieureSaisie;
 	/** Le préfixe des identifiants : deux formulaires peuvent être ouverts à la fois. */
 	export let prefixe = 'personne-ext';
+	/** Qui lira la fiche, et quand elle s'efface — sans elle, ce qui vaut d'un badge. */
+	export let aide: string | undefined = undefined;
 </script>
 
 <div class="personne-exterieure">
@@ -72,9 +75,10 @@
 		/>
 	</label>
 	<p class="aide">
-		{$t(
-			"Lu par le conseil syndical et les copropriétaires du lot seulement. La fiche s'efface dès que le badge est repris ou change de mains.",
-		)}
+		{aide ??
+			$t(
+				"Lu par le conseil syndical et les copropriétaires du lot seulement. La fiche s'efface dès que le badge est repris ou change de mains.",
+			)}
 	</p>
 </div>
 

@@ -96,17 +96,26 @@ def remplacer_passages(
     return faits
 
 
+def _puces_separees(passage: str) -> str:
+    """Entre deux puces collées, le paragraphe de l'une se ferme et celui de l'autre s'ouvre.
+
+    Sans quoi seules la première ouverture et la dernière fermeture étaient habillées : un `<p>`
+    jamais fermé, un `</p>` orphelin (0407, servie ainsi ; 0449 avant sa livraison, #4362)."""
+    return passage.replace("</li><li>", "</p></li><li><p>")
+
+
 def forme_editeur(puce: str) -> str:
     """Une puce du gabarit (`<li>…</li>`, espaces insécables) telle que l'éditeur
     d'Admin › Pages légales la réécrit : un paragraphe dans la puce, l'espace
-    insécable en entité (constaté en base le 05/11/2026, migration 0327)."""
+    insécable en entité (constaté en base le 05/11/2026, migration 0327). Des puces collées
+    s'habillent chacune."""
     corps = puce.removeprefix("<li>").removesuffix("</li>").replace("\xa0", "&nbsp;")
-    return f"<li><p>{corps}</p></li>"
+    return f"<li><p>{_puces_separees(corps)}</p></li>"
 
 
 def selon_forme_servie(texte_servi: str, passage: str) -> str:
     """Le passage du gabarit sous la forme du texte servi : celle de l'éditeur s'il en
-    porte la marque (`&nbsp;`) — une puce entière par `forme_editeur`, la fin d'une puce
+    porte la marque (`&nbsp;`) — des puces entières par `forme_editeur`, la fin d'une puce
     en refermant d'abord son paragraphe, le reste en entités. Écrite dans la 0389 et
     recopiée (sous une forme plus pauvre) par la 0386 ; ici depuis la 0395 (#3878)."""
     if "&nbsp;" not in texte_servi:
@@ -115,7 +124,7 @@ def selon_forme_servie(texte_servi: str, passage: str) -> str:
         return forme_editeur(passage)
     if passage.endswith("</li>"):  # la fin d'une puce : son paragraphe se ferme d'abord
         passage = passage.removesuffix("</li>") + "</p></li>"
-    return passage.replace("\xa0", "&nbsp;")
+    return _puces_separees(passage).replace("\xa0", "&nbsp;")
 
 
 __all__ = [

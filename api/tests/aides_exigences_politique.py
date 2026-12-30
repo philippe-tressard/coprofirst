@@ -316,6 +316,12 @@ EXIGENCES = [
         ("../../Caddyfile", "TLS géré par Cloudflare"),
         ("termine le chiffrement",),
     ),
+    (
+        #  #4362 : qui a la tondeuse, la clé du local, et jusqu'à quand.
+        "qui a une clé ou un matériel de la copropriété",
+        ("models/materiel.py", "class DetentionObjet"),
+        ("une clé ou un matériel de la copropriété",),
+    ),
 ]
 
 #: #3801 : CHAQUE usage de l'assistant (`utils/llm_usages.USAGES`) a sa mention dans la

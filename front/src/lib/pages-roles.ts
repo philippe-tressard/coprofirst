@@ -46,6 +46,15 @@ export const PAGES_ROLES: PageDef[] = [
 					'Tous les badges Vigik et télécommandes de la copropriété, avec leur porteur et leur lot, à tenir à jour et à exporter. Le fichier du syndic s’importe depuis l’administration (Admin › Imports).',
 			},
 			{
+				//  Né le 30/12/2026 (#4362) : ce que la copropriété possède et que le conseil
+				//  prête — la clé du toit, la tondeuse. Un badge, lui, appartient à un lot.
+				id: 'materiel',
+				route: '/espace-cs/materiel',
+				label: '🔑 Matériel & clés',
+				descriptif:
+					'Où est chaque clé et chaque matériel de la copropriété, et qui l’a en main : prendre, rendre ou confier en un appui, depuis la liste ou le QR code de l’étiquette.',
+			},
+			{
 				id: 'reporting',
 				route: '/espace-cs/reporting',
 				label: '\u{1F4CA} Reporting',

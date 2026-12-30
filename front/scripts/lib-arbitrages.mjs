@@ -11,6 +11,7 @@ export const REGISTRE = '.claude/skills/ux-patterns/ARBITRAGES.md';
 export const TRANCHES = [
 	'.claude/skills/ux-patterns/ARBITRAGES-001-049.md',
 	'.claude/skills/ux-patterns/ARBITRAGES-050-079.md',
+	'.claude/skills/ux-patterns/ARBITRAGES-080-109.md',
 ];
 export const PACKAGE = 'front/package.json';
 

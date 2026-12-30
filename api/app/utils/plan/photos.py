@@ -9,8 +9,7 @@ conseil et à l'administration seuls (`visibility/fichiers.PORTEURS`), et l'écr
 l'envoi. Aucun floutage : une détection qui en manque une promettrait à tort. Le jour où le
 schéma s'ouvrirait à d'autres lecteurs, ses photos ne suivraient pas.
 
-L'écran envoie ce qu'il AJOUTE et ce qu'il RETIRE, jamais la liste entière : ouvert depuis ce
-matin, il effacerait sinon la photo qu'un autre vient de déposer.
+Ajouter et retirer sans effacer le geste d'un autre : `utils/retouche_photos`.
 """
 
 from __future__ import annotations
@@ -25,12 +24,9 @@ from sqlmodel import Session, select
 from app.models.copropriete import Lot
 from app.models.plan import PlanPhoto
 from app.schemas_communs import CorpsRecu
-from app.utils.fichiers import est_image
-from app.utils.fichiers_sans_porteur import effacer_apres_validation
-from app.utils.photos import parse_photos, photos_internes, photos_json
-
-#: Une cible garde dix photos au plus — ce que l'écran annonce (`#lib/fichiers.MAX_FICHIERS`).
-PHOTOS_MAX = 10
+from app.utils import retouche_photos
+from app.utils.photos import parse_photos
+from app.utils.retouche_photos import PHOTOS_MAX, TropDePhotos
 
 
 class RetouchePhotos(CorpsRecu):
@@ -47,10 +43,6 @@ class PhotosCible(BaseModel):
     """Les photos de la cible après la retouche."""
 
     photos: list[str]
-
-
-class TropDePhotos(Exception):
-    """La cible en porterait plus de `PHOTOS_MAX`."""
 
 
 class PhotosDuPlan(BaseModel):
@@ -99,19 +91,7 @@ def retoucher(session: Session, corps: RetouchePhotos) -> list[str]:
         .with_for_update()
         .execution_options(populate_existing=True)
     ).one()
-    avant = parse_photos(ligne.photos_urls)
-    gardees = [u for u in avant if u not in corps.retirer]
-    neuves = [u for u in photos_internes(corps.ajouter) if est_image(u) and u not in gardees]
-    photos = gardees + list(dict.fromkeys(neuves))
-    if len(photos) > PHOTOS_MAX:
-        session.rollback()
-        raise TropDePhotos
-    #  Seulement ce que CETTE cible portait : une adresse étrangère n'efface rien (#3832).
-    effacer_apres_validation(session, [u for u in avant if u not in photos])
-    ligne.photos_urls = photos_json(photos)
-    session.add(ligne)
-    session.commit()
-    return photos
+    return retouche_photos.retoucher(session, ligne, corps.ajouter, corps.retirer)
 
 
 __all__ = [

@@ -89,8 +89,10 @@ export function revelerCible(elementId: string, delaiMs = 100): void {
 	setTimeout(() => {
 		const el = document.getElementById(elementId);
 		if (!el) return;
-		el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		//  La classe d'abord : elle porte la marge que le défilement lit en partant. Posée
+		//  après, l'en-tête fixe du téléphone couvrait le titre visé (#4362).
 		el.classList.add('cible-lien');
+		el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		setTimeout(() => el.classList.remove('cible-lien'), 2500);
 	}, delaiMs);
 }
