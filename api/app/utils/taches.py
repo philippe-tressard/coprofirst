@@ -93,6 +93,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "purge_arrivees": "l'effacement, deux ans après la réponse, de l'arrivée ou de l'achat déclaré "
     "et du nom de l'ancien copropriétaire (#4130) — la durée annoncée par la politique de "
     "confidentialité redevient fictive",
+    "rappels_objets_communs": "le rappel, chaque matin, des clés et du matériel de la copropriété "
+    "qui ne sont pas revenus (#4362, `utils/materiel/rappels`) — un oubli ne se voit plus que si "
+    "quelqu'un ouvre l'écran",
     "sante_plateforme": "le contrôle du disque à partir de la deuxième copropriété "
     "(#1814) — un disque plein n'est plus signalé par l'application ; seule "
     "l'infrastructure le voit encore (`check-reliability.sh`) — et celui de la copie "

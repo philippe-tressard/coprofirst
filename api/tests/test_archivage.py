@@ -219,6 +219,7 @@ STATUTS_POSSIBLES = {
     "annonce_hall": set(),
     "prestataire": set(),
     "contrat": set(),
+    "objet_commun": set(),
 }
 
 

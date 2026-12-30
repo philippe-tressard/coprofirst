@@ -104,6 +104,10 @@ SUPPRESSIONS: dict[str, tuple[str, str]] = {
         CONSEIL,
         "le rattachement d'un lot à un périmètre",
     ),
+    "/materiel/{objet_id}": (
+        ADMINISTRATION,
+        "une clé ou un matériel de la copropriété, aux Archives seulement (#4362)",
+    ),
     "/masquages/{auteur_id}": (TITULAIRE, "son masquage d'un auteur"),
     "/montres/{montre_id}": (TITULAIRE, "sa montre appairée"),
     "/notifications/{notif_id}": (TITULAIRE, "sa notification"),

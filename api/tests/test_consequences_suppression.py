@@ -80,6 +80,13 @@ OMIS: dict[tuple[str, str], str] = {
     ),
     ("evenement", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
     ("evenement_evolution", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
+    ("objet_commun", "vu_par_id"): "la tournée du conseil : qui a vu une clé, sans contenu",
+    ("detention_objet", "saisi_par_id"): "un geste du conseil sur une clé, sans contenu",
+    ("detention_objet", "rendu_par_id"): "un geste du conseil sur une clé, sans contenu",
+    ("detention_objet", "detenteur_id"): (
+        "une clé ou un matériel de la copropriété encore dehors ou rendu : rien que la personne "
+        "ait écrit ; la politique de confidentialité en donne la durée (#4362)"
+    ),
     ("delegation", "cree_par_id"): (
         "qui a créé une délégation : la délégation elle-même est dite effacée"
     ),

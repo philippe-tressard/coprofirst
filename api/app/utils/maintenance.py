@@ -26,6 +26,7 @@ from app.utils.purge_notifications import purger_notifications_lues
 from app.utils.declenchement import AUTOMATIQUE
 from app.utils.conservation_donnees import purger as purger_conservation
 from app.utils.llm_journal import limite_conservation
+from app.utils.materiel.conservation import purger as purger_detentions
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app import contexte
 from app.dialecte import compacter, taille_base
@@ -125,6 +126,13 @@ def _conservation(maintenant: datetime) -> dict[str, int]:
     return comptes
 
 
+def _detentions(maintenant: datetime) -> int:
+    with contexte.nouvelle_session() as s:
+        n = purger_detentions(s, maintenant)
+        s.commit()
+    return n
+
+
 def _whatsapp(_maintenant: datetime) -> int:
     """Le journal des envois au groupe : sa règle vit avec lui."""
     from app.utils.whatsapp_scheduler import _prune_logs
@@ -220,6 +228,8 @@ FAMILLES: tuple[Famille, ...] = (
             CourrielAClasser, "cree_le", maintenant - timedelta(days=CONSERVATION_RELEVES_JOURS)
         ),
     ),
+    #  Qui a eu une clé ou un matériel de la copropriété (#4362) : la règle vit avec eux.
+    Famille(("detentions",), "purge des anciens détenteurs", _detentions),
     Famille(("whatsapp",), "logs WhatsApp", _whatsapp),
     #  🔴 Plus de purge des « évolutions archivées » (#1381, 27/09/2026) : l'historique des
     #  affaires vit dans `ticket_evolution`, qu'aucune purge ne touche.

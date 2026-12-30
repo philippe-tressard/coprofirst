@@ -469,5 +469,9 @@ from app.models.ventes import VentePartie as VentePartie  # noqa: E402
 from app.models.reglement import QuestionReglement as QuestionReglement  # noqa: E402
 from app.models.reglement import TexteReglement as TexteReglement  # noqa: E402
 
+#  Le matériel et les clés de la copropriété (#4362) — vus par Alembic ici.
+from app.models.materiel import DetentionObjet as DetentionObjet  # noqa: E402
+from app.models.materiel import ObjetCommun as ObjetCommun  # noqa: E402
+
 #  Le plan des lots : repère, bâtiments, niveaux et zones (#3930, #3931) — vus par Alembic ici.
 from app.models.plan import PlanBatiment as PlanBatiment, PlanRepere as PlanRepere  # noqa: E402

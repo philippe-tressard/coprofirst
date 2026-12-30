@@ -64,6 +64,8 @@ MOTIFS_SYSTEME: dict[str, str] = {
     "lot est de nouveau à louer, il doit le savoir (#4055)",
     "vente": "un lot vendu, ou sa vente annulée : le vendeur, l'acheteur et le locataire doivent "
     "savoir que leurs droits sur ce lot ont changé (#4129)",
+    "objet_commun": "une clé ou un matériel de la copropriété confié à la personne, ou attendu d'elle : "
+    "elle en répond, et le conseil compte sur son retour (#4362)",
     "relecture_transcription": "la transcription d'un PV d'AG par l'assistant, que "
     "l'administration relit avant qu'elle serve aux questions au règlement",
 }

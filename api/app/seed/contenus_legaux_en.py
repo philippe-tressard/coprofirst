@@ -46,6 +46,11 @@ from app.seed.contenus_legaux_sauvegardes import (
     SERVEUR_DE_SECOURS_EN,
     VERSIONS_SAUVEGARDE,
 )
+from app.seed.contenus_legaux_materiel import (
+    CLES_ET_MATERIEL_EN,
+    CONSERVATION_CLES_ET_MATERIEL_EN,
+    DETENTEURS_EN,
+)
 from app.seed.contenus_legaux_personnes_exterieures import (
     CONSERVATION_PERSONNES_EXTERIEURES_EN,
     PERSONNES_EXTERIEURES_EN,
@@ -156,6 +161,7 @@ _COLLECTE = (
     "to the address given in point 1.</li>"
     "<li><strong>Access devices:</strong> Vigik access fobs and car park remote controls, with "
     "their holder and the unit they are attached to.</li>"
+    + CLES_ET_MATERIEL_EN
     "<li><strong>Internal audience measurement (telemetry):</strong> "
     + anonyme.COLLECTE_EN
     + " no advertising and does not leave the application. You "
@@ -203,7 +209,7 @@ _COLLECTE = (
 
 _FINALITES = (
     "<h2>3. Purposes and legal bases</h2><ul>"
-    + BASES_LEGALES_EN
+    + BASES_LEGALES_EN.replace(*DETENTEURS_EN)
     + COURRIELS_EN
     + "<li><strong>Reviews of the application</strong> — a review (rating, title, text) can be "
     "read by its author and by the co-owners' council. If it has at least 4 "
@@ -382,6 +388,7 @@ _CONSERVATION = (
     + arrivee.CONSERVATION_ARRIVEE_EN
     + DEPART_DE_LA_RESIDENCE_EN
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
+    + CONSERVATION_CLES_ET_MATERIEL_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"
 )

@@ -231,6 +231,9 @@ EMPLACEMENTS: dict[str, str] = {
     #  Le compte rendu validé d'un point CS / Syndic (#2042) : le fil y mène, et
     #  le Reporting du conseil le montre (`PointConseil`, ancre `point-cs-N`).
     "point-cs": "/espace-cs/reporting",
+    #  Une clé ou un matériel (#4362) : l'adresse que porte le QR code de son étiquette, et
+    #  celle du rappel envoyé au conseil. L'ancre survit au passage par la connexion.
+    "objet": "/espace-cs/materiel",
 }
 
 

@@ -451,6 +451,7 @@ ANNONCES = {
     "whatsapp": "Messages diffusés au groupe de la résidence",
     "ia": "appels à l'assistant de rédaction",
     "historique": "compte rendu des tâches automatiques",
+    "detentions": "le nom de la personne qui a eu un objet en main",
     "releves": "Journal des réponses reçues par courriel",
     "a_classer": "jusqu'à ce que le conseil syndical le classe",
 }

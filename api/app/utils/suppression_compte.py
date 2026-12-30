@@ -89,6 +89,13 @@ CONTENUS_GARDES: dict[tuple[str, str], str] = {
     ("vote_idee", "user_id"): "un soutien — sans lui, le compte d'une idée changerait",
     ("reponse_communaute", "auteur_id"): "une réplique dans un échange où d'autres ont répondu",
     ("notation_prestataire", "auteur_id"): "l'évaluation collective d'un prestataire",
+    ("objet_commun", "vu_par_id"): "la dernière fois qu'une clé ou un matériel a été vu",
+    ("detention_objet", "detenteur_id"): (
+        "une clé ou un matériel de la copropriété encore dehors : l'exemplaire reste compté "
+        "sorti, chez un « Ancien résident »"
+    ),
+    ("detention_objet", "saisi_par_id"): "qui a enregistré la sortie d'une clé ou d'un matériel",
+    ("detention_objet", "rendu_par_id"): "qui a enregistré son retour ou sa perte",
     (
         "delegation",
         "cree_par_id",

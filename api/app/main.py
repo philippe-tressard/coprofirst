@@ -86,6 +86,8 @@ from app.routers import ma_fiche, masquages
 from app.routers import equipements, patrimoine_branche, patrimoine_libelle
 from app.routers import lectures, manuel, noms
 from app.routers import langue  # langue de l'interface et glossaire (#3296)
+from app.routers import materiel  # les clés et le matériel de la copropriété (#4362)
+from app.utils.materiel import rappels as _rappels_objets
 from app.registre import routeur as registre  # le registre des installations (§4.11)
 from app.registre import relais as relais_push  # le relais des notifications push (#2494)
 from app.registre import relais_signalements  # le relais des signalements (#3734)
@@ -299,6 +301,7 @@ async def lifespan(app: FastAPI):
 
     _purge_notifications(scheduler)  # 04:38, les notifications lues de plus d'un an (#2535)
     purges_quotidiennes.enregistrer(scheduler)  # 04:52, les durées annoncées (#4107)
+    _rappels_objets.enregistrer(scheduler)  # 09:05, clés et matériel non rendus (#4362)
     from app.utils.effacements import enregistrer as _rejeu_effacements
 
     _rejeu_effacements(scheduler)  # 60 s après le démarrage : le pair qui prend la main (#3878)
@@ -407,7 +410,8 @@ app.include_router(prestataires_archivage.router)
 app.include_router(prestataires_metriques.router)
 #  Les routeurs sans particularité de montage (aucun chemin commun) : un `include_router` chacun.
 _SANS_PARTICULARITE = (sondages, idees, avis, annonces, annonces_hall, courriels_affaires, langue)
-for _routeur in (*_SANS_PARTICULARITE, manuel, noms, auth_suppression, uploads, faq, bailleur):
+_AUTRES = (manuel, noms, auth_suppression, uploads, faq, bailleur, materiel)
+for _routeur in (*_SANS_PARTICULARITE, *_AUTRES):
     app.include_router(_routeur.router)
 app.include_router(copropriete.router)
 #  Les bâtiments et les lots — extraits le 22/09/2026 (modularité, rang 1). Même
