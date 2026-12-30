@@ -128,7 +128,7 @@ export const DEMANDES_ACCES: Record<string, string> = {
 	'Programmez ce Vigik pour le bâtiment, au nom du demandeur.':
 		'Program this Vigik for the block, in the requester’s name.',
 	'Programmez ces Vigik pour le bâtiment, au nom du demandeur.':
-		'Program these Vigik fobs for the block, in the requester’s name.',
+		'Program these Vigik for the block, in the requester’s name.',
 	'Dans {site}, passez cette télécommande de « STOCK » au nom du demandeur.':
 		'In {site}, change this remote from “STOCK” to the requester’s name.',
 	'Dans {site}, passez ces télécommandes de « STOCK » au nom du demandeur.':

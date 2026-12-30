@@ -6,7 +6,6 @@
 import { api } from './client';
 import type { ApercuCanal } from './types';
 
-type TypeBadge = 'vigik' | 'telecommande';
 export type RaisonDemande = 'perte' | 'vol' | 'supplementaire';
 export type EtapeDemande = 'ancien' | 'stock' | 'affectation' | 'site' | 'remise' | 'facturation';
 export type LieuRemise = 'bal_demandeur' | 'bal_bailleur' | 'main_propre';
