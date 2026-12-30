@@ -18,6 +18,7 @@ const COMPTE = {
 	liens: [],
 	sans_compte: false,
 	fiche_sans_compte: null,
+	compte_ouvert: true,
 	nb_a_verifier: 0,
 	rang_coproprietaire: null,
 	coproprietaire: '',
@@ -46,7 +47,11 @@ async function ouvrirLaSaisie(page: Page, demandeur: Demandeur) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/admin/fiches/recherche')
 			return {
-				lignes: [COMPTE, { ...COMPTE, id: 22, titre: 'Paul MARTIN', sans_compte: true }],
+				lignes: [
+					COMPTE,
+					{ ...COMPTE, id: 22, titre: 'Paul MARTIN', sans_compte: true },
+					{ ...COMPTE, id: 23, titre: 'Zoé DURAND', compte_ouvert: false },
+				],
 				filtres: { batiments: [], etages: [], natures: [] },
 			};
 		if (chemin === '/api/acces/demandes/demandeurs/21') return demandeur;
@@ -60,6 +65,7 @@ async function ouvrirLaSaisie(page: Page, demandeur: Demandeur) {
 	await page.getByRole('button', { name: 'Saisir une demande' }).click();
 	const formulaire = page.locator('.formulaire-creation');
 	await formulaire.getByRole('searchbox').fill('durand');
+	await expect(formulaire.getByRole('button', { name: /Zoé DURAND/ })).toHaveCount(0);
 	await formulaire.getByRole('button', { name: /Anne DURAND/ }).click();
 	return { formulaire, ecritures };
 }

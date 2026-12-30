@@ -34,7 +34,7 @@
 
 	onMount(async () => {
 		try {
-			comptes = await comptesDuSite();
+			comptes = (await comptesDuSite()).filter((c) => c.compte_ouvert);
 		} catch (e) {
 			erreur = messageErreur(e, $t('Les comptes n’ont pas pu être lus.'));
 		}

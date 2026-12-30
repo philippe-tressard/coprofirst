@@ -280,6 +280,10 @@
       "fr": "Ce code figure au fichier du syndic pour un autre lot : le conseil syndical peut le corriger",
       "en": "This code is in the managing agent's file for another unit: the co-owners' council can correct it"
     },
+    "ce_compte_n_est_pas_ouvert": {
+      "fr": "Ce compte n'est pas ouvert : choisissez une autre personne.",
+      "en": "This account is not open: choose another person."
+    },
     "ce_compte_n_est_pas_rattache_a_ce_lot": {
       "fr": "Ce compte n'est pas rattaché à ce lot",
       "en": "This account is not linked to this unit"

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.models.core import StatutUtilisateur, Utilisateur
 from app.utils.demandes_acces.reglages import site_affiche
 from tests.aides_demandes_acces import louer, regler, scene_fixture  # noqa: F401 — fixture
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
@@ -66,12 +67,49 @@ def test_le_resident_et_son_bailleur_l_apprennent_pas_celui_qui_la_saisit(scene)
     assert scene.cloches(scene.conseil_id) == []
 
 
+def test_le_courriel_au_conseil_ne_part_pas_a_celui_qui_la_saisit(scene, monkeypatch):
+    partis: list = []
+
+    async def _au_conseil(code, to_recipients, context, *_, **champs):
+        partis.append((code, [d[1] for d in to_recipients]))
+
+    monkeypatch.setattr("app.utils.email.send_email_group", _au_conseil)
+    monkeypatch.setattr(
+        "app.utils.demandes_acces.creation.membres_cs_notifiables",
+        lambda _session: [(scene.conseil_id, "saisit@exemple.test"), (0, "autre@exemple.test")],
+    )
+    _saisir(scene)
+    assert partis == [("vigik_commande_recue", ["autre@exemple.test"])]
+
+
 def test_seul_le_conseil_saisit_pour_un_autre_et_pour_un_lot_qui_est_le_sien(scene):
     _saisir(scene, qui=scene.proprio, attendu=403)
     _saisir(scene, user_id=scene.locataire_id, attendu=409)  # il ne loue pas ce lot
     _saisir(scene, user_id=999_999, attendu=404)
     _saisir(scene, quantite=6, attendu=422)
+    _saisir(scene, raison=None, attendu=422)  # sans lui, l'ancien badge resterait actif
     assert scene.conseil.get("/acces/demandes").json() == []
+
+
+@pytest.mark.parametrize(
+    "etat", [{"actif": False}, {"statut": StatutUtilisateur.admin_technique}], ids=str
+)
+def test_un_compte_ferme_ou_technique_ne_demande_rien(scene, etat):
+    """Il ne lirait jamais la suite, et le syndic le facturerait."""
+    with scene.session() as s:
+        compte = s.get(Utilisateur, scene.proprio_id)
+        for champ, valeur in etat.items():
+            setattr(compte, champ, valeur)
+        s.commit()
+    refus = _saisir(scene, attendu=409)
+    assert refus["detail"].startswith("Ce compte n'est pas ouvert")
+    lots = scene.conseil.get(f"/acces/demandes/demandeurs/{scene.proprio_id}")
+    assert lots.status_code == 409
+    assert scene.conseil.get("/acces/demandes").json() == []
+    #  L'écran ne le propose pas : la recherche le montre encore, mais le dit fermé.
+    trouves = scene.admin.get("/admin/fiches/recherche?objet=personnes").json()["lignes"]
+    assert {li["id"]: li["compte_ouvert"] for li in trouves}[scene.proprio_id] is False
+    assert {li["id"]: li["compte_ouvert"] for li in trouves}[scene.locataire_id] is True
 
 
 def test_avant_de_saisir_ses_lots_et_qui_paiera(scene):

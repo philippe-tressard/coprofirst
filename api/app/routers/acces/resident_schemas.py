@@ -53,6 +53,8 @@ class DemandeSaisieIn(_DemandeAcces):
     """Le conseil la saisit au nom de celui qui a besoin du badge."""
 
     user_id: int
+    #: Exigée ici : sans elle, l'ancien badge perdu ou volé resterait actif.
+    raison: Raison
     #: Lu par le conseil seul.
     commentaire_cs: Optional[Commentaire] = None
 
