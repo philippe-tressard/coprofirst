@@ -343,6 +343,12 @@
 			<BadgesCopropriete />
 		{/snippet}
 	</ChargementDiffere>
+{:else if onglet === 'materiel'}
+	<ChargementDiffere charger={() => import('#lib/components/materiel/OngletMateriel.svelte')}>
+		{#snippet contenu(OngletMateriel)}
+			<OngletMateriel />
+		{/snippet}
+	</ChargementDiffere>
 {:else if onglet === 'reporting'}
 	<ChargementDiffere charger={() => import('#lib/components/reporting/OngletReporting.svelte')}>
 		{#snippet contenu(OngletReporting)}

@@ -162,7 +162,7 @@ _COLLECTE = (
     "<li><strong>Access devices:</strong> Vigik access fobs and car park remote controls, with "
     "their holder and the unit they are attached to.</li>"
     + CLES_ET_MATERIEL_EN
-    "<li><strong>Internal audience measurement (telemetry):</strong> "
+    + "<li><strong>Internal audience measurement (telemetry):</strong> "
     + anonyme.COLLECTE_EN
     + " no advertising and does not leave the application. You "
     "can <strong>refuse</strong> it and <strong>erase</strong> your history from "

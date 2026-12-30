@@ -1,0 +1,154 @@
+<!--
+  La FICHE d'une clé ou d'un matériel (#4362), à la création comme à la correction. Un nom et
+  un rangement suffisent : le repère se pose seul, la quantité vaut un, le reste est plié.
+  Vider un tiroir de vingt clés doit prendre dix minutes, pas une soirée.
+
+  Comme `ChampsEquipement`, il ne porte ni `<form>`, ni pied, ni titre. Ses sections sont
+  celles de la déclaration (`#lib/entites/materiel`), dans l'ordre du cadre.
+-->
+<script context="module" lang="ts">
+	let compteur = 0;
+</script>
+
+<script lang="ts">
+	import type { ObjetCommun } from '#lib/api/index.ts';
+	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import PerimetrePicker from '#lib/components/PerimetrePicker.svelte';
+	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
+	import SectionTitre from '#lib/components/SectionTitre.svelte';
+	import { libellePerimetre } from '#lib/apercu-perimetre.ts';
+	import { MATERIEL } from '#lib/entites/materiel.ts';
+	import { sectionPresente, type Etat } from '#lib/entites/types.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
+	import {
+		LIBELLE_OBJET_MAX,
+		NATURES_OBJET,
+		NOTE_OBJET_MAX,
+		QUANTITE_MAX,
+		RANGEMENT_MAX,
+		REPERE_MAX,
+		type SaisieObjet,
+	} from '#lib/materiel.ts';
+	import { pliageDe, requisDe } from '#lib/pliage.ts';
+	import PhotosObjet from './PhotosObjet.svelte';
+
+	export let saisie: SaisieObjet;
+	export let etat: Etat = 'creation';
+	/** Les rangements déjà employés, proposés à la frappe. */
+	export let rangements: string[] = [];
+	/** La fiche corrigée : ses photos s'envoient une à une. */
+	export let objetId: number | null = null;
+	export let onPhotos: (maj: ObjetCommun) => void = () => {};
+
+	const id = `objet-commun-${++compteur}`;
+
+	$: estCle = saisie.nature === 'cle';
+	$: ouvre = $libellePerimetre(saisie.perimetre_cible, `${id}-ouvre`);
+	$: noteSaisie = !!saisie.note.trim();
+</script>
+
+<SectionTitre
+	id="{id}-nom"
+	libelle={$t('Nom')}
+	bind:valeur={saisie.libelle}
+	maxlength={LIBELLE_OBJET_MAX}
+	placeholder={estCle ? $t('Toit du bâtiment 2, local technique…') : $t('Tondeuse, échelle…')}
+/>
+
+{#if sectionPresente(MATERIEL, etat, 'nature')}
+	<SectionFormulaire
+		titre={$t('Type')}
+		requis={requisDe(MATERIEL, 'nature')}
+		rempli
+		idTitre="{id}-type"
+	>
+		<ChoixPastilles
+			options={NATURES_OBJET.map((n) => ({ val: n.val, label: $t(n.label) }))}
+			bind:valeur={saisie.nature}
+			tous={false}
+			libelle={$t('Type')}
+		/>
+	</SectionFormulaire>
+{/if}
+
+<SectionFormulaire
+	titre={$t('Rangement')}
+	requis={requisDe(MATERIEL, 'suivi')}
+	rempli={!!saisie.rangement.trim() && !!saisie.quantite}
+>
+	<label class="field champ-large">
+		<span>{$t('Où il se range')}<EtoileRequis vide={!saisie.rangement.trim()} /></span>
+		<input
+			bind:value={saisie.rangement}
+			maxlength={RANGEMENT_MAX}
+			list="{id}-rangements"
+			placeholder={$t('Boîte à clés du local vélos, crochet 4')}
+			required
+		/>
+	</label>
+	<datalist id="{id}-rangements">
+		{#each rangements as r (r)}<option value={r}></option>{/each}
+	</datalist>
+	<div class="form-grid">
+		<label class="field">
+			<span>{$t('Quantité')}<EtoileRequis vide={!saisie.quantite} /></span>
+			<input type="number" min="1" max={QUANTITE_MAX} bind:value={saisie.quantite} required />
+			<span class="aide">{$t('Les exemplaires identiques, sous un seul repère.')}</span>
+		</label>
+		<label class="field">
+			{$t('Repère')}
+			<input
+				bind:value={saisie.repere}
+				maxlength={REPERE_MAX}
+				placeholder={estCle ? 'C-04' : 'M-02'}
+				required={etat !== 'creation'}
+			/>
+			<span class="aide">
+				{etat === 'creation'
+					? $t('Ce que dit l’étiquette. Vide, le numéro suivant.')
+					: $t('Ce que dit l’étiquette : le changer oblige à la réimprimer.')}
+			</span>
+		</label>
+	</div>
+</SectionFormulaire>
+
+{#if estCle}
+	<SectionFormulaire
+		titre={$t('Ce qu’elle ouvre')}
+		pliable={pliageDe(MATERIEL, 'perimetre')}
+		requis={requisDe(MATERIEL, 'perimetre')}
+		rempli={saisie.perimetre_cible.length > 0}
+		valeurModifiee={saisie.perimetre_cible.length > 0}
+		resume={ouvre || $t('non précisé')}
+	>
+		<PerimetrePicker bind:value={saisie.perimetre_cible} titre="" requis={false} />
+	</SectionFormulaire>
+{/if}
+
+<SectionFormulaire
+	titre={$t('Note')}
+	pliable={pliageDe(MATERIEL, 'description')}
+	requis={requisDe(MATERIEL, 'description')}
+	rempli={noteSaisie}
+	valeurModifiee={noteSaisie}
+	resume={noteSaisie ? $t('renseignée') : $t('aucune')}
+	pour="{id}-note"
+>
+	<div class="field">
+		<textarea id="{id}-note" rows="3" maxlength={NOTE_OBJET_MAX} bind:value={saisie.note}
+		></textarea>
+	</div>
+</SectionFormulaire>
+
+<SectionFormulaire
+	titre={$t('Photos')}
+	pliable={pliageDe(MATERIEL, 'pieces_jointes')}
+	requis={requisDe(MATERIEL, 'pieces_jointes')}
+	rempli={saisie.photos.length > 0}
+	resume={saisie.photos.length
+		? $tn('{n} photo', '{n} photos', saisie.photos.length)
+		: $t('aucune')}
+>
+	<PhotosObjet id="{id}-photos" bind:urls={saisie.photos} {objetId} onChange={onPhotos} />
+</SectionFormulaire>

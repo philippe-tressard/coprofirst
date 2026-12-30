@@ -1,0 +1,148 @@
+/**
+ * Les GESTES sur une clé ou un matériel (#4362) : prendre, rendre, confier, perdre, vérifier.
+ *
+ * Écrits une fois pour la carte repliée et la carte ouverte. Chacun remplace la fiche par
+ * celle que le serveur rend. Un geste en cours en refuse un second sur la même fiche : deux
+ * appuis sur « Je prends » sortiraient deux exemplaires.
+ *
+ * Refusé (un autre membre du conseil l'a pris entre-temps), la liste se relit : elle était
+ * périmée.
+ */
+import { get, writable, type Readable } from 'svelte/store';
+import {
+	materiel as materielApi,
+	type Detention,
+	type ObjetCommun,
+	type RemiseObjet,
+} from '#lib/api/index.ts';
+import { toast } from '#lib/components/Toast.svelte';
+import { confirmer } from '#lib/confirmation.ts';
+import { fmtDate } from '#lib/date.ts';
+import { tenter } from '#lib/erreurs.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
+
+export interface GestesObjet {
+	/** La fiche dont un geste est en cours : ses boutons se figent. */
+	enCours: Readable<number | null>;
+	/** « Je prends » — de sa place, ou des mains de qui l'avait. */
+	prendre(o: ObjetCommun, de?: Detention): Promise<boolean>;
+	rendre(o: ObjetCommun, d: Detention): Promise<boolean>;
+	confier(o: ObjetCommun, remise: RemiseObjet): Promise<boolean>;
+	/** `null` : garde permanente. */
+	changerRetour(o: ObjetCommun, d: Detention, jour: string | null): Promise<boolean>;
+	/** La tournée : je l'ai sous les yeux. */
+	vu(o: ObjetCommun): Promise<boolean>;
+	/** L'exemplaire que quelqu'un avait ; sans lui, un qui n'est plus à sa place. */
+	perdre(o: ObjetCommun, d?: Detention): Promise<boolean>;
+	retrouver(o: ObjetCommun): Promise<boolean>;
+	panne(o: ObjetCommun, enPanne: boolean): Promise<boolean>;
+}
+
+export function gestesObjet(
+	remplacer: (maj: ObjetCommun) => void,
+	relire: () => Promise<void>,
+): GestesObjet {
+	const enCours = writable<number | null>(null);
+
+	async function faire(
+		o: ObjetCommun,
+		action: () => Promise<ObjetCommun>,
+		annonce: (maj: ObjetCommun) => string,
+	): Promise<boolean> {
+		if (get(enCours) !== null) return false;
+		enCours.set(o.id);
+		const fait = await tenter(async () => {
+			const maj = await action();
+			remplacer(maj);
+			toast('success', annonce(maj));
+		});
+		if (!fait && navigator.onLine) await tenter(relire);
+		enCours.set(null);
+		return fait;
+	}
+
+	const t = () => get(traduction);
+
+	return {
+		enCours,
+		prendre: (o, de) =>
+			faire(
+				o,
+				() => materielApi.prendre(o.id, de ? { detention_id: de.id } : {}),
+				(maj) =>
+					t()('{repere} : retour attendu le {date}', {
+						repere: o.repere,
+						//  Le plus récent : on peut en avoir déjà un autre en main.
+						date: fmtDate(maj.sorties.findLast((d) => d.moi)?.retour_prevu),
+					}),
+			),
+		rendre: (o, d) =>
+			faire(
+				o,
+				() => materielApi.rendre(d.id),
+				(maj) =>
+					t()('{repere} est rendu : {rangement}', {
+						repere: o.repere,
+						rangement: maj.rangement,
+					}),
+			),
+		confier: (o, remise) =>
+			faire(
+				o,
+				() => materielApi.confier(o.id, remise),
+				() => t()('{repere} est confié', { repere: o.repere }),
+			),
+		changerRetour: (o, d, jour) =>
+			faire(
+				o,
+				() => materielApi.changerRetour(d.id, jour),
+				() =>
+					jour
+						? t()('{repere} : retour attendu le {date}', { repere: o.repere, date: fmtDate(jour) })
+						: t()('{repere} : garde permanente', { repere: o.repere }),
+			),
+		vu: (o) =>
+			faire(
+				o,
+				() => materielApi.vu(o.id),
+				() => t()('{repere} : vu aujourd’hui', { repere: o.repere }),
+			),
+		async perdre(o, d) {
+			const oui = await confirmer({
+				titre: t()('Introuvable'),
+				message: d
+					? t()('{nom} a perdu {repere} ? L’exemplaire ne compte plus parmi ceux qui restent.', {
+							nom: d.nom,
+							repere: o.repere,
+						})
+					: t()(
+							'Un exemplaire de {repere} n’est plus à sa place ? Il ne compte plus parmi ceux qui restent.',
+							{ repere: o.repere },
+						),
+				libelleConfirmer: t()('Déclarer perdu'),
+				danger: true,
+			});
+			if (!oui) return false;
+			return faire(
+				o,
+				() => materielApi.perdre(o.id, d?.id ?? null),
+				() => t()('{repere} : un exemplaire perdu', { repere: o.repere }),
+			);
+		},
+		retrouver: (o) =>
+			faire(
+				o,
+				() => materielApi.retrouver(o.id),
+				() => t()('{repere} est retrouvé', { repere: o.repere }),
+			),
+		panne: (o, enPanne) =>
+			faire(
+				o,
+				() => materielApi.update(o.id, { en_panne: enPanne }),
+				() =>
+					enPanne
+						? t()('{repere} est noté en panne', { repere: o.repere })
+						: t()('{repere} fonctionne de nouveau', { repere: o.repere }),
+			),
+	};
+}
