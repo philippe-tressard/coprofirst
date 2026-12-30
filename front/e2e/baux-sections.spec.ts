@@ -216,6 +216,16 @@ test('le bailleur : les mêmes sections, sans recherche ni son propre nom', asyn
 	await expect(recherche(page)).toHaveCount(0);
 });
 
+test('le chevron du bandeau dit s’il est ouvert', async ({ page }) => {
+	const { alice } = await ouvrir(page);
+	const chevron = bandeau(alice).locator('.sr-chevron');
+	await expect(chevron).toHaveCSS('transform', 'none');
+	await ouvrirLaPersonne(alice);
+	//  Le MÊME signe, retourné : un second glyphe annulerait le retournement.
+	await expect(chevron).toHaveText('▼');
+	await expect(chevron).toHaveCSS('transform', 'matrix(1, 0, 0, -1, 0, 0)');
+});
+
 test('ouvrir une section garde son bandeau à l’écran @mise-en-page', async ({ page }) => {
 	//  Le défaut que l'accordéon crée : la section du dessus se replie, tout remonte, et le
 	//  bandeau qu'on vient de toucher sort de la fenêtre.

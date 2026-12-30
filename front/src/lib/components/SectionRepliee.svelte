@@ -64,7 +64,9 @@
 		</span>
 		<slot name="etat" />
 		{#if compte !== null}<Compte n={compte} />{/if}
-		<span class="sr-chevron">{ouvert ? '▲' : '▼'}</span>
+		<!--  UN signe, que le style retourne. Changer aussi de glyphe annulait le retournement :
+		      un bandeau ouvert montrait le même « ▼ » qu'un bandeau fermé (30/12/2026). -->
+		<span class="sr-chevron" aria-hidden="true">▼</span>
 	</button>
 	{#if ouvert || (garder && vu)}
 		<div class="sr-contenu" hidden={!ouvert}><slot /></div>
