@@ -51,6 +51,10 @@ export interface ObjetCommun {
 	/** SERVI ; vide quand on ne sait pas ce que la clé ouvre. */
 	ouvre_libelle: string;
 	rangement: string;
+	/** Le périmètre où il se range — des CODES ; le lieu en clair est `rangement_lieu`. */
+	rangement_perimetre: string[];
+	/** SERVI ; vide quand le périmètre du rangement n'est pas précisé. */
+	rangement_lieu: string;
 	en_panne: boolean;
 	note: string | null;
 	photos_urls: string[];
@@ -68,6 +72,7 @@ export interface ObjetCommun {
 export interface ObjetModifie {
 	libelle: string;
 	rangement: string;
+	rangement_perimetre: string[];
 	/** `null` à la création : le prochain de la série. */
 	repere: string | null;
 	quantite: number;

@@ -16,7 +16,7 @@
  * |---|---|---|
  * | Titre | Nom | ce qui l'identifie : « Toit du bâtiment 2 », « Tondeuse » |
  * | Nature | Type | clé, matériel ou consommable : ce que l'objet EST |
- * | Suivi | Rangement | où il se trouve quand personne ne l'a, combien, sous quel repère |
+ * | Suivi | Rangement | où il se trouve quand personne ne l'a (périmètre, lieu exact), combien, sous quel repère |
  * | Périmètre | Ce qu'elle ouvre | une clé ouvre des lieux, comme un badge |
  *
  * ## Qui consomme cette déclaration
@@ -61,7 +61,7 @@ export const MATERIEL: EntiteDeclaree = {
 		},
 		{
 			id: 'suivi',
-			objet: 'Où il se range · combien d’exemplaires · le repère de l’étiquette',
+			objet: 'Où il se range (périmètre et lieu exact) · combien d’exemplaires · le repère de l’étiquette',
 			requis: true,
 			titreEcran: ['Rangement'],
 		},

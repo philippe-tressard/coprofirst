@@ -14,12 +14,13 @@
 	import type { ObjetCommun } from '#lib/api/index.ts';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import LibelleGroupe from '#lib/components/LibelleGroupe.svelte';
 	import PerimetrePicker from '#lib/components/PerimetrePicker.svelte';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import SectionTitre from '#lib/components/SectionTitre.svelte';
 	import { libellePerimetre } from '#lib/apercu-perimetre.ts';
 	import { MATERIEL } from '#lib/entites/materiel.ts';
-	import { sectionPresente, type Etat } from '#lib/entites/types.ts';
+	import { libelleSection, sectionPresente, type Etat } from '#lib/entites/types.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 	import {
 		LIBELLE_OBJET_MAX,
@@ -85,20 +86,22 @@
 	requis={requisDe(MATERIEL, 'suivi')}
 	rempli={!!saisie.rangement.trim() && !vide}
 >
-	<label class="field champ-large">
-		<span>{$t('Lieu exact')}<EtoileRequis vide={!saisie.rangement.trim()} /></span>
-		<input
-			bind:value={saisie.rangement}
-			maxlength={RANGEMENT_MAX}
-			list="{id}-rangements"
-			placeholder={$t('Boîte à clés du local vélos, crochet 4')}
-			required
-		/>
-	</label>
-	<datalist id="{id}-rangements">
-		{#each rangements as r (r)}<option value={r}></option>{/each}
-	</datalist>
-	<div class="form-grid">
+	<div class="form-grid form-grid-2">
+		<div class="field">
+			<LibelleGroupe titre={libelleSection('perimetre', $t)} id="{id}-ou">
+				<PerimetrePicker bind:value={saisie.rangement_perimetre} titre="" requis={false} />
+			</LibelleGroupe>
+		</div>
+		<label class="field">
+			<span>{$t('Lieu exact')}<EtoileRequis vide={!saisie.rangement.trim()} /></span>
+			<input
+				bind:value={saisie.rangement}
+				maxlength={RANGEMENT_MAX}
+				list="{id}-rangements"
+				placeholder={$t('Boîte à clés du local vélos, crochet 4')}
+				required
+			/>
+		</label>
 		<label class="field">
 			<span>{stock ? $t('En stock') : $t('Quantité')}<EtoileRequis {vide} /></span>
 			<input
@@ -133,6 +136,9 @@
 			</span>
 		</label>
 	</div>
+	<datalist id="{id}-rangements">
+		{#each rangements as r (r)}<option value={r}></option>{/each}
+	</datalist>
 </SectionFormulaire>
 
 {#if saisie.nature === 'cle'}

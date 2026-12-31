@@ -14,6 +14,7 @@ import type {
 import { jourIso } from '#lib/date.ts';
 import { classeTraduite, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
+import { SEPARATEUR } from '#lib/separateurs.ts';
 import { contientTousLesMots } from '#lib/texte.ts';
 
 /** Les longueurs du serveur (`models/materiel.py`) et son plafond de photos. */
@@ -126,7 +127,15 @@ export function filtrerObjets(liste: ObjetCommun[], f: FiltresObjets): ObjetComm
 			(!f.nature || o.nature === f.nature) &&
 			(!f.suivi || !!RETENU[f.suivi]?.(o)) &&
 			contientTousLesMots(
-				[o.repere, o.libelle, o.rangement, o.ouvre_libelle, o.note, ...o.sorties.map((d) => d.nom)],
+				[
+					o.repere,
+					o.libelle,
+					o.rangement,
+					o.rangement_lieu,
+					o.ouvre_libelle,
+					o.note,
+					...o.sorties.map((d) => d.nom),
+				],
 				f.recherche,
 			),
 	);
@@ -151,6 +160,10 @@ export const parNature = (liste: ObjetCommun[]): SectionObjets[] =>
 export const rangementsConnus = (liste: ObjetCommun[]): string[] =>
 	[...new Set(liste.map((o) => o.rangement))].sort((a, b) => a.localeCompare(b, 'fr'));
 
+/** Où il se range, en entier : « Bât. 2 › Caves — Local EAU ». */
+export const ouSeRange = (o: ObjetCommun): string =>
+	o.rangement_lieu ? `${o.rangement_lieu}${SEPARATEUR.tiret}${o.rangement}` : o.rangement;
+
 /** L'exemplaire que le lecteur a en main. */
 export const lemien = (o: ObjetCommun): Detention | undefined => o.sorties.find((d) => d.moi);
 
@@ -164,6 +177,8 @@ export interface SaisieObjet {
 	nature: NatureObjet;
 	libelle: string;
 	rangement: string;
+	/** Vide : le périmètre du rangement n'est pas précisé. */
+	rangement_perimetre: string[];
 	/** Vide : le prochain de la série, posé par le serveur. */
 	repere: string;
 	/** Un champ de nombre vidé rend `null`. */
@@ -174,10 +189,11 @@ export interface SaisieObjet {
 }
 
 /** Une fiche neuve reprend le type et le rangement de la précédente : on vide un tiroir. */
-export const saisieViergeObjet = (nature: NatureObjet = 'cle', rangement = ''): SaisieObjet => ({
-	nature,
+export const saisieViergeObjet = (precedente?: SaisieObjet): SaisieObjet => ({
+	nature: precedente?.nature ?? 'cle',
 	libelle: '',
-	rangement,
+	rangement: precedente?.rangement ?? '',
+	rangement_perimetre: [...(precedente?.rangement_perimetre ?? [])],
 	repere: '',
 	quantite: 1,
 	perimetre_cible: [],
@@ -189,6 +205,7 @@ export const saisieDeLObjet = (o: ObjetCommun): SaisieObjet => ({
 	nature: o.nature,
 	libelle: o.libelle,
 	rangement: o.rangement,
+	rangement_perimetre: [...o.rangement_perimetre],
 	repere: o.repere,
 	quantite: o.quantite,
 	perimetre_cible: [...o.perimetre_cible],
@@ -210,6 +227,7 @@ export const objetIncomplet = (s: SaisieObjet): boolean =>
 const corpsDeLObjet = (s: SaisieObjet): ObjetModifie => ({
 	libelle: s.libelle,
 	rangement: s.rangement,
+	rangement_perimetre: s.rangement_perimetre,
 	repere: s.repere.trim() || null,
 	quantite: s.quantite ?? 1,
 	perimetre_cible: s.nature === 'cle' ? s.perimetre_cible : [],
