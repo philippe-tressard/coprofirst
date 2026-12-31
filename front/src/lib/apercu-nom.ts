@@ -11,6 +11,7 @@
 import { derived } from 'svelte/store';
 import { noms, type NomRendu, type NomSaisi } from '#lib/api/index.ts';
 import { apercuServi } from '#lib/apercu-serveur.ts';
+import { attendreAuPlus } from '#lib/attente-bornee.ts';
 
 const servi = apercuServi<NomSaisi, NomRendu>(
 	(personne) => noms.affiche(personne),
@@ -37,10 +38,10 @@ export function nomsConnus(
 }
 
 /** Pour un geste qui attend le nom (un message, une confirmation) : sans délai,
- *  et `''` si le serveur ne répond pas — le geste n'est jamais bloqué. */
+ *  et `''` si le serveur échoue ou tarde trop — le geste n'est jamais bloqué. */
 export async function nomSaisiImmediat(personne: NomSaisi): Promise<string> {
 	try {
-		return (await servi.immediat(personne)).nom_affiche;
+		return (await attendreAuPlus(servi.immediat(personne), { nom_affiche: '' })).nom_affiche;
 	} catch {
 		return '';
 	}
