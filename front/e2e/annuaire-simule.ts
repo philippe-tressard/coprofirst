@@ -60,7 +60,7 @@ const RAPPROCHE: Rapprochement = {
 	inscrit_nom_affiche: nomServi({ prenom: 'Jean', nom: 'Bernard' }),
 	lien_a_revoir: false,
 };
-const RIEN: Rapprochement = {
+export const RIEN: Rapprochement = {
 	user_id: null,
 	batiment_id: null,
 	batiment_nom: null,

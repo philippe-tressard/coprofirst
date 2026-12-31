@@ -12,6 +12,7 @@ import { sectionAnnuaire } from './sections';
 import { nomServi } from './noms-servis';
 import {
 	CS,
+	RIEN,
 	SYNDIC,
 	rapproche,
 	enregistrer,
