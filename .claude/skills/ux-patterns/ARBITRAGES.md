@@ -292,3 +292,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : la liste entière faisait défiler tout le parc pour lire ce que détient une personne.
 - **Écarté** : un second pliage par type, demandé puis retiré le même jour (« pour tout voir »).
 - **Tenu par** : `front/e2e/badges-par-porteur.spec.ts`, `api/tests/test_porteur_cle.py`, `npm run lint:accordeon`.
+
+### n° 140 · en vigueur — Une liste à une seule rangée de pastilles porte sa recherche sur la même ligne
+31/12/2026 · #4429 · l'utilisateur, sur capture puis maquette ; règles dérivées (l'aide, les bandeaux, les Archives) · `LISTES.md` §5 bis
+- **Décidé** : sur le fil d'activité de l'accueil, la recherche tient sur la ligne « Portée » (`ReglagesUneLigne`) : aux deux tiers de l'espace libre, calée sur le bord droit des cartes. Au téléphone, une loupe ouvre le champ à la place des pastilles et ✕ les ramène. Sans pastille, le champ est seul sur la ligne. Le fil seul : les autres listes gardent la recherche en tête (n° 19), et l'action d'un onglet d'Admin sa rangée (n° 79).
+- **Règles dérivées** : l'aide « Cherche dans » ne paraît que dans le champ, par-dessus, pour que la liste ne bouge pas. Un dossier suit la recherche du serveur, toute autre carte ce qu'elle montre. Une recherche se lit à plat, Archives comprises, et le compteur dit les cartes visibles. Les urgences et les épinglés trouvés y reviennent, leur bandeau restant en place : c'est la seule exception au n° 129, et la carte ne se déplie qu'à un endroit.
+- **Pourquoi** : « ajouter une recherche sur les 2/3 de l'espace vide en conservant la ligne ».
+- **Écarté** : masquer les bandeaux à la frappe (le champ sauterait sous les doigts) ; ouvrir les Archives d'office ; étendre la ligne aux autres écrans.
+- **Tenu par** : `front/e2e/recherche-fil.spec.ts`.

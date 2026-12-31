@@ -23,7 +23,7 @@ import { autotest } from './lib-autotest.mjs';
 /** Fichier → animation(s) permise(s), et pourquoi : une ATTENTE en cours — ou un décor voulu. */
 const ATTENTES = {
 	'styles/composants.css': ['spin', 'le spinner : un chargement en cours'],
-	'routes/(app)/tableau-de-bord/+page.svelte': ['shimmer', 'le squelette pendant le chargement'],
+	'lib/components/SqueletteAccueil.svelte': ['shimmer', 'le squelette pendant le chargement'],
 	'lib/components/IconeAttente.svelte': [
 		'clignote-attente',
 		'le ⏳ d’un travail de plusieurs secondes : l’assistant IA (17/10/2026), un PDF (#4099)',

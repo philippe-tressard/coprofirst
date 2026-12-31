@@ -56,7 +56,7 @@ const EXTENSIONS = ['.ts', '.js', '.svelte'];
 const SEUIL = 16;
 
 /** Le nombre de groupes de jumelles, mesuré le 16/12/2026 (#3588) — il ne fait que baisser. */
-const PLAFOND = 18;
+const PLAFOND = 17;
 
 /** Cas zéro : `front/src` portait 3 180 fonctions le 16/12/2026. */
 const PLANCHER_FONCTIONS = 2000;

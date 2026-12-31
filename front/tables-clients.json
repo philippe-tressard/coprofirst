@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.123.0",
+  "version": "1.124.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -811,6 +811,13 @@
         "Épinglé": "Pinned",
         "Rien de récent qui vous concerne": "Nothing recent that concerns you",
         "Aucune activité récente": "No recent activity",
+        "Fermer la recherche": "Close search",
+        "Rechercher": "Search",
+        "dossiers et leurs suites, actualités, annonces, archives": "cases and their updates, news, ads, archives",
+        "{n} élément trouvé": "{n} item found",
+        "{n} éléments trouvés": "{n} items found",
+        "Rien pour « {terme} »": "Nothing for “{terme}”",
+        "Essayez un autre mot, ou un mot de moins.": "Try another word, or one word fewer.",
         "Les mouvements de la résidence apparaîtront ici.": "Activity in the residence will appear here.",
         "Impossible d'afficher les demandes": "Unable to display the requests",
         "Aucun dossier trouvé": "No case found",
