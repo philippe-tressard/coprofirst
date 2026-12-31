@@ -92,6 +92,9 @@ const CLE: CleDeChargesReglee = {
 };
 
 /** Un nom proche du plafond de la route (60 caractères). */
+/** Les sections pliées en tête d'écran (arbitrage n° 143). */
+const SECTIONS = [/Constats/, /Clés de charges/, /Plan de la résidence/];
+
 const NOM_LONG = 'Local à vélos, poussettes et trottinettes du rez-de-chaussée';
 
 async function ouvrir(page: Page, ...places: MonLot[]) {
@@ -290,6 +293,23 @@ test('le tableau défile seul : la page ne s’élargit pas, même en texte larg
 	await page.getByRole('button', { name: 'Périmètres du lot 902' }).click();
 	await expect(page.getByText('Tantièmes : Générales 8/10000')).toBeVisible();
 	await attendreSansDefilementHorizontal(page);
+	//  Pliées, les trois sections du haut ne montrent rien à mesurer.
+	for (const titre of SECTIONS) {
+		await deplier(page, titre);
+		await attendreSansDefilementHorizontal(page);
+	}
+});
+
+test('des constats illisibles se disent sur le bandeau plié, sans compte (arbitrage n° 143)', async ({
+	page,
+}) => {
+	await ouvrir(page);
+	await page.route('**/api/lots/admin/constats', (route) =>
+		route.fulfill({ status: 500, json: { detail: 'Panne' } }),
+	);
+	await page.reload();
+	await attendreHydratation(page);
+	await expect(bandeau(page, /Constats/)).toHaveText(/Constats\s*Chargement impossible\s*▼/);
 });
 
 test('@sombre — Admin › Lots : constats, clés de charges et détail d’un lot se lit au thème sombre', async ({
@@ -299,7 +319,7 @@ test('@sombre — Admin › Lots : constats, clés de charges et détail d’un 
 	await page.getByRole('button', { name: 'Périmètres du lot 902' }).click();
 	await expect(page.getByText('Tantièmes : Générales 8/10000')).toBeVisible();
 	await forcerTheme(page, 'sombre');
-	for (const titre of [/Constats/, /Clés de charges/]) {
+	for (const titre of SECTIONS) {
 		await deplier(page, titre);
 		await attendreLisible(page, '#contenu');
 	}

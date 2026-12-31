@@ -172,6 +172,7 @@
 <SectionRepliee
 	titre={$t('Constats')}
 	niveau={2}
+	precision={erreur ? $t('Chargement impossible') : ''}
 	compte={chargement || erreur ? null : constats.length}
 	ouvert={bloc === 'constats'}
 	surBascule={() => plier('constats')}

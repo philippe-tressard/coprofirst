@@ -35,7 +35,8 @@
   bail dans deux cases.
 
   Le bandeau dit, plié, combien de rattachements manquent — et eux seuls : c'est ce qu'il
-  y a à faire (arbitrage n° 143).
+  y a à faire (arbitrage n° 143). Le chemin vers les baux, lui, reste hors du pli : c'est
+  le seul de l'administrateur (#4032), et un bandeau « Rien à signaler » ne l'annonce pas.
 -->
 <script lang="ts">
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
@@ -75,13 +76,15 @@
 		? $t('Chargement impossible')
 		: manquants.length
 			? $tn('{n} rattachement manquant', '{n} rattachements manquants', manquants.length)
-			: $t('Rien à signaler.');
+			: sansCompte.length
+				? $t('Rien à signaler.')
+				: $t('Tous les baux en cours ont leur locataire rattaché');
 </script>
 
 <SectionRepliee
 	titre={$t('Baux sans compte locataire rattaché')}
 	niveau={2}
-	precision={chargement ? '' : resume}
+	precision={chargement || ouvert ? '' : resume}
 	{ouvert}
 	{surBascule}
 >
@@ -94,19 +97,6 @@
 				gras={{ adresse: $t('adresse e-mail') }}
 			/>{SEPARATEUR.tiret}{$t('et il échoue sans rien dire. Ce relevé est là pour le voir.')}
 		</p>
-		<!--  Le chemin de l'administrateur vers les baux (#4032) : sans rôle de conseil, il
-	      n'a pas l'Espace CS à son menu, et Mes lots & accès n'y mène plus. -->
-		{#if $estModerateur}
-			<p class="bsl-aide">
-				<PhraseBalisee
-					phrase={$t('Tous les baux de la résidence, actifs et terminés, se lisent dans {baux}.')}
-					liens={{
-						baux: { href: routeOnglet('espace-cs', 'baux'), texte: $t('Espace CS › Baux') },
-					}}
-				/>
-			</p>
-		{/if}
-
 		<EtatListe
 			{chargement}
 			{erreur}
@@ -189,6 +179,19 @@
 	</div>
 </SectionRepliee>
 
+<!--  Le chemin de l'administrateur vers les baux (#4032) : sans rôle de conseil, il n'a pas
+      l'Espace CS à son menu, et Mes lots & accès n'y mène plus. Lisible sans déplier. -->
+{#if $estModerateur}
+	<p class="bsl-aide bsl-chemin">
+		<PhraseBalisee
+			phrase={$t('Tous les baux de la résidence, actifs et terminés, se lisent dans {baux}.')}
+			liens={{
+				baux: { href: routeOnglet('espace-cs', 'baux'), texte: $t('Espace CS › Baux') },
+			}}
+		/>
+	</p>
+{/if}
+
 <style>
 	/*  `.section` n'est pas globale : elle vit dans les écrans qui la définissent,
 	    scopée à eux. Le padding est donc posé ici, avec la carte qui le porte
@@ -200,6 +203,9 @@
 		font-size: var(--fs-md);
 		color: var(--color-text-muted);
 		margin: 0 0 1rem;
+	}
+	.bsl-chemin {
+		margin-top: 0.5rem;
 	}
 	.bsl-titre-groupe {
 		font-size: var(--fs-base);

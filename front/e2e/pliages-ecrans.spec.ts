@@ -42,6 +42,10 @@ test.describe('Ma résidence › Fiche', () => {
 		}
 		await elargirLeTexte(page);
 		await attendreSansDefilementHorizontal(page);
+		for (const [titre] of RUBRIQUES.slice(0, -1)) {
+			await deplier(page, titre);
+			await attendreSansDefilementHorizontal(page);
+		}
 	});
 
 	test('le lien vers un document ouvre sa rubrique, puis celui d’un rapport la sienne', async ({
@@ -157,6 +161,10 @@ test.describe('Ma résidence › Carnet d’entretien', () => {
 		await expect(page.locator('.carte-liste')).toHaveCount(0);
 		await elargirLeTexte(page);
 		await attendreSansDefilementHorizontal(page);
+		for (const titre of [/^Ascenseur/, /^Sans équipement/]) {
+			await deplier(page, titre);
+			await attendreSansDefilementHorizontal(page);
+		}
 	});
 
 	test('un équipement à la fois, « sans équipement » compris ; seul, il s’ouvre sans clic', async ({
@@ -247,6 +255,8 @@ test.describe('Admin › Audit lots', () => {
 		await expect(deplies(page)).toHaveCount(1);
 		await expect(page.getByRole('button', { name: 'Supprimer les 1 associations' })).toBeVisible();
 		await elargirLeTexte(page);
+		await attendreSansDefilementHorizontal(page);
+		await deplier(page, /^Baux sans compte/);
 		await attendreSansDefilementHorizontal(page);
 	});
 
