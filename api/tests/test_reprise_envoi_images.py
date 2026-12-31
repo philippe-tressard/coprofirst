@@ -25,6 +25,7 @@ import copy
 import re
 
 from tests.aides_compose import RACINE, lire_yaml
+from tests.conftest import scripts_shell_versionnes
 
 WORKFLOWS = RACINE / ".github" / "workflows"
 IMAGES = WORKFLOWS / "images.yml"
@@ -111,17 +112,14 @@ def test_etiqueter_passe_par_sa_porte_qui_a_le_temps_de_reprendre():
 
     ecrivent = {
         f.relative_to(RACINE).as_posix()
-        for f in (RACINE / "scripts").rglob("*.sh")
+        for f in scripts_shell_versionnes()
         if re.search(
-            r"^\s*(registre create|docker push)|imagetools create|--push\b", _code(f), re.M
+            r"^(?!\s*#).*(registre create|docker push|imagetools create|--push\b)",
+            f.read_text(encoding="utf-8"),
+            re.M,
         )
     }
     assert ecrivent == {ETIQUETER}
-
-
-def _code(fichier) -> str:
-    lignes = fichier.read_text(encoding="utf-8").splitlines()
-    return "\n".join(li for li in lignes if not li.lstrip().startswith("#"))
 
 
 def test_une_construction_refusee_n_annule_pas_les_autres():

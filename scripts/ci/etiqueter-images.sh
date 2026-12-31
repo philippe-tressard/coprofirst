@@ -94,6 +94,8 @@ etiqueter() {
 # ── Autotest : un registre simulé, aucun réseau, aucune attente ──────────────
 autotest() {
     local ko=0 t; t=$(mktemp -d)
+    # shellcheck source=../lib/lib-autotest.sh
+    . "$(dirname "${BASH_SOURCE[0]}")/../lib/lib-autotest.sh"
     export IMAGE=ghcr.io/x/api COMMIT=abc VERSION=1.2.3 VERSIONNER=true GITHUB_OUTPUT="$t/sortie"
     AMD="sha256:$(printf 'a%.0s' {1..64})"; ARM="sha256:$(printf 'b%.0s' {1..64})"
     INDEX="sha256:$(printf 'c%.0s' {1..64})"; TRACE="$t/appels"; ATTENTES="$t/attentes"
@@ -114,8 +116,8 @@ autotest() {
         : >"$TRACE"; : >"$ATTENTES"; : >"$GITHUB_OUTPUT"
         set +e; DIT=$(etiqueter "$t/empreintes" 2>&1); CODE=$?; set -e
     }
-    v() { if [ "$2" = "$3" ]; then echo "PASS  $1"; else echo "FAIL  $1 — « $2 », attendu « $3 »"; ko=1; fi; }
-    contient() { case "$2" in *"$3"*) echo "PASS  $1" ;; *) echo "FAIL  $1 — absent : $3"; ko=1 ;; esac; }
+    v() { autotest_egal "$1" "$3" "$2" || ko=1; }   # ses appels : obtenu, attendu
+    contient() { case "$2" in *"$3"*) v "$1" "$3" "$3" ;; *) v "$1" "$2" "$3" ;; esac; }
     lignes() { grep -c "$1" "$2" || true; }
 
     echo "== self-test : étiqueter les deux architectures =="
