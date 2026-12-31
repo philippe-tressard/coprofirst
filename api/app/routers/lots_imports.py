@@ -24,7 +24,7 @@ le préserver évite d'avoir à le redémontrer au prochain ajout.
 from __future__ import annotations
 
 import json
-from app.utils import horloge
+from app.utils import apres_rattachement, horloge
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
@@ -312,7 +312,7 @@ def resoudre_import(
     #  Retirés de la ligne : s'ils reviennent, les y ajouter les rattache. L'écran le dit.
     partis = [ou_rien(session, Utilisateur, o["user_id"]) for o in occupants if o not in restes]
     imp.utilisateurs_json = json.dumps(restes, ensure_ascii=False)
-    session.flush()
+    apres_rattachement.suivre(session)
 
     imp.statut = StatutLotImport.resolu
     imp.resolu_le = horloge.maintenant()

@@ -74,6 +74,14 @@
 		onMouvement();
 	}
 
+	/** Supprimée, elle quitte la liste ; le code qu'elle retenait redevient libre. */
+	function retirer(id: number) {
+		ouvertes = ouvertes.filter((d) => d.id !== id);
+		if (closes) closes = closes.filter((d) => d.id !== id);
+		ouverte = null;
+		onMouvement();
+	}
+
 	/** Celle que le conseil vient de saisir s'ouvre : la traiter est ce qui suit. */
 	function saisir(demande: DemandeDetail) {
 		saisie = false;
@@ -112,6 +120,7 @@
 			bind:ouverte
 			{revision}
 			onChange={changer}
+			onSupprimee={retirer}
 			{onAjouterAuStock}
 		/>
 	</EtatListe>
@@ -134,6 +143,7 @@
 					bind:ouverte
 					{revision}
 					onChange={changer}
+					onSupprimee={retirer}
 					{onAjouterAuStock}
 				/>
 			</EtatListe>

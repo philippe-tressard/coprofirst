@@ -104,6 +104,10 @@ export const DEMANDES_ACCES: Record<string, string> = {
 	'Modifier le commentaire du conseil': 'Edit the co-owners’ council comment',
 	'+ Commentaire du conseil': '+ Co-owners’ council comment',
 	'Demande refusée': 'Request declined',
+	'Supprimer la demande': 'Delete the request',
+	'Demande supprimée': 'Request deleted',
+	'La demande de {nom} sera effacée avec son nom et ses commentaires. À faire si cette personne demande l’effacement de ses données ; un badge déjà remis reste au lot.':
+		'{nom}’s request will be erased along with their name and comments. Do this if this person asks for their data to be erased; an access fob already handed over stays with the unit.',
 	'Impossible d’afficher la demande': 'Unable to display the request',
 	'Commentaire du demandeur': 'Requester’s comment',
 	'Demande refusée le {date}.': 'Request declined on {date}.',

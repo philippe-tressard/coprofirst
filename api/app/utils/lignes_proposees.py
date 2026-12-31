@@ -23,7 +23,7 @@ from app.models.core import (
 )
 from app.schemas_arrivee import LigneProposee
 from app.utils import horloge
-from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
+from app.utils.apres_rattachement import suivre
 from app.utils.lots_rattaches import lien_compte_lot, poser_titre
 from app.utils.resolution_lots import lot_de_import_ou_409
 from app.utils.valeurs import valeur
@@ -122,8 +122,7 @@ def rattacher_les_lignes(
     if not set(restantes) <= par_id.keys():
         raise HTTPException(409, refus)
     lots = [_rattacher(session, compte, par_id[import_id]) for import_id in restantes]
-    session.flush()
-    adopter_baux_sans_bailleur(session)
+    suivre(session)
     return lots
 
 

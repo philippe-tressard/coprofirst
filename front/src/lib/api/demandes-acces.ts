@@ -67,6 +67,8 @@ export interface DemandeDetail extends DemandeLigne {
 	traite_par: string | null;
 	etapes: EtapeFaite[];
 	peut_refuser: boolean;
+	/** Sans compte, et sans badge à terminer : l'administrateur peut la supprimer. */
+	peut_effacer: boolean;
 	badges: BadgeConnu[];
 	liste_envoyee_le: string | null;
 	liste_verifiee_le: string | null;
@@ -252,6 +254,8 @@ export const demandesAcces = {
 		),
 	apercuRecap: (id: number, montantCentimes: number | null) =>
 		api.get<ApercuCanal>(`/acces/demandes/${id}/recap/apercu${montantEnRequete(montantCentimes)}`),
+	/** Une personne sans compte demande l'effacement de ses données. */
+	supprimer: (id: number) => api.delete(`/acces/demandes/${id}`),
 	refuser: (id: number, motif: string | null) => geste(`/acces/demandes/${id}/refus`, { motif }),
 	envoyerSaListe: (id: number) => geste(`/acces/demandes/${id}/liste`),
 	commenter: (id: number, commentaire: string | null) =>

@@ -91,8 +91,9 @@ class VenteEffet(SQLModel, table=True):
     """Une chose que la vente a changée, et ce qu'elle était AVANT : c'est ce qui permet de
     l'annuler (`utils/vente_annulation`).
 
-    Une cible supprimée depuis se vide (`SET NULL`) : la vente ne s'annule alors plus. Tout
-    s'efface avec les parties, au bout de deux ans, `note` comprise.
+    Une cible supprimée depuis se vide (`SET NULL`) : la vente ne s'annule alors plus, sauf si
+    c'est une demande de badge effacée (#4404) — il n'y a plus rien à rouvrir. Tout s'efface avec
+    les parties, au bout de deux ans, `note` comprise.
     """
 
     __tablename__ = "vente_effet"

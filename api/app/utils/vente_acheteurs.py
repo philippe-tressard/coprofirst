@@ -16,6 +16,7 @@ from app.models.bailleur import LocationBail, NatureGeste, StatutBail
 from app.models.core import StatutUtilisateur, Utilisateur
 from app.models.ventes import RoleVente, Vente, VenteLot, VentePartie
 from app.utils.comptes import est_compte_technique
+from app.utils.demandes_acces.demandeurs import rejoindre_le_proprietaire
 from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.nom_valide import cle_de
@@ -200,6 +201,8 @@ def confirmer_l_acheteur(
             session, compte, StatutUtilisateur.copropriétaire_résident, vente.id, acteur.id
         )
     _donner_les_lots(session, partie, compte, acteur.id)
+    session.flush()
+    rejoindre_le_proprietaire(session)
 
 
 __all__ = [
