@@ -19,6 +19,12 @@ name: Images
 #  DI-6 (#1758), les répliques au lot DI-4 (#1756). Ce workflow ne change donc
 #  rien à la production.
 #
+#  Un envoi que le registre refuse se reprend UNE fois, après 30 s (#4400) : construire
+#  et pousser, étiqueter, attester. Le premier essai est `continue-on-error`, la reprise
+#  rejoue le même contenu (ancre YAML) et rougit le job si elle échoue aussi. Une erreur
+#  de construction se rejoue donc également, depuis les couches déjà bâties.
+#  🔒 `api/tests/test_reprise_envoi_images.py`.
+#
 #  🔒 `api/tests/test_images_publiees.py` confronte la matrice aux services de
 #  `docker-compose.yml` : un service construit qui ne serait pas publié manquerait
 #  à toute installation.
@@ -90,7 +96,9 @@ jobs:
       contents: read
       packages: write
     strategy:
-      fail-fast: true
+      #  Une image refusée n'annule pas les autres (#4400) : la relance ne refait
+      #  qu'elle, et rien ne se publie tant qu'il en manque une (`needs`).
+      fail-fast: false
       matrix:
         plateforme: [amd64, arm64]
         service:
@@ -116,8 +124,9 @@ jobs:
       #  l'exécution au lot DI-6, #1758).
       - name: Construire et pousser par empreinte
         id: construire
+        continue-on-error: true
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
+        with: &image
           context: ${{ matrix.service.contexte }}
           file: ${{ matrix.service.fichier }}
           platforms: linux/${{ matrix.plateforme }}
@@ -135,10 +144,22 @@ jobs:
           sbom: true
           provenance: mode=max
 
+      - name: Attendre avant de reprendre l'envoi
+        if: steps.construire.outcome == 'failure'
+        run: &attendre |
+          echo "::warning::premier essai en échec, reprise dans 30 s (#4400)"
+          sleep 30
+
+      - name: Construire et pousser, reprise
+        id: reconstruire
+        if: steps.construire.outcome == 'failure'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: *image
+
       - name: Noter l'empreinte
         run: |
           mkdir -p empreintes
-          echo "${{ steps.construire.outputs.digest }}" > "empreintes/${{ matrix.service.nom }}-${{ matrix.plateforme }}"
+          echo "${{ steps.reconstruire.outputs.digest || steps.construire.outputs.digest }}" > "empreintes/${{ matrix.service.nom }}-${{ matrix.plateforme }}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -195,12 +216,14 @@ jobs:
 
       - name: Étiqueter les deux architectures (commit, et version si elle change)
         id: index
-        env:
+        continue-on-error: true
+        env: &etiquettes
           IMAGE: ${{ env.REGISTRE }}/coprofirst-${{ matrix.service }}
           VERSION: ${{ needs.version.outputs.version }}
           VERSIONNER: ${{ needs.version.outputs.versionner }}
           COMMIT: ${{ github.sha }}
-        run: |
+        run: &etiqueter |
+          set -o pipefail   # une empreinte illisible est un échec, qui se reprend
           n=$(ls empreintes | wc -l)
           if [ "$n" -ne 2 ]; then
             echo "::error::$n empreinte(s) pour ${{ matrix.service }}, il en faut 2 (amd64, arm64)"
@@ -215,12 +238,34 @@ jobs:
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Publié : $IMAGE:sha-$COMMIT (version $VERSION étiquetée : $VERSIONNER) — $digest"
 
+      - name: Attendre avant de reprendre l'étiquetage
+        if: steps.index.outcome == 'failure'
+        run: *attendre
+
+      - name: Étiqueter les deux architectures, reprise
+        id: reindex
+        if: steps.index.outcome == 'failure'
+        env: *etiquettes
+        run: *etiqueter
+
       - name: Attester la provenance (signée)
+        id: attester
+        continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
+        with: &attestation
           subject-name: ${{ env.REGISTRE }}/coprofirst-${{ matrix.service }}
-          subject-digest: ${{ steps.index.outputs.digest }}
+          subject-digest: ${{ steps.reindex.outputs.digest || steps.index.outputs.digest }}
           push-to-registry: true
+
+      - name: Attendre avant de reprendre l'attestation
+        if: steps.attester.outcome == 'failure'
+        run: *attendre
+
+      - name: Attester la provenance, reprise
+        id: reattester
+        if: steps.attester.outcome == 'failure'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with: *attestation
 
       #  Ce job ne récupère pas le dépôt : l'alerte d'échec en extrait son seul script.
       - name: Script de l'alerte d'échec
