@@ -282,17 +282,14 @@ Le code de départ : `GABARIT.md`, §3.
   🔒 `test_migrations.py`, qui lit les deux chaînes (`aides_migrations.CHAINES`) ; Ruff `S608`
   sur `api/app/` et sur les deux chaînes de migrations (`api/ruff.toml`, #2948).
 - `start.sh` a `set -e` : une migration qui plante bloque le conteneur.
-- **Une migration reste compatible avec la version précédente du code** (#1757) : revenir
-  en arrière n'est qu'un changement d'image, sans restaurer la base. **Ajouter, puis
-  retirer — jamais dans la même version** : une colonne neuve est nullable ou porte un
-  `server_default` ; retirer, renommer, passer à `nullable=False` est un second temps,
-  annoncé dans `CONTRACTIONS` (`tests/aides_contractions.py`) par le lot où le code cesse
-  d'en dépendre ; une TABLE retirée se déclare aussi dans `import_copropriete.TABLES_RETIREES`,
-  sans quoi ses sauvegardes d'avant ne se restaurent plus (#3098). Pas de SQL brut qui
-  retire ou renomme. **Élargir n'est pas sans effet** : une colonne rendue facultative
-  (`alter_column(nullable=True)`) exige une version DÉJÀ servie qui tolère d'y lire un vide,
-  déclarée dans `RELACHEMENTS` — sinon un retour en arrière met en erreur ce qui lit la ligne
-  (#4370). 🔒 `test_migrations_compatibles.py`, sur les deux chaînes.
+- **Une migration reste compatible avec la version précédente du code** (#1757) : revenir en arrière n'est qu'un
+  changement d'image, sans restaurer la base. **Ajouter, puis retirer — jamais dans la même version** : une
+  colonne neuve est nullable ou porte un `server_default` ; retirer, renommer, passer à `nullable=False` est un
+  second temps, annoncé dans `CONTRACTIONS` (`tests/aides_contractions.py`) par le lot où le code cesse d'en
+  dépendre ; une TABLE retirée se déclare aussi dans `import_copropriete.TABLES_RETIREES`, sans quoi ses
+  sauvegardes d'avant ne se restaurent plus (#3098) ; une colonne rendue FACULTATIVE, dans `RELACHEMENTS`, avec
+  la version déjà servie qui tolère d'y lire un vide (#4370). Pas de SQL brut qui retire ou renomme. 🔒
+  `test_migrations_compatibles.py`, sur les deux chaînes.
 
 Et :
 - tester l'existence d'une colonne avant `add_column` par

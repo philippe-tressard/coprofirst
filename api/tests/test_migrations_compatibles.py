@@ -23,6 +23,9 @@ et ce sera vrai chaque nuit pour chaque installation CoproFirst (#1756).
 | rendre une colonne facultative (`nullable=True`) | permis si une version DÉJÀ servie tolère d'y lire un vide : `RELACHEMENTS` |
 | retirer une table ou une colonne, renommer, passer une colonne à `nullable=False` | permis en **second temps** seulement |
 
+**Élargir n'est pas sans effet** (#4370) : l'ancien code n'attendait pas de vide dans la colonne,
+et un retour à lui met en erreur ce qui lit la ligne — une liste entière, pour une seule.
+
 Le second temps se déclare dans `CONTRACTIONS`, au moment où le code **cesse** de
 dépendre de l'ancienne forme (premier temps, version V). La migration qui retire
 vient dans une version **ultérieure** : le contrôle exige que V soit strictement
