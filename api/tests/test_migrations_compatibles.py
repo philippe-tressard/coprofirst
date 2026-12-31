@@ -63,10 +63,13 @@ from tests.aides_contractions import (
     CONTRACTIONS,
     PREUVE_EXIGEE_APRES,
     PREUVES_SANS_PERTE,
-    RELACHEMENT_EXIGE_APRES,
     RELACHEMENTS,
+    ecart_de_relachement,
+    ecrite_apres,
+    numero_de,
     tables_et_colonnes_des_modeles,
     version_du_lot,
+    version_lue,
 )
 from tests.aides_migrations import sources_des_chaines
 
@@ -221,51 +224,15 @@ def gestes_contractants(source: str) -> list[Geste]:
     return sorted(gestes, key=lambda g: g.ligne)
 
 
-def _numero(chemin: Path) -> int | None:
-    tete = chemin.name.split("_", 1)[0]
-    return int(tete) if tete.isdigit() else None
-
-
 def migrations() -> dict[str, tuple[int, str]]:
     """Chaque migration des DEUX chaînes : `<chaîne>/<fichier>` → (numéro, source)."""
     #  Le cas zéro par chaîne est celui de la porte (`sources_des_chaines`, #3438).
     trouvees = {
         cle: (numero, source)
         for cle, source in sources_des_chaines().items()
-        if (numero := _numero(Path(cle))) is not None
+        if (numero := numero_de(Path(cle))) is not None
     }
     return trouvees
-
-
-def _apres(fichier: str, seuils: dict[str, int]) -> bool:
-    """Une migration écrite après la règle de SA chaîne (ou un cas forgé, sans numéro).
-
-    `fichier` : `<chaîne>/<nom>` ; un nom nu est de la chaîne d'une copropriété."""
-    chaine, _, nom = fichier.rpartition("/")
-    numero = _numero(Path(nom))
-    return numero is None or numero > seuils[chaine or "copropriete"]
-
-
-def _ecart_de_relachement(lieu: str, fichier: str, g: Geste, version: str) -> str | None:
-    """Une colonne facultative que la version précédente ne sait pas lire vide."""
-    if not _apres(fichier, RELACHEMENT_EXIGE_APRES):
-        return None
-    if g.cible not in RELACHEMENTS:
-        return (
-            f"{lieu} : `{g.cible or '?'}` devient facultative. Après un retour en arrière, l'ancien "
-            "code y lira un vide : livrer d'abord une version qui le tolère, et la déclarer dans "
-            "`RELACHEMENTS`."
-        )
-    if _version(RELACHEMENTS[g.cible][0]) > _version(version):
-        return (
-            f"{lieu} : `{g.cible}` — la version tolérante v{RELACHEMENTS[g.cible][0]} n'est pas "
-            f"encore servie (v{version})."
-        )
-    return None
-
-
-def _version(texte: str) -> tuple[int, ...]:
-    return tuple(int(x) for x in texte.split("."))
 
 
 def ecarts(
@@ -277,7 +244,7 @@ def ecarts(
     for g in gestes:
         lieu = f"{fichier}:{g.ligne}"
         if g.geste == "colonne_facultative":
-            if ecart := _ecart_de_relachement(lieu, fichier, g, version):
+            if ecart := ecart_de_relachement(lieu, fichier, g.cible, version):
                 sortie.append(ecart)
         elif g.geste == "sql":
             sortie.append(
@@ -300,7 +267,7 @@ def ecarts(
                 "code cesse d'en dépendre, et `CONTRACTIONS` l'annonce avec la version de "
                 "ce lot-là ; second temps, dans une version ULTÉRIEURE : cette migration."
             )
-        elif _version(contractions[g.cible][0]) >= _version(version):
+        elif version_lue(contractions[g.cible][0]) >= version_lue(version):
             sortie.append(
                 f"{lieu} : `{g.cible}` annoncée en v{contractions[g.cible][0]}, retirée en "
                 f"v{version} — le second temps doit venir dans une version ultérieure. "
@@ -311,7 +278,11 @@ def ecarts(
                 f"{lieu} : `{g.cible}` est retirée, mais un modèle la déclare encore — "
                 "le code en dépend toujours."
             )
-        elif g.geste in PERTES and g.cible not in preuves and _apres(fichier, PREUVE_EXIGEE_APRES):
+        elif (
+            g.geste in PERTES
+            and g.cible not in preuves
+            and ecrite_apres(fichier, PREUVE_EXIGEE_APRES)
+        ):
             sortie.append(
                 f"{lieu} : `{g.cible}` est retirée sans preuve sans perte lue sur la "
                 "PRODUCTION (`standards/06` §3) — jouer sur l'actif la requête qui montre "

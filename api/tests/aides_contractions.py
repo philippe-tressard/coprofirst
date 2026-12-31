@@ -162,6 +162,42 @@ RELACHEMENTS: dict[str, tuple[str, str]] = {
 RELACHEMENT_EXIGE_APRES = {"copropriete": 456, "plateforme": 8}
 
 
+def numero_de(chemin: Path) -> int | None:
+    tete = chemin.name.split("_", 1)[0]
+    return int(tete) if tete.isdigit() else None
+
+
+def version_lue(texte: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in texte.split("."))
+
+
+def ecrite_apres(fichier: str, seuils: dict[str, int]) -> bool:
+    """Une migration écrite après la règle de SA chaîne (ou un cas forgé, sans numéro).
+
+    `fichier` : `<chaîne>/<nom>` ; un nom nu est de la chaîne d'une copropriété."""
+    chaine, _, nom = fichier.rpartition("/")
+    numero = numero_de(Path(nom))
+    return numero is None or numero > seuils[chaine or "copropriete"]
+
+
+def ecart_de_relachement(lieu: str, fichier: str, cible: str | None, version: str) -> str | None:
+    """Une colonne facultative que la version précédente ne sait pas lire vide."""
+    if not ecrite_apres(fichier, RELACHEMENT_EXIGE_APRES):
+        return None
+    if cible not in RELACHEMENTS:
+        return (
+            f"{lieu} : `{cible or '?'}` devient facultative. Après un retour en arrière, l'ancien "
+            "code y lira un vide : livrer d'abord une version qui le tolère, et la déclarer dans "
+            "`RELACHEMENTS`."
+        )
+    if version_lue(RELACHEMENTS[cible][0]) > version_lue(version):
+        return (
+            f"{lieu} : `{cible}` — la version tolérante v{RELACHEMENTS[cible][0]} n'est pas "
+            f"encore servie (v{version})."
+        )
+    return None
+
+
 def version_du_lot() -> str:
     return json.loads((_RACINE / "front" / "package.json").read_text(encoding="utf-8"))["version"]
 
