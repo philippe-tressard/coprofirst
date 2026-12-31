@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import type { NiveauSaisi } from '../src/lib/api';
 import { attendreHydratation, expect, simulerApi } from './aides';
 import { ADMIN, reponse } from './plan-donnees';
+import { deplier } from './sections';
 
 export const toile = (page: Page) => page.getByRole('img', { name: /en cours de dessin/ });
 
@@ -23,6 +24,7 @@ export async function ouvrirLesLots(page: Page) {
 	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
 	await page.goto('/admin?onglet=lots');
 	await attendreHydratation(page);
+	await deplier(page, /Plan de la résidence/);
 }
 
 export async function ouvrirLEditeur(page: Page) {

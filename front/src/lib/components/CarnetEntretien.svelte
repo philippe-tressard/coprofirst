@@ -20,8 +20,11 @@
 
   🗂️ Les entrées sont des CARTES au standard de la page Affaires (10/10/2026) :
   la gouttière porte la date et l'ORIGINE (contrat, intervention, affaire), les
-  filtres vivent dans la grille des réglages (`ReglagesListe`). Les intertitres
-  d'équipement restent — ce sont eux qui font l'écran.
+  filtres vivent dans la grille des réglages (`ReglagesListe`).
+
+  📁 Un bandeau par équipement, pliés à l'arrivée (arbitrage n° 140). Plié, chacun dit son
+  nombre d'entrées, la date de la plus récente et ses visites en retard : un équipement que
+  personne n'a visité depuis trois ans se voit donc toujours d'un coup d'œil.
 -->
 <script lang="ts">
 	import type { ClasseGouttiere } from '#lib/gouttiere.ts';
@@ -29,7 +32,12 @@
 	import CarteListe from '#lib/components/CarteListe.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
-	import { carnet as carnetApi, type Carnet, type EntreeCarnet } from '#lib/api/index.ts';
+	import {
+		carnet as carnetApi,
+		type Carnet,
+		type EntreeCarnet,
+		type GroupeCarnet,
+	} from '#lib/api/index.ts';
 	import FiltrePerimetre from './FiltrePerimetre.svelte';
 	import ChoixPastilles from './ChoixPastilles.svelte';
 	import ReglagesListe from './ReglagesListe.svelte';
@@ -43,7 +51,9 @@
 	import { essayer } from '#lib/chargement.ts';
 	import EtatListe from './EtatListe.svelte';
 	import SyntheseAffaire from './SyntheseAffaire.svelte';
-	import { basculer } from '#lib/accordeon.ts';
+	import SectionRepliee from './SectionRepliee.svelte';
+	import { basculer, ouvertOuSeul, rouvertParUneAutreListe } from '#lib/accordeon.ts';
+	import { fmtDate } from '#lib/date.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
@@ -100,6 +110,23 @@
 	/**  🧾 La ligne d'une affaire qui a une synthèse VALIDÉE se déplie (#1643) :
 	 *   la synthèse, puis le lien vers l'affaire. Une seule ouverte à la fois. */
 	let ouverte: string | null = null;
+
+	/**  📁 Le bandeau déplié. Un groupe sans équipement a `null` pour code, et `null` dit ici
+	 *   « replié à la main » : la clé est donc `''` pour lui. */
+	let choix: string | null | undefined = undefined;
+	const cleDe = (g: GroupeCarnet) => g.equipement ?? '';
+	const autreListe = rouvertParUneAutreListe(
+		() => choix,
+		(c) => (choix = c),
+	);
+	$: autreListe(perimetreChoisi, anneeChoisie);
+	$: groupeOuvert = ouvertOuSeul(groupes, choix, (g, cle) => cleDe(g) === cle);
+	const plier = (g: GroupeCarnet) =>
+		(choix = basculer(groupeOuvert ? cleDe(groupeOuvert) : null, cleDe(g)));
+
+	/** La plus récente entrée PASSÉE : les entrées arrivent rangées, un contrat à venir en tête. */
+	const derniere = (g: GroupeCarnet) => g.entrees.find((e) => !e.a_venir)?.date;
+	const retards = (g: GroupeCarnet) => g.entrees.filter((e) => e.alerte).length;
 
 	/**  Un contrat se lit chez les prestataires, que seul le CS voit : pour un
 	 *   copropriétaire le lien mènerait à une page refusée. Il lit le nom, sans lien. */
@@ -204,10 +231,26 @@
 			'Aucun contrat, aucune intervention terminée ni aucun ticket résolu pour ce périmètre.',
 		)}
 	>
-		<div class="groupes">
-			{#each groupes as groupe (groupe.equipement ?? '')}
-				<section>
-					<h3 class="groupe-titre">{groupe.equipement_libelle}</h3>
+		<div>
+			{#each groupes as groupe (cleDe(groupe))}
+				{@const date = derniere(groupe)}
+				{@const enRetardIci = retards(groupe)}
+				<SectionRepliee
+					titre={groupe.equipement_libelle}
+					niveau={3}
+					precision={date ? $t('Le plus récent : {date}', { date: fmtDate(date) }) : ''}
+					compte={groupe.entrees.length}
+					ouvert={groupeOuvert === groupe}
+					surBascule={() => plier(groupe)}
+					enSerie
+				>
+					<svelte:fragment slot="etat">
+						{#if enRetardIci}
+							<span class="badge badge-orange">
+								⚠️ {$tn('{n} visite attendue', '{n} visites attendues', enRetardIci)}
+							</span>
+						{/if}
+					</svelte:fragment>
 					<ol class="entrees">
 						{#each groupe.entrees as entree (entree.origine + entree.lien + entree.date)}
 							<li>
@@ -303,7 +346,7 @@
 							</li>
 						{/each}
 					</ol>
-				</section>
+				</SectionRepliee>
 			{/each}
 		</div>
 	</EtatListe>
@@ -314,18 +357,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
-	}
-	.groupes {
-		display: flex;
-		flex-direction: column;
-		gap: 1.4rem;
-	}
-	.groupe-titre {
-		margin: 0 0 0.5rem;
-		font-size: var(--fs-lg);
-		color: var(--color-primary);
-		border-bottom: 1px solid var(--color-border);
-		padding-bottom: 0.35rem;
 	}
 	.entrees {
 		list-style: none;

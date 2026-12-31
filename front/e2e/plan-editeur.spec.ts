@@ -23,6 +23,7 @@ import {
 	toile,
 } from './plan-editeur-aides';
 import { rect } from './plan-formes';
+import { bandeau } from './sections';
 
 async function glisser(page: Page, de: [number, number], a: [number, number]) {
 	await page.mouse.move(...(await surEcran(page, ...de)));
@@ -98,6 +99,25 @@ test.describe('l’éditeur, au bureau', () => {
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Escape');
 		await expect(toile(page).locator('.porte-allumee')).toHaveCount(0);
+	});
+
+	test('replié, le plan garde son dessin et n’écoute plus le clavier (arbitrage n° 140)', async ({
+		page,
+	}) => {
+		await ouvrirLEditeur(page);
+		await pastille(page, 'Repère').click();
+		await cliquer(page, 12, 9);
+		await pastille(page, 'Choisir').click();
+		await cliquer(page, 12, 9);
+		const plan = bandeau(page, /Plan de la résidence/);
+		await plan.click();
+		await expect(toile(page)).toBeHidden();
+		await page.keyboard.press('Delete');
+		await plan.click();
+		await expect(toile(page).locator('[data-signe]')).toHaveCount(1);
+		//  Cas zéro : déplié, la même touche retire bien le repère retenu.
+		await page.keyboard.press('Delete');
+		await expect(toile(page).locator('[data-signe]')).toHaveCount(0);
 	});
 
 	test('nommer un local, poser un repère et l’orienter', async ({ page }) => {

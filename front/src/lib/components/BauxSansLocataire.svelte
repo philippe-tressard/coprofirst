@@ -33,6 +33,9 @@
   La catégorie est calculée **côté serveur**, une fois : la laisser à l'écran en
   ferait une seconde règle, et deux vues du même relevé pourraient ranger le même
   bail dans deux cases.
+
+  Le bandeau dit, plié, combien de rattachements manquent — et eux seuls : c'est ce qu'il
+  y a à faire (arbitrage n° 140).
 -->
 <script lang="ts">
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
@@ -42,9 +45,13 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import { routeOnglet } from '#lib/routes-onglets.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
+
+	export let ouvert: boolean;
+	export let surBascule: () => void;
 
 	let lignes: BailSansLocataire[] = [];
 	let chargement = true;
@@ -64,112 +71,123 @@
 
 	$: manquants = lignes.filter((l) => l.categorie === 'compte_probable');
 	$: sansCompte = lignes.filter((l) => l.categorie === 'sans_compte');
+	$: resume = erreur
+		? $t('Chargement impossible')
+		: manquants.length
+			? $tn('{n} rattachement manquant', '{n} rattachements manquants', manquants.length)
+			: $t('Rien à signaler.');
 </script>
 
-<section class="card bsl-carte">
-	<div class="section-header">
-		<h2 class="section-title">{$t('Baux sans compte locataire rattaché')}</h2>
-	</div>
-
-	<p class="bsl-aide">
-		<PhraseBalisee
-			phrase={$t(
-				'Le rattachement se fait automatiquement sur l’{adresse} du bail. Il échoue quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son inscription',
-			)}
-			gras={{ adresse: $t('adresse e-mail') }}
-		/>{SEPARATEUR.tiret}{$t('et il échoue sans rien dire. Ce relevé est là pour le voir.')}
-	</p>
-	<!--  Le chemin de l'administrateur vers les baux (#4032) : sans rôle de conseil, il
-	      n'a pas l'Espace CS à son menu, et Mes lots & accès n'y mène plus. -->
-	{#if $estModerateur}
+<SectionRepliee
+	titre={$t('Baux sans compte locataire rattaché')}
+	niveau={2}
+	precision={chargement ? '' : resume}
+	{ouvert}
+	{surBascule}
+>
+	<div class="card bsl-carte">
 		<p class="bsl-aide">
 			<PhraseBalisee
-				phrase={$t('Tous les baux de la résidence, actifs et terminés, se lisent dans {baux}.')}
-				liens={{
-					baux: { href: routeOnglet('espace-cs', 'baux'), texte: $t('Espace CS › Baux') },
-				}}
-			/>
-		</p>
-	{/if}
-
-	<EtatListe
-		{chargement}
-		{erreur}
-		vide={lignes.length === 0}
-		titreErreur={$t('Impossible d’afficher les baux')}
-		titreVide={$t('Tous les baux en cours ont leur locataire rattaché')}
-		messageVide={$t('Rien à signaler.')}
-	>
-		{#if manquants.length}
-			<p class="bsl-titre-groupe">
-				<strong>
-					{$tn('{n} rattachement manquant', '{n} rattachements manquants', manquants.length)}
-				</strong>{SEPARATEUR.tiret}{$t('un compte existe à ce nom, mais il n’est pas lié au bail.')}
-			</p>
-			<div class="table-wrap">
-				<table class="table bsl-table">
-					<thead>
-						<tr>
-							<th>{$t('Locataire du bail')}</th>
-							<th>{$t('Lot')}</th>
-							<th>{$t('Entrée')}</th>
-							<th>{$t('Compte trouvé')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each manquants as l (l.bail_id)}
-							<tr>
-								<td>
-									{l.locataire_nom}
-									{#if l.locataire_email}<br /><span class="bsl-mail">
-											{l.locataire_email}
-										</span>{/if}
-								</td>
-								<td>
-									{l.lot}{#if l.batiment !== '—'}{SEPARATEUR.point}{l.batiment}{/if}
-								</td>
-								<td>{fmtDate(l.date_entree)}</td>
-								<td>
-									{#each l.candidats as c (c.id)}
-										<div>{c.nom} <span class="bsl-mail">{c.email}</span></div>
-									{/each}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
-
-		{#if sansCompte.length}
-			<p class="bsl-titre-groupe bsl-normal">
-				<strong>
-					{$tn('{n} locataire sans compte', '{n} locataires sans compte', sansCompte.length)}
-				</strong>{SEPARATEUR.tiret}{$t(
-					'personne ne s’est inscrit sous ce nom. C’est la situation ordinaire, rien à corriger.',
+				phrase={$t(
+					'Le rattachement se fait automatiquement sur l’{adresse} du bail. Il échoue quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son inscription',
 				)}
+				gras={{ adresse: $t('adresse e-mail') }}
+			/>{SEPARATEUR.tiret}{$t('et il échoue sans rien dire. Ce relevé est là pour le voir.')}
+		</p>
+		<!--  Le chemin de l'administrateur vers les baux (#4032) : sans rôle de conseil, il
+	      n'a pas l'Espace CS à son menu, et Mes lots & accès n'y mène plus. -->
+		{#if $estModerateur}
+			<p class="bsl-aide">
+				<PhraseBalisee
+					phrase={$t('Tous les baux de la résidence, actifs et terminés, se lisent dans {baux}.')}
+					liens={{
+						baux: { href: routeOnglet('espace-cs', 'baux'), texte: $t('Espace CS › Baux') },
+					}}
+				/>
 			</p>
-			<div class="table-wrap">
-				<table class="table bsl-table">
-					<thead>
-						<tr><th>{$t('Locataire du bail')}</th><th>{$t('Lot')}</th><th>{$t('Entrée')}</th></tr>
-					</thead>
-					<tbody>
-						{#each sansCompte as l (l.bail_id)}
-							<tr>
-								<td>{l.locataire_nom}</td>
-								<td>
-									{l.lot}{#if l.batiment !== '—'}{SEPARATEUR.point}{l.batiment}{/if}
-								</td>
-								<td>{fmtDate(l.date_entree)}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
 		{/if}
-	</EtatListe>
-</section>
+
+		<EtatListe
+			{chargement}
+			{erreur}
+			vide={lignes.length === 0}
+			titreErreur={$t('Impossible d’afficher les baux')}
+			titreVide={$t('Tous les baux en cours ont leur locataire rattaché')}
+			messageVide={$t('Rien à signaler.')}
+		>
+			{#if manquants.length}
+				<p class="bsl-titre-groupe">
+					<strong>
+						{$tn('{n} rattachement manquant', '{n} rattachements manquants', manquants.length)}
+					</strong>{SEPARATEUR.tiret}{$t(
+						'un compte existe à ce nom, mais il n’est pas lié au bail.',
+					)}
+				</p>
+				<div class="table-wrap">
+					<table class="table bsl-table">
+						<thead>
+							<tr>
+								<th>{$t('Locataire du bail')}</th>
+								<th>{$t('Lot')}</th>
+								<th>{$t('Entrée')}</th>
+								<th>{$t('Compte trouvé')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each manquants as l (l.bail_id)}
+								<tr>
+									<td>
+										{l.locataire_nom}
+										{#if l.locataire_email}<br /><span class="bsl-mail">
+												{l.locataire_email}
+											</span>{/if}
+									</td>
+									<td>
+										{l.lot}{#if l.batiment !== '—'}{SEPARATEUR.point}{l.batiment}{/if}
+									</td>
+									<td>{fmtDate(l.date_entree)}</td>
+									<td>
+										{#each l.candidats as c (c.id)}
+											<div>{c.nom} <span class="bsl-mail">{c.email}</span></div>
+										{/each}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+
+			{#if sansCompte.length}
+				<p class="bsl-titre-groupe bsl-normal">
+					<strong>
+						{$tn('{n} locataire sans compte', '{n} locataires sans compte', sansCompte.length)}
+					</strong>{SEPARATEUR.tiret}{$t(
+						'personne ne s’est inscrit sous ce nom. C’est la situation ordinaire, rien à corriger.',
+					)}
+				</p>
+				<div class="table-wrap">
+					<table class="table bsl-table">
+						<thead>
+							<tr><th>{$t('Locataire du bail')}</th><th>{$t('Lot')}</th><th>{$t('Entrée')}</th></tr>
+						</thead>
+						<tbody>
+							{#each sansCompte as l (l.bail_id)}
+								<tr>
+									<td>{l.locataire_nom}</td>
+									<td>
+										{l.lot}{#if l.batiment !== '—'}{SEPARATEUR.point}{l.batiment}{/if}
+									</td>
+									<td>{fmtDate(l.date_entree)}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+		</EtatListe>
+	</div>
+</SectionRepliee>
 
 <style>
 	/*  `.section` n'est pas globale : elle vit dans les écrans qui la définissent,
@@ -177,7 +195,6 @@
 	    (`standards/02` §4 ter). */
 	.bsl-carte {
 		padding: 1.25rem;
-		margin-top: 1.5rem;
 	}
 	.bsl-aide {
 		font-size: var(--fs-md);

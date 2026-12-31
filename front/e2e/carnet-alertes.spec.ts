@@ -84,7 +84,7 @@ test.beforeEach(async ({ page }, info) => {
 
 test('l’encart nomme chaque visite en retard, et elle seule @mise-en-page', async ({ page }) => {
 	const liste = await ouvrir(page);
-	await expect(page.getByText(/2 visites attendues/)).toBeVisible();
+	await expect(page.getByText('2 visites attendues', { exact: true })).toBeVisible();
 	await expect(liste.locator('li')).toHaveCount(2);
 	await expect(liste).toContainText('Contrat ascenseur Témoin');
 	await expect(liste).toContainText('visite attendue depuis 40 jours');

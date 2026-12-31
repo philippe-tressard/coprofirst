@@ -13,7 +13,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { sectionAnnuaire } from './sections';
+import { deplier, sectionAnnuaire } from './sections';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const GABARIT = {
@@ -46,6 +46,7 @@ async function ouvrir(page: Page): Promise<Envoi[]> {
 	});
 	await page.goto('/espace-cs/annuaire');
 	await attendreHydratation(page);
+	await deplier(page, /^Consignes de la fiche arrivant(?! *,)/);
 	return envois;
 }
 

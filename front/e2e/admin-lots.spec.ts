@@ -13,6 +13,7 @@ import type { MonLot } from '../src/lib/api/patrimoine';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreLisible, forcerTheme } from './contraste-ecran';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
+import { bandeau, deplier } from './sections';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 
@@ -109,10 +110,14 @@ async function ouvrir(page: Page, ...places: MonLot[]) {
 	await attendreHydratation(page);
 }
 
-test('les constats en tête, et le détail d’un lot distingue dérivé et posé à la main', async ({
+test('les constats comptés sur leur bandeau, et le détail d’un lot distingue dérivé et posé à la main', async ({
 	page,
 }) => {
 	await ouvrir(page);
+	//  Pliés à l'arrivée (arbitrage n° 140) : le compte se lit sans ouvrir.
+	await expect(bandeau(page, /Constats/)).toHaveText(/Constats\s*1/);
+	await expect(page.getByText('Lot sans propriétaire actif')).toHaveCount(0);
+	await deplier(page, /Constats/);
 	await expect(page.getByText('Lot sans propriétaire actif')).toBeVisible();
 	await expect(page.getByRole('cell', { name: 'Bât. 3 › Ascenseur, Bât. 3 › Toit' })).toBeVisible();
 	await page.getByRole('button', { name: 'Périmètres du lot 902' }).click();
@@ -125,9 +130,7 @@ test('une clé de charges se règle comme le syndic l’appelle, chaque réglage
 	page,
 }) => {
 	await ouvrir(page);
-	const reglage = page.locator('section.config-section', {
-		has: page.getByRole('heading', { name: 'Clés de charges' }),
-	});
+	const reglage = await deplier(page, /Clés de charges/);
 	await expect(reglage).toContainText('L’escalier du bâtiment X');
 
 	const appel = page.waitForRequest(
@@ -296,5 +299,8 @@ test('@sombre — Admin › Lots : constats, clés de charges et détail d’un 
 	await page.getByRole('button', { name: 'Périmètres du lot 902' }).click();
 	await expect(page.getByText('Tantièmes : Générales 8/10000')).toBeVisible();
 	await forcerTheme(page, 'sombre');
-	await attendreLisible(page, '#contenu');
+	for (const titre of [/Constats/, /Clés de charges/]) {
+		await deplier(page, titre);
+		await attendreLisible(page, '#contenu');
+	}
 });

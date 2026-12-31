@@ -41,6 +41,7 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import LigneRapportDiagnostic from '#lib/components/LigneRapportDiagnostic.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import FormulaireDocument from '#lib/components/FormulaireDocument.svelte';
 	import {
 		diagnostics as diagnosticsApi,
@@ -58,6 +59,10 @@
 	import { jourIso } from '#lib/date.ts';
 	import { classeFlux } from '#lib/flux.ts';
 	import { t } from '#lib/i18n/index.ts';
+
+	/** Le bandeau, plié ou non : `RubriquesResidence` n'en ouvre qu'un (arbitrage n° 140). */
+	export let depliee: boolean;
+	export let surBascule: () => void;
 
 	/** Les types de diagnostic et leurs rapports — chargés par la page. */
 	export let types: DiagnosticType[] = [];
@@ -219,11 +224,17 @@
 	}
 </script>
 
-<section class="section-diagnostics">
-	<div class="section-header">
-		<h2 class="section-title">🔍 {$t('Diagnostics et Contrôles Réglementaires')}</h2>
-	</div>
-
+<!--  `garder` : un rapport qu'on dépose ou corrige survit au repli. -->
+<SectionRepliee
+	titre={`🔍 ${$t('Diagnostics et Contrôles Réglementaires')}`}
+	niveau={2}
+	precision={erreur ? $t('Chargement impossible') : ''}
+	compte={erreur ? null : actifs.length}
+	ouvert={depliee}
+	{surBascule}
+	enSerie
+	garder
+>
 	<!--  🔴 LES FORMULAIRES SONT DANS LEUR SECTION (#852). Ils étaient rendus à la
 	      FIN du fichier de la page, après toutes les sections : déposer un rapport
 	      ouvrait une boîte quatre cents pixels plus bas, hors de l'écran. -->
@@ -380,16 +391,9 @@
 			</details>
 		{/if}
 	</EtatListe>
-</section>
+</SectionRepliee>
 
 <style>
-	.section-diagnostics {
-		margin-bottom: 2.5rem;
-	}
-	/*  Seul `margin: 0` diffère : la charte pose `margin-bottom` (#607). */
-	.section-title {
-		margin: 0;
-	}
 	/*  🔴 LES STYLES VOYAGENT AVEC LE BALISAGE. Svelte scope les styles au
 	    composant qui rend l'élément : les laisser dans la page qu'ils viennent de
 	    quitter aurait livré les cartes NUES en production — c'est la panne des

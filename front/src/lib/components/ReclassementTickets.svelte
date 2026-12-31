@@ -41,8 +41,12 @@
 	import { admin as adminApi, type ReleveReclassement } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
+
+	export let ouvert: boolean;
+	export let surBascule: () => void;
 
 	let releve: ReleveReclassement | null = null;
 	let chargement = true;
@@ -65,89 +69,97 @@
 	$: moyennes = propositions.filter((p) => p.confiance !== 'haute');
 </script>
 
-<h3 class="section-title">{$t('Catégories de dossiers à revoir')}</h3>
-
-{#if chargement || erreur || propositions.length === 0}
-	<EtatListe
-		{chargement}
-		{erreur}
-		vide={propositions.length === 0}
-		titreErreur={$t('Impossible d’analyser les dossiers')}
-		titreVide={$t('Aucune catégorie à revoir')}
-		messageVide={releve
-			? $t('Les {n} dossiers existants sont dans une catégorie cohérente avec leur contenu.', {
-					n: releve.total_tickets,
-				})
-			: ''}
-	/>
-{:else}
-	<p class="muted bilan">
-		<PhraseBalisee
-			phrase={$tn(
-				'{nombre} dossier sur {total} pourrait changer de catégorie.',
-				'{nombre} dossiers sur {total} pourraient changer de catégorie.',
-				propositions.length,
-				{ total: fmtNombre(releve?.total_tickets) },
-			)}
-			gras={{ nombre: propositions.length }}
+<SectionRepliee
+	titre={$t('Catégories de dossiers à revoir')}
+	niveau={2}
+	precision={erreur ? $t('Chargement impossible') : ''}
+	compte={releve ? propositions.length : null}
+	{ouvert}
+	{surBascule}
+	enSerie
+>
+	{#if chargement || erreur || propositions.length === 0}
+		<EtatListe
+			{chargement}
+			{erreur}
+			vide={propositions.length === 0}
+			titreErreur={$t('Impossible d’analyser les dossiers')}
+			titreVide={$t('Aucune catégorie à revoir')}
+			messageVide={releve
+				? $t('Les {n} dossiers existants sont dans une catégorie cohérente avec leur contenu.', {
+						n: releve.total_tickets,
+					})
+				: ''}
 		/>
-		<PhraseBalisee
-			phrase={$tn(
-				'{nombre} proposition à confiance haute.',
-				'{nombre} propositions à confiance haute.',
-				hautes.length,
-			)}
-			gras={{ nombre: hautes.length }}
-		/>
-		<br />
-		<em>
-			{$t(
-				'Ce relevé ne modifie rien : il propose. La correction se fait dossier par dossier, depuis sa fiche.',
-			)}
-		</em>
-	</p>
+	{:else}
+		<p class="muted bilan">
+			<PhraseBalisee
+				phrase={$tn(
+					'{nombre} dossier sur {total} pourrait changer de catégorie.',
+					'{nombre} dossiers sur {total} pourraient changer de catégorie.',
+					propositions.length,
+					{ total: fmtNombre(releve?.total_tickets) },
+				)}
+				gras={{ nombre: propositions.length }}
+			/>
+			<PhraseBalisee
+				phrase={$tn(
+					'{nombre} proposition à confiance haute.',
+					'{nombre} propositions à confiance haute.',
+					hautes.length,
+				)}
+				gras={{ nombre: hautes.length }}
+			/>
+			<br />
+			<em>
+				{$t(
+					'Ce relevé ne modifie rien : il propose. La correction se fait dossier par dossier, depuis sa fiche.',
+				)}
+			</em>
+		</p>
 
-	<!--  🔴 `haute` est un BOOLÉEN, pas une classe interpolée. `class="badge
+		<!--  🔴 `haute` est un BOOLÉEN, pas une classe interpolée. `class="badge
 	      {groupe.cls}"` faisait cesser Svelte de déclarer les sélecteurs inutilisés
 	      pour TOUT le fichier, et `lint:css-orphelin` y devenait aveugle sans le
 	      dire — c'est la panne de #813, et son plafond décroissant l'a refusée
 	      ici dans la minute. Deux valeurs connues : la conversion ne coûte rien. -->
-	{#each [{ titre: $t('Confiance haute'), lignes: hautes, haute: true }, { titre: $t('À vérifier'), lignes: moyennes, haute: false }] as groupe (groupe.titre)}
-		{#if groupe.lignes.length > 0}
-			<h4 class="sous-titre">
-				{groupe.titre}
-				<span class="badge" class:badge-green={groupe.haute} class:badge-orange={!groupe.haute}>
-					{groupe.lignes.length}
-				</span>
-			</h4>
-			<div class="table-wrap">
-				<table class="table">
-					<thead>
-						<tr>
-							<th>{$t('Dossier')}</th><th>{$t('Aujourd’hui')}</th><th>{$t('Proposé')}</th><th>
-								{$t('Pourquoi')}
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each groupe.lignes as p (p.ticket_id)}
+		{#each [{ titre: $t('Confiance haute'), lignes: hautes, haute: true }, { titre: $t('À vérifier'), lignes: moyennes, haute: false }] as groupe (groupe.titre)}
+			{#if groupe.lignes.length > 0}
+				<h4 class="sous-titre">
+					{groupe.titre}
+					<span class="badge" class:badge-green={groupe.haute} class:badge-orange={!groupe.haute}>
+						{groupe.lignes.length}
+					</span>
+				</h4>
+				<div class="table-wrap">
+					<table class="table">
+						<thead>
 							<tr>
-								<td>
-									<a href="/tickets/{p.ticket_id}">{p.numero}</a>
-									<div class="text-muted-sm">{p.titre}</div>
-								</td>
-								<td><span class="badge badge-gray">{p.actuelle_libelle}</span></td>
-								<td><span class="badge badge-blue">{p.proposee_libelle}</span></td>
-								<!--  L'indice, en toutes lettres : c'est lui qui permet de juger. -->
-								<td class="text-muted-sm">« {p.indice} »</td>
+								<th>{$t('Dossier')}</th><th>{$t('Aujourd’hui')}</th><th>{$t('Proposé')}</th><th>
+									{$t('Pourquoi')}
+								</th>
 							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
-	{/each}
-{/if}
+						</thead>
+						<tbody>
+							{#each groupe.lignes as p (p.ticket_id)}
+								<tr>
+									<td>
+										<a href="/tickets/{p.ticket_id}">{p.numero}</a>
+										<div class="text-muted-sm">{p.titre}</div>
+									</td>
+									<td><span class="badge badge-gray">{p.actuelle_libelle}</span></td>
+									<td><span class="badge badge-blue">{p.proposee_libelle}</span></td>
+									<!--  L'indice, en toutes lettres : c'est lui qui permet de juger. -->
+									<td class="text-muted-sm">« {p.indice} »</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+		{/each}
+	{/if}
+</SectionRepliee>
 
 <style>
 	/*  🔴 `.text-muted-sm` N'EST PAS redéfinie ici : elle vit dans `styles/ecrans.css`

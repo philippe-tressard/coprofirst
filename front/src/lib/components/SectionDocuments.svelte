@@ -1,5 +1,5 @@
 <!--
-  **Une section de documents de la page Résidence** — son titre, son bouton
+  **Une section de documents de la page Résidence** — son bandeau, son bouton
   d'ajout, ses trois états et ses lignes téléchargeables.
 
   ## Pourquoi ce composant (#522)
@@ -58,11 +58,16 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import LienAction from '#lib/components/LienAction.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import TexteDeplie from '#lib/components/TexteDeplie.svelte';
 	import ListeDocuments from '#lib/components/ListeDocuments.svelte';
 	import { basculer } from '#lib/accordeon.ts';
 	import type { Document } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
+
+	/** Le bandeau, plié ou non : `RubriquesResidence` n'en ouvre qu'un (arbitrage n° 140). */
+	export let depliee: boolean;
+	export let surBascule: () => void;
 
 	/** Le titre affiché, emoji compris — la page reste maîtresse de son vocabulaire. */
 	export let titre: string;
@@ -94,18 +99,22 @@
 	let deplie: number | null = null;
 </script>
 
-<section class="section-documents">
-	<div class="section-header">
-		<!--  Texte, jamais `{@html}` : Svelte décode déjà les entités HTML dans
-		      une valeur d'attribut, donc `titre="&#x1F5FA;️ Plans"` arrive ici en
-		      emoji. Passer par `{@html}` aurait exigé un assainisseur pour un
-		      titre que la page écrit elle-même — une exception de plus à la
-		      règle XSS, pour rien. -->
-		<h2 class="section-title section-title-nu">{titre}</h2>
-		{#if peutModifier}
+<!--  `garder` : un dépôt ou une correction en cours survit au repli. -->
+<SectionRepliee
+	{titre}
+	niveau={2}
+	precision={erreur ? $t('Chargement impossible') : ''}
+	compte={erreur ? null : documents.length}
+	ouvert={depliee}
+	{surBascule}
+	enSerie
+	garder
+>
+	{#if peutModifier}
+		<div class="actions-onglet">
 			<button class="btn btn-sm" on:click={onAjouter}>+ {$t('Ajouter')}</button>
-		{/if}
-	</div>
+		</div>
+	{/if}
 
 	<!--  🔴 LE FORMULAIRE EST DANS SA SECTION (#852, 08/09/2026).
 	      Signalé à l'écran : *« l'édition est en bas de page et non dans la
@@ -200,10 +209,4 @@
 			</CarteListe>
 		{/each}
 	</EtatListe>
-</section>
-
-<style>
-	.section-documents {
-		margin-bottom: 2.5rem;
-	}
-</style>
+</SectionRepliee>

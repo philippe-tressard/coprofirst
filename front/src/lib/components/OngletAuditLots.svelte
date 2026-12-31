@@ -1,3 +1,11 @@
+<!--
+  Admin › Personnes › AUDIT LOTS — quel compte est relié à quel lot, pour repérer et retirer
+  une affectation erronée ; puis deux relevés qui posent la même question ailleurs.
+
+  Un bandeau par compte (arbitrage n° 140), ses lots écrits à côté du nom : l'erreur se
+  repère sans rien ouvrir, le bandeau ne s'ouvre que pour la corriger. Un seul déplié à la
+  fois, relevés compris (n° 17) ; le seul compte d'une recherche s'ouvre sans clic.
+-->
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import IconeAction from '#lib/components/IconeAction.svelte';
@@ -10,6 +18,8 @@
 	import BauxSansLocataire from '#lib/components/BauxSansLocataire.svelte';
 	import ReclassementTickets from '#lib/components/ReclassementTickets.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
+	import { basculer, ouvertOuSeul, rouvertParUneAutreListe } from '#lib/accordeon.ts';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { libelleStatut } from '#lib/roles.ts';
@@ -22,6 +32,8 @@
 	let loading = true;
 	let filtre = '';
 	let deletingUserId: number | null = null;
+	/** Le bandeau choisi : un compte (son id) ou un relevé. `undefined` : aucun clic encore. */
+	let choix: number | 'baux' | 'dossiers' | null | undefined = undefined;
 
 	async function charger() {
 		loading = true;
@@ -123,6 +135,25 @@
 		contientTousLesMots([r.user_nom, r.lot_nom, r.batiment], filtre),
 	);
 
+	const autreListe = rouvertParUneAutreListe(
+		() => choix,
+		(c) => (choix = c),
+	);
+	$: autreListe(filtre);
+
+	$: releve = choix === 'baux' || choix === 'dossiers' ? choix : null;
+	$: compteOuvert = releve
+		? null
+		: (ouvertOuSeul(grouped, choix, (g, id) => g.user_id === id)?.user_id ?? null);
+	const plier = (lequel: number | 'baux' | 'dossiers') =>
+		(choix = basculer<number | 'baux' | 'dossiers'>(releve ?? compteOuvert, lequel));
+
+	/** « Appartement 12 (lot 110) · Bât. 3, Parking 5 (lot 902) » : ce qui se relit d'un regard. */
+	const lotsEnClair = (lots: LienCompteLot[]) =>
+		lots
+			.map((l) => (l.batiment === '—' ? l.lot_nom : `${l.lot_nom}${SEPARATEUR.point}${l.batiment}`))
+			.join(', ');
+
 	onMount(charger);
 </script>
 
@@ -157,55 +188,62 @@
 	<p class="muted">{$t('Aucune association trouvée.')}</p>
 {:else}
 	{#each grouped as g (g.user_id)}
-		<div class="card carte-compte">
-			<div class="entete-compte">
-				<strong>{g.user_nom}</strong>
-				<span class="badge badge-gray statut-compte">{libelleStatut(g.user_statut, $t)}</span>
-				<span class="nb-lots">
-					{SEPARATEUR.tiret}{$tn('{n} lot', '{n} lots', g.lots.length)}
-				</span>
-				<button
-					class="btn btn-sm btn-outline suppr-tout"
-					disabled={deletingUserId === g.user_id}
-					on:click={() => supprimerToutesPourUtilisateur(g)}
-				>
-					{deletingUserId === g.user_id
-						? $t('Suppression…')
-						: $t('Supprimer les {n} associations', { n: g.lots.length })}
-				</button>
-			</div>
-			<table class="table table-lots">
-				<colgroup>
-					<col class="col-40" /><col class="col-20" /><col class="col-25" /><col class="col-15" />
-				</colgroup>
-				<thead>
-					<tr>
-						<th>{$t('Lot')}</th><th>{$t('Bâtiment')}</th><th>
-							{$t('Lien')}
-						</th><th></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each g.lots as ul (ul.user_lot_id)}
+		<SectionRepliee
+			titre={g.user_nom}
+			precision={lotsEnClair(g.lots)}
+			compte={g.lots.length}
+			ouvert={compteOuvert === g.user_id}
+			surBascule={() => plier(g.user_id)}
+			enSerie
+		>
+			<span slot="etat" class="badge badge-gray statut-compte">
+				{libelleStatut(g.user_statut, $t)}
+			</span>
+			<div class="card carte-compte">
+				<div class="entete-compte">
+					<button
+						class="btn btn-sm btn-outline suppr-tout"
+						disabled={deletingUserId === g.user_id}
+						on:click={() => supprimerToutesPourUtilisateur(g)}
+					>
+						{deletingUserId === g.user_id
+							? $t('Suppression…')
+							: $t('Supprimer les {n} associations', { n: g.lots.length })}
+					</button>
+				</div>
+				<table class="table table-lots">
+					<colgroup>
+						<col class="col-40" /><col class="col-20" /><col class="col-25" /><col class="col-15" />
+					</colgroup>
+					<thead>
 						<tr>
-							<td class="nom-lot">{ul.lot_nom}</td>
-							<td>{ul.batiment}</td>
-							<td><span class="badge badge-blue">{$t(typeLienAbrege(ul.type_lien))}</span></td>
-							<td class="cellule-action">
-								<button
-									class="btn-icon-danger"
-									aria-label={$t('Supprimer cette association')}
-									title={$t('Supprimer cette association')}
-									on:click={() => supprimer(ul)}
-								>
-									<IconeAction icone="trash-2" />
-								</button>
-							</td>
+							<th>{$t('Lot')}</th><th>{$t('Bâtiment')}</th><th>
+								{$t('Lien')}
+							</th><th></th>
 						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+					</thead>
+					<tbody>
+						{#each g.lots as ul (ul.user_lot_id)}
+							<tr>
+								<td class="nom-lot">{ul.lot_nom}</td>
+								<td>{ul.batiment}</td>
+								<td><span class="badge badge-blue">{$t(typeLienAbrege(ul.type_lien))}</span></td>
+								<td class="cellule-action">
+									<button
+										class="btn-icon-danger"
+										aria-label={$t('Supprimer cette association')}
+										title={$t('Supprimer cette association')}
+										on:click={() => supprimer(ul)}
+									>
+										<IconeAction icone="trash-2" />
+									</button>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</SectionRepliee>
 	{/each}
 {/if}
 
@@ -217,11 +255,11 @@
       ⚠️ Ce sont bien DEUX notions : `UserLot` relie un compte à un LOT, le bail
       relie un compte à un CONTRAT. Un locataire peut avoir l'un sans l'autre —
       c'est justement ce que ce relevé donne à voir. -->
-<BauxSansLocataire />
+<BauxSansLocataire ouvert={releve === 'baux'} surBascule={() => plier('baux')} />
 
 <!--  Le second relevé de cet onglet, et le même parti pris : il PROPOSE, il
       n'écrit rien. Voir son en-tête pour le pourquoi. -->
-<ReclassementTickets />
+<ReclassementTickets ouvert={releve === 'dossiers'} surBascule={() => plier('dossiers')} />
 
 <style>
 	.intro {
@@ -241,7 +279,6 @@
 		font-size: var(--fs-md);
 	}
 	.carte-compte {
-		margin-bottom: 0.75rem;
 		padding: 0.75rem 1rem;
 	}
 	.entete-compte {
@@ -252,10 +289,6 @@
 	}
 	.statut-compte {
 		font-size: var(--fs-xs);
-	}
-	.nb-lots {
-		color: var(--color-text-muted);
-		font-size: var(--fs-sm);
 	}
 	.suppr-tout {
 		margin-left: auto;

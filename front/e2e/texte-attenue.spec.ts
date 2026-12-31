@@ -17,6 +17,7 @@ import type { Perimetre } from '../src/lib/perimetres';
 import { expect } from './aides';
 import { nomServi } from './noms-servis';
 import { noeud } from './perimetres-temoins';
+import { deplier } from './sections';
 import { type Cas, dit, mesurerDansLesDeuxThemes } from './texte-attenue-aides';
 
 const compte = (id: number, prenom: string, nom: string, extra: Record<string, unknown>) => ({
@@ -241,7 +242,10 @@ const CAS: Cas[] = [
 			'/api/diagnostics/types': [diagnostic(7, 'Amiante', false), diagnostic(8, 'Plomb', true)],
 		},
 		portee: '.diag-card-disabled',
-		ouvrir: (page) => page.getByText('Diagnostics non applicables (1)').click(),
+		ouvrir: async (page) => {
+			await deplier(page, /Diagnostics et Contrôles/);
+			await page.getByText('Diagnostics non applicables (1)').click();
+		},
 		marque: dit('.diag-card-disabled', 'Réactiver'),
 	},
 	{
