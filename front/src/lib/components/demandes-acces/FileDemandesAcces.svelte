@@ -30,6 +30,7 @@
 			<span class="text-muted-sm etat">
 				{fmtDateShort(d.cree_le)}
 				<Badge teinte={etat.badge} compact>{etat.label}</Badge>
+				{#if d.sans_compte}<Badge teinte="badge-gray" compact>{$t('Sans compte')}</Badge>{/if}
 			</span>
 		</div>
 		<div class="pending-actions">

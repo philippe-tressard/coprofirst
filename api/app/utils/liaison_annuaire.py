@@ -4,10 +4,11 @@ Une fiche désigne le compte qui porte son nom **et** son prénom (#4368). Le no
 suffisait : deux personnes d'une même famille, et la fiche prenait le compte de l'une pour
 l'autre — sa photo, et les envois faits au membre du conseil. Deux comptes au même nom et au même
 prénom, même d'un seul foyer : aucun n'est deviné, comme pour la personne qu'un aidant déclare
-(`aide_du_compte`). Un lien déjà posé ne bouge pas.
+(`aide_du_compte`). Un lien déjà posé ne bouge pas : seul le conseil l'ôte.
 
 Deux gestes la posent : un compte qui s'ouvre (`lier_a_l_annuaire`), une fiche qu'on saisit
-(`annuaire.rapprochement`).
+(`annuaire.rapprochement`). Une fiche liée peut devenir celle d'une autre personne, son lien et
+sa photo restant ceux de la première : `lien_a_revoir` le dit au client, qui avertit (#4386).
 
 Sorti d'`auto_match_service` le 26/12/2026 (#4128), qui touchait au plafond de modularité :
 l'annuaire du conseil et du syndic n'a rien à voir avec les fichiers d'import que ce service
@@ -18,11 +19,13 @@ from __future__ import annotations
 
 from typing import Optional
 
+from fastapi import HTTPException
 from sqlmodel import Session, col, select
 
 from app.models.core import MembreCS, MembreSyndic, Utilisateur
+from app.utils.comptes import est_compte_ouvert
 from app.utils.homonymes import porteurs_du_nom
-from app.utils.nom_valide import cle_de, nom_de
+from app.utils.nom_valide import cle_de, nom_de, noms_connus
 from app.utils.rapprochement_noms import _cle_de_nom
 
 
@@ -35,6 +38,30 @@ def compte_de_la_fiche(
         return None
     porteurs = porteurs_du_nom(session, nom, prenom)
     return porteurs[0] if len(porteurs) == 1 else None
+
+
+def exiger_comptes_ouverts(session: Session, demandes: set[int], deja_lies: set[int]) -> None:
+    """Un lien NEUF désigne le compte ouvert d'une personne, comme le rapprochement (#4386).
+
+    Le `PUT` prend l'identifiant que l'écran lui envoie, et la fiche rend le nom et la photo de ce
+    compte : sans ce contrôle, n'importe quel identifiant s'y lirait. Un lien déjà enregistré ne se
+    rejuge pas : son compte a pu se fermer depuis, et la liste entière repart à chaque envoi."""
+    for ident in sorted(demandes - deja_lies):
+        compte = session.get(Utilisateur, ident)
+        if compte is None or not est_compte_ouvert(compte):
+            raise HTTPException(
+                422, "Le compte lié à une fiche n'est pas ouvert. Déliez-la, puis enregistrez."
+            )
+
+
+def lien_a_revoir(compte: Optional[Utilisateur], nom: Optional[str], prenom: Optional[str]) -> bool:
+    """La fiche liée à ce compte n'en porte plus NI le nom NI le prénom, validés ou affichés.
+
+    Un seul des deux qui diffère est une correction ou un nom d'usage : la même personne."""
+    if compte is None:
+        return False
+    fiche = _cle_de_nom(nom), _cle_de_nom(prenom)
+    return all(fiche[0] != n and fiche[1] != p for n, p in noms_connus(compte))
 
 
 def lier_a_l_annuaire(user, session: Session) -> dict:

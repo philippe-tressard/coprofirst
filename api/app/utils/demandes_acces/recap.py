@@ -20,20 +20,22 @@ from app.models.core import Utilisateur
 from app.models.validations import CommandeAcces
 from app.utils import montants
 from app.utils.dates_fr import date_longue
-from app.utils.demandes_acces import badges, facturation
+from app.utils.demandes_acces import badges, demandeurs, facturation
 from app.utils.demandes_acces.stock import codes_pris
 from app.utils.email.langue_envoi import figee, selon_langue
-from app.utils.noms import nom_affiche
 from app.utils.types_acces import libelle_type_acces
 
 CODE_COURRIEL = "badge_recap"
 
 
 def destinataires(session: Session, commande: CommandeAcces) -> list[Utilisateur]:
-    """Le demandeur, puis son bailleur : ceux qui ont une adresse, une fois chacun."""
-    demandeur = session.get(Utilisateur, commande.user_id)
+    """Le demandeur, puis son bailleur : ceux qui ont une adresse, une fois chacun. Une personne
+    sans compte n'en reçoit pas."""
     vus: dict[str, Utilisateur] = {}
-    for compte in (demandeur, facturation.payeur(session, commande).bailleur):
+    for compte in (
+        demandeurs.compte(session, commande),
+        facturation.payeur(session, commande).bailleur,
+    ):
         if adresse := normaliser_adresse(compte.email if compte else None):
             vus.setdefault(adresse, compte)
     return list(vus.values())
@@ -44,7 +46,6 @@ def contexte_recap(
 ) -> dict:
     """Le récap de `compte`. L'envoi et l'aperçu appellent CETTE fonction."""
     qui = facturation.payeur(session, commande)
-    demandeur = session.get(Utilisateur, commande.user_id)
     lot = session.get(Lot, commande.lot_id)
     codes = codes_pris(commande)
     au_bailleur = compte.id != commande.user_id
@@ -54,9 +55,7 @@ def contexte_recap(
         "codes": ", ".join(codes),
         "lot": figee(lambda langue: facturation.lieu_du_lot(session, lot, langue)),
         "date_remise": selon_langue(date_longue, commande.remis_le) if commande.remis_le else "",
-        "locataire": nom_affiche(demandeur.prenom, demandeur.nom)
-        if au_bailleur and demandeur
-        else "",
+        "locataire": demandeurs.nom(session, commande) if au_bailleur else "",
         "montant": montants.montant_fr(montants.en_euros(montant)) if montant is not None else "",
         #  Vide : c'est la personne qui lit que le syndic facture.
         "bailleur": (qui.nom or "?") if qui.locataire and not au_bailleur else "",

@@ -43,24 +43,50 @@ from app.seed import contenus_legaux_badges as badges
 from app.seed import contenus_legaux_bases as bases
 from app.seed import contenus_legaux_materiel as materiel
 from app.seed.contenus_legaux_appareils import APPAREILS_RELIES
+from app.seed.contenus_legaux_arrivee import ARRIVEE_RECENTE, CONSERVATION_ARRIVEE
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
-from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
+from app.seed.contenus_legaux_canal import TELEMETRIE_ACCES
 from app.seed.contenus_legaux_connexion_externe import CONNEXION_EXTERNE, FIN_DES_TIERS
+from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP, JETONS_RAFRAICHISSEMENT
+from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
 from app.seed.contenus_legaux_cookies import COOKIES
 from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
-from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
-from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
-from app.seed.contenus_legaux_signalements import CAPTURES_BUG, SIGNALEMENTS_EDITEUR
+from app.seed.contenus_legaux_depart import (
+    DATE_AU_JOURNAL,
+    DEPART_DE_LA_RESIDENCE,
+    JAMAIS_SON_ADRESSE,
+)
 from app.seed.contenus_legaux_destinataires import CONSERVATION_BAUX_FIN
+from app.seed.contenus_legaux_durees import DUREES_ANNONCEES
+from app.seed.contenus_legaux_etat_descriptif import LECTURE_ETAT_DESCRIPTIF
+from app.seed.contenus_legaux_identite import (
+    DESTINATAIRES,
+    HEBERGEMENT,
+    MARQUE_MODELE,
+    MENTIONS_CONTACT,
+    MENTIONS_IDENTITE,
+    RESPONSABLE_TRAITEMENT,
+)
+from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
+from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
+from app.seed.contenus_legaux_notifications import (
+    CONSERVATION_NOTIFICATIONS_SERVIE,
+    NOTIFICATIONS_PUSH_SERVIES,
+    passer,
+)
+from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
 from app.seed.contenus_legaux_personnes_exterieures import (
     CONSERVATION_PERSONNES_EXTERIEURES,
     PERSONNES_EXTERIEURES,
 )
 from app.seed.contenus_legaux_photos import PHOTOS_PIECES_JOINTES, PHOTOS_SOUS_SOLS
-from app.seed.contenus_legaux_etat_descriptif import LECTURE_ETAT_DESCRIPTIF
 from app.seed.contenus_legaux_sauvegardes import SAUVEGARDES, SERVEUR_DE_SECOURS
+from app.seed.contenus_legaux_signalements import CAPTURES_BUG, SIGNALEMENTS_EDITEUR
 from app.seed.contenus_legaux_suivi_affaires import RESUME_ET_FUSION
-from app.seed.contenus_legaux_canal import TELEMETRIE_ACCES
+
+#  La phrase du point 6 sur ce qu'un compte fait depuis son profil (#2699) : elle
+#  vit à part, lue aussi par la migration 0332.
+from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
 from app.seed.contenus_legaux_telemetrie import (
     TELEMETRIE_ARRIVEES,
     TELEMETRIE_COLLECTE,
@@ -70,17 +96,7 @@ from app.seed.contenus_legaux_telemetrie import (
     TELEMETRIE_GESTES,
     TELEMETRIE_PERFORMANCE,
 )
-from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
-
-#  La phrase du point 6 sur ce qu'un compte fait depuis son profil (#2699) : elle
-#  vit à part, lue aussi par la migration 0332.
-from app.seed.contenus_legaux_suppression import DROITS_DEPUIS_LE_PROFIL
-from app.seed.contenus_legaux_arrivee import ARRIVEE_RECENTE, CONSERVATION_ARRIVEE
-from app.seed.contenus_legaux_depart import (
-    DATE_AU_JOURNAL,
-    DEPART_DE_LA_RESIDENCE,
-    JAMAIS_SON_ADRESSE,
-)
+from app.seed.contenus_legaux_telemetrie import duree_insecable as _duree
 from app.seed.contenus_legaux_vente import (
     CONSERVATION_HISTORIQUE_VENTE,
     CONSERVATION_VENTES,
@@ -89,23 +105,7 @@ from app.seed.contenus_legaux_vente import (
     PERSONNES_SANS_COMPTE_VENTE,
     VENTE_D_UN_LOT,
 )
-from app.seed.contenus_legaux_notifications import (
-    CONSERVATION_NOTIFICATIONS_SERVIE,
-    NOTIFICATIONS_PUSH_SERVIES,
-    passer,
-)
-from app.seed.contenus_legaux_identite import (
-    DESTINATAIRES,
-    HEBERGEMENT,
-    MARQUE_MODELE,
-    MENTIONS_CONTACT,
-    MENTIONS_IDENTITE,
-    RESPONSABLE_TRAITEMENT,
-)
-from app.seed.contenus_legaux_conservation import CODE_CONNEXION_APP, JETONS_RAFRAICHISSEMENT
-from app.seed.contenus_legaux_durees import DUREES_ANNONCEES
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
-from app.seed.contenus_legaux_telemetrie import duree_insecable as _duree
 from app.utils.maintenance import CONSERVATION_COURRIELS_JOURS
 from app.utils.purge_comptes.regles import (
     DELAI_ATTENTE_MOIS,
@@ -113,7 +113,6 @@ from app.utils.purge_comptes.regles import (
     DELAI_REFUS_JOURS,
     INACTIVITE_ANS,
 )
-
 
 #: La conservation des comptes (#1580, arbitrée le 04/10/2026). L'ancienne phrase
 #: annonçait une durée qu'aucun code n'appliquait ; elle reste écrite ici pour que
@@ -301,7 +300,7 @@ DEFAULT_LEGAL = {
         + PHOTOS_SOUS_SOLS
         + materiel.OBJETS_D_ACCES
         + materiel.CLES_ET_MATERIEL
-        + badges.DEMANDES_DE_BADGE
+        + badges.DEMANDES_DE_BADGE_SERVI
         + TELEMETRIE_COLLECTE
         + TELEMETRIE_ERREURS
         + TELEMETRIE_PERFORMANCE
@@ -381,7 +380,7 @@ DEFAULT_LEGAL = {
         + DEPART_DE_LA_RESIDENCE
         + CONSERVATION_PERSONNES_EXTERIEURES
         + materiel.CONSERVATION_CLES_ET_MATERIEL
-        + badges.CONSERVATION_DEMANDES_DE_BADGE
+        + badges.CONSERVATION_DEMANDES_DE_BADGE_SERVI
         + CONSERVATION_DONNEES.replace(bases.AUTEUR_TRANSFERE_ANCIEN, bases.AUTEUR_TRANSFERE)
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
         "des droits d'accès (art.\xa015), rectification (art.\xa016), "

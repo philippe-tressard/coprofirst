@@ -40,6 +40,8 @@ class DemandeLigne(BaseModel):
     cree_le: NaiveDatetime
     traite_le: Optional[NaiveDatetime] = None
     demandeur_nom: str
+    #: Connu par son bail ou le fichier des lots : rien ne lui est envoyé.
+    sans_compte: bool = False
     lot: str
     batiment_situation: Optional[str] = None
     #: L'étape à faire ; vide quand la demande est close.
@@ -77,6 +79,7 @@ class Remettant(BaseModel):
 class DemandeDetail(DemandeLigne):
     """Tout ce qu'il faut pour traiter une demande, d'une seule lecture."""
 
+    #: 0 quand le demandeur n'a pas de compte (`sans_compte`) : le contrat promet un nombre.
     user_id: int
     lot_id: int
     #: Lu par le conseil seul.

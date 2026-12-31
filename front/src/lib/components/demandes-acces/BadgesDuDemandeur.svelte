@@ -1,7 +1,7 @@
 <!--
   Ce que le demandeur a déjà (#4370) : ses badges et ceux de son lot, avant d'en donner un de
-  plus. Le conseil peut lui envoyer cette liste à relire ; sa réponse se lit ici. Rien de tout
-  cela ne retient la demande.
+  plus. Le conseil peut lui envoyer cette liste à relire, s'il a un compte ; sa réponse se lit
+  ici. Rien de tout cela ne retient la demande.
 -->
 <script lang="ts">
 	import { demandesAcces, type DemandeDetail } from '#lib/api/index.ts';
@@ -51,7 +51,7 @@
 	{:else}
 		<p class="aide">{$t('Aucun badge n’est enregistré au nom du demandeur, ni pour son lot.')}</p>
 	{/if}
-	{#if demande.etape}
+	{#if demande.etape && !demande.sans_compte}
 		<p class="envoi">
 			<button type="button" class="btn btn-outline btn-sm" disabled={enCours} on:click={envoyer}>
 				{demande.liste_envoyee_le

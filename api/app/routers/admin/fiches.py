@@ -24,7 +24,6 @@ from app.database import get_session
 from app.models.copropriete import Lot
 from app.models.core import RoleUtilisateur, TypeLien, Utilisateur
 from app.routers.admin import fiches_pdf
-from app.routers.admin.fiches_annuaire import MOTIF_REFERENCE
 from app.routers.admin.fiches_assemblage import fiche_lot, fiche_personne
 from app.routers.admin.fiches_recherche import LOTS, PERSONNES, Criteres, rechercher
 from app.routers.admin.fiches_sans_compte import fiche_sans_compte
@@ -35,13 +34,14 @@ from app.routers.admin.fiches_schemas import (
     ResultatRecherche,
 )
 from app.routers.admin.fiches_soi_schemas import MaFiche
-from app.utils.limiter import LIMITE_RENDU_PDF, limiter
 from app.utils import horloge
+from app.utils.annuaire_sans_compte import MOTIF_REFERENCE
 from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.config_site import config_site
 from app.utils.en_tete_fichier import en_tete_fichier
 from app.utils.langue import langue_de_la_requete, langue_des_envois
 from app.utils.liens import adresse_du_site, nom_site
+from app.utils.limiter import LIMITE_RENDU_PDF, limiter
 from app.utils.logo import logo_televerse_png
 from app.utils.palettes import CLE_PALETTE
 from app.utils.plan.mes_niveaux import NiveauDeMesLots

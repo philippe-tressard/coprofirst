@@ -7,8 +7,17 @@ sa photo, et les envois faits au membre du conseil.
 import pytest
 from sqlmodel import Session
 
-from app.models.core import GenreCivilite, MembreCS, MembreSyndic, RoleUtilisateur
+from app.models.core import (
+    GenreCivilite,
+    LotImport,
+    MembreCS,
+    MembreSyndic,
+    RoleUtilisateur,
+    StatutUtilisateur,
+    Utilisateur,
+)
 from app.utils.liaison_annuaire import compte_de_la_fiche, lier_a_l_annuaire
+from app.utils.nom_valide import changer_son_nom
 from tests.aides_base import compte
 from tests.aides_http import client_http, moteur_fixture  # noqa: F401 — la fixture `moteur`
 
@@ -89,3 +98,195 @@ def test_valider_un_compte_relie_sa_fiche(moteur):
     assert r.json()["auto_match"]["annuaire_cs"] == 1
     with Session(moteur) as s:
         assert s.get(MembreCS, ident).user_id == alice_id
+
+
+# ── Les deux gestes du conseil sur un lien (#4386) ────────────────────────────
+
+ADRESSES = {"cs": "/admin/annuaire/cs", "syndic": "/admin/annuaire/syndic"}
+CONSEIL = RoleUtilisateur.conseil_syndical
+
+
+def _enregistrer(http, cote, **champs) -> dict:
+    """Enregistre UNE fiche par la route de son annuaire, et rend ce que le serveur en garde."""
+    membre = {"genre": "Mme", "nom": "Durand", "telephone": "0102030405"} | champs
+    r = http.put(ADRESSES[cote], json={"membres": [membre]})
+    assert r.status_code == 200, r.text
+    return r.json()["membres"][0]
+
+
+@pytest.mark.parametrize("cote", FICHES)
+def test_un_lien_retire_expres_tient_a_l_enregistrement(moteur, cote):
+    """« Délier » puis « Enregistrer » sur une fiche neuve, ou dont le prénom vient de changer :
+    le serveur refaisait le rapprochement et reliait."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+
+    assert _enregistrer(http, cote, prenom="Alice", lien_retire=True)["user_id"] is None
+    with Session(moteur) as s:
+        ident = _fiche(s, FICHES[cote], "Reine").id
+    corrigee = _enregistrer(http, cote, id=ident, prenom="Alice", lien_retire=True)
+    assert (corrigee["id"], corrigee["prenom"], corrigee["user_id"]) == (ident, "Alice", None)
+    #  Et il tient encore quand la liste repart sans le drapeau : page rechargée, autre membre
+    #  du conseil, app publiée. Un nom inchangé ne se rapproche pas.
+    assert _enregistrer(http, cote, id=ident, prenom="Alice")["user_id"] is None
+    #  Une app publiée ne dit rien du lien : sa fiche neuve se relie toujours.
+    assert _enregistrer(http, cote, prenom="Alice")["user_id"] == alice_id
+
+
+def test_un_lien_retire_expres_n_empeche_pas_de_loger_le_membre(moteur):
+    """Le drapeau parle du lien, pas du logement, qui se lit au nom dans le registre."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        compte(s, nom="Durand", prenom="Alice")
+        s.add(LotImport(numero="41", type_raw="AP", etage_raw="1ER", nom_coproprietaire="DURAND"))
+        s.commit()
+    rendu = _enregistrer(http, "cs", prenom="Alice", lien_retire=True)
+    assert (rendu["user_id"], rendu["etage"]) == (None, 1)
+
+
+@pytest.mark.parametrize("cote", FICHES)
+def test_la_fiche_dit_au_conseil_a_quel_inscrit_elle_est_liee(moteur, cote):
+    """Réutilisée pour une autre personne, la fiche garde le lien posé : elle dit donc à qui."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+        ident = _fiche(s, FICHES[cote], "Alice", user_id=alice_id).id
+    rendu = _enregistrer(http, cote, id=ident, prenom="Paul", nom="Martin", user_id=alice_id)
+    assert (rendu["nom_affiche"], rendu["user_id"]) == ("Paul MARTIN", alice_id)
+    assert rendu["inscrit_nom_affiche"] == "Alice DURAND"
+    assert http.get(ADRESSES[cote]).json()["membres"][0]["inscrit_nom_affiche"] == "Alice DURAND"
+    #  Sans lien, personne n'est nommé.
+    seule = _enregistrer(http, cote, id=ident, prenom="Paul", nom="Martin")
+    assert (seule["user_id"], seule["inscrit_nom_affiche"]) == (None, None)
+
+
+def test_l_annuaire_des_residents_ne_dit_pas_quel_compte_est_lie(moteur):
+    http, _ = client_http(moteur, RoleUtilisateur.propriétaire)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+        for modele in FICHES.values():
+            _fiche(s, modele, "Paul", nom="Martin", user_id=alice_id)
+    r = http.get("/admin/annuaire")
+    assert r.status_code == 200, r.text
+    lus = r.json()["cs"]["membres"] + r.json()["syndic"]["membres"]
+    assert len(lus) == 2
+    assert not [m for m in lus if {"user_id", "inscrit_nom_affiche"} & set(m)]
+    assert "DURAND" not in r.text.upper()
+
+
+@pytest.mark.parametrize(
+    "prenom, nom, attendu",
+    [
+        ("Paul", "Martin", True),
+        #  Un seul des deux change : une correction, un nom d'usage — la même personne.
+        ("Alice", "Martin", False),
+        ("Paul", "Durand", False),
+        ("ALICE", "durand", False),
+    ],
+)
+def test_le_serveur_dit_quand_la_fiche_liee_est_devenue_celle_d_un_autre(
+    moteur, prenom, nom, attendu
+):
+    """Ni le prénom ni le nom du compte lié : le client avertit avant d'enregistrer."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+    adresse, saisie = "/admin/annuaire/rapprochement", {"prenom": prenom, "nom": nom}
+    r = http.get(adresse, params=saisie | {"user_id": alice_id})
+    assert r.status_code == 200, r.text
+    assert r.json()["lien_a_revoir"] is attendu
+    #  Sans lien, il n'y a rien à revoir ; et l'inscrit trouvé dit son nom.
+    sans = http.get(adresse, params=saisie).json()
+    assert sans["lien_a_revoir"] is False
+    trouve = sans["user_id"] == alice_id
+    assert sans["inscrit_nom_affiche"] == ("Alice DURAND" if trouve else None)
+
+
+@pytest.mark.parametrize("cote", FICHES)
+def test_l_enregistrement_dit_aussi_que_la_fiche_a_change_de_personne(moteur, cote):
+    """La question posée à la frappe peut n'avoir eu aucune réponse (réseau, autre saisie) :
+    le `PUT` porte la même, et la composition relue aussi."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+
+    liee = _enregistrer(http, cote, prenom="Alice", user_id=alice_id)
+    assert liee["lien_a_revoir"] is False
+    autre = _enregistrer(
+        http, cote, id=liee["id"], prenom="Paul", nom="Martin", user_id=liee["user_id"]
+    )
+    assert (autre["user_id"], autre["lien_a_revoir"]) == (alice_id, True)
+    assert http.get(ADRESSES[cote]).json()["membres"][0]["lien_a_revoir"] is True
+
+
+def test_un_compte_qui_s_est_renomme_reste_la_meme_personne(moteur):
+    """Le conseil a validé un nom, la personne en affiche un autre : une fiche qui porte l'un OU
+    l'autre est la sienne. Sinon l'écran demanderait si « Anne Martin » est bien « Anne Martin »."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        anne = compte(s, nom="Durand", prenom="Alice")
+        changer_son_nom(anne, "Martin", "Anne")
+        s.add(anne)
+        s.commit()
+        ident = anne.id
+    for prenom, nom in (("Alice", "Durand"), ("Anne", "Martin")):
+        rendu = _enregistrer(http, "cs", prenom=prenom, nom=nom, user_id=ident)
+        assert rendu["lien_a_revoir"] is False, (prenom, nom)
+
+
+@pytest.mark.parametrize("cote", FICHES)
+def test_une_fiche_deliee_se_relie_quand_le_compte_est_valide(moteur, cote):
+    """Limite CONNUE, écrite dans #4386 : « Délier » tient à l'enregistrement, il n'est pas gardé.
+    Un compte validé ensuite reprend la fiche qui porte son nom. L'empêcher demande une colonne :
+    qui l'ajoute change cet essai."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice", actif=False).id
+    assert _enregistrer(http, cote, prenom="Alice", lien_retire=True)["user_id"] is None
+    r = http.post(f"/admin/comptes/{alice_id}/traiter", json={"action": "valider"})
+    assert r.status_code == 200, r.text
+    assert http.get(ADRESSES[cote]).json()["membres"][0]["user_id"] == alice_id
+
+
+@pytest.mark.parametrize("cote", FICHES)
+@pytest.mark.parametrize("role", [RoleUtilisateur.propriétaire, RoleUtilisateur.résident])
+def test_l_annuaire_de_gestion_reste_au_conseil(moteur, cote, role):
+    """Il nomme les comptes liés : un résident ne le lit pas et ne l'écrit pas."""
+    http, _ = client_http(moteur, role)
+    assert http.get(ADRESSES[cote]).status_code == 403
+    assert http.put(ADRESSES[cote], json={"membres": []}).status_code == 403
+
+
+@pytest.mark.parametrize("cote", FICHES)
+@pytest.mark.parametrize(
+    "champs", [{"actif": False}, {"statut": StatutUtilisateur.admin_technique}, None]
+)
+def test_un_lien_neuf_ne_designe_qu_un_compte_ouvert(moteur, cote, champs):
+    """La fiche rend le nom et la photo du compte lié : fermé, technique ou inexistant, il est
+    refusé, et rien ne s'enregistre."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        ident = compte(s, nom="Martin", prenom="Paul", **champs).id if champs else 999_999
+    membre = {"genre": "Mr", "prenom": "Paul", "nom": "Martin", "telephone": "0102030405"}
+    r = http.put(ADRESSES[cote], json={"membres": [membre | {"user_id": ident}]})
+    assert r.status_code == 422, r.text
+    assert "Déliez-la" in r.json()["detail"]
+    assert http.get(ADRESSES[cote]).json()["membres"] == []
+
+
+@pytest.mark.parametrize("cote", FICHES)
+def test_un_lien_enregistre_ne_se_rejuge_pas(moteur, cote):
+    """Le compte s'est fermé depuis : la liste entière repart à chaque enregistrement, et ce lien
+    ne doit pas le bloquer — même quand le client ne renvoie pas l'identifiant de la fiche."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+    liee = _enregistrer(http, cote, prenom="Alice")
+    assert liee["user_id"] == alice_id
+    with Session(moteur) as s:
+        s.get(Utilisateur, alice_id).actif = False
+        s.commit()
+    for identifiant in ({"id": liee["id"]}, {}):
+        rendu = _enregistrer(http, cote, prenom="Alice", user_id=alice_id, **identifiant)
+        assert rendu["user_id"] == alice_id

@@ -12,18 +12,28 @@ from __future__ import annotations
 import asyncio
 from typing import Callable, Literal, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Request
 from sqlmodel import Session
 
 from app.auth.deps import est_rattache_au_lot, require_cs_or_admin
 from app.database import get_session
-from app.models.core import Utilisateur
+from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.validations import CommandeAcces, StatutCommande
 from app.routers.acces.resident_schemas import DemandeSaisieIn
 from app.utils import horloge
+from app.utils.annuaire_sans_compte import MOTIF_REFERENCE, Mention
 from app.utils.apercu_diffusion import ApercuCanal, apercu_email
 from app.utils.comptes import est_compte_ouvert
-from app.utils.demandes_acces import creation, envoi, etapes, facturation, gestes, lecture, recap
+from app.utils.demandes_acces import (
+    creation,
+    demandeurs,
+    envoi,
+    etapes,
+    facturation,
+    gestes,
+    lecture,
+    recap,
+)
 from app.utils.demandes_acces.badges import contexte_liste
 from app.utils.demandes_acces.etapes import Faites
 from app.utils.demandes_acces.facturation import contexte_facturation
@@ -40,7 +50,7 @@ from app.utils.demandes_acces.schemas import (
     RemiseIn,
 )
 from app.utils.langue import langue_de_la_requete
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, present_ou_404
 from app.utils.types_acces import TYPES_ACCES
 
 router = APIRouter(prefix="/demandes")
@@ -50,7 +60,6 @@ def _demande(session: Session, demande_id: int) -> CommandeAcces:
     commande = ou_404(session, CommandeAcces, demande_id, "Demande")
     if commande.type not in TYPES_ACCES:
         raise HTTPException(409, "Ce type de badge ne se traite plus ici")
-    etapes.exiger_un_compte(commande)
     return commande
 
 
@@ -115,6 +124,38 @@ def lire_le_demandeur(
     return creation.demandeur(session, compte, langue_de_la_requete(request))
 
 
+@router.get("/demandeurs-sans-compte/{reference}", response_model=DemandeurOut)
+def lire_le_demandeur_sans_compte(
+    reference: str = Path(pattern=MOTIF_REFERENCE),
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Les lots qu'un bail ou le fichier des lots donne à cette personne."""
+    mentions = _mentions(session, reference, user)
+    return creation.demandeur_sans_compte(session, mentions, langue_de_la_requete(request))
+
+
+def _mentions(session: Session, reference: str, lecteur: Utilisateur) -> list[Mention]:
+    """404 si la référence ne désigne plus personne : elle s'est inscrite, ou elle est partie."""
+    mentions = demandeurs.mentions(session, reference, lecteur.has_role(RoleUtilisateur.admin))
+    return present_ou_404(mentions or None, "Personne introuvable")
+
+
+def _a_qui(session: Session, body: DemandeSaisieIn, lecteur: Utilisateur) -> dict:
+    """Les colonnes qui disent à qui est la demande, une fois vérifié que le lot est le sien."""
+    if body.fiche_sans_compte is None:
+        compte = _compte_ouvert(session, body.user_id)
+        if not est_rattache_au_lot(compte, body.lot_id):
+            raise HTTPException(409, "Ce compte n'est pas rattaché à ce lot")
+        return {"user_id": compte.id}
+    for mention in _mentions(session, body.fiche_sans_compte, lecteur):
+        if mention.lot.id == body.lot_id:
+            bail = mention.bail
+            return {"demandeur_nom": mention.nom, "bail_id": bail.id if bail else None}
+    raise HTTPException(409, "Ce lot n'est pas à cette personne")
+
+
 @router.post("", response_model=DemandeDetail, status_code=201)
 def saisir(
     body: DemandeSaisieIn,
@@ -123,19 +164,17 @@ def saisir(
     user: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    """Une demande reçue de vive voix ou par courriel : elle est au résident, qui l'apprend."""
-    demandeur = _compte_ouvert(session, body.user_id)
-    if not est_rattache_au_lot(demandeur, body.lot_id):
-        raise HTTPException(409, "Ce compte n'est pas rattaché à ce lot")
+    """Une demande reçue de vive voix ou par courriel : elle est au résident, qui l'apprend s'il
+    a un compte."""
     commande = CommandeAcces(
-        user_id=demandeur.id,
+        **_a_qui(session, body, user),
         lot_id=body.lot_id,
         type=body.type,
         quantite=body.quantite,
         raison=body.raison,
         commentaire_cs=(body.commentaire_cs or "").strip() or None,
     )
-    creation.enregistrer(session, commande, demandeur, background_tasks, saisie_par=user)
+    creation.enregistrer(session, commande, background_tasks, saisie_par=user)
     session.commit()
     return lecture.detail(session, commande, langue_de_la_requete(request))
 
@@ -257,14 +296,17 @@ def apercu_recap(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
-    """Le récap tel qu'il partira au demandeur."""
+    """Le récap tel qu'il partira au demandeur — à son bailleur, s'il n'a pas de compte."""
     commande = _demande(session, demande_id)
-    demandeur = ou_404(session, Utilisateur, commande.user_id, "Compte")
+    destinataires = recap.destinataires(session, commande)
+    lu_par = demandeurs.compte(session, commande) or next(iter(destinataires), None)
+    if lu_par is None:
+        raise HTTPException(409, "Personne ne reçoit ce récapitulatif")
     return apercu_email(
         session,
         code_modele=recap.CODE_COURRIEL,
-        contexte=recap.contexte_recap(session, commande, demandeur, montant_centimes),
-        destinataires=[(c.id, c.email) for c in recap.destinataires(session, commande)],
+        contexte=recap.contexte_recap(session, commande, lu_par, montant_centimes),
+        destinataires=[(c.id, c.email) for c in destinataires],
         lecteur=user,
     )
 
@@ -383,8 +425,8 @@ def envoyer_la_liste(
     from app.utils.email import send_email
 
     def geste(commande: CommandeAcces, deja: Faites) -> None:
-        demandeur = ou_404(session, Utilisateur, commande.user_id, "Compte")
         gestes.demander_a_verifier(session, commande, deja, user)
+        demandeur = ou_404(session, Utilisateur, commande.user_id, "Compte")
         ctx = contexte_liste(session, demandeur)
         if demandeur.email:
             background_tasks.add_task(

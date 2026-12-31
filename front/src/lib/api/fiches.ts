@@ -292,6 +292,8 @@ export interface LigneRecherche {
 	fiche_sans_compte: string | null;
 	/** Une personne : son compte est ouvert — ni fermé, ni en attente, ni technique. */
 	compte_ouvert: boolean;
+	/** Sans compte : ses lots attendent le départ du locataire précédent — pas encore de badge. */
+	attend_son_entree: boolean;
 	nb_a_verifier: number;
 	/** Un lot : le rang de son copropriétaire, par nom puis prénom — `null` sans copropriétaire
 	 *  connu. On trie sur ce nombre, jamais sur le nom (#3883). */

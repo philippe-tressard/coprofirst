@@ -46,6 +46,15 @@ def unicites_presentes(conn, table: str) -> set[str]:
     return {c["name"] for c in sa.inspect(conn).get_unique_constraints(table)}
 
 
+def verifications_presentes(conn, table: str) -> set[str]:
+    """Les noms des contraintes de vérification (`CHECK`) de `table` — pour une migration qui en
+    ajoute une, rejouable (#4370).
+
+    Dans une migration : `verifications_presentes(op.get_bind(), TABLE)`.
+    """
+    return {c["name"] for c in sa.inspect(conn).get_check_constraints(table)}
+
+
 def nb_doublons(conn, table: str, colonnes: tuple[str, ...]) -> int:
     """Combien de combinaisons de `colonnes` figurent sur plusieurs lignes de `table` — ce qui
     ferait échouer la pose d'une unicité (#4368). Une valeur vide n'en double aucune autre,
