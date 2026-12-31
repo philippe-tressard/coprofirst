@@ -9,7 +9,11 @@
  */
 import type { Page } from '@playwright/test';
 import type { AccesAdmin } from '../src/lib/api/acces';
-import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
+import {
+	attendreSansDefilementHorizontal,
+	deplierEnBasSansDefiler,
+	elargirLeTexte,
+} from './defilement';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 
 const acces = (id: number, code: string, champs: Partial<AccesAdmin>): AccesAdmin => ({
@@ -49,7 +53,7 @@ const VIGIKS = [
 //  Le même identifiant qu'un Vigik : c'est le type et l'identifiant qui font la ligne.
 const TELECOMMANDES = [acces(1, 'T-0001', {})];
 
-async function ouvrir(page: Page, repondre?: (chemin: string) => unknown) {
+async function ouvrir(page: Page, repondre?: (chemin: string) => unknown, porteurs = 3) {
 	await simulerApi(page, (chemin) => {
 		const reponse = repondre?.(chemin);
 		if (reponse !== undefined) return reponse;
@@ -58,7 +62,7 @@ async function ouvrir(page: Page, repondre?: (chemin: string) => unknown) {
 	});
 	await page.goto('/espace-cs/badges');
 	await attendreHydratation(page);
-	await expect(page.locator('tr.bc-porteur')).toHaveCount(3);
+	await expect(page.locator('tr.bc-porteur')).toHaveCount(porteurs);
 }
 
 const porteur = (page: Page, nom: string) =>
@@ -142,6 +146,30 @@ test('une correction garde son porteur ouvert, et le badge se retrouve chez le n
 	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 	await expect(porteur(page, 'Zoé DURAND')).toHaveAttribute('aria-expanded', 'true');
 	await expect(codes(page)).toHaveText(['V-0002', 'V-0003']);
+});
+
+test('ouvrir un porteur ne fait défiler que si un autre s’est replié @mise-en-page', async ({
+	page,
+}) => {
+	const parc = Array.from({ length: 30 }, (_, i) =>
+		acces(i + 100, `V-${i + 100}`, { porteur_nom: `Logement ${i + 100}`, porteur_id: i + 100 }),
+	);
+	const long = Array.from({ length: 40 }, (_, i) => acces(i + 200, `V-${i + 200}`, {}));
+	await ouvrir(
+		page,
+		(chemin) => (chemin === '/api/acces/admin/vigiks' ? [...long, ...parc] : undefined),
+		31,
+	);
+	await deplierEnBasSansDefiler(porteur(page, 'Logement 115'), () =>
+		expect(codes(page)).toHaveText(['V-115']),
+	);
+
+	//  Un long porteur se replie au-dessus : celui qu'on touche reste sous les yeux.
+	await porteur(page, 'Alice MARTIN').click();
+	await expect(codes(page)).toHaveCount(41);
+	await porteur(page, 'Logement 120').click();
+	await expect(codes(page)).toHaveText(['V-120']);
+	await expect(porteur(page, 'Logement 120')).toBeInViewport({ ratio: 1 });
 });
 
 test('la ligne d’un porteur tient dans l’écran, et se touche @mise-en-page', async ({

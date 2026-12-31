@@ -12,7 +12,11 @@ import type { Page } from '@playwright/test';
 import type { ObjetCommun } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
 import { simulerAnglais } from './anglais';
-import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
+import {
+	attendreSansDefilementHorizontal,
+	deplierEnBasSansDefiler,
+	elargirLeTexte,
+} from './defilement';
 import { ECRAN, fiche, objet, ouvrir } from './materiel-donnees';
 import { releverEnvois } from './releves';
 
@@ -79,33 +83,13 @@ test('ouvrir un bandeau sous une longue liste laisse son titre à l’écran @mi
 });
 
 test('un bandeau seul s’ouvre sans faire défiler la page @mise-en-page', async ({ page }) => {
-	//  Aucune voisine ne se replie : rien ne l'a emporté, même touché tout en bas (#4420).
-	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const cles = Array.from({ length: 12 }, (_, i) => objet(i + 10, { repere: `C-${i + 10}` }));
 	await ouvrir(page, cles);
 	//  Au clic, sans ancre : une étiquette scannée ferait encore défiler la page pendant la mesure.
 	await fiche(page, 10).getByRole('button', { name: /^C-10/ }).click();
-	const historique = bandeau(page, /^Qui l’a eu/);
-	//  Son écart à 60 px du bas de la fenêtre : posé à zéro, puis relu après le clic.
-	await expect
-		.poll(() =>
-			historique.evaluate((el) => {
-				const ecart = () => el.getBoundingClientRect().top - (window.innerHeight - 60);
-				window.scrollBy(0, ecart());
-				return Math.abs(ecart());
-			}),
-		)
-		.toBeLessThan(1);
-	await historique.evaluate((el: HTMLElement) => el.click());
-	await expect(historique).toHaveAttribute('aria-expanded', 'true');
-	await expect(page.getByText('Personne ne l’a encore rendu')).toBeAttached();
-	await expect
-		.poll(() =>
-			historique.evaluate((el) =>
-				Math.abs(el.getBoundingClientRect().top - (window.innerHeight - 60)),
-			),
-		)
-		.toBeLessThan(2);
+	await deplierEnBasSansDefiler(bandeau(page, /^Qui l’a eu/), () =>
+		expect(page.getByText('Personne ne l’a encore rendu')).toBeAttached(),
+	);
 });
 
 test('« Épuisé » isole les stocks à racheter', async ({ page }) => {

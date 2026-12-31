@@ -35,7 +35,7 @@
 	import LigneNoteAcces from '#lib/components/LigneNoteAcces.svelte';
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 	import Compte from '#lib/components/Compte.svelte';
-	import { enVueApresRendu } from '#lib/accordeon.ts';
+	import { enVueSiDeplace } from '#lib/accordeon.ts';
 	import type { GroupeParc, LigneParc as Ligne } from '#lib/parc-acces.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { fmtDateShort, fmtDatetime } from '#lib/date.ts';
@@ -71,10 +71,10 @@
 		g.lignes.some((a) => edite === `${a.type}-${a.id}`);
 
 	function plier(e: MouseEvent, nom: string) {
-		const ouvre = nom !== porteurOuvert;
-		dispatch('plier', nom);
+		const emettre = () => dispatch('plier', nom);
 		//  Le porteur qui se replie au-dessus emporte celui qu'on vient de toucher.
-		if (ouvre) enVueApresRendu(e.currentTarget as Element);
+		if (nom === porteurOuvert) emettre();
+		else enVueSiDeplace(e.currentTarget as Element, emettre);
 	}
 </script>
 
