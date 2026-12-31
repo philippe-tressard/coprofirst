@@ -7,6 +7,7 @@
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
 	import FicheLignes from './FicheLignes.svelte';
+	import LienSite from './LienSite.svelte';
 
 	export let demande: DemandeDetail;
 	export let enCours = false;
@@ -44,6 +45,7 @@
 	{libelleAnnuler}
 	{onValider}
 >
+	<LienSite {demande} />
 	<FicheLignes
 		copiable
 		lignes={[
