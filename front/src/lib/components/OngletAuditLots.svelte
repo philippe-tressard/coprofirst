@@ -2,7 +2,7 @@
   Admin › Personnes › AUDIT LOTS — quel compte est relié à quel lot, pour repérer et retirer
   une affectation erronée ; puis deux relevés qui posent la même question ailleurs.
 
-  Un bandeau par compte (arbitrage n° 141), ses lots écrits à côté du nom : l'erreur se
+  Un bandeau par compte (arbitrage n° 142), ses lots écrits à côté du nom : l'erreur se
   repère sans rien ouvrir, le bandeau ne s'ouvre que pour la corriger. Un seul déplié à la
   fois, relevés compris (n° 17) ; le seul compte d'une recherche s'ouvre sans clic.
 -->

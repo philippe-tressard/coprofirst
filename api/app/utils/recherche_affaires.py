@@ -44,7 +44,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import lru_cache
-from typing import Optional
+from typing import Iterable, Optional
 
 #: L'ordre dit aussi quel endroit l'écran annonce quand plusieurs correspondent :
 #: le premier de la liste qui porte le plus de mots.
@@ -123,6 +123,16 @@ def termes(requete: str | None) -> list[str]:
         if mot and mot not in vus:
             vus.append(mot)
     return vus[:TERMES_MAX]
+
+
+def contient_tous_les_mots(morceaux: Iterable[str | None], mots: list[str]) -> bool:
+    """Tous les `mots` (rendus par `termes`) se lisent-ils quelque part dans ces morceaux ?
+
+    La règle de la recherche des affaires sans son score ni son extrait, pour une liste
+    dont l'ordre est la date. Pendant serveur de `contientTousLesMots` (`#lib/texte`).
+    """
+    cible = replier(" ".join(m for m in morceaux if m))
+    return all(mot in cible for mot in mots)
 
 
 def _segments(texte: str, plie: str, mots: list[str]) -> list[dict]:
@@ -215,6 +225,9 @@ def _selftest() -> int:
         "le dièse d'un numéro ne se tape pas", termes("#TK-237133 fuite"), ["tk-237133", "fuite"]
     )
     verifier("un dièse seul n'est pas un mot", termes("# ##"), [])
+    morceaux = ["Fuite au 3e", None, "Dégât des eaux"]
+    verifier("mots répartis", contient_tous_les_mots(morceaux, termes("degat FUITE")), True)
+    verifier("un mot manque", contient_tous_les_mots(morceaux, termes("fuite toiture")), False)
     fiche = [
         Texte("titre", "Tache au plafond"),
         Texte("suite", "Le plombier confirme une fuite sur la colonne"),

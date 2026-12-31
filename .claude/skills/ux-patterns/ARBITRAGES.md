@@ -288,10 +288,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 ### n° 139 · en vigueur — Le parc des badges se plie par porteur, et par lui seul
 31/12/2026 · — · l'utilisateur ; règles dérivées (les autres tris, la correction) · non écrit dans `SKILL.md`
 - **Décidé** : Espace CS › Badges & télécommandes montre une ligne par porteur, avec son compte, toutes pliées à l'arrivée ; dépliée, elle montre d'un coup ses badges ET ses télécommandes. Un seul porteur ouvert à la fois (n° 17). Le pliage vit dans le tableau : les colonnes restent alignées, l'en-tête de tri reste unique.
-- **Règles dérivées** : seul le tri « Porteur », celui de l'arrivée, plie ; trier par une autre colonne montre toute la liste, puisque « les derniers modifiés » se lit d'un porteur à l'autre. Un porteur seul à répondre s'ouvre sans clic. Celui dont on corrige un badge reste ouvert, et le badge enregistré se retrouve déplié chez son porteur.
+- **Règles dérivées** : seul le tri « Porteur », celui de l'arrivée, plie ; trier par une autre colonne montre toute la liste, puisque « les derniers modifiés » se lit d'un porteur à l'autre. Un porteur seul à répondre s'ouvre sans clic. Celui dont on corrige un badge reste ouvert, et le badge enregistré se retrouve déplié chez son porteur. Deux porteurs au même nom affiché ont chacun leur ligne : le groupe se fait sur `porteur_cle`, servie, jamais sur le nom (#4424).
 - **Pourquoi** : la liste entière faisait défiler tout le parc pour lire ce que détient une personne.
 - **Écarté** : un second pliage par type, demandé puis retiré le même jour (« pour tout voir »).
-- **Tenu par** : `front/e2e/badges-par-porteur.spec.ts`, `npm run lint:accordeon`.
+- **Tenu par** : `front/e2e/badges-par-porteur.spec.ts`, `api/tests/test_porteur_cle.py`, `npm run lint:accordeon`.
 
 ### n° 140 · en vigueur — Une liste à une seule rangée de pastilles porte sa recherche sur la même ligne
 31/12/2026 · #4429 · l'utilisateur, sur capture puis maquette ; règles dérivées (l'aide, les bandeaux, les Archives) · `LISTES.md` §5 bis
@@ -301,7 +301,15 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : masquer les bandeaux à la frappe (le champ sauterait sous les doigts) ; ouvrir les Archives d'office ; étendre la ligne aux autres écrans.
 - **Tenu par** : `front/e2e/recherche-fil.spec.ts`.
 
-### n° 141 · en vigueur — Cinq écrans longs en bandeaux pliés
+### n° 141 · en vigueur — Trois listes de plus se cherchent : FAQ, Courriels dossiers, historique des envois
+31/12/2026 · #4428 · l'utilisateur, parmi les écrans proposés ; règles dérivées (ce que lit la recherche, ce qui reste affiché) · §5 bis
+- **Décidé** : la FAQ cherche dans la question, la réponse et la catégorie. Les Courriels dossiers et l'historique des envois se cherchent et se filtrent (verdict, statut) sur tout ce qui est conservé, au serveur.
+- **Règles dérivées** : un message à classer reste affiché tant qu'il attend, au-delà des derniers. Un message classé suit l'issue qu'on lui a donnée : rattaché ou devenu un dossier, il est « Ajouté au fil » ; écarté, « Ignoré ». Le conseil cherche un expéditeur par son nom, jamais par son adresse, qu'il ne voit pas.
+- **Pourquoi** : « retient uniquement ou cela est réellement pertinent » ; un message à classer était sorti des vingt affichés.
+- **Écarté** : un filtre par catégorie dans la FAQ (n° 58) ; une recherche dans les baux, les contrats, la Communauté, les annonces de hall, les notifications et les documents de la résidence, dont les listes sont courtes.
+- **Tenu par** : `api/tests/test_courriels_affaires_route.py`, `api/tests/test_historique_courriels.py`, `front/e2e/recherches-trois-ecrans.spec.ts`.
+
+### n° 142 · en vigueur — Cinq écrans longs en bandeaux pliés
 31/12/2026 · #4438 · l'utilisateur, page par page, sur une liste de huit ; règles dérivées (ce qui se lit plié, les liens, le clavier) · non écrit dans `SKILL.md`
 - **Décidé** : Annuaire CS & Syndic (les deux consignes de la fiche arrivant), Admin › Audit lots (un bandeau par compte, les deux relevés), Résidence › Fiche (règles, plans, règlement, comptes-rendus d'AG, diagnostics), Résidence › Carnet d'entretien (un bandeau par équipement) et Admin › Lots (constats, clés de charges, plan) arrivent pliés, un seul ouvert à la fois (n° 17). Restent ouverts : l'identité de la résidence, le conseil et le syndic, les recherches, les filtres, l'alerte des visites en retard, le tableau des lots.
 - **Règles dérivées** : ce qui demande d'agir se lit SANS déplier — constats, version anglaise à relire, visites attendues, rattachements manquants, « Chargement impossible » (jamais « 0 » sur une lecture ratée). Un lien `#doc-…` ou `#diag-…` ouvre la rubrique qui porte l'élément. Un équipement ou un compte seul s'ouvre sans clic. Une saisie en cours survit au repli (`garder`), et un éditeur replié n'écoute plus le clavier. `SectionRepliee` porte le niveau de titre (`niveau`).

@@ -35,7 +35,7 @@
   bail dans deux cases.
 
   Le bandeau dit, plié, combien de rattachements manquent — et eux seuls : c'est ce qu'il
-  y a à faire (arbitrage n° 141).
+  y a à faire (arbitrage n° 142).
 -->
 <script lang="ts">
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
