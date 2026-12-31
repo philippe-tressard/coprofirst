@@ -19,106 +19,13 @@
  *  qu'une factorisation perd sans un mot : le détail propre du conseil (un
  *  emplacement relayé paraît toujours rempli), l'ordre du syndic et son
  *  interlocuteur principal, et l'en-tête qui envoie la liste entière.
+ *
+ *  Ce que le conseil fait d'un lien (#4386) : `annuaire-lien-inscrit.spec.ts`.
  */
-import type { Locator, Page } from '@playwright/test';
-import type { Rapprochement } from '#lib/api/index.ts';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { expect, test } from './aides';
 import { sectionAnnuaire } from './sections';
 import { nomServi } from './noms-servis';
-
-const CS = {
-	ag_annee: 2025,
-	ag_date: '2025-06-12',
-	whatsapp_url: '',
-	//  La forme RÉELLE de `membres_du_conseil(pour_administration=True)` —
-	//  identifiant compris : c'est lui qui fait réconcilier le PUT (#1680).
-	membres: [
-		{
-			id: 31,
-			genre: 'Mme',
-			prenom: 'Anne',
-			nom: 'Durand',
-			nom_affiche: nomServi({ prenom: 'Anne', nom: 'Durand' }),
-			batiment_id: 2,
-			batiment_nom: '2',
-			etage: 3,
-			est_gestionnaire_site: false,
-			est_president: true,
-			photo_url: null,
-			ordre: 0,
-			user_id: null,
-		},
-	],
-};
-const SYNDIC = {
-	nom_syndic: 'Cabinet Exemple',
-	nom_syndic_source: 'saisie',
-	membres: [
-		{
-			genre: 'M.',
-			prenom: 'Paul',
-			nom: 'Martin',
-			nom_affiche: nomServi({ prenom: 'Paul', nom: 'Martin' }),
-			fonction: 'Gestionnaire',
-			telephone: '0102030405',
-			est_principal: true,
-		},
-	],
-};
-//  Ce que le serveur rapproche (`Rapprochement`) : le logement de « Bernard », au
-//  1er étage du bâtiment 4 ; et l'inscrit 42 pour « Jean Bernard » seulement (#4368).
-//  L'étage en clair est SERVI (`etage_libelle`, #2633) : l'écran le lit.
-const RAPPROCHE: Rapprochement = {
-	user_id: 42,
-	batiment_id: 4,
-	batiment_nom: '4',
-	etage: 1,
-	etage_libelle: '1er étage',
-};
-const RIEN: Rapprochement = {
-	user_id: null,
-	batiment_id: null,
-	batiment_nom: null,
-	etage: null,
-	etage_libelle: '',
-};
-
-function rapproche(p: URLSearchParams): Rapprochement {
-	const lie = p.get('nom') === 'Bernard' && p.get('prenom') === 'Jean';
-	const loge = p.get('nom') === 'Bernard' && p.get('localiser') === 'true';
-	return { ...(loge ? RAPPROCHE : RIEN), user_id: lie ? RAPPROCHE.user_id : null };
-}
-
-//  Ce que l'écran envoie, tel que les assertions le lisent.
-type Envoi = {
-	chemin: string;
-	corps: { membres: { id?: number; nom: string; user_id?: number | null }[] };
-};
-
-/** Enregistre la section, et attend l'unique envoi qui en part. */
-async function enregistrer(section: Locator, envois: Envoi[]): Promise<void> {
-	await section.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-	await expect.poll(() => envois.length).toBe(1);
-}
-
-async function ouvrir(page: Page, syndic: typeof SYNDIC = SYNDIC): Promise<Envoi[]> {
-	const envois: Envoi[] = [];
-	page.on('request', (r) => {
-		const chemin = new URL(r.url()).pathname;
-		if (r.method() === 'PUT' && chemin.startsWith('/api/'))
-			envois.push({ chemin, corps: r.postDataJSON() });
-	});
-	await simulerApi(page, (chemin, adresse) => {
-		if (chemin === '/api/admin/annuaire/cs') return CS;
-		if (chemin === '/api/admin/annuaire/syndic') return syndic;
-		if (chemin === '/api/admin/annuaire/rapprochement')
-			return rapproche(new URL(adresse).searchParams);
-		if (chemin === '/api/auth/batiments') return [{ id: 4, numero: '4' }];
-	});
-	await page.goto('/espace-cs/annuaire');
-	await attendreHydratation(page);
-	return envois;
-}
+import { SYNDIC, enregistrer, ouvrir, nouveauMembre } from './annuaire-simule';
 
 test('les deux sections rendent leurs membres, pastilles de rôle habillées', async ({ page }) => {
 	await ouvrir(page);
@@ -137,19 +44,6 @@ test('les deux sections rendent leurs membres, pastilles de rôle habillées', a
 	);
 	await expect(syndic.locator('.summary-fonction')).toHaveText('Gestionnaire');
 });
-
-/** « + Nouveau membre CS », et ses deux champs du nom. */
-async function nouveauMembre(page: Page) {
-	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
-	await conseil.getByRole('button', { name: /Nouveau membre CS/ }).click();
-	return {
-		conseil,
-		prenom: conseil.getByPlaceholder('Prénom', { exact: true }),
-		nom: conseil.getByPlaceholder('NOM', { exact: true }),
-		lie: conseil.getByText(/🔗 Inscrit lié/),
-		personne: conseil.getByText(/Aucun inscrit lié/),
-	};
-}
 
 test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part', async ({ page }) => {
 	const envois = await ouvrir(page);

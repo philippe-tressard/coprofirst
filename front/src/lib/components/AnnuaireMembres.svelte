@@ -21,6 +21,7 @@
   | le chargement et son échec | ce qu'on charge (`charger`), et l'en-tête qu'il remplit |
   | l'état dépliable, l'accordéon commun aux deux listes | — |
   | ajouter, retirer, délier, enregistrer une fiche | le membre vierge (`nouveau`), l'envoi (`envoyer`) |
+  | faire confirmer une fiche liée devenue celle d'un autre (#4386) | — |
   | refuser un enregistrement, avec son motif | le motif (`refus`) — le syndic exige un téléphone |
   | monter / descendre, sauvegardés en silence | `ordonnable` — l'ordre du syndic est celui que lit un arrivant |
   | lier et loger la fiche dont on saisit le prénom ou le NOM (`#lib/annuaire-rapprochement`) | si ses membres ont un logement (`localiser`) |
@@ -35,7 +36,14 @@
 <script lang="ts" generics="T extends MembreBase">
 	import { onDestroy, onMount } from 'svelte';
 	import { listeMembre } from '#lib/accordeon.ts';
-	import { rapprochementParNom, type ChampDuNom } from '#lib/annuaire-rapprochement.ts';
+	import {
+		SANS_LIEN,
+		lienEnregistre,
+		rapprochementParNom,
+		type ChampDuNom,
+		type LienServi,
+	} from '#lib/annuaire-rapprochement.ts';
+	import { confirmer } from '#lib/confirmation.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import { nomSaisiImmediat } from '#lib/apercu-nom.ts';
@@ -58,8 +66,11 @@
 	export let charger: () => Promise<T[]>;
 	/** Un membre vierge, pour « + Nouveau membre ». */
 	export let nouveau: () => T;
-	/** Envoie la liste ENTIÈRE : l'en-tête et chaque fiche partent ensemble. */
-	export let envoyer: (membres: T[]) => Promise<unknown>;
+	/** Envoie la liste ENTIÈRE : l'en-tête et chaque fiche partent ensemble. Rend celle que
+	 *  le serveur a enregistrée, dans le même ordre. */
+	export let envoyer: (membres: T[]) => Promise<{
+		membres: (LienServi & { id: number })[];
+	}>;
 	/** Ce qui empêche d'enregistrer ce membre, ou `null`. */
 	export let refus: (m: T) => string | null = () => null;
 	/** Le libellé du bouton d'ajout. */
@@ -106,22 +117,64 @@
 		etat = retirer(etat, i);
 	}
 	function delier(i: number) {
-		membres[i] = { ...membres[i], user_id: null };
+		membres[i] = { ...membres[i], ...SANS_LIEN, lien_retire: true };
 		membres = [...membres];
 	}
 
 	const rapprochement = rapprochementParNom(localiser);
 	/** Le prénom ou le NOM vient d'être saisi : le SERVEUR dit qui c'est (#2522). */
 	async function surNom(i: number, champ: ChampDuNom) {
-		const question = rapprochement.surSaisie(membres[i], champ);
+		const posee = rapprochement.surSaisie(membres[i], champ);
 		membres = [...membres]; // le lien d'une frappe précédente vient d'être retiré
-		if (await question) membres = [...membres];
+		if (await posee) membres = [...membres];
 	}
-	/** Envoie la liste entière ; ce qui est enregistré ne vient plus de la frappe. */
+	/**
+	 *  Une fiche liée devenue celle d'un autre garde le lien, donc la photo du premier,
+	 *  que tous les résidents voient : le conseil le confirme, ou revient à la fiche (#4386).
+	 *  Un lien gardé ne se redemande qu'au prochain changement de nom.
+	 */
+	async function liensConfirmes(): Promise<boolean> {
+		await rapprochement.reponses();
+		for (const m of membres.filter((m) => m.lien_a_revoir && !m.lien_garde)) {
+			const garder = await confirmer({
+				titre: $t('Fiche liée à un autre inscrit'),
+				message:
+					$t(
+						'{fiche} : cette fiche reste liée à un autre inscrit, {inscrit}. Les résidents y verront la photo de ce compte.',
+						{ fiche: await nomSaisiImmediat(m), inscrit: m.inscrit_nom_affiche ?? '…' },
+					) +
+					'\n\n' +
+					$t('Si ce n’est plus la même personne, revenez à la fiche et cliquez sur « Délier ».'),
+				libelleConfirmer: $t('Garder le lien'),
+				libelleAnnuler: $t('Revenir à la fiche'),
+			});
+			if (!garder) {
+				liste.ouvrir(editer(membres.indexOf(m)));
+				return false;
+			}
+			m.lien_garde = true;
+		}
+		return true;
+	}
+	/**
+	 *  Envoie la liste entière ; ce qui est enregistré ne vient plus de la frappe. Chaque
+	 *  fiche prend l'identifiant et le lien que le serveur lui donne : sans identifiant, un
+	 *  membre ajouté serait recréé — et relié — à l'enregistrement suivant (#4386).
+	 */
 	async function envoyerTout(): Promise<void> {
-		await envoyer(membres);
+		const envoyes = membres;
+		const { membres: enregistres } = await envoyer(envoyes);
+		envoyes.forEach((m, i) => {
+			const garde = enregistres[i];
+			if (garde) Object.assign(m, { id: garde.id, ...lienEnregistre(garde, m) });
+		});
+		membres = [...membres];
 		rapprochement.enregistre();
 	}
+	/** Confirmer ce qui doit l'être, envoyer, et le dire — puis confirmer ce que seul
+	 *  l'enregistrement a révélé, la question posée à la frappe étant restée sans réponse. */
+	const enregistrer = async (succes: string): Promise<boolean> =>
+		(await liensConfirmes()) && (await tenter(envoyerTout, succes)) && (await liensConfirmes());
 
 	async function deplacer(i: number, sens: -1 | 1) {
 		const j = i + sens;
@@ -132,7 +185,7 @@
 		etat = REPLIE;
 		// Sauvegarde silencieuse de l'ordre
 		try {
-			await envoyerTout();
+			if (await liensConfirmes()) await envoyerTout();
 		} catch {
 			/* silencieux */
 		}
@@ -173,7 +226,7 @@
 			return false;
 		}
 		enregistrement = true;
-		const ok = await tenter(envoyerTout, succes);
+		const ok = await enregistrer(succes);
 		enregistrement = false;
 		return ok;
 	}
@@ -186,7 +239,7 @@
 		}
 		enregistrementIdx = i;
 		const nom = await nomSaisiImmediat(membres[i]);
-		if (await tenter(envoyerTout, $t('{nom} enregistré', { nom }))) etat = REPLIE;
+		if (await enregistrer($t('{nom} enregistré', { nom }))) etat = REPLIE;
 		enregistrementIdx = null;
 	}
 </script>

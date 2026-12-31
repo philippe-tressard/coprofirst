@@ -41,7 +41,11 @@ from app.utils.destinataires import site_manager_user_id as _site_manager_user_i
 from app.utils import noms
 from app.utils.etages import etage_label
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.liaison_annuaire import compte_de_la_fiche
+from app.utils.liaison_annuaire import (
+    compte_de_la_fiche,
+    exiger_comptes_ouverts,
+    lien_a_revoir,
+)
 from app.utils.telephones import telephones_de
 from app.utils.valeurs import valeur
 
@@ -60,7 +64,7 @@ def _ordre_genre(genre) -> int:
 
 
 class _Caches:
-    """Les deux lectures répétées d'une composition : le bâtiment et la photo.
+    """Les deux lectures répétées d'une composition : le bâtiment et le compte lié.
 
     Elles étaient écrites en fermetures dans chacun des deux appelants, avec leur
     dictionnaire de cache. Un objet plutôt que deux fonctions libres : le cache et
@@ -70,7 +74,7 @@ class _Caches:
     def __init__(self, session: Session):
         self._session = session
         self._batiments: dict[int, str] = {}
-        self._photos: dict[int, Optional[str]] = {}
+        self._comptes: dict[int, Optional[Utilisateur]] = {}
 
     def batiment_nom(self, bid: Optional[int]) -> Optional[str]:
         """Le NUMÉRO du bâtiment (« A »), pas son libellé (« Bât. A »).
@@ -87,13 +91,33 @@ class _Caches:
             self._batiments[bid] = bat.numero if bat else str(bid)
         return self._batiments[bid]
 
-    def photo(self, uid: Optional[int]) -> Optional[str]:
+    def _compte(self, uid: Optional[int]) -> Optional[Utilisateur]:
         if uid is None:
             return None
-        if uid not in self._photos:
-            u = self._session.get(Utilisateur, uid)
-            self._photos[uid] = u.photo_url if u else None
-        return self._photos[uid]
+        if uid not in self._comptes:
+            self._comptes[uid] = self._session.get(Utilisateur, uid)
+        return self._comptes[uid]
+
+    def photo(self, uid: Optional[int]) -> Optional[str]:
+        compte = self._compte(uid)
+        return compte.photo_url if compte else None
+
+    def champs_de_gestion(self, m: MembreCS | MembreSyndic) -> dict:
+        """Ce que l'administration lit de plus que les résidents : l'ordre, le compte lié, SON
+        nom — la fiche peut en porter un autre, et c'est sa photo qu'elle montre —, et si elle
+        est devenue celle d'une autre personne (#4386)."""
+        compte = self._compte(m.user_id)
+        return {
+            "ordre": m.ordre,
+            "user_id": m.user_id,
+            "inscrit_nom_affiche": _nom_du_compte(compte),
+            "lien_a_revoir": lien_a_revoir(compte, m.nom, m.prenom),
+        }
+
+
+def _nom_du_compte(compte: Optional[Utilisateur]) -> Optional[str]:
+    """« Prénom NOM » du compte lié ; `None` sans compte."""
+    return noms.nom_affiche(compte.prenom, compte.nom) if compte else None
 
 
 def membres_du_conseil(
@@ -102,9 +126,9 @@ def membres_du_conseil(
     """Le conseil syndical, trié par bâtiment, puis civilité, puis nom.
 
     `pour_administration` change deux choses, et rien d'autre : le tri devient
-    celui que l'administration a fixé (`ordre`), et deux champs de gestion
-    s'ajoutent — `ordre`, pour le réordonnancement, et `user_id`, pour le
-    rattachement à un compte.
+    celui que l'administration a fixé (`ordre`), et les champs de gestion
+    s'ajoutent (`_Caches.champs_de_gestion`) — `ordre`, pour le réordonnancement,
+    `user_id` et le nom de l'inscrit, pour le rattachement à un compte.
 
     🔴 Pourquoi un paramètre plutôt qu'une seconde fonction (18/09/2026, #779) :
     `routers/admin/annuaire.py` REFAISAIT ce dictionnaire, dans le fichier même
@@ -155,7 +179,7 @@ def membres_du_conseil(
             ),
             "est_president": m.est_president,
             "photo_url": caches.photo(m.user_id),
-            **({"ordre": m.ordre, "user_id": m.user_id} if pour_administration else {}),
+            **(caches.champs_de_gestion(m) if pour_administration else {}),
         }
         for m in membres
     ]
@@ -164,7 +188,7 @@ def membres_du_conseil(
 def membres_du_syndic(session: Session, *, pour_administration: bool = False) -> list[dict]:
     """Les interlocuteurs du syndic, dans l'ordre que l'administration a fixé.
 
-    `pour_administration` ajoute les deux champs de gestion — voir
+    `pour_administration` ajoute les champs de gestion — voir
     `membres_du_conseil`, qui dit pourquoi ils ne sont pas rendus partout.
     """
     caches = _Caches(session)
@@ -183,7 +207,7 @@ def membres_du_syndic(session: Session, *, pour_administration: bool = False) ->
             "nom_affiche": noms.nom_affiche(m.prenom, m.nom),
             "est_principal": m.est_principal,
             "photo_url": caches.photo(m.user_id),
-            **({"ordre": m.ordre, "user_id": m.user_id} if pour_administration else {}),
+            **(caches.champs_de_gestion(m) if pour_administration else {}),
         }
         for m in sorted(session.exec(select(MembreSyndic)).all(), key=lambda m: m.ordre)
     ]
@@ -211,14 +235,15 @@ def reconcilier_membres(session: Session, modele, entrees) -> None:
     (`standards/02` §4 sexies).
 
     :param entrees: les schémas d'entrée, dans l'ordre de l'écran. Chacun porte
-        un `id` (facultatif) et les champs du modèle ; `ordre` se déduit de la
+        un `id` (facultatif), les champs du modèle, et `lien_retire`, qui ne
+        s'enregistre pas (`rapprocher_les_saisies`) ; `ordre` se déduit de la
         position.
     """
     existants = {m.id: m for m in session.exec(select(modele)).all()}
     gardes: set[int] = set()
 
     for ordre, entree in enumerate(entrees):
-        valeurs = entree.model_dump(exclude={"id"}) | {"ordre": ordre}
+        valeurs = entree.model_dump(exclude={"id", "lien_retire"}) | {"ordre": ordre}
         ancien = existants.get(entree.id) if entree.id is not None else None
         if ancien is not None:
             for champ, val in valeurs.items():
@@ -259,7 +284,12 @@ def _hors_logement(imp, lot) -> bool:
 
 
 def rapprochement(
-    session: Session, nom: Optional[str], prenom: Optional[str] = None, *, localiser: bool = True
+    session: Session,
+    nom: Optional[str],
+    prenom: Optional[str] = None,
+    *,
+    localiser: bool = True,
+    lie: Optional[int] = None,
 ) -> dict:
     """Ce qu'un nom saisi dans l'annuaire désigne : l'inscrit, et son logement.
 
@@ -267,9 +297,11 @@ def rapprochement(
       (`liaison_annuaire.compte_de_la_fiche`, la règle des fiches) — aucun sans prénom ;
     - le logement (`localiser`, le conseil seulement — le syndic n'habite pas
       ici) : la ligne du registre importé qui porte ce nom, l'APPARTEMENT
-      l'emportant sur ce qui est non résolu ; caves et parkings écartés.
+      l'emportant sur ce qui est non résolu ; caves et parkings écartés ;
+    - `lie`, le compte auquel la fiche est déjà liée : est-elle devenue celle d'un
+      autre (`lien_a_revoir`) ?
 
-    Rend toujours les quatre clés, `None` pour ce qui n'est pas trouvé.
+    Rend toujours les six clés, `None` pour ce qui n'est pas trouvé.
     """
     from app.models.core import LotImport
     from app.models.copropriete import Lot
@@ -277,12 +309,22 @@ def rapprochement(
     from app.utils.rapprochement_noms import _cle_de_nom
     from app.utils.vente_depuis_fichier import lecteur_des_perimees
 
-    trouve: dict = {"user_id": None, "batiment_id": None, "batiment_nom": None, "etage": None}
+    trouve: dict = {
+        "user_id": None,
+        "inscrit_nom_affiche": None,
+        "lien_a_revoir": lien_a_revoir(
+            session.get(Utilisateur, lie) if lie is not None else None, nom, prenom
+        ),
+        "batiment_id": None,
+        "batiment_nom": None,
+        "etage": None,
+    }
     cle = _cle_de_nom(nom)
     if len(cle) < NOM_MIN:
         return trouve
     inscrit = compte_de_la_fiche(session, nom, prenom)
     trouve["user_id"] = inscrit.id if inscrit else None
+    trouve["inscrit_nom_affiche"] = _nom_du_compte(inscrit)
     if not localiser:
         return trouve
 
@@ -313,12 +355,19 @@ def rapprocher_les_saisies(session: Session, modele, entrees, *, localiser: bool
     Un nom est saisi pour une arrivée, ou quand il change : un membre inchangé ne
     se rapproche pas — une correction à la main survit au `PUT` suivant. Un prénom
     corrigé cherche l'inscrit, pas le logement, qui se lit au nom. Le lien à
-    un inscrit ne remplace jamais un lien posé ; le logement ne remplace pas un
+    un inscrit ne remplace jamais un lien posé, et ne revient pas sur une fiche que le
+    conseil vient de délier (`lien_retire`, #4386) ; le logement ne remplace pas un
     champ que la même requête modifie (la saisie du conseil prime sur le registre).
+    Refuse d'abord un lien neuf vers un compte qui n'est pas ouvert.
     """
     from app.utils.rapprochement_noms import _cle_de_nom
 
     existants = {m.id: m for m in session.exec(select(modele)).all()}
+    exiger_comptes_ouverts(
+        session,
+        {e.user_id for e in entrees if e.user_id is not None},
+        {m.user_id for m in existants.values() if m.user_id is not None},
+    )
     for entree in entrees:
         ancien = existants.get(entree.id) if entree.id is not None else None
         nom_saisi = ancien is None or _cle_de_nom(ancien.nom) != _cle_de_nom(entree.nom)
@@ -327,7 +376,7 @@ def rapprocher_les_saisies(session: Session, modele, entrees, *, localiser: bool
         trouve = rapprochement(
             session, entree.nom, entree.prenom, localiser=localiser and nom_saisi
         )
-        if entree.user_id is None:
+        if entree.user_id is None and not entree.lien_retire:
             entree.user_id = trouve["user_id"]
         for champ in ("batiment_id", "etage") if localiser else ():
             avant = getattr(ancien, champ) if ancien is not None else None
