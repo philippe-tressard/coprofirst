@@ -22,7 +22,8 @@
  *  `cible-tactile.spec.ts` : 44 px au doigt, et rien de changé à la souris.
  */
 import type { Page } from '@playwright/test';
-import { boiteStable, expect, simulerApi, test } from './aides';
+import { attendreHydratation, boiteStable, expect, simulerApi, test } from './aides';
+import { deplier } from './sections';
 
 /** Rend l'écran Résidence et ouvre « Ajouter un plan ». */
 async function ouvrirAjoutPlan(page: Page) {
@@ -32,14 +33,8 @@ async function ouvrirAjoutPlan(page: Page) {
 		if (chemin === '/api/copropriete') return { id: 1, nom: 'Résidence témoin' };
 	});
 	await page.goto('/residence');
-	const plans = page
-		.locator('section, div')
-		.filter({ has: page.getByRole('heading', { name: /Plans/ }) })
-		.last();
-	await plans
-		.getByRole('button', { name: /Ajouter/ })
-		.first()
-		.click();
+	await attendreHydratation(page);
+	await (await deplier(page, /Plans/)).getByRole('button', { name: /Ajouter/ }).click();
 	const depot = page.locator('.fichiers-upload').first();
 	//  Cas zéro : sans le composant, aucune mesure ne prouverait rien.
 	await expect(depot, 'le formulaire de plan ne porte pas FichiersUpload').toBeVisible();

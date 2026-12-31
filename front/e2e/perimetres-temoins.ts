@@ -2,7 +2,11 @@
  *  Un nœud d'arborescence témoin, tel que `GET /perimetres` le rend : les specs
  *  qui ouvrent Admin › Périmètres ne posent que ce qui les distingue.
  */
+import { MEMBRE_CS } from './aides';
 import type { Perimetre } from '../src/lib/perimetres';
+
+/** L'administrateur, seul public d'Admin › Périmètres. */
+export const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 
 export function noeud(
 	champs: Partial<Perimetre> & Pick<Perimetre, 'id' | 'code' | 'libelle'>,

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.125.0",
+  "version": "1.127.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -917,6 +917,7 @@
         "Ce que la copropriété a fait entretenir, réparer et contrôler. Il est constitué automatiquement à partir des contrats, des entretiens terminés et des dossiers résolus du bâti, rangés sous l'équipement que le conseil syndical désigne": "What the co-owned building has had maintained, repaired and inspected. It is built automatically from contracts, completed maintenance and resolved building cases, filed under the equipment the co-owners' council designates",
         "rien n'y est saisi à la main. Une question ou une nuisance n'y figure pas.": "nothing is entered by hand. A question or a nuisance does not appear in it.",
         "Les contrats en cours restent affichés : ils valent pour chaque année.": "Current contracts stay displayed: they apply to every year.",
+        "Le plus récent : {date}": "Most recent: {date}",
         "{n} visite attendue": "{n} expected visit",
         "{n} visites attendues": "{n} expected visits",
         "{visites} dont l'échéance est dépassée :": "{visites} past their due date:",
@@ -4901,6 +4902,7 @@
         "retour attendu le {date}": "due back on {date}",
         "garde permanente": "permanent custody",
         "noté par {auteur}": "recorded by {auteur}",
+        "retour enregistré par {auteur}": "return recorded by {auteur}",
         "Vu le {date} par {nom}": "Seen on {date} by {nom}",
         "Vu le {date}": "Seen on {date}",
         "Ajouté le {date}": "Added on {date}",

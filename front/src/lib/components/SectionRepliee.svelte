@@ -48,6 +48,10 @@
 	/**  Le contenu déjà ouvert reste en place, masqué, au lieu d'être détruit : ce qu'on y
 	 *   tapait n'est pas perdu quand une section voisine s'ouvre (#4364). */
 	export let garder = false;
+	/**  Le niveau de titre, quand le bandeau remplace le titre d'une section d'écran : un
+	 *   lecteur d'écran parcourt la page par ses titres, pliée ou non (arbitrage n° 143). Le slot
+	 *   `avant` porte alors le pictogramme que ce titre avait (drapeau, icône au trait). */
+	export let niveau: 2 | 3 | null = null;
 
 	let racine: HTMLElement;
 	let vu = false;
@@ -65,17 +69,20 @@
 </script>
 
 <div class="sr-section cible-defilement" class:en-serie={enSerie} bind:this={racine}>
-	<button class="sr-entete" on:click={plier} aria-expanded={ouvert}>
-		<span class="sr-titre">
-			{titre}
-			{#if precision}<span class="sr-precision">{precision}</span>{/if}
-		</span>
-		<slot name="etat" />
-		{#if compte !== null}<Compte n={compte} />{/if}
-		<!--  UN signe, que le style retourne. Changer aussi de glyphe annulait le retournement :
-		      un bandeau ouvert montrait le même « ▼ » qu'un bandeau fermé (30/12/2026). -->
-		<span class="sr-chevron" aria-hidden="true">▼</span>
-	</button>
+	<svelte:element this={niveau ? `h${niveau}` : 'div'} class="sr-niveau">
+		<button class="sr-entete" on:click={plier} aria-expanded={ouvert}>
+			<slot name="avant" />
+			<span class="sr-titre">
+				{titre}
+				{#if precision}<span class="sr-precision">{precision}</span>{/if}
+			</span>
+			<slot name="etat" />
+			{#if compte !== null}<Compte n={compte} />{/if}
+			<!--  UN signe, que le style retourne. Changer aussi de glyphe annulait le retournement :
+			      un bandeau ouvert montrait le même « ▼ » qu'un bandeau fermé (30/12/2026). -->
+			<span class="sr-chevron" aria-hidden="true">▼</span>
+		</button>
+	</svelte:element>
 	{#if ouvert || (garder && vu)}
 		<div class="sr-contenu" hidden={!ouvert}><slot /></div>
 	{/if}
@@ -130,6 +137,13 @@
 		margin-top: 0.6rem;
 		padding-top: 0;
 		border-top: none;
+	}
+	/*  Un titre pour le lecteur d'écran, pas pour l'œil : la police, le corps et la couleur
+	    restent ceux des autres bandeaux (`h2`, `h3` y mettraient ceux des titres de page). */
+	.sr-niveau {
+		margin: 0;
+		font: inherit;
+		color: inherit;
 	}
 	.sr-entete {
 		display: flex;

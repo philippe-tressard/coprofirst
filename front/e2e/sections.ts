@@ -9,7 +9,7 @@
  *  🔒 `npm run lint:sections-e2e` refuse la copie suivante.
  */
 import type { Locator, Page } from '@playwright/test';
-import { attendreHydratation } from './aides';
+import { attendreHydratation, expect } from './aides';
 
 /** La page d'un lieu de recherche : elle-même, ou celle d'un locator. */
 const pageDe = (dans: Page | Locator): Page => ('page' in dans ? dans.page() : dans);
@@ -25,11 +25,28 @@ export function sectionFormulaire(dans: Page | Locator, titre: string | RegExp):
 	});
 }
 
-/** La section de l'annuaire du conseil dont le titre est exactement `titre`. */
+/**
+ *  La section de l'annuaire du conseil dont le titre est `titre` — suivi, sur un bandeau
+ *  replié, de l'état qu'il montre (« …, en anglais À relire »).
+ */
 export function sectionAnnuaire(page: Page, titre: string): Locator {
 	return page.locator('section.annuaire-section', {
-		has: page.getByRole('heading', { name: titre, exact: true }),
+		has: page.getByRole('heading', { name: new RegExp(`^${titre}(?! *,)`) }),
 	});
+}
+
+/** Le bandeau (`SectionRepliee`) dont le titre d'écran commence par `titre` : son bouton. */
+export function bandeau(dans: Page | Locator, titre: string | RegExp): Locator {
+	return dans.getByRole('heading', { name: titre }).getByRole('button');
+}
+
+/** Déplie le bandeau, et rend sa section : l'en-tête et ce qu'il montre. */
+export async function deplier(page: Page, titre: string | RegExp): Promise<Locator> {
+	const bouton = bandeau(page, titre);
+	await expect(bouton).toHaveAttribute('aria-expanded', 'false');
+	await bouton.click();
+	await expect(bouton).toHaveAttribute('aria-expanded', 'true');
+	return page.locator('.sr-section', { has: page.getByRole('heading', { name: titre }) }).last();
 }
 
 /**

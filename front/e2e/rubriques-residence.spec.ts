@@ -11,6 +11,7 @@
  */
 import type { Locator, Page, Request } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { deplier } from './sections';
 
 const CATEGORIES = [
 	{ id: 11, code: 'plan_residence', nom: 'Plans' },
@@ -41,15 +42,10 @@ async function residence(page: Page): Promise<Request[]> {
 	return depots;
 }
 
-/** La rubrique nommée : son « + Ajouter », puis le formulaire (un groupe nommé
+/** La rubrique nommée, dépliée : son « + Ajouter », puis le formulaire (un groupe nommé
  *  par son intitulé), titre et fichier posés. */
 async function remplir(page: Page, rubrique: RegExp, intitule: string, titre: string) {
-	await page
-		.locator('div')
-		.filter({ has: page.getByRole('heading', { name: rubrique }) })
-		.last()
-		.getByRole('button', { name: /Ajouter/ })
-		.click();
+	await (await deplier(page, rubrique)).getByRole('button', { name: /Ajouter/ }).click();
 	const formulaire = page.getByRole('group', { name: intitule });
 	await formulaire.getByRole('textbox', { name: /^Titre/ }).fill(titre);
 	await formulaire
@@ -124,12 +120,7 @@ test('plusieurs fichiers : un document chacun, nommé par son fichier si rien n�
 	page,
 }) => {
 	const depots = await residence(page);
-	await page
-		.locator('div')
-		.filter({ has: page.getByRole('heading', { name: /Plans/ }) })
-		.last()
-		.getByRole('button', { name: /Ajouter/ })
-		.click();
+	await (await deplier(page, /Plans/)).getByRole('button', { name: /Ajouter/ }).click();
 	const formulaire = page.getByRole('group', { name: 'Ajouter un plan' });
 	//  Comme Diagnostics : le titre est facultatif quand chaque fichier a le sien.
 	await formulaire

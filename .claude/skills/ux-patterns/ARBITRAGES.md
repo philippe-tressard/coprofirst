@@ -248,7 +248,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Sécurité** : le QR code d'une clé se colle à son rangement, jamais sur elle — il nomme la résidence ; l'étiquette ne porte que le repère. La cloche ne dit que le repère (« C-03 vous est confié »), jamais ce que la clé ouvre ni où elle se range.
 - **Écarté** : un stock de consommables (ampoules) et la file d'attente sans réseau, hors de ce lot ; deux onglets, un par nature.
 - **Tenu par** : `front/e2e/materiel-cles.spec.ts`, `api/tests/test_materiel.py`, `api/tests/test_materiel_rappels.py`.
-- **Historique** : 31/12/2026, n° 138 : le stock de consommables entre dans la liste, qui se range en un bandeau par type.
+- **Historique** : 31/12/2026, n° 138 : le stock de consommables entre dans la liste, qui se range en un bandeau par type. 31/12/2026, #4436, l'utilisateur : « Qui l'a eu » dit l'heure de la prise et du retour, et qui a enregistré ce retour quand ce n'est pas l'emprunteur (« normalement, c'est l'emprunteur qui redonne ») — `front/e2e/materiel-historique.spec.ts`.
 
 ### n° 135 · en vigueur — L'Espace CS rangé en quatre rubriques, sur deux rangées
 30/12/2026 · #4363 · l'utilisateur, sur proposition écrite · §4
@@ -315,3 +315,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Règles dérivées** : il est facultatif, un nom et un lieu exact suffisent toujours (n° 134). La carte l'écrit devant le lieu exact, après 📍 ; le badge 🔹 reste à ce que la clé ouvre. La recherche le lit, et la fiche suivante le reprend. Il ne sort ni sur l'étiquette, ni dans une cloche.
 - **Pourquoi** : « Local eau » ne dit pas dans quel bâtiment.
 - **Tenu par** : `front/e2e/materiel-perimetre-rangement.spec.ts`, `api/tests/test_materiel.py`.
+
+### n° 143 · en vigueur — Cinq écrans longs en bandeaux pliés
+31/12/2026 · #4438 · l'utilisateur, page par page, sur une liste de huit ; règles dérivées (ce qui se lit plié, les liens, le clavier) · non écrit dans `SKILL.md`
+- **Décidé** : Annuaire CS & Syndic (les deux consignes de la fiche arrivant), Admin › Audit lots (un bandeau par compte, les deux relevés), Résidence › Fiche (règles, plans, règlement, comptes-rendus d'AG, diagnostics), Résidence › Carnet d'entretien (un bandeau par équipement) et Admin › Lots (constats, clés de charges, plan) arrivent pliés, un seul ouvert à la fois (n° 17). Restent ouverts : l'identité de la résidence, le conseil et le syndic, les recherches, les filtres, l'alerte des visites en retard, le tableau des lots.
+- **Règles dérivées** : ce qui demande d'agir se lit SANS déplier — constats, version anglaise à relire, visites attendues, rattachements manquants, « Chargement impossible » (jamais « 0 » sur une lecture ratée). Un lien qui est le SEUL chemin d'un rôle vers un écran ne se plie pas : celui de l'administrateur vers les baux (#4032) reste sous son bandeau. Un lien `#doc-…` ou `#diag-…` ouvre la rubrique qui porte l'élément. Un équipement ou un compte seul s'ouvre sans clic. Une saisie en cours survit au repli (`garder`), et un éditeur replié n'écoute plus le clavier. `SectionRepliee` porte le niveau de titre (`niveau`).
+- **Pourquoi** : des écrans à faire défiler longuement avant d'atteindre la section cherchée.
+- **Écarté** : Admin › Services, Maintenance IA et Modèles e-mail, proposés en second rang et non retenus.
+- **Tenu par** : `front/e2e/pliages-ecrans.spec.ts`, `front/e2e/admin-lots.spec.ts`, `front/e2e/plan-editeur.spec.ts`, `front/e2e/gestion-locative-ses-lots.spec.ts`, `npm run lint:accordeon`.
