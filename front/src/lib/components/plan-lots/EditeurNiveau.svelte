@@ -178,8 +178,13 @@
 		fermerDecoupage();
 	}
 
+	/** La barre d'outils : sans boîte, l'éditeur est dans un bandeau replié. */
+	let barre: HTMLElement;
+
 	function auClavier(e: KeyboardEvent) {
-		if (decoupage) return;
+		//  Replié, il garde son dessin (`SectionRepliee garder`) : une touche tapée ailleurs
+		//  dans la page n'y efface ni n'y déplace la forme retenue.
+		if (decoupage || !barre?.getClientRects().length) return;
 		const cible = e.target as HTMLElement | null;
 		if (cible?.closest('input, select, textarea, [contenteditable], [role="dialog"]')) return;
 		const commande = e.ctrlKey || e.metaKey;
@@ -264,7 +269,7 @@
 
 <svelte:window on:keydown={auClavier} />
 
-<div class="barre">
+<div class="barre" bind:this={barre}>
 	{#if decoupage}
 		<strong>{$t('Aperçu du découpage')}</strong>
 	{:else}

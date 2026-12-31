@@ -12,7 +12,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { lotsAdmin, type CleDeChargesReglee } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -49,8 +48,7 @@
 	}
 </script>
 
-<section class="card config-section">
-	<h2 class="config-section-title"><Icon name="file-text" size={17} />{$t('Clés de charges')}</h2>
+<div class="card config-section">
 	<p class="config-section-intro muted">
 		{$t(
 			'Ce que le règlement ne dit pas : si le syndic appelle la clé en ce moment, et son libellé sur l’appel de fonds. « Mes lots » s’aligne ainsi sur ce que le copropriétaire reçoit.',
@@ -95,7 +93,7 @@
 			</ul>
 		{/if}
 	</EtatListe>
-</section>
+</div>
 
 <style>
 	.cles {

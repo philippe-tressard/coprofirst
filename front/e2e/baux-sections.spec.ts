@@ -197,7 +197,7 @@ test('l’arrivant enregistré s’ouvre, même si une recherche le cachait', as
 	const luc = cartes.filter({ hasText: 'Luc PERRIN' });
 	await expect(bandeau(luc)).toHaveAttribute('aria-expanded', 'true');
 	await expect(
-		page.locator('.carte-locataire > .sr-section > .sr-entete[aria-expanded="true"]'),
+		page.locator('.carte-locataire > .sr-section > .sr-niveau > .sr-entete[aria-expanded="true"]'),
 	).toHaveCount(1);
 });
 

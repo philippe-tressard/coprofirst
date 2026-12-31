@@ -7,8 +7,11 @@
   premier ajustement — et c'est le champ `code`, immuable après création, qui
   aurait divergé le plus mal.
 
+  L'icône n'y est pas : la création l'ajoute (`BoiteCreationPerimetre`), la
+  duplication garde celle de la source.
+
   ⚠️ La CORRECTION, elle, passe par `ChampsPerimetre` : ses champs ne sont pas
-  les mêmes (portée, icône, ordre, sélectionnable…) et le `code` n'y est plus
+  les mêmes (portée, ordre, sélectionnable…) et le `code` n'y est plus
   modifiable. Deux jeux de champs pour deux gestes, c'est le cas prévu par le
   cadre (`ux-patterns` §0) — ce n'est pas une divergence à réduire.
 -->

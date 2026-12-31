@@ -21,6 +21,9 @@
   Comme le français juste au-dessus : lecture, puis le crayon ; le formulaire prend la
   place de la lecture. La case « Validée » part avec l'enregistrement : décochée, la
   version reste une proposition. Une proposition complète se valide aussi telle quelle.
+
+  Le bandeau est rendu ICI et non par l'onglet : « À relire » ou « Périmée » doit se lire
+  sans déplier, et c'est ce composant qui lit l'état (arbitrage n° 143).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -31,6 +34,8 @@
 		type EtatConsignesAnglais,
 	} from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
+	import Drapeau from '#lib/components/Drapeau.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import ChampsRubriqueConsigne from '#lib/components/ChampsRubriqueConsigne.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
@@ -39,8 +44,11 @@
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { LANGUES_AFFICHEES, t } from '#lib/i18n/index.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
+
+	export let ouvert: boolean;
+	export let surBascule: () => void;
 
 	let lues: ConsignesAnglais | null = null;
 	let chargement = true;
@@ -124,99 +132,110 @@
 		);
 </script>
 
-<EtatListe {chargement} {erreur} vide={!lues}>
-	{#if lues && etat}
-		<p class="etat-anglais">
-			<Badge teinte={badges[etat].teinte}>{badges[etat].libelle}</Badge>
-			<span class="consignes-aide">{aides[etat]}</span>
-		</p>
-		{#if edition}
-			<form on:submit|preventDefault={enregistrer}>
-				<div class="consigne-rubrique">
-					<p class="consigne-texte francais" lang="fr">
-						{@html safeHtml(lues.francais.rendu.accueil)}
-					</p>
-					<label class="field">
-						<span>{$t('Phrase d’accueil')}<EtoileRequis vide={!saisieAccueil.trim()} /></span>
-						<textarea rows="3" maxlength="1000" lang="en" bind:value={saisieAccueil}></textarea>
-					</label>
-				</div>
-				{#each saisie as _rubrique, i (i)}
+<SectionRepliee
+	titre={$t('Consignes de la fiche arrivant, en anglais')}
+	niveau={2}
+	precision={erreur ? $t('Chargement impossible') : ''}
+	{ouvert}
+	{surBascule}
+	enSerie
+	garder
+>
+	<Drapeau slot="avant" pays={LANGUES_AFFICHEES.en.drapeau} />
+	<svelte:fragment slot="etat">
+		{#if etat}<Badge teinte={badges[etat].teinte}>{badges[etat].libelle}</Badge>{/if}
+	</svelte:fragment>
+	<EtatListe {chargement} {erreur} vide={!lues}>
+		{#if lues && etat}
+			<p class="consignes-aide">{aides[etat]}</p>
+			{#if edition}
+				<form on:submit|preventDefault={enregistrer}>
 					<div class="consigne-rubrique">
 						<p class="consigne-texte francais" lang="fr">
-							<strong>{lues.francais.consignes[i]?.titre}</strong><span>
-								{@html safeHtml(lues.francais.rendu.consignes[i])}
-							</span>
+							{@html safeHtml(lues.francais.rendu.accueil)}
 						</p>
-						<ChampsRubriqueConsigne bind:rubrique={saisie[i]} lang="en" />
+						<label class="field">
+							<span>{$t('Phrase d’accueil')}<EtoileRequis vide={!saisieAccueil.trim()} /></span>
+							<textarea rows="3" maxlength="1000" lang="en" bind:value={saisieAccueil}></textarea>
+						</label>
 					</div>
-				{/each}
-				<label class="checkbox-field">
-					<input type="checkbox" bind:checked={valider} />
-					{$t('Validée : la servir aux lecteurs anglais')}
-				</label>
-				<p class="consignes-aide">
-					<PhraseBalisee
-						phrase={$t(
-							'Le français est rappelé au-dessus de chaque champ. Mêmes conventions : une ligne par consigne, {gras} en gras, {syndic} et {site} remplis à l’impression.',
-						)}
-						code={{ gras: $t('**texte**'), syndic: '{syndic}', site: '{site}' }}
-					/>
-				</p>
-				<PiedFormulaire
-					enCours={enregistrement}
-					desactive={incomplete}
-					on:annule={() => (edition = false)}
-				/>
-			</form>
-		{:else}
-			<div>
-				{#if lisible}
-					<div class="consigne-rubrique" lang="en">
-						<strong>{$t('Phrase d’accueil')}</strong>
-						<!--  Le rendu SERVI, gras compris : la règle de la fiche (#3357). -->
-						<p class="consigne-texte" class:a-traduire={!lues.accueil}>
-							{#if lues.accueil}{@html safeHtml(lues.rendu.accueil)}{:else}{$t('À traduire')}{/if}
-						</p>
-					</div>
-					{#each lues.consignes as rubrique, i (i)}
-						<div class="consigne-rubrique" lang="en">
-							<strong class:a-traduire={!rubrique.titre}>
-								{rubrique.titre || $t('À traduire')}
-							</strong>
-							<p class="consigne-texte" class:a-traduire={!rubrique.contenu}>
-								{#if rubrique.contenu}{@html safeHtml(lues.rendu.consignes[i])}{:else}{$t(
-										'À traduire',
-									)}{/if}
+					{#each saisie as _rubrique, i (i)}
+						<div class="consigne-rubrique">
+							<p class="consigne-texte francais" lang="fr">
+								<strong>{lues.francais.consignes[i]?.titre}</strong><span>
+									{@html safeHtml(lues.francais.rendu.consignes[i])}
+								</span>
 							</p>
+							<ChampsRubriqueConsigne bind:rubrique={saisie[i]} lang="en" />
 						</div>
 					{/each}
-				{/if}
-				<div class="gestes">
-					{#if lues.etat === 'proposee' && !lues.perimee && complete}
+					<label class="checkbox-field">
+						<input type="checkbox" bind:checked={valider} />
+						{$t('Validée : la servir aux lecteurs anglais')}
+					</label>
+					<p class="consignes-aide">
+						<PhraseBalisee
+							phrase={$t(
+								'Le français est rappelé au-dessus de chaque champ. Mêmes conventions : une ligne par consigne, {gras} en gras, {syndic} et {site} remplis à l’impression.',
+							)}
+							code={{ gras: $t('**texte**'), syndic: '{syndic}', site: '{site}' }}
+						/>
+					</p>
+					<PiedFormulaire
+						enCours={enregistrement}
+						desactive={incomplete}
+						on:annule={() => (edition = false)}
+					/>
+				</form>
+			{:else}
+				<div>
+					{#if lisible}
+						<div class="consigne-rubrique" lang="en">
+							<strong>{$t('Phrase d’accueil')}</strong>
+							<!--  Le rendu SERVI, gras compris : la règle de la fiche (#3357). -->
+							<p class="consigne-texte" class:a-traduire={!lues.accueil}>
+								{#if lues.accueil}{@html safeHtml(lues.rendu.accueil)}{:else}{$t('À traduire')}{/if}
+							</p>
+						</div>
+						{#each lues.consignes as rubrique, i (i)}
+							<div class="consigne-rubrique" lang="en">
+								<strong class:a-traduire={!rubrique.titre}>
+									{rubrique.titre || $t('À traduire')}
+								</strong>
+								<p class="consigne-texte" class:a-traduire={!rubrique.contenu}>
+									{#if rubrique.contenu}{@html safeHtml(lues.rendu.consignes[i])}{:else}{$t(
+											'À traduire',
+										)}{/if}
+								</p>
+							</div>
+						{/each}
+					{/if}
+					<div class="gestes">
+						{#if lues.etat === 'proposee' && !lues.perimee && complete}
+							<button
+								type="button"
+								class="btn btn-sm btn-primary"
+								disabled={enregistrement}
+								on:click={() => lues && envoyer(lues.consignes, lues.accueil, true)}
+							>
+								{$t('Valider et servir')}
+							</button>
+						{/if}
 						<button
 							type="button"
-							class="btn btn-sm btn-primary"
-							disabled={enregistrement}
-							on:click={() => lues && envoyer(lues.consignes, lues.accueil, true)}
+							class="btn-icon btn-icon-edit"
+							aria-label={$t('Relire la version anglaise')}
+							title={$t('Relire la version anglaise')}
+							on:click={modifier}
 						>
-							{$t('Valider et servir')}
+							<Icon name="pencil" size={13} />
 						</button>
-					{/if}
-					<button
-						type="button"
-						class="btn-icon btn-icon-edit"
-						aria-label={$t('Relire la version anglaise')}
-						title={$t('Relire la version anglaise')}
-						on:click={modifier}
-					>
-						<Icon name="pencil" size={13} />
-					</button>
+					</div>
 				</div>
-			</div>
+			{/if}
 		{/if}
-	{/if}
-</EtatListe>
+	</EtatListe>
+</SectionRepliee>
 
 <style>
 	/*  Les rubriques se lisent comme celles du français (`styles/consignes.css`).
@@ -230,12 +249,6 @@
 	}
 	.francais strong {
 		display: block;
-	}
-	.etat-anglais {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
 	}
 	/*  Ce que le produit n'a pas su proposer : dit, et discret. */
 	.a-traduire {

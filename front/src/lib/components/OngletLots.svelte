@@ -6,6 +6,9 @@
   `/lots/admin/tous`, qui rend déjà la désignation ; les constats, la
   re-dérivation et les périmètres manuels de `routers/lots_admin.py`.
 
+  Les trois blocs du haut — constats, clés de charges, plan — sont des bandeaux pliés à
+  l'arrivée (arbitrage n° 143) : on vient ici chercher un lot. Le nombre de constats se lit plié.
+
   - Un lot ne se CRÉE pas ici : il naît d'un acte, il entre par l'import.
   - Un périmètre DÉRIVÉ se recalcule (« Recalculer les périmètres »), il ne se
     retire pas ; un périmètre POSÉ À LA MAIN survit au recalcul et se retire.
@@ -27,6 +30,7 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import ReglageDesCles from '#lib/components/ReglageDesCles.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import SituerResidence from '#lib/components/plan-lots/SituerResidence.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import {
@@ -53,6 +57,9 @@
 	let recherche = '';
 	let nature = '';
 	let deplie: number | null = null;
+	/** Le bandeau ouvert, un à la fois ; le tableau des lots, dessous, a le sien. */
+	let bloc: 'constats' | 'cles' | 'plan' | null = null;
+	const plier = (lequel: NonNullable<typeof bloc>) => (bloc = basculer(bloc, lequel));
 	let recalcul = false;
 	/** La saisie d'un périmètre manuel, pour le lot déplié. */
 	let ajoutPerimetre = '';
@@ -162,32 +169,66 @@
 	}
 </script>
 
-<section class="card config-section">
-	<div class="config-section-entete">
-		<div>
-			<h2 class="config-section-title"><Icon name="shield-check" size={17} />{$t('Constats')}</h2>
+<SectionRepliee
+	titre={$t('Constats')}
+	niveau={2}
+	precision={erreur ? $t('Chargement impossible') : ''}
+	compte={chargement || erreur ? null : constats.length}
+	ouvert={bloc === 'constats'}
+	surBascule={() => plier('constats')}
+	enSerie
+>
+	<Icon slot="avant" name="shield-check" size={17} />
+	<div class="card config-section">
+		<div class="config-section-entete">
 			<p class="config-section-intro muted">
 				{$t(
 					'Ce qui ne tombe pas juste dans le patrimoine : un lot sans propriétaire, une place sans circulation, une clé de charges dont la somme diffère de son dénominateur…',
 				)}
 			</p>
+			<button
+				class="btn btn-outline btn-sm"
+				on:click={recalculer}
+				disabled={recalcul}
+				aria-busy={recalcul}
+			>
+				<IconeAction icone="refresh-cw" />
+				{recalcul ? $t('Recalcul…') : $t('Recalculer les périmètres')}
+			</button>
 		</div>
-		<button
-			class="btn btn-outline btn-sm"
-			on:click={recalculer}
-			disabled={recalcul}
-			aria-busy={recalcul}
-		>
-			<IconeAction icone="refresh-cw" />
-			{recalcul ? $t('Recalcul…') : $t('Recalculer les périmètres')}
-		</button>
+		<!--  Une lecture en échec ne se lit pas « le patrimoine tombe juste ». -->
+		<EtatListe {chargement} {erreur}>
+			<ConstatsLots {constats} videTexte={$t('Aucun constat : le patrimoine tombe juste.')} />
+		</EtatListe>
 	</div>
-	<ConstatsLots {constats} videTexte={$t('Aucun constat : le patrimoine tombe juste.')} />
-</section>
+</SectionRepliee>
 
-<ReglageDesCles />
+<!--  `garder` : une saisie en cours, un dessin non enregistré survivent au repli. -->
+<SectionRepliee
+	titre={$t('Clés de charges')}
+	niveau={2}
+	ouvert={bloc === 'cles'}
+	surBascule={() => plier('cles')}
+	enSerie
+	garder
+>
+	<Icon slot="avant" name="file-text" size={17} />
+	<ReglageDesCles />
+</SectionRepliee>
 
-<SituerResidence />
+<div class="dernier-bandeau">
+	<SectionRepliee
+		titre={$t('Plan de la résidence')}
+		niveau={2}
+		ouvert={bloc === 'plan'}
+		surBascule={() => plier('plan')}
+		enSerie
+		garder
+	>
+		<Icon slot="avant" name="pin" size={17} />
+		<SituerResidence />
+	</SectionRepliee>
+</div>
 
 <ReglagesListe>
 	<ChampRecherche
@@ -322,6 +363,9 @@
 </EtatListe>
 
 <style>
+	.dernier-bandeau {
+		margin-bottom: 1.25rem;
+	}
 	/* Bloc conteneur du `.sr-only` de l'en-tête, qui sortirait sinon (#2437, `normes.css`). */
 	.carte-lots {
 		overflow-x: auto;

@@ -83,10 +83,15 @@
 	import ApercuCarte from './ApercuCarte.svelte';
 	import EnteteCarte from './EnteteCarte.svelte';
 	import IconeAction from './IconeAction.svelte';
+	import SectionRepliee from './SectionRepliee.svelte';
 	import TexteDeplie from './TexteDeplie.svelte';
 	import { basculer } from '#lib/accordeon.ts';
 	import FormulaireDocument from './FormulaireDocument.svelte';
 	import { t } from '#lib/i18n/index.ts';
+
+	/** Le bandeau, plié ou non : `RubriquesResidence` n'en ouvre qu'un (arbitrage n° 143). */
+	export let depliee: boolean;
+	export let surBascule: () => void;
 
 	/** La lecture lancée par la page, prise une fois (puis remise à `null`). */
 	export let lecture: LectureRegles | null = null;
@@ -195,13 +200,22 @@
 </script>
 
 <!-- ── Section : Règles & Recommandations ──────────────────────────── -->
-<section class="section-regles">
-	<div class="section-header">
-		<h2 class="section-title">📋 {$t('Règles & Recommandations')}</h2>
-		{#if $estModerateur}
+<!--  `garder` : une règle qu'on écrit survit au repli. -->
+<SectionRepliee
+	titre={`📋 ${$t('Règles & Recommandations')}`}
+	niveau={2}
+	precision={eRegles ? $t('Chargement impossible') : ''}
+	compte={chargement || eRegles ? null : regles.length}
+	ouvert={depliee}
+	{surBascule}
+	enSerie
+	garder
+>
+	{#if $estModerateur}
+		<div class="actions-onglet">
 			<button class="btn btn-sm" on:click={() => openRegleForm()}>{$t('+ Ajouter')}</button>
-		{/if}
-	</div>
+		</div>
+	{/if}
 
 	{#if showRegleForm}
 		<FormulaireDocument
@@ -288,10 +302,4 @@
 			</CarteListe>
 		{/each}
 	</EtatListe>
-</section>
-
-<style>
-	.section-regles {
-		margin-bottom: 2.5rem;
-	}
-</style>
+</SectionRepliee>

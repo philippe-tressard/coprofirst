@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { tenter, messageErreur } from '#lib/erreurs.ts';
 	import AideSource from '#lib/components/AideSource.svelte';
-	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import BanniereResidence from '#lib/components/BanniereResidence.svelte';
-	import SectionDiagnostics from '#lib/components/SectionDiagnostics.svelte';
 	import EntetePage from '#lib/components/EntetePage.svelte';
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
@@ -14,14 +12,7 @@
 	import { tick } from 'svelte';
 	import { browser } from '$app/env';
 	import { marquerDonneesAffichees } from '#lib/telemetry.ts';
-	import { afterNavigate } from '$app/navigation';
-	import {
-		isAdmin,
-		estModerateur,
-		isLocataire,
-		isProprioOuCS,
-		quandAuthResolue,
-	} from '#lib/stores/auth.ts';
+	import { isAdmin, estModerateur, isProprioOuCS, quandAuthResolue } from '#lib/stores/auth.ts';
 	import {
 		copropriete as coproprieteApi,
 		documents as documentsApi,
@@ -33,7 +24,6 @@
 		type Document,
 	} from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { cibleDuHash, revelerCible } from '#lib/deepLink.ts';
 	import {
 		getPageConfig,
 		configStore,
@@ -42,19 +32,18 @@
 		nomResidenceEnregistre,
 	} from '#lib/stores/pageConfig.ts';
 	import BarreOnglets from '#lib/components/BarreOnglets.svelte';
-	import SectionRegles, {
-		lireRegles,
-		type LectureRegles,
-	} from '#lib/components/SectionRegles.svelte';
+	import { lireRegles, type LectureRegles } from '#lib/components/SectionRegles.svelte';
 	//  ⏱ Le Carnet et son bilan attendent le passage sur leur onglet (#1844).
 	import FicheResidence from '#lib/components/FicheResidence.svelte';
-	import RubriqueDocuments from '#lib/components/RubriqueDocuments.svelte';
+	import RubriquesResidence, {
+		type RubriquesLues,
+	} from '#lib/components/RubriquesResidence.svelte';
 	import ChargementPartiel from '#lib/components/ChargementPartiel.svelte';
 	import { essayer, messagePartiel } from '#lib/chargement.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
-	import { t, type Traduire } from '#lib/i18n/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  L'onglet vient du CHEMIN, résolu par `+page.ts` — jamais d'un `let`
 	 *   qu'on affecte : une page qui écrit son propre onglet ne peut plus être
@@ -68,57 +57,18 @@
 	// ── State ──────────────────────────────────────────────────────────────────
 	let copropriete: Copropriete | null = null;
 	let batiments: Batiment[] = [];
-	let plans: Document[] = [];
-	let reglements: Document[] = [];
-	let crAg: Document[] = [];
+	/** Les rubriques lues avec la Fiche, chacune avec SON erreur (#522). */
+	let rubriques: RubriquesLues | null = null;
 	let loading = true;
-	//  🔴 Une erreur PAR liste, et non une pour la page (#522). Ces cinq
-	//  rubriques se chargent indépendamment : dire « rien n'a marché » quand
-	//  seuls les diagnostics ont échoué serait aussi faux que de ne rien dire.
-	let ePlans = '',
-		eReglements = '',
-		eCrAg = '',
-		eDiagnostics = '';
 	//  Les bâtiments ne s'AFFICHENT pas : ils garnissent des menus déroulants et
 	//  la correspondance « Bât. n ». Leur absence ne vide pas l'écran, elle le
 	//  rend faux — d'où le bandeau plutôt qu'un état de liste.
 	let eReference = '';
 
-	let catIdPlan: number | null = null;
-	let catIdReglement: number | null = null;
-	let catIdCrAg: number | null = null;
-
 	// Édition résidence
 	let editing = false;
 	let saving = false;
 	let identite = identiteDepuis(null);
-
-	//  Plans, règlement, CR d'AG : leur dépôt, leur correction et leur
-	//  suppression vivent dans `RubriqueDocuments` (#779) — ils y étaient écrits
-	//  trois fois, et la copie du plan liait son périmètre à celle de l'AG (#470).
-
-	// Diagnostics réglementaires
-	let diagnosticTypes: DiagnosticType[] = [];
-	//  ⚠️ L'état du dépôt et de la correction d'un rapport vit dans
-	//  `SectionDiagnostics` : il n'a d'objet que là où il est employé.
-
-	// Règles & Recommandations
-
-	// ── Derived ────────────────────────────────────────────────────────────────
-	// Composition depuis les champs stockés sur Batiment et Copropriete
-
-	//  L'ORDRE des plans (copropriété, puis par bâtiment) et des CR d'AG (année,
-	//  puis date d'assemblée) est servi par `GET /documents?categorie=…`
-	//  (`utils/ordre_documents`, #2505) : l'app iOS le montre aussi. Après un
-	//  dépôt, la rubrique redemande sa liste rangée.
-	const recharger = (code: string) => () => documentsApi.listParCode(code);
-
-	//  `t` : la traduction de l'écran, passée au rendu (`$t`, #3300).
-	function batimentLabel(id: number | null | undefined, t: Traduire): string {
-		if (!id) return t('Résidence');
-		const b = batiments.find((x) => x.id === id);
-		return b ? t('Bât. {numero}', { numero: b.numero }) : t('Bât. ?');
-	}
 
 	//  ⚖️ L'onglet Règlement (11/10/2026) : réservé comme le carnet (`reserve` dans
 	//  `pages.ts`), et MASQUÉ en plus quand l'administration ne l'a pas ouvert aux
@@ -132,22 +82,6 @@
 		if (!$isProprioOuCS) return;
 		const [r] = await essayer(reglementApi.acces(), null);
 		accesReglement = r ? r.acces : true;
-	});
-
-	//  Lien profond depuis le fil d'activité, une notification ou l'onglet
-	//  Règlement : `#doc-<id>` (plan, règlement, PV d'AG) ou `#diag-<id>`
-	//  (rapport de diagnostic). La page est longue et découpée en sections — y
-	//  arriver sans viser l'élément revient à faire chercher l'utilisateur.
-	function revelerLienProfond() {
-		const idDoc = cibleDuHash('doc');
-		if (idDoc !== null) revelerCible(`doc-${idDoc}`);
-		const idDiag = cibleDuHash('diag');
-		if (idDiag !== null) revelerCible(`diag-${idDiag}`);
-	}
-	//  …et pas seulement à l'arrivée : un acte cité par l'onglet Règlement mène à
-	//  `/residence#doc-N` SANS remonter la page (même composant, autre onglet).
-	afterNavigate(({ type }) => {
-		if (type !== 'enter' && !loading) revelerLienProfond();
 	});
 
 	// ── Chargement de la Fiche ─────────────────────────────────────────────────
@@ -187,32 +121,24 @@
 			]);
 			copropriete = copro;
 			batiments = bats;
-			//  ⚠️ Sans les CATÉGORIES, `catIdPlan` & consorts valent `null` : les
-			//  listes s'affichent (elles se lisent par code), mais le dépôt d'un
-			//  document n'a plus de catégorie où ranger — d'où le bandeau.
+			//  ⚠️ Sans les CATÉGORIES, les listes s'affichent (elles se lisent par
+			//  code), mais le dépôt d'un document n'a plus où ranger — d'où le bandeau.
 			eReference = messagePartiel(eCopro, eBats, eCats);
-
-			catIdPlan = cats.find((c) => c.code === 'plan_residence')?.id ?? null;
-			catIdReglement = cats.find((c) => c.code === 'reglement_copropriete')?.id ?? null;
-			catIdCrAg = cats.find((c) => c.code === 'pv_ag')?.id ?? null;
-
-			plans = p;
-			ePlans = ep;
-			reglements = r;
-			eReglements = er;
-			crAg = ag;
-			eCrAg = eag;
-			diagnosticTypes = diag;
-			eDiagnostics = ediag;
+			const categorie = (code: string) => cats.find((c) => c.code === code)?.id ?? null;
+			rubriques = {
+				plans: { liste: p, erreur: ep, categorieId: categorie('plan_residence') },
+				reglements: { liste: r, erreur: er, categorieId: categorie('reglement_copropriete') },
+				crAg: { liste: ag, erreur: eag, categorieId: categorie('pv_ag') },
+				diagnostics: { liste: diag, erreur: ediag },
+			};
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Erreur de chargement')));
 		} finally {
 			loading = false;
 		}
-		//  Après le rendu de la Fiche : l'élément visé doit exister. Ouverte sur un
-		//  autre onglet, la page n'est mesurée qu'au passage sur la Fiche.
+		//  Après le rendu de la Fiche. Ouverte sur un autre onglet, la page n'est
+		//  mesurée qu'au passage sur elle.
 		await tick();
-		revelerLienProfond();
 		marquerDonneesAffichees();
 	}
 
@@ -341,100 +267,8 @@
 		{/if}
 	</section>
 
-	<SectionRegles bind:lecture={lectureRegles} />
-
-	<!-- ── Plans · Règlement · Comptes-rendus d'AG : une rubrique, trois usages ── -->
-	<RubriqueDocuments
-		mode="plan"
-		titre={`🗺️ ${$t('Plans')}`}
-		categorieId={catIdPlan}
-		bind:documents={plans}
-		erreur={ePlans}
-		recharger={recharger('plan_residence')}
-		messageVide={$t('Aucun plan ajouté.')}
-		peutModifier={$estModerateur}
-		intitule={$t('Ajouter un plan')}
-		placeholderTitre={$t('ex : Plan de masse résidence')}
-		placeholderDescription={$t('Ce que ce plan montre, à quelle date il a été relevé…')}
-		avecPerimetre
-		quoi={$t('Ce plan')}
-		messageAjout={$t('Plan ajouté')}
-	>
-		<svelte:fragment slot="badges" let:doc>
-			<!--  Une capsule NEUTRE : elle décrit, elle ne signale pas (la page
-			      Affaires, standard du site depuis le 10/10/2026). -->
-			<span class="badge badge-gray">
-				{doc.batiment_id ? batimentLabel(doc.batiment_id, $t) : $t('Copropriété')}
-			</span>
-		</svelte:fragment>
-	</RubriqueDocuments>
-
-	<RubriqueDocuments
-		mode="reglement"
-		titre={`📖 ${$t('Règlement de copropriété')}`}
-		categorieId={catIdReglement}
-		bind:documents={reglements}
-		erreur={eReglements}
-		messageVide={$t('Aucun règlement ajouté.')}
-		peutModifier={$estModerateur}
-		intitule={$t('Ajouter un règlement')}
-		placeholderTitre={$t('ex : Règlement de copropriété 2024')}
-		placeholderDescription={$t("Ce qu'il remplace, ce qu'il ne couvre pas, où sont les annexes…")}
-		quoi={$t('Ce règlement')}
-		messageAjout={$t('Règlement ajouté')}
-	/>
-
-	{#if !$isLocataire}
-		<RubriqueDocuments
-			mode="ag"
-			titre={`📋 ${$t("Comptes-rendus d'AG")}`}
-			categorieId={catIdCrAg}
-			bind:documents={crAg}
-			erreur={eCrAg}
-			recharger={recharger('pv_ag')}
-			messageVide={$t('Aucun compte-rendu ajouté.')}
-			peutModifier={$estModerateur}
-			intitule={$t("Ajouter un CR d'AG")}
-			placeholderTitre={$t('ex : PV AG ordinaire 2025')}
-			placeholderDescription={$t(
-				'Les points saillants, les résolutions votées, ce qui reste en suspens…',
-			)}
-			avecPerimetre
-			quoi={$t("Ce compte-rendu d'AG")}
-			messageAjout={$t("CR d'AG ajouté")}
-		>
-			<svelte:fragment slot="badges" let:doc>
-				{#if doc.annee}<span class="badge badge-gray annee-ag">{doc.annee}</span>{/if}
-				<!--  La date de l'assemblée est dans la GOUTTIÈRE, sous « AG »
-				      (`RubriqueDocuments`) : une seule date par carte. -->
-				<!--  🔴 `perimetreLabel` sur des CODES, plus `batimentLabel` sur des
-			      identifiants (#470). Trois branches se sont réduites à une : le
-			      libellé d'un périmètre se calcule, il ne se décide pas ici.
-			      L'ancien rendu ne savait dire que « Bât. N » ou « Copropriété » ;
-			      celui-ci nomme le parking, les caves, l'AFUL et les espaces —
-			      et suit l'arbre quand un nœud est renommé. -->
-				<!--  Neutre, comme tout ce qui DÉCRIT (10/10/2026) : la couleur propre
-				      aux documents (`purple`) était l'écart que `BadgePerimetre`
-				      rendait visible pour qu'on le tranche — la page Affaires l'a fait. -->
-				<BadgePerimetre libelle={doc.perimetre_libelle}>
-					<span class="badge badge-gray">{$t('Copropriété')}</span>
-				</BadgePerimetre>
-			</svelte:fragment>
-		</RubriqueDocuments>
-	{/if}
-
-	<!-- ── Section : Diagnostics et Contrôles Réglementaires ────────────── -->
-	<!--  🔴 UN COMPOSANT depuis le 08/09/2026 (#852). C'était la dernière
-	      section de cet écran à vivre à même la page — onze variables d'état,
-	      six gestes, cent quatre-vingts lignes de balisage — alors que les
-	      trois autres partagent `SectionDocuments` depuis #522. Le garde-fou
-	      de modularité l'a refusée quand les formulaires y sont rentrés. -->
-	{#if !$isLocataire}
-		<SectionDiagnostics
-			bind:types={diagnosticTypes}
-			erreur={eDiagnostics}
-			peutModifier={$estModerateur}
-		/>
+	{#if rubriques}
+		<RubriquesResidence bind:lecture={lectureRegles} bind:lues={rubriques} {batiments} />
 	{/if}
 {:else}
 	<div class="empty-state">
@@ -485,8 +319,5 @@
 	/* ── Diagnostics ─────────────────────────────────────────────── */
 	.section-residence {
 		margin-bottom: 2.5rem;
-	}
-	.annee-ag {
-		font-variant-numeric: tabular-nums;
 	}
 </style>

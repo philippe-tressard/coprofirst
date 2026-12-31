@@ -48,6 +48,10 @@
 	import { aboutirGeste, ouvrirGeste } from '#lib/aboutissement.ts';
 	import { t } from '#lib/i18n/index.ts';
 
+	/** Le bandeau, plié ou non : `RubriquesResidence` n'en ouvre qu'un (arbitrage n° 143). */
+	export let depliee: boolean;
+	export let surBascule: () => void;
+
 	export let mode: ModeDocument;
 	export let titre: string;
 	/** La catégorie de dépôt ; `null` tant qu'elle n'est pas lue — rien ne part. */
@@ -247,6 +251,8 @@
 </script>
 
 <SectionDocuments
+	{depliee}
+	{surBascule}
 	{titre}
 	{documents}
 	{erreur}

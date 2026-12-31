@@ -17,7 +17,6 @@
 <script lang="ts">
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { plan as planApi, type CandidatsPlan } from '#lib/api/index.ts';
@@ -82,18 +81,13 @@
 	$: formesPlan = formesDuPlan(plan, true, surligne);
 </script>
 
-<section class="card config-section">
+<div class="card config-section">
 	<div class="config-section-entete">
-		<div>
-			<h2 class="config-section-title">
-				<Icon name="pin" size={17} />{$t('Plan de la résidence')}
-			</h2>
-			<p class="config-section-intro muted">
-				{$t(
-					'Le contour des bâtiments, lu dans le cadastre et la BD TOPO de l’IGN à partir de l’adresse de la copropriété. Seule l’adresse part, et seule la géométrie est gardée.',
-				)}
-			</p>
-		</div>
+		<p class="config-section-intro muted">
+			{$t(
+				'Le contour des bâtiments, lu dans le cadastre et la BD TOPO de l’IGN à partir de l’adresse de la copropriété. Seule l’adresse part, et seule la géométrie est gardée.',
+			)}
+		</p>
 		<button
 			class="btn btn-outline btn-sm"
 			on:click={chercherParcelles}
@@ -233,7 +227,7 @@
 			</p>
 		{/if}
 	</EtatListe>
-</section>
+</div>
 
 {#if plan?.situe}
 	<ChargementDiffere charger={() => import('./AtelierNiveaux.svelte')}>

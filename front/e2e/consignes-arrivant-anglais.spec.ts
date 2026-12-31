@@ -15,7 +15,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { sectionAnnuaire } from './sections';
+import { deplier, sectionAnnuaire } from './sections';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const FRANCAIS = {
@@ -54,6 +54,7 @@ async function ouvrir(page: Page, anglais: object): Promise<Envoi[]> {
 	});
 	await page.goto('/espace-cs/annuaire');
 	await attendreHydratation(page);
+	await deplier(page, /^Consignes de la fiche arrivant, en anglais/);
 	return envois;
 }
 
@@ -145,10 +146,10 @@ test('la fiche s’imprime au choix, en français ou en anglais @mise-en-page', 
 	}
 	//  Les deux titres des consignes, symétriques : 🇫🇷 puis 🇬🇧 (#3359).
 	for (const [titre, pays] of [
-		['Consignes de la fiche arrivant', '.bleu-fr'],
-		['Consignes de la fiche arrivant, en anglais', '.bleu-gb'],
-	]) {
-		const entete = page.getByRole('heading', { name: titre, exact: true });
+		[/^Consignes de la fiche arrivant(?! *,)/, '.bleu-fr'],
+		[/^Consignes de la fiche arrivant, en anglais/, '.bleu-gb'],
+	] as const) {
+		const entete = page.getByRole('heading', { name: titre });
 		await expect(entete.locator(`svg.drapeau[aria-hidden="true"] ${pays}`)).toHaveCount(1);
 	}
 	await attendreSansDefilementHorizontal(page);

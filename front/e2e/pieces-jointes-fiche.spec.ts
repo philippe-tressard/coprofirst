@@ -14,6 +14,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { deplier } from './sections';
 
 const PLAN = {
 	id: 1,
@@ -75,6 +76,7 @@ async function editerLePlan(page: Page): Promise<string[]> {
 	);
 	await page.goto('/residence');
 	await attendreHydratation(page);
+	await deplier(page, /Plans/);
 	const carte = page.locator('.carte-liste', { hasText: 'Plan de masse' });
 	const modifier = carte.getByRole('button', { name: 'Modifier' });
 	//  La carte rendue d'abord : `isVisible` jugerait l'instant (#1830).

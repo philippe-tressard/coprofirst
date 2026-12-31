@@ -27,6 +27,7 @@ export const SYNTHESE: Record<string, string> = {
 		'nothing is entered by hand. A question or a nuisance does not appear in it.',
 	'Les contrats en cours restent affichés : ils valent pour chaque année.':
 		'Current contracts stay displayed: they apply to every year.',
+	'Le plus récent : {date}': 'Most recent: {date}',
 	'{n} visite attendue': '{n} expected visit',
 	'{n} visites attendues': '{n} expected visits',
 	"{visites} dont l'échéance est dépassée :": '{visites} past their due date:',

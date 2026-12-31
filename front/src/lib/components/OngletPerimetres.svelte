@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ActionsPerimetre from '#lib/components/ActionsPerimetre.svelte';
 	import BoiteCopiePerimetre from '#lib/components/BoiteCopiePerimetre.svelte';
-	import BoiteNouveauPerimetre from '#lib/components/BoiteNouveauPerimetre.svelte';
+	import BoiteCreationPerimetre from '#lib/components/BoiteCreationPerimetre.svelte';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
@@ -15,7 +15,6 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { perimetresStore, rechargerPerimetres } from '#lib/stores/perimetres.ts';
 	import {
-		codeSousParent,
 		rechercherDansArbre,
 		type Perimetre,
 		type SensDeplacement,
@@ -143,38 +142,12 @@
 
 	// ── Création ──────────────────────────────────────────────────────────────
 	let creation: { parent: string | null } | null = null;
-	let nouveau = { code: '', libelle: '', description: '' };
 
 	function creer(parent: string | null) {
 		edite = null;
 		duplique = null;
 		copie = null;
 		creation = { parent };
-		nouveau = { code: '', libelle: '', description: '' };
-	}
-
-	//  Le code est proposé à partir du libellé et du parent, mais reste modifiable :
-	//  il est IMMUABLE après création (il est stocké dans les contenus publiés), donc
-	//  c'est le seul moment où on peut le choisir.
-	$: codePropose = creation ? codeSousParent(creation.parent, nouveau.libelle) : '';
-
-	async function enregistrerNouveau() {
-		enregistrement = true;
-		await tenter(
-			async () => {
-				await perimetresApi.create({
-					code: (nouveau.code || codePropose).trim(),
-					libelle: nouveau.libelle.trim(),
-					description: nouveau.description,
-					parent: creation?.parent ?? null,
-				});
-				await relireApresEcriture(rechargerPerimetres);
-				creation = null;
-			},
-			$t('Périmètre créé'),
-			$t('Erreur à la création'),
-		);
-		enregistrement = false;
 	}
 
 	// ── Duplication — le nœud et sa branche (13/10/2026) ─────────────────────
@@ -278,14 +251,7 @@
 	`.field`.
 -->
 {#if creation && creation.parent === null}
-	<BoiteNouveauPerimetre
-		titre={$t('Nouveau périmètre de premier niveau')}
-		bind:nouveau
-		{codePropose}
-		{enregistrement}
-		on:annule={() => (creation = null)}
-		on:enregistre={enregistrerNouveau}
-	/>
+	<BoiteCreationPerimetre on:annule={() => (creation = null)} on:fini={() => (creation = null)} />
 {/if}
 
 {#if chargement || erreur || affiches.length === 0}
@@ -406,14 +372,10 @@
 							      la règle place la boîte LÀ OÙ EST LE GESTE. Le bouton de la barre
 							      ouvre en tête parce qu'il y est ; le « ＋ » d'un nœud ouvre dans
 							      ce nœud pour la même raison. -->
-							<BoiteNouveauPerimetre
-								titre={$t('Sous-périmètre de {libelle}', { libelle: n.libelle })}
-								encadre={false}
-								bind:nouveau
-								{codePropose}
-								{enregistrement}
+							<BoiteCreationPerimetre
+								parent={n}
 								on:annule={() => (creation = null)}
-								on:enregistre={enregistrerNouveau}
+								on:fini={() => (creation = null)}
 							/>
 						{:else if duplique?.code === n.code}
 							<BoiteDuplicationPerimetre
