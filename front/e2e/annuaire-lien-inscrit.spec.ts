@@ -146,6 +146,27 @@ async function conseilEnregistre(page: Page, ecart = false): Promise<void> {
 	});
 }
 
+test('« Délier » pendant l’enregistrement tient, et part au suivant', async ({ page }) => {
+	const { envois, conseil, lie, delier } = await modifierLaFicheLiee(page);
+	await conseilEnregistre(page);
+	let repondre = () => {};
+	const reponse = new Promise<void>((suite) => (repondre = suite));
+	await page.route('**/api/admin/annuaire/cs', async (route) => {
+		await reponse;
+		await route.fallback();
+	});
+	await enregistrer(conseil, envois);
+	await delier.click();
+	repondre();
+	//  La réponse décrit le lien d'AVANT le clic : elle ne le repose pas.
+	await expect(delier).toHaveCount(0);
+	await expect(lie).toHaveCount(0);
+	await conseil.getByRole('button', { name: 'Modifier' }).last().click();
+	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	await expect.poll(() => envois.length).toBe(2);
+	expect(envois[1].corps.membres[0]).toMatchObject({ user_id: null, lien_retire: true });
+});
+
 test('sans réponse à la frappe, la confirmation suit l’enregistrement', async ({ page }) => {
 	const { envois, conseil, boite, prenom, nom, delier } = await modifierLaFicheLiee(page);
 	await conseilEnregistre(page, true);

@@ -51,14 +51,18 @@ export const lienServi = (m: LienServi): LienInscrit => ({
 	lien_garde: m.lien_a_revoir ?? false,
 });
 
-/** Le lien que le `PUT` vient d'enregistrer ; ce que le conseil a décidé en l'envoyant reste. */
+/**
+ *  Le lien que le `PUT` vient d'enregistrer ; ce que le conseil a décidé en l'envoyant reste.
+ *  « Délier » a pu être cliqué PENDANT l'envoi : la réponse décrit le lien d'avant, et ne le
+ *  repose pas (#4386).
+ */
 export const lienEnregistre = (
 	m: LienServi,
 	{ lien_retire, lien_garde }: Pick<LienInscrit, 'lien_retire' | 'lien_garde'>,
 ): LienInscrit => ({
-	user_id: m.user_id ?? null,
-	inscrit_nom_affiche: m.inscrit_nom_affiche ?? null,
-	lien_a_revoir: m.lien_a_revoir ?? false,
+	user_id: lien_retire ? null : (m.user_id ?? null),
+	inscrit_nom_affiche: lien_retire ? null : (m.inscrit_nom_affiche ?? null),
+	lien_a_revoir: !lien_retire && (m.lien_a_revoir ?? false),
 	lien_retire,
 	lien_garde,
 });
