@@ -44,6 +44,14 @@ def cle_de(compte: Nomme) -> tuple[str, str]:
     return _cle_de_nom(nom), _cle_de_nom(prenom)
 
 
+def noms_connus(compte: Utilisateur) -> tuple[tuple[str, str], ...]:
+    """Les clés `(nom, prénom)` sous lesquelles la personne est connue : validée, et affichée.
+
+    Pour RECONNAÎTRE quelqu'un que l'on tient déjà (`liaison_annuaire.lien_a_revoir`) ; désigner un
+    compte par son nom reste à `cle_de`."""
+    return cle_de(compte), (_cle_de_nom(compte.nom), _cle_de_nom(compte.prenom))
+
+
 def changer_son_nom(compte: Utilisateur, nom: Optional[str], prenom: Optional[str]) -> None:
     """La personne change son nom : celui que le conseil a validé se garde. Une casse, un accent ou
     un trait d'union ne sont pas un changement. Ne committe pas."""
@@ -70,4 +78,12 @@ def ancien_nom(compte: Utilisateur) -> Optional[str]:
     return nom_affiche(compte.prenom_valide, compte.nom_valide)
 
 
-__all__ = ["ancien_nom", "changer_son_nom", "cle_de", "cles_de", "confirmer", "nom_de"]
+__all__ = [
+    "ancien_nom",
+    "changer_son_nom",
+    "cle_de",
+    "cles_de",
+    "confirmer",
+    "nom_de",
+    "noms_connus",
+]

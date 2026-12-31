@@ -265,3 +265,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Ce qui part se relit** : la facturation et le stock ne partent au syndic que sur un clic, après aperçu. Le récapitulatif au demandeur surligne le badge remis et ne montre que ses badges à lui.
 - **Écarté** : un onglet à part ; une validation du bailleur (il est informé) ; un prix écrit dans la FAQ (réglé en Admin).
 - **Tenu par** : `front/e2e/demande-badge-parcours.spec.ts`, `stock-badges.spec.ts`, `demande-badge-resident.spec.ts`, `api/tests/test_demandes_badge_parcours.py`, `test_demandes_badge_courriels.py`, `test_stock_badges.py`.
+
+### n° 137 · en vigueur — Une fiche de l'annuaire dit à quel inscrit elle est liée, et le fait confirmer quand elle change de personne
+30/12/2026 · #4386 · l'utilisateur (texte de l'avertissement validé) ; règles dérivées (le nom affiché, le lien retiré) · non écrit dans `SKILL.md`
+- **Décidé** : Espace CS › Annuaire écrit « Inscrit lié : Prénom NOM », en lecture comme en modification. Enregistrer une fiche liée dont le prénom ET le nom ont changé ouvre « Fiche liée à un autre inscrit », avec « Revenir à la fiche » et « Garder le lien ». Un seul des deux qui change ne demande rien : c'est une correction ou un nom d'usage.
+- **Règles dérivées** : le nom de l'inscrit ne se sert qu'au conseil et à l'administration. Après « Délier », la fiche dit « Aucun inscrit lié » sans citer la règle de rapprochement, qui n'en est pas la raison ; un nom retapé se cherche de nouveau. Le serveur juge l'écart (`lien_a_revoir`), l'écran ne compare rien.
+- **Pourquoi** : la fiche montre à tous les résidents la photo du compte lié ; réutilisée pour une autre personne, elle gardait celle de la première sans le dire.
+- **Écarté** : remplacer d'office un lien posé ; un avertissement sans la phrase sur la photo ; aucun avertissement.
+- **Tenu par** : `api/tests/test_liaison_annuaire.py`, `front/e2e/annuaire-lien-inscrit.spec.ts`.
