@@ -679,6 +679,7 @@ jobs:
           bash scripts/ci/tranche-e2e.sh --selftest
           bash scripts/ci/apt-ci.sh --selftest
           bash scripts/ci/miroir-docker-hub.sh --selftest
+          bash scripts/ci/etiqueter-images.sh --selftest
           # L'alerte d'échec (#2988) : décision et envoi, gh simulé.
           python scripts/ci/signaler_echec_ci.py --selftest
           # Les routes de `caddy adapt` (claude-config#604) ; le binaire : workflow « Caddyfile ».
