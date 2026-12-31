@@ -17,6 +17,7 @@ rapproche.
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Optional
 
 from fastapi import HTTPException
@@ -41,15 +42,29 @@ def compte_de_la_fiche(
     return porteurs[0] if len(porteurs) == 1 else None
 
 
-def exiger_comptes_ouverts(session: Session, entrees, deja_lies: set[int]) -> None:
+def exiger_comptes_ouverts(session: Session, entrees, existants: dict) -> None:
     """Un lien NEUF désigne le compte ouvert d'une personne, comme le rapprochement (#4386).
 
     Le `PUT` prend l'identifiant que l'écran lui envoie, et la fiche rend le nom et la photo de ce
     compte : sans ce contrôle, n'importe quel identifiant s'y lirait. Un lien déjà enregistré ne se
     rejuge pas : son compte a pu se fermer depuis, et la liste entière repart à chaque envoi.
+
+    « Déjà enregistré » se dit fiche par fiche (`existants`, par identifiant). Un client peut ne pas
+    renvoyer l'identifiant : le lien d'une fiche que la liste ne nomme pas vaut alors pour UNE de
+    ses entrées anonymes, pas davantage.
+
     Le refus nomme la fiche comme le titre de sa carte, et jamais le compte (#4408)."""
+    nommees = {entree.id for entree in entrees}
+    sans_entree = Counter(m.user_id for ident, m in existants.items() if ident not in nommees)
     for entree in entrees:
-        if entree.user_id is None or entree.user_id in deja_lies:
+        if entree.user_id is None:
+            continue
+        ancienne = existants.get(entree.id)
+        if ancienne is not None:
+            enregistre = ancienne.user_id == entree.user_id
+        elif enregistre := sans_entree[entree.user_id] > 0:
+            sans_entree[entree.user_id] -= 1
+        if enregistre:
             continue
         compte = session.get(Utilisateur, entree.user_id)
         if compte is None or not est_compte_ouvert(compte):
@@ -59,6 +74,19 @@ def exiger_comptes_ouverts(session: Session, entrees, deja_lies: set[int]) -> No
                 f"Le compte lié à la fiche « {nom_affiche} » n'est pas ouvert. "
                 "Déliez-la, puis enregistrez.",
             )
+
+
+def compte_a_juger(session: Session, ident: Optional[int]) -> Optional[Utilisateur]:
+    """Le compte que l'annuaire peut porter : ouvert, ou déjà lié à une fiche. Tout autre se lit
+    comme un compte absent."""
+    compte = session.get(Utilisateur, ident) if ident is not None else None
+    if compte is None or est_compte_ouvert(compte):
+        return compte
+    lie = any(
+        session.exec(select(modele.id).where(modele.user_id == compte.id)).first() is not None
+        for modele in (MembreCS, MembreSyndic)
+    )
+    return compte if lie else None
 
 
 def lien_a_revoir(compte: Optional[Utilisateur], nom: Optional[str], prenom: Optional[str]) -> bool:
