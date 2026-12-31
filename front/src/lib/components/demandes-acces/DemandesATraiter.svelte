@@ -14,6 +14,7 @@
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import { remplacerParId } from '#lib/utils.ts';
 	import ListeDemandes from './ListeDemandes.svelte';
+	import SaisirDemande from './SaisirDemande.svelte';
 
 	/** Avance à chaque mouvement du stock fait ailleurs. */
 	export let revision = 0;
@@ -28,6 +29,7 @@
 	let ouverte: number | null = null;
 	let closesOuvertes = false;
 	let closesEnCours = false;
+	let saisie = false;
 
 	onMount(async () => {
 		try {
@@ -72,6 +74,15 @@
 		onMouvement();
 	}
 
+	/** Celle que le conseil vient de saisir s'ouvre : la traiter est ce qui suit. */
+	function saisir(demande: DemandeDetail) {
+		saisie = false;
+		ouvertes = [...ouvertes, demande];
+		ouverte = demande.id;
+		revelerCible(`demande-acces-${demande.id}`);
+		onMouvement();
+	}
+
 	async function basculerCloses() {
 		closesOuvertes = !closesOuvertes;
 		if (closesOuvertes) await lireCloses();
@@ -80,6 +91,15 @@
 
 <section class="bloc">
 	<h2 class="section-title">{$t('Demandes à traiter')}</h2>
+	{#if saisie}
+		<SaisirDemande onSaisie={saisir} onAnnuler={() => (saisie = false)} />
+	{:else}
+		<div class="actions-onglet">
+			<button type="button" class="btn btn-outline btn-sm" on:click={() => (saisie = true)}>
+				{$t('+ Saisir une demande')}
+			</button>
+		</div>
+	{/if}
 	<EtatListe
 		{chargement}
 		{erreur}

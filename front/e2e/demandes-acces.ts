@@ -117,6 +117,9 @@ export const DEMANDE_OUVERTE: DemandeDetail = {
 	codes: [],
 	ouvre: 'Bâtiment 2',
 	site: '',
+	site_url: null,
+	saisie_le: null,
+	saisie_par: null,
 	locataire: false,
 	proprietaire_nom: 'Anne DURAND',
 	remettants: [{ id: 1, nom: 'CS Témoin' }],
@@ -160,6 +163,7 @@ export const DEMANDE_SUIVIE: DemandeSuivie = {
 	remise: '',
 	motif_refus: null,
 	a_verifier: false,
+	saisie_par_conseil: false,
 };
 
 /** Un courriel tel que l'aperçu le montre avant l'envoi. */

@@ -72,6 +72,18 @@
 {#if !demande}
 	<EtatListe chargement={!erreur} {erreur} titreErreur={$t('Impossible d’afficher la demande')} />
 {:else}
+	{#if demande.saisie_le}
+		<p class="text-muted-sm">
+			{demande.saisie_par
+				? $t('Saisie par {nom} le {date}, au nom du demandeur.', {
+						nom: demande.saisie_par,
+						date: fmtDate(demande.saisie_le),
+					})
+				: $t('Saisie par le conseil le {date}, au nom du demandeur.', {
+						date: fmtDate(demande.saisie_le),
+					})}
+		</p>
+	{/if}
 	{#if demande.commentaire}
 		<p class="text-muted-sm titre-commentaire">{$t('Commentaire du demandeur')}</p>
 		<p class="commentaire">{demande.commentaire}</p>

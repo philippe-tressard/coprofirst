@@ -51,7 +51,7 @@ export function declarations({ valeur }) {
 			cles: raisons,
 		},
 		{
-			fichier: 'lib/components/demandes-acces/FormulaireDemandeAcces.svelte',
+			fichier: 'lib/components/demandes-acces/ChampsDemandeAcces.svelte',
 			raison: 'le type demandé (`TYPES_ACCES`) et son motif (`RAISONS_DEMANDE`)',
 			cles: () => [...types(), ...raisons()],
 		},

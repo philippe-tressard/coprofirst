@@ -238,6 +238,8 @@ def test_un_resident_ne_lit_ni_ne_traite_les_demandes(scene):
         assert scene.proprio.get(chemin).status_code == 403, chemin
     r = scene.proprio.post(f"/acces/demandes/{demande}/affectation")
     assert r.status_code == 403
+    case = {"type": "vigik", "batiment_id": scene.batiment, "codes": "V-9"}
+    assert scene.proprio.post("/acces/stock", json={"entrees": [case]}).status_code == 403
 
 
 def test_le_demandeur_suit_sa_demande_sans_le_commentaire_du_conseil(scene):
