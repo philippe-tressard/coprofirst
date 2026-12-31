@@ -10,8 +10,8 @@ import { SYNDIC, ficheOuverte, ouvrir, type Envoi } from './annuaire-simule';
 import { nomServi } from './noms-servis';
 import { sectionAnnuaire } from './sections';
 
-const LUC = { prenom: 'Jean', nom: 'Bernard' };
-const SECOND = { ...SYNDIC.membres[0], ...LUC, nom_affiche: nomServi(LUC), est_principal: false };
+const JEAN = { prenom: 'Jean', nom: 'Bernard' };
+const SECOND = { ...SYNDIC.membres[0], ...JEAN, nom_affiche: nomServi(JEAN), est_principal: false };
 /** Le compte auquel la première fiche est liée : elle porte un autre nom que le sien. */
 const LIE = { user_id: 7, inscrit_nom_affiche: nomServi({ prenom: 'Anne', nom: 'Durand' }) };
 const REFUS =
