@@ -24,7 +24,7 @@
 -->
 <script lang="ts">
 	import Compte from '#lib/components/Compte.svelte';
-	import { enVueApresRendu } from '#lib/accordeon.ts';
+	import { enVueSiDeplace } from '#lib/accordeon.ts';
 
 	/** L'intitulé, emoji compris — c'est l'appelant qui nomme sa section. */
 	export let titre: string;
@@ -58,10 +58,9 @@
 			ouvert = !ouvert;
 			return;
 		}
-		const ouvre = !ouvert;
-		surBascule();
 		//  La voisine qui se replie au-dessus emporte le bandeau qu'on vient de toucher.
-		if (ouvre) enVueApresRendu(racine);
+		if (ouvert) surBascule();
+		else enVueSiDeplace(racine, surBascule);
 	}
 </script>
 

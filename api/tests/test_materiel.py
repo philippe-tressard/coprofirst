@@ -12,17 +12,20 @@ Les noms et les lieux sont inventés (dépôt public).
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
 from sqlmodel import Session, select
 
 from app.main import app
-from app.models.core import Notification, RoleUtilisateur
+from app.models.core import Notification, RoleUtilisateur, Utilisateur
 from app.models.materiel import QUANTITE_MAX, STOCK_MAX, DetentionObjet, ObjetCommun
 from app.models.prestataires import Prestataire
 from app.utils import horloge
 from app.utils.archivage import est_archivable
+from app.utils.materiel import gestes
+from tests.aides_concurrence import au_moment_de_valider
 from tests.aides_horloge import il_y_a_jours
 from tests.aides_http import client_http
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
@@ -414,7 +417,8 @@ def test_on_prend_dans_le_stock_jusqu_a_l_epuiser(moteur, conseil):
 
     reste = _geste(conseil, f"{ampoules['id']}/consommer")
     assert (reste["quantite"], reste["disponibles"], reste["etat"]) == (1, 1, "disponible")
-    assert reste["vu_le"] is not None
+    #  La date, jamais le nom : personne ne le rendra (#4420).
+    assert reste["vu_le"] is not None and reste["vu_par_nom"] is None
     vide = _geste(conseil, f"{ampoules['id']}/consommer")
     assert (vide["quantite"], vide["etat"], vide["a_verifier"]) == (0, "epuise", False)
     _geste(conseil, f"{ampoules['id']}/consommer", attendu=409)
@@ -423,6 +427,26 @@ def test_on_prend_dans_le_stock_jusqu_a_l_epuiser(moteur, conseil):
     assert vide["sorties"] == [] and vide["derniere"] is None
     with Session(moteur) as s:
         assert s.exec(select(DetentionObjet)).all() == []
+
+
+def test_deux_prises_simultanees_en_retirent_deux(moteur, conseil, monkeypatch):
+    chemin = _ampoules(conseil)["id"]
+    with Session(moteur) as s, ThreadPoolExecutor(max_workers=1) as fil:
+        acteur = s.get(Utilisateur, conseil.ident)
+        au_moment_de_valider(monkeypatch, s, fil, lambda: _geste(conseil, f"{chemin}/consommer"))
+        gestes.consommer(s, chemin, acteur)
+    (relu,) = conseil.get("/materiel").json()
+    assert (relu["quantite"], relu["etat"]) == (0, "epuise")
+
+
+def test_un_stock_ne_tombe_pas_en_panne(moteur, conseil):
+    url = f"/materiel/{_ampoules(conseil)['id']}"
+    assert conseil.patch(url, json={"en_panne": True}).status_code == 422
+    #  Une panne posée avant ce refus se lève encore.
+    with Session(moteur) as s:
+        s.exec(select(ObjetCommun)).one().en_panne = True
+        s.commit()
+    assert conseil.patch(url, json={"en_panne": False}).json()["etat"] == "disponible"
 
 
 def test_reapprovisionner_ajoute_au_stock(conseil):
