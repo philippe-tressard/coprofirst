@@ -34,26 +34,50 @@ from app.utils.pdf_theme import (
 #: Le nom d'un objet tient dans les cinq lignes à côté du QR code.
 NOM_MAX = 60
 
+#: La largeur d'un caractère gras, en part de sa taille, arrondie au-dessus de la police de
+#: l'image (DejaVu Sans Bold). Ce qui n'est pas nommé prend `_LARGEUR_COURANTE`.
+_LARGEURS = dict.fromkeys("MWmw@%", 1.11) | dict.fromkeys("0123456789", 0.7)
+_LARGEURS |= dict.fromkeys("-./: IJ", 0.42)
+_LARGEUR_COURANTE = 0.86
+
+#: Ce qui reste au repère, en points, marges et cadre ôtés : l'étiquette seule (51,4 mm), puis à
+#: droite du QR code (23,4 mm).
+_PLACE_SEUL, _PLACE_AVEC_QR = 145, 66
+#: En dessous, un repère ne se lit plus d'un coup d'œil : à côté du QR code, il passe à la ligne.
+_TAILLE_MIN = 9
+
 _CSS = f"""
 body {{ font-family: {FONT_SANS}; color: var(--ink); }}
 .consigne {{ font-size: 9pt; color: var(--muted); margin-bottom: 5mm; }}
-.etiquette {{ display: inline-block; vertical-align: top; width: 58mm; height: 32mm;
+.etiquette {{ position: relative; display: inline-block; vertical-align: top; width: 58mm; height: 32mm;
   border: 0.3mm dashed var(--light-muted); padding: 3mm; margin: 0 2mm 2mm 0;
   break-inside: avoid; overflow: hidden; }}
-.etiquette img {{ float: left; width: 26mm; height: 26mm; margin-right: 2mm; }}
-.repere {{ display: block; font-size: 20pt; font-weight: 700; line-height: 1.2; }}
+.etiquette img {{ position: absolute; top: 3mm; left: 3mm; width: 26mm; height: 26mm; }}
+.repere {{ display: block; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }}
 .dessous {{ display: block; font-size: 8pt; line-height: 1.25; color: var(--muted); }}
 .avec-qr span {{ margin-left: 28mm; }}
 .seul {{ text-align: center; }}
-.seul .repere {{ font-size: 30pt; line-height: 18mm; }}
+.seul .repere {{ line-height: 18mm; }}
 """
+
+
+def _taille_du_repere(repere: str, avec_qr: bool) -> float:
+    """En points : celle d'un repère de la série (« C-01 »), réduite pour un plus long.
+
+    Une référence gravée sur la clé a neuf caractères : à taille fixe, elle était coupée au bord de
+    l'étiquette, ou tombait sous le QR code (#4421)."""
+    largeur = sum(_LARGEURS.get(c, _LARGEUR_COURANTE) for c in repere) or 1
+    if avec_qr:
+        return max(_TAILLE_MIN, min(20, _PLACE_AVEC_QR / largeur))
+    return min(30, _PLACE_SEUL / largeur)
 
 
 def _etiquette(repere: str, dessous: str, qr: str = "") -> str:
     image = f'<img src="{qr}" alt="">' if qr else ""
+    taille = _taille_du_repere(repere, bool(qr))
     return (
         f'<div class="etiquette{" avec-qr" if qr else " seul"}">{image}'
-        f'<span class="repere">{escape(repere)}</span>'
+        f'<span class="repere" style="font-size:{taille:.1f}pt">{escape(repere)}</span>'
         f'<span class="dessous">{dessous}</span></div>'
     )
 
