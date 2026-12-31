@@ -130,6 +130,19 @@ export function enVueApresRendu(el: Element | null | undefined): void {
 	void tick().then(() => amenerEnVue(el));
 }
 
+/**
+ * Joue `geste`, qui déplie `el`, puis le ramène à l'écran si une voisine qui se repliait l'a
+ * DÉPLACÉ. Rien n'a bougé : la page non plus — un bandeau seul, touché en bas de l'écran,
+ * sautait en haut (#4420).
+ */
+export function enVueSiDeplace(el: Element, geste: () => void): void {
+	const avant = el.getBoundingClientRect().top;
+	geste();
+	void tick().then(() => {
+		if (Math.abs(el.getBoundingClientRect().top - avant) > 1) amenerEnVue(el);
+	});
+}
+
 //  Les groupes nommés : les membres d'un même groupe ne se connaissent pas, ils
 //  partagent seulement QUI est ouvert. ⚠️ État de module, donc partagé côté
 //  serveur entre les requêtes : il ne porte qu'une identité d'objet, posée par

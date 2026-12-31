@@ -89,12 +89,13 @@ export const ETATS_OBJET = [
 export const etatObjet = (val: string) =>
 	ETATS_OBJET.find((e) => e.val === val) ?? { val, label: val, badge: 'badge-gray' };
 
-/** Ce que la liste isole : ce qui est dehors, ce qui tarde, la tournée, ce qui cloche. */
+/** Ce que la liste isole : ce qui est dehors, ce qui tarde, la tournée, ce qui cloche, ce qui manque. */
 export const SUIVIS_OBJET = [
 	{ val: 'en_main', label: 'En main' },
 	{ val: 'en_retard', label: 'En retard' },
 	{ val: 'a_verifier', label: 'À vérifier' },
 	{ val: 'a_regler', label: 'En panne ou introuvable' },
+	{ val: 'epuise', label: 'Épuisé' },
 ] as const;
 
 const RETENU: Record<string, (o: ObjetCommun) => boolean> = {
@@ -102,6 +103,7 @@ const RETENU: Record<string, (o: ObjetCommun) => boolean> = {
 	en_retard: (o) => o.sorties.some((d) => d.en_retard),
 	a_verifier: (o) => o.a_verifier,
 	a_regler: (o) => o.en_panne || o.perdus > 0,
+	epuise: (o) => o.etat === 'epuise',
 };
 
 /** À qui l'on confie : les trois genres de détenteur que le serveur connaît. */

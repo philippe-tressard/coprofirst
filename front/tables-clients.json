@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.121.0",
+  "version": "1.123.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -2888,6 +2888,8 @@
         "corriger": "correct",
         "exporter": "export",
         "Seul un administrateur retire définitivement une ligne.": "Only an administrator permanently removes a line.",
+        "Trier par une autre colonne que le porteur déplie toute la liste.": "Sorting by any column other than the holder expands the whole list.",
+        "Porteur non renseigné": "Holder not recorded",
         "4521, Dupont, appartement 12…": "4521, Dupont, flat 12…",
         "code, porteur et lot": "code, holder and unit",
         "⬇️ Exporter {type}": "⬇️ Export {type}",
@@ -4903,6 +4905,7 @@
         "Tondeuse, échelle…": "Mower, ladder…",
         "Ampoule E27, pile AA…": "E27 bulb, AA battery…",
         "Ce qu’il en reste, à la pièce.": "How many are left, counted one by one.",
+        "Recomptez d’abord : ce total remplace le stock. Pour en ajouter, prenez « Réapprovisionner ».": "Count again first: this total replaces the stock. To add some, use “Restock”.",
         "Rangement": "Storage",
         "Lieu exact": "Exact place",
         "Boîte à clés du local vélos, crochet 4": "Key box in the bike room, hook 4",
