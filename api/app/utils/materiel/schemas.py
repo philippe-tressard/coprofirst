@@ -20,6 +20,7 @@ from app.models.materiel import (
 )
 from app.schemas_communs import CorpsRecu, ListeJson
 from app.utils.acces_personne_exterieure import PersonneExterieureBody
+from app.utils.perimetres.libelles import perimetre_badge
 from app.utils.perimetres.servi import LieuxServis, Rendu, libelle_complet
 from app.utils.retouche_photos import PHOTOS_MAX
 
@@ -47,6 +48,8 @@ class ObjetCree(_Saisie):
     nature: Nature
     libelle: str = Field(min_length=1, max_length=LIBELLE_MAX)
     rangement: str = Field(min_length=1, max_length=RANGEMENT_MAX)
+    #: Le périmètre où il se range, pour les trois natures. Vide : non précisé.
+    rangement_perimetre: list[str] = Field(default_factory=list, max_length=50)
     #: Vide : le prochain de la série (« C-04 », « M-02 », « S-03 »).
     repere: Optional[str] = Field(default=None, max_length=REPERE_MAX)
     #: Les bornes d'un stock, les plus larges ; celles de la nature : `gestes._exiger_quantite`.
@@ -63,6 +66,7 @@ class ObjetModifie(_Saisie):
 
     libelle: Optional[str] = Field(default=None, min_length=1, max_length=LIBELLE_MAX)
     rangement: Optional[str] = Field(default=None, min_length=1, max_length=RANGEMENT_MAX)
+    rangement_perimetre: Optional[list[str]] = Field(default=None, max_length=50)
     repere: Optional[str] = Field(default=None, max_length=REPERE_MAX)
     quantite: Optional[int] = Field(default=None, ge=0, le=STOCK_MAX)
     perimetre_cible: Optional[list[str]] = Field(default=None, max_length=50)
@@ -134,7 +138,8 @@ class DetentionRead(BaseModel):
 
 class ObjetRead(LieuxServis):
     LIEUX: ClassVar[dict[str, tuple[str, Rendu]]] = {
-        "ouvre_libelle": ("perimetre_cible", libelle_complet)
+        "ouvre_libelle": ("perimetre_cible", libelle_complet),
+        "rangement_lieu": ("rangement_perimetre", perimetre_badge),
     }
 
     id: int
@@ -150,6 +155,7 @@ class ObjetRead(LieuxServis):
     a_verifier: bool
     perimetre_cible: ListeJson = []
     rangement: str
+    rangement_perimetre: ListeJson = []
     en_panne: bool
     note: Optional[str] = None
     photos_urls: ListeJson = []
@@ -167,6 +173,12 @@ class ObjetRead(LieuxServis):
     def ouvre_libelle(self) -> str:
         """« Bât. 2 › Toit » — vide quand on ne sait pas ce que la clé ouvre."""
         return self._lieu("ouvre_libelle")
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def rangement_lieu(self) -> str:
+        """« Bât. 2 › Caves » — vide quand le périmètre du rangement n'est pas précisé."""
+        return self._lieu("rangement_lieu")
 
 
 __all__ = [
