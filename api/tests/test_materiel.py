@@ -5,6 +5,7 @@ Ce que le lot promet :
 - un exemplaire ne sort pas deux fois, et se passe de main en main sans revenir à sa place ;
 - la dernière personne à avoir eu un objet se lit encore après son retour ;
 - « perdu » se compte une fois, quel que soit le geste qui l'a dit.
+- un consommable est un stock : on en prend, on en remet, et rien n'attend son retour.
 
 Les noms et les lieux sont inventés (dépôt public).
 """
@@ -18,7 +19,7 @@ from sqlmodel import Session, select
 
 from app.main import app
 from app.models.core import Notification, RoleUtilisateur
-from app.models.materiel import DetentionObjet, ObjetCommun
+from app.models.materiel import QUANTITE_MAX, STOCK_MAX, DetentionObjet, ObjetCommun
 from app.models.prestataires import Prestataire
 from app.utils import horloge
 from app.utils.archivage import est_archivable
@@ -397,3 +398,79 @@ def test_l_historique_se_lit_du_plus_recent(conseil):
         ids.append(sortie["id"])
     lu = conseil.get(f"/materiel/{cle['id']}/historique").json()
     assert [d["id"] for d in lu] == ids[::-1]
+
+
+# ── Le stock d'un consommable (#4415) ────────────────────────────────────────
+
+
+def _ampoules(http, **champs) -> dict:
+    return _creer(http, nature="consommable", libelle="Ampoule E27", quantite=2, **champs)
+
+
+def test_on_prend_dans_le_stock_jusqu_a_l_epuiser(moteur, conseil):
+    ampoules = _ampoules(conseil)
+    assert (ampoules["repere"], ampoules["disponibles"]) == ("S-01", 2)
+    assert ampoules["etat"] == "disponible"
+
+    reste = _geste(conseil, f"{ampoules['id']}/consommer")
+    assert (reste["quantite"], reste["disponibles"], reste["etat"]) == (1, 1, "disponible")
+    assert reste["vu_le"] is not None
+    vide = _geste(conseil, f"{ampoules['id']}/consommer")
+    assert (vide["quantite"], vide["etat"], vide["a_verifier"]) == (0, "epuise", False)
+    _geste(conseil, f"{ampoules['id']}/consommer", attendu=409)
+
+    #  Rien n'attend de retour : aucune détention, donc aucun rappel ni aucun nom gardé.
+    assert vide["sorties"] == [] and vide["derniere"] is None
+    with Session(moteur) as s:
+        assert s.exec(select(DetentionObjet)).all() == []
+
+
+def test_reapprovisionner_ajoute_au_stock(conseil):
+    ampoules = _ampoules(conseil)
+    chemin = f"{ampoules['id']}/reapprovisionner"
+    assert _geste(conseil, chemin, nombre=10)["disponibles"] == 12
+    _geste(conseil, chemin, attendu=422, nombre=0)
+    _geste(conseil, chemin, attendu=422, nombre=STOCK_MAX)
+    (relu,) = conseil.get("/materiel").json()
+    assert relu["quantite"] == 12
+
+
+@pytest.mark.parametrize("geste", ["prendre", "confier", "perdre"])
+def test_un_consommable_ne_se_prete_ni_ne_se_perd(conseil, geste):
+    ampoules = _ampoules(conseil)
+    corps = {"personne_exterieure": EXTERIEUR} if geste == "confier" else {}
+    _geste(conseil, f"{ampoules['id']}/{geste}", attendu=422, **corps)
+    (relu,) = conseil.get("/materiel").json()
+    assert (relu["quantite"], relu["perdus"], relu["sorties"]) == (2, 0, [])
+
+
+@pytest.mark.parametrize("nature", ["cle", "materiel"])
+def test_ce_qui_se_rend_n_est_pas_un_stock(conseil, nature):
+    objet = _creer(conseil, nature=nature, quantite=3)
+    _geste(conseil, f"{objet['id']}/consommer", attendu=422)
+    _geste(conseil, f"{objet['id']}/reapprovisionner", attendu=422, nombre=1)
+    (relu,) = conseil.get("/materiel").json()
+    assert relu["quantite"] == 3
+
+
+@pytest.mark.parametrize(
+    ("nature", "quantite", "attendu"),
+    [
+        ("consommable", 0, 201),
+        ("consommable", STOCK_MAX, 201),
+        ("cle", 0, 422),
+        ("cle", QUANTITE_MAX, 201),
+        ("materiel", QUANTITE_MAX + 1, 422),
+    ],
+)
+def test_la_quantite_suit_la_nature(conseil, nature, quantite, attendu):
+    corps = {"nature": nature, "libelle": "Pile AA", "rangement": "Loge", "quantite": quantite}
+    assert conseil.post("/materiel", json=corps).status_code == attendu
+
+
+def test_un_stock_aux_archives_ne_bouge_plus(conseil):
+    ampoules = _ampoules(conseil)
+    archivage = conseil.patch(f"/materiel/{ampoules['id']}/archivage", json={"archivee": True})
+    assert archivage.status_code == 204
+    _geste(conseil, f"{ampoules['id']}/consommer", attendu=409)
+    _geste(conseil, f"{ampoules['id']}/reapprovisionner", attendu=409, nombre=1)

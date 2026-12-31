@@ -108,7 +108,7 @@ export const PAGES_ROLES: PageDef[] = [
 				label: '🔑 Matériel & clés',
 				groupe: '🔑 Accès & matériel',
 				descriptif:
-					'Où est chaque clé et chaque matériel de la copropriété, et qui l’a en main : prendre, rendre ou confier en un appui, depuis la liste ou le QR code de l’étiquette.',
+					'Où est chaque clé et chaque matériel de la copropriété, qui l’a en main, et ce qu’il reste des consommables : prendre, rendre ou confier en un appui, depuis la liste ou le QR code de l’étiquette.',
 			},
 			{
 				id: 'reporting',

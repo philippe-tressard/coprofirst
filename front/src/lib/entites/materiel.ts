@@ -1,10 +1,11 @@
 /**
- * La CLÉ et le MATÉRIEL de la copropriété, déclarés une fois (#4362) — la clé du toit, le
- * trousseau du local technique, la tondeuse : ce que le conseil garde, prête et doit
+ * La CLÉ, le MATÉRIEL et le CONSOMMABLE de la copropriété, déclarés une fois (#4362, #4415) —
+ * la clé du toit, la tondeuse, les ampoules : ce que le conseil garde, prête et doit
  * pouvoir retrouver.
  *
- * Une seule entité pour les deux : mêmes champs, mêmes gestes (je prends, je rends, confier,
- * perdu), mêmes droits. Seul « ce qu'elle ouvre » n'appartient qu'à la clé.
+ * Une seule entité pour les trois : mêmes champs, mêmes droits. Seul « ce qu'elle ouvre »
+ * n'appartient qu'à la clé. La clé et le matériel se prennent et se rendent ; le consommable
+ * est un stock, dont on prend et où l'on remet.
  *
  * Ce n'est ni un badge (`ACCES` : il appartient à un lot), ni un équipement (`EQUIPEMENT` :
  * ce sur quoi l'on intervient).
@@ -14,7 +15,7 @@
  * | Section du cadre | À l'écran | Pourquoi elle |
  * |---|---|---|
  * | Titre | Nom | ce qui l'identifie : « Toit du bâtiment 2 », « Tondeuse » |
- * | Nature | Type | clé ou matériel : ce que l'objet EST |
+ * | Nature | Type | clé, matériel ou consommable : ce que l'objet EST |
  * | Suivi | Rangement | où il se trouve quand personne ne l'a, combien, sous quel repère |
  * | Périmètre | Ce qu'elle ouvre | une clé ouvre des lieux, comme un badge |
  *
@@ -40,7 +41,7 @@ export const MATERIEL: EntiteDeclaree = {
 		},
 		{
 			id: 'nature',
-			objet: 'Clé ou matériel',
+			objet: 'Clé, matériel ou consommable',
 			requis: true,
 			titreEcran: ['Type'],
 			absente: {
@@ -48,7 +49,7 @@ export const MATERIEL: EntiteDeclaree = {
 					motif: 'geste',
 					explication:
 						'Une clé ne devient pas un matériel : le repère de son étiquette dit déjà ' +
-						'lequel des deux. Une saisie fautive s’archive et se refait.',
+						'lequel c’est. Une saisie fautive s’archive et se refait.',
 				},
 			},
 		},

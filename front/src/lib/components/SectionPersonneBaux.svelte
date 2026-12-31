@@ -22,7 +22,7 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import { accesDuBailleur, accesDuConseil, peutConfier } from '#lib/acces-bail.ts';
 	import type { badgesDesBaux } from '#lib/acces-bail.ts';
-	import { basculer, enVueApresRendu, ouvertOuSeul } from '#lib/accordeon.ts';
+	import { basculer, ouvertOuSeul } from '#lib/accordeon.ts';
 	import type { Bail, ObjetRemis } from '#lib/api/index.ts';
 	import {
 		accueillie,
@@ -52,7 +52,6 @@
 	export let ouvrirAccesBail: (bail: Bail) => void;
 	export let supprimer: (bail: Bail) => void;
 
-	let racine: HTMLElement;
 	let lotChoisi: number | null | undefined = undefined;
 	let bailATerminer: Bail | null = null;
 	let dateSortie = '';
@@ -71,12 +70,6 @@
 		.join(SEPARATEUR.point);
 	//  Un par lot seulement s'ils diffèrent : sinon le bandeau l'a déjà dit.
 	$: bailleurParLot = conseil && bailleursDe(groupe.baux).length > 1;
-
-	function plierSection() {
-		const ouvre = !ouvert;
-		surBascule();
-		if (ouvre) enVueApresRendu(racine);
-	}
 
 	async function confirmerTerminer() {
 		if (!bailATerminer) return;
@@ -138,14 +131,14 @@
 	}
 </script>
 
-<div class="carte-locataire cible-defilement" class:ouverte={ouvert} bind:this={racine}>
+<div class="carte-locataire" class:ouverte={ouvert}>
 	<SectionRepliee
 		enSerie
 		garder
 		titre={nomLocataire(groupe.bail, $t)}
 		{precision}
 		{ouvert}
-		surBascule={plierSection}
+		{surBascule}
 	>
 		<svelte:fragment slot="etat"><BadgeStatutBail statut={groupe.bail.statut} /></svelte:fragment>
 		<div class="card">
