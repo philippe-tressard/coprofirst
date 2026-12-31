@@ -248,7 +248,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Sécurité** : le QR code d'une clé se colle à son rangement, jamais sur elle — il nomme la résidence ; l'étiquette ne porte que le repère. La cloche ne dit que le repère (« C-03 vous est confié »), jamais ce que la clé ouvre ni où elle se range.
 - **Écarté** : un stock de consommables (ampoules) et la file d'attente sans réseau, hors de ce lot ; deux onglets, un par nature.
 - **Tenu par** : `front/e2e/materiel-cles.spec.ts`, `api/tests/test_materiel.py`, `api/tests/test_materiel_rappels.py`.
-- **Historique** : 31/12/2026, n° 138 : le stock de consommables entre dans la liste, qui se range en un bandeau par type.
+- **Historique** : 31/12/2026, n° 138 : le stock de consommables entre dans la liste, qui se range en un bandeau par type. 31/12/2026, #4436, l'utilisateur : « Qui l'a eu » dit l'heure de la prise et du retour, et qui a enregistré ce retour quand ce n'est pas l'emprunteur (« normalement, c'est l'emprunteur qui redonne ») — `front/e2e/materiel-historique.spec.ts`.
 
 ### n° 135 · en vigueur — L'Espace CS rangé en quatre rubriques, sur deux rangées
 30/12/2026 · #4363 · l'utilisateur, sur proposition écrite · §4
