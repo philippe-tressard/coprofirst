@@ -13,10 +13,9 @@
   qui sait ce qu'enregistrer veut dire.
 -->
 <script lang="ts">
-	import GrilleIcones from '#lib/components/GrilleIcones.svelte';
+	import ChampIconePerimetre from '#lib/components/ChampIconePerimetre.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
-	import { ICONES_PERIMETRE } from '#lib/perimetres/index.ts';
 	import { TYPES_ACCES } from '#lib/types-acces.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -68,11 +67,7 @@
 	<input bind:value={form.libelle_court} placeholder={libelleParDefaut} />
 	<span class="aide">{$t('Employé sur les pastilles étroites du calendrier.')}</span>
 </label>
-<div class="field">
-	{$t('Icône')}
-	<GrilleIcones icones={ICONES_PERIMETRE} bind:valeur={form.icone} aucune libelle={$t('Icône')} />
-	<span class="aide">{$t('Affichée sur la pastille du sélecteur, devant le libellé.')}</span>
-</div>
+<ChampIconePerimetre bind:valeur={form.icone} />
 
 <label class="field">
 	{$t('Description')}

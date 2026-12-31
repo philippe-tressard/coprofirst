@@ -20,6 +20,10 @@
   (`ChampsNouveauPerimetre`) : c'est ce qui rendait la duplication restante
   invisible à la lecture.
 
+  Depuis le 31/12/2026 (#4437), ses deux appelants sont `BoiteCreationPerimetre`
+  (aux deux endroits ci-dessus) et `BoiteDuplicationPerimetre` : ce qui n'est
+  propre qu'à l'un — l'icône, le bâtiment — se pose dans le contenu passé.
+
   ## Ce que les deux cadres gardent de différent
 
   Le **titre** et l'encadrement, parce qu'ils disent *où* le geste a lieu —
