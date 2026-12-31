@@ -11,7 +11,8 @@ from dataclasses import dataclass
 
 #: Le SQL brut qui retire, renomme, change l'obligation d'une colonne ou pose une contrainte.
 _SQL_DESTRUCTEUR = re.compile(
-    r"\b(DROP\s+(TABLE|COLUMN)|RENAME\s+(TO|COLUMN)|(DROP|SET)\s+NOT\s+NULL|ADD\s+CONSTRAINT)\b",
+    r"\b(DROP\s+(TABLE|COLUMN)|RENAME\s+(TO|COLUMN)|(DROP|SET)\s+NOT\s+NULL|ADD\s+CONSTRAINT|"
+    r"CREATE\s+UNIQUE\s+INDEX)\b",
     re.IGNORECASE,
 )
 
@@ -22,7 +23,8 @@ class Geste:
 
     geste: str  #: drop_table · drop_column · rename_table · renommer_colonne ·
     #: colonne_obligatoire (alter_column nullable=False) · colonne_facultative (nullable=True) ·
-    #: contrainte (posée sur une table qui existe) · ajout_sans_defaut · sql
+    #: contrainte (posée sur une table qui existe ; un index unique, une clé étrangère en sont) ·
+    #: ajout_sans_defaut · sql
     cible: str | None  #: `table` ou `table.colonne` ; None quand elle ne se lit pas
     ligne: int
 
@@ -74,7 +76,61 @@ def _joindre(table: str | None, colonne: str | None) -> str | None:
     return f"{table}.{colonne}" if table and colonne else None
 
 
-def _geste_d_un_appel(appel: ast.Call, table_du_lot: str | None, constantes) -> Geste | None:
+def _colonnes(noeud: ast.expr | None, constantes) -> list[str | None]:
+    return [_texte(e, constantes) for e in noeud.elts] if isinstance(noeud, ast.List) else []
+
+
+#: Ce qui resserre une table servie, et le rang de ses colonnes parmi les arguments d'`op`. Un
+#: CHECK porte une condition, pas des colonnes : un vide ne l'en dispense pas.
+_CONTRAINTES = {
+    "create_check_constraint": None,
+    "create_unique_constraint": (2, "columns"),
+    "create_index": (2, "columns"),
+    "create_foreign_key": (3, "local_cols"),
+}
+
+
+def _contrainte(appel: ast.Call, nom: str, table_du_lot, constantes, neufs) -> Geste | None:
+    """La contrainte que l'ancien code peut heurter ; rien s'il ne le peut pas : table créée
+    ici, ou colonne ajoutée ici sans valeur par défaut — il la laisse vide, et un vide n'est ni
+    un doublon ni une référence."""
+    unique = _mot_cle(appel, "unique")
+    if nom == "create_index" and (
+        unique is None or (isinstance(unique, ast.Constant) and not unique.value)
+    ):
+        return None
+    #  Le nom vient en premier dans les deux formes ; la table, ensuite, hors d'un lot.
+    cle_table = "source_table" if nom == "create_foreign_key" else "table_name"
+    ou = table_du_lot or _texte(_arg(appel, 1, cle_table), constantes)
+    if ou in neufs:
+        return None
+    if place := _CONTRAINTES[nom]:
+        rang = place[0] - (1 if table_du_lot else 0)
+        colonnes = _colonnes(_arg(appel, rang, place[1]), constantes)
+        if any(_joindre(ou, c) in neufs for c in colonnes):
+            return None
+    cle_nom = "index_name" if nom == "create_index" else "constraint_name"
+    contrainte = _texte(_arg(appel, 0, cle_nom), constantes)
+    return Geste("contrainte", _joindre(ou, contrainte), appel.lineno)
+
+
+def _neuf(appel: ast.Call, table_du_lot: str | None, constantes) -> str | None:
+    """La table créée, ou la colonne ajoutée sans valeur par défaut, par cet appel."""
+    nom = appel.func.attr if isinstance(appel.func, ast.Attribute) else None
+    if nom == "create_table":
+        return _texte(_arg(appel, 0, "table_name"), constantes)
+    if nom != "add_column":
+        return None
+    colonne = _arg(appel, 0 if table_du_lot else 1, "column")
+    if not isinstance(colonne, ast.Call) or _mot_cle(colonne, "server_default") is not None:
+        return None
+    ou = table_du_lot or _texte(_arg(appel, 0, "table_name"), constantes)
+    return _joindre(ou, _texte(_arg(colonne, 0, "name"), constantes))
+
+
+def _geste_d_un_appel(
+    appel: ast.Call, table_du_lot: str | None, constantes, neufs: set[str | None]
+) -> Geste | None:
     """Le geste d'un appel `op.x(...)`, ou `lot.x(...)` dans un `batch_alter_table`."""
     if not isinstance(appel.func, ast.Attribute):
         return None
@@ -93,11 +149,8 @@ def _geste_d_un_appel(appel: ast.Call, table_du_lot: str | None, constantes) -> 
         return Geste("drop_table", table(), ligne)
     if nom == "rename_table" and not table_du_lot:
         return Geste("rename_table", _texte(_arg(appel, 0, "old_table_name"), constantes), ligne)
-    if nom in ("create_check_constraint", "create_unique_constraint"):
-        #  Le nom vient en premier dans les deux formes ; la table, ensuite.
-        ou = table_du_lot or _texte(_arg(appel, 1, "table_name"), constantes)
-        contrainte = _texte(_arg(appel, 0, "constraint_name"), constantes)
-        return Geste("contrainte", _joindre(ou, contrainte), ligne)
+    if nom in _CONTRAINTES:
+        return _contrainte(appel, nom, table_du_lot, constantes, neufs)
     if nom == "drop_column":
         return Geste("drop_column", _joindre(table(), colonne()), ligne)
     if nom == "alter_column":
@@ -145,12 +198,17 @@ def gestes_contractants(source: str) -> list[Geste]:
                             and n.func.value.id == item.optional_vars.id
                         ):
                             lots[id(n)] = table or "?"
+    neufs = {
+        _neuf(n, lots.get(id(n)), constantes)
+        for n in ast.walk(arbre)
+        if isinstance(n, ast.Call) and id(n) not in a_ignorer
+    } - {None}
     gestes: list[Geste] = []
     for noeud in ast.walk(arbre):
         if id(noeud) in a_ignorer:
             continue
         if isinstance(noeud, ast.Call):
-            geste = _geste_d_un_appel(noeud, lots.get(id(noeud)), constantes)
+            geste = _geste_d_un_appel(noeud, lots.get(id(noeud)), constantes, neufs)
             if geste:
                 gestes.append(geste)
         elif (
