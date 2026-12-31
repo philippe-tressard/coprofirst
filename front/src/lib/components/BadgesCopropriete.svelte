@@ -150,7 +150,7 @@
 				: await accesApi.creerAcces(saisie.type, corps);
 			await recharger();
 			//  Son porteur se déplie : replié, le badge qu'on vient d'écrire serait hors de vue.
-			porteurChoisi = ecrit.porteur_nom;
+			porteurChoisi = ecrit.porteur_cle;
 			version += 1;
 			fermer();
 		});
@@ -246,6 +246,7 @@
 	);
 
 	//  Un porteur déplié à la fois (arbitrage n° 17) ; seul à répondre, il s'ouvre sans clic.
+	//  La CLÉ du porteur (`porteur_cle`), jamais son nom : deux homonymes s'ouvriraient ensemble.
 	let porteurChoisi: string | null | undefined = undefined;
 	const autreListe = rouvertParUneAutreListe(
 		() => porteurChoisi,
@@ -253,7 +254,7 @@
 	);
 	$: autreListe(filtreType, filtreOu, recherche);
 	$: groupes = grouperParc(filtrees, triCol);
-	$: porteurOuvert = ouvertOuSeul(groupes, porteurChoisi, (g, nom) => g.nom === nom)?.nom ?? null;
+	$: porteurOuvert = ouvertOuSeul(groupes, porteurChoisi, (g, cle) => g.cle === cle)?.cle ?? null;
 
 	//  Le libellé d'un type, dans la langue de l'écran (#3301) : la table reste en français.
 	$: labelType = Object.fromEntries(TYPES.map((x) => [x.val, $t(x.label)])) as Record<

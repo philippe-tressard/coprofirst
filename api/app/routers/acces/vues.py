@@ -222,6 +222,9 @@ class AccesAdminOut(AccesPorteur):
     #: `porteur_nom` commence par le prénom, et trier dessus rangeait « Alain FAURE »
     #: à A. Servi pour que l'app classe comme le site sans recomposer (#2522).
     porteur_rang: int
+    #: Quels badges sont au même porteur affiché (#4424) : opaque, à comparer seulement.
+    #: `porteur_nom` ne le dit pas, deux personnes peuvent le porter.
+    porteur_cle: str
     #: Le porteur n'est nommé que par le fichier des lots : il n'a pas de compte, ne
     #: voit pas ce badge et n'en déclarera pas la perte. Une pastille à l'écran ; il
     #: était collé au nom, « (sans compte) », jusqu'au 16/12/2026.
@@ -286,6 +289,7 @@ def acces_admin_out(
                 porteur_nom=colonne[o.id].nom,
                 porteur_id=o.user_id,
                 porteur_rang=colonne[o.id].rang,
+                porteur_cle=colonne[o.id].cle,
                 porteur_sans_compte=colonne[o.id].sans_compte,
                 prestataire_id=o.prestataire_id,
                 locataire_nom=locataires.get(o.bail_id) or None,

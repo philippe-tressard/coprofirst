@@ -47,9 +47,9 @@
 		supprimer: Ligne;
 	}>();
 
-	/** Un groupe par porteur, ou un seul sans nom : la liste entière (`grouperParc`). */
+	/** Un groupe par porteur, ou un seul sans clé : la liste entière (`grouperParc`). */
 	export let groupes: GroupeParc[] = [];
-	/** Le porteur dont on lit les badges, ou `null`. */
+	/** La clé du porteur dont on lit les badges, ou `null`. */
 	export let porteurOuvert: string | null = null;
 	export let labelType: Record<string, string> = {};
 	export let triCol = 'porteur';
@@ -70,10 +70,10 @@
 	const enCorrectionIci = (g: GroupeParc, edite: string | null) =>
 		g.lignes.some((a) => edite === `${a.type}-${a.id}`);
 
-	function plier(e: MouseEvent, nom: string) {
-		const emettre = () => dispatch('plier', nom);
+	function plier(e: MouseEvent, cle: string) {
+		const emettre = () => dispatch('plier', cle);
 		//  Le porteur qui se replie au-dessus emporte celui qu'on vient de toucher.
-		if (nom === porteurOuvert) emettre();
+		if (cle === porteurOuvert) emettre();
 		else enVueSiDeplace(e.currentTarget as Element, emettre);
 	}
 </script>
@@ -102,21 +102,21 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each groupes as g (g.nom)}
+			{#each groupes as g (g.cle)}
 				<!--  Une correction ouverte garde son porteur ouvert : la replier perdrait la
 				      saisie (exception du n° 17). -->
-				{@const ouvert = g.nom === null || g.nom === porteurOuvert || enCorrectionIci(g, editId)}
-				{#if g.nom !== null}
-					{@const nom = g.nom}
+				{@const ouvert = g.cle === null || g.cle === porteurOuvert || enCorrectionIci(g, editId)}
+				{#if g.cle !== null}
+					{@const cle = g.cle}
 					<tr class="bc-porteur">
 						<td colspan={NB_COLONNES}>
 							<button
 								type="button"
 								class="bc-plier cible-defilement"
 								aria-expanded={ouvert}
-								on:click={(e) => plier(e, nom)}
+								on:click={(e) => plier(e, cle)}
 							>
-								<span class="bc-nom">{nom === '—' ? $t('Porteur non renseigné') : nom}</span>
+								<span class="bc-nom">{g.nom === '—' ? $t('Porteur non renseigné') : g.nom}</span>
 								<Compte n={g.lignes.length} />
 								<span class="bc-chevron" aria-hidden="true">▼</span>
 							</button>
