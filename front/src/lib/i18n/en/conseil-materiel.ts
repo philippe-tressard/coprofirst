@@ -114,6 +114,8 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'Tondeuse, échelle…': 'Mower, ladder…',
 	'Ampoule E27, pile AA…': 'E27 bulb, AA battery…',
 	'Ce qu’il en reste, à la pièce.': 'How many are left, counted one by one.',
+	'Recomptez d’abord : ce total remplace le stock. Pour en ajouter, prenez « Réapprovisionner ».':
+		'Count again first: this total replaces the stock. To add some, use “Restock”.',
 	Rangement: 'Storage',
 	'Lieu exact': 'Exact place',
 	'Boîte à clés du local vélos, crochet 4': 'Key box in the bike room, hook 4',

@@ -2,7 +2,7 @@
   ReglagesUneLigne.svelte — les réglages d'une liste qui n'a qu'UNE rangée de
   pastilles : la rangée et la recherche sur la même ligne.
 
-  ## Pourquoi (#4429, 31/12/2026, arbitrage n° 139)
+  ## Pourquoi (#4429, 31/12/2026, arbitrage n° 140)
 
   Demandé à l'écran sur le fil d'activité : « ajouter une recherche sur les 2/3 de
   l'espace vide en conservant la ligne ». `ReglagesListe` met la recherche en tête

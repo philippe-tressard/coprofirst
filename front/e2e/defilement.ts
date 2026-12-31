@@ -9,7 +9,7 @@
  *  ce poste : `elargirLeTexte` impose un texte plus large que toute police de
  *  système, et le débordement se voit alors partout, CI comprise.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from './aides';
 
 /** Un approche de lettres qui dépasse l'écart entre les polices de Linux et de macOS. */
@@ -32,4 +32,26 @@ export async function attendreSansDefilementHorizontal(page: Page, ou?: string):
 			{ message: `la page défile en largeur${ou ? ` — ${ou}` : ''} (px de trop)` },
 		)
 		.toBeLessThanOrEqual(0);
+}
+
+/** L'écart entre le haut de `bouton` et 60 px du bas de la fenêtre ; `poser` l'y amène d'abord. */
+const ecartAuBas = (bouton: Locator, poser = false) =>
+	bouton.evaluate((el, pose) => {
+		const ecart = () => el.getBoundingClientRect().top - (window.innerHeight - 60);
+		if (pose) window.scrollBy(0, ecart());
+		return Math.abs(ecart());
+	}, poser);
+
+/**
+ *  Déplie `bouton`, touché tout en bas de l'écran, et vérifie que la page n'a pas défilé (#4420) :
+ *  aucune voisine ne se replie, rien ne l'a donc déplacé. `deplie` attend ce que le clic montre.
+ *  Le mouvement réduit rend un défilement instantané : il ne peut pas arriver après la mesure.
+ */
+export async function deplierEnBasSansDefiler(bouton: Locator, deplie: () => Promise<void>) {
+	await bouton.page().emulateMedia({ reducedMotion: 'reduce' });
+	await expect.poll(() => ecartAuBas(bouton, true)).toBeLessThan(1);
+	await bouton.evaluate((el: HTMLElement) => el.click());
+	await expect(bouton).toHaveAttribute('aria-expanded', 'true');
+	await deplie();
+	await expect.poll(() => ecartAuBas(bouton)).toBeLessThan(2);
 }

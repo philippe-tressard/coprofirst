@@ -109,9 +109,13 @@
 				required
 			/>
 			<span class="aide">
-				{stock
-					? $t('Ce qu’il en reste, à la pièce.')
-					: $t('Les exemplaires identiques, sous un seul repère.')}
+				{!stock
+					? $t('Les exemplaires identiques, sous un seul repère.')
+					: etat === 'creation'
+						? $t('Ce qu’il en reste, à la pièce.')
+						: $t(
+								'Recomptez d’abord : ce total remplace le stock. Pour en ajouter, prenez « Réapprovisionner ».',
+							)}
 			</span>
 		</label>
 		<label class="field">

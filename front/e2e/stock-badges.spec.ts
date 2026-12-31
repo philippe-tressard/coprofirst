@@ -151,6 +151,8 @@ test('une ligne du stock montre ses badges : le crayon y corrige, sans leur inve
 	page,
 }) => {
 	const { bloc, ecritures } = await ouvrir(page, COMPTE);
+	//  Le parc arrive plié par porteur : la ligne du stock le montre déplié.
+	await page.getByRole('button', { name: /^Paul MARTIN/ }).click();
 	await expect(page.getByRole('row', { name: /417D5001/ })).toBeVisible();
 	await bloc.getByRole('button', { name: /^Télécommandes/ }).click();
 	await expect(page.getByRole('row', { name: /417D5001/ })).toHaveCount(0);
@@ -174,6 +176,7 @@ test('l’administrateur retire un badge en stock, après confirmation', async (
 	const { ecritures } = await ouvrir(page, COMPTE, (chemin) =>
 		chemin === '/api/auth/me' ? { ...MEMBRE_CS, role: 'admin', roles: ['admin'] } : undefined,
 	);
+	await page.getByRole('button', { name: /^En stock\s*1/ }).click();
 	await page
 		.getByRole('row', { name: /417D5920/ })
 		.getByRole('button', { name: 'Supprimer définitivement' })

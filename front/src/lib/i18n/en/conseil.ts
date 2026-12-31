@@ -134,6 +134,9 @@ export const CONSEIL: Record<string, string> = {
 	exporter: 'export',
 	'Seul un administrateur retire définitivement une ligne.':
 		'Only an administrator permanently removes a line.',
+	'Trier par une autre colonne que le porteur déplie toute la liste.':
+		'Sorting by any column other than the holder expands the whole list.',
+	'Porteur non renseigné': 'Holder not recorded',
 	'4521, Dupont, appartement 12…': '4521, Dupont, flat 12…',
 	'code, porteur et lot': 'code, holder and unit',
 	'⬇️ Exporter {type}': '⬇️ Export {type}',
