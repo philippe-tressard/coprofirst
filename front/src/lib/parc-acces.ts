@@ -13,9 +13,11 @@ import type { ColonneParc } from '#lib/types-acces.ts';
 /** Le type est porté par la LIGNE : on cherche un code sans savoir de quel objet il s'agit. */
 export type LigneParc = AccesAdmin & { type: string };
 
-/** Un porteur et ce qu'il détient ; `nom: null` = la liste entière, que rien ne plie. */
+/** Un porteur et ce qu'il détient ; `cle: null` = la liste entière, que rien ne plie. Le nom
+ *  se lit, la clé reconnaît : deux homonymes ont le même nom. */
 export interface GroupeParc {
-	nom: string | null;
+	cle: string | null;
+	nom: string;
 	lignes: LigneParc[];
 }
 
@@ -71,21 +73,21 @@ export function trierParc(
 }
 
 /**
- * PURE. Les lignes DÉJÀ TRIÉES, rangées sous leur porteur quand c'est lui qui les classe. Le nom
- * AFFICHÉ fait le groupe : deux conjoints sur un lot et l'un d'eux seul sur un autre sont deux
- * porteurs différents, à l'écran comme ici.
- *
- * ⚠️ Deux homonymes partagent donc une ligne ; leurs badges se distinguent par le lot. Ni
- * `porteur_id` (qui l'a en main, vide pour un badge posé sur un lot) ni `lot_id` ne les sépare
- * sans couper en deux la personne qui a plusieurs lots.
+ * PURE. Les lignes DÉJÀ TRIÉES, rangées sous leur porteur quand c'est lui qui les classe. La clé
+ * SERVIE fait le groupe (`porteur_cle`, #4424), jamais le nom : deux homonymes ont chacun leur
+ * ligne. Deux conjoints sur un lot et l'un d'eux seul sur un autre sont deux porteurs.
  */
 export function grouperParc(lignes: LigneParc[], colonne: ColonneParc): GroupeParc[] {
-	if (colonne !== 'porteur') return [{ nom: null, lignes }];
-	const parNom = new Map<string, LigneParc[]>();
+	if (colonne !== 'porteur') return [{ cle: null, nom: '', lignes }];
+	const parCle = new Map<string, LigneParc[]>();
 	for (const ligne of lignes) {
-		const deja = parNom.get(ligne.porteur_nom);
+		const deja = parCle.get(ligne.porteur_cle);
 		if (deja) deja.push(ligne);
-		else parNom.set(ligne.porteur_nom, [ligne]);
+		else parCle.set(ligne.porteur_cle, [ligne]);
 	}
-	return [...parNom].map(([nom, siennes]) => ({ nom, lignes: siennes }));
+	return [...parCle].map(([cle, siennes]) => ({
+		cle,
+		nom: siennes[0].porteur_nom,
+		lignes: siennes,
+	}));
 }

@@ -87,8 +87,13 @@ export const CONSEIL_2: Record<string, string> = {
 	'(sans objet)': '(no subject)',
 	'{expediteur} · envoyé le {date}': '{expediteur} · sent on {date}',
 	'Dossier #{numero}': 'Case #{numero}',
-	"Les {limite} derniers messages reçus à l'adresse des dossiers, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro de dossier dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner de dossier : ouvrez-le pour le rattacher à un dossier, en créer un ou l'écarter.":
-		'The last {limite} messages received at the cases address, newest first. A rejected message is not lost: correct what the reason indicates (most often the case number in the subject), then forward it again. A message {aClasser} comes from a known correspondent without naming a case: open it to link it to a case, create one or set it aside.',
+	'objet, expéditeur, n° de dossier et motif, sur 90 jours':
+		'subject, sender, case no. and reason, over 90 days',
+	'Seuls les {limite} plus récents s’affichent : précisez la recherche.':
+		'Only the {limite} most recent are shown: refine your search.',
+	'Aucun message ne correspond.': 'No messages match.',
+	"Les derniers messages reçus à l'adresse des dossiers, du plus récent au plus ancien, et tous ceux qui restent à classer. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro de dossier dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner de dossier : ouvrez-le pour le rattacher à un dossier, en créer un ou l'écarter.":
+		'The latest messages received at the cases address, newest first, and all those still to sort. A rejected message is not lost: correct what the reason indicates (most often the case number in the subject), then forward it again. A message {aClasser} comes from a known correspondent without naming a case: open it to link it to a case, create one or set it aside.',
 	'à classer': 'to sort',
 	'Aucun message relevé pour l’instant.': 'No message collected yet.',
 	'Rafraîchir la liste des courriels': 'Refresh the email list',

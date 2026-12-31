@@ -288,10 +288,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 ### n° 139 · en vigueur — Le parc des badges se plie par porteur, et par lui seul
 31/12/2026 · — · l'utilisateur ; règles dérivées (les autres tris, la correction) · non écrit dans `SKILL.md`
 - **Décidé** : Espace CS › Badges & télécommandes montre une ligne par porteur, avec son compte, toutes pliées à l'arrivée ; dépliée, elle montre d'un coup ses badges ET ses télécommandes. Un seul porteur ouvert à la fois (n° 17). Le pliage vit dans le tableau : les colonnes restent alignées, l'en-tête de tri reste unique.
-- **Règles dérivées** : seul le tri « Porteur », celui de l'arrivée, plie ; trier par une autre colonne montre toute la liste, puisque « les derniers modifiés » se lit d'un porteur à l'autre. Un porteur seul à répondre s'ouvre sans clic. Celui dont on corrige un badge reste ouvert, et le badge enregistré se retrouve déplié chez son porteur.
+- **Règles dérivées** : seul le tri « Porteur », celui de l'arrivée, plie ; trier par une autre colonne montre toute la liste, puisque « les derniers modifiés » se lit d'un porteur à l'autre. Un porteur seul à répondre s'ouvre sans clic. Celui dont on corrige un badge reste ouvert, et le badge enregistré se retrouve déplié chez son porteur. Deux porteurs au même nom affiché ont chacun leur ligne : le groupe se fait sur `porteur_cle`, servie, jamais sur le nom (#4424).
 - **Pourquoi** : la liste entière faisait défiler tout le parc pour lire ce que détient une personne.
 - **Écarté** : un second pliage par type, demandé puis retiré le même jour (« pour tout voir »).
-- **Tenu par** : `front/e2e/badges-par-porteur.spec.ts`, `npm run lint:accordeon`.
+- **Tenu par** : `front/e2e/badges-par-porteur.spec.ts`, `api/tests/test_porteur_cle.py`, `npm run lint:accordeon`.
 
 ### n° 140 · en vigueur — Une liste à une seule rangée de pastilles porte sa recherche sur la même ligne
 31/12/2026 · #4429 · l'utilisateur, sur capture puis maquette ; règles dérivées (l'aide, les bandeaux, les Archives) · `LISTES.md` §5 bis
@@ -300,6 +300,14 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « ajouter une recherche sur les 2/3 de l'espace vide en conservant la ligne ».
 - **Écarté** : masquer les bandeaux à la frappe (le champ sauterait sous les doigts) ; ouvrir les Archives d'office ; étendre la ligne aux autres écrans.
 - **Tenu par** : `front/e2e/recherche-fil.spec.ts`.
+
+### n° 141 · en vigueur — Trois listes de plus se cherchent : FAQ, Courriels dossiers, historique des envois
+31/12/2026 · #4428 · l'utilisateur, parmi les écrans proposés ; règles dérivées (ce que lit la recherche, ce qui reste affiché) · §5 bis
+- **Décidé** : la FAQ cherche dans la question, la réponse et la catégorie. Les Courriels dossiers et l'historique des envois se cherchent et se filtrent (verdict, statut) sur tout ce qui est conservé, au serveur.
+- **Règles dérivées** : un message à classer reste affiché tant qu'il attend, au-delà des derniers. Un message classé suit l'issue qu'on lui a donnée : rattaché ou devenu un dossier, il est « Ajouté au fil » ; écarté, « Ignoré ». Le conseil cherche un expéditeur par son nom, jamais par son adresse, qu'il ne voit pas.
+- **Pourquoi** : « retient uniquement ou cela est réellement pertinent » ; un message à classer était sorti des vingt affichés.
+- **Écarté** : un filtre par catégorie dans la FAQ (n° 58) ; une recherche dans les baux, les contrats, la Communauté, les annonces de hall, les notifications et les documents de la résidence, dont les listes sont courtes.
+- **Tenu par** : `api/tests/test_courriels_affaires_route.py`, `api/tests/test_historique_courriels.py`, `front/e2e/recherches-trois-ecrans.spec.ts`.
 
 ### n° 142 · en vigueur — Matériel & clés : le rangement dit son périmètre, à côté du lieu exact
 31/12/2026 · #4435 · l'utilisateur, sur capture ; règles dérivées (facultatif, la carte, la fiche suivante) · non écrit dans `SKILL.md`

@@ -13,6 +13,18 @@
  * que le lecteur lit, et chaque entrée porte son `categorie_libelle`. L'écran
  * les LIT — `lint:regles-partagees` refuse leur retour ici.
  */
+import { contientTousLesMots } from '#lib/texte.ts';
+import { stripHtml } from '#lib/utils.ts';
+
+/**  Les questions qui portent tous les mots cherchés, dans la question, la réponse ou la
+ *   catégorie (#4428). La réponse se lit sans ses balises : « strong » ne trouve rien. */
+export function chercherDansLaFaq<
+	T extends { question: string; reponse: string; categorie_libelle: string },
+>(items: T[], recherche: string): T[] {
+	return items.filter((it) =>
+		contientTousLesMots([it.question, stripHtml(it.reponse), it.categorie_libelle], recherche),
+	);
+}
 
 /** Les questions rangées par catégorie, sous le libellé que sert l'API. */
 export function grouperParCategorie<T extends { categorie_libelle: string }>(

@@ -94,6 +94,11 @@ n'apporte pas son bâtiment à « mes bâtiments » : ce qui la concerne passe p
   objet, **dérivés)` — jamais une recopie colonne par colonne (#1563).
   🔒 `test_lecture_colonne_par_colonne`, `test_lectures_rendent_le_modele`.
 
+### Chercher un texte libre
+Tous les mots, sans accents ni casse : `utils/recherche_affaires` (`termes`,
+`contient_tous_les_mots`), jamais une seconde règle. Elle ne lit que ce que le lecteur VOIT :
+un compte de résultats est une information (🔒 `test_courriels_affaires_route.py`, #4428).
+
 ### Schémas Pydantic
 Trois formes par entité exposée : `EntiteCreate` (sans id ni horodatage), `EntiteRead`
 (`class Config: from_attributes = True`), `EntiteUpdate` (tout `Optional`). Ils vivent dans

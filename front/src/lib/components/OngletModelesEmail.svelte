@@ -36,7 +36,7 @@
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { onMount } from 'svelte';
-	import { admin as adminApi, type EnvoiEmail, type ModeleEmail } from '#lib/api/index.ts';
+	import { admin as adminApi, type ModeleEmail } from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
@@ -69,8 +69,6 @@
 	$: labelIntention = (v: string | null | undefined) =>
 		INTENTIONS.find((i) => i.valeur === (v ?? ''))?.label ?? '';
 	let emailSaving = false;
-	let emailHistory: EnvoiEmail[] = [];
-	let emailHistoryLoading = true;
 
 	/*  🔴 Ce chargement n'avait AUCUN `catch` (#816). Une erreur remontait sans
 	    être vue, les deux listes restaient vides, et l'écran annonçait « Aucun
@@ -78,26 +76,19 @@
 	    site sont bien configurés. Le pire endroit pour affirmer une absence
 	    qu'on n'a pas constatée. */
 	let erreurModeles = '';
-	let erreurHistorique = '';
 
 	async function loadEmails() {
 		emailsLoading = true;
-		emailHistoryLoading = true;
 		erreurModeles = '';
-		erreurHistorique = '';
-		//  ⚠️ `allSettled` et non `all` : avec `all`, l'échec de l'UNE annule
-		//  l'autre, et une panne de l'historique effacerait les modèles. Les deux
-		//  listes sont indépendantes, leurs échecs doivent l'être aussi.
-		const [modeles, historique] = await Promise.allSettled([
-			adminApi.emailTemplates(),
-			adminApi.emailsHistorique(),
-		]);
-		if (modeles.status === 'fulfilled') emailTemplates = modeles.value;
-		else erreurModeles = messageErreur(modeles.reason, $t('Chargement impossible'));
-		if (historique.status === 'fulfilled') emailHistory = historique.value;
-		else erreurHistorique = messageErreur(historique.reason, $t('Chargement impossible'));
-		emailsLoading = false;
-		emailHistoryLoading = false;
+		//  L'historique des envois se lit à part (`HistoriqueEnvoisEmail`) : une panne de
+		//  l'un n'efface pas l'autre.
+		try {
+			emailTemplates = await adminApi.emailTemplates();
+		} catch (e) {
+			erreurModeles = messageErreur(e, $t('Chargement impossible'));
+		} finally {
+			emailsLoading = false;
+		}
 	}
 
 	function openEmailEdit(tpl: ModeleEmail) {
@@ -399,11 +390,7 @@
 	</div>
 {/if}
 
-<HistoriqueEnvoisEmail
-	historique={emailHistory}
-	chargement={emailHistoryLoading}
-	erreur={erreurHistorique}
-/>
+<HistoriqueEnvoisEmail />
 
 <style>
 	/*  La rangée qui porte le formulaire — elle appartient au tableau, et se

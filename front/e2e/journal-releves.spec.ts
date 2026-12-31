@@ -62,7 +62,7 @@ test('Espace CS › Courriels affaires : une pliure par message, verdict et moti
 	await expect(bloc).toBeVisible();
 	const lignes = bloc.locator('.jv-ligne');
 	await expect(lignes).toHaveCount(4);
-	await expect(page.getByText('Les 20 derniers messages')).toBeVisible();
+	await expect(page.getByText('Les derniers messages reçus')).toBeVisible();
 
 	//  Le plus récent d'abord, tel que le serveur l'a rendu ; chaque verdict se lit
 	//  sur la pliure FERMÉE, le motif ne vient qu'à l'ouverture.
