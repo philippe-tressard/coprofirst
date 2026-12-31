@@ -191,11 +191,12 @@ def test_une_methode_de_l_ios_sans_porte_ou_illisible_ne_se_tait_pas():
 
 
 def test_sur_la_vraie_route_de_la_photo():
-    """La première déclarée (coprofirst-android#798), sur un plancher publié et le vrai serveur."""
+    """La première déclarée (coprofirst-android#798), sur le vrai serveur. Le plancher est ce
+    qu'il sert, sans la méthode : un vrai plancher finit par quitter la circulation."""
     from app.main import app
 
     servi = inv.inventaire(app.openapi())
-    version = next(v for v in circ.EN_CIRCULATION if v.nom == "coprofirst-android 0.8.400")
+    plancher = {op: x for op, x in servi.items() if op != "DELETE /uploads/avatar"}
     greffe = gr.Greffe("v4.76.0", methodes=("/uploads/avatar:delete",))
-    fige, refus = _extraire(greffe, servi, circ.contrat_fige(version)["operations"])
+    fige, refus = _extraire(greffe, servi, plancher)
     assert (refus, list(fige["operations"])) == ([], ["DELETE /uploads/avatar"])
