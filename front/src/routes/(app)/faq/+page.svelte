@@ -30,13 +30,11 @@
 		type SaisieFaq,
 	} from '#lib/faq.ts';
 	import { richEmpty } from '#lib/publications.ts';
-	import BilanRecherche from '#lib/components/BilanRecherche.svelte';
-	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
-	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
+	import RechercheFaq from '#lib/components/RechercheFaq.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { essayer } from '#lib/chargement.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
-	import { langue, t, tn } from '#lib/i18n/index.ts';
+	import { langue, t } from '#lib/i18n/index.ts';
 	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 
 	$: _pc = getPageConfig($configStore, 'faq', defautsDePage('faq'), $t);
@@ -292,21 +290,7 @@
 		<h2 slot="titre" class="categorie-title" let:categorie>{categorie}</h2>
 	</ReorganisationFaq>
 {:else}
-	<ReglagesListe>
-		<ChampRecherche
-			id="recherche-faq"
-			bind:valeur={recherche}
-			placeholder={$t('Badge, encombrants, chauffage…')}
-			dans={$t('questions, réponses et catégories')}
-		/>
-	</ReglagesListe>
-	{#if recherche.trim()}
-		<BilanRecherche bind:recherche>
-			{trouvees.length
-				? $tn('{n} question trouvée', '{n} questions trouvées', trouvees.length)
-				: $t('Aucune question ne correspond.')}
-		</BilanRecherche>
-	{/if}
+	<RechercheFaq bind:recherche trouvees={trouvees.length} />
 	{#each Object.entries(filteredGrouped) as [categorie, catItems] (categorie)}
 		<div class="entete-categorie">
 			{#if canEdit && editingCategory === categorie}
