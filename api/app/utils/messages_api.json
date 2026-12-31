@@ -2638,6 +2638,22 @@
       "fr": "Désignez une personne ou une entreprise, et une seule.",
       "en": "Name one person or one company, and only one."
     },
+    "consommable_ne_se_rend_pas": {
+      "fr": "Un consommable ne se rend pas : prenez-le dans le stock.",
+      "en": "Consumables are not returned: take one from the stock."
+    },
+    "pas_un_stock": {
+      "fr": "Cette fiche n'est pas un stock de consommables.",
+      "en": "This record is not a stock of consumables."
+    },
+    "quantite_hors_bornes": {
+      "fr": "La quantité va de {mini} à {maxi}.",
+      "en": "The quantity goes from {mini} to {maxi}."
+    },
+    "stock_epuise": {
+      "fr": "Le stock est épuisé : rafraîchissez la page.",
+      "en": "The stock has run out: refresh the page."
+    },
     "aucun_exemplaire_perdu": {
       "fr": "Aucun exemplaire n'est perdu : rafraîchissez la page.",
       "en": "None is lost: refresh the page."

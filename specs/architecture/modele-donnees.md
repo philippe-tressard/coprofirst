@@ -185,15 +185,15 @@ Les deux axes restent distincts.
 | commentaire | string | Motif de refus ou note |
 | cree_le | datetime | — |
 
-### ObjetCommun *(clé ou matériel de la copropriété — #4362)*
+### ObjetCommun *(clé, matériel ou consommable de la copropriété — #4362, #4415)*
 
 | Champ | Type | Description |
 |-------|------|-------------|
 | id | integer PK | — |
-| nature | string | `cle` \| `materiel`, immuable |
+| nature | string | `cle` \| `materiel` \| `consommable`, immuable |
 | repere | string, unique | Ce que dit l'étiquette (« C-03 ») ; proposé à la création |
 | libelle | string | — |
-| quantite / perdus | integer | Exemplaires identiques sous un repère ; ceux qu'on a perdus |
+| quantite / perdus | integer | Exemplaires identiques sous un repère ; ceux qu'on a perdus. D'un consommable : ce qu'il en reste, zéro compris |
 | perimetre_cible | JSON, nullable | Ce que la clé ouvre ; `null` = « on ne sait pas » |
 | rangement | string | Où l'objet se range, en clair |
 | en_panne | boolean | — |
@@ -201,7 +201,7 @@ Les deux axes restent distincts.
 | vu_le / vu_par_id | datetime / FK Utilisateur | Le dernier retour, ou « Vu » ; plus d'un an = à vérifier |
 | archive_manuel | boolean | 📦 |
 
-L'état (`introuvable`, `en_panne`, `sorti`, `disponible`) et les exemplaires disponibles se **calculent** à la lecture (`utils/materiel/lecture`). Ce n'est ni un badge (qui appartient à un lot), ni l'objet remis avec un bail, ni un équipement.
+L'état (`epuise`, `introuvable`, `en_panne`, `sorti`, `disponible`) et les exemplaires disponibles se **calculent** à la lecture (`utils/materiel/lecture`). Ce n'est ni un badge (qui appartient à un lot), ni l'objet remis avec un bail, ni un équipement.
 
 ### DetentionObjet *(un exemplaire sorti)*
 

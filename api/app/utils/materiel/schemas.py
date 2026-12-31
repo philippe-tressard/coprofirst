@@ -14,18 +14,19 @@ from pydantic import BaseModel, Field, computed_field, field_validator
 from app.models.materiel import (
     LIBELLE_MAX,
     NOTE_MAX,
-    QUANTITE_MAX,
     RANGEMENT_MAX,
     REPERE_MAX,
+    STOCK_MAX,
 )
 from app.schemas_communs import CorpsRecu, ListeJson
 from app.utils.acces_personne_exterieure import PersonneExterieureBody
 from app.utils.perimetres.servi import LieuxServis, Rendu, libelle_complet
 from app.utils.retouche_photos import PHOTOS_MAX
 
-Nature = Literal["cle", "materiel"]
+Nature = Literal["cle", "materiel", "consommable"]
 #: Dans l'ordre où ils l'emportent : une clé introuvable n'est ni rangée ni en panne.
-Etat = Literal["introuvable", "en_panne", "sorti", "disponible"]
+#: `epuise` : un consommable dont il ne reste rien.
+Etat = Literal["epuise", "introuvable", "en_panne", "sorti", "disponible"]
 
 
 class _Saisie(CorpsRecu):
@@ -46,9 +47,10 @@ class ObjetCree(_Saisie):
     nature: Nature
     libelle: str = Field(min_length=1, max_length=LIBELLE_MAX)
     rangement: str = Field(min_length=1, max_length=RANGEMENT_MAX)
-    #: Vide : le prochain de la série (« C-04 », « M-02 »).
+    #: Vide : le prochain de la série (« C-04 », « M-02 », « S-03 »).
     repere: Optional[str] = Field(default=None, max_length=REPERE_MAX)
-    quantite: int = Field(default=1, ge=1, le=QUANTITE_MAX)
+    #: Les bornes d'un stock, les plus larges ; celles de la nature : `gestes._exiger_quantite`.
+    quantite: int = Field(default=1, ge=0, le=STOCK_MAX)
     #: Ce que la clé ouvre. Vide : on ne sait pas.
     perimetre_cible: list[str] = Field(default_factory=list, max_length=50)
     note: Optional[str] = Field(default=None, max_length=NOTE_MAX)
@@ -62,7 +64,7 @@ class ObjetModifie(_Saisie):
     libelle: Optional[str] = Field(default=None, min_length=1, max_length=LIBELLE_MAX)
     rangement: Optional[str] = Field(default=None, min_length=1, max_length=RANGEMENT_MAX)
     repere: Optional[str] = Field(default=None, max_length=REPERE_MAX)
-    quantite: Optional[int] = Field(default=None, ge=1, le=QUANTITE_MAX)
+    quantite: Optional[int] = Field(default=None, ge=0, le=STOCK_MAX)
     perimetre_cible: Optional[list[str]] = Field(default=None, max_length=50)
     note: Optional[str] = Field(default=None, max_length=NOTE_MAX)
     en_panne: Optional[bool] = None
@@ -103,6 +105,13 @@ class Perte(CorpsRecu):
     detention_id: Optional[int] = None
 
 
+class Reapprovisionnement(CorpsRecu):
+    """« Réapprovisionner » : ce qu'on ajoute au stock, jamais le nouveau total — deux membres
+    du conseil qui rangent chacun une boîte s'additionnent."""
+
+    nombre: int = Field(ge=1, le=STOCK_MAX)
+
+
 class DetentionRead(BaseModel):
     id: int
     #: `compte`, `prestataire`, `exterieur`, ou `inconnu` (compte supprimé).
@@ -134,7 +143,7 @@ class ObjetRead(LieuxServis):
     libelle: str
     quantite: int
     perdus: int
-    #: Ce qui est à sa place : ni sorti, ni perdu.
+    #: Ce qui est à sa place : ni sorti, ni perdu. D'un consommable : ce qu'il en reste.
     disponibles: int
     etat: Etat
     #: Personne ne l'a eu sous les yeux depuis un an (`lecture.A_VERIFIER_JOURS`).
@@ -168,6 +177,7 @@ __all__ = [
     "ObjetModifie",
     "ObjetRead",
     "Perte",
+    "Reapprovisionnement",
     "Remise",
     "RetoucheObjet",
     "RetourPrevu",

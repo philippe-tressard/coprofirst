@@ -241,13 +241,14 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « ajouter le nom du bailleur (qui manque à côté du locataire) », « une section principale est dépliée à la fois ». **Écarté** : des sections par bailleur.
 - **Tenu par** : `front/e2e/baux-sections.spec.ts`, `api/tests/test_bailleur_nomme_au_conseil.py`, `npm run lint:accordeon`.
 
-### n° 134 · en vigueur — Une clé, un matériel : une carte, et un seul geste en avant
+### n° 134 · révisé — Une clé, un matériel : une carte, et un seul geste en avant
 30/12/2026 · #4362 · l'utilisateur (« efficace, rapide et donc à jour » ; clés et matériel ensemble, consommables en attente) ; règles dérivées (le geste, l'étiquette) · non écrit dans `SKILL.md`
 - **Décidé** : Espace CS › « Matériel & clés » tient les deux natures en une liste filtrée. La carte repliée porte le geste du moment, « Je prends » ou « Je rends », en un appui et sans rien demander (retour attendu sous sept jours). Dépliée, un seul bouton est plein : rendre le mien, sinon prendre, sinon le retour du premier. Pour ajouter, le nom et le rangement suffisent. « En panne » ne s'offre qu'au matériel.
 - **Pourquoi** : une liste qui demande une saisie à chaque sortie n'est plus à jour au bout d'un mois.
 - **Sécurité** : le QR code d'une clé se colle à son rangement, jamais sur elle — il nomme la résidence ; l'étiquette ne porte que le repère. La cloche ne dit que le repère (« C-03 vous est confié »), jamais ce que la clé ouvre ni où elle se range.
 - **Écarté** : un stock de consommables (ampoules) et la file d'attente sans réseau, hors de ce lot ; deux onglets, un par nature.
 - **Tenu par** : `front/e2e/materiel-cles.spec.ts`, `api/tests/test_materiel.py`, `api/tests/test_materiel_rappels.py`.
+- **Historique** : 31/12/2026, n° 138 : le stock de consommables entre dans la liste, qui se range en un bandeau par type.
 
 ### n° 135 · en vigueur — L'Espace CS rangé en quatre rubriques, sur deux rangées
 30/12/2026 · #4363 · l'utilisateur, sur proposition écrite · §4
@@ -273,3 +274,12 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : la fiche montre à tous les résidents la photo du compte lié ; réutilisée pour une autre personne, elle gardait celle de la première sans le dire.
 - **Écarté** : remplacer d'office un lien posé ; un avertissement sans la phrase sur la photo ; aucun avertissement.
 - **Tenu par** : `api/tests/test_liaison_annuaire.py`, `front/e2e/annuaire-lien-inscrit.spec.ts`.
+
+### n° 138 · en vigueur — Matériel & clés : un bandeau par type, et le consommable est un stock
+31/12/2026 · #4415 · l'utilisateur, sur deux questions ; règles dérivées (le type seul, le scan, ce qui s'envoie) · non écrit dans `SKILL.md`
+- **Décidé** : la liste montre un bandeau par type présent (🔑 Clés, 🧰 Matériel, 💡 Consommables) avec son compte, tous pliés à l'arrivée ; un seul s'ouvre à la fois, 📁 Archives comprises (n° 17), et chaque fiche garde sa carte. Un consommable est un stock décompté : « J'en prends » en retire un en un appui, « Réapprovisionner » en remet ; à zéro, « Épuisé ». Il ne se prête pas : ni retour, ni rappel, ni « Confier à… ».
+- **Règles dérivées** : un type seul s'ouvre sans clic, une étiquette scannée ouvre son bandeau et sa fiche. « Réapprovisionner » demande ce qu'on AJOUTE, pas le total : deux personnes qui rangent s'additionnent. Corriger une fiche n'envoie la quantité que si elle a changé.
+- **Pourquoi** : « comme type de matériel : consommable (ampoules, ...) », « des sections pliables par type de matériel ».
+- **Écarté** : un seuil d'alerte « À racheter » ; un consommable sans compte ; le premier bandeau ouvert à l'arrivée.
+- **Remplace** : au n° 134, la liste à plat et le stock laissé en attente.
+- **Tenu par** : `front/e2e/materiel-bandeaux.spec.ts`, `api/tests/test_materiel.py`, `npm run lint:accordeon`.

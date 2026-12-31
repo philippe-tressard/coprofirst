@@ -14,7 +14,7 @@ from typing import Optional
 from sqlmodel import Session, col, or_, select
 
 from app.models.core import Prestataire, Utilisateur
-from app.models.materiel import DetentionObjet, ObjetCommun
+from app.models.materiel import CONSOMMABLE, DetentionObjet, ObjetCommun
 from app.utils import horloge
 from app.utils.archivage import est_archivable
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -35,6 +35,8 @@ def disponibles(objet: ObjetCommun, sorties: int) -> int:
 
 def etat(objet: ObjetCommun, sorties: int) -> Etat:
     """PURE. Un seul mot pour la carte, dans l'ordre où il importe."""
+    if objet.nature == CONSOMMABLE and not objet.quantite:
+        return "epuise"
     if objet.perdus >= objet.quantite:
         return "introuvable"
     if objet.en_panne:

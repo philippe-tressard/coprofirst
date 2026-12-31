@@ -35,6 +35,7 @@ from app.utils.materiel.schemas import (
     ObjetModifie,
     ObjetRead,
     Perte,
+    Reapprovisionnement,
     Remise,
     RetoucheObjet,
     RetourPrevu,
@@ -70,7 +71,7 @@ def lister(
     user: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    """Les clés et le matériel en service, avec qui les a."""
+    """Les clés, le matériel et les consommables en service, avec qui les a."""
     objets = _objets(session, archivees=False)
     return lire(session, objets, user, langue_de_la_requete(request))
 
@@ -230,6 +231,33 @@ def changer_retour(
 ):
     """Une autre date de retour ; `null` : garde permanente."""
     objet = gestes.changer_retour(session, detention_id, body.retour_prevu)
+    return _rendu(session, objet, user, request)
+
+
+# ── Le stock d'un consommable ────────────────────────────────────────────────
+
+
+@router.post("/{objet_id}/consommer", response_model=ObjetRead)
+def consommer(
+    objet_id: int,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """« J'en prends » : un de moins en stock, sans retour attendu."""
+    return _rendu(session, gestes.consommer(session, objet_id, user), user, request)
+
+
+@router.post("/{objet_id}/reapprovisionner", response_model=ObjetRead)
+def reapprovisionner(
+    objet_id: int,
+    body: Reapprovisionnement,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Ce qu'on ajoute au stock."""
+    objet = gestes.reapprovisionner(session, objet_id, user, body.nombre)
     return _rendu(session, objet, user, request)
 
 

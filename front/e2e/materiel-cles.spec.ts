@@ -6,83 +6,13 @@
  *  saisir ; confier envoie la personne et la date, rien d'autre ; une photo qui part encore
  *  n'est pas perdue par « Enregistrer » ; un refus relit la liste au lieu de laisser un état
  *  périmé. Les règles (qui, combien, quand) sont au serveur : `api/tests/test_materiel.py`.
+ *  Les bandeaux par type et le stock d'un consommable : `materiel-bandeaux.spec.ts`.
  */
-import type { Page } from '@playwright/test';
-import type { Detention, ObjetCommun } from '../src/lib/api';
 import { simulerAnglais } from './anglais';
-import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
+import { ECRAN, fiche, objet, ouvrir, SORTIE, sortie } from './materiel-donnees';
 import { releverEnvois } from './releves';
-
-const ECRAN = '/espace-cs/materiel';
-
-function objet(id: number, ajouts: Partial<ObjetCommun> = {}): ObjetCommun {
-	return {
-		id,
-		nature: 'cle',
-		repere: `C-0${id}`,
-		libelle: `Local technique ${id}`,
-		quantite: 1,
-		perdus: 0,
-		disponibles: 1,
-		etat: 'disponible',
-		a_verifier: false,
-		perimetre_cible: [],
-		ouvre_libelle: '',
-		rangement: 'Boîte à clés du local vélos',
-		en_panne: false,
-		note: null,
-		photos_urls: [],
-		vu_le: null,
-		vu_par_nom: null,
-		archivee: false,
-		cree_le: '2026-12-30T10:00:00',
-		sorties: [],
-		derniere: null,
-		...ajouts,
-	};
-}
-
-const SORTIE: Detention = {
-	id: 90,
-	genre: 'compte',
-	nom: 'CS TÉMOIN',
-	fonction: null,
-	telephone: null,
-	courriel: null,
-	moi: true,
-	pris_le: '2026-12-30T10:00:00',
-	retour_prevu: '2027-01-06',
-	en_retard: false,
-	rendu_le: null,
-	perdu: false,
-	saisi_par_nom: 'CS TÉMOIN',
-	rendu_par_nom: null,
-};
-
-const sortie = (o: ObjetCommun): ObjetCommun => ({
-	...o,
-	disponibles: 0,
-	etat: 'sorti',
-	sorties: [SORTIE],
-});
-
-/** L'onglet et ses fiches ; `reponses` pour ce qu'un geste rend. */
-async function ouvrir(
-	page: Page,
-	fiches: ObjetCommun[],
-	{ ancre = '', reponses = {} as Record<string, unknown> } = {},
-) {
-	await simulerApi(page, (chemin) => {
-		if (chemin in reponses) return reponses[chemin];
-		if (chemin === '/api/materiel') return fiches;
-		return undefined;
-	});
-	await page.goto(ECRAN + ancre);
-	await attendreHydratation(page);
-}
-
-const fiche = (page: Page, id: number) => page.locator(`#objet-${id}`);
 
 test('le QR code ouvre SA fiche, titre visible sous l’en-tête — onglet déjà ouvert compris', async ({
 	page,

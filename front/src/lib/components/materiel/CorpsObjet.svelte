@@ -1,8 +1,9 @@
 <!--
-  Le corps DÉPLIÉ d'une clé ou d'un matériel (#4362) — ce qu'ouvre aussi le QR code de son
-  étiquette : qui l'a, ce qui reste à sa place, et tous les gestes.
+  Le corps DÉPLIÉ d'une clé, d'un matériel ou d'un consommable (#4362, #4415) — ce qu'ouvre
+  aussi le QR code de son étiquette : qui l'a, ce qui reste à sa place, et tous les gestes.
 
-  Un seul formulaire ouvert à la fois : confier, ou changer la date d'un retour.
+  Un seul formulaire ouvert à la fois : confier, changer la date d'un retour, réapprovisionner.
+  Un stock ne se confie pas et n'a pas d'historique : personne n'en est le détenteur.
 -->
 <script lang="ts">
 	import { materiel as materielApi, type Detention, type ObjetCommun } from '#lib/api/index.ts';
@@ -12,13 +13,14 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { lienNouvelleAffaire } from '#lib/formulaire-affaire.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
-	import { lemien, retourPropose } from '#lib/materiel.ts';
+	import { estStock, lemien, retourPropose } from '#lib/materiel.ts';
 	import type { GestesObjet } from '#lib/materiel-gestes.ts';
 	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import ChampRetour from './ChampRetour.svelte';
 	import FormulaireConfier from './FormulaireConfier.svelte';
+	import FormulaireStock from './FormulaireStock.svelte';
 	import HistoriqueObjet from './HistoriqueObjet.svelte';
 	import LigneDetention from './LigneDetention.svelte';
 
@@ -29,7 +31,7 @@
 	const pdf = ouverturePdf();
 
 	/** Le formulaire ouvert, et l'exemplaire qu'il vise — `null` : un de ceux à leur place. */
-	let geste: { quoi: 'confier' | 'date'; de: Detention | null } | null = null;
+	let geste: { quoi: 'confier' | 'date' | 'stock'; de: Detention | null } | null = null;
 	let jour = '';
 	let permanent = false;
 
@@ -46,6 +48,7 @@
 	}
 
 	$: fige = $enCours !== null;
+	$: stock = estStock(objet);
 	//  L'action primaire de la carte : rendre le mien, sinon prendre, sinon le retour du premier.
 	$: mien = lemien(objet);
 	$: principale = mien ?? (objet.disponibles > 0 ? undefined : objet.sorties[0]);
@@ -87,7 +90,9 @@
 <div class="place">
 	<div>
 		📍 {objet.rangement}
-		{#if objet.quantite > 1}{SEPARATEUR.point}{$t('{n} sur {total} à sa place', {
+		{#if stock}{SEPARATEUR.point}{$t('{n} en stock', {
+				n: fmtNombre(objet.quantite),
+			})}{:else if objet.quantite > 1}{SEPARATEUR.point}{$t('{n} sur {total} à sa place', {
 				n: fmtNombre(objet.disponibles),
 				total: fmtNombre(objet.quantite),
 			})}{/if}
@@ -105,7 +110,28 @@
 	</div>
 	{#if !objet.archivee}
 		<div class="gestes">
-			{#if objet.disponibles > 0}
+			{#if stock}
+				{#if objet.disponibles > 0}
+					<button
+						type="button"
+						class="btn btn-sm btn-primary"
+						disabled={fige}
+						on:click={() => gestes.consommer(objet)}
+					>
+						{$t('J’en prends')}
+					</button>
+				{/if}
+				<button
+					type="button"
+					class="btn btn-sm"
+					class:btn-primary={objet.disponibles === 0}
+					class:btn-outline={objet.disponibles > 0}
+					disabled={fige}
+					on:click={() => (geste = { quoi: 'stock', de: null })}
+				>
+					{$t('Réapprovisionner')}
+				</button>
+			{:else if objet.disponibles > 0}
 				<button
 					type="button"
 					class="btn btn-sm"
@@ -124,6 +150,8 @@
 				>
 					{$t('Confier à…')}
 				</button>
+			{/if}
+			{#if objet.disponibles > 0}
 				<button
 					type="button"
 					class="btn btn-sm btn-outline"
@@ -132,6 +160,8 @@
 				>
 					{$t('Vu')}
 				</button>
+			{/if}
+			{#if objet.disponibles > 0 && !stock}
 				<button
 					type="button"
 					class="btn btn-sm btn-outline"
@@ -169,7 +199,14 @@
 			{/if}
 		</div>
 	{/if}
-	{#if geste?.quoi === 'confier' && !geste.de}
+	{#if geste?.quoi === 'stock'}
+		<FormulaireStock
+			{objet}
+			enCours={fige}
+			onAnnuler={fermer}
+			onAjouter={async (nombre) => (await gestes.reapprovisionner(objet, nombre)) && fermer()}
+		/>
+	{:else if geste?.quoi === 'confier' && !geste.de}
 		<FormulaireConfier
 			{objet}
 			enCours={fige}
@@ -189,7 +226,7 @@
 {#if objet.note}<p class="note">{objet.note}</p>{/if}
 <PiecesJointes urls={objet.photos_urls} />
 
-<HistoriqueObjet objetId={objet.id} />
+{#if !stock}<HistoriqueObjet objetId={objet.id} />{/if}
 {#if !objet.archivee}
 	<p class="etiquette">
 		<a href={etiquette} aria-busy={$pdf.has(etiquette)} on:click={(e) => pdf.suivre(e, etiquette)}>

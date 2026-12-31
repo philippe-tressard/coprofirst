@@ -3,10 +3,10 @@
 🔴 **Aucun QR code sur une clé.** Le code contient l'adresse du site, qui nomme souvent la
 résidence : une clé perdue avec lui dirait où elle sert. Une clé reçoit donc DEUX étiquettes : son
 repère seul, à attacher au trousseau, et le QR code à coller à l'endroit où elle se range. Un
-matériel n'en reçoit qu'une.
+matériel ou un stock de consommables n'en reçoit qu'une.
 
 🔴 Jamais ce qu'une clé ouvre, son nom ni son rangement : l'étiquette ne porte que le repère. Le
-nom d'un matériel s'y lit, il n'apprend rien.
+nom d'un matériel ou d'un consommable s'y lit, il n'apprend rien.
 
 Le QR code n'ouvre rien à qui n'est pas connecté : la fiche est réservée au conseil.
 """
@@ -31,7 +31,7 @@ from app.utils.pdf_theme import (
     regle_page,
 )
 
-#: Le nom d'un matériel tient dans les cinq lignes à côté du QR code.
+#: Le nom d'un objet tient dans les cinq lignes à côté du QR code.
 NOM_MAX = 60
 
 _CSS = f"""

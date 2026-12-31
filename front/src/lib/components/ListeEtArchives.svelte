@@ -34,7 +34,8 @@
 
   Il n'en connaît qu'une chose : le champ **`archivee`**, que le serveur calcule
   (`app/utils/archivage.py`). Le contenu, lui, vient du slot — **rendu deux fois**,
-  avec `items` pour seule différence. L'appelant écrit donc son appel de liste
+  avec `items` pour seule différence, et `archives` pour qui range ses courants autrement
+  (« Matériel & clés », un bandeau par type). L'appelant écrit donc son appel de liste
   **une seule fois** :
 
       <ListeEtArchives liste={idees} titreVideCourant="Aucune idée en cours" …>
@@ -72,6 +73,11 @@
 	 *   règle en administration : l'écrire en dur ferait mentir l'écran au premier
 	 *   ajustement. Formulation tranchée le 18/08/2026 sur les annonces. */
 	export let messageVideCourant = '';
+	/**  Les Archives dépliées, quand l'APPELANT tient l'accordéon : ses propres bandeaux les
+	 *   côtoient, et un seul s'ouvre à la fois (`SectionRepliee.surBascule`). Absent : elles
+	 *   basculent seules. */
+	export let archivesOuvertes = false;
+	export let surBasculeArchives: (() => void) | null = null;
 
 	$: courants = enCours(liste);
 	$: archives = (liste ?? []).filter((x) => x.archivee);
@@ -84,12 +90,17 @@
 	</div>
 {/if}
 
-<slot items={courants} />
+<slot items={courants} archives={false} />
 
 <!--  Le bandeau vient de `SectionRepliee` et son intitulé de `#lib/archives` : il
       était en dur dans cinq écrans (#516, point 4). -->
 {#if archives.length}
-	<SectionRepliee titre={$t(TITRE_ARCHIVES)} compte={archives.length}>
-		<slot items={archives} />
+	<SectionRepliee
+		titre={$t(TITRE_ARCHIVES)}
+		compte={archives.length}
+		bind:ouvert={archivesOuvertes}
+		surBascule={surBasculeArchives}
+	>
+		<slot items={archives} archives={true} />
 	</SectionRepliee>
 {/if}

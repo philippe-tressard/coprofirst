@@ -1,13 +1,13 @@
 <!--
   Ce que dit la carte REPLIÉE d'une clé ou d'un matériel (#4362) : où il est, qui l'a, et le
-  geste du moment — « Je rends » si je l'ai, « Je prends » s'il en reste, « Vu » pendant la
-  tournée. Un appui, sans déplier : le registre n'est à jour que si le tenir ne coûte rien.
+  geste du moment — « Je rends » si je l'ai, « Je prends » s'il en reste (« J'en prends » dans
+  un stock, #4415), « Vu » pendant la tournée. Un appui, sans déplier : le registre n'est à jour que si le tenir ne coûte rien.
 -->
 <script lang="ts">
 	import type { ObjetCommun } from '#lib/api/index.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { lemien } from '#lib/materiel.ts';
+	import { estStock, lemien } from '#lib/materiel.ts';
 	import type { GestesObjet } from '#lib/materiel-gestes.ts';
 
 	export let objet: ObjetCommun;
@@ -19,6 +19,7 @@
 
 	$: mien = lemien(objet);
 	$: fige = $enCours !== null;
+	$: stock = estStock(objet);
 </script>
 
 {#if !deplie}
@@ -65,9 +66,10 @@
 						type="button"
 						class="btn btn-sm btn-primary"
 						disabled={fige}
-						on:click|stopPropagation={() => gestes.prendre(objet)}
+						on:click|stopPropagation={() =>
+							stock ? gestes.consommer(objet) : gestes.prendre(objet)}
 					>
-						{$t('Je prends')}
+						{stock ? $t('J’en prends') : $t('Je prends')}
 					</button>
 				{/if}
 			</div>

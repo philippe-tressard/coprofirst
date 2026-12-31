@@ -104,6 +104,27 @@ export function ouvertOuSeul<E, C>(
 	return choisi ?? (liste.length === 1 ? liste[0] : null);
 }
 
+/**
+ * Le complément d'`ouvertOuSeul` : « replié à la main » (`null`) vaut pour la liste qu'on
+ * regardait. Un autre filtre, une autre recherche, et l'élément seul à répondre s'ouvre de
+ * nouveau (#4364, #4415).
+ *
+ * Rend la fonction à appeler quand la liste change : `$: autreListe(filtre, recherche)`. L'état
+ * passe par `lire` et `ecrire`, comme `listeMembre` — nommé dans le `$:`, il s'annulerait
+ * lui-même à chaque repli.
+ *
+ * ⚠️ Ce `$:` s'écrit AU-DESSUS de celui qui appelle `ouvertOuSeul` : Svelte ne voit pas ce
+ * qu'une fonction écrit, et calculerait l'élément ouvert sur l'ancien choix.
+ */
+export function rouvertParUneAutreListe(
+	lire: () => unknown,
+	ecrire: (choix: undefined) => void,
+): (...quand: unknown[]) => void {
+	return () => {
+		if (lire() === null) ecrire(undefined);
+	};
+}
+
 /** Ramène un bloc à l'écran une fois le repli de ses voisins RENDU. */
 export function enVueApresRendu(el: Element | null | undefined): void {
 	void tick().then(() => amenerEnVue(el));

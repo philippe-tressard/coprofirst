@@ -284,7 +284,8 @@
 | 5 | POST | `/materiel/{objet_id}/photos` | Ajouter ou retirer des photos, jamais la liste entière | CS/Admin |
 | 6 | PATCH · DELETE | `/materiel/{objet_id}/archivage` · `/materiel/{objet_id}` | Archiver, restaurer · supprimer (depuis les Archives) | CS/Admin · Admin |
 | 7 | POST | `/materiel/{objet_id}/prendre` · `/confier` · `/vu` · `/perdre` · `/retrouver` | Les gestes d'un appui ; chacun rend la fiche à jour | CS/Admin |
-| 8 | POST · PATCH | `/materiel/prets/{detention_id}/rendre` · `/materiel/prets/{detention_id}` | Rendre · changer la date de retour | CS/Admin |
+| 8 | POST | `/materiel/{objet_id}/consommer` · `/reapprovisionner` | Le stock d'un consommable : un de moins (409 s'il est épuisé) · ce qu'on ajoute (`nombre`) | CS/Admin |
+| 9 | POST · PATCH | `/materiel/prets/{detention_id}/rendre` · `/materiel/prets/{detention_id}` | Rendre · changer la date de retour | CS/Admin |
 
 ## `/notifications` — Notifications in-app
 
@@ -401,14 +402,14 @@
 | faq | `/faq` | 5 | Authentifié + CS/Admin |
 | idees | `/idees` | 4 | Authentifié |
 | lots | `/lots` | 13 | Authentifié + CS/Admin |
-| materiel | `/materiel` | 16 | CS/Admin ; suppression : Admin |
+| materiel | `/materiel` | 18 | CS/Admin ; suppression : Admin |
 | notifications | `/notifications` | 4 | Authentifié |
 | prestataires | `/prestataires` | 23 | CS/Admin |
 | publications | `/publications` | 5 | Authentifié + CS/Admin |
 | sondages | `/sondages` | 9 | Authentifié |
 | tickets | `/tickets` | 9 | Authentifié + CS/Admin |
 | uploads | `/uploads` | 3 | Authentifié + CS/Admin |
-| **Total** | | **211** | |
+| **Total** | | **213** | |
 
 ---
 
