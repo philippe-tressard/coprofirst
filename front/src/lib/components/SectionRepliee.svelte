@@ -24,6 +24,7 @@
 -->
 <script lang="ts">
 	import Compte from '#lib/components/Compte.svelte';
+	import { enVueApresRendu } from '#lib/accordeon.ts';
 
 	/** L'intitulé, emoji compris — c'est l'appelant qui nomme sa section. */
 	export let titre: string;
@@ -48,16 +49,24 @@
 	 *   tapait n'est pas perdu quand une section voisine s'ouvre (#4364). */
 	export let garder = false;
 
+	let racine: HTMLElement;
 	let vu = false;
 	$: if (ouvert) vu = true;
+
+	function plier() {
+		if (!surBascule) {
+			ouvert = !ouvert;
+			return;
+		}
+		const ouvre = !ouvert;
+		surBascule();
+		//  La voisine qui se replie au-dessus emporte le bandeau qu'on vient de toucher.
+		if (ouvre) enVueApresRendu(racine);
+	}
 </script>
 
-<div class="sr-section" class:en-serie={enSerie}>
-	<button
-		class="sr-entete"
-		on:click={() => (surBascule ? surBascule() : (ouvert = !ouvert))}
-		aria-expanded={ouvert}
-	>
+<div class="sr-section cible-defilement" class:en-serie={enSerie} bind:this={racine}>
+	<button class="sr-entete" on:click={plier} aria-expanded={ouvert}>
 		<span class="sr-titre">
 			{titre}
 			{#if precision}<span class="sr-precision">{precision}</span>{/if}

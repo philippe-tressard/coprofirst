@@ -1,6 +1,6 @@
 /**
- * La clé et le matériel de la copropriété à l'écran (#4362) : leurs natures, leurs états, ce
- * que la liste filtre, et la saisie d'une fiche. Rien n'appelle l'API ici
+ * La clé, le matériel et le consommable de la copropriété à l'écran (#4362, #4415) : leurs
+ * natures, leurs états, ce que la liste filtre et range, et la saisie d'une fiche. Rien n'appelle l'API ici
  * (`#lib/materiel-gestes`) ; ce qu'il reste, ce qui est en retard, ce qui est à vérifier
  * arrivent SERVIS.
  */
@@ -22,19 +22,55 @@ export const REPERE_MAX = 20;
 export const RANGEMENT_MAX = 200;
 export const NOTE_OBJET_MAX = 1000;
 export const QUANTITE_MAX = 99;
+export const STOCK_MAX = 999;
 export const PHOTOS_OBJET_MAX = 10;
 
 /** Sans date dite, on s'attend à le revoir sous sept jours (`RETOUR_PAR_DEFAUT_JOURS`). */
 const RETOUR_PAR_DEFAUT_JOURS = 7;
 
+/**
+ * Les types, dans l'ordre des bandeaux de la liste, et tout ce que l'écran dit de chacun :
+ * `objet` (« modifier la clé »), le bouton des étiquettes, un exemple de nom et de repère.
+ */
 export const NATURES_OBJET = [
-	{ val: 'cle', label: '🔑 Clé', pluriel: '🔑 Clés' },
-	{ val: 'materiel', label: '🧰 Matériel', pluriel: '🧰 Matériel' },
+	{
+		val: 'cle',
+		label: '🔑 Clé',
+		pluriel: '🔑 Clés',
+		objet: 'la clé',
+		etiquettes: 'Étiquettes des clés (PDF)',
+		exemple: 'Toit du bâtiment 2, local technique…',
+		repere: 'C-04',
+	},
+	{
+		val: 'materiel',
+		label: '🧰 Matériel',
+		pluriel: '🧰 Matériel',
+		objet: 'le matériel',
+		etiquettes: 'Étiquettes du matériel (PDF)',
+		exemple: 'Tondeuse, échelle…',
+		repere: 'M-02',
+	},
+	{
+		val: 'consommable',
+		label: '💡 Consommable',
+		pluriel: '💡 Consommables',
+		objet: 'le consommable',
+		etiquettes: 'Étiquettes des consommables (PDF)',
+		exemple: 'Ampoule E27, pile AA…',
+		repere: 'S-03',
+	},
 ] as const;
+
+export const natureObjet = (nature: NatureObjet) => NATURES_OBJET.find((n) => n.val === nature)!;
+
+/** Un stock : on en prend et on en remet, rien ne se rend (`gestes._exiger_pret`). */
+export const estStock = (o: { nature: NatureObjet }): boolean => o.nature === 'consommable';
 
 const MARQUES_NATURE: Record<string, MarqueGouttiere> = {
 	cle: ['key-round', 'CLÉ'],
 	materiel: ['wrench', 'MATÉR.'],
+	consommable: ['lightbulb', 'CONSO.'],
 };
 
 /** Ce qui le classe dans la gouttière de sa carte, dans la langue de l'écran. */
@@ -47,6 +83,7 @@ export const ETATS_OBJET = [
 	{ val: 'sorti', label: 'En main', badge: 'badge-blue' },
 	{ val: 'en_panne', label: 'En panne', badge: 'badge-orange' },
 	{ val: 'introuvable', label: 'Introuvable', badge: 'badge-red' },
+	{ val: 'epuise', label: 'Épuisé', badge: 'badge-red' },
 ] as const;
 
 export const etatObjet = (val: string) =>
@@ -92,6 +129,21 @@ export function filtrerObjets(liste: ObjetCommun[], f: FiltresObjets): ObjetComm
 			),
 	);
 }
+
+export interface SectionObjets {
+	nature: NatureObjet;
+	/** Le titre du bandeau, en français : l'écran le traduit. */
+	titre: string;
+	objets: ObjetCommun[];
+}
+
+/** Un bandeau par type présent dans la liste (#4415). */
+export const parNature = (liste: ObjetCommun[]): SectionObjets[] =>
+	NATURES_OBJET.map((n) => ({
+		nature: n.val,
+		titre: n.pluriel,
+		objets: liste.filter((o) => o.nature === n.val),
+	})).filter((s) => s.objets.length > 0);
 
 /** Les rangements déjà employés, proposés à la saisie : un seul nom par lieu. */
 export const rangementsConnus = (liste: ObjetCommun[]): string[] =>
@@ -142,11 +194,18 @@ export const saisieDeLObjet = (o: ObjetCommun): SaisieObjet => ({
 	photos: o.photos_urls,
 });
 
+/** Les bornes du serveur (`gestes._exiger_quantite`) : zéro ne se dit que d'un stock. */
+export const bornesQuantite = (nature: NatureObjet): { min: number; max: number } =>
+	estStock({ nature }) ? { min: 0, max: STOCK_MAX } : { min: 1, max: QUANTITE_MAX };
+
+export const sansQuantite = (s: SaisieObjet): boolean =>
+	(s.quantite ?? -1) < bornesQuantite(s.nature).min;
+
 /** Un nom et un rangement suffisent ; une quantité vidée ne part pas. */
 export const objetIncomplet = (s: SaisieObjet): boolean =>
-	!s.libelle.trim() || !s.rangement.trim() || !s.quantite;
+	!s.libelle.trim() || !s.rangement.trim() || sansQuantite(s);
 
-export const corpsDeLObjet = (s: SaisieObjet): ObjetModifie => ({
+const corpsDeLObjet = (s: SaisieObjet): ObjetModifie => ({
 	libelle: s.libelle,
 	rangement: s.rangement,
 	repere: s.repere.trim() || null,
@@ -154,6 +213,15 @@ export const corpsDeLObjet = (s: SaisieObjet): ObjetModifie => ({
 	perimetre_cible: s.nature === 'cle' ? s.perimetre_cible : [],
 	note: s.note.trim() || null,
 });
+
+/**
+ * Ce qu'une correction envoie. La quantité, seulement si on l'a changée : corriger la note
+ * d'une ampoule remettrait au stock celles qu'un autre a prises entre-temps.
+ */
+export function corpsDeCorrection(s: SaisieObjet, lue: number | null): Partial<ObjetModifie> {
+	const { quantite, ...reste } = corpsDeLObjet(s);
+	return s.quantite === lue ? reste : { ...reste, quantite };
+}
 
 export const corpsDeCreation = (s: SaisieObjet): ObjetCree => ({
 	...corpsDeLObjet(s),

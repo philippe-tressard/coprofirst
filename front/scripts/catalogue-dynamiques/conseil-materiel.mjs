@@ -11,13 +11,16 @@ export function declarations({ valeur }) {
 	return [
 		{
 			fichier: 'lib/components/materiel/CarteObjet.svelte',
-			raison: 'l’état servi (`ETATS_OBJET`)',
-			cles: () => valeur(TABLES, 'ETATS_OBJET', true).map((e) => e.label),
+			raison: 'l’état servi (`ETATS_OBJET`) et le nom de l’objet (`NATURES_OBJET`)',
+			cles: () => [
+				...valeur(TABLES, 'ETATS_OBJET', true).map((e) => e.label),
+				...natures().map((n) => n.objet),
+			],
 		},
 		{
 			fichier: 'lib/components/materiel/ChampsObjet.svelte',
-			raison: 'le type, à la création (`NATURES_OBJET`)',
-			cles: () => natures().map((n) => n.label),
+			raison: 'le type, à la création, et son exemple (`NATURES_OBJET`)',
+			cles: () => natures().flatMap((n) => [n.label, n.exemple]),
 		},
 		{
 			fichier: 'lib/components/materiel/FormulaireConfier.svelte',
@@ -27,10 +30,10 @@ export function declarations({ valeur }) {
 		{
 			fichier: 'lib/components/materiel/OngletMateriel.svelte',
 			raison:
-				'les filtres (`NATURES_OBJET`, `SUIVIS_OBJET`) et le bouton de création déclaré par ' +
+				'les bandeaux, les filtres et les étiquettes (`NATURES_OBJET`, `SUIVIS_OBJET`) et le bouton de création déclaré par ' +
 				'l’entité (`MATERIEL`, #lib/entites/materiel)',
 			cles: () => [
-				...natures().map((n) => n.pluriel),
+				...natures().flatMap((n) => [n.pluriel, n.etiquettes]),
 				...valeur(TABLES, 'SUIVIS_OBJET', true).map((s) => s.label),
 				valeur('src/lib/entites/materiel.ts', 'MATERIEL', true).libelleNouveau,
 			],

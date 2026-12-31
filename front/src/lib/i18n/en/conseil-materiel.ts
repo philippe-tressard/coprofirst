@@ -1,14 +1,14 @@
 /**
- * Le domaine « conseil-materiel » du catalogue anglais (#4362) : les clés et le matériel de la
- * copropriété — où ils se rangent, qui les a, les étiquettes. La clé est le libellé français ;
+ * Le domaine « conseil-materiel » du catalogue anglais (#4362) : les clés, le matériel et les
+ * consommables de la copropriété — où ils se rangent, qui les a, les étiquettes. La clé est le libellé français ;
  * les termes de copropriété viennent du glossaire (`GET /glossaire`). Contrôle :
  * `npm run lint:catalogue`.
  */
 export const CONSEIL_MATERIEL: Record<string, string> = {
 	//  L’onglet et la liste
 	'🔑 Matériel & clés': '🔑 Equipment & keys',
-	'Où est chaque clé et chaque matériel de la copropriété, et qui l’a en main : prendre, rendre ou confier en un appui, depuis la liste ou le QR code de l’étiquette.':
-		'Where each of the co-owned building’s keys and pieces of equipment is, and who has it: take, return or hand over in one tap, from the list or from the QR code on the label.',
+	'Où est chaque clé et chaque matériel de la copropriété, qui l’a en main, et ce qu’il reste des consommables : prendre, rendre ou confier en un appui, depuis la liste ou le QR code de l’étiquette.':
+		'Where each of the co-owned building’s keys and pieces of equipment is, who has it, and what is left of the consumables: take, return or hand over in one tap, from the list or from the QR code on the label.',
 	'Ajouter une clé ou un matériel': 'Add a key or equipment',
 	'Aucune clé, aucun matériel': 'No keys, no equipment',
 	'Un nom et un rangement suffisent pour commencer ; les étiquettes s’impriment après.':
@@ -21,10 +21,14 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'Tout est archivé': 'Everything is archived',
 	'🔑 Clés': '🔑 Keys',
 	'🧰 Matériel': '🧰 Equipment',
+	'💡 Consommable': '💡 Consumable',
+	'💡 Consommables': '💡 Consumables',
 	CLÉ: 'KEY',
 	'MATÉR.': 'EQUIP.',
+	'CONSO.': 'CONSUM.',
 	'la clé': 'the key',
 	'le matériel': 'the item',
+	'le consommable': 'the consumable',
 
 	//  L’état
 	'À sa place': 'In its place',
@@ -33,6 +37,7 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'En retard': 'Late',
 	'En panne ou introuvable': 'Fault or missing',
 	'{n} sur {total} à sa place': '{n} of {total} in place',
+	'{n} en stock': '{n} in stock',
 	'{n} exemplaire perdu': '{n} item lost',
 	'{n} exemplaires perdus': '{n} items lost',
 
@@ -61,6 +66,14 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'{repere} est retrouvé': '{repere} has been found',
 	'{repere} est noté en panne': '{repere}: fault recorded',
 	'{repere} fonctionne de nouveau': '{repere} is working again',
+
+	//  Le stock d’un consommable
+	'J’en prends': 'I’m taking one',
+	Réapprovisionner: 'Restock',
+	'Combien en ajouter': 'How many to add',
+	'{repere} : il en reste {n}': '{repere}: {n} left',
+	'{repere} : le stock est épuisé': '{repere}: out of stock',
+	'{repere} : {n} en stock': '{repere}: {n} in stock',
 
 	//  Qui l’a
 	Vous: 'You',
@@ -99,6 +112,8 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'Corriger la fiche': 'Correct the record',
 	'Toit du bâtiment 2, local technique…': 'Roof of block 2, plant room…',
 	'Tondeuse, échelle…': 'Mower, ladder…',
+	'Ampoule E27, pile AA…': 'E27 bulb, AA battery…',
+	'Ce qu’il en reste, à la pièce.': 'How many are left, counted one by one.',
 	Rangement: 'Storage',
 	'Lieu exact': 'Exact place',
 	'Boîte à clés du local vélos, crochet 4': 'Key box in the bike room, hook 4',
@@ -126,4 +141,5 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'Toutes les étiquettes (PDF)': 'All labels (PDF)',
 	'Étiquettes des clés (PDF)': 'Key labels (PDF)',
 	'Étiquettes du matériel (PDF)': 'Equipment labels (PDF)',
+	'Étiquettes des consommables (PDF)': 'Consumable labels (PDF)',
 };

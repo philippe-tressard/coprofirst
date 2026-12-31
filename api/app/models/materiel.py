@@ -1,8 +1,10 @@
 """Le matériel et les clés de la copropriété : où c'est rangé, qui l'a (#4362, 30/12/2026).
 
-Deux natures dans une table : la CLÉ (un repère, des exemplaires, ce qu'elle ouvre) et le
-MATÉRIEL (un nom, des photos, un état). Elles se prennent, se rendent et se perdent par les
-mêmes gestes (`utils/materiel/gestes`) ; seuls quelques champs les séparent.
+Trois natures dans une table : la CLÉ (un repère, des exemplaires, ce qu'elle ouvre), le
+MATÉRIEL (un nom, des photos, un état) et le CONSOMMABLE (ampoules, piles : un stock, #4415).
+Les deux premières se prennent, se rendent et se perdent par les mêmes gestes
+(`utils/materiel/gestes`). Un consommable ne se rend pas : on en prend, on en remet, et
+personne n'en est le détenteur.
 
 Ce que ce n'est PAS :
 - un badge Vigik ou une télécommande (`models/acces`), qui appartient à un LOT ;
@@ -23,9 +25,10 @@ from sqlmodel import Field, SQLModel
 
 from app.utils import horloge
 
-#: Les deux natures d'un objet commun.
+#: Les natures d'un objet commun.
 CLE = "cle"
 MATERIEL = "materiel"
+CONSOMMABLE = "consommable"
 
 LIBELLE_MAX = 120
 REPERE_MAX = 20
@@ -33,20 +36,23 @@ RANGEMENT_MAX = 200
 NOTE_MAX = 1000
 #: Un trousseau en vingt exemplaires est déjà une erreur de saisie.
 QUANTITE_MAX = 99
+#: Un stock se compte à la pièce : une boîte de cent sacs y entre.
+STOCK_MAX = 999
 
 
 class ObjetCommun(SQLModel, table=True):
-    """Une clé (et ses exemplaires) ou un matériel de la copropriété."""
+    """Une clé (et ses exemplaires), un matériel ou un stock de la copropriété."""
 
     __tablename__ = "objet_commun"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    #: `CLE` ou `MATERIEL` — immuable après création.
-    nature: str = Field(max_length=10)
+    #: `CLE`, `MATERIEL` ou `CONSOMMABLE` — immuable après création.
+    nature: str = Field(max_length=20)
     #: Ce qui est écrit sur l'étiquette (« C-03 ») : proposé à la création, jamais vide. C'est
     #: le SEUL nom que l'objet prend hors de l'écran du conseil.
     repere: str = Field(max_length=REPERE_MAX, unique=True)
     libelle: str = Field(max_length=LIBELLE_MAX)
+    #: Les exemplaires, sortis et perdus compris ; pour un consommable, ce qu'il en reste.
     quantite: int = Field(default=1, sa_column_kwargs={"server_default": "1"})
     #: 🔴 Le seul compte des exemplaires perdus. `DetentionObjet.perdu` dit comment une
     #: détention a fini ; il ne se compte pas.
@@ -108,4 +114,4 @@ class DetentionObjet(SQLModel, table=True):
     rendu_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
 
 
-__all__ = ["CLE", "MATERIEL", "DetentionObjet", "ObjetCommun"]
+__all__ = ["CLE", "CONSOMMABLE", "MATERIEL", "DetentionObjet", "ObjetCommun"]

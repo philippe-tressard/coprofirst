@@ -227,6 +227,8 @@ NOMS_DE_DONNEES: dict[str, str] = {
     "minutes": "un nombre",
     "plus_profond": "un nombre",
     "quantite": "un nombre",
+    "mini": "un nombre",
+    "maxi": "un nombre",
     "sens": "le sens reçu (un code)",
     "extensions": "les extensions admises",
 }

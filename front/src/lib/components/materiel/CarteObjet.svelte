@@ -1,5 +1,5 @@
 <!--
-  La carte d'une clé ou d'un matériel (#4362), sur le squelette de `CarteModifiable`. Repliée,
+  La carte d'une clé, d'un matériel ou d'un consommable (#4362, #4415), sur le squelette de `CarteModifiable`. Repliée,
   elle répond à « où est-il ? » et porte le geste du moment ; ouverte, elle dit qui l'a, et tout
   le reste. Le QR code de l'étiquette ouvre CETTE carte (`#objet-<id>`).
 
@@ -13,7 +13,13 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { MATERIEL } from '#lib/entites/materiel.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { classeObjet, etatObjet, type SaisieObjet } from '#lib/materiel.ts';
+	import {
+		classeObjet,
+		estStock,
+		etatObjet,
+		natureObjet,
+		type SaisieObjet,
+	} from '#lib/materiel.ts';
 	import type { GestesObjet } from '#lib/materiel-gestes.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
@@ -40,7 +46,8 @@
 	export let onPhotos: (maj: ObjetCommun) => void;
 
 	$: etat = etatObjet(objet.etat);
-	$: plusieurs = objet.quantite > 1;
+	$: stock = estStock(objet);
+	$: plusieurs = !stock && objet.quantite > 1;
 	$: place = $t('{n} sur {total} à sa place', {
 		n: fmtNombre(objet.disponibles),
 		total: fmtNombre(objet.quantite),
@@ -51,7 +58,7 @@
 <CarteModifiable
 	entite={MATERIEL}
 	ancreId="objet-{objet.id}"
-	quoi={objet.nature === 'cle' ? $t('la clé') : $t('le matériel')}
+	quoi={$t(natureObjet(objet.nature).objet)}
 	titre="{objet.repere}{SEPARATEUR.tiret}{objet.libelle}"
 	classe={classeObjet(objet.nature, $t)}
 	{expanded}
@@ -66,7 +73,11 @@
 >
 	<svelte:fragment slot="tags">
 		<Badge teinte={etat.badge}>
-			{plusieurs && objet.etat === 'disponible' ? place : $t(etat.label)}
+			{#if stock && objet.etat === 'disponible'}
+				{$t('{n} en stock', { n: fmtNombre(objet.quantite) })}
+			{:else}
+				{plusieurs && objet.etat === 'disponible' ? place : $t(etat.label)}
+			{/if}
 		</Badge>
 		{#if plusieurs && objet.disponibles > 0 && objet.etat !== 'disponible'}
 			<Badge teinte="badge-gray">{place}</Badge>

@@ -1,5 +1,5 @@
 <!--
-  La FICHE d'une clé ou d'un matériel (#4362), à la création comme à la correction. Un nom et
+  La FICHE d'une clé, d'un matériel ou d'un consommable (#4362, #4415), à la création comme à la correction. Un nom et
   un rangement suffisent : le repère se pose seul, la quantité vaut un, le reste est plié.
   Vider un tiroir de vingt clés doit prendre dix minutes, pas une soirée.
 
@@ -25,9 +25,12 @@
 		LIBELLE_OBJET_MAX,
 		NATURES_OBJET,
 		NOTE_OBJET_MAX,
-		QUANTITE_MAX,
 		RANGEMENT_MAX,
 		REPERE_MAX,
+		bornesQuantite,
+		estStock,
+		natureObjet,
+		sansQuantite,
 		type SaisieObjet,
 	} from '#lib/materiel.ts';
 	import { pliageDe, requisDe } from '#lib/pliage.ts';
@@ -45,7 +48,10 @@
 
 	const id = `objet-commun-${++compteur}`;
 
-	$: estCle = saisie.nature === 'cle';
+	$: type = natureObjet(saisie.nature);
+	$: stock = estStock(saisie);
+	$: bornes = bornesQuantite(saisie.nature);
+	$: vide = sansQuantite(saisie);
 	$: ouvre = $libellePerimetre(saisie.perimetre_cible, `${id}-ouvre`);
 	$: noteSaisie = !!saisie.note.trim();
 </script>
@@ -55,7 +61,7 @@
 	libelle={$t('Nom')}
 	bind:valeur={saisie.libelle}
 	maxlength={LIBELLE_OBJET_MAX}
-	placeholder={estCle ? $t('Toit du bâtiment 2, local technique…') : $t('Tondeuse, échelle…')}
+	placeholder={$t(type.exemple)}
 />
 
 {#if sectionPresente(MATERIEL, etat, 'nature')}
@@ -77,7 +83,7 @@
 <SectionFormulaire
 	titre={$t('Rangement')}
 	requis={requisDe(MATERIEL, 'suivi')}
-	rempli={!!saisie.rangement.trim() && !!saisie.quantite}
+	rempli={!!saisie.rangement.trim() && !vide}
 >
 	<label class="field champ-large">
 		<span>{$t('Lieu exact')}<EtoileRequis vide={!saisie.rangement.trim()} /></span>
@@ -94,16 +100,26 @@
 	</datalist>
 	<div class="form-grid">
 		<label class="field">
-			<span>{$t('Quantité')}<EtoileRequis vide={!saisie.quantite} /></span>
-			<input type="number" min="1" max={QUANTITE_MAX} bind:value={saisie.quantite} required />
-			<span class="aide">{$t('Les exemplaires identiques, sous un seul repère.')}</span>
+			<span>{stock ? $t('En stock') : $t('Quantité')}<EtoileRequis {vide} /></span>
+			<input
+				type="number"
+				min={bornes.min}
+				max={bornes.max}
+				bind:value={saisie.quantite}
+				required
+			/>
+			<span class="aide">
+				{stock
+					? $t('Ce qu’il en reste, à la pièce.')
+					: $t('Les exemplaires identiques, sous un seul repère.')}
+			</span>
 		</label>
 		<label class="field">
 			{$t('Repère sur l’étiquette')}
 			<input
 				bind:value={saisie.repere}
 				maxlength={REPERE_MAX}
-				placeholder={estCle ? 'C-04' : 'M-02'}
+				placeholder={type.repere}
 				required={etat !== 'creation'}
 			/>
 			<span class="aide">
@@ -115,7 +131,7 @@
 	</div>
 </SectionFormulaire>
 
-{#if estCle}
+{#if saisie.nature === 'cle'}
 	<SectionFormulaire
 		titre={$t('Ce qu’elle ouvre')}
 		pliable={pliageDe(MATERIEL, 'perimetre')}
