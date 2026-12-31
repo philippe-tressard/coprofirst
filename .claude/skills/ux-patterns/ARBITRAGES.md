@@ -284,3 +284,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : un seuil d'alerte « À racheter » ; un consommable sans compte ; le premier bandeau ouvert à l'arrivée.
 - **Remplace** : au n° 134, la liste à plat et le stock laissé en attente.
 - **Tenu par** : `front/e2e/materiel-bandeaux.spec.ts`, `api/tests/test_materiel.py`, `npm run lint:accordeon`.
+
+### n° 139 · en vigueur — Le parc des badges se plie par porteur, et par lui seul
+31/12/2026 · — · l'utilisateur ; règles dérivées (les autres tris, la correction) · non écrit dans `SKILL.md`
+- **Décidé** : Espace CS › Badges & télécommandes montre une ligne par porteur, avec son compte, toutes pliées à l'arrivée ; dépliée, elle montre d'un coup ses badges ET ses télécommandes. Un seul porteur ouvert à la fois (n° 17). Le pliage vit dans le tableau : les colonnes restent alignées, l'en-tête de tri reste unique.
+- **Règles dérivées** : seul le tri « Porteur », celui de l'arrivée, plie ; trier par une autre colonne montre toute la liste, puisque « les derniers modifiés » se lit d'un porteur à l'autre. Un porteur seul à répondre s'ouvre sans clic. Celui dont on corrige un badge reste ouvert, et le badge enregistré se retrouve déplié chez son porteur.
+- **Pourquoi** : la liste entière faisait défiler tout le parc pour lire ce que détient une personne.
+- **Écarté** : un second pliage par type, demandé puis retiré le même jour (« pour tout voir »).
+- **Tenu par** : `front/e2e/badges-par-porteur.spec.ts`, `npm run lint:accordeon`.
