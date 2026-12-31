@@ -24,13 +24,14 @@ SQLModel — un modèle défini dans un module que personne n'importe n'existe p
 pour `create_all`, ni pour Alembic.
 """
 
-from app.utils import horloge
 from datetime import date
 from enum import Enum
 from typing import Optional
 
-from sqlmodel import Field, SQLModel
 from pydantic import NaiveDatetime
+from sqlmodel import CheckConstraint, Field, SQLModel
+
+from app.utils import horloge
 
 # ──────────────────────────────────────────────
 #  Accès (Vigik / Télécommandes)
@@ -57,8 +58,18 @@ class CommandeAcces(SQLModel, table=True):
     """
 
     __tablename__ = "commande_acces"
+    __table_args__ = (
+        CheckConstraint(
+            "(user_id IS NULL) <> (demandeur_nom IS NULL)", name="ck_commande_acces_demandeur"
+        ),
+    )
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="utilisateur.id")
+    #: Le demandeur. Vide : il n'a pas de compte, `demandeur_nom` le nomme
+    #: (`demandes_acces.demandeurs`) ; rien ne lui est envoyé.
+    user_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
+    #: 🔒 Le nom d'un demandeur SANS compte, tel que son bail ou le fichier des lots l'écrit.
+    #: La demande entière s'efface un an après sa fin (`demandes_acces/conservation`).
+    demandeur_nom: Optional[str] = None
     lot_id: int = Field(foreign_key="lot.id")
     type: str  # vigik | telecommande
     quantite: int = 1
@@ -91,10 +102,16 @@ class CommandeAcces(SQLModel, table=True):
     #: Où : `demandes_acces.etapes.LIEUX`.
     remis_lieu: Optional[str] = Field(default=None, max_length=20)
     #: Le bail du demandeur quand le badge lui a été affecté : c'est ce bailleur qui paie, même si
-    #: le locataire est parti depuis. Un repère, sans clé, comme `RemiseAcces.bail_id`.
+    #: le locataire est parti depuis. Un repère, sans clé, comme `RemiseAcces.bail_id`. Celui d'un
+    #: locataire sans compte se note dès la saisie : c'est ce bail qui le désigne.
     bail_id: Optional[int] = None
     #: Ce que le syndic a été prié de facturer, pour toute la demande.
     montant_centimes: Optional[int] = None
+
+    @property
+    def sans_compte(self) -> bool:
+        """Le demandeur n'a pas de compte : `demandeur_nom` le nomme, et rien ne lui est envoyé."""
+        return self.user_id is None
 
 
 # ──────────────────────────────────────────────

@@ -4,20 +4,25 @@
  *
  * Les tables restent en français ; l'écran les traduit au rendu.
  */
-import type {
-	ConditionsDemande,
-	CorpsDemande,
-	DemandeDetail,
-	DemandeLigne,
-	DemandeSuivie,
-	EtapeDemande,
-	LieuRemise,
-	LigneStock,
-	MotifEcart,
-	RaisonDemande,
+import {
+	demandesAcces,
+	fiches,
+	type ConditionsDemande,
+	type CorpsDemande,
+	type Demandeur,
+	type DemandeDetail,
+	type DemandeLigne,
+	type DemandeSuivie,
+	type EtapeDemande,
+	type LieuRemise,
+	type LigneRecherche,
+	type LigneStock,
+	type MotifEcart,
+	type RaisonDemande,
 } from '#lib/api/index.ts';
 import { classeTraduite, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
+import { SEPARATEUR } from '#lib/separateurs.ts';
 import { TYPES_ACCES } from '#lib/types-acces.ts';
 import { fmtMontant } from '#lib/utils.ts';
 
@@ -235,3 +240,28 @@ export function phraseFacturationConseil(
 		? { titre: t('Le demandeur sera facturé {montant}.', { montant }), suite: '' }
 		: null;
 }
+
+/** Ceux pour qui le conseil peut saisir une demande : les comptes ouverts, et ceux qu'un bail ou le
+ *  fichier des lots nomme sans compte, sauf un locataire pas encore entré — leurs lots les
+ *  distinguent d'un homonyme. */
+export const demandeursPossibles = async (): Promise<LigneRecherche[]> =>
+	(await fiches.rechercher({ objet: 'personnes' })).lignes
+		.filter((l) => (l.sans_compte ? !l.attend_son_entree : l.compte_ouvert))
+		.map((l) =>
+			l.sans_compte ? { ...l, sous_titre: [l.sous_titre, ...l.liens].join(SEPARATEUR.point) } : l,
+		);
+
+export const lireDemandeur = (qui: LigneRecherche): Promise<Demandeur> =>
+	qui.fiche_sans_compte
+		? demandesAcces.demandeurSansCompte(qui.fiche_sans_compte)
+		: demandesAcces.demandeur(qui.id);
+
+/** Ce que le demandeur apprend du site : `siCompte`, ou rien — au conseil de le prévenir. */
+export const ceQuIlApprend = (
+	demandeur: { sans_compte: boolean },
+	siCompte: string,
+	t: Traduire,
+): string =>
+	demandeur.sans_compte
+		? t('Le demandeur n’a pas de compte : le site ne lui envoie rien, prévenez-le vous-même.')
+		: siCompte;

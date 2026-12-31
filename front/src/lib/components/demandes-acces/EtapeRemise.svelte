@@ -1,6 +1,6 @@
 <!--
   Remettre au demandeur (#4370) : par qui, quand, où. Sa boîte aux lettres d'abord ; celle du
-  bailleur ne se propose que pour un locataire. Le demandeur en est prévenu.
+  bailleur ne se propose que pour un locataire. Le demandeur en est prévenu, s'il a un compte.
 -->
 <script lang="ts">
 	import type { DemandeDetail, RemiseBadge } from '#lib/api/index.ts';
@@ -8,7 +8,7 @@
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import { jourIso } from '#lib/date.ts';
-	import { lieuxDeRemise } from '#lib/demandes-acces.ts';
+	import { ceQuIlApprend, lieuxDeRemise } from '#lib/demandes-acces.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { currentUser } from '#lib/stores/auth.ts';
 
@@ -83,7 +83,9 @@
 			requis
 		/>
 	</div>
-	<p class="aide">{$t('Le demandeur est prévenu dans l’application.')}</p>
+	<p class="aide">
+		{ceQuIlApprend(demande, $t('Le demandeur est prévenu dans l’application.'), $t)}
+	</p>
 </GesteEnPlace>
 
 <style>

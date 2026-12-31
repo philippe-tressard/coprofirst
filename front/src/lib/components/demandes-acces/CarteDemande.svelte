@@ -45,7 +45,10 @@
 				<p class="clamp-3 qui">{demande.commentaire}</p>
 			{/if}
 		</svelte:fragment>
-		<svelte:fragment slot="tags"><Badge teinte={etat.badge}>{etat.label}</Badge></svelte:fragment>
+		<svelte:fragment slot="tags">
+			{#if demande.sans_compte}<Badge teinte="badge-gray">{$t('Sans compte')}</Badge>{/if}
+			<Badge teinte={etat.badge}>{etat.label}</Badge>
+		</svelte:fragment>
 	</EnteteCarte>
 	{#if expanded}
 		<div class="carte-corps corps">

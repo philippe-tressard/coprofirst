@@ -7,6 +7,7 @@ lisent (`test_tables_retirees.py`, #3098) :
 - `CONTRACTIONS` : chaque retrait ou renommage annoncé au premier temps ;
 - `PREUVES_SANS_PERTE` : la preuve, lue sur la production, d'un retrait de données ;
 - `PREUVE_EXIGEE_APRES` : d'où la preuve est exigée, par chaîne ;
+- `RELACHEMENTS` : chaque colonne devenue facultative, et la version qui tolère le vide ;
 - `tables_et_colonnes_des_modeles` : ce que le code déclare encore.
 """
 
@@ -142,6 +143,59 @@ PREUVES_SANS_PERTE: dict[str, str] = {
 #: numéros ne se comparent pas ; la chaîne `plateforme` n'était lue par aucun de ces
 #: contrôles avant le 25/11/2026 (#3098), et n'avait rien retiré (0001–0006).
 PREUVE_EXIGEE_APRES = {"copropriete": 346, "plateforme": 6}
+
+
+#: Les colonnes devenues FACULTATIVES (`alter_column(nullable=True)`) : la cible, la version du
+#: code qui TOLÈRE d'y lire un vide — servie avant celle qui en écrit —, et ce qu'elle en fait.
+#: Sans elle, revenir en arrière met en erreur ce qui lit la ligne (#4370) : le schéma s'élargit,
+#: l'ancien code, lui, n'attendait pas ce vide.
+RELACHEMENTS: dict[str, tuple[str, str]] = {
+    "commande_acces.user_id": (
+        "4.83.1",
+        "une demande sans compte s'y voit sur le site, ne s'ouvre pas (409), et n'entre pas dans "
+        "la liste des apps publiées (#4370)",
+    ),
+}
+
+#: Le relâchement se déclare depuis la 0457 ; les colonnes relâchées avant sont servies depuis
+#: longtemps, et l'image précédente les connaît.
+RELACHEMENT_EXIGE_APRES = {"copropriete": 456, "plateforme": 8}
+
+
+def numero_de(chemin: Path) -> int | None:
+    tete = chemin.name.split("_", 1)[0]
+    return int(tete) if tete.isdigit() else None
+
+
+def version_lue(texte: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in texte.split("."))
+
+
+def ecrite_apres(fichier: str, seuils: dict[str, int]) -> bool:
+    """Une migration écrite après la règle de SA chaîne (ou un cas forgé, sans numéro).
+
+    `fichier` : `<chaîne>/<nom>` ; un nom nu est de la chaîne d'une copropriété."""
+    chaine, _, nom = fichier.rpartition("/")
+    numero = numero_de(Path(nom))
+    return numero is None or numero > seuils[chaine or "copropriete"]
+
+
+def ecart_de_relachement(lieu: str, fichier: str, cible: str | None, version: str) -> str | None:
+    """Une colonne facultative que la version précédente ne sait pas lire vide."""
+    if not ecrite_apres(fichier, RELACHEMENT_EXIGE_APRES):
+        return None
+    if cible not in RELACHEMENTS:
+        return (
+            f"{lieu} : `{cible or '?'}` devient facultative. Après un retour en arrière, l'ancien "
+            "code y lira un vide : livrer d'abord une version qui le tolère, et la déclarer dans "
+            "`RELACHEMENTS`."
+        )
+    if version_lue(RELACHEMENTS[cible][0]) > version_lue(version):
+        return (
+            f"{lieu} : `{cible}` — la version tolérante v{RELACHEMENTS[cible][0]} n'est pas "
+            f"encore servie (v{version})."
+        )
+    return None
 
 
 def version_du_lot() -> str:

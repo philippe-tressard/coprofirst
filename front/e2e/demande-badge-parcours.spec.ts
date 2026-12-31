@@ -175,3 +175,22 @@ test('le commentaire du conseil se dit lu par lui seul', async ({ page }) => {
 		carte.getByRole('button', { name: 'Modifier le commentaire du conseil' }),
 	).toBeVisible();
 });
+
+test('sans compte ni courriel au syndic : elle se termine sans envoi à relire', async ({
+	page,
+}) => {
+	const { carte, dernier } = await ouvrirLaDemande(
+		page,
+		demandeA(5, {
+			sans_compte: true,
+			user_id: 0,
+			recap_a: [],
+			codes: ['V-2102'],
+			envoi_impossible: 'Aucune adresse n’est réglée pour le syndic.',
+		}),
+	);
+	await expect(carte).toContainText('le site ne lui envoie rien');
+	await carte.getByRole('button', { name: 'Terminer la demande' }).click();
+	expect(await dernier('facturation')).toEqual({ montant_centimes: 1200, sans_envoi: true });
+	await expect(carte).toContainText('Demande terminée.');
+});

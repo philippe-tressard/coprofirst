@@ -1,6 +1,7 @@
 <!--
   Le conseil saisit une demande au nom d'un résident (#4370) : reçue de vive voix ou par
-  courriel, elle suit alors le même parcours, courriels et facturation compris.
+  courriel, elle suit alors le même parcours, courriels et facturation compris. Quelqu'un sans
+  compte, connu par son bail ou le fichier des lots, se choisit aussi : le site ne lui écrit rien.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -16,10 +17,16 @@
 	import LibelleGroupe from '#lib/components/LibelleGroupe.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import ChoixCompte from '#lib/components/fiches/ChoixCompte.svelte';
-	import { corpsDemande, phraseFacturationConseil, saisieVide } from '#lib/demandes-acces.ts';
+	import {
+		ceQuIlApprend,
+		corpsDemande,
+		demandeursPossibles,
+		lireDemandeur,
+		phraseFacturationConseil,
+		saisieVide,
+	} from '#lib/demandes-acces.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { comptesDuSite } from '#lib/vente.ts';
 	import ChampsDemandeAcces from './ChampsDemandeAcces.svelte';
 
 	export let onSaisie: (demande: DemandeDetail) => void;
@@ -34,7 +41,7 @@
 
 	onMount(async () => {
 		try {
-			comptes = (await comptesDuSite()).filter((c) => c.compte_ouvert);
+			comptes = await demandeursPossibles();
 		} catch (e) {
 			erreur = messageErreur(e, $t('Les comptes n’ont pas pu être lus.'));
 		}
@@ -47,7 +54,7 @@
 		saisie.lotId = null;
 		if (!choisi) return;
 		try {
-			const lu = await demandesAcces.demandeur(choisi.id);
+			const lu = await lireDemandeur(choisi);
 			if (compte === choisi) demandeur = lu; // on a pu changer de personne entre-temps
 		} catch (e) {
 			if (compte === choisi) erreur = messageErreur(e, $t('Ses lots n’ont pas pu être lus.'));
@@ -70,7 +77,9 @@
 		if (!compte || !corps) return;
 		const demande = {
 			...corps,
-			user_id: compte.id,
+			...(compte.fiche_sans_compte
+				? { fiche_sans_compte: compte.fiche_sans_compte }
+				: { user_id: compte.id }),
 			commentaire_cs: saisie.commentaire.trim() || null,
 		};
 		enCours = true;
@@ -97,6 +106,8 @@
 					<ChoixCompte
 						id="saisie-demandeur-compte"
 						{comptes}
+						dans={$t('comptes du site, baux et fichier des lots')}
+						aucun={$t('Personne à ce nom')}
 						on:choisir={(e) => choisir(e.detail)}
 					/>
 				{/if}
@@ -105,10 +116,10 @@
 			<span class="aide">
 				{#if demandeur && !demandeur.lots.length}
 					{$t('Ce compte n’est rattaché à aucun lot : la demande ne peut pas être enregistrée.')}
+				{:else if compte}
+					{ceQuIlApprend(compte, $t('Le demandeur sera prévenu.'), $t)}
 				{:else}
-					{$t(
-						'Le demandeur sera prévenu. S’il n’a pas de compte, affectez-lui un badge du stock avec le crayon de la liste.',
-					)}
+					{$t('Avec ou sans compte : un nom inscrit à un bail ou au fichier des lots suffit.')}
 				{/if}
 			</span>
 		</div>

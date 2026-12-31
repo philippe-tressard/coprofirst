@@ -526,6 +526,10 @@
       "fr": "Choisissez le bâtiment que représente la copie.",
       "en": "Choose the block the copy represents."
     },
+    "choisissez_le_demandeur": {
+      "fr": "Choisissez le demandeur",
+      "en": "Choose the requester"
+    },
     "choisissez_le_lot_avant_de_rattacher": {
       "fr": "Choisissez le lot avant de rattacher",
       "en": "Choose the unit before attaching"
@@ -2678,10 +2682,6 @@
       "fr": "Cette étape n'est pas la prochaine à faire : rafraîchissez la demande.",
       "en": "This step is not the next one to do: refresh the request."
     },
-    "demande_badge_sans_compte": {
-      "fr": "Demande d'une personne sans compte : cette version du site ne la traite pas.",
-      "en": "Request of a person without an account: this version of the site does not handle it."
-    },
     "choisissez_qui_remet_le_badge": {
       "fr": "Choisissez qui remet le badge",
       "en": "Choose who hands over the access fob"
@@ -2722,9 +2722,25 @@
       "fr": "Le demandeur n'est plus à ce lot : refusez la demande",
       "en": "The requester is no longer in this unit: refuse the request"
     },
+    "lot_pas_a_cette_personne": {
+      "fr": "Ce lot n'est pas à cette personne",
+      "en": "This unit does not belong to this person"
+    },
+    "recap_sans_destinataire": {
+      "fr": "Personne ne reçoit ce récapitulatif",
+      "en": "Nobody receives this summary"
+    },
+    "demandeur_sans_compte": {
+      "fr": "Cette personne n'a pas de compte : rien ne lui est envoyé",
+      "en": "This person has no account: nothing is sent to them"
+    },
     "demande_badge_commencee_sur_le_site": {
       "fr": "Cette demande est en cours de traitement : terminez-la sur le site",
       "en": "This request is being processed: finish it on the website"
+    },
+    "demande_badge_sans_compte": {
+      "fr": "Demande d'une personne sans compte : traitez-la sur le site",
+      "en": "Request of a person without an account: handle it on the website"
     },
     "demande_badge_type_inconnu": {
       "fr": "Ce type de badge ne se traite plus ici",
