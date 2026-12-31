@@ -258,6 +258,8 @@ def test_inscrite_elle_retrouve_ses_demandes_et_son_compte_les_emporte(scene):
         autre = s.get(CommandeAcces, d_un_autre)
         assert (autre.user_id, autre.demandeur_nom) == (None, PROPRIETAIRE)
     assert {close, ouverte} == {c["id"] for c in claire.get("/acces/mes-commandes").json()}
+    #  Elle les a faites en locataire : son bailleur paie toujours.
+    assert {scene.lire(d)["proprietaire_nom"] for d in (close, ouverte)} == {"Test MARTIN"}
     with scene.session() as s:
         supprimer_compte(s, compte)
         s.commit()

@@ -17,14 +17,18 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Optional
 
+from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import Session, col, select
 
 from app.models.bailleur import LocationBail
 from app.models.core import Utilisateur
+from app.models.demandes_acces import EtapeDemandeAcces
 from app.models.validations import CommandeAcces
+from app.utils import horloge
 from app.utils.annuaire_sans_compte import Annuaire, Mention
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
 from app.utils.baux_en_cours import clause_en_place, en_attente
+from app.utils.demandes_acces import etapes
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.lots_rattaches import est_au_lot, loue_le_lot
 from app.utils.nom_valide import nom_de
@@ -83,6 +87,17 @@ def rejoindre_le_proprietaire(session: Session) -> None:
         siens = [c for c in comptes if _ne_nomme_que(commande.demandeur_nom, *nom_de(c))]
         if len(siens) == 1:
             _donner(session, commande, siens[0])
+            #  Ce que `facturation.payeur` lira : il l'a faite en propriétaire, c'est lui qui paie.
+            #  Deux rattachements en même temps ne l'écrivent qu'une fois.
+            session.execute(
+                insert(EtapeDemandeAcces)
+                .values(
+                    commande_id=commande.id,
+                    etape=etapes.EN_PROPRIETAIRE,
+                    fait_le=horloge.maintenant(),
+                )
+                .on_conflict_do_nothing()
+            )
 
 
 def _sans_compte(session: Session, condition) -> Sequence[CommandeAcces]:

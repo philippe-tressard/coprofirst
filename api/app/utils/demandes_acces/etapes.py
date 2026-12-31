@@ -34,6 +34,9 @@ _PARCOURS = (STOCK, AFFECTATION, SITE, REMISE, FACTURATION)
 LISTE_ENVOYEE, LISTE_VERIFIEE = "liste_envoyee", "liste_verifiee"
 #: Hors du parcours aussi : le conseil l'a saisie au nom du demandeur.
 SAISIE = "saisie"
+#: Hors du parcours aussi : faite en propriétaire SANS compte, elle est passée à son compte. Ce que
+#: son lien au lot dit ensuite — une vente l'a fait acheteur — ne dit plus à quel titre il l'a faite.
+EN_PROPRIETAIRE = "en_proprietaire"
 
 #: Une étape faite se refait tant que la suivante attend : un autre code, une date corrigée.
 _REPRENABLES = {STOCK: AFFECTATION, REMISE: FACTURATION}
@@ -117,6 +120,7 @@ __all__ = [
     "ANCIEN",
     "BAL_BAILLEUR",
     "BAL_DEMANDEUR",
+    "EN_PROPRIETAIRE",
     "FACTURATION",
     "Faites",
     "LIEUX",
