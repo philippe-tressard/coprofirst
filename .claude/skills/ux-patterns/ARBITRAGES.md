@@ -313,5 +313,5 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 31/12/2026 · #4435 · l'utilisateur, sur capture ; règles dérivées (facultatif, la carte, la fiche suivante) · non écrit dans `SKILL.md`
 - **Décidé** : dans la section « Rangement », « Périmètre » et « Lieu exact » tiennent sur la même ligne, l'un sous l'autre au téléphone. Il vaut pour les trois types.
 - **Règles dérivées** : il est facultatif, un nom et un lieu exact suffisent toujours (n° 134). La carte l'écrit devant le lieu exact, après 📍 ; le badge 🔹 reste à ce que la clé ouvre. La recherche le lit, et la fiche suivante le reprend. Il ne sort ni sur l'étiquette, ni dans une cloche.
-- **Pourquoi** : « Local EAU » ne dit pas dans quel bâtiment.
+- **Pourquoi** : « Local eau » ne dit pas dans quel bâtiment.
 - **Tenu par** : `front/e2e/materiel-perimetre-rangement.spec.ts`, `api/tests/test_materiel.py`.

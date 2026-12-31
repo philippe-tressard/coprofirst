@@ -160,7 +160,7 @@ export const parNature = (liste: ObjetCommun[]): SectionObjets[] =>
 export const rangementsConnus = (liste: ObjetCommun[]): string[] =>
 	[...new Set(liste.map((o) => o.rangement))].sort((a, b) => a.localeCompare(b, 'fr'));
 
-/** Où il se range, en entier : « Bât. 2 › Caves — Local EAU ». */
+/** Où il se range, en entier : « Bât. 2 › Caves — Local eau ». */
 export const ouSeRange = (o: ObjetCommun): string =>
 	o.rangement_lieu ? `${o.rangement_lieu}${SEPARATEUR.tiret}${o.rangement}` : o.rangement;
 

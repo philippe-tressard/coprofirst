@@ -24,7 +24,7 @@ const RANGEE = objet(1, {
 	nature: 'materiel',
 	repere: 'M-01',
 	libelle: 'Tondeuse',
-	rangement: 'Local EAU',
+	rangement: 'Local eau',
 	rangement_perimetre: ['bat:1'],
 	rangement_lieu: 'Bât. 1',
 });
@@ -61,7 +61,7 @@ test('facultatif, il part à la création et se reprend pour la fiche suivante',
 	await ouvrirAvecArbre(page, []);
 	const envois = releverEnvois<{ corps: Record<string, unknown> }>(page, '/api/materiel');
 	const { formulaire, enregistrer } = await commencerUnMateriel(page, RANGEE);
-	await formulaire.getByLabel(/^Lieu exact/).fill('Local EAU');
+	await formulaire.getByLabel(/^Lieu exact/).fill('Local eau');
 	await expect(enregistrer).toBeEnabled();
 
 	const batiment = formulaire
@@ -69,9 +69,9 @@ test('facultatif, il part à la création et se reprend pour la fiche suivante',
 		.getByRole('button', { name: 'Bâtiment 1' });
 	await batiment.click();
 	await enregistrer.click();
-	await expect(fiche(page, 1)).toContainText(/📍 Bât\. 1 —\sLocal EAU/u);
+	await expect(fiche(page, 1)).toContainText(/📍 Bât\. 1 —\sLocal eau/u);
 	expect(envois.at(-1)?.corps).toMatchObject({
-		rangement: 'Local EAU',
+		rangement: 'Local eau',
 		rangement_perimetre: ['bat:1'],
 		perimetre_cible: [],
 	});
@@ -83,7 +83,7 @@ test('facultatif, il part à la création et se reprend pour la fiche suivante',
 test('la carte et la recherche le disent ; la correction le change', async ({ page }) => {
 	await ouvrirAvecArbre(page, [RANGEE, objet(2)], '#objet-1');
 	const envois = releverEnvois<{ corps: Record<string, unknown> }>(page, '/api/materiel');
-	await expect(fiche(page, 1)).toContainText(/📍 Bât\. 1 —\sLocal EAU/u);
+	await expect(fiche(page, 1)).toContainText(/📍 Bât\. 1 —\sLocal eau/u);
 	//  Ce que la clé ouvre a son badge 🔹 : le rangement n'en est pas un.
 	await expect(fiche(page, 1).locator('.badge-perimetre')).toHaveCount(0);
 

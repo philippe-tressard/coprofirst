@@ -1,6 +1,6 @@
 """Le périmètre où se range une clé, un matériel ou un consommable, à côté du lieu exact
 
-« Local EAU » ne dit pas dans quel bâtiment. Facultatif : les fiches existantes n'en ont pas, et
+« Local eau » ne dit pas dans quel bâtiment. Facultatif : les fiches existantes n'en ont pas, et
 un nom et un lieu exact suffisent toujours. À ne pas confondre avec « perimetre_cible », ce que
 la clé ouvre.
 
