@@ -24,6 +24,7 @@ class Geste:
     geste: str  #: drop_table · drop_column · rename_table · renommer_colonne ·
     #: colonne_obligatoire (alter_column nullable=False) · colonne_facultative (nullable=True) ·
     #: contrainte (posée sur une table qui existe ; un index unique, une clé étrangère en sont) ·
+    #: cle_sans_suite (clé étrangère vers une table servie, sans `ondelete`) ·
     #: ajout_sans_defaut · sql
     cible: str | None  #: `table` ou `table.colonne` ; None quand elle ne se lit pas
     ligne: int
@@ -48,6 +49,12 @@ def _texte(noeud: ast.expr | None, constantes: dict[str, str]) -> str | None:
         return noeud.value
     if isinstance(noeud, ast.Name):
         return constantes.get(noeud.id)
+    if isinstance(noeud, ast.JoinedStr):  # f"{TABLE}.id"
+        morceaux = [
+            _texte(m.value if isinstance(m, ast.FormattedValue) else m, constantes)
+            for m in noeud.values
+        ]
+        return None if None in morceaux else "".join(morceaux)
     return None
 
 
@@ -102,16 +109,68 @@ def _contrainte(appel: ast.Call, nom: str, table_du_lot, constantes, neufs) -> G
     #  Le nom vient en premier dans les deux formes ; la table, ensuite, hors d'un lot.
     cle_table = "source_table" if nom == "create_foreign_key" else "table_name"
     ou = table_du_lot or _texte(_arg(appel, 1, cle_table), constantes)
-    if ou in neufs:
-        return None
+    libre = ou in neufs
     if place := _CONTRAINTES[nom]:
         rang = place[0] - (1 if table_du_lot else 0)
         colonnes = _colonnes(_arg(appel, rang, place[1]), constantes)
-        if any(_joindre(ou, c) in neufs for c in colonnes):
+        libre = libre or any(_joindre(ou, c) in neufs for c in colonnes)
+    geste = "contrainte"
+    if libre:
+        #  Rien à y écrire pour l'ancien code ; reste la ligne désignée, qu'il peut supprimer.
+        parent = _texte(_arg(appel, 1 if table_du_lot else 2, "referent_table"), constantes)
+        if nom != "create_foreign_key" or parent in neufs or _a_une_suite(appel):
             return None
+        geste = "cle_sans_suite"
     cle_nom = "index_name" if nom == "create_index" else "constraint_name"
     contrainte = _texte(_arg(appel, 0, cle_nom), constantes)
-    return Geste("contrainte", _joindre(ou, contrainte), appel.lineno)
+    return Geste(geste, _joindre(ou, contrainte), appel.lineno)
+
+
+def _a_une_suite(appel: ast.Call) -> bool:
+    """La clé dit-elle ce que devient sa ligne quand celle qu'elle désigne disparaît ?"""
+    suite = _mot_cle(appel, "ondelete")
+    return (
+        isinstance(suite, ast.Constant)
+        and isinstance(suite.value, str)
+        and suite.value.upper() in ("CASCADE", "SET NULL", "SET DEFAULT")
+    )
+
+
+def _cles_en_ligne(arbre: ast.Module, a_ignorer, lots, constantes, neufs) -> list[Geste]:
+    """Les clés écrites dans une colonne ou une table (`ForeignKey`, `ForeignKeyConstraint`), où
+    qu'elles soient — une aide de la migration comprise : leur colonne ne se lit alors pas."""
+    porteurs: dict[int, str | None] = {}
+    for appel in ast.walk(arbre):
+        if not isinstance(appel, ast.Call) or not isinstance(appel.func, ast.Attribute):
+            continue
+        if appel.func.attr not in ("create_table", "add_column"):
+            continue
+        table = lots.get(id(appel)) or _texte(_arg(appel, 0, "table_name"), constantes)
+        for colonne in ast.walk(appel):
+            if isinstance(colonne, ast.Call) and _nom_appele(colonne) == "Column":
+                nom = _texte(_arg(colonne, 0, "name"), constantes)
+                porteurs |= {id(n): _joindre(table, nom) for n in ast.walk(colonne)}
+            elif isinstance(colonne, ast.Call) and _nom_appele(colonne) == "ForeignKeyConstraint":
+                noms = _colonnes(_arg(colonne, 0, "columns"), constantes) or [None]
+                porteurs[id(colonne)] = _joindre(table, noms[0])
+    gestes = []
+    for cle in ast.walk(arbre):
+        if not isinstance(cle, ast.Call) or id(cle) in a_ignorer or _a_une_suite(cle):
+            continue
+        if _nom_appele(cle) == "ForeignKey":
+            vers = _texte(_arg(cle, 0, "column"), constantes)
+        elif _nom_appele(cle) == "ForeignKeyConstraint":
+            vers = (_colonnes(_arg(cle, 1, "refcolumns"), constantes) or [None])[0]
+        else:
+            continue
+        if vers is None or vers.rpartition(".")[0] not in neufs:
+            gestes.append(Geste("cle_sans_suite", porteurs.get(id(cle)), cle.lineno))
+    return gestes
+
+
+def _nom_appele(appel: ast.Call) -> str | None:
+    f = appel.func
+    return f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
 
 
 def _neuf(appel: ast.Call, table_du_lot: str | None, constantes) -> str | None:
@@ -203,7 +262,7 @@ def gestes_contractants(source: str) -> list[Geste]:
         for n in ast.walk(arbre)
         if isinstance(n, ast.Call) and id(n) not in a_ignorer
     } - {None}
-    gestes: list[Geste] = []
+    gestes = _cles_en_ligne(arbre, a_ignorer, lots, constantes, neufs)
     for noeud in ast.walk(arbre):
         if id(noeud) in a_ignorer:
             continue
