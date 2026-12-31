@@ -65,6 +65,11 @@
 								})}{/if}
 							{#if d.codes.length}{SEPARATEUR.point}{d.codes.join(', ')}{/if}
 						</p>
+						{#if d.saisie_par_conseil}
+							<p class="text-muted-sm">
+								{$t('Enregistrée en votre nom par le conseil syndical.')}
+							</p>
+						{/if}
 						{#if d.remise}<p>{d.remise}</p>{/if}
 						{#if d.motif}<p class="commentaire">{d.motif}</p>{/if}
 						{#if d.motif_refus}

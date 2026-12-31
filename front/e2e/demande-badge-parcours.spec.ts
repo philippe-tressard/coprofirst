@@ -126,6 +126,20 @@ test('deux badges perdus se désactivent ensemble, pas un troisième', async ({ 
 	expect(await dernier('ancien')).toEqual({ objet_ids: [31, 32], desactive: true });
 });
 
+test('le site des télécommandes s’ouvre depuis l’étape, dans un autre onglet', async ({ page }) => {
+	const site = { site: 'Intratone', site_url: 'https://exemple.test/fr' };
+	const { carte } = await ouvrirLaDemande(page, {
+		...DEMANDE_OUVERTE,
+		...site,
+		type: 'telecommande',
+	});
+	//  Dès l'ancien badge : c'est là aussi qu'il se désactive.
+	const lien = carte.getByRole('link', { name: 'Ouvrir Intratone' });
+	await expect(lien).toHaveAttribute('href', site.site_url);
+	await expect(lien).toHaveAttribute('target', '_blank');
+	await expect(lien).toHaveAttribute('rel', /noopener/);
+});
+
 test('stock vide : la demande attend, et rien ne se prend', async ({ page }) => {
 	const { carte } = await ouvrirLaDemande(
 		page,

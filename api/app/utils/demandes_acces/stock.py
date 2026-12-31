@@ -255,7 +255,10 @@ def codes_du_texte(texte: str) -> list[str]:
 def _detenteurs(
     session: Session, type_cle: str, codes: set[str], langue: str
 ) -> dict[str, tuple[str, str]]:
-    """`{code: (motif, précision)}` de ceux qui existent déjà, au registre ou dans un import."""
+    """`{code: (motif, précision)}` de ceux qui existent déjà, au registre ou dans un import.
+
+    Une ligne du fichier jamais rattachée retient son code : le badge est chez celui qu'elle nomme.
+    Celle d'un badge supprimé du registre l'a été (`resolu_le`), et ne retient plus rien."""
     type_acces = TYPES_ACCES[type_cle]
     modele = type_acces.modele
     objets = list(session.exec(select(modele).where(col(modele.code).in_(codes))).all())
@@ -269,16 +272,18 @@ def _detenteurs(
         return "hors_service", libelle_statut_acces(objet.statut, langue)
 
     connus = {o.code: situation(o) for o in objets}
-    imports = session.exec(
-        select(type_acces.modele_import).where(
+    modele_import = type_acces.modele_import
+    jamais_rattachees = session.exec(
+        select(modele_import).where(
             col(type_acces.champ_code_import).in_(codes),
-            type_acces.modele_import.statut != StatutImport.ignore,
+            modele_import.statut != StatutImport.ignore,
+            col(modele_import.resolu_le).is_(None),
         )
     ).all()
-    for imp in imports:
-        code = getattr(imp, type_acces.colonne_code_import)
-        if code not in connus and not ligne_en_stock(imp):
-            connus[code] = ("attribue", nom_du_fichier_affiche(imp.nom_proprietaire))
+    for ligne in jamais_rattachees:
+        code = getattr(ligne, type_acces.colonne_code_import)
+        if code not in connus and not ligne_en_stock(ligne):
+            connus[code] = ("attribue", nom_du_fichier_affiche(ligne.nom_proprietaire))
     return connus
 
 

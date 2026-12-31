@@ -326,13 +326,16 @@ def reprendre_resolues_sans_lot(type_acces, session: Session) -> int:
     parkings connus du fichier des lots, aucune rattachée.
 
     - leur badge a un lot au parc → la ligne le RECOPIE, et reste résolue ;
-    - il n'en a pas → elle repasse à rattacher : la règle du nom propose son lot,
+    - il est en réserve → rien : la rendre redonnerait le badge à l'ancien lot (#4370) ;
+    - il n'a pas de lot → elle repasse à rattacher : la règle du nom propose son lot,
       et « Rattacher » reste le geste de l'administration. Le lien au badge est
       gardé, et le rattachement réemploie ce badge (par son code) au lieu d'en
       créer un second.
 
     Rend le nombre de lignes rendues au rapprochement.
     """
+    from app.utils.demandes_acces.stock import est_en_stock  # il lit ce module
+
     modele = type_acces.modele_import
     lignes = session.exec(
         select(modele).where(
@@ -346,7 +349,7 @@ def reprendre_resolues_sans_lot(type_acces, session: Session) -> int:
         objet = session.get(type_acces.modele, objet_id) if objet_id else None
         if objet is not None and objet.lot_id:
             ligne.lot_id = objet.lot_id
-        elif not en_stock(ligne):  # un badge de réserve est légitimement sans lot
+        elif not (en_stock(ligne) or (objet is not None and est_en_stock(objet))):
             ligne.statut = (
                 StatutImport.proprietaire_lie
                 if ligne.user_proprietaire_id

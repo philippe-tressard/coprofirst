@@ -26,7 +26,6 @@ from app.auth.deps import est_rattache_au_lot, get_current_user
 from app.database import get_session
 from app.models.core import (
     CommandeAcces,
-    Lot,
     StatutAcces,
     StatutImport,
     Utilisateur,
@@ -43,26 +42,17 @@ from app.routers.acces.vues import AccesPorteur
 from app.schemas_communs import CorpsRecu
 from app.utils.acces_declare import prevenir_le_conseil
 from app.utils.acces_gestes import etat_avant, noter_si_modifie
-from app.utils.cloche import sonner
-from app.utils.demandes_acces.gestes import dire_a_jour, lien_demande, prevenir_le_bailleur
+from app.utils.demandes_acces.creation import enregistrer
+from app.utils.demandes_acces.gestes import dire_a_jour
 from app.utils.demandes_acces.schemas import ConditionsCommande
 from app.utils.demandes_acces.suivi import CommandeSuivie, conditions, suivre
-from app.utils.destinataires import membres_cs_notifiables
-from app.utils.email.langue_envoi import selon_langue
-from app.utils.langue import (
-    LANGUE_PAR_DEFAUT,
-    LANGUES,
-    langue_de_la_requete,
-    langue_des_envois,
-)
-from app.utils.libelles_lot import nom_du_lot
+from app.utils.langue import langue_de_la_requete
 from app.utils.limiter import LIMITE_COMMANDE_ACCES, compter_par_compte
 from app.utils.lots_rattaches import loue_le_lot
-from app.utils.noms import contexte_personne, nom_affiche
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
 from app.utils.recuperer import present_ou_404
 from app.utils.resolution_acces import exiger_code_libre, rattacher
-from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK, TypeAcces, libelle_type_acces
+from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK, TypeAcces
 from app.utils.ventes import sorti_par_une_vente
 
 router = APIRouter()
@@ -324,58 +314,7 @@ def creer_commande(
         raison=body.raison,
         motif=body.motif,
     )
-    session.add(cmd)
-    session.flush()
-    prevenir_le_bailleur(session, cmd)
-
-    # Le lot tel qu'il se nomme partout (`nom_du_lot`, #3975) — `lot_id` est un
-    # identifiant interne, illisible pour un membre du CS qui reçoit la demande.
-    # Composé ICI, dans chaque langue : le courriel part après le commit, session close.
-    lot = session.get(Lot, body.lot_id)
-    lot_numero = lot.numero if lot else str(body.lot_id)
-    noms_du_lot = {
-        langue: nom_du_lot(lot, langue) if lot else str(body.lot_id) for langue in LANGUES
-    }
-
-    #  Notifier le CS — par ses RÔLES (`membres_cs_ou_admin`), et non par
-    #  `Utilisateur.role`, le rôle principal hérité : un conseiller dont le rôle
-    #  principal est « résident » n'était pas prévenu (relevé par #1187).
-    from app.utils.destinataires import membres_cs_ou_admin
-
-    for membre in membres_cs_ou_admin(session):
-        sonner(
-            session,
-            destinataire_id=membre.id,
-            type="vigik",
-            #  Composé en français, traduit entier pour son destinataire (`cloche.rediger`, #3392).
-            titre=f"Nouvelle demande de {libelle_type_acces(body.type, langue=LANGUE_PAR_DEFAUT)}",
-            corps=f"{nom_affiche(user.prenom, user.nom)} — {noms_du_lot[langue_des_envois(membre)]}",
-            lien=lien_demande(cmd),
-        )
-
-    # ── Email au CS ───────────────────────────────────────────────────────
-    # `vigik_commande_recue` n'était envoyé par personne : le CS ne découvrait
-    # la demande qu'en ouvrant l'application. Une commande de badge attend une
-    # décision humaine — elle doit atteindre son destinataire (01/08/2026).
-    # Passe par `membres_cs_notifiables`, source unique des destinataires CS.
-    destinataires_cs = membres_cs_notifiables(session)
-    if destinataires_cs:
-        from app.utils.email import send_email_group
-
-        background_tasks.add_task(
-            send_email_group,
-            code="vigik_commande_recue",
-            to_recipients=destinataires_cs,
-            context={
-                "type": selon_langue(libelle_type_acces, body.type),
-                "lot": {
-                    "numero": lot_numero,
-                    "nom": selon_langue(lambda langue: noms_du_lot[langue]),
-                },
-                "demandeur": contexte_personne(user),
-            },
-        )
-
+    enregistrer(session, cmd, user, background_tasks)
     session.commit()
     session.refresh(cmd)
     return cmd

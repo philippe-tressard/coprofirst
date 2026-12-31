@@ -136,6 +136,11 @@ def est_compte_technique(user: Utilisateur) -> bool:
     return user.statut == StatutUtilisateur.admin_technique
 
 
+def est_compte_ouvert(user: Utilisateur) -> bool:
+    """Le compte d'une personne, ouvert : ni fermé, ni en attente, ni technique."""
+    return user.actif and not est_compte_technique(user)
+
+
 def exiger_nom_de_personne(saisi: str | None, actuel: str | None) -> None:
     """La règle de l'inscription (`schemas_communs.nom_de_personne`) sur un nom qui CHANGE :
     un compte d'avant garde le sien quand il enregistre le reste de sa fiche."""
