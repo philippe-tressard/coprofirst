@@ -10,7 +10,7 @@ from pypdf import PdfReader
 from sqlmodel import Session, select
 
 from app.models.core import Notification, RoleUtilisateur
-from app.models.materiel import DetentionObjet, ObjetCommun
+from app.models.materiel import REPERE_MAX, DetentionObjet, ObjetCommun
 from app.utils import horloge
 from app.utils.materiel import conservation, etiquettes, rappels
 from tests.aides_base import compte
@@ -219,3 +219,48 @@ def test_la_planche_se_rend_par_le_vrai_moteur(s, monkeypatch):
     lu = "".join(page.extract_text() for page in pages)
     assert len(pages) == 2
     assert [lu.count(o.repere) for o in objets] == [2] * 10 + [1] * 10
+
+
+def test_un_repere_de_la_serie_garde_sa_taille():
+    assert [etiquettes._taille_du_repere("C-01", qr) for qr in (False, True)] == [30, 20]
+    assert etiquettes._taille_du_repere("ABC001234", True) < 20
+
+
+def _defauts_du_repere(repere: str) -> list[str]:
+    """Rend les deux étiquettes d'une clé, et dit où son repère sort de sa place."""
+    from weasyprint import HTML
+    from weasyprint.formatting_structure.boxes import InlineBlockBox, TextBox
+
+    cle = ObjetCommun(id=1, nature="cle", repere=repere, libelle="Chaufferie", rangement="Loge")
+    (page,) = HTML(string=etiquettes.planche_html([cle])).render().pages
+    cadres = [b for b in page._page_box.descendants() if isinstance(b, InlineBlockBox)]
+    defauts = [] if len(cadres) == 2 else [f"{len(cadres)} étiquette(s)"]
+    for cadre in cadres:
+        avec_qr = "avec-qr" in cadre.element.get("class")
+        #  À droite du QR code : la marge de 3 mm, puis ses 26 mm.
+        gauche = cadre.position_x + (29 * 96 / 25.4 if avec_qr else 0)
+        droite = cadre.position_x + cadre.border_width()
+        bas = cadre.position_y + cadre.border_height()
+        textes = [
+            b
+            for b in cadre.descendants()
+            if isinstance(b, TextBox) and b.element.get("class") == "repere"
+        ]
+        if "".join(b.text for b in textes) != repere:
+            defauts.append("incomplet")
+        for b in textes:
+            if b.position_x < gauche:
+                defauts.append("sur le QR code")
+            if b.position_x + b.width > droite:
+                defauts.append("coupé à droite")
+            if b.position_y + b.height > bas:
+                defauts.append("sous le cadre")
+    return defauts
+
+
+@besoin_weasyprint
+@pytest.mark.parametrize("repere", ["C-01", "ABC001234", "0" * REPERE_MAX, "W" * REPERE_MAX])
+def test_un_repere_tient_dans_son_cadre_a_cote_du_qr_code(monkeypatch, repere):
+    """Un repère de neuf caractères était coupé au bord, ou tombait sous le QR code (#4421)."""
+    monkeypatch.setattr(etiquettes, "adresse_du_site", lambda: "https://residence.exemple.test")
+    assert _defauts_du_repere(repere) == []
