@@ -162,7 +162,8 @@ RELACHEMENTS: dict[str, tuple[str, str]] = {
 RELACHEMENT_EXIGE_APRES = {"copropriete": 456, "plateforme": 8}
 
 #: Les contraintes posées sur une table qui EXISTE (`create_check_constraint`,
-#: `create_unique_constraint`) : `table.nom_de_la_contrainte`, la version du code qui n'écrit déjà
+#: `create_unique_constraint`, `create_foreign_key`, `create_index` unique) :
+#: `table.nom_de_la_contrainte`, la version du code qui n'écrit déjà
 #: plus rien qu'elles refusent, et pourquoi. Après un retour en arrière, l'ancien code écrit sous
 #: elles (#4404).
 RESSERREMENTS: dict[str, tuple[str, str]] = {}

@@ -18,10 +18,10 @@ et ce sera vrai chaque nuit pour chaque installation CoproFirst (#1756).
 
 | Geste | Verdict |
 |---|---|
-| créer une table, ajouter une colonne **nullable ou avec `server_default`**, un index | libre : l'ancien code l'ignore |
+| créer une table, ajouter une colonne **nullable ou avec `server_default`**, un index simple | libre : l'ancien code l'ignore |
 | ajouter une colonne `nullable=False` **sans** `server_default` | refusé : l'ancien code y insère des lignes sans la remplir |
 | rendre une colonne facultative (`nullable=True`) | permis si une version DÉJÀ servie tolère d'y lire un vide : `RELACHEMENTS` |
-| poser une contrainte sur une table qui existe | permis si une version DÉJÀ servie n'écrit plus rien qu'elle refuse : `RESSERREMENTS` |
+| poser une contrainte, un index unique ou une clé étrangère sur une table qui existe | permis si une version DÉJÀ servie n'écrit plus rien qu'elle refuse : `RESSERREMENTS` |
 | retirer une table ou une colonne, renommer, passer une colonne à `nullable=False` | permis en **second temps** seulement |
 
 **Élargir n'est pas sans effet** (#4370) : l'ancien code n'attendait pas de vide dans la colonne,
@@ -109,7 +109,8 @@ def ecarts(
         elif g.geste == "sql":
             sortie.append(
                 f"{lieu} : SQL brut qui change le schéma — sa cible ne se lit pas. Passer par "
-                "op.drop_table, op.drop_column, op.alter_column ou op.create_check_constraint."
+                "op.drop_table, op.drop_column, op.alter_column, op.create_index ou "
+                "op.create_check_constraint."
             )
         elif g.geste == "ajout_sans_defaut":
             sortie.append(
@@ -204,12 +205,22 @@ def test_le_releve_reconnait_chaque_forme():
         "        lot.drop_column('etage')\n"
         "        lot.add_column(sa.Column('surface', sa.Integer, nullable=False))\n"
         "        lot.create_unique_constraint('uq_etage', ['etage'])\n"
+        "        lot.create_index('ix_lot_porte', ['porte'], unique=True)\n"
+        "        lot.create_foreign_key('fk_lot_plan', 'plan', ['plan_id'], ['id'])\n"
         "    op.create_check_constraint('ck_montant', TABLE, 'montant > 0')\n"
+        "    op.create_index('ix_numero', TABLE, ['numero'], unique=True)\n"
+        "    op.create_foreign_key('fk_auteur', TABLE, 'utilisateur', ['auteur_id'], ['id'])\n"
+        "    op.create_index('ix_etat', TABLE, ['etat'], unique=True)\n"
+        "    op.create_index('ix_simple', TABLE, ['numero'])\n"
+        "    op.create_index('ix_neuve', 'neuve', ['id'], unique=True)\n"
+        "    op.create_index('ix_note', TABLE, ['numero', 'note'], unique=True)\n"
+        "    op.create_foreign_key('fk_note', TABLE, 'neuve', ['note'], ['id'])\n"
         "    op.execute('ALTER TABLE x DROP COLUMN y')\n"
         "    op.execute('ALTER TABLE x ALTER COLUMN y DROP NOT NULL')\n"
         "    op.execute('ALTER TABLE x ALTER y SET NOT NULL')\n"
         "    op.execute('ALTER TABLE x ADD CONSTRAINT z CHECK (y > 0)')\n"
         "    op.execute('UPDATE facture SET note = 1 WHERE note IS NOT NULL')\n"
+        "    op.execute('CREATE UNIQUE INDEX u ON x (y)')\n"
         "    op.execute('UPDATE facture SET note = NULL')\n"
         "def downgrade():\n"
         "    op.drop_table('neuve')\n"
@@ -226,8 +237,14 @@ def test_le_releve_reconnait_chaque_forme():
         ("drop_column", "lot.etage"),
         ("ajout_sans_defaut", "lot.surface"),
         ("contrainte", "lot.uq_etage"),
+        ("contrainte", "lot.ix_lot_porte"),
+        ("contrainte", "lot.fk_lot_plan"),
         ("contrainte", "facture.ck_montant"),
-        *[("sql", None)] * 4,
+        ("contrainte", "facture.ix_numero"),
+        ("contrainte", "facture.fk_auteur"),
+        #  Pourvue d'une valeur par défaut, la colonne neuve se répète dès la deuxième ligne.
+        ("contrainte", "facture.ix_etat"),
+        *[("sql", None)] * 5,
     ]
 
 
