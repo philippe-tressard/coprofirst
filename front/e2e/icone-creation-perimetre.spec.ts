@@ -9,11 +9,9 @@
  *  de sa source, n'en montre pas le choix.
  */
 import type { Locator, Page } from '@playwright/test';
-import { expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { expect, simulerApi, test } from './aides';
 import type { Perimetre } from '../src/lib/perimetres';
-import { noeud } from './perimetres-temoins';
-
-const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
+import { ADMIN, noeud } from './perimetres-temoins';
 
 const LOCAUX = noeud({
 	id: 1,

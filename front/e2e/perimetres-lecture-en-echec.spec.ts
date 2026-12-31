@@ -10,11 +10,9 @@
  *  affichée n'est plus à jour. Sur bureau et sur téléphone.
  */
 import type { Page } from '@playwright/test';
-import { expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { expect, simulerApi, test } from './aides';
 import type { Perimetre } from '../src/lib/perimetres';
-import { noeud } from './perimetres-temoins';
-
-const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
+import { ADMIN, noeud } from './perimetres-temoins';
 
 const ARBRE: Perimetre[] = [
 	noeud({ id: 1, code: 'jardin', libelle: 'Jardin', ordre: 1 }),
