@@ -22,6 +22,7 @@
 	} from '#lib/stores/pageConfig.ts';
 	import {
 		categorieSaisie,
+		chercherDansLaFaq,
 		estQuestionPrixBadge,
 		grouperParCategorie,
 		saisieFaqDepuis,
@@ -29,10 +30,13 @@
 		type SaisieFaq,
 	} from '#lib/faq.ts';
 	import { richEmpty } from '#lib/publications.ts';
+	import BilanRecherche from '#lib/components/BilanRecherche.svelte';
+	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
+	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { essayer } from '#lib/chargement.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
-	import { langue, t } from '#lib/i18n/index.ts';
+	import { langue, t, tn } from '#lib/i18n/index.ts';
 	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 
 	$: _pc = getPageConfig($configStore, 'faq', defautsDePage('faq'), $t);
@@ -65,7 +69,9 @@
 
 	//  Les catégories qu'un statut ne lit pas ne sont pas SERVIES (`GET /faq`,
 	//  #2506) : il n'y a plus rien à masquer ici.
-	$: filteredGrouped = grouperParCategorie(items);
+	let recherche = '';
+	$: trouvees = chercherDansLaFaq(items, recherche);
+	$: filteredGrouped = grouperParCategorie(trouvees);
 
 	onMount(async () => {
 		//  Lu AVANT la liste : il choisit `listAll` (inactives comprises) ou `list`.
@@ -120,6 +126,8 @@
 	async function openNew() {
 		editingItem = null;
 		form = saisieFaqVide();
+		//  La question créée doit se voir dans la liste, quoi qu'on ait cherché.
+		recherche = '';
 		await chargerCategories();
 		showForm = true;
 	}
@@ -284,6 +292,21 @@
 		<h2 slot="titre" class="categorie-title" let:categorie>{categorie}</h2>
 	</ReorganisationFaq>
 {:else}
+	<ReglagesListe>
+		<ChampRecherche
+			id="recherche-faq"
+			bind:valeur={recherche}
+			placeholder={$t('Badge, encombrants, chauffage…')}
+			dans={$t('questions, réponses et catégories')}
+		/>
+	</ReglagesListe>
+	{#if recherche.trim()}
+		<BilanRecherche bind:recherche>
+			{trouvees.length
+				? $tn('{n} question trouvée', '{n} questions trouvées', trouvees.length)
+				: $t('Aucune question ne correspond.')}
+		</BilanRecherche>
+	{/if}
 	{#each Object.entries(filteredGrouped) as [categorie, catItems] (categorie)}
 		<div class="entete-categorie">
 			{#if canEdit && editingCategory === categorie}

@@ -4,6 +4,7 @@
 //  Né le 05/10/2026 avec l'onglet Espace CS › Courriels dossiers. Le client de
 //  l'administration (`administration.ts`) et ses types sont au plafond de
 //  modularité : un domaine neuf a son propre fichier.
+import { requeteDe } from '#lib/liste-filtree.ts';
 import { api } from './client';
 
 /**  Un message relevé dans la boîte des réponses (`GET /courriels-affaires`).
@@ -45,15 +46,24 @@ export interface Classement {
 	ticket_id: number | null;
 }
 
-/**  Le journal tel que l'onglet Courriels le lit : `limite` est le paramètre du site. */
+/**  Le journal tel que l'onglet Courriels le lit : `limite` est le paramètre du site, ou le
+ *   plafond d'une recherche. */
 export interface JournalCourriels {
 	limite: number;
 	messages: CourrielReleve[];
 }
 
+/**  Ce qu'on cherche dans le journal ; vide, les derniers messages (#4428). */
+export interface CriteresCourriels {
+	q: string;
+	verdict: string;
+}
+
 export const courriels = {
-	/**  Ce que la relève a fait des derniers messages, et pourquoi (#1447). */
-	journal: (): Promise<JournalCourriels> => api.get<JournalCourriels>('/courriels-affaires'),
+	/**  Ce que la relève a fait des derniers messages, et pourquoi (#1447) ; avec un
+	 *   critère, tout le journal conservé (#4428). */
+	journal: ({ q, verdict }: CriteresCourriels): Promise<JournalCourriels> =>
+		api.get<JournalCourriels>(`/courriels-affaires${requeteDe({ q, verdict })}`),
 	/**  Verse le message au fil de l'affaire `numero` (« TK-… »), comme un transfert. */
 	rattacher: (id: number, numero: string): Promise<Classement> =>
 		api.post<Classement>(`/courriels-affaires/a-classer/${id}/rattacher`, { numero }),

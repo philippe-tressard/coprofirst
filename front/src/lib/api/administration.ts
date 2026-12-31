@@ -8,6 +8,7 @@
 //
 //  ⚠️ La surface publique NE BOUGE PAS : `index.ts` réexporte tout, et les
 //  quarante et un `from '#lib/api/index.ts'` du front ne changent pas d'une ligne.
+import { requeteDe } from '#lib/liste-filtree.ts';
 import { api, BASE, buildQuery, postFormData } from './client';
 import type { ConsommationIA, UsageIA } from './assistant';
 import type { ServiceCopropriete } from './services';
@@ -108,7 +109,9 @@ export const admin = {
 	//  L'historique des envois — il manquait au client, et l'écran l'appelait en
 	//  dur juste à côté de `emailTemplates` (#801). Deux routes du même écran, une
 	//  déclarée et l'autre non : c'est ainsi qu'un client se vide de son sens.
-	emailsHistorique: () => api.get<EnvoiEmail[]>('/admin/emails/historique'),
+	//  Avec un mot ou un statut : tout l'historique conservé (#4428).
+	emailsHistorique: ({ q, statut }: { q: string; statut: string }) =>
+		api.get<EnvoiEmail[]>(`/admin/emails/historique${requeteDe({ q, statut })}`),
 	//  Rend le modèle tel que la liste le lit — variables CALCULÉES (#1682).
 	updateEmailTemplate: (
 		id: number,
