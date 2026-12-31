@@ -172,6 +172,8 @@ GESTES_SENSIBLES = {
     ("routers/bailleur/bienvenue.py", "publier_bienvenue"): "le conseil publie le nom d'un "
     "locataire à toute la résidence, et peut l'envoyer au groupe (#3935) : l'annonce d'un "
     "locataire inscrit porte son nom à lui, jamais celui de qui l'a publiée",
+    ("routers/acces/demandes.py", "supprimer"): "la demande de badge d'une personne sans compte, "
+    "effacée à sa demande par l'administrateur (#4404) : rien d'autre ne dit qu'elle a existé",
     ("utils/bailleur_du_lot.py", "adopter_baux_sans_bailleur"): "un copropriétaire devient "
     "le bailleur d'un bail saisi par le conseil (#3778) : les badges lui reviendront",
     ("utils/bailleur_du_lot.py", "liberer_les_baux"): "un compte dont le lien au lot est retiré "

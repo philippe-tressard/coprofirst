@@ -14,21 +14,27 @@ Locataire : `bail_id` le désigne, dès la saisie. Propriétaire : `bail_id` est
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Optional
 
+from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import Session, col, select
 
 from app.models.bailleur import LocationBail
 from app.models.core import Utilisateur
+from app.models.demandes_acces import EtapeDemandeAcces
 from app.models.validations import CommandeAcces
+from app.utils import horloge
 from app.utils.annuaire_sans_compte import Annuaire, Mention
+from app.utils.bailleur_du_lot import coproprietaires_des_lots
 from app.utils.baux_en_cours import clause_en_place, en_attente
+from app.utils.demandes_acces import etapes
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.lots_rattaches import est_au_lot, loue_le_lot
 from app.utils.nom_valide import nom_de
 from app.utils.noms import cle_de_personne, contexte_personne, nom_affiche, nom_du_fichier_affiche
-from app.utils.rapprochement_noms import rien_que_son_nom
-from app.utils.recuperer import ou_rien
+from app.utils.rapprochement_noms import nomme_la_personne, rien_que_son_nom
+from app.utils.recuperer import ou_rien, precharger
 
 
 def compte(session: Session, commande: CommandeAcces) -> Optional[Utilisateur]:
@@ -60,14 +66,53 @@ def rejoindre_le_compte(session: Session, bail: LocationBail) -> None:
     if qui is None:
         return
     famille, prenom = nom_de(qui)
-    for commande in session.exec(
-        select(CommandeAcces).where(
-            CommandeAcces.bail_id == bail.id, col(CommandeAcces.user_id).is_(None)
-        )
-    ).all():
+    for commande in _sans_compte(session, CommandeAcces.bail_id == bail.id):
         if rien_que_son_nom(commande.demandeur_nom, prenom, famille):
-            commande.user_id, commande.demandeur_nom = qui.id, None
-            session.add(commande)
+            _donner(session, commande, qui)
+
+
+def rejoindre_le_proprietaire(session: Session) -> None:
+    """Le propriétaire que le fichier des lots nommait a maintenant un compte, rattaché à son lot :
+    la demande saisie à SON nom pour ce lot devient la sienne, close comprise (#4404).
+
+    🔒 Le nom ET le prénom, et rien d'autre : le lot est peut-être à plusieurs, ou au compte d'un
+    proche. Une indivision, un nom de famille seul, deux comptes de ce lot au même nom — un doute la
+    laisse telle quelle. Un homonyme d'un autre foyer n'en est pas un : le conseil a déjà dit à qui
+    est le lot (`lots_du_nom`). Un balayage, rejouable sans effet (`apres_rattachement`). Sans
+    `commit`."""
+    attendent = _sans_compte(session, col(CommandeAcces.bail_id).is_(None))
+    inscrits = coproprietaires_des_lots(session, {c.lot_id for c in attendent})
+    for commande in attendent:
+        comptes = precharger(session, Utilisateur, inscrits[commande.lot_id])
+        siens = [c for c in comptes if _ne_nomme_que(commande.demandeur_nom, *nom_de(c))]
+        if len(siens) == 1:
+            _donner(session, commande, siens[0])
+            #  Ce que `facturation.payeur` lira : il l'a faite en propriétaire, c'est lui qui paie.
+            #  Deux rattachements en même temps ne l'écrivent qu'une fois.
+            session.execute(
+                insert(EtapeDemandeAcces)
+                .values(
+                    commande_id=commande.id,
+                    etape=etapes.EN_PROPRIETAIRE,
+                    fait_le=horloge.maintenant(),
+                )
+                .on_conflict_do_nothing()
+            )
+
+
+def _sans_compte(session: Session, condition) -> Sequence[CommandeAcces]:
+    return session.exec(
+        select(CommandeAcces).where(col(CommandeAcces.user_id).is_(None), condition)
+    ).all()
+
+
+def _ne_nomme_que(saisi: Optional[str], famille: str, prenom: str) -> bool:
+    return nomme_la_personne(saisi, famille, prenom) and rien_que_son_nom(saisi, prenom, famille)
+
+
+def _donner(session: Session, commande: CommandeAcces, qui: Utilisateur) -> None:
+    commande.user_id, commande.demandeur_nom = qui.id, None
+    session.add(commande)
 
 
 def bail_en_place(session: Session, commande: CommandeAcces) -> Optional[LocationBail]:
@@ -125,4 +170,5 @@ __all__ = [
     "mentions",
     "nom",
     "rejoindre_le_compte",
+    "rejoindre_le_proprietaire",
 ]

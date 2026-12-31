@@ -11,6 +11,7 @@
 	export let ouverte: number | null;
 	export let revision: number;
 	export let onChange: (maj: DemandeDetail) => void;
+	export let onSupprimee: (id: number) => void;
 	export let onAjouterAuStock: (type: string) => void;
 </script>
 
@@ -21,6 +22,7 @@
 		{revision}
 		onBasculer={() => (ouverte = basculer(ouverte, d.id))}
 		{onChange}
+		onSupprimee={() => onSupprimee(d.id)}
 		{onAjouterAuStock}
 	/>
 {/each}

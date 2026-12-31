@@ -2742,6 +2742,14 @@
       "fr": "Demande d'une personne sans compte : traitez-la sur le site",
       "en": "Request of a person without an account: handle it on the website"
     },
+    "demande_badge_a_terminer_avant_de_supprimer": {
+      "fr": "Un badge est déjà posé pour cette demande : terminez-la avant de la supprimer",
+      "en": "An access fob is already assigned for this request: finish it before deleting it"
+    },
+    "demande_badge_d_un_compte_part_avec_lui": {
+      "fr": "La demande d'une personne inscrite part avec son compte",
+      "en": "The request of a registered person is deleted along with their account"
+    },
     "demande_badge_type_inconnu": {
       "fr": "Ce type de badge ne se traite plus ici",
       "en": "This type of access fob is no longer handled here"

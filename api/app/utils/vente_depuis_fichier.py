@@ -37,8 +37,8 @@ from sqlmodel import Session, select
 
 from app.models.core import LotImport, StatutLotImport, UserLot, Utilisateur
 from app.utils.comptes import est_compte_technique
-from app.utils.nom_valide import cle_de, cles_de
-from app.utils.rapprochement_noms import _cle_de_nom, _matches_user
+from app.utils.nom_valide import cle_de, cles_de, nom_de
+from app.utils.rapprochement_noms import _cle_de_nom, _matches_user, nomme_la_personne
 from app.utils.vente_liens import COPROPRIETAIRES
 from app.utils.ventes import DerniereVente, Identite, dernieres_ventes
 
@@ -47,7 +47,22 @@ def est_nomme(nom_du_fichier: Optional[str], compte: Utilisateur | Identite) -> 
     """Le fichier nomme-t-il ce compte, ou cette personne sans compte ?"""
     if _matches_user(nom_du_fichier or "", cles_de(compte)):
         return True
-    #  Une SCI au fichier, son gérant pour compte : c'est le même copropriétaire.
+    return _est_sa_societe(nom_du_fichier, compte)
+
+
+def est_nomme_en_entier(nom_du_fichier: Optional[str], compte: Utilisateur | Identite) -> bool:
+    """Le fichier nomme-t-il CETTE personne, prénom compris ? `est_nomme` rapproche un foyer : la
+    fille qui achète à son père porte son nom (#4404). Une société n'a pas de prénom."""
+    famille, prenom = nom_de(compte)
+    if not prenom.strip():
+        return _cle_de_nom(famille) == _cle_de_nom(nom_du_fichier)
+    return nomme_la_personne(nom_du_fichier, famille, prenom) or _est_sa_societe(
+        nom_du_fichier, compte
+    )
+
+
+def _est_sa_societe(nom_du_fichier: Optional[str], compte: Utilisateur | Identite) -> bool:
+    """Une SCI au fichier, son gérant pour compte : c'est le même copropriétaire."""
     societe = _cle_de_nom(compte.societe)
     return bool(societe) and societe in _cle_de_nom(nom_du_fichier)
 
@@ -132,4 +147,10 @@ def lecteur_des_perimees(session: Session) -> Callable[..., bool]:
     return perimee
 
 
-__all__ = ["comptes_coproprietaires", "est_nomme", "est_perimee", "lecteur_des_perimees"]
+__all__ = [
+    "comptes_coproprietaires",
+    "est_nomme",
+    "est_nomme_en_entier",
+    "est_perimee",
+    "lecteur_des_perimees",
+]

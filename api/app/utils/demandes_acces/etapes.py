@@ -14,6 +14,7 @@ from sqlmodel import Session, col, select
 from app.models.demandes_acces import EtapeDemandeAcces
 from app.models.validations import CommandeAcces, StatutCommande
 from app.utils import horloge
+from app.utils.recuperer import ou_404
 
 #: Pourquoi on demande un badge.
 PERTE, VOL, SUPPLEMENTAIRE = "perte", "vol", "supplementaire"
@@ -33,6 +34,9 @@ _PARCOURS = (STOCK, AFFECTATION, SITE, REMISE, FACTURATION)
 LISTE_ENVOYEE, LISTE_VERIFIEE = "liste_envoyee", "liste_verifiee"
 #: Hors du parcours aussi : le conseil l'a saisie au nom du demandeur.
 SAISIE = "saisie"
+#: Hors du parcours aussi : faite en propriétaire SANS compte, elle est passée à son compte. Ce que
+#: son lien au lot dit ensuite — une vente l'a fait acheteur — ne dit plus à quel titre il l'a faite.
+EN_PROPRIETAIRE = "en_proprietaire"
 
 #: Une étape faite se refait tant que la suivante attend : un autre code, une date corrigée.
 _REPRENABLES = {STOCK: AFFECTATION, REMISE: FACTURATION}
@@ -82,11 +86,11 @@ def affectee(deja: Faites) -> bool:
 
 
 def verrouiller(session: Session, commande: CommandeAcces) -> Faites:
-    """La demande retenue pour ce geste, et ses étapes. 409 si elle est close.
+    """La demande retenue pour ce geste, et ses étapes. 409 si elle est close, 404 si on l'a effacée.
 
     Deux membres du conseil l'ouvrent en même temps : le second lit ce que le premier a fait.
     """
-    session.refresh(commande, with_for_update=True)
+    ou_404(session, CommandeAcces, commande.id, "Demande", verrou=True)
     if commande.statut != StatutCommande.en_attente:
         raise HTTPException(409, DEJA_TRAITEE)
     return faites(session, [commande.id])[commande.id]
@@ -116,6 +120,7 @@ __all__ = [
     "ANCIEN",
     "BAL_BAILLEUR",
     "BAL_DEMANDEUR",
+    "EN_PROPRIETAIRE",
     "FACTURATION",
     "Faites",
     "LIEUX",

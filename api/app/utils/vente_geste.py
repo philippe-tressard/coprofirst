@@ -22,6 +22,7 @@ from app.schemas_ventes import Devenir, VenteEnregistrement
 from app.utils import horloge
 from app.utils.acces_personne_exterieure import reprendre
 from app.utils.historique_bail import tracer
+from app.utils.demandes_acces.demandeurs import rejoindre_le_proprietaire
 from app.utils.demandes_acces.stock import sortir_du_stock
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lots_rattaches import poser_titre
@@ -224,6 +225,8 @@ def enregistrer(
     for vendeur in plan.vendeurs:
         ecriture.vendeur(vendeur)
     ecriture.acheteurs()
+    session.flush()
+    rejoindre_le_proprietaire(session)
     ecriture.delegations()
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(

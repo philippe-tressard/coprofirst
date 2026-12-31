@@ -37,6 +37,7 @@ from app.utils.demandes_acces import etapes
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
+from app.utils.vente_depuis_fichier import est_nomme_en_entier
 from app.utils.vente_liens import (
     COPROPRIETAIRES,
     AccesTiers,
@@ -44,6 +45,7 @@ from app.utils.vente_liens import (
     faire_suivre,
     liens_ouverts,
 )
+from app.utils.ventes import Identite
 
 #: Les profils qui achètent sans que le conseil ait d'abord à corriger leur compte.
 _ACHETEURS_ADMIS = (
@@ -334,6 +336,21 @@ def _badges_confies(session: Session, plan: Plan) -> None:
             plan.badges_confies.append((cle, objet))
 
 
+def _d_un_vendeur_sans_compte(plan: Plan, commande: CommandeAcces) -> bool:
+    """Seul le fichier des lots dit que le demandeur possède ce lot (`demandes_acces.demandeurs`) :
+    vendu, il n'est plus à lui. Ni celle d'un locataire, dont le bail continue, ni celle d'un lot où
+    un inscrit reste, ni celle de l'acheteur, quand le fichier le nomme avant la vente."""
+    return (
+        commande.sans_compte
+        and commande.bail_id is None
+        and commande.lot_id not in plan.restes
+        and not any(
+            est_nomme_en_entier(commande.demandeur_nom, compte or Identite(saisi.nom, saisi.prenom))
+            for saisi, compte in plan.acheteurs
+        )
+    )
+
+
 def _gestion(session: Session, plan: Plan, vendeurs: set[int]) -> None:
     plan.mandats = list(
         session.exec(
@@ -358,7 +375,11 @@ def _gestion(session: Session, plan: Plan, vendeurs: set[int]) -> None:
     plan.commandes = [
         c
         for c in demandes
-        if (c.user_id in partis or (c.user_id, c.lot_id) in finis)
+        if (
+            c.user_id in partis
+            or (c.user_id, c.lot_id) in finis
+            or _d_un_vendeur_sans_compte(plan, c)
+        )
         and (c.user_id, c.lot_id) not in plan.acces_gardes
         and not etapes.affectee(faites[c.id])
     ]

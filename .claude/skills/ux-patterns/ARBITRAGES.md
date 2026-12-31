@@ -263,8 +263,9 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Le stock est un compte, pas un registre** : un badge en stock est un badge sans détenteur, donc la même ligne que dans la liste. Avant son premier compte, il se dit « À initialiser », jamais 0, et n'alerte personne.
 - **Deux commentaires** : celui du demandeur, lu par lui et le conseil ; celui du conseil, lu par lui seul. Aucun ne part dans un courriel.
 - **Ce qui part se relit** : la facturation et le stock ne partent au syndic que sur un clic, après aperçu. Le récapitulatif au demandeur surligne le badge remis et ne montre que ses badges à lui.
+- **Supprimer une demande** (#4404, 31/12/2026, règle dérivée : la corbeille reste à l'administrateur) : seulement celle d'une personne sans compte, qui demande l'effacement de ses données, et sans badge à terminer. Celle d'un compte part avec lui ; une demande à écarter se refuse.
 - **Écarté** : un onglet à part ; une validation du bailleur (il est informé) ; un prix écrit dans la FAQ (réglé en Admin).
-- **Tenu par** : `front/e2e/demande-badge-parcours.spec.ts`, `stock-badges.spec.ts`, `demande-badge-resident.spec.ts`, `api/tests/test_demandes_badge_parcours.py`, `test_demandes_badge_courriels.py`, `test_stock_badges.py`.
+- **Tenu par** : `front/e2e/demande-badge-parcours.spec.ts`, `stock-badges.spec.ts`, `demande-badge-resident.spec.ts`, `demande-badge-effacement.spec.ts`, `api/tests/test_demandes_badge_parcours.py`, `test_demandes_badge_courriels.py`, `test_stock_badges.py`.
 
 ### n° 137 · en vigueur — Une fiche de l'annuaire dit à quel inscrit elle est liée, et le fait confirmer quand elle change de personne
 30/12/2026 · #4386 · l'utilisateur (texte de l'avertissement validé) ; règles dérivées (le nom affiché, le lien retiré) · non écrit dans `SKILL.md`

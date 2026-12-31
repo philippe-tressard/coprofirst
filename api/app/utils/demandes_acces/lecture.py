@@ -18,7 +18,16 @@ from app.schemas_communs import liste_depuis_json
 from app.utils import horloge, messages_api
 from app.utils.acces_gestes import _acces_json
 from app.utils.batiment_du_lot import situations
-from app.utils.demandes_acces import badges, envoi, etapes, facturation, recap, reglages, stock
+from app.utils.demandes_acces import (
+    badges,
+    conservation,
+    envoi,
+    etapes,
+    facturation,
+    recap,
+    reglages,
+    stock,
+)
 from app.utils.demandes_acces.schemas import (
     BadgeConnu,
     DemandeDetail,
@@ -176,6 +185,7 @@ def detail(session: Session, commande: CommandeAcces, langue: str) -> DemandeDet
             for e in etapes.etapes_de(commande)
         ],
         peut_refuser=commande.statut == StatutCommande.en_attente and not etapes.affectee(deja),
+        peut_effacer=conservation.effacable(commande, deja),
         badges=_badges_connus(session, badges.connus(session, commande), langue),
         liste_envoyee_le=quand(etapes.LISTE_ENVOYEE),
         liste_verifiee_le=quand(etapes.LISTE_VERIFIEE),

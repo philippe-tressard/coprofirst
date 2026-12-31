@@ -306,7 +306,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
         stats["resolus"] += 1
     #  Un copropriétaire vient peut-être d'être rattaché au lot d'un locataire
     #  arrivant que le conseil a saisi : il en reprend le bail (#3778).
-    from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
+    from app.utils.apres_rattachement import suivre
     from app.utils.lots_delegues import eteindre
     from app.utils.vente_acheteurs import rattacher_acheteurs
 
@@ -316,7 +316,7 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
     stats["acheteurs_rattaches"] = rattacher_acheteurs(session)
     session.flush()
     eteindre(session)  # un lien retiré plus haut était peut-être celui d'une personne aidée
-    stats["baux_repris"] = adopter_baux_sans_bailleur(session)
+    stats["baux_repris"] = suivre(session)
     return stats
 
 

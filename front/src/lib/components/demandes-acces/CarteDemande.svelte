@@ -18,6 +18,7 @@
 	export let revision = 0;
 	export let onBasculer: () => void;
 	export let onChange: (maj: DemandeDetail) => void;
+	export let onSupprimee: () => void;
 	export let onAjouterAuStock: (type: string) => void;
 
 	$: etat = etatDemande(demande, $t);
@@ -56,6 +57,7 @@
 				demandeId={demande.id}
 				{revision}
 				{onChange}
+				{onSupprimee}
 				onPlusTard={onBasculer}
 				onAjouterAuStock={() => onAjouterAuStock(demande.type)}
 			/>

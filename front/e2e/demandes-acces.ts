@@ -87,6 +87,7 @@ export const DEMANDE_OUVERTE: DemandeDetail = {
 		(cle) => ({ cle, fait_le: null, fait_par: null }),
 	),
 	peut_refuser: true,
+	peut_effacer: false,
 	badges: [
 		{
 			id: 31,
