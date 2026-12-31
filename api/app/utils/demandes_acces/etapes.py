@@ -42,7 +42,6 @@ LIEUX = (BAL_DEMANDEUR, BAL_BAILLEUR, MAIN_PROPRE)
 
 DEJA_TRAITEE = "Cette commande a déjà été traitée."
 AUTRE_ETAPE = "Cette étape n'est pas la prochaine à faire : rafraîchissez la demande."
-SANS_COMPTE = "Demande d'une personne sans compte : cette version du site ne la traite pas."
 
 Faites = dict[str, EtapeDemandeAcces]
 
@@ -80,13 +79,6 @@ def avancement(commande: CommandeAcces, deja: Faites) -> tuple[Optional[str], in
 def affectee(deja: Faites) -> bool:
     """PURE. Un badge est posé au nom du demandeur : la demande ne se refuse plus."""
     return AFFECTATION in deja
-
-
-def exiger_un_compte(commande: CommandeAcces) -> None:
-    """409 pour une demande dont personne n'a de compte : cette version ne sait pas en écrire, mais
-    la base peut en porter après un retour à elle (#1757, #4370). Elle attend, intacte."""
-    if commande.user_id is None:
-        raise HTTPException(409, SANS_COMPTE)
 
 
 def verrouiller(session: Session, commande: CommandeAcces) -> Faites:
@@ -143,7 +135,6 @@ __all__ = [
     "courante",
     "etapes_de",
     "exiger",
-    "exiger_un_compte",
     "faites",
     "marquer_faite",
     "verrouiller",

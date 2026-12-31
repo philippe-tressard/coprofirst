@@ -155,6 +155,10 @@ SUPPRIMES_PAR_UNE_ETAPE: dict[tuple[str, str], str] = {
         "facultative depuis #3778 (le bail d'un lot sans copropriétaire inscrit) ; "
         "l'étape 10 supprime les baux de la personne"
     ),
+    ("commande_acces", "user_id"): (
+        "facultative depuis #4370 (la demande d'une personne sans compte) ; "
+        "l'étape 3 supprime les demandes du compte"
+    ),
 }
 
 

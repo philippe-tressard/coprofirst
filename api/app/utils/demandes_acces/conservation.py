@@ -7,7 +7,9 @@ ont ÉCRIT ne sert plus un an après, et s'efface :
   demande ou, si elle ne finit pas, après le dernier geste fait sur elle ;
 - le nom tapé de qui a remis le badge : un an après la remise, même si la facturation traîne.
 
-La demande part avec le compte. Jouée chaque nuit, une famille de `maintenance.FAMILLES`. La
+La demande part avec le compte. Celle d'une personne SANS compte (`demandeurs`) n'en a pas à suivre :
+elle s'efface en entier, avec le nom qu'elle porte, un an après sa fin — ou, si elle reste ouverte,
+après le dernier geste fait sur elle. Jouée chaque nuit, une famille de `maintenance.FAMILLES`. La
 politique de confidentialité compose sa durée de cette constante.
 """
 
@@ -15,7 +17,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, or_, update
+from sqlalchemy import delete, func, or_, update
 from sqlmodel import Session, col, select
 
 from app.models.core import Utilisateur
@@ -38,12 +40,22 @@ def _vider(session: Session, colonnes: tuple, echue) -> int:
 
 
 def purger(session: Session, maintenant: datetime) -> int:
-    """Efface les textes échus, et rend leur compte. Sans `commit` : l'appelant valide."""
+    """Efface ce qui est échu, et rend le compte des demandes touchées. Sans `commit` : l'appelant
+    valide."""
     limite = maintenant - timedelta(days=CONSERVATION_TEXTES_JOURS)
     fin = func.coalesce(CommandeAcces.traite_le, CommandeAcces.mouvement_le, CommandeAcces.cree_le)
+    supprimees = session.execute(
+        delete(CommandeAcces)
+        .where(col(CommandeAcces.user_id).is_(None), fin < limite)
+        .execution_options(synchronize_session=False)
+    ).rowcount
     textes = (CommandeAcces.motif, CommandeAcces.commentaire_cs, CommandeAcces.motif_refus)
-    return _vider(session, textes, fin < limite) + _vider(
-        session, (CommandeAcces.remis_par_nom,), col(CommandeAcces.remis_le) < limite.date()
+    return (
+        supprimees
+        + _vider(session, textes, fin < limite)
+        + _vider(
+            session, (CommandeAcces.remis_par_nom,), col(CommandeAcces.remis_le) < limite.date()
+        )
     )
 
 

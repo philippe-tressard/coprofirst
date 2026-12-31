@@ -18,10 +18,11 @@ dont les validateurs rendent la forme annoncée ; le site lit les deux
 from datetime import datetime
 from typing import Annotated, Optional
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from app.models.core import StatutAcces
 from app.schemas_communs import CorpsRecu, TexteCourt
+from app.utils.annuaire_sans_compte import MOTIF_REFERENCE
 from app.utils.demandes_acces.schemas import Commentaire, Raison
 from app.utils.types_acces import TYPES_ACCES
 
@@ -50,13 +51,22 @@ class _DemandeAcces(CorpsRecu):
 
 
 class DemandeSaisieIn(_DemandeAcces):
-    """Le conseil la saisit au nom de celui qui a besoin du badge."""
+    """Le conseil la saisit au nom de celui qui a besoin du badge : son compte, ou la référence
+    de sa fiche s'il n'en a pas — l'un des deux."""
 
-    user_id: int
+    user_id: Optional[int] = None
+    #: `bail-71`, `fichier-34` (`utils/annuaire_sans_compte`).
+    fiche_sans_compte: Optional[str] = Field(default=None, pattern=MOTIF_REFERENCE)
     #: Exigée ici : sans elle, l'ancien badge perdu ou volé resterait actif.
     raison: Raison
     #: Lu par le conseil seul.
     commentaire_cs: Optional[Commentaire] = None
+
+    @model_validator(mode="after")
+    def _un_seul_demandeur(self):
+        if (self.user_id is None) == (self.fiche_sans_compte is None):
+            raise ValueError("Choisissez le demandeur")
+        return self
 
 
 class CommandeAccesCreate(_DemandeAcces):

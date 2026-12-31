@@ -28,10 +28,10 @@ from app.routers.acces.vues import AccesAdminOut
 from app.routers.bailleur.commun import BailArrivantOut
 from app.routers.delegations import DelegationRead
 from app.routers.lots import LotRead
-from app.utils.demandes_acces.schemas import Etape
 from app.schemas_nom_servi import NomServi
 from app.schemas_ventes import VenteFiche
 from app.utils import constats
+from app.utils.demandes_acces.schemas import Etape
 
 
 class PersonneLiee(BaseModel):
@@ -50,7 +50,7 @@ class PersonneLiee(BaseModel):
     telephone: Optional[str] = None
     #: D'où vient ce qu'on en sait quand elle n'a pas de compte : `bail` ou `fichier`.
     source: Optional[str] = None
-    #: La référence de SA fiche quand elle n'a pas de compte (`fiches_annuaire`) — `None` :
+    #: La référence de SA fiche quand elle n'a pas de compte (`utils/annuaire_sans_compte`) — `None` :
     #: un compte, un bail terminé, ou la fiche même qu'on lit.
     fiche_sans_compte: Optional[str] = None
     #: Sur la fiche d'un lot : les AUTRES lots de cette personne, nommés (« Cave 412 »).
@@ -286,6 +286,9 @@ class LigneRecherche(BaseModel):
     fiche_sans_compte: str | None = None
     #: Une personne : son compte est ouvert (`comptes.est_compte_ouvert`).
     compte_ouvert: bool = False
+    #: Sans compte : chacun de ses lots attend encore le départ du locataire précédent
+    #: (`utils/baux_en_cours`) — aucun badge ne se demande pour elle avant son entrée.
+    attend_son_entree: bool = False
     nb_a_verifier: int = 0
     #: Un lot : le rang de son copropriétaire, par nom puis prénom (`noms.rangs_de_classement`)
     #: — le premier copropriétaire inscrit, sinon celui du fichier des lots. `None` : aucun

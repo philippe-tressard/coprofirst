@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.117.0",
+  "version": "1.118.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -5227,7 +5227,11 @@
         "Changer de demandeur": "Change requester",
         "Ses lots n’ont pas pu être lus.": "Their units could not be read.",
         "Ce compte n’est rattaché à aucun lot : la demande ne peut pas être enregistrée.": "This account is not linked to any unit: the request cannot be saved.",
-        "Le demandeur sera prévenu. S’il n’a pas de compte, affectez-lui un badge du stock avec le crayon de la liste.": "The requester will be notified. If they have no account, assign them an access fob from the stock with the pencil in the list.",
+        "Le demandeur sera prévenu.": "The requester will be notified.",
+        "Le demandeur n’a pas de compte : le site ne lui envoie rien, prévenez-le vous-même.": "The requester has no account: the site sends them nothing, so let them know yourself.",
+        "Avec ou sans compte : un nom inscrit à un bail ou au fichier des lots suffit.": "With or without an account: a name on a lease or in the unit register is enough.",
+        "comptes du site, baux et fichier des lots": "site accounts, leases and the unit register",
+        "Personne à ce nom": "Nobody by that name",
         "Lu par le conseil syndical seul.": "Read by the co-owners’ council only.",
         "Demande enregistrée": "Request saved",
         "Son bailleur sera facturé {montant}.": "Their landlord will be billed {montant}.",

@@ -22,6 +22,8 @@ export interface DemandeLigne {
 	cree_le: string;
 	traite_le: string | null;
 	demandeur_nom: string;
+	/** Connu par son bail ou le fichier des lots : le site ne lui envoie rien. */
+	sans_compte: boolean;
 	/** « Appartement 214 (lot 12) » — le nom du lot, comme partout. */
 	lot: string;
 	batiment_situation: string | null;
@@ -53,6 +55,7 @@ export interface BadgeConnu {
 
 /** Tout ce qu'il faut pour traiter une demande, d'une seule lecture. */
 export interface DemandeDetail extends DemandeLigne {
+	/** `0` : sans compte. */
 	user_id: number;
 	lot_id: number;
 	/** Lu par le conseil seul. */
@@ -199,12 +202,11 @@ export interface NouvelleDemande extends CorpsDemande {
 	motif: string | null;
 }
 
-/** Celle que le conseil saisit au nom d'un résident. */
-export interface DemandeSaisie extends CorpsDemande {
-	user_id: number;
+/** Celle que le conseil saisit au nom d'un résident : son compte, ou sa fiche s'il n'en a pas. */
+export type DemandeSaisie = CorpsDemande & {
 	/** Lu par le conseil seul. */
 	commentaire_cs: string | null;
-}
+} & ({ user_id: number } | { fiche_sans_compte: string });
 
 /** Pour qui le conseil saisit : ses lots, et ce qu'un badge coûtera. */
 export interface Demandeur {
@@ -228,6 +230,9 @@ export const demandesAcces = {
 		api.get<DemandeLigne[]>(`/acces/demandes?etat=${etat}`),
 	get: (id: number) => api.get<DemandeDetail>(`/acces/demandes/${id}`),
 	demandeur: (compteId: number) => api.get<Demandeur>(`/acces/demandes/demandeurs/${compteId}`),
+	/** `reference` : `fiche_sans_compte` de la recherche. */
+	demandeurSansCompte: (reference: string) =>
+		api.get<Demandeur>(`/acces/demandes/demandeurs-sans-compte/${reference}`),
 	saisir: (demande: DemandeSaisie) => api.post<DemandeDetail>('/acces/demandes', demande),
 	/** Vide : ils ne sont pas dans la liste. */
 	desactiverAnciens: (id: number, objetIds: number[]) =>
