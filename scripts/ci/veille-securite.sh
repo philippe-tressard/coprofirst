@@ -12,7 +12,8 @@
 #  2026, les exploitations automatisées suivent les avis publics en heures.
 #  Ce workflow rejoue donc chaque nuit, SUR `main` TEL QU'IL TOURNE :
 #    1. l'audit Python (le même script que la CI, mêmes exceptions nominatives) ;
-#    2. l'audit Node du front (le même `lint:audit`, mêmes exceptions) ;
+#    2. l'audit Node du front (le même `lint:audit`), et les alertes Dependabot par la règle
+#       du point 24 : le registre npm suit GitHub avec plus d'une heure de retard (#4395) ;
 #    3. l'analyse des QUATRE images publiées pour ce commit (Trivy : paquets du
 #       système et des langages, CRITICAL et HIGH corrigeables) — ce que
 #       pip-audit et npm ne voient pas : Debian, OpenSSL, Caddy, Node lui-même ;
@@ -78,6 +79,7 @@
 #    bash scripts/ci/veille-securite.sh publication <sha> <borne_min> <fichier_motif>
 #      — attend la publication des images de <sha> ; écrit « publiees=true|false »
 #    bash scripts/ci/veille-securite.sh trivy <dossier> <publiees> <fichier_motif> <service>=<outcome>…
+#    bash scripts/ci/veille-securite.sh alertes <dossier> < la ligne du point 24
 #    bash scripts/ci/veille-securite.sh rapport <dossier> <sha>   — le commit audité, `github.sha`
 #    bash scripts/ci/veille-securite.sh --selftest
 # =============================================================================
@@ -87,7 +89,7 @@ VEILLE_TITRE="Veille sécurité nocturne"
 VEILLE_ETIQUETTE="securite"
 #: Les étapes attendues, dans l'ordre du rapport. Une étape ABSENTE du dossier
 #: (jamais lancée, workflow interrompu) est un rouge ; INCONNU s'écrit (règle 5).
-VEILLE_ETAPES="python node node-bridge trivy-api trivy-front trivy-caddy trivy-whatsapp-bridge attestation"
+VEILLE_ETAPES="python node node-bridge dependabot trivy-api trivy-front trivy-caddy trivy-whatsapp-bridge attestation"
 #: Combien de lignes de la sortie d'une étape rouge entrent dans l'issue.
 VEILLE_LIGNES=40
 #: Le workflow qui publie et atteste les images d'un commit de `main`.
@@ -197,6 +199,12 @@ veille_publication() {
 veille_rc_image() {
     [ "${1:-}" = true ] || { echo inconnu; return; }
     [ "${2:-}" = success ] && echo 0 || echo 1
+}
+
+#  $1 = la ligne du point 24 (`reprendre-dependabot.py --alertes`) → 0 | 1 | inconnu.
+#  ÉCART : corrigée sur `main`, en attente de ré-analyse. Ligne vide ou étrangère : INCONNU.
+veille_rc_alertes() {
+    case "${1:-}" in OK\ *|ECART\ *) echo 0 ;; FAIL\ *) echo 1 ;; *) echo inconnu ;; esac
 }
 
 # ── Les effets de bord (gh), isolés ──────────────────────────────────────────
@@ -348,7 +356,7 @@ selftest_publication() {
       "$(veille_attendre_publication 0123456789abcdef 0 "$p/motif" 2>/dev/null)"
     t "attente : le motif dit la lecture impossible" 1 "$(grep -c 'runs Images illisibles' "$p/motif")"
     # Le scénario du 14/12/2026 : audits verts, images absentes.
-    for f in python node node-bridge; do echo 0 > "$p/$f.rc"; echo ok > "$p/$f.txt"; done
+    for f in python node node-bridge dependabot; do echo 0 > "$p/$f.rc"; echo ok > "$p/$f.txt"; done
     echo "images de 0123456789ab non publiées à 04:50 UTC : run Images en cours" > "$p/motif"
     bash "$0" trivy "$p" false "$p/motif" api=skipped front=skipped caddy=skipped whatsapp-bridge=skipped >/dev/null
     bash "$0" etape "$p" attestation inconnu < "$p/motif" >/dev/null
@@ -446,6 +454,9 @@ if [ "${1:-}" = "--selftest" ]; then
       "$(s=$(veille_rapport "$d" "$sha_t"); echo "$(grep -c '`main` à abcdef012345$' <<< "$s")|$(grep -c 999999 <<< "$s")")"
     t "rapport : sans commit → refusé (code 2), rien écrit" "2|0" \
       "$(s=$(veille_rapport "$d" 2>/dev/null); rc=$?; echo "$rc|$(grep -c '^gh\|main' <<< "$s")")"
+    t "alertes : FAIL → rouge" 1 "$(veille_rc_alertes 'FAIL 1 alerte(s) haute(s) ou critique(s) ouverte(s) : #1')"
+    t "alertes : aucune, ou corrigée sur main → vert" "0 0" "$(veille_rc_alertes 'OK aucune alerte') $(veille_rc_alertes 'ECART #1 déjà corrigée')"
+    t "alertes : illisibles, ou script muet → INCONNU" "inconnu inconnu" "$(veille_rc_alertes 'INCONNU x') $(veille_rc_alertes '')"
     selftest_publication
     unset -f gh git
     rm -rf "$d"
@@ -458,10 +469,12 @@ case "${1:-}" in
         veille_etape "$2" "$3" "${4:-}" ;;
     publication)
         veille_attendre_publication "${2:-}" "${3:-}" "${4:-}" ;;
+    alertes)
+        ligne=$(cat); veille_etape "$2" dependabot "$(veille_rc_alertes "$ligne")" <<< "${ligne:-aucune réponse}" ;;
     trivy)
         shift; veille_trivy "$@" ;;
     rapport)
         veille_rapport "${2:-}" "${3:-}" ;;
     *)
-        echo "usage : $0 etape <dossier> <nom> <code> | publication <sha> <borne_min> <motif> | trivy <dossier> <publiees> <motif> <service>=<outcome>… | rapport <dossier> <sha> | --selftest" >&2; exit 2 ;;
+        echo "usage : $0 etape <dossier> <nom> <code> | alertes <dossier> | publication <sha> <borne_min> <motif> | trivy <dossier> <publiees> <motif> <service>=<outcome>… | rapport <dossier> <sha> | --selftest" >&2; exit 2 ;;
 esac
