@@ -15,7 +15,7 @@ from typing import Callable, Literal, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Request
 from sqlmodel import Session
 
-from app.auth.deps import est_rattache_au_lot, require_cs_or_admin
+from app.auth.deps import est_rattache_au_lot, require_admin, require_cs_or_admin
 from app.database import get_session
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.validations import CommandeAcces, StatutCommande
@@ -25,6 +25,7 @@ from app.utils.annuaire_sans_compte import MOTIF_REFERENCE, Mention
 from app.utils.apercu_diffusion import ApercuCanal, apercu_email
 from app.utils.comptes import est_compte_ouvert
 from app.utils.demandes_acces import (
+    conservation,
     creation,
     demandeurs,
     envoi,
@@ -49,6 +50,7 @@ from app.utils.demandes_acces.schemas import (
     RefusIn,
     RemiseIn,
 )
+from app.utils.journal_securite import journaliser_securite
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404, present_ou_404
 from app.utils.types_acces import TYPES_ACCES
@@ -394,6 +396,21 @@ def refuser(
         gestes.dire_la_decision(session, commande, background_tasks)
 
     return _etape(session, demande_id, request, geste)
+
+
+@router.delete("/{demande_id}", status_code=204)
+def supprimer(
+    demande_id: int,
+    session: Session = Depends(get_session),
+    admin: Utilisateur = Depends(require_admin),
+):
+    """La demande d'une personne sans compte, effacée parce qu'elle le demande (#4404)."""
+    conservation.effacer(session, ou_404(session, CommandeAcces, demande_id, "Demande"))
+    session.commit()
+    #  Un IDENTIFIANT, jamais le nom qu'on vient d'effacer (`test_journal_securite.py`).
+    journaliser_securite(
+        "demande_badge_effacee", acteur_id=admin.id, detail=f"demande {demande_id}"
+    )
 
 
 @router.put("/{demande_id}/commentaire", response_model=DemandeDetail)

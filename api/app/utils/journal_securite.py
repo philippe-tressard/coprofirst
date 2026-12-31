@@ -94,6 +94,8 @@ _NIVEAUX: dict[str, int] = {
     #  Deux locataires d'un même lot (#4323) : l'un reçoit le lot, ou l'un le perd.
     "meme_foyer_confirme": logging.WARNING,
     "depart_de_locataire": logging.WARNING,
+    #  La demande de badge d'une personne sans compte, effacée à sa demande (#4404).
+    "demande_badge_effacee": logging.WARNING,
     "vente_enregistree": logging.WARNING,
     "vente_annulee": logging.WARNING,
     "rattachement_bail_saisi": logging.WARNING,

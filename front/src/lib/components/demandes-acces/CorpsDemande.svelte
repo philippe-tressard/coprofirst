@@ -9,10 +9,12 @@
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
+	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { ceQuIlApprend, COMMENTAIRE_DEMANDE_MAX } from '#lib/demandes-acces.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { isAdmin } from '#lib/stores/auth.ts';
 	import { fmtMontant } from '#lib/utils.ts';
 	import BadgesDuDemandeur from './BadgesDuDemandeur.svelte';
 	import CommentaireConseil from './CommentaireConseil.svelte';
@@ -21,6 +23,8 @@
 	export let demandeId: number;
 	/** La demande telle qu'elle vient d'être rendue : la liste et le registre la suivent. */
 	export let onChange: (maj: DemandeDetail) => void;
+	/** Supprimée : elle quitte la liste. */
+	export let onSupprimee: () => void;
 	export let onPlusTard: () => void;
 	export let onAjouterAuStock: () => void;
 	/** Avance à chaque mouvement du stock fait ailleurs : les codes libres se relisent. */
@@ -66,6 +70,25 @@
 			$t('Demande refusée'),
 		);
 		if (fait) refus = false;
+	}
+
+	/** La personne n'a pas de compte à supprimer : sa demande est tout ce qui la nomme ici. */
+	async function supprimer() {
+		if (enCours || !demande) return;
+		const quoi = $t(
+			'La demande de {nom} sera effacée avec son nom et ses commentaires. À faire si cette personne demande l’effacement de ses données ; un badge déjà remis reste au lot.',
+			{ nom: demande.demandeur_nom },
+		);
+		//  Au clic sur « Supprimer » seulement : tant qu'on lit la question, rien ne s'enregistre.
+		await confirmerPuis(SUPPRESSION(quoi), $t('Demande supprimée'), async () => {
+			enCours = true;
+			try {
+				await demandesAcces.supprimer(demandeId);
+				onSupprimee();
+			} finally {
+				enCours = false;
+			}
+		});
 	}
 </script>
 
@@ -127,6 +150,13 @@
 			</button>
 		{/if}
 	{/if}
+	{#if $isAdmin && demande.peut_effacer && !refus}
+		<div class="effacement">
+			<button type="button" class="btn btn-outline btn-sm" disabled={enCours} on:click={supprimer}>
+				{$t('Supprimer la demande')}
+			</button>
+		</div>
+	{/if}
 {/if}
 
 <style>
@@ -140,6 +170,9 @@
 	}
 	.facture {
 		margin: 0;
+	}
+	.effacement {
+		margin-top: 0.6rem;
 	}
 	.commentaire {
 		margin-bottom: 0.6rem;

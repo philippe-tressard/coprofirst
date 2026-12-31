@@ -178,7 +178,8 @@ Les deux axes restent distincts.
 | Champ | Type | Description |
 |-------|------|-------------|
 | id | integer PK | — |
-| user_id | FK Utilisateur | Demandeur |
+| user_id | FK Utilisateur, nullable | Demandeur ; vide pour une personne sans compte |
+| demandeur_nom / bail_id | string / integer sans clé, nullable | La personne sans compte, et le bail qui la connaît ; effacés avec la demande, un an après sa fin ou à sa demande |
 | type | enum | `vigik` \| `télécommande` |
 | motif | string | — |
 | statut | enum | `en_attente` \| `acceptée` \| `refusée` |

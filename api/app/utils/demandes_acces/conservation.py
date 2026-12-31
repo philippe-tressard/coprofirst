@@ -10,19 +10,27 @@ ont ÉCRIT ne sert plus un an après, et s'efface :
 La demande part avec le compte. Celle d'une personne SANS compte (`demandeurs`) n'en a pas à suivre :
 elle s'efface en entier, avec le nom qu'elle porte, un an après sa fin — ou, si elle reste ouverte,
 après le dernier geste fait sur elle. Jouée chaque nuit, une famille de `maintenance.FAMILLES`. La
-politique de confidentialité compose sa durée de cette constante.
+politique de confidentialité compose sa durée de cette constante. Et plus tôt si la personne le
+demande (`effacer`, #4404) : l'administrateur la supprime. Dans les deux cas partent aussi les
+notifications qui la nommaient ; le badge posé, lui, reste au lot.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from fastapi import HTTPException
 from sqlalchemy import delete, func, or_, update
 from sqlmodel import Session, col, select
 
-from app.models.core import Utilisateur
-from app.models.validations import CommandeAcces
+from app.models.copropriete import Lot
+from app.models.core import Notification, Utilisateur
+from app.models.validations import CommandeAcces, StatutCommande
+from app.utils.demandes_acces import etapes
+from app.utils.demandes_acces.etapes import Faites
 from app.utils.entete_compte_supprime import nom_propre_au_compte
+from app.utils.langue import LANGUES
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.noms import nom_affiche
 from app.utils.rapprochement_noms import rien_que_son_nom
 
@@ -44,19 +52,62 @@ def purger(session: Session, maintenant: datetime) -> int:
     valide."""
     limite = maintenant - timedelta(days=CONSERVATION_TEXTES_JOURS)
     fin = func.coalesce(CommandeAcces.traite_le, CommandeAcces.mouvement_le, CommandeAcces.cree_le)
-    supprimees = session.execute(
-        delete(CommandeAcces)
-        .where(col(CommandeAcces.user_id).is_(None), fin < limite)
-        .execution_options(synchronize_session=False)
-    ).rowcount
+    echues = session.exec(
+        select(CommandeAcces).where(col(CommandeAcces.user_id).is_(None), fin < limite)
+    ).all()
+    for commande in echues:
+        _supprimer(session, commande)
     textes = (CommandeAcces.motif, CommandeAcces.commentaire_cs, CommandeAcces.motif_refus)
     return (
-        supprimees
+        len(echues)
         + _vider(session, textes, fin < limite)
         + _vider(
             session, (CommandeAcces.remis_par_nom,), col(CommandeAcces.remis_le) < limite.date()
         )
     )
+
+
+def effacable(commande: CommandeAcces, deja: Faites) -> bool:
+    """PURE. La demande d'un compte part avec lui. Celle dont le badge est posé se termine d'abord :
+    il reste à le remettre et à le facturer."""
+    a_terminer = commande.statut == StatutCommande.en_attente and etapes.affectee(deja)
+    return commande.sans_compte and not a_terminer
+
+
+def effacer(session: Session, commande: CommandeAcces) -> None:
+    """La personne sans compte demande l'effacement de ses données : sa demande part sans attendre
+    un an. 409 si elle ne s'efface pas d'ici. Sans `commit`."""
+    session.refresh(commande, with_for_update=True)
+    if not effacable(commande, etapes.faites(session, [commande.id])[commande.id]):
+        if commande.sans_compte:
+            raise HTTPException(
+                409, "Un badge est déjà posé pour cette demande : terminez-la avant de la supprimer"
+            )
+        raise HTTPException(409, "La demande d'une personne inscrite part avec son compte")
+    _supprimer(session, commande)
+
+
+def _supprimer(session: Session, commande: CommandeAcces) -> None:
+    """La demande sans compte, et les notifications qui citent son nom : celles du conseil, par
+    leur lien ; celle du bailleur, par ce qu'elle dit de lui et du lot. Les étapes partent par la
+    base."""
+    #  Ici : `gestes` envoie des courriels, dont les textes livrés lisent la durée de ce module.
+    from app.utils.demandes_acces.gestes import lien_demande
+
+    lot = session.get(Lot, commande.lot_id)
+    dites = [f"{commande.demandeur_nom} — {nom_du_lot(lot, langue)}" for langue in LANGUES]
+    session.execute(
+        delete(Notification)
+        .where(
+            Notification.type == "vigik",
+            or_(
+                Notification.lien == lien_demande(commande),
+                *(col(Notification.corps).startswith(d, autoescape=True) for d in dites),
+            ),
+        )
+        .execution_options(synchronize_session=False)
+    )
+    session.delete(commande)
 
 
 def oublier_le_remettant(session: Session, compte: Utilisateur) -> None:
@@ -78,4 +129,4 @@ def oublier_le_remettant(session: Session, compte: Utilisateur) -> None:
             session.add(commande)
 
 
-__all__ = ["CONSERVATION_TEXTES_JOURS", "oublier_le_remettant", "purger"]
+__all__ = ["CONSERVATION_TEXTES_JOURS", "effacable", "effacer", "oublier_le_remettant", "purger"]
