@@ -887,6 +887,10 @@
       "fr": "Le compte doit être actif pour déclarer un nouvel arrivant",
       "en": "The account must be active to declare a new arrival"
     },
+    "le_compte_lie_a_une_fiche_n_est_pas": {
+      "fr": "Le compte lié à une fiche n'est pas ouvert. Déliez-la, puis enregistrez.",
+      "en": "The account linked to a record is not open. Unlink it, then save."
+    },
     "le_conseil_syndical_peut_commenter_et_faire_avancer": {
       "fr": "Le conseil syndical peut commenter et faire avancer le suivi, mais seul l'auteur (ou un administrateur) modifie le contenu",
       "en": "The co-owners' council can comment and move the follow-up forward, but only the author (or an administrator) edits the content"

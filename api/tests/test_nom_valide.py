@@ -251,6 +251,8 @@ DECLARES = {
     ("utils/resolution_lots.py", "compte"): "garder un lien déjà posé : la ligne attend le conseil",
     ("utils/nom_change_avis.py", "compte"): "le nom que la personne vient de prendre : rien ne "
     "s'attribue, le conseil est prévenu",
+    ("utils/nom_valide.py", "compte"): "reconnaître une personne DÉJÀ liée (`noms_connus`) : rien "
+    "ne s'attribue",
     ("utils/bienvenue_locataire.py", "user"): "un accueil déjà fait : il tait une annonce",
 }
 

@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
 	import { annuaireAdmin, type MembreSyndicAdmin } from '#lib/api/index.ts';
+	import { SANS_LIEN, lienServi } from '#lib/annuaire-rapprochement.ts';
 	import { nomsConnus } from '#lib/apercu-nom.ts';
 	import EnteteSyndic from '#lib/components/EnteteSyndic.svelte';
 	import { type Geste } from '#lib/components/ActionsMembre.svelte';
@@ -62,7 +63,7 @@
 						.filter(Boolean)
 				: [''],
 			est_principal: m.est_principal ?? false,
-			user_id: m.user_id ?? null,
+			...lienServi(m),
 		}));
 	}
 
@@ -74,7 +75,7 @@
 		email: '',
 		telephones: [''],
 		est_principal: false,
-		user_id: null,
+		...SANS_LIEN,
 	});
 
 	/**
@@ -100,6 +101,7 @@
 						.join(',') || null,
 				est_principal: m.est_principal,
 				user_id: m.user_id,
+				lien_retire: m.lien_retire,
 			})),
 		});
 

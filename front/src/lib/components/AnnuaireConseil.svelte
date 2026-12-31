@@ -16,6 +16,7 @@
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { confirmer } from '#lib/confirmation.ts';
+	import { SANS_LIEN, lienServi } from '#lib/annuaire-rapprochement.ts';
 	import { annuaireAdmin, type MembreConseilAdmin } from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { fmtDateShort } from '#lib/date.ts';
@@ -69,7 +70,7 @@
 			batiment_nom: m.batiment_nom ?? null,
 			etage: m.etage ?? null,
 			etage_libelle: m.etage_libelle ?? '',
-			user_id: m.user_id ?? null,
+			...lienServi(m),
 			est_gestionnaire_site: m.est_gestionnaire_site ?? false,
 			est_president: m.est_president ?? false,
 		}));
@@ -88,7 +89,7 @@
 		batiment_nom: null,
 		etage: null,
 		etage_libelle: '',
-		user_id: null,
+		...SANS_LIEN,
 		est_gestionnaire_site: false,
 		est_president: false,
 	});
