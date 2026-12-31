@@ -22,6 +22,7 @@
  */
 import type { Locator, Page, Request } from '@playwright/test';
 import { attendreHydratation, boiteStable, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { attendreCibleTactile } from './cible-tactile';
 import { lot } from './lot-donnees';
 
 const LOGEMENT = lot({
@@ -116,9 +117,7 @@ test('sur téléphone, les champs du profil s’empilent @mise-en-page', async (
 	await empiles(page.locator('#p-prenom'), page.locator('#p-nom'));
 	await empiles(page.locator('#p-email'), page.locator('#p-tel'));
 	await empiles(page.locator('#p-societe'), page.locator('#p-fonction'));
-	if (hasTouch) {
-		expect((await boite(page.locator('#p-etage-lot-3'))).height).toBeGreaterThanOrEqual(44);
-	}
+	if (hasTouch) attendreCibleTactile(await boite(page.locator('#p-etage-lot-3')), 'l’étage');
 });
 
 test('« Enregistrer » envoie l’identité, l’étage saisi et le mot de passe d’une autre adresse', async ({

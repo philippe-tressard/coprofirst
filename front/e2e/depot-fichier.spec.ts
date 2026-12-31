@@ -23,6 +23,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, boiteStable, expect, simulerApi, test } from './aides';
+import { attendreCibleTactile, attendreSousLaCibleTactile } from './cible-tactile';
 import { deplier } from './sections';
 
 /** Rend l'écran Résidence et ouvre « Ajouter un plan ». */
@@ -53,14 +54,12 @@ test('au doigt, le bouton 📎 fait au moins 44 px de haut', async ({ page }, in
 	test.skip(!info.project.use.hasTouch, 'la règle ne vise que `pointer: coarse`');
 	const depot = await ouvrirAjoutPlan(page);
 	const boite = await boiteStable(depot.locator('.fichiers-ajout'));
-	expect(boite, 'le bouton d’ajout n’a pas été rendu').not.toBeNull();
-	expect(boite!.height, 'hauteur de la cible tactile').toBeGreaterThanOrEqual(44);
+	attendreCibleTactile(boite, 'le bouton d’ajout');
 });
 
 test('à la souris, le bouton 📎 garde sa taille', async ({ page }, info) => {
 	test.skip(!!info.project.use.hasTouch, 'le pendant : rien ne change au pointeur fin');
 	const depot = await ouvrirAjoutPlan(page);
 	const boite = await boiteStable(depot.locator('.fichiers-ajout'));
-	expect(boite, 'le bouton d’ajout n’a pas été rendu').not.toBeNull();
-	expect(boite!.height, 'la règle tactile déborde sur le bureau').toBeLessThan(44);
+	attendreSousLaCibleTactile(boite, 'le bouton d’ajout');
 });

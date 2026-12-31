@@ -27,9 +27,24 @@
  *  détruirait la densité des rangées d'actions au bureau.
  */
 import { expect, test } from './aides';
+import { attendreCibleTactile, attendreSousLaCibleTactile } from './cible-tactile';
 
 //  Une page publique quelconque : on ne s'intéresse qu'à ses feuilles de style.
 const PAGE = '/auth/connexion';
+
+/** L'outil lui-même (#4451) : un arrondi passe, une vraie cible trop petite reste refusée. */
+test('la mesure tolère un arrondi, jamais une cible de 43 px', () => {
+	const carre = (cote: number) => ({ width: cote, height: cote });
+	const arrondi = 43.999969482421875; // lu le 31/12/2026 pour un bouton de 44 px
+	attendreCibleTactile(carre(arrondi), 'un arrondi', { largeur: true });
+	attendreSousLaCibleTactile(carre(43), 'un bouton de 43 px');
+
+	const refuse = (mesure: () => void) => expect(mesure).toThrow();
+	refuse(() => attendreCibleTactile(carre(43), 'trop petit'));
+	refuse(() => attendreCibleTactile({ width: 43, height: 44 }, 'étroit', { largeur: true }));
+	refuse(() => attendreCibleTactile(null, 'absent'));
+	refuse(() => attendreSousLaCibleTactile(carre(arrondi), 'une cible de 44 px'));
+});
 
 /** Pose un bouton icône dans la page et rend sa boîte mesurée. */
 async function mesurerBoutonIcone(page: import('@playwright/test').Page) {
@@ -50,8 +65,7 @@ async function mesurerBoutonIcone(page: import('@playwright/test').Page) {
 test('au doigt, un bouton icône fait au moins 44 × 44 px @mise-en-page', async ({ page }, info) => {
 	test.skip(!info.project.use.hasTouch, 'la règle ne vise que `pointer: coarse`');
 	const boite = await mesurerBoutonIcone(page);
-	expect(boite.width, 'largeur de la cible tactile').toBeGreaterThanOrEqual(44);
-	expect(boite.height, 'hauteur de la cible tactile').toBeGreaterThanOrEqual(44);
+	attendreCibleTactile(boite, 'un bouton icône', { largeur: true });
 });
 
 test('à la souris, la densité des rangées d’actions est intacte @mise-en-page', async ({
@@ -59,10 +73,7 @@ test('à la souris, la densité des rangées d’actions est intacte @mise-en-pa
 }, info) => {
 	test.skip(!!info.project.use.hasTouch, 'le pendant : rien ne change au pointeur fin');
 	const boite = await mesurerBoutonIcone(page);
-	expect(
-		boite.height,
-		'la règle tactile déborde sur le bureau : la densité des rangées d’actions change',
-	).toBeLessThan(44);
+	attendreSousLaCibleTactile(boite, 'un bouton icône');
 });
 
 /**
@@ -103,11 +114,7 @@ async function mesurerSectionPliee(page: import('@playwright/test').Page) {
 test('une section pliée reste atteignable au doigt @mise-en-page', async ({ page }, info) => {
 	test.skip(!info.project.use.hasTouch, 'la règle ne vise que `pointer: coarse`');
 	const boite = await mesurerSectionPliee(page);
-	expect(
-		boite.height,
-		'la ligne d’une section pliée est passée sous la cible tactile : elle se lit, ' +
-			'mais elle ne s’ouvre plus au pouce',
-	).toBeGreaterThanOrEqual(44);
+	attendreCibleTactile(boite, 'la ligne d’une section pliée');
 });
 
 /**
@@ -127,11 +134,7 @@ test('à la souris, une section pliée a la hauteur d’une ligne @mise-en-page'
 }, info) => {
 	test.skip(!!info.project.use.hasTouch, 'le pendant : rien ne change au pointeur fin');
 	const boite = await mesurerSectionPliee(page);
-	expect(
-		boite.height,
-		'la règle tactile déborde sur le bureau : la ligne pliée reste plus haute ' +
-			'qu’une section ouverte, et l’espacement paraît double',
-	).toBeLessThan(44);
+	attendreSousLaCibleTactile(boite, 'la ligne d’une section pliée');
 });
 
 /**
@@ -171,7 +174,7 @@ test('au doigt, tout bouton texte fait au moins 44 px de haut @mise-en-page', as
 }, info) => {
 	test.skip(!info.project.use.hasTouch, 'la règle ne vise que `pointer: coarse`');
 	for (const [nom, boite] of Object.entries(await mesurerBoutonsTexte(page))) {
-		expect(boite.height, `hauteur de « ${nom} » au doigt`).toBeGreaterThanOrEqual(44);
+		attendreCibleTactile(boite, `« ${nom} »`);
 	}
 });
 
@@ -180,6 +183,6 @@ test('à la souris, un bouton texte garde sa hauteur de ligne @mise-en-page', as
 }, info) => {
 	test.skip(!!info.project.use.hasTouch, 'le pendant : rien ne change au pointeur fin');
 	for (const [nom, boite] of Object.entries(await mesurerBoutonsTexte(page))) {
-		expect(boite.height, `la règle tactile déborde sur le bureau (« ${nom} »)`).toBeLessThan(44);
+		attendreSousLaCibleTactile(boite, `« ${nom} »`);
 	}
 });

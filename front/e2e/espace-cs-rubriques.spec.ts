@@ -7,6 +7,7 @@
  *  dédouble un nom de rubrique ; et l'adresse d'un onglet doit ouvrir la sienne.
  */
 import { expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { attendreCibleTactile } from './cible-tactile';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 
 /** Les quatre rubriques, dans l'ordre, et leur première adresse — le compte peut suivre. */
@@ -56,8 +57,6 @@ test('au doigt : pas de défilement de page, cibles de 44 px @mise-en-page', asy
 	await expect(page.locator('.tabs .tab-btn').first()).toBeVisible();
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);
-	for (const cible of [page.locator('nav.groupes .groupe'), page.locator('.tabs .tab-btn')]) {
-		const boite = await cible.first().boundingBox();
-		expect(boite?.height ?? 0).toBeGreaterThanOrEqual(44);
-	}
+	for (const cible of ['nav.groupes .groupe', '.tabs .tab-btn'])
+		attendreCibleTactile(await page.locator(cible).first().boundingBox(), cible);
 });

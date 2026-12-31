@@ -14,6 +14,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import type { FluxItem } from '../src/lib/api/types';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreCibleTactile } from './cible-tactile';
 import { attendreSansDefilementHorizontal } from './defilement';
 import { maintenant } from './horloge';
 
@@ -246,8 +247,7 @@ test('au téléphone : la loupe ouvre le champ, ✕ le vide et ramène les pasti
 	await expect(champ(page)).toBeHidden();
 	const pastilles = (await rangee(page).boundingBox())!;
 	const bouton = (await loupe(page).boundingBox())!;
-	expect(bouton.width).toBeGreaterThanOrEqual(44);
-	expect(bouton.height).toBeGreaterThanOrEqual(44);
+	attendreCibleTactile(bouton, 'la loupe', { largeur: true });
 	expect(bouton.x).toBeGreaterThanOrEqual(pastilles.x + pastilles.width);
 
 	await loupe(page).click();
