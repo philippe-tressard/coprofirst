@@ -319,17 +319,24 @@ def _fermer(moteur, ident: int, **champs) -> None:
         s.commit()
 
 
+def _liees_puis_ferme(moteur, cote, *prenoms) -> tuple:
+    """Une fiche par prénom, toutes liées au compte d'Alice, qui se ferme ensuite : le client,
+    ce compte et les fiches."""
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+        fiches = [_fiche(s, FICHES[cote], p, user_id=alice_id).id for p in prenoms]
+    _fermer(moteur, alice_id)
+    return client_http(moteur, CONSEIL)[0], alice_id, fiches
+
+
 @pytest.mark.parametrize("cote", FICHES)
 @pytest.mark.parametrize("deja_la", [True, False], ids=["fiche existante", "fiche neuve"])
 @pytest.mark.parametrize("nommee", [True, False], ids=["la liée avec son id", "la liée sans id"])
 def test_un_lien_enregistre_ne_vaut_que_pour_sa_fiche(moteur, cote, deja_la, nommee):
     """Le contrôle se fait fiche par fiche : le lien de l'une n'ouvre rien à une autre."""
-    http, _ = client_http(moteur, CONSEIL)
+    http, alice_id, [liee] = _liees_puis_ferme(moteur, cote, "Alice")
     with Session(moteur) as s:
-        alice_id = compte(s, nom="Durand", prenom="Alice").id
-        liee = _fiche(s, FICHES[cote], "Alice", user_id=alice_id).id
         autre = _fiche(s, FICHES[cote], "Paul", nom="Martin").id
-    _fermer(moteur, alice_id)
     commun = {"genre": "Mme", "telephone": "0102030405", "user_id": alice_id}
     sienne = commun | {"prenom": "Alice", "nom": "Durand"} | ({"id": liee} if nommee else {})
     seconde = commun | {"prenom": "Paul", "nom": "Martin"} | ({"id": autre} if deja_la else {})
@@ -344,11 +351,7 @@ def test_un_lien_enregistre_ne_vaut_que_pour_sa_fiche(moteur, cote, deja_la, nom
 
 @pytest.mark.parametrize("cote", FICHES)
 def test_un_lien_ne_passe_pas_a_une_autre_fiche_en_quittant_la_sienne(moteur, cote):
-    http, _ = client_http(moteur, CONSEIL)
-    with Session(moteur) as s:
-        alice_id = compte(s, nom="Durand", prenom="Alice").id
-        liee = _fiche(s, FICHES[cote], "Alice", user_id=alice_id).id
-    _fermer(moteur, alice_id)
+    http, alice_id, [liee] = _liees_puis_ferme(moteur, cote, "Alice")
     commun = {"genre": "Mme", "telephone": "0102030405"}
     membres = [
         commun | {"id": liee, "prenom": "Alice", "nom": "Durand", "lien_retire": True},
@@ -360,11 +363,7 @@ def test_un_lien_ne_passe_pas_a_une_autre_fiche_en_quittant_la_sienne(moteur, co
 @pytest.mark.parametrize("cote", FICHES)
 def test_deux_fiches_deja_liees_au_meme_compte_s_enregistrent_encore(moteur, cote):
     """Rien ne l'interdisait : la liste ne doit pas se bloquer, avec ou sans identifiants."""
-    http, _ = client_http(moteur, CONSEIL)
-    with Session(moteur) as s:
-        alice_id = compte(s, nom="Durand", prenom="Alice").id
-        ids = [_fiche(s, FICHES[cote], p, user_id=alice_id).id for p in ("Alice", "Reine")]
-    _fermer(moteur, alice_id)
+    http, alice_id, ids = _liees_puis_ferme(moteur, cote, "Alice", "Reine")
     commun = {"genre": "Mme", "nom": "Durand", "telephone": "0102030405", "user_id": alice_id}
     for lus in (ids, [None, None]):
         membres = [commun | {"id": i, "prenom": p} for i, p in zip(lus, ("Alice", "Reine"))]
