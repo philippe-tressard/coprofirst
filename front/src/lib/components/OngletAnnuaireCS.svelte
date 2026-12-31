@@ -9,7 +9,7 @@
   Il n'attend plus de données de référence (#2522) : le rapprochement d'un nom
   saisi se demande au serveur, fiche par fiche (`#lib/annuaire-rapprochement`).
 
-  Les deux consignes sont pliées à l'arrivée (arbitrage n° 140) : on vient ici pour un
+  Les deux consignes sont pliées à l'arrivée (arbitrage n° 141) : on vient ici pour un
   contact, et elles s'affichaient en entier au-dessus du premier. Une à la fois (n° 17).
 -->
 <script lang="ts">

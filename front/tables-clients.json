@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.122.0",
+  "version": "1.126.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -811,6 +811,13 @@
         "Épinglé": "Pinned",
         "Rien de récent qui vous concerne": "Nothing recent that concerns you",
         "Aucune activité récente": "No recent activity",
+        "Fermer la recherche": "Close search",
+        "Rechercher": "Search",
+        "dossiers et leurs suites, actualités, annonces, archives": "cases and their updates, news, ads, archives",
+        "{n} élément trouvé": "{n} item found",
+        "{n} éléments trouvés": "{n} items found",
+        "Rien pour « {terme} »": "Nothing for “{terme}”",
+        "Essayez un autre mot, ou un mot de moins.": "Try another word, or one word fewer.",
         "Les mouvements de la résidence apparaîtront ici.": "Activity in the residence will appear here.",
         "Impossible d'afficher les demandes": "Unable to display the requests",
         "Aucun dossier trouvé": "No case found",
@@ -2889,6 +2896,8 @@
         "corriger": "correct",
         "exporter": "export",
         "Seul un administrateur retire définitivement une ligne.": "Only an administrator permanently removes a line.",
+        "Trier par une autre colonne que le porteur déplie toute la liste.": "Sorting by any column other than the holder expands the whole list.",
+        "Porteur non renseigné": "Holder not recorded",
         "4521, Dupont, appartement 12…": "4521, Dupont, flat 12…",
         "code, porteur et lot": "code, holder and unit",
         "⬇️ Exporter {type}": "⬇️ Export {type}",
@@ -4904,6 +4913,7 @@
         "Tondeuse, échelle…": "Mower, ladder…",
         "Ampoule E27, pile AA…": "E27 bulb, AA battery…",
         "Ce qu’il en reste, à la pièce.": "How many are left, counted one by one.",
+        "Recomptez d’abord : ce total remplace le stock. Pour en ajouter, prenez « Réapprovisionner ».": "Count again first: this total replaces the stock. To add some, use “Restock”.",
         "Rangement": "Storage",
         "Lieu exact": "Exact place",
         "Boîte à clés du local vélos, crochet 4": "Key box in the bike room, hook 4",

@@ -1,7 +1,7 @@
 <!--
   **Les rubriques de la Fiche de la résidence** — règles, plans, règlement, comptes-rendus
   d'AG, diagnostics — en bandeaux pliés à l'arrivée, un seul ouvert à la fois (arbitrages
-  n° 17 et n° 140). La page n'est plus qu'un sommaire sous l'identité de la résidence.
+  n° 17 et n° 141). La page n'est plus qu'un sommaire sous l'identité de la résidence.
 
   Sorti de `residence/+page.svelte` avec ce pliage : un seul état dit quelle rubrique est
   ouverte, et c'est lui que le lien vers un document doit régler.

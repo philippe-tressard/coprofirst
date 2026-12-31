@@ -35,6 +35,8 @@
 	import FluxCard from '#lib/components/FluxCard.svelte';
 	import { cleFluxItem, intituleDuJour, type GroupeDuFil } from '#lib/flux.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import type { CorrespondanceAffaire } from '#lib/api/index.ts';
+	import { correspondanceDe } from '#lib/recherche-fil.ts';
 
 	export let groupes: GroupeDuFil[] = [];
 	export let variante: 'fil' | 'archives' | 'bandeau' = 'fil';
@@ -45,6 +47,8 @@
 	/**  Retirer une carte du fil. La frise ne le fait pas elle-même : elle n'a
 	 *   ni la liste ni le droit d'écrire. */
 	export let onMasquer: (id: string) => void = () => {};
+	/** Le fil est une recherche : chaque dossier trouvé dit où (#4429). */
+	export let correspondances: CorrespondanceAffaire[] | null = null;
 </script>
 
 <div class="flux-groupes">
@@ -56,6 +60,7 @@
 				heure={groupe.label !== null}
 				expanded={itemDeplie === item.id}
 				archive={variante === 'archives'}
+				correspondance={correspondanceDe(item, correspondances)}
 				on:toggle={(e) => onBasculer(e.detail)}
 				on:masquer={(e) => onMasquer(e.detail)}
 			/>

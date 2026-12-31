@@ -23,7 +23,7 @@
   version reste une proposition. Une proposition complète se valide aussi telle quelle.
 
   Le bandeau est rendu ICI et non par l'onglet : « À relire » ou « Périmée » doit se lire
-  sans déplier, et c'est ce composant qui lit l'état (arbitrage n° 140).
+  sans déplier, et c'est ce composant qui lit l'état (arbitrage n° 141).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';

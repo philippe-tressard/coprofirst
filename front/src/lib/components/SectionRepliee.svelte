@@ -24,7 +24,7 @@
 -->
 <script lang="ts">
 	import Compte from '#lib/components/Compte.svelte';
-	import { enVueApresRendu } from '#lib/accordeon.ts';
+	import { enVueSiDeplace } from '#lib/accordeon.ts';
 
 	/** L'intitulé, emoji compris — c'est l'appelant qui nomme sa section. */
 	export let titre: string;
@@ -49,7 +49,7 @@
 	 *   tapait n'est pas perdu quand une section voisine s'ouvre (#4364). */
 	export let garder = false;
 	/**  Le niveau de titre, quand le bandeau remplace le titre d'une section d'écran : un
-	 *   lecteur d'écran parcourt la page par ses titres, pliée ou non (arbitrage n° 140). Le slot
+	 *   lecteur d'écran parcourt la page par ses titres, pliée ou non (arbitrage n° 141). Le slot
 	 *   `avant` porte alors le pictogramme que ce titre avait (drapeau, icône au trait). */
 	export let niveau: 2 | 3 | null = null;
 
@@ -62,10 +62,9 @@
 			ouvert = !ouvert;
 			return;
 		}
-		const ouvre = !ouvert;
-		surBascule();
 		//  La voisine qui se replie au-dessus emporte le bandeau qu'on vient de toucher.
-		if (ouvre) enVueApresRendu(racine);
+		if (ouvert) surBascule();
+		else enVueSiDeplace(racine, surBascule);
 	}
 </script>
 

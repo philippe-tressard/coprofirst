@@ -7,7 +7,7 @@
   re-dérivation et les périmètres manuels de `routers/lots_admin.py`.
 
   Les trois blocs du haut — constats, clés de charges, plan — sont des bandeaux pliés à
-  l'arrivée (arbitrage n° 140) : on vient ici chercher un lot. Le nombre de constats se lit plié.
+  l'arrivée (arbitrage n° 141) : on vient ici chercher un lot. Le nombre de constats se lit plié.
 
   - Un lot ne se CRÉE pas ici : il naît d'un acte, il entre par l'import.
   - Un périmètre DÉRIVÉ se recalcule (« Recalculer les périmètres »), il ne se

@@ -128,7 +128,8 @@ pleine ne reçoit plus d'entrée, une révision s'y écrit à sa place.
 - **Décidé** : la pastille retenue — « Tous » compris — porte le nombre affiché (filtres et recherche appliqués), en vignette `Compte` inversée ; les autres n'en portent pas.
 - **Pourquoi** : « compteur uniquement pour la pastille retenue », à appliquer à toute nouvelle demande.
 - **Écarté** : un nombre dans chaque pastille (maquette B, livrée en v2.130.0), puis quatre autres variantes — maquette J retenue parmi dix.
-- **Tenu par** : `npm run lint:compte-filtres`, `e2e/compte-filtres-affaires`.
+- **Tenu par** : `npm run lint:compte-filtres`, `e2e/compte-filtres-affaires`, `e2e/pastille-me-concerne` (le fil).
+- **Historique** : 31/12/2026, l'utilisateur : au fil d'activité, les Archives n'entrent dans le nombre que dépliées.
 
 ### n° 19 · en vigueur — La page Affaires est le standard des listes du site
 10/10/2026 · #1819 · l'utilisateur, sur maquette puis demande · §3 « La carte d'AFFAIRE »

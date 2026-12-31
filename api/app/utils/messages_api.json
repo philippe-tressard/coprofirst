@@ -2642,6 +2642,10 @@
       "fr": "Un consommable ne se rend pas : prenez-le dans le stock.",
       "en": "Consumables are not returned: take one from the stock."
     },
+    "consommable_ne_tombe_pas_en_panne": {
+      "fr": "Un consommable ne tombe pas en panne : corrigez son stock.",
+      "en": "A consumable cannot have a fault: correct its stock instead."
+    },
     "pas_un_stock": {
       "fr": "Cette fiche n'est pas un stock de consommables.",
       "en": "This record is not a stock of consumables."

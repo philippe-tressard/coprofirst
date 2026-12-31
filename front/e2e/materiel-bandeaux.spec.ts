@@ -5,13 +5,18 @@
  *  à la fois, les Archives comprises ; un type seul, ou une étiquette scannée, s'ouvre sans
  *  clic ; ce qu'on tapait survit au repli. Un consommable se prend en un appui et se
  *  réapprovisionne de ce qu'on AJOUTE ; il ne se confie pas ; corriger sa note ne renvoie pas
- *  un stock périmé. Les règles du stock sont au serveur : `api/tests/test_materiel.py`.
+ *  un stock périmé. Les règles du stock sont au serveur :
+ *  `api/tests/test_materiel_stock.py`.
  */
 import type { Page } from '@playwright/test';
 import type { ObjetCommun } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
 import { simulerAnglais } from './anglais';
-import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
+import {
+	attendreSansDefilementHorizontal,
+	deplierEnBasSansDefiler,
+	elargirLeTexte,
+} from './defilement';
 import { ECRAN, fiche, objet, ouvrir } from './materiel-donnees';
 import { releverEnvois } from './releves';
 
@@ -75,6 +80,25 @@ test('ouvrir un bandeau sous une longue liste laisse son titre à l’écran @mi
 	await expect.poll(() => visibles(page)).toEqual([3]);
 	await expect(bandeau(page, CONSOMMABLES)).toBeInViewport({ ratio: 1 });
 	await expect(fiche(page, 3)).toBeInViewport();
+});
+
+test('un bandeau seul s’ouvre sans faire défiler la page @mise-en-page', async ({ page }) => {
+	const cles = Array.from({ length: 12 }, (_, i) => objet(i + 10, { repere: `C-${i + 10}` }));
+	await ouvrir(page, cles);
+	//  Au clic, sans ancre : une étiquette scannée ferait encore défiler la page pendant la mesure.
+	await fiche(page, 10).getByRole('button', { name: /^C-10/ }).click();
+	await deplierEnBasSansDefiler(bandeau(page, /^Qui l’a eu/), () =>
+		expect(page.getByText('Personne ne l’a encore rendu')).toBeAttached(),
+	);
+});
+
+test('« Épuisé » isole les stocks à racheter', async ({ page }) => {
+	await ouvrir(page, [...TOUT.filter((o) => o.id !== 3), stock(0), { ...stock(4), id: 5 }]);
+	const suivi = page.getByRole('group', { name: 'Suivi' });
+	await suivi.getByRole('button', { name: /^Épuisé/ }).click();
+	await expect.poll(() => visibles(page)).toEqual([3]);
+	await suivi.getByRole('button', { name: /^En panne ou introuvable/ }).click();
+	await expect.poll(() => visibles(page)).toEqual([]);
 });
 
 test('l’étiquette scannée ouvre son bandeau et sa fiche', async ({ page }) => {
@@ -161,6 +185,7 @@ test('corriger une note ne renvoie pas le stock ; corriger le stock, si', async 
 	);
 	const corriger = async (champ: RegExp, valeur: string) => {
 		await fiche(page, 3).getByRole('button', { name: 'Corriger la fiche' }).click();
+		await expect(fiche(page, 3)).toContainText('ce total remplace le stock');
 		await fiche(page, 3).getByLabel(champ).fill(valeur);
 		await fiche(page, 3).getByRole('button', { name: 'Enregistrer' }).click();
 		await expect(fiche(page, 3).getByRole('button', { name: 'Enregistrer' })).toHaveCount(0);

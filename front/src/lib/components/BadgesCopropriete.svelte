@@ -57,6 +57,8 @@
 <script lang="ts">
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { TYPES_ACCES, type ColonneParc } from '#lib/types-acces.ts';
+	import { ouvertOuSeul, basculer, rouvertParUneAutreListe } from '#lib/accordeon.ts';
+	import { enStock, grouperParc, trierParc, type LigneParc } from '#lib/parc-acces.ts';
 	import { onMount } from 'svelte';
 	import ConstatsBadges from '#lib/components/ConstatsBadges.svelte';
 	import { acces as accesApi, type AccesAdmin, type LigneStock } from '#lib/api/index.ts';
@@ -118,7 +120,7 @@
 		formOuvert = true;
 	}
 
-	function ouvrirEdition(a: AccesAdmin & { type: string }) {
+	function ouvrirEdition(a: LigneParc) {
 		saisie = saisieDepuis(a, propositions.baux);
 		editId = `${a.type}-${a.id}`;
 		formOuvert = false;
@@ -142,13 +144,13 @@
 		//  soixante-huitième écriture de ce ternaire (`lint:message-erreur`).
 		await tenter(async () => {
 			const corps = corpsDeSaisie(saisie, !!editId);
-			if (editId) {
-				const [type, id] = editId.split('-');
-				await accesApi.modifierAcces(type, Number(id), corps);
-			} else {
-				await accesApi.creerAcces(saisie.type, corps);
-			}
+			const [type, id] = editId?.split('-') ?? [];
+			const ecrit = editId
+				? await accesApi.modifierAcces(type, Number(id), corps)
+				: await accesApi.creerAcces(saisie.type, corps);
 			await recharger();
+			//  Son porteur se déplie : replié, le badge qu'on vient d'écrire serait hors de vue.
+			porteurChoisi = ecrit.porteur_nom;
 			version += 1;
 			fermer();
 		});
@@ -157,7 +159,7 @@
 
 	//  🔒 Réservé à l'admin côté SERVEUR : le bouton ne s'affiche que pour lui,
 	//  et l'écran dit alors la même chose que le serveur — ni plus, ni moins.
-	async function supprimer(a: AccesAdmin & { type: string }) {
+	async function supprimer(a: LigneParc) {
 		//  ⚠️ `confirmerPuis` et non `confirmer` + `tenter` : le couple
 		//  « demander, faire, annoncer » est écrit UNE fois dans le dépôt, et le
 		//  recomposer ici en serait la copie suivante.
@@ -206,9 +208,8 @@
 	 *  retrouvé. Triée par code, elle dispersait les trois badges d'un même
 	 *  porteur sur trois écrans.
 	 *
-	 *  ⚠️ Un tri, pas un regroupement : les lignes restent des lignes. Grouper
-	 *  demanderait de décider ce qu'on affiche pour un porteur sans badge, et la
-	 *  table ne répond pas à cette question-là. */
+	 *  Depuis le 31/12/2026, ce tri-là PLIE la liste par porteur ; les autres la
+	 *  montrent en entier (`#lib/parc-acces`). */
 	let triCol: ColonneParc = 'porteur';
 	let triAsc = true;
 
@@ -222,28 +223,6 @@
 		}
 	}
 
-	/**  La valeur comparée pour une ligne. `localeCompare` avec `sensitivity`
-	 *   pour que « Ébert » se range après « Dupont » et non en fin de liste, et `numeric`
-	 *   pour que la place 2 passe avant la 10 (#3975). */
-	function cle(a: (typeof toutes)[number]): string {
-		if (triCol === 'type') return a.type ?? '';
-		if (triCol === 'lot') return a.lot_libelle ?? '';
-		//  ⚠️ Trié sur les CODES, pas sur le libellé : le libellé dépend de
-		//  l'arbre, qui peut n'être pas encore chargé — l'ordre changerait alors
-		//  sous les yeux. Les codes, eux, arrivent avec la ligne.
-		if (triCol === 'acces') return (a.perimetre_cible ?? []).join(' ');
-		if (triCol === 'statut') return a.statut ?? '';
-		//  Un instant ISO se range comme une chaîne ; jamais modifié = vide, en tête.
-		if (triCol === 'modifie') return a.modifie_le ?? '';
-		return a.code ?? '';
-	}
-
-	/** Ni lot, ni détenteur, ni prestataire : personne à nommer. */
-	const sansPorteur = (a: AccesAdmin) => !a.lot_id && !a.porteur_id && !a.prestataire_id;
-
-	/** Celui-là attend en stock — perdu ou suspendu, il n'y est pas. */
-	const enStock = (a: AccesAdmin) => sansPorteur(a) && a.statut === 'actif';
-
 	/** Les badges d'une ligne du stock : les mêmes, ici, où ils se corrigent et se retirent. */
 	function voirLeStock(ligne: LigneStock) {
 		filtreType = ligne.type;
@@ -255,30 +234,26 @@
 		revelerCible('tous-les-badges');
 	}
 
-	$: filtrees = toutes
-		.filter((a) => !filtreType || a.type === filtreType)
-		.filter((a) => !filtreOu || enStock(a))
-		.filter((a) => contientTousLesMots([a.code, a.porteur_nom, a.lot_libelle], recherche))
-		//  ⚠️ Trié APRÈS les filtres : trier d'abord ferait le même travail sur des
-		//  lignes qu'on s'apprête à écarter.
-		//  🔴 La colonne « Porteur » classe sur le NOM DE FAMILLE, pas sur la
-		//  chaîne affichée : `porteur_nom` vaut « Alain FAURE », et trier dessus
-		//  rangeait Alain à la lettre A (signalé à l'écran le 15/09/2026).
-		//
-		//  Le RANG vient du serveur (`porteur_rang`, nom puis prénom, #2522) : l'app
-		//  iOS classe de même sans recomposer la règle. Il range le porteur AFFICHÉ —
-		//  ceux du lot compris, avec ou sans compte. Un badge en stock (ni lot ni
-		//  détenteur) reste à la fin dans les deux sens : il n'a pas à ouvrir la liste.
-		//  🔴 Ce test lisait `porteur_id` (qui l'a en main) : trié, tout badge posé
-		//  sur un lot retombait dans l'ordre des codes (signalé le 16/12/2026).
-		.sort((x, y) => {
-			const ordre = triAsc ? 1 : -1;
-			if (triCol === 'porteur') {
-				if (sansPorteur(x) !== sansPorteur(y)) return sansPorteur(x) ? 1 : -1;
-				return ordre * (x.porteur_rang - y.porteur_rang);
-			}
-			return ordre * cle(x).localeCompare(cle(y), 'fr', { sensitivity: 'base', numeric: true });
-		});
+	//  ⚠️ Trié APRÈS les filtres : trier d'abord ferait le même travail sur des
+	//  lignes qu'on s'apprête à écarter.
+	$: filtrees = trierParc(
+		toutes
+			.filter((a) => !filtreType || a.type === filtreType)
+			.filter((a) => !filtreOu || enStock(a))
+			.filter((a) => contientTousLesMots([a.code, a.porteur_nom, a.lot_libelle], recherche)),
+		triCol,
+		triAsc,
+	);
+
+	//  Un porteur déplié à la fois (arbitrage n° 17) ; seul à répondre, il s'ouvre sans clic.
+	let porteurChoisi: string | null | undefined = undefined;
+	const autreListe = rouvertParUneAutreListe(
+		() => porteurChoisi,
+		(choix) => (porteurChoisi = choix),
+	);
+	$: autreListe(filtreType, filtreOu, recherche);
+	$: groupes = grouperParc(filtrees, triCol);
+	$: porteurOuvert = ouvertOuSeul(groupes, porteurChoisi, (g, nom) => g.nom === nom)?.nom ?? null;
 
 	//  Le libellé d'un type, dans la langue de l'écran (#3301) : la table reste en français.
 	$: labelType = Object.fromEntries(TYPES.map((x) => [x.val, $t(x.label)])) as Record<
@@ -316,6 +291,7 @@
 			gras={{ enregistrer: $t('enregistrer'), corriger: $t('corriger'), exporter: $t('exporter') }}
 		/>
 		{$t('Seul un administrateur retire définitivement une ligne.')}
+		{$t('Trier par une autre colonne que le porteur déplie toute la liste.')}
 	</p>
 
 	<!--  Les RÉGLAGES de la liste, à la façon de la page Affaires — standard du
@@ -404,13 +380,15 @@
 			<p class="bc-aide">{$t('Aucun badge ne correspond à cette recherche.')}</p>
 		{:else}
 			<TableParcAcces
-				lignes={filtrees}
+				{groupes}
+				{porteurOuvert}
 				{labelType}
 				{triCol}
 				{triAsc}
 				{editId}
 				estAdmin={$isAdmin}
 				on:trier={(e) => trierPar(e.detail as typeof triCol)}
+				on:plier={(e) => (porteurChoisi = basculer(porteurOuvert, e.detail))}
 				on:editer={(e) => ouvrirEdition(e.detail)}
 				on:supprimer={(e) => supprimer(e.detail)}
 			>
