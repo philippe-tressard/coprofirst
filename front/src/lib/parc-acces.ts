@@ -74,6 +74,10 @@ export function trierParc(
  * PURE. Les lignes DÉJÀ TRIÉES, rangées sous leur porteur quand c'est lui qui les classe. Le nom
  * AFFICHÉ fait le groupe : deux conjoints sur un lot et l'un d'eux seul sur un autre sont deux
  * porteurs différents, à l'écran comme ici.
+ *
+ * ⚠️ Deux homonymes partagent donc une ligne ; leurs badges se distinguent par le lot. Ni
+ * `porteur_id` (qui l'a en main, vide pour un badge posé sur un lot) ni `lot_id` ne les sépare
+ * sans couper en deux la personne qui a plusieurs lots.
  */
 export function grouperParc(lignes: LigneParc[], colonne: ColonneParc): GroupeParc[] {
 	if (colonne !== 'porteur') return [{ nom: null, lignes }];
