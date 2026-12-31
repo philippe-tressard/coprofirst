@@ -71,6 +71,8 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'J’en prends': 'I’m taking one',
 	Réapprovisionner: 'Restock',
 	'Combien en ajouter': 'How many to add',
+	'{n} au plus : un stock ne dépasse pas {max} pièces.':
+		'{n} at most: a stock cannot go above {max} items.',
 	'{repere} : il en reste {n}': '{repere}: {n} left',
 	'{repere} : le stock est épuisé': '{repere}: out of stock',
 	'{repere} : {n} en stock': '{repere}: {n} in stock',
