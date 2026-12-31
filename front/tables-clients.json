@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.124.0",
+  "version": "1.125.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4888,6 +4888,7 @@
         "retour attendu le {date}": "due back on {date}",
         "garde permanente": "permanent custody",
         "noté par {auteur}": "recorded by {auteur}",
+        "retour enregistré par {auteur}": "return recorded by {auteur}",
         "Vu le {date} par {nom}": "Seen on {date} by {nom}",
         "Vu le {date}": "Seen on {date}",
         "Ajouté le {date}": "Added on {date}",

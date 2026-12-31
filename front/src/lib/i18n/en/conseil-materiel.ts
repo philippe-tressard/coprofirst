@@ -82,6 +82,7 @@ export const CONSEIL_MATERIEL: Record<string, string> = {
 	'retour attendu le {date}': 'due back on {date}',
 	'garde permanente': 'permanent custody',
 	'noté par {auteur}': 'recorded by {auteur}',
+	'retour enregistré par {auteur}': 'return recorded by {auteur}',
 	'Vu le {date} par {nom}': 'Seen on {date} by {nom}',
 	'Vu le {date}': 'Seen on {date}',
 	'Ajouté le {date}': 'Added on {date}',
