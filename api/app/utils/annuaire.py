@@ -42,6 +42,7 @@ from app.utils import noms
 from app.utils.etages import etage_label
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.liaison_annuaire import (
+    compte_a_juger,
     compte_de_la_fiche,
     exiger_comptes_ouverts,
     lien_a_revoir,
@@ -312,9 +313,7 @@ def rapprochement(
     trouve: dict = {
         "user_id": None,
         "inscrit_nom_affiche": None,
-        "lien_a_revoir": lien_a_revoir(
-            session.get(Utilisateur, lie) if lie is not None else None, nom, prenom
-        ),
+        "lien_a_revoir": lien_a_revoir(compte_a_juger(session, lie), nom, prenom),
         "batiment_id": None,
         "batiment_nom": None,
         "etage": None,
@@ -363,11 +362,7 @@ def rapprocher_les_saisies(session: Session, modele, entrees, *, localiser: bool
     from app.utils.rapprochement_noms import _cle_de_nom
 
     existants = {m.id: m for m in session.exec(select(modele)).all()}
-    exiger_comptes_ouverts(
-        session,
-        entrees,
-        {m.user_id for m in existants.values() if m.user_id is not None},
-    )
+    exiger_comptes_ouverts(session, entrees, existants)
     for entree in entrees:
         ancien = existants.get(entree.id) if entree.id is not None else None
         nom_saisi = ancien is None or _cle_de_nom(ancien.nom) != _cle_de_nom(entree.nom)
