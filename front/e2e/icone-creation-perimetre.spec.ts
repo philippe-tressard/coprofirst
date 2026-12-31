@@ -70,12 +70,12 @@ test('sous un périmètre, sans icône : rien n’est inventé', async ({ page }
 		'aria-pressed',
 		'true',
 	);
-	await boite.getByLabel(/Libellé/).fill('Local EDF');
+	await boite.getByLabel(/Libellé/).fill('Local compteurs');
 	await boite.getByRole('button', { name: 'Enregistrer' }).click();
 
 	await expect.poll(envoye).toMatchObject({
-		libelle: 'Local EDF',
-		code: 'locaux/local-edf',
+		libelle: 'Local compteurs',
+		code: 'locaux/local-compteurs',
 		icone: null,
 		parent: 'locaux',
 	});
