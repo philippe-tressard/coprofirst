@@ -147,9 +147,10 @@ def _page_du_lien(lien: str) -> pathlib.Path | None:
 
 #  `#lib/components/X.svelte` ou `./X.svelte` : un composant voisin s'importe aussi
 #  en relatif (`ListeAnnonces` → `./AnnonceCard.svelte`), et ne suivre que la
-#  première forme laissait l'ancre qu'il pose hors de la vue du contrôle.
+#  première forme laissait l'ancre qu'il pose hors de la vue du contrôle. Un import
+#  peut aussi nommer un type à côté : `import X, { type Y } from …` (#4438).
 _MOTIF_IMPORT_COMPOSANT = re.compile(
-    r"import\s+(\w+)\s+from\s+['\"](#lib/components/|\./)([\w./-]+\.svelte)['\"]"
+    r"import\s+(\w+)(?:\s*,\s*\{[^}]*\})?\s+from\s+['\"](#lib/components/|\./)([\w./-]+\.svelte)['\"]"
 )
 #: Un composant chargé AU GESTE : `ChargementDiffere charger={() =>
 #: import('#lib/components/OngletReglement.svelte')}`, rendu ensuite par
