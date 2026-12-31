@@ -49,7 +49,7 @@
 	 *   tapait n'est pas perdu quand une section voisine s'ouvre (#4364). */
 	export let garder = false;
 	/**  Le niveau de titre, quand le bandeau remplace le titre d'une section d'écran : un
-	 *   lecteur d'écran parcourt la page par ses titres, pliée ou non (arbitrage n° 142). Le slot
+	 *   lecteur d'écran parcourt la page par ses titres, pliée ou non (arbitrage n° 143). Le slot
 	 *   `avant` porte alors le pictogramme que ce titre avait (drapeau, icône au trait). */
 	export let niveau: 2 | 3 | null = null;
 

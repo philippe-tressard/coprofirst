@@ -1,5 +1,5 @@
 /*
- *  **Cinq écrans longs, pliés en bandeaux** (arbitrage n° 142) : l'annuaire du conseil, Admin ›
+ *  **Cinq écrans longs, pliés en bandeaux** (arbitrage n° 143) : l'annuaire du conseil, Admin ›
  *  Audit lots et Lots (`admin-lots.spec.ts`), la Fiche de la résidence et le carnet d'entretien.
  *
  *  Ce que chacun promet : plié à l'arrivée, un seul bandeau ouvert à la fois ; ce qui demande

@@ -114,7 +114,7 @@ test('les constats comptés sur leur bandeau, et le détail d’un lot distingue
 	page,
 }) => {
 	await ouvrir(page);
-	//  Pliés à l'arrivée (arbitrage n° 142) : le compte se lit sans ouvrir.
+	//  Pliés à l'arrivée (arbitrage n° 143) : le compte se lit sans ouvrir.
 	await expect(bandeau(page, /Constats/)).toHaveText(/Constats\s*1/);
 	await expect(page.getByText('Lot sans propriétaire actif')).toHaveCount(0);
 	await deplier(page, /Constats/);

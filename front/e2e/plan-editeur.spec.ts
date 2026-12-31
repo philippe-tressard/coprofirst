@@ -101,7 +101,7 @@ test.describe('l’éditeur, au bureau', () => {
 		await expect(toile(page).locator('.porte-allumee')).toHaveCount(0);
 	});
 
-	test('replié, le plan garde son dessin et n’écoute plus le clavier (arbitrage n° 142)', async ({
+	test('replié, le plan garde son dessin et n’écoute plus le clavier (arbitrage n° 143)', async ({
 		page,
 	}) => {
 		await ouvrirLEditeur(page);

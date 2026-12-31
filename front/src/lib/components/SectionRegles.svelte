@@ -89,7 +89,7 @@
 	import FormulaireDocument from './FormulaireDocument.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
-	/** Le bandeau, plié ou non : `RubriquesResidence` n'en ouvre qu'un (arbitrage n° 142). */
+	/** Le bandeau, plié ou non : `RubriquesResidence` n'en ouvre qu'un (arbitrage n° 143). */
 	export let depliee: boolean;
 	export let surBascule: () => void;
 

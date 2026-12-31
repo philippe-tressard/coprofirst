@@ -309,7 +309,14 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : un filtre par catégorie dans la FAQ (n° 58) ; une recherche dans les baux, les contrats, la Communauté, les annonces de hall, les notifications et les documents de la résidence, dont les listes sont courtes.
 - **Tenu par** : `api/tests/test_courriels_affaires_route.py`, `api/tests/test_historique_courriels.py`, `front/e2e/recherches-trois-ecrans.spec.ts`.
 
-### n° 142 · en vigueur — Cinq écrans longs en bandeaux pliés
+### n° 142 · en vigueur — Matériel & clés : le rangement dit son périmètre, à côté du lieu exact
+31/12/2026 · #4435 · l'utilisateur, sur capture ; règles dérivées (facultatif, la carte, la fiche suivante) · non écrit dans `SKILL.md`
+- **Décidé** : dans la section « Rangement », « Périmètre » et « Lieu exact » tiennent sur la même ligne, l'un sous l'autre au téléphone. Il vaut pour les trois types.
+- **Règles dérivées** : il est facultatif, un nom et un lieu exact suffisent toujours (n° 134). La carte l'écrit devant le lieu exact, après 📍 ; le badge 🔹 reste à ce que la clé ouvre. La recherche le lit, et la fiche suivante le reprend. Il ne sort ni sur l'étiquette, ni dans une cloche.
+- **Pourquoi** : « Local eau » ne dit pas dans quel bâtiment.
+- **Tenu par** : `front/e2e/materiel-perimetre-rangement.spec.ts`, `api/tests/test_materiel.py`.
+
+### n° 143 · en vigueur — Cinq écrans longs en bandeaux pliés
 31/12/2026 · #4438 · l'utilisateur, page par page, sur une liste de huit ; règles dérivées (ce qui se lit plié, les liens, le clavier) · non écrit dans `SKILL.md`
 - **Décidé** : Annuaire CS & Syndic (les deux consignes de la fiche arrivant), Admin › Audit lots (un bandeau par compte, les deux relevés), Résidence › Fiche (règles, plans, règlement, comptes-rendus d'AG, diagnostics), Résidence › Carnet d'entretien (un bandeau par équipement) et Admin › Lots (constats, clés de charges, plan) arrivent pliés, un seul ouvert à la fois (n° 17). Restent ouverts : l'identité de la résidence, le conseil et le syndic, les recherches, les filtres, l'alerte des visites en retard, le tableau des lots.
 - **Règles dérivées** : ce qui demande d'agir se lit SANS déplier — constats, version anglaise à relire, visites attendues, rattachements manquants, « Chargement impossible » (jamais « 0 » sur une lecture ratée). Un lien `#doc-…` ou `#diag-…` ouvre la rubrique qui porte l'élément. Un équipement ou un compte seul s'ouvre sans clic. Une saisie en cours survit au repli (`garder`), et un éditeur replié n'écoute plus le clavier. `SectionRepliee` porte le niveau de titre (`niveau`).

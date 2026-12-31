@@ -22,7 +22,7 @@
   la gouttière porte la date et l'ORIGINE (contrat, intervention, affaire), les
   filtres vivent dans la grille des réglages (`ReglagesListe`).
 
-  📁 Un bandeau par équipement, pliés à l'arrivée (arbitrage n° 142). Plié, chacun dit son
+  📁 Un bandeau par équipement, pliés à l'arrivée (arbitrage n° 143). Plié, chacun dit son
   nombre d'entrées, la date de la plus récente et ses visites en retard : un équipement que
   personne n'a visité depuis trois ans se voit donc toujours d'un coup d'œil.
 -->

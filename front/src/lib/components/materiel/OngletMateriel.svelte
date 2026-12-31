@@ -138,7 +138,7 @@
 
 	function ouvrirCreation() {
 		//  On vide un tiroir : la suivante est du même type, au même endroit.
-		nouveau = saisieViergeObjet(nouveau.nature, nouveau.rangement);
+		nouveau = saisieViergeObjet(nouveau);
 		editId = null;
 		creationOuverte = true;
 	}
