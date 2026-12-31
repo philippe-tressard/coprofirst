@@ -79,6 +79,12 @@ def _exiger_pret(objet: ObjetCommun) -> None:
         raise HTTPException(422, "Un consommable ne se rend pas : prenez-le dans le stock.")
 
 
+def _exiger_qui_tombe_en_panne(objet: ObjetCommun) -> None:
+    """« En panne » retirerait « J'en prends » d'un stock ; lever une panne reste permis."""
+    if objet.nature == CONSOMMABLE:
+        raise HTTPException(422, "Un consommable ne tombe pas en panne : corrigez son stock.")
+
+
 def _exiger_stock(objet: ObjetCommun) -> None:
     if objet.nature != CONSOMMABLE:
         raise HTTPException(422, "Cette fiche n'est pas un stock de consommables.")
@@ -167,6 +173,8 @@ def creer(session: Session, saisie: ObjetCree) -> ObjetCommun:
 
 def modifier(session: Session, objet_id: int, saisie: ObjetModifie) -> ObjetCommun:
     objet = verrouiller(session, objet_id)
+    if saisie.en_panne:
+        _exiger_qui_tombe_en_panne(objet)
     #  Compté AVANT de toucher la fiche : la requête enverrait un repère déjà pris à la base
     #  hors de `_enregistrer`, qui sait le dire.
     hors_de_place = objet.perdus + _dehors(session, objet_id)
@@ -343,14 +351,16 @@ def changer_retour(session: Session, detention_id: int, retour: Optional[date]) 
 
 
 def consommer(session: Session, objet_id: int, acteur: Utilisateur) -> ObjetCommun:
-    """« J'en prends » : un de moins. Qui l'a pris ne se note pas, il ne le rendra pas."""
+    """« J'en prends » : un de moins. Qui l'a pris ne se note pas, il ne le rendra pas :
+    la fiche dit quand on a vu le stock, sans nom (#4420)."""
     objet = verrouiller(session, objet_id)
     _exiger_actif(objet)
     _exiger_stock(objet)
     if not objet.quantite:
         raise HTTPException(409, "Le stock est épuisé : rafraîchissez la page.")
     objet.quantite -= 1
-    _vu(objet, acteur)
+    objet.vu_le = horloge.maintenant()
+    objet.vu_par_id = None
     session.add(objet)
     session.commit()
     return objet

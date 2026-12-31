@@ -279,8 +279,32 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 ### n° 138 · en vigueur — Matériel & clés : un bandeau par type, et le consommable est un stock
 31/12/2026 · #4415 · l'utilisateur, sur deux questions ; règles dérivées (le type seul, le scan, ce qui s'envoie) · non écrit dans `SKILL.md`
 - **Décidé** : la liste montre un bandeau par type présent (🔑 Clés, 🧰 Matériel, 💡 Consommables) avec son compte, tous pliés à l'arrivée ; un seul s'ouvre à la fois, 📁 Archives comprises (n° 17), et chaque fiche garde sa carte. Un consommable est un stock décompté : « J'en prends » en retire un en un appui, « Réapprovisionner » en remet ; à zéro, « Épuisé ». Il ne se prête pas : ni retour, ni rappel, ni « Confier à… ».
-- **Règles dérivées** : un type seul s'ouvre sans clic, une étiquette scannée ouvre son bandeau et sa fiche. « Réapprovisionner » demande ce qu'on AJOUTE, pas le total : deux personnes qui rangent s'additionnent. Corriger une fiche n'envoie la quantité que si elle a changé.
+- **Règles dérivées** : un type seul s'ouvre sans clic, une étiquette scannée ouvre son bandeau et sa fiche. « Réapprovisionner » demande ce qu'on AJOUTE, pas le total : deux personnes qui rangent s'additionnent. Corriger une fiche n'envoie la quantité que si elle a changé ; changée, elle remplace le stock, prises d'entre-temps comprises, et le champ le dit. « J'en prends » garde la date, jamais le nom. « En panne » est refusé à un stock. « Épuisé » a sa pastille de suivi. Un bandeau ne fait défiler la page que si une voisine, en se repliant, l'a déplacé (#4420, 31/12/2026).
 - **Pourquoi** : « comme type de matériel : consommable (ampoules, ...) », « des sections pliables par type de matériel ».
 - **Écarté** : un seuil d'alerte « À racheter » ; un consommable sans compte ; le premier bandeau ouvert à l'arrivée.
 - **Remplace** : au n° 134, la liste à plat et le stock laissé en attente.
-- **Tenu par** : `front/e2e/materiel-bandeaux.spec.ts`, `api/tests/test_materiel.py`, `npm run lint:accordeon`.
+- **Tenu par** : `front/e2e/materiel-bandeaux.spec.ts`, `api/tests/test_materiel_stock.py`, `npm run lint:accordeon`.
+
+### n° 139 · en vigueur — Le parc des badges se plie par porteur, et par lui seul
+31/12/2026 · — · l'utilisateur ; règles dérivées (les autres tris, la correction) · non écrit dans `SKILL.md`
+- **Décidé** : Espace CS › Badges & télécommandes montre une ligne par porteur, avec son compte, toutes pliées à l'arrivée ; dépliée, elle montre d'un coup ses badges ET ses télécommandes. Un seul porteur ouvert à la fois (n° 17). Le pliage vit dans le tableau : les colonnes restent alignées, l'en-tête de tri reste unique.
+- **Règles dérivées** : seul le tri « Porteur », celui de l'arrivée, plie ; trier par une autre colonne montre toute la liste, puisque « les derniers modifiés » se lit d'un porteur à l'autre. Un porteur seul à répondre s'ouvre sans clic. Celui dont on corrige un badge reste ouvert, et le badge enregistré se retrouve déplié chez son porteur.
+- **Pourquoi** : la liste entière faisait défiler tout le parc pour lire ce que détient une personne.
+- **Écarté** : un second pliage par type, demandé puis retiré le même jour (« pour tout voir »).
+- **Tenu par** : `front/e2e/badges-par-porteur.spec.ts`, `npm run lint:accordeon`.
+
+### n° 140 · en vigueur — Une liste à une seule rangée de pastilles porte sa recherche sur la même ligne
+31/12/2026 · #4429 · l'utilisateur, sur capture puis maquette ; règles dérivées (l'aide, les bandeaux, les Archives) · `LISTES.md` §5 bis
+- **Décidé** : sur le fil d'activité de l'accueil, la recherche tient sur la ligne « Portée » (`ReglagesUneLigne`) : aux deux tiers de l'espace libre, calée sur le bord droit des cartes. Au téléphone, une loupe ouvre le champ à la place des pastilles et ✕ les ramène. Sans pastille, le champ est seul sur la ligne. Le fil seul : les autres listes gardent la recherche en tête (n° 19), et l'action d'un onglet d'Admin sa rangée (n° 79).
+- **Règles dérivées** : l'aide « Cherche dans » ne paraît que dans le champ, par-dessus, pour que la liste ne bouge pas. Un dossier suit la recherche du serveur, toute autre carte ce qu'elle montre. Une recherche se lit à plat, Archives comprises, et le compteur dit les cartes visibles. Les urgences et les épinglés trouvés y reviennent, leur bandeau restant en place : c'est la seule exception au n° 129, et la carte ne se déplie qu'à un endroit.
+- **Pourquoi** : « ajouter une recherche sur les 2/3 de l'espace vide en conservant la ligne ».
+- **Écarté** : masquer les bandeaux à la frappe (le champ sauterait sous les doigts) ; ouvrir les Archives d'office ; étendre la ligne aux autres écrans.
+- **Tenu par** : `front/e2e/recherche-fil.spec.ts`.
+
+### n° 141 · en vigueur — Trois listes de plus se cherchent : FAQ, Courriels dossiers, historique des envois
+31/12/2026 · #4428 · l'utilisateur, parmi les écrans proposés ; règles dérivées (ce que lit la recherche, ce qui reste affiché) · §5 bis
+- **Décidé** : la FAQ cherche dans la question, la réponse et la catégorie. Les Courriels dossiers et l'historique des envois se cherchent et se filtrent (verdict, statut) sur tout ce qui est conservé, au serveur.
+- **Règles dérivées** : un message à classer reste affiché tant qu'il attend, au-delà des derniers. Un message classé suit l'issue qu'on lui a donnée : rattaché ou devenu un dossier, il est « Ajouté au fil » ; écarté, « Ignoré ». Le conseil cherche un expéditeur par son nom, jamais par son adresse, qu'il ne voit pas.
+- **Pourquoi** : « retient uniquement ou cela est réellement pertinent » ; un message à classer était sorti des vingt affichés.
+- **Écarté** : un filtre par catégorie dans la FAQ (n° 58) ; une recherche dans les baux, les contrats, la Communauté, les annonces de hall, les notifications et les documents de la résidence, dont les listes sont courtes.
+- **Tenu par** : `api/tests/test_courriels_affaires_route.py`, `api/tests/test_historique_courriels.py`, `front/e2e/recherches-trois-ecrans.spec.ts`.
