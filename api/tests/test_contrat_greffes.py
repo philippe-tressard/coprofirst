@@ -345,7 +345,7 @@ def test_l_android_ne_declare_ni_reponses_ni_jetons():
     greffe = gr.Greffe("v3.158.1", jetons=("GET /flux",))
     valeurs = da.lire_plancher_env(PLANCHER_ENV)
     assert da.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs) == [
-        "app 1 : `plancher.env` ne porte ni réponses ni jetons — greffe à revoir"
+        "app 1 : `plancher.env` ne porte ni chemins relus ni jetons — greffe à revoir"
     ]
 
 
