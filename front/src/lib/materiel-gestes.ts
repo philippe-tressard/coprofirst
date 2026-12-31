@@ -21,6 +21,7 @@ import { confirmer } from '#lib/confirmation.ts';
 import { fmtDate } from '#lib/date.ts';
 import { tenter } from '#lib/erreurs.ts';
 import { t as traduction, type Traduire } from '#lib/i18n/index.ts';
+import { ouSeRange } from '#lib/materiel.ts';
 import { fmtNombre } from '#lib/utils.ts';
 
 export interface GestesObjet {
@@ -87,7 +88,7 @@ export function gestesObjet(
 				(maj, t) =>
 					t('{repere} est rendu : {rangement}', {
 						repere: o.repere,
-						rangement: maj.rangement,
+						rangement: ouSeRange(maj),
 					}),
 			),
 		confier: (o, remise) =>

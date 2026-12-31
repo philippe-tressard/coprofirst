@@ -11,7 +11,15 @@
 import { simulerAnglais } from './anglais';
 import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
-import { ECRAN, fiche, objet, ouvrir, SORTIE, sortie } from './materiel-donnees';
+import {
+	commencerUnMateriel,
+	ECRAN,
+	fiche,
+	objet,
+	ouvrir,
+	SORTIE,
+	sortie,
+} from './materiel-donnees';
 import { releverEnvois } from './releves';
 
 test('le QR code ouvre SA fiche, titre visible sous l’en-tête — onglet déjà ouvert compris', async ({
@@ -108,15 +116,7 @@ test('une photo qui part encore retient « Enregistrer », et part avec la fiche
 		await depot;
 		await route.fulfill({ json: { url: '/uploads/fichiers/tondeuse.jpg' } });
 	});
-	await page.route('**/api/materiel', (route) =>
-		route.request().method() === 'POST' ? route.fulfill({ json: cree }) : route.fallback(),
-	);
-
-	await page.getByRole('button', { name: 'Ajouter une clé ou un matériel' }).click();
-	const formulaire = page.getByRole('group', { name: 'Ajouter une clé ou un matériel' });
-	const enregistrer = formulaire.getByRole('button', { name: 'Enregistrer' });
-	await formulaire.getByRole('button', { name: /Matériel/ }).click();
-	await formulaire.getByLabel(/^Nom/).fill('Tondeuse');
+	const { formulaire, enregistrer } = await commencerUnMateriel(page, cree);
 	await expect(enregistrer).toBeDisabled();
 	await formulaire.getByLabel(/^Lieu exact/).fill('Local jardin');
 	await expect(enregistrer).toBeEnabled();

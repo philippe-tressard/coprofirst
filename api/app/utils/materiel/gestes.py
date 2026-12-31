@@ -126,8 +126,8 @@ def objet_de_la_detention(session: Session, detention_id: int) -> ObjetCommun:
 
 
 def _codes_json(codes: Optional[list[str]]) -> Optional[str]:
-    """Ce que la clé ouvre, sous sa forme stockée. Vide : on ne sait pas, et on ne dit pas
-    « toute la copropriété » à la place."""
+    """Ce que la clé ouvre, ou le périmètre du rangement, sous sa forme stockée. Vide : on ne
+    sait pas, et on ne dit pas « toute la copropriété » à la place."""
     if not codes:
         return None
     connus = arbre()
@@ -157,12 +157,16 @@ def _enregistrer(session: Session, objet: ObjetCommun) -> None:
         raise HTTPException(409, "Ce repère est déjà pris : choisissez-en un autre.") from exc
 
 
+#: Les champs qui portent des codes de périmètre, stockés en JSON.
+_PERIMETRES = ("perimetre_cible", "rangement_perimetre")
+
+
 def creer(session: Session, saisie: ObjetCree) -> ObjetCommun:
-    champs = saisie.model_dump(exclude={"repere", "perimetre_cible", "photos"})
+    champs = saisie.model_dump(exclude={"repere", "photos", *_PERIMETRES})
     objet = ObjetCommun(
         **champs,
         repere=saisie.repere or _prochain_repere(session, saisie.nature),
-        perimetre_cible=_codes_json(saisie.perimetre_cible),
+        **{champ: _codes_json(getattr(saisie, champ)) for champ in _PERIMETRES},
     )
     _exiger_quantite(objet)
     _enregistrer(session, objet)
@@ -179,8 +183,9 @@ def modifier(session: Session, objet_id: int, saisie: ObjetModifie) -> ObjetComm
     #  hors de `_enregistrer`, qui sait le dire.
     hors_de_place = objet.perdus + _dehors(session, objet_id)
     envoyes = saisie.model_dump(exclude_unset=True)
-    if "perimetre_cible" in envoyes:
-        objet.perimetre_cible = _codes_json(envoyes.pop("perimetre_cible"))
+    for champ in _PERIMETRES:
+        if champ in envoyes:
+            setattr(objet, champ, _codes_json(envoyes.pop(champ)))
     #  Un champ obligatoire envoyé vide ne s'efface pas ; la note, si.
     for champ, valeur in envoyes.items():
         if valeur is not None or champ == "note":

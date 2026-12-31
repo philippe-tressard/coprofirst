@@ -2,7 +2,7 @@
  *  Les fiches témoins d'Espace CS › Matériel & clés (#4362, #4415) et l'ouverture de l'onglet,
  *  API simulée : `materiel-cles.spec.ts` et `materiel-bandeaux.spec.ts` lisent les mêmes.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Detention, ObjetCommun } from '../src/lib/api';
 import { attendreHydratation, simulerApi } from './aides';
 
@@ -22,6 +22,8 @@ export function objet(id: number, ajouts: Partial<ObjetCommun> = {}): ObjetCommu
 		perimetre_cible: [],
 		ouvre_libelle: '',
 		rangement: 'Boîte à clés du local vélos',
+		rangement_perimetre: [],
+		rangement_lieu: '',
 		en_panne: false,
 		note: null,
 		photos_urls: [],
@@ -73,6 +75,25 @@ export async function ouvrir(
 	});
 	await page.goto(ECRAN + ancre);
 	await attendreHydratation(page);
+}
+
+const AJOUTER = 'Ajouter une clé ou un matériel';
+
+/** Le formulaire d'une fiche neuve, ouvert. */
+export async function ouvrirLAjout(page: Page): Promise<Locator> {
+	await page.getByRole('button', { name: AJOUTER }).click();
+	return page.getByRole('group', { name: AJOUTER });
+}
+
+/** Un matériel en saisie, son nom écrit ; l'ajout rendra `creee`. À appeler après `ouvrir`. */
+export async function commencerUnMateriel(page: Page, creee: ObjetCommun) {
+	await page.route('**/api/materiel', (route) =>
+		route.request().method() === 'POST' ? route.fulfill({ json: creee }) : route.fallback(),
+	);
+	const formulaire = await ouvrirLAjout(page);
+	await formulaire.getByRole('button', { name: /Matériel/ }).click();
+	await formulaire.getByLabel(/^Nom/).fill(creee.libelle ?? '');
+	return { formulaire, enregistrer: formulaire.getByRole('button', { name: 'Enregistrer' }) };
 }
 
 export const fiche = (page: Page, id: number) => page.locator(`#objet-${id}`);

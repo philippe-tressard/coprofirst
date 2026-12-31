@@ -13,7 +13,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { lienNouvelleAffaire } from '#lib/formulaire-affaire.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
-	import { estStock, lemien, retourPropose } from '#lib/materiel.ts';
+	import { estStock, lemien, ouSeRange, retourPropose } from '#lib/materiel.ts';
 	import type { GestesObjet } from '#lib/materiel-gestes.ts';
 	import { ouverturePdf } from '#lib/ouverture-pdf.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -89,7 +89,7 @@
 
 <div class="place">
 	<div>
-		📍 {objet.rangement}
+		📍 {ouSeRange(objet)}
 		{#if stock}{SEPARATEUR.point}{$t('{n} en stock', {
 				n: fmtNombre(objet.quantite),
 			})}{:else if objet.quantite > 1}{SEPARATEUR.point}{$t('{n} sur {total} à sa place', {

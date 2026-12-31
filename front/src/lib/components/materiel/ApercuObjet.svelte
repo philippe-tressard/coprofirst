@@ -7,7 +7,7 @@
 	import type { ObjetCommun } from '#lib/api/index.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import { estStock, lemien } from '#lib/materiel.ts';
+	import { estStock, lemien, ouSeRange } from '#lib/materiel.ts';
 	import type { GestesObjet } from '#lib/materiel-gestes.ts';
 
 	export let objet: ObjetCommun;
@@ -26,7 +26,7 @@
 	<div class="apercu-objet">
 		<div class="ou">
 			{#if objet.disponibles > 0 || !objet.sorties.length}
-				<div>📍 {objet.rangement}</div>
+				<div>📍 {ouSeRange(objet)}</div>
 			{/if}
 			{#each objet.sorties as d (d.id)}
 				<div>
