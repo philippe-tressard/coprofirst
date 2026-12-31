@@ -31,6 +31,11 @@ export const CONSEIL: Record<string, string> = {
 		'If this is no longer the same person, go back to the record and click “Unlink”.',
 	'Garder le lien': 'Keep the link',
 	'Revenir à la fiche': 'Back to the record',
+	'La fiche est enregistrée, et reste liée à {inscrit}. Pour retirer ce lien, cliquez sur « Délier », puis enregistrez.':
+		'The record is saved, and is still linked to {inscrit}. To remove this link, click “Unlink”, then save.',
+	'Le nouvel ordre n’est pas enregistré : il le sera avec la fiche.':
+		'The new position is not saved: it will be saved with the record.',
+	'Le nouvel ordre n’est pas enregistré. {motif}': 'The new position is not saved. {motif}',
 	Délier: 'Unlink',
 	'Aucun inscrit lié : il en faut un seul à ce prénom et ce NOM':
 		'No linked account: exactly one must have this first name and SURNAME',

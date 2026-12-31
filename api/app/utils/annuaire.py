@@ -365,7 +365,7 @@ def rapprocher_les_saisies(session: Session, modele, entrees, *, localiser: bool
     existants = {m.id: m for m in session.exec(select(modele)).all()}
     exiger_comptes_ouverts(
         session,
-        {e.user_id for e in entrees if e.user_id is not None},
+        entrees,
         {m.user_id for m in existants.values() if m.user_id is not None},
     )
     for entree in entrees:
