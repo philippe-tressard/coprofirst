@@ -7,7 +7,8 @@ les comprend et compare, sans réseau :
 - l'iOS : `scripts/generateurs/_plancher.py` et `contrat.py`, par l'arbre syntaxique.
 Les routes que l'app ne compile pas se confrontent dans `ecartees`.
 🔒 `tests/test_contrat_greffes.py`, `tests/test_contrat_corps_greffes.py`,
-`tests/test_contrat_entrees_greffees.py`, `tests/test_contrat_methodes_greffees.py`.
+`tests/test_contrat_entrees_greffees.py`, `tests/test_contrat_methodes_greffees.py`,
+`tests/test_contrat_reponses_enrichies.py`.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ CLES_PLANCHER_ENV = (
     "CHAMPS",
     "CORPS",
     "METHODES",
+    "REPONSES",
     "PARAMETRES",
     "VALEURS",
     "FACULTATIFS",
@@ -83,7 +85,7 @@ def ecarts_au_depot(
     if len(greffes) > 1:
         return [f"{nom} : plusieurs greffes déclarées, `plancher.env` n'en porte qu'une"]
     if any(g.reponses or g.jetons for g in greffes):
-        return [f"{nom} : `plancher.env` ne porte ni réponses ni jetons — greffe à revoir"]
+        return [f"{nom} : `plancher.env` ne porte ni chemins relus ni jetons — greffe à revoir"]
     declare = dict.fromkeys(CLES_PLANCHER_ENV, "") | {"PLANCHER": plancher}
     for g in greffes:
         declare.update(
@@ -92,6 +94,7 @@ def ecarts_au_depot(
             CHAMPS=" ".join(g.champs),
             CORPS=" ".join(g.corps),
             METHODES=" ".join(g.methodes),
+            REPONSES=" ".join(g.enrichies),
             PARAMETRES=" ".join(g.parametres),
             VALEURS=" ".join(g.valeurs),
             FACULTATIFS=" ".join(g.facultatifs),
@@ -209,7 +212,8 @@ def ecarts_au_depot_ios(
     """PURE. Ce qui sépare la déclaration d'une version iOS de son dépôt à l'étiquette : le
     plancher, et chaque route greffée par porte (`AU_DESSUS_DU_PLANCHER`, porte →
     (étiquette, raison, chemins)) ; une porte sans chemin (le jeton d'un appareil, une
-    page du site) veut une greffe déclarée à son étiquette. Les réponses : `LIMITE_IOS`."""
+    page du site) veut une greffe déclarée à son étiquette. Les réponses : `LIMITE_IOS` ; une
+    réponse enrichie n'a pas de forme dans ce dépôt, et rien ne la confronterait."""
     ecarts = []
     if plancher_lu != plancher:
         ecarts.append(f"{nom} : plancher déclaré « {plancher} », « {plancher_lu} » au dépôt")
@@ -221,6 +225,12 @@ def ecarts_au_depot_ios(
     ]
     ecarts += [
         f"{nom} : route {c} ({e}) déclarée, absente du dépôt" for e, c in sorted(declarees - lues)
+    ]
+    ecarts += [
+        f"{nom} : réponse enrichie {cite} ({g.au_dessus}) déclarée, que le dépôt de l'iOS ne dit "
+        "pas — la déclarer par ses chemins (`reponses`)"
+        for g in greffes
+        for cite in g.enrichies
     ]
     ecarts += [
         f"{nom} : porte {porte} ({e}) sans route, sans greffe déclarée à son étiquette"

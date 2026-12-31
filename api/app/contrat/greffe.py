@@ -28,6 +28,10 @@ Ce qu'une greffe fige, pris à la release `au_dessus` :
   sert qu'à FIGER (`--figer-greffes`), tant que la release existe ;
 - une RÉPONSE (`reponses`, `GET /x → $.chemin`, l'iOS) : un chemin qu'une app relit hors
   de son client généré (`Relecture.auDessusDuPlancher`), sur une opération du plancher ;
+- une réponse ENRICHIE (`enrichies`, `/route:methode`, `REPONSES` de l'Android, #4397) : une
+  opération du plancher rend au-dessus un schéma neuf, celui du plancher plus des champs, même
+  requis — l'app ne l'appelle que derrière sa porte. Tout ce que la référence y rend de plus, ou de
+  plus strict, se fige dans `reponses` ;
 - un JETON (`jetons`, `GET /x`) : une opération du plancher où l'app présente le jeton
   d'un appareil appairé (`jeton_appareil`, contrat 2.19.0), que son plancher ne déclarait
   pas encore.
@@ -60,8 +64,8 @@ qu'aucun corps ne porte.
 
 `purge-paquets.sh` retire les releases (et leur `openapi.json`) ; les étiquettes git, et
 donc `reference.json` à chacune, restent. La CI (`verifier`) ne lit donc QUE les deux
-références : routes, méthodes, réponses et jetons se recalculent à l'identique ; les chemins d'un
-champ doivent être au-dessus du plancher, au type de `au_dessus`, et nommer un champ
+références : routes, méthodes, réponses (enrichies comprises) et jetons se recalculent à
+l'identique ; les chemins d'un champ doivent être au-dessus du plancher, au type de `au_dessus`, et nommer un champ
 déclaré ; d'un corps, elle ne sait que les champs requis, et qu'un facultatif s'y ajoute. 🔒 `tests/test_contrat_greffes.py` ; la concordance avec le dépôt de l'app :
 `scripts/check_versions_en_circulation.py` (CI).
 """
@@ -95,6 +99,7 @@ class Greffe:
     #: référence : plus strict que l'app, sans risque pour elle
     facultatifs: tuple[str, ...] = ()
     methodes: tuple[str, ...] = ()  #: `/route:methode`, qu'une route du PLANCHER gagne
+    enrichies: tuple[str, ...] = ()  #: `/route:methode` du PLANCHER, à la réponse enrichie
     pages: tuple[str, ...] = ()  #: les pages du site qu'ouvre une porte sans route (l'iOS)
     corps: tuple[str, ...] = ()  #: les routes du PLANCHER dont le corps prend un schéma neuf
     parametres: tuple[str, ...] = ()  #: `/route?parametre`, facultatif, d'une route du PLANCHER
@@ -144,18 +149,23 @@ def _routes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]
     return operations, refus
 
 
+def _operation(quoi: str, cite: str, plancher: dict) -> tuple[str, str]:
+    """L'opération que nomme `/route:methode`, et ce qui l'interdit, vide si rien."""
+    forme = _METHODE.fullmatch(cite)
+    if not forme:
+        return "", f"{quoi} {cite} : ne s'écrit pas /route:methode"
+    chemin, methode = forme.groups()
+    hors = chemin not in map(_chemin, plancher)
+    return f"{methode.upper()} {chemin}", f"{quoi} {cite}{eg.HORS_PLANCHER}" if hors else ""
+
+
 def _methodes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
     """Les méthodes greffées, figées comme une route : la référence les dit entières."""
     operations, refus = {}, []
     for cite in g.methodes:
-        forme = _METHODE.fullmatch(cite)
-        if not forme:
-            refus.append(f"méthode {cite} : ne s'écrit pas /route:methode")
-            continue
-        chemin, methode = forme.groups()
-        op = f"{methode.upper()} {chemin}"
-        if chemin not in map(_chemin, plancher):
-            refus.append(f"méthode {cite}{eg.HORS_PLANCHER}")
+        op, interdit = _operation("méthode", cite, plancher)
+        if interdit:
+            refus.append(interdit)
         elif op in plancher:
             refus.append(f"méthode {cite} : déjà au plancher — retirer la greffe")
         elif op not in reference:
@@ -179,6 +189,32 @@ def _reponses(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[st
             refus.append(f"réponse {cible} : absente de {g.au_dessus}")
         else:
             reponses.setdefault(op, {})[c] = type_
+    return reponses, refus
+
+
+def _enrichies(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
+    """Ce que chaque réponse enrichie rend au-dessus du plancher, au type de la référence."""
+    reponses, refus = {}, []
+    for cite in g.enrichies:
+        quoi = f"réponse enrichie {cite}"
+        op, interdit = _operation("réponse enrichie", cite, plancher)
+        if interdit:
+            refus.append(interdit)
+        elif op not in plancher:
+            refus.append(f"{quoi} : la méthode n'est pas au plancher — elle se greffe")
+        elif op not in reference:
+            refus.append(f"{quoi} : absente de {g.au_dessus}")
+        elif perdus := inv.comparer({op: plancher[op]}, {op: reference[op]}).retraits:
+            refus.append(f"{quoi} : {g.au_dessus} n'y garde pas le plancher ({', '.join(perdus)})")
+        else:
+            #  Un champ seulement déprécié n'enrichit rien.
+            bas = {c: inv._sans_marque(t) for c, t in plancher[op]["reponse"].items()}
+            haut = reference[op]["reponse"]
+            plus = {c: t for c, t in haut.items() if bas.get(c) != inv._sans_marque(t)}
+            if plus:
+                reponses[op] = plus
+            else:
+                refus.append(f"{quoi} : déjà au plancher — retirer la greffe")
     return reponses, refus
 
 
@@ -317,8 +353,11 @@ def extraire(
     methodes, rm = _methodes(greffe, plancher, reference)
     operations.update(methodes)
     reponses, r = _reponses(greffe, plancher, reference)
+    enrichies, ren = _enrichies(greffe, plancher, reference)
+    for op, chemins in enrichies.items():
+        reponses.setdefault(op, {}).update(chemins)
     jetons, rj = _jetons(greffe, plancher, reference)
-    refus += rm + r + rj + _corps_refuses(greffe, plancher, reference)
+    refus += rm + r + ren + rj + _corps_refuses(greffe, plancher, reference)
     refus += eg.refus_sans_release(greffe, plancher, reference)
     envois: dict[str, list[str]] = {}
     entrees: dict[str, dict] = {}
