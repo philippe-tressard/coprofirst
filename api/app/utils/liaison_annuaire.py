@@ -47,16 +47,16 @@ def exiger_comptes_ouverts(session: Session, entrees, deja_lies: set[int]) -> No
     Le `PUT` prend l'identifiant que l'écran lui envoie, et la fiche rend le nom et la photo de ce
     compte : sans ce contrôle, n'importe quel identifiant s'y lirait. Un lien déjà enregistré ne se
     rejuge pas : son compte a pu se fermer depuis, et la liste entière repart à chaque envoi.
-    Le refus nomme la fiche, telle que saisie, et jamais le compte (#4408)."""
+    Le refus nomme la fiche comme le titre de sa carte, et jamais le compte (#4408)."""
     for entree in entrees:
         if entree.user_id is None or entree.user_id in deja_lies:
             continue
         compte = session.get(Utilisateur, entree.user_id)
         if compte is None or not est_compte_ouvert(compte):
-            fiche = noms.nom_affiche(entree.prenom, entree.nom) or "…"
+            nom_affiche = noms.nom_affiche(entree.prenom, entree.nom, entree.genre)
             raise HTTPException(
                 422,
-                f"Le compte lié à la fiche « {fiche} » n'est pas ouvert. "
+                f"Le compte lié à la fiche « {nom_affiche} » n'est pas ouvert. "
                 "Déliez-la, puis enregistrez.",
             )
 

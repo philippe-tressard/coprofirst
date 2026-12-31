@@ -276,10 +276,12 @@ def test_un_lien_neuf_ne_designe_qu_un_compte_ouvert(moteur, cote, champs):
 
 
 @pytest.mark.parametrize("cote", FICHES)
-@pytest.mark.parametrize("nom, prenom, dite", [("Martin", "Paul", "Paul MARTIN"), ("", "", "…")])
+@pytest.mark.parametrize(
+    "nom, prenom, dite", [("Martin", "Paul", "Mr Paul MARTIN"), ("", "", "Mr")]
+)
 def test_le_refus_nomme_la_fiche_a_delier(moteur, cote, nom, prenom, dite):
     """La liste entière part à chaque enregistrement (#4408) : sans le nom, le conseil cherche
-    laquelle délier. C'est celui de la FICHE, jamais celui du compte qu'elle désigne."""
+    laquelle délier. C'est le titre de sa carte, civilité comprise, jamais le nom du compte."""
     http, _ = client_http(moteur, CONSEIL)
     with Session(moteur) as s:
         ferme = compte(s, nom="Durand", prenom="Alice", actif=False).id

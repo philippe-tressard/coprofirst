@@ -15,7 +15,7 @@ const SECOND = { ...SYNDIC.membres[0], ...JEAN, nom_affiche: nomServi(JEAN), est
 /** Le compte auquel la première fiche est liée : elle porte un autre nom que le sien. */
 const LIE = { user_id: 7, inscrit_nom_affiche: nomServi({ prenom: 'Anne', nom: 'Durand' }) };
 const REFUS =
-	"Le compte lié à la fiche « Jean BERNARD » n'est pas ouvert. Déliez-la, puis enregistrez.";
+	"Le compte lié à la fiche « Mr Jean BERNARD » n'est pas ouvert. Déliez-la, puis enregistrez.";
 
 /** Ouvre l'annuaire sur deux interlocuteurs, le premier lié ou non ; le `PUT` rend la liste
  *  reçue, juge l'écart du lien (`ecart`), ou refuse. */
@@ -57,7 +57,7 @@ test('un ordre refusé le dit, avec le motif du serveur', async ({ page }) => {
 	const { descendre, annonce } = await deuxInterlocuteurs(page, { refuse: true });
 	await descendre.click();
 	await expect(annonce).toContainText('Le nouvel ordre n’est pas enregistré');
-	await expect(annonce).toContainText('la fiche « Jean BERNARD »');
+	await expect(annonce).toContainText('la fiche « Mr Jean BERNARD »');
 });
 
 test('revenir à la fiche dit que l’ordre n’est pas enregistré', async ({ page }) => {
