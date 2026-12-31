@@ -1,10 +1,14 @@
-"""Les gestes sur le matériel et les clés — les seules écritures de `detention_objet` (#4362).
+"""Les gestes sur le matériel, les clés et les consommables — les seules écritures de
+`detention_objet` (#4362).
 
 Chaque geste VERROUILLE l'objet avant de compter : deux membres du conseil qui prennent la même
 clé au même instant ne la sortent pas deux fois.
 
 « Perdu » ne se compte qu'une fois : `ObjetCommun.perdus`. La détention, elle, dit comment elle
 a fini (`perdu`) ; `retrouver` défait le compte sans y toucher.
+
+Un consommable n'a pas de détention (#4415) : `consommer` et `reapprovisionner` ne changent que
+sa quantité, et les gestes du prêt le refusent.
 
 Aucun geste ne laisse de ligne de journal : l'historique de l'objet dit qui et quand, au conseil
 seul.
@@ -21,7 +25,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select
 
 from app.models.core import Utilisateur
-from app.models.materiel import CLE, DetentionObjet, ObjetCommun
+from app.models.materiel import (
+    CLE,
+    CONSOMMABLE,
+    MATERIEL,
+    QUANTITE_MAX,
+    STOCK_MAX,
+    DetentionObjet,
+    ObjetCommun,
+)
 from app.utils import horloge
 from app.utils.archivage import est_archivable
 from app.utils.cloche import sonner_systeme
@@ -38,8 +50,8 @@ from app.utils.retouche_photos import retoucher
 #: Sans date dite, on s'attend à revoir l'objet sous sept jours.
 RETOUR_PAR_DEFAUT_JOURS = 7
 
-_PREFIXES = {CLE: "C"}
-_PREFIXE_MATERIEL = "M"
+#: « S » pour stock : « C » est aux clés.
+_PREFIXES = {CLE: "C", MATERIEL: "M", CONSOMMABLE: "S"}
 
 
 # ── Lire pour écrire ─────────────────────────────────────────────────────────
@@ -59,6 +71,24 @@ def verrouiller(session: Session, objet_id: int) -> ObjetCommun:
 def _exiger_actif(objet: ObjetCommun) -> None:
     if est_archivable("objet_commun", objet):
         raise HTTPException(409, "Cette fiche est aux Archives : ressortez-la d'abord.")
+
+
+def _exiger_pret(objet: ObjetCommun) -> None:
+    """Un consommable ne se prête pas : sorti « à rendre sous sept jours », il sonnerait."""
+    if objet.nature == CONSOMMABLE:
+        raise HTTPException(422, "Un consommable ne se rend pas : prenez-le dans le stock.")
+
+
+def _exiger_stock(objet: ObjetCommun) -> None:
+    if objet.nature != CONSOMMABLE:
+        raise HTTPException(422, "Cette fiche n'est pas un stock de consommables.")
+
+
+def _exiger_quantite(objet: ObjetCommun) -> None:
+    """Zéro ne se dit que d'un stock : une clé sans exemplaire est perdue ou archivée."""
+    mini, maxi = (0, STOCK_MAX) if objet.nature == CONSOMMABLE else (1, QUANTITE_MAX)
+    if not mini <= objet.quantite <= maxi:
+        raise HTTPException(422, f"La quantité va de {mini} à {maxi}.")
 
 
 def _dehors(session: Session, objet_id: int) -> int:
@@ -103,7 +133,7 @@ def _codes_json(codes: Optional[list[str]]) -> Optional[str]:
 
 def _prochain_repere(session: Session, nature: str) -> str:
     """« C-04 » après « C-03 » : le plus grand numéro de la série, plus un."""
-    prefixe = _PREFIXES.get(nature, _PREFIXE_MATERIEL)
+    prefixe = _PREFIXES[nature]
     pris = session.exec(
         select(ObjetCommun.repere).where(col(ObjetCommun.repere).like(f"{prefixe}-%"))
     ).all()
@@ -128,6 +158,7 @@ def creer(session: Session, saisie: ObjetCree) -> ObjetCommun:
         repere=saisie.repere or _prochain_repere(session, saisie.nature),
         perimetre_cible=_codes_json(saisie.perimetre_cible),
     )
+    _exiger_quantite(objet)
     _enregistrer(session, objet)
     if saisie.photos:
         retoucher(session, objet, saisie.photos, [])
@@ -146,6 +177,7 @@ def modifier(session: Session, objet_id: int, saisie: ObjetModifie) -> ObjetComm
     for champ, valeur in envoyes.items():
         if valeur is not None or champ == "note":
             setattr(objet, champ, valeur)
+    _exiger_quantite(objet)
     if objet.quantite < hors_de_place:
         raise HTTPException(
             422, "Des exemplaires sont sortis ou perdus : la quantité ne peut pas être plus petite."
@@ -218,6 +250,7 @@ def _sortir(
     """Un exemplaire quitte sa place, ou passe de main en main."""
     objet = verrouiller(session, objet_id)
     _exiger_actif(objet)
+    _exiger_pret(objet)
     retour = _retour_prevu(sortie)
     if sortie.detention_id is not None:
         precedente = _detention_ouverte(session, objet, sortie.detention_id)
@@ -306,6 +339,37 @@ def changer_retour(session: Session, detention_id: int, retour: Optional[date]) 
     return objet
 
 
+# ── Le stock d'un consommable ────────────────────────────────────────────────
+
+
+def consommer(session: Session, objet_id: int, acteur: Utilisateur) -> ObjetCommun:
+    """« J'en prends » : un de moins. Qui l'a pris ne se note pas, il ne le rendra pas."""
+    objet = verrouiller(session, objet_id)
+    _exiger_actif(objet)
+    _exiger_stock(objet)
+    if not objet.quantite:
+        raise HTTPException(409, "Le stock est épuisé : rafraîchissez la page.")
+    objet.quantite -= 1
+    _vu(objet, acteur)
+    session.add(objet)
+    session.commit()
+    return objet
+
+
+def reapprovisionner(
+    session: Session, objet_id: int, acteur: Utilisateur, nombre: int
+) -> ObjetCommun:
+    objet = verrouiller(session, objet_id)
+    _exiger_actif(objet)
+    _exiger_stock(objet)
+    objet.quantite += nombre
+    _exiger_quantite(objet)
+    _vu(objet, acteur)
+    session.add(objet)
+    session.commit()
+    return objet
+
+
 # ── La tournée ───────────────────────────────────────────────────────────────
 
 
@@ -324,6 +388,7 @@ def perdre(
     """Un exemplaire introuvable : celui que quelqu'un avait, ou un qui n'est plus à sa place."""
     objet = verrouiller(session, objet_id)
     _exiger_actif(objet)
+    _exiger_pret(objet)
     if detention_id is not None:
         detention = _detention_ouverte(session, objet, detention_id)
         _terminer(detention, acteur, perdu=True)
@@ -353,11 +418,13 @@ __all__ = [
     "archiver",
     "changer_retour",
     "confier",
+    "consommer",
     "creer",
     "marquer_vu",
     "modifier",
     "perdre",
     "prendre",
+    "reapprovisionner",
     "rendre",
     "retrouver",
     "supprimer",

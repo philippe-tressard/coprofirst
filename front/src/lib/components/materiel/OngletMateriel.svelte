@@ -1,17 +1,21 @@
 <!--
-  Espace CS › Matériel & clés (#4362) — où est la clé du toit, qui a la tondeuse.
+  Espace CS › Matériel & clés (#4362) — où est la clé du toit, qui a la tondeuse, ce qu'il reste
+  d'ampoules.
 
   Un registre qu'on tient par gestes d'un appui (« Je prends », « Je rends »), depuis la liste
   ou depuis le QR code de l'étiquette, qui ouvre la fiche (`#objet-<id>`). Le reste se tient
   seul : un rappel à qui tarde, une tournée par an.
+
+  La liste se range en un bandeau par type (#4415), tous pliés à l'arrivée ; un seul s'ouvre à
+  la fois, les Archives comprises (arbitrage n° 17).
 
   🔒 Conseil syndical et administration : où se range une clé et ce qu'elle ouvre ne sortent
   d'ici ni par un export, ni par un message.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { materiel as materielApi, type ObjetCommun } from '#lib/api/index.ts';
-	import { basculer } from '#lib/accordeon.ts';
+	import { materiel as materielApi, type NatureObjet, type ObjetCommun } from '#lib/api/index.ts';
+	import { basculer, ouvertOuSeul, rouvertParUneAutreListe } from '#lib/accordeon.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
@@ -20,6 +24,7 @@
 	import IconeAttente from '#lib/components/IconeAttente.svelte';
 	import ListeEtArchives from '#lib/components/ListeEtArchives.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { archiverPuis, confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { cibleDuHash, revelerCible } from '#lib/deepLink.ts';
@@ -30,10 +35,11 @@
 	import {
 		NATURES_OBJET,
 		SUIVIS_OBJET,
+		corpsDeCorrection,
 		corpsDeCreation,
-		corpsDeLObjet,
 		filtrerObjets,
 		objetIncomplet,
+		parNature,
 		rangementsConnus,
 		saisieDeLObjet,
 		saisieViergeObjet,
@@ -53,11 +59,15 @@
 	let nature = '';
 	let suivi = '';
 	let ouvert: number | null = null;
+	/** Le bandeau choisi. `undefined` : personne n'a cliqué ; `null` : replié à la main. */
+	let bandeau: NatureObjet | 'archives' | null | undefined = undefined;
 
 	let creationOuverte = false;
 	let nouveau = saisieViergeObjet();
 	let editId: number | null = null;
 	let form = saisieViergeObjet();
+	/** La quantité à l'ouverture de la correction : inchangée, elle ne repart pas. */
+	let quantiteLue: number | null = null;
 	let enregistrement = false;
 
 	const pdf = ouverturePdf();
@@ -97,15 +107,34 @@
 			return;
 		}
 		recherche = nature = suivi = '';
-		ouvert = id;
-		revelerCible(`objet-${id}`);
+		montrer(vise);
 	}
+
+	/** Déplie la fiche ET son bandeau : pliée dedans, elle resterait hors de vue. */
+	function montrer(o: ObjetCommun) {
+		bandeau = o.nature;
+		ouvert = o.id;
+		revelerCible(`objet-${o.id}`);
+	}
+
+	const autreListe = rouvertParUneAutreListe(
+		() => bandeau,
+		(choix) => (bandeau = choix),
+	);
+	$: autreListe(nature, suivi, recherche);
 
 	$: liste = filtrerObjets(objets, { nature, suivi, recherche });
 	$: affiches = liste.filter((o) => !o.archivee);
+	$: sections = parNature(affiches);
+	$: archivesOuvertes = bandeau === 'archives' && liste.some((o) => o.archivee);
+	$: ouverte = archivesOuvertes ? null : ouvertOuSeul(sections, bandeau, (s, n) => s.nature === n);
 	$: rangements = rangementsConnus(objets);
 	$: filtre = !!(recherche || nature || suivi);
 	$: etiquettes = materielApi.urlEtiquettes({ nature });
+	$: typeRetenu = NATURES_OBJET.find((n) => n.val === nature);
+
+	const plier = (lequel: NatureObjet | 'archives') =>
+		(bandeau = basculer(archivesOuvertes ? 'archives' : (ouverte?.nature ?? null), lequel));
 
 	function ouvrirCreation() {
 		//  On vide un tiroir : la suivante est du même type, au même endroit.
@@ -123,8 +152,7 @@
 			creationOuverte = false;
 			recherche = nature = suivi = '';
 			//  La fiche s'OUVRE : son repère vient d'être posé, il reste à l'étiqueter.
-			ouvert = cree.id;
-			revelerCible(`objet-${cree.id}`);
+			montrer(cree);
 		}, $t('Fiche ajoutée'));
 		enregistrement = false;
 	}
@@ -132,6 +160,7 @@
 	function modifier(o: ObjetCommun) {
 		creationOuverte = false;
 		form = saisieDeLObjet(o);
+		quantiteLue = o.quantite;
 		editId = o.id;
 	}
 
@@ -140,7 +169,7 @@
 		enregistrement = true;
 		const id = editId;
 		await tenter(async () => {
-			remplacer(await materielApi.update(id, corpsDeLObjet(form)));
+			remplacer(await materielApi.update(id, corpsDeCorrection(form, quantiteLue)));
 			editId = null;
 		}, $t('Fiche enregistrée'));
 		enregistrement = false;
@@ -179,11 +208,7 @@
 			on:click={(e) => pdf.suivre(e, etiquettes)}
 		>
 			<IconeAttente enCours={$pdf.has(etiquettes)}><span aria-hidden="true">🏷️</span></IconeAttente>
-			{nature === 'cle'
-				? $t('Étiquettes des clés (PDF)')
-				: nature === 'materiel'
-					? $t('Étiquettes du matériel (PDF)')
-					: $t('Toutes les étiquettes (PDF)')}
+			{typeRetenu ? $t(typeRetenu.etiquettes) : $t('Toutes les étiquettes (PDF)')}
 		</a>
 	{/if}
 </div>
@@ -223,6 +248,25 @@
 	</FormulaireCreation>
 {/if}
 
+{#snippet carte(o: ObjetCommun)}
+	<CarteObjet
+		objet={o}
+		{gestes}
+		expanded={ouvert === o.id}
+		enEdition={editId === o.id}
+		bind:saisie={form}
+		{enregistrement}
+		{rangements}
+		onBasculer={() => (ouvert = basculer(ouvert, o.id))}
+		onModifier={() => modifier(o)}
+		onAnnuler={() => (editId = null)}
+		onEnregistrer={enregistrer}
+		onArchiver={(archivee) => archiver(o, archivee)}
+		onSupprimer={() => supprimer(o)}
+		onPhotos={remplacer}
+	/>
+{/snippet}
+
 <EtatListe
 	{chargement}
 	{erreur}
@@ -236,25 +280,27 @@
 	<ListeEtArchives
 		{liste}
 		titreVideCourant={filtre ? $t('Rien ne correspond hors des Archives') : $t('Tout est archivé')}
+		{archivesOuvertes}
+		surBasculeArchives={() => plier('archives')}
 		let:items
+		let:archives
 	>
-		{#each items as o (o.id)}
-			<CarteObjet
-				objet={o}
-				{gestes}
-				expanded={ouvert === o.id}
-				enEdition={editId === o.id}
-				bind:saisie={form}
-				{enregistrement}
-				{rangements}
-				onBasculer={() => (ouvert = basculer(ouvert, o.id))}
-				onModifier={() => modifier(o)}
-				onAnnuler={() => (editId = null)}
-				onEnregistrer={enregistrer}
-				onArchiver={(archivee) => archiver(o, archivee)}
-				onSupprimer={() => supprimer(o)}
-				onPhotos={remplacer}
-			/>
-		{/each}
+		{#if archives}
+			{#each items as o (o.id)}{@render carte(o)}{/each}
+		{:else}
+			<!--  `garder` : une saisie commencée dans une fiche survit au repli de son bandeau. -->
+			{#each sections as s (s.nature)}
+				<SectionRepliee
+					titre={$t(s.titre)}
+					compte={s.objets.length}
+					ouvert={ouverte?.nature === s.nature}
+					surBascule={() => plier(s.nature)}
+					enSerie
+					garder
+				>
+					{#each s.objets as o (o.id)}{@render carte(o)}{/each}
+				</SectionRepliee>
+			{/each}
+		{/if}
 	</ListeEtArchives>
 </EtatListe>

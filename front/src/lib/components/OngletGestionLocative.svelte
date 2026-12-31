@@ -41,7 +41,7 @@
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
 	import { accesDuBailleur, accesDuConseil, badgesDesBaux } from '#lib/acces-bail.ts';
-	import { ouvertOuSeul } from '#lib/accordeon.ts';
+	import { ouvertOuSeul, rouvertParUneAutreListe } from '#lib/accordeon.ts';
 	import { bailleur as bailApi, type Bail, type MonLot } from '#lib/api/index.ts';
 	import {
 		champsLocataire,
@@ -195,11 +195,10 @@
 	//  La section ouverte (#4364), une à la fois. On retient le BAIL cliqué et non la clé de la
 	//  personne : corriger son nom change cette clé, et la section qu'on corrige se refermerait.
 	let choisie: Bail | null | undefined = undefined;
-	//  « Replié à la main » vaut pour la liste qu'on regardait : une autre recherche, un autre
-	//  onglet, et la personne seule à répondre s'ouvre de nouveau.
-	function autreListe(..._quand: unknown[]) {
-		if (choisie === null) choisie = undefined;
-	}
+	const autreListe = rouvertParUneAutreListe(
+		() => choisie,
+		(choix) => (choisie = choix),
+	);
 	$: autreListe(bailTab, recherche);
 	$: ouverte = ouvertOuSeul(
 		trouves,

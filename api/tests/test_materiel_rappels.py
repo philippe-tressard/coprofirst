@@ -172,9 +172,10 @@ def test_l_etiquette_d_une_cle_perdue_ne_dit_rien(s, monkeypatch):
     assert vises == [f"https://residence.exemple.test/espace-cs/materiel#objet-{cle.id}"]
 
 
-def test_un_materiel_n_a_qu_une_etiquette_et_son_nom_est_echappe(s, monkeypatch):
-    tondeuse = _objet(s, "M-01", nature="materiel", libelle="Tondeuse <b>")
-    html, vises = _planche(monkeypatch, tondeuse)
+@pytest.mark.parametrize("nature", ["materiel", "consommable"])
+def test_hors_les_cles_une_seule_etiquette_et_son_nom_est_echappe(s, monkeypatch, nature):
+    objet = _objet(s, "M-01", nature=nature, libelle="Tondeuse <b>")
+    html, vises = _planche(monkeypatch, objet)
     assert html.count('<div class="etiquette') == len(vises) == 1
     assert "Tondeuse &lt;b&gt;" in html
 

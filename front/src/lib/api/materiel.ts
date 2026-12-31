@@ -6,8 +6,9 @@
 import { api, BASE } from './client';
 import type { PersonneExterieureSaisie } from './acces';
 
-export type NatureObjet = 'cle' | 'materiel';
-export type EtatObjet = 'introuvable' | 'en_panne' | 'sorti' | 'disponible';
+export type NatureObjet = 'cle' | 'materiel' | 'consommable';
+/** `epuise` : un consommable dont il ne reste rien. */
+export type EtatObjet = 'epuise' | 'introuvable' | 'en_panne' | 'sorti' | 'disponible';
 
 /** Un exemplaire hors de sa place, ou revenu : qui l'a eu, depuis quand, jusqu'à quand. */
 export interface Detention {
@@ -30,13 +31,14 @@ export interface Detention {
 	rendu_par_nom: string | null;
 }
 
-/** Une clé ou un matériel de la copropriété. */
+/** Une clé, un matériel ou un stock de consommables de la copropriété. */
 export interface ObjetCommun {
 	id: number;
 	nature: NatureObjet;
 	/** Ce qui est écrit sur l'étiquette : « C-04 ». */
 	repere: string;
 	libelle: string;
+	/** D'un consommable : ce qu'il en reste, zéro compris. */
 	quantite: number;
 	perdus: number;
 	/** Les exemplaires à leur place : ni sortis, ni perdus. */
@@ -112,6 +114,11 @@ export const materiel = {
 	rendre: (detentionId: number) => api.post<ObjetCommun>(`/materiel/prets/${detentionId}/rendre`),
 	changerRetour: (detentionId: number, retour_prevu: string | null) =>
 		api.patch<ObjetCommun>(`/materiel/prets/${detentionId}`, { retour_prevu }),
+	/** « J'en prends » : un de moins au stock d'un consommable. */
+	consommer: (id: number) => api.post<ObjetCommun>(`/materiel/${id}/consommer`),
+	/** `nombre` : ce qu'on AJOUTE au stock, pas le nouveau total. */
+	reapprovisionner: (id: number, nombre: number) =>
+		api.post<ObjetCommun>(`/materiel/${id}/reapprovisionner`, { nombre }),
 	vu: (id: number) => api.post<ObjetCommun>(`/materiel/${id}/vu`),
 	perdre: (id: number, detention_id: number | null = null) =>
 		api.post<ObjetCommun>(`/materiel/${id}/perdre`, { detention_id }),

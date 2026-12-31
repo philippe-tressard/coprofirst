@@ -1,5 +1,6 @@
 /**
  * Les GESTES sur une clé ou un matériel (#4362) : prendre, rendre, confier, perdre, vérifier.
+ * Et sur le stock d'un consommable (#4415) : en prendre, en remettre.
  *
  * Écrits une fois pour la carte repliée et la carte ouverte. Chacun remplace la fiche par
  * celle que le serveur rend. Un geste en cours en refuse un second sur la même fiche : deux
@@ -20,6 +21,7 @@ import { confirmer } from '#lib/confirmation.ts';
 import { fmtDate } from '#lib/date.ts';
 import { tenter } from '#lib/erreurs.ts';
 import { t as traduction, type Traduire } from '#lib/i18n/index.ts';
+import { fmtNombre } from '#lib/utils.ts';
 
 export interface GestesObjet {
 	/** La fiche dont un geste est en cours : ses boutons se figent. */
@@ -30,6 +32,10 @@ export interface GestesObjet {
 	confier(o: ObjetCommun, remise: RemiseObjet): Promise<boolean>;
 	/** `null` : garde permanente. */
 	changerRetour(o: ObjetCommun, d: Detention, jour: string | null): Promise<boolean>;
+	/** « J'en prends » : un de moins au stock, sans retour attendu. */
+	consommer(o: ObjetCommun): Promise<boolean>;
+	/** `nombre` : ce qu'on ajoute au stock. */
+	reapprovisionner(o: ObjetCommun, nombre: number): Promise<boolean>;
 	/** La tournée : je l'ai sous les yeux. */
 	vu(o: ObjetCommun): Promise<boolean>;
 	/** L'exemplaire que quelqu'un avait ; sans lui, un qui n'est plus à sa place. */
@@ -98,6 +104,24 @@ export function gestesObjet(
 					jour
 						? t('{repere} : retour attendu le {date}', { repere: o.repere, date: fmtDate(jour) })
 						: t('{repere} : garde permanente', { repere: o.repere }),
+			),
+		consommer: (o) =>
+			faire(
+				o,
+				() => materielApi.consommer(o.id),
+				(maj, t) =>
+					maj.quantite
+						? t('{repere} : il en reste {n}', {
+								repere: o.repere,
+								n: fmtNombre(maj.quantite),
+							})
+						: t('{repere} : le stock est épuisé', { repere: o.repere }),
+			),
+		reapprovisionner: (o, nombre) =>
+			faire(
+				o,
+				() => materielApi.reapprovisionner(o.id, nombre),
+				(maj, t) => t('{repere} : {n} en stock', { repere: o.repere, n: fmtNombre(maj.quantite) }),
 			),
 		vu: (o) =>
 			faire(
