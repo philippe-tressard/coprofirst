@@ -78,12 +78,10 @@ from dataclasses import dataclass, replace
 
 from app.contrat import entrees_greffees as eg
 from app.contrat import inventaire as inv
+from app.contrat import reponses_greffees as rg
 
 #: Les clés d'un figé que l'app ENVOIE, chacune par opération (`envois_perdus`).
 ENVOYES = ("envois", "parametres", "valeurs")
-
-#: `/route:methode`, la méthode comme l'`openapi.json` l'écrit — une faute de frappe est refusée.
-_METHODE = re.compile(r"(/\S*):(get|post|put|patch|delete|head|options|trace)")
 
 
 @dataclass(frozen=True)
@@ -111,10 +109,6 @@ class Greffe:
         return self.champs + self.corps + self.parametres + self.valeurs
 
 
-def _chemin(operation: str) -> str:
-    return operation.split(" ", 1)[1]
-
-
 def _sans_champ(openapi: dict, schema: str, champ: str) -> dict:
     retire = copy.deepcopy(openapi)
     del retire["components"]["schemas"][schema]["properties"][champ]
@@ -138,7 +132,7 @@ def _corps(openapi: dict, operation: str) -> dict[str | None, set[str]]:
 def _routes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
     operations, refus = {}, []
     for chemin in g.chemins:
-        trouvees = [op for op in reference if _chemin(op) == chemin]
+        trouvees = [op for op in reference if rg.chemin_de(op) == chemin]
         if not trouvees:
             refus.append(f"route {chemin} : absente de {g.au_dessus}")
         for op in trouvees:
@@ -149,21 +143,11 @@ def _routes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]
     return operations, refus
 
 
-def _operation(quoi: str, cite: str, plancher: dict) -> tuple[str, str]:
-    """L'opération que nomme `/route:methode`, et ce qui l'interdit, vide si rien."""
-    forme = _METHODE.fullmatch(cite)
-    if not forme:
-        return "", f"{quoi} {cite} : ne s'écrit pas /route:methode"
-    chemin, methode = forme.groups()
-    hors = chemin not in map(_chemin, plancher)
-    return f"{methode.upper()} {chemin}", f"{quoi} {cite}{eg.HORS_PLANCHER}" if hors else ""
-
-
 def _methodes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
     """Les méthodes greffées, figées comme une route : la référence les dit entières."""
     operations, refus = {}, []
     for cite in g.methodes:
-        op, interdit = _operation("méthode", cite, plancher)
+        op, interdit = rg.operation_citee("méthode", cite, plancher)
         if interdit:
             refus.append(interdit)
         elif op in plancher:
@@ -173,49 +157,6 @@ def _methodes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[st
         else:
             operations[op] = reference[op]
     return operations, refus
-
-
-def _reponses(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
-    reponses: dict[str, dict[str, str]] = {}
-    refus = []
-    for cible in g.reponses:
-        op, _, c = cible.partition(" → ")
-        type_ = reference.get(op, {}).get("reponse", {}).get(c)
-        if op not in plancher:
-            refus.append(f"réponse {cible} : l'opération n'est pas au plancher")
-        elif c in plancher[op]["reponse"]:
-            refus.append(f"réponse {cible} : déjà au plancher — retirer la greffe")
-        elif type_ is None:
-            refus.append(f"réponse {cible} : absente de {g.au_dessus}")
-        else:
-            reponses.setdefault(op, {})[c] = type_
-    return reponses, refus
-
-
-def _enrichies(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
-    """Ce que chaque réponse enrichie rend au-dessus du plancher, au type de la référence."""
-    reponses, refus = {}, []
-    for cite in g.enrichies:
-        quoi = f"réponse enrichie {cite}"
-        op, interdit = _operation("réponse enrichie", cite, plancher)
-        if interdit:
-            refus.append(interdit)
-        elif op not in plancher:
-            refus.append(f"{quoi} : la méthode n'est pas au plancher — elle se greffe")
-        elif op not in reference:
-            refus.append(f"{quoi} : absente de {g.au_dessus}")
-        elif perdus := inv.comparer({op: plancher[op]}, {op: reference[op]}).retraits:
-            refus.append(f"{quoi} : {g.au_dessus} n'y garde pas le plancher ({', '.join(perdus)})")
-        else:
-            #  Un champ seulement déprécié n'enrichit rien.
-            bas = {c: inv._sans_marque(t) for c, t in plancher[op]["reponse"].items()}
-            haut = reference[op]["reponse"]
-            plus = {c: t for c, t in haut.items() if bas.get(c) != inv._sans_marque(t)}
-            if plus:
-                reponses[op] = plus
-            else:
-                refus.append(f"{quoi} : déjà au plancher — retirer la greffe")
-    return reponses, refus
 
 
 def _jetons(g: Greffe, plancher: dict, reference: dict) -> tuple[list[str], list[str]]:
@@ -241,7 +182,7 @@ def _corps_refuses(g: Greffe, plancher: dict, reference: dict) -> list[str]:
     """PURE. Les routes de `corps` qu'une version ne peut pas greffer, par les références seules."""
     refus = []
     for chemin in g.corps:
-        operations = [op for op in plancher if _chemin(op) == chemin]
+        operations = [op for op in plancher if rg.chemin_de(op) == chemin]
         if not operations:
             refus.append(f"corps {chemin}{eg.HORS_PLANCHER}")
         for op in operations:
@@ -262,7 +203,7 @@ def _envois_des_corps(g: Greffe, plancher: dict, openapi: dict) -> tuple[dict, l
         lus = {
             op: sorted(set().union(*_corps(openapi, op).values()))
             for op in plancher
-            if _chemin(op) == chemin
+            if rg.chemin_de(op) == chemin
         }
         lus = {op: champs for op, champs in lus.items() if champs}
         if not lus:
@@ -279,7 +220,7 @@ def _corps_mal_figes(g: Greffe, plancher: dict, envois: dict) -> list[str]:
         figes = {
             op: set(champs)
             for op, champs in envois.items()
-            if _chemin(op) == chemin and op in plancher
+            if rg.chemin_de(op) == chemin and op in plancher
         }
         if not any(champs - _requis(plancher[op]) for op, champs in figes.items()):
             ecarts.append(f"corps {chemin} : aucun champ au-dessus du plancher n'est figé")
@@ -352,8 +293,8 @@ def extraire(
     operations, refus = _routes(greffe, plancher, reference)
     methodes, rm = _methodes(greffe, plancher, reference)
     operations.update(methodes)
-    reponses, r = _reponses(greffe, plancher, reference)
-    enrichies, ren = _enrichies(greffe, plancher, reference)
+    reponses, r = rg.relues(greffe, plancher, reference)
+    enrichies, ren = rg.enrichies(greffe, plancher, reference)
     for op, chemins in enrichies.items():
         reponses.setdefault(op, {}).update(chemins)
     jetons, rj = _jetons(greffe, plancher, reference)
@@ -413,7 +354,7 @@ def verifier(
         for op, champs in fige.get("envois", {}).items()
         for c in champs
         if op not in {**plancher, **fige["operations"]}
-        or (c not in noms and _chemin(op) not in greffe.corps)
+        or (c not in noms and rg.chemin_de(op) not in greffe.corps)
     ] + _corps_mal_figes(greffe, plancher, fige.get("envois", {}))
     ecarts += eg.mal_figees(greffe, fige, {**plancher, **fige["operations"]})
     for op, chemins in fige["reponses"].items():
