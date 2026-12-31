@@ -155,7 +155,9 @@ uniquement pour la pastille retenue »*, à appliquer à toute nouvelle demande.
   (`affichees`, `affiches`) : c'est la page qui tient la liste.
 - **Lequel** : la liste **principale** — ce qui est rangé aux Archives a sa propre
   vignette en dessous, et ne compte pas (`enCours` de `#lib/archives`, sur le
-  `archivee` que le serveur calcule).
+  `archivee` que le serveur calcule). **Le fil d'activité de l'accueil** les ajoute
+  quand leur section est **dépliée** (demandé le 31/12/2026) : elles y sont la suite
+  du même fil, triées par la même pastille.
 - **Le style** : la vignette `Compte` des Archives, inversée sur l'aplat Bleu
   Seine — chiffres à chasse fixe, sans animation (`emil-design-eng` : ce qu'on
   voit à chaque clic ne s'anime pas).

@@ -208,6 +208,36 @@ test('au bureau : la pastille retenue compte ce qui est trouvé', async ({ page 
 	await expect(rangee(page).locator('.compte')).toHaveText('3');
 });
 
+//  Les deux règles du compteur, ensemble : au repos, les Archives n'y entrent que
+//  dépliées ; en recherche, elles sont à plat, donc comptées même repliées.
+test('au bureau : le compteur suit les Archives, puis la recherche qui les couvre', async ({
+	page,
+}, info) => {
+	test.skip(auTelephone(info), 'au téléphone, le champ a pris la place des pastilles');
+	await accueil(page);
+	const compte = rangee(page).locator('.compte');
+	const archives = page.getByRole('button', { name: /Archives/ });
+	const ancienne = cartes(page).filter({ hasText: 'Plombier : la fuite de mars' });
+	await expect(compte).toHaveText('4');
+
+	await champ(page).fill('mars');
+	await expect(ancienne).toBeVisible();
+	await expect(archives).toHaveCount(0);
+	//  Les deux dossiers du serveur, et l'archive repliée l'instant d'avant.
+	await expect(compte).toHaveText('3');
+	await champ(page).fill('');
+	await expect(ancienne).toHaveCount(0);
+	await expect(compte).toHaveText('4');
+
+	await archives.click();
+	await expect(compte).toHaveText('5');
+	await champ(page).fill('mars');
+	await expect(compte).toHaveText('3');
+	await champ(page).fill('');
+	await expect(ancienne).toBeVisible();
+	await expect(compte).toHaveText('5');
+});
+
 test('au téléphone : la loupe ouvre le champ, ✕ le vide et ramène les pastilles @mise-en-page', async ({
 	page,
 }, info) => {

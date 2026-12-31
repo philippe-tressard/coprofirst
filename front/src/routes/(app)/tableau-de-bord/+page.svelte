@@ -221,6 +221,9 @@
 	$: recentDayGroups = grouperParJour(recentItems);
 	$: olderDayGroups = grouperParJour(olderItems);
 	let olderOpen = false;
+	//  Le nombre de la pastille retenue : ce qui se VOIT. Les Archives n'y entrent que
+	//  dépliées ; repliées, elles ont leur propre vignette (ux-patterns §5).
+	$: compteAffiche = recentItems.length + (olderOpen ? olderItems.length : 0);
 
 	// ── Kanban widget ──────────────────────────────────────────────────────
 	//  Le widget vit dans `KanbanTableauBord` depuis le 18/09/2026 (#779) : ses
@@ -330,7 +333,7 @@
 				options={optionsPortee}
 				bind:valeur={portee}
 				tous={$t('Tout')}
-				compte={filItems.length}
+				compte={compteAffiche}
 				libelle={$t('Portée')}
 				libelleDevant
 			/>
