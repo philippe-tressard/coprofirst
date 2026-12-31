@@ -133,6 +133,8 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   signées des quatre services sur `ghcr.io/philippe-tressard/coprofirst-*` (amd64 et arm64),
   étiquetées `sha-<commit>` ; une version bumpée reçoit le tag git `vX.Y.Z`
   (`scripts/ci/tag-version.sh`, jamais à la main) et l'étiquette `X.Y.Z` ; construite dès la PR (`images-pr.yml`, #2963).
+  Un envoi que le registre refuse se reprend une fois, après 30 s ; un second refus rougit et
+  alerte : `gh run rerun <id> --failed` (#4400, 🔒 `test_reprise_envoi_images.py`).
   🔒 `test_images_publiees.py`, `test_contexte_images.py`.
 - **La référence TIRE ces images** (#1758) : `auto-deploy.sh` et la bascule passent par
   `obtenir_images` (`scripts/lib/lib-images-ci.sh`) ; tant qu'elles ne sont pas publiées, le
