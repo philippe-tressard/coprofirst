@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.bailleur import LocationBail
 from app.models.core import Utilisateur
@@ -27,10 +27,6 @@ from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.lots_rattaches import est_au_lot, loue_le_lot
 from app.utils.noms import cle_de_personne, contexte_personne, nom_affiche, nom_du_fichier_affiche
 from app.utils.recuperer import ou_rien
-
-
-def sans_compte(commande: CommandeAcces) -> bool:
-    return commande.user_id is None
 
 
 def compte(session: Session, commande: CommandeAcces) -> Optional[Utilisateur]:
@@ -51,11 +47,24 @@ def contexte(session: Session, commande: CommandeAcces) -> dict:
     return {"prenom": "", "nom": entier, "affiche": entier}
 
 
+def rejoindre_le_compte(session: Session, bail: LocationBail) -> None:
+    """Ce bail a maintenant un compte : les demandes saisies pour son locataire deviennent les
+    siennes, closes comprises. Il les suit, elles partent avec son compte, et son nom saisi
+    s'efface. Sans `commit`."""
+    for commande in session.exec(
+        select(CommandeAcces).where(
+            CommandeAcces.bail_id == bail.id, col(CommandeAcces.user_id).is_(None)
+        )
+    ).all():
+        commande.user_id, commande.demandeur_nom = bail.locataire_id, None
+        session.add(commande)
+
+
 def bail_en_place(session: Session, commande: CommandeAcces) -> Optional[LocationBail]:
     """Le bail par lequel le demandeur a ce lot aujourd'hui, s'il le loue."""
     le_sien = (
         LocationBail.id == commande.bail_id
-        if sans_compte(commande)
+        if commande.sans_compte
         else LocationBail.locataire_id == commande.user_id
     )
     return session.exec(
@@ -67,7 +76,7 @@ def bail_en_place(session: Session, commande: CommandeAcces) -> Optional[Locatio
 
 def encore_au_lot(session: Session, commande: CommandeAcces) -> bool:
     """Ce lot est toujours le sien : son compte, son bail, ou le fichier des lots le dit."""
-    if not sans_compte(commande):
+    if not commande.sans_compte:
         return est_au_lot(session, commande.user_id, commande.lot_id)
     if commande.bail_id is not None:
         return bail_en_place(session, commande) is not None
@@ -79,7 +88,7 @@ def encore_au_lot(session: Session, commande: CommandeAcces) -> bool:
 def loue(session: Session, commande: CommandeAcces) -> bool:
     """Le demandeur loue ce lot. Sans compte, son bail le dit même effacé depuis : le facturer
     comme propriétaire enverrait la note au locataire."""
-    if sans_compte(commande):
+    if commande.sans_compte:
         return commande.bail_id is not None
     return loue_le_lot(session, commande.user_id, commande.lot_id)
 
@@ -105,5 +114,5 @@ __all__ = [
     "loue",
     "mentions",
     "nom",
-    "sans_compte",
+    "rejoindre_le_compte",
 ]

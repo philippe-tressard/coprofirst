@@ -135,7 +135,7 @@ def poser_les_badges(
     bail = demandeurs.bail_en_place(session, commande)
     #  Le bail d'aujourd'hui dit qui paiera, même si le locataire part avant la facturation. Celui
     #  d'une personne sans compte est noté dès la saisie : il la désigne.
-    if commande.user_id is not None:
+    if not commande.sans_compte:
         commande.bail_id = bail.id if bail else None
     session.add(commande)
     locataire = loue_le_lot(session, commande.user_id, commande.lot_id)
@@ -261,7 +261,7 @@ def valider_la_remise(
     etapes.marquer_faite(session, commande, deja, etapes.REMISE, acteur.id)
     if avant == (par_id, par_nom, le, lieu):
         return  # enregistré deux fois : le demandeur le sait déjà
-    if demandeurs.sans_compte(commande):
+    if commande.sans_compte:
         return
     sonner_systeme(
         session,
@@ -309,7 +309,7 @@ def fermer_la_demande(
     commande.motif_refus = motif_refus
     _fermer(commande, statut, acteur)
     session.add(commande)
-    if demandeurs.sans_compte(commande):
+    if commande.sans_compte:
         return
     sonner_systeme(
         session,
@@ -381,7 +381,7 @@ def demander_a_verifier(
     session: Session, commande: CommandeAcces, deja: Faites, acteur: Utilisateur
 ) -> None:
     """Le demandeur est invité à relire ses badges ; renvoyée, la liste attend une réponse neuve."""
-    if demandeurs.sans_compte(commande):
+    if commande.sans_compte:
         raise HTTPException(409, "Cette personne n'a pas de compte : rien ne lui est envoyé")
     if ancienne := deja.pop(etapes.LISTE_VERIFIEE, None):
         session.delete(ancienne)

@@ -20,6 +20,7 @@ const COMPTE = {
 	sans_compte: false,
 	fiche_sans_compte: null,
 	compte_ouvert: true,
+	attend_son_entree: false,
 	nb_a_verifier: 0,
 	rang_coproprietaire: null,
 	coproprietaire: '',
@@ -67,6 +68,7 @@ async function ouvrirLaSaisie(
 					COMPTE,
 					SANS_COMPTE,
 					{ ...COMPTE, id: 23, titre: 'Zoé DURAND', compte_ouvert: false },
+					{ ...SANS_COMPTE, titre: 'Luc PERRIN', attend_son_entree: true },
 				],
 				filtres: { batiments: [], etages: [], natures: [] },
 			};
@@ -119,8 +121,8 @@ test('sans lot, la demande ne s’enregistre pas, et l’écran dit pourquoi', a
 	await expect(formulaire).toContainText('Ce compte n’est rattaché à aucun lot');
 	await expect(formulaire.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
 	await formulaire.getByRole('button', { name: /Changer/ }).click();
-	//  Un compte fermé ne se propose pas plus qu'un inconnu.
-	for (const nom of ['inconnu', 'Zoé']) {
+	//  Ni un compte fermé ni un locataire pas encore entré ne se proposent, pas plus qu'un inconnu.
+	for (const nom of ['inconnu', 'Zoé', 'PERRIN']) {
 		await formulaire.getByRole('searchbox').fill(nom);
 		await expect(formulaire).toContainText('Personne à ce nom');
 	}

@@ -72,7 +72,12 @@ def rattacher_compte(
         setattr(bail, champ, None)
     _badges_suivent(bail)
     session = object_session(bail)
-    if inscription and session is not None and bail.id is not None:
+    if session is None or bail.id is None:
+        return
+    from app.utils.demandes_acces.demandeurs import rejoindre_le_compte
+
+    rejoindre_le_compte(session, bail)
+    if inscription:
         tracer(session, bail, NatureGeste.locataire_inscrit, user_id)
 
 

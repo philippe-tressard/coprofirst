@@ -78,7 +78,7 @@ def enregistrer(
     prevenir_le_bailleur(session, commande)
     if saisie_par is not None:
         etapes.marquer_faite(session, commande, {}, etapes.SAISIE, saisie_par.id)
-        if not demandeurs.sans_compte(commande):
+        if not commande.sans_compte:
             _prevenir_le_demandeur(session, commande)
     _prevenir_le_conseil(session, commande, taches, saisie_par)
     return commande

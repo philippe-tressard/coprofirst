@@ -77,7 +77,7 @@ def _vendeurs_depuis(session: Session, commande: CommandeAcces) -> Optional[list
 
 def _louait(session: Session, commande: CommandeAcces) -> bool:
     """Le demandeur a demandé ce badge en locataire, parti ou non depuis."""
-    if commande.user_id is None:
+    if commande.sans_compte:
         return False  # son bail l'a déjà dit (`demandeurs.loue`)
     lien = lien_compte_lot(session, commande.user_id, commande.lot_id)
     return bool(lien) and valeur(lien.type_lien) == TypeLien.locataire.value
@@ -88,7 +88,7 @@ def payeur(session: Session, commande: CommandeAcces) -> Payeur:
     vente ni un départ survenus avant la facturation ne la font passer à un autre."""
     bail = ou_rien(session, LocationBail, commande.bail_id)
     locataire = bail is not None or demandeurs.loue(session, commande) or _louait(session, commande)
-    if demandeurs.sans_compte(commande) and not locataire:
+    if commande.sans_compte and not locataire:
         #  Le propriétaire qui l'a demandé, même s'il a vendu depuis.
         return Payeur(demandeurs.nom(session, commande), None, False)
     vendeurs = _vendeurs_depuis(session, commande)

@@ -53,7 +53,7 @@ from app.utils.acces_constats import cle_de_lot
 from app.utils.annuaire_sans_compte import BAIL, Annuaire
 from app.utils.batiment_du_lot import ids_situants
 from app.utils.batiments import libelle_batiment
-from app.utils.baux_en_cours import baux_en_cours
+from app.utils.baux_en_cours import baux_en_cours, ids_en_attente
 from app.utils.comptes import condition_hors_comptes_techniques, est_compte_ouvert
 from app.utils.designation_lot import nature_du_lot
 from app.utils.etages import etage_label, type_de_lot
@@ -147,6 +147,7 @@ class _Lecture:
         for bail in baux_en_cours(session):
             self.baux_du_lot[bail.lot_id].append(bail)
             self.comptes_a_bail |= {bail.bailleur_id, bail.locataire_id} - {None}
+        self.en_attente = ids_en_attente(session)
         self.noms_du_fichier = nom_du_fichier_par_lot(session)
         self.annuaire = Annuaire(
             self.lots.values(),
@@ -313,6 +314,7 @@ def _lignes_sans_compte(lu: _Lecture, criteres: Criteres) -> list[tuple[tuple, L
                     liens=[nom_du_lot(lot, lu.langue) for lot in lots.values()],
                     sans_compte=True,
                     fiche_sans_compte=retenues[0].reference,
+                    attend_son_entree=all(m.bail and m.bail.id in lu.en_attente for m in mentions),
                     nb_a_verifier=nb,
                 ),
             )

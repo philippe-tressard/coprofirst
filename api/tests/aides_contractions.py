@@ -7,6 +7,7 @@ lisent (`test_tables_retirees.py`, #3098) :
 - `CONTRACTIONS` : chaque retrait ou renommage annoncé au premier temps ;
 - `PREUVES_SANS_PERTE` : la preuve, lue sur la production, d'un retrait de données ;
 - `PREUVE_EXIGEE_APRES` : d'où la preuve est exigée, par chaîne ;
+- `RELACHEMENTS` : chaque colonne devenue facultative, et la version qui tolère le vide ;
 - `tables_et_colonnes_des_modeles` : ce que le code déclare encore.
 """
 
@@ -142,6 +143,23 @@ PREUVES_SANS_PERTE: dict[str, str] = {
 #: numéros ne se comparent pas ; la chaîne `plateforme` n'était lue par aucun de ces
 #: contrôles avant le 25/11/2026 (#3098), et n'avait rien retiré (0001–0006).
 PREUVE_EXIGEE_APRES = {"copropriete": 346, "plateforme": 6}
+
+
+#: Les colonnes devenues FACULTATIVES (`alter_column(nullable=True)`) : la cible, la version du
+#: code qui TOLÈRE d'y lire un vide — servie avant celle qui en écrit —, et ce qu'elle en fait.
+#: Sans elle, revenir en arrière met en erreur ce qui lit la ligne (#4370) : le schéma s'élargit,
+#: l'ancien code, lui, n'attendait pas ce vide.
+RELACHEMENTS: dict[str, tuple[str, str]] = {
+    "commande_acces.user_id": (
+        "4.83.1",
+        "une demande sans compte s'y voit sur le site, ne s'ouvre pas (409), et n'entre pas dans "
+        "la liste des apps publiées (#4370)",
+    ),
+}
+
+#: Le relâchement se déclare depuis la 0457 ; les colonnes relâchées avant sont servies depuis
+#: longtemps, et l'image précédente les connaît.
+RELACHEMENT_EXIGE_APRES = {"copropriete": 456, "plateforme": 8}
 
 
 def version_du_lot() -> str:

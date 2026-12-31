@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.models.bailleur import LocationBail, StatutBail
@@ -20,6 +21,8 @@ from app.models.lot_import import LotImport
 from app.models.validations import CommandeAcces
 from app.utils import horloge
 from app.utils.demandes_acces.conservation import purger
+from app.utils.locataire_du_bail import rattacher_compte
+from app.utils.suppression_compte import supprimer_compte
 from app.utils.types_acces import VIGIK
 from tests.aides_badges import lot_de_nature
 from tests.aides_demandes_acces import (  # noqa: F401 — fixture
@@ -199,7 +202,7 @@ def test_un_refus_et_une_liste_a_verifier_n_ecrivent_a_personne(scene):
     demande = saisir(scene, f"fichier-{lot}", lot)["id"]
     scene.geste(demande, "liste", attendu=409)
     assert scene.geste(demande, "refus", motif="Déjà quatre badges.")["statut"] == "refusee"
-    assert scene.courriels == [] or {c for c, _, _ in scene.courriels} == {"vigik_commande_recue"}
+    assert scene.courriels == []
 
 
 # ── Qui saisit, pour qui ─────────────────────────────────────────────────────
@@ -243,6 +246,53 @@ def test_le_bail_qui_attend_un_depart_ne_donne_pas_encore_de_badge(scene):
         s.commit()
         reference = f"bail-{suivant.id}"
     assert _lots(scene, reference).status_code == 404
+    #  La recherche le dit : l'écran ne propose que ceux à qui un badge peut être demandé.
+    trouves = scene.conseil.get("/admin/fiches/recherche?objet=personnes").json()["lignes"]
+    attendent = {li["titre"]: li["attend_son_entree"] for li in trouves if li["sans_compte"]}
+    assert attendent == {"PERRIN": False, "MOREL": True}
+
+
+# ── La personne s'inscrit ────────────────────────────────────────────────────
+
+
+def test_inscrite_elle_retrouve_ses_demandes_et_son_compte_les_emporte(scene):
+    """Le bail est à son compte : ses demandes aussi, closes comprises, et leur nom saisi s'efface."""
+    regler(scene)
+    bail = louer_sans_compte(scene)
+    close, ouverte = (saisir(scene, f"bail-{bail}", scene.logement)["id"] for _ in range(2))
+    scene.jusqu_a_la_remise(close, "V-1")
+    scene.geste(close, "facturation", montant_centimes=1200)
+    d_un_autre = saisir(scene, f"fichier-{(lot := posseder_sans_compte(scene))}", lot)["id"]
+    with scene.session() as s:
+        rattacher_compte(s.get(LocationBail, bail), scene.locataire_id, inscription=True)
+        s.commit()
+        siennes = {d: s.get(CommandeAcces, d) for d in (close, ouverte)}
+        assert {(d.user_id, d.demandeur_nom) for d in siennes.values()} == {
+            (scene.locataire_id, None)
+        }
+        autre = s.get(CommandeAcces, d_un_autre)
+        assert (autre.user_id, autre.demandeur_nom) == (None, PROPRIETAIRE)
+    vues = scene.locataire.get("/acces/mes-commandes").json()
+    assert {close, ouverte} <= {c["id"] for c in vues}
+    with scene.session() as s:
+        supprimer_compte(s, scene.locataire_id)
+        s.commit()
+        assert [c.id for c in s.exec(select(CommandeAcces)).all()] == [d_un_autre]
+
+
+@pytest.mark.parametrize("nom", [None, LOCATAIRE])
+def test_la_base_exige_un_compte_ou_un_nom_jamais_les_deux(scene, nom):
+    with scene.session() as s:
+        s.add(
+            CommandeAcces(
+                user_id=scene.proprio_id if nom else None,
+                demandeur_nom=nom,
+                lot_id=scene.logement,
+                type="vigik",
+            )
+        )
+        with pytest.raises(IntegrityError, match="ck_commande_acces_demandeur"):
+            s.commit()
 
 
 def test_les_apps_publiees_ne_recoivent_que_les_demandes_d_un_compte(scene):

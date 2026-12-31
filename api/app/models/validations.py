@@ -29,7 +29,7 @@ from enum import Enum
 from typing import Optional
 
 from pydantic import NaiveDatetime
-from sqlmodel import Field, SQLModel
+from sqlmodel import CheckConstraint, Field, SQLModel
 
 from app.utils import horloge
 
@@ -58,6 +58,11 @@ class CommandeAcces(SQLModel, table=True):
     """
 
     __tablename__ = "commande_acces"
+    __table_args__ = (
+        CheckConstraint(
+            "(user_id IS NULL) <> (demandeur_nom IS NULL)", name="ck_commande_acces_demandeur"
+        ),
+    )
     id: Optional[int] = Field(default=None, primary_key=True)
     #: Le demandeur. Vide : il n'a pas de compte, `demandeur_nom` le nomme
     #: (`demandes_acces.demandeurs`) ; rien ne lui est envoyé.
@@ -102,6 +107,11 @@ class CommandeAcces(SQLModel, table=True):
     bail_id: Optional[int] = None
     #: Ce que le syndic a été prié de facturer, pour toute la demande.
     montant_centimes: Optional[int] = None
+
+    @property
+    def sans_compte(self) -> bool:
+        """Le demandeur n'a pas de compte : `demandeur_nom` le nomme, et rien ne lui est envoyé."""
+        return self.user_id is None
 
 
 # ──────────────────────────────────────────────

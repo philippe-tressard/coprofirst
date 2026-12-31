@@ -20,6 +20,7 @@ et ce sera vrai chaque nuit pour chaque installation CoproFirst (#1756).
 |---|---|
 | créer une table, ajouter une colonne **nullable ou avec `server_default`**, un index | libre : l'ancien code l'ignore |
 | ajouter une colonne `nullable=False` **sans** `server_default` | refusé : l'ancien code y insère des lignes sans la remplir |
+| rendre une colonne facultative (`nullable=True`) | permis si une version DÉJÀ servie tolère d'y lire un vide : `RELACHEMENTS` |
 | retirer une table ou une colonne, renommer, passer une colonne à `nullable=False` | permis en **second temps** seulement |
 
 Le second temps se déclare dans `CONTRACTIONS`, au moment où le code **cesse** de
@@ -59,6 +60,8 @@ from tests.aides_contractions import (
     CONTRACTIONS,
     PREUVE_EXIGEE_APRES,
     PREUVES_SANS_PERTE,
+    RELACHEMENT_EXIGE_APRES,
+    RELACHEMENTS,
     tables_et_colonnes_des_modeles,
     version_du_lot,
 )
@@ -79,7 +82,8 @@ class Geste:
     """Un geste de migration qui contracte le schéma, ou qui le serait par défaut."""
 
     geste: str  #: drop_table · drop_column · rename_table · renommer_colonne ·
-    #: colonne_obligatoire (alter_column nullable=False) · ajout_sans_defaut · sql
+    #: colonne_obligatoire (alter_column nullable=False) · colonne_facultative (nullable=True) ·
+    #: ajout_sans_defaut · sql
     cible: str | None  #: `table` ou `table.colonne` ; None quand elle ne se lit pas
     ligne: int
 
@@ -158,6 +162,8 @@ def _geste_d_un_appel(appel: ast.Call, table_du_lot: str | None, constantes) -> 
         nullable = _mot_cle(appel, "nullable")
         if isinstance(nullable, ast.Constant) and nullable.value is False:
             return Geste("colonne_obligatoire", _joindre(table(), colonne()), ligne)
+        if isinstance(nullable, ast.Constant) and nullable.value is True:
+            return Geste("colonne_facultative", _joindre(table(), colonne()), ligne)
     if nom == "add_column" and _colonne_sans_defaut(_arg(appel, decalage, "column")):
         nom_colonne = _texte(_arg(_arg(appel, decalage, "column"), 0, "name"), constantes)
         return Geste("ajout_sans_defaut", _joindre(table(), nom_colonne), ligne)
@@ -228,13 +234,31 @@ def migrations() -> dict[str, tuple[int, str]]:
     return trouvees
 
 
-def _preuve_exigee(fichier: str) -> bool:
+def _apres(fichier: str, seuils: dict[str, int]) -> bool:
     """Une migration écrite après la règle de SA chaîne (ou un cas forgé, sans numéro).
 
     `fichier` : `<chaîne>/<nom>` ; un nom nu est de la chaîne d'une copropriété."""
     chaine, _, nom = fichier.rpartition("/")
     numero = _numero(Path(nom))
-    return numero is None or numero > PREUVE_EXIGEE_APRES[chaine or "copropriete"]
+    return numero is None or numero > seuils[chaine or "copropriete"]
+
+
+def _ecart_de_relachement(lieu: str, fichier: str, g: Geste, version: str) -> str | None:
+    """Une colonne facultative que la version précédente ne sait pas lire vide."""
+    if not _apres(fichier, RELACHEMENT_EXIGE_APRES):
+        return None
+    if g.cible not in RELACHEMENTS:
+        return (
+            f"{lieu} : `{g.cible or '?'}` devient facultative. Après un retour en arrière, l'ancien "
+            "code y lira un vide : livrer d'abord une version qui le tolère, et la déclarer dans "
+            "`RELACHEMENTS`."
+        )
+    if _version(RELACHEMENTS[g.cible][0]) > _version(version):
+        return (
+            f"{lieu} : `{g.cible}` — la version tolérante v{RELACHEMENTS[g.cible][0]} n'est pas "
+            f"encore servie (v{version})."
+        )
+    return None
 
 
 def _version(texte: str) -> tuple[int, ...]:
@@ -249,7 +273,10 @@ def ecarts(
     sortie = []
     for g in gestes:
         lieu = f"{fichier}:{g.ligne}"
-        if g.geste == "sql":
+        if g.geste == "colonne_facultative":
+            if ecart := _ecart_de_relachement(lieu, fichier, g, version):
+                sortie.append(ecart)
+        elif g.geste == "sql":
             sortie.append(
                 f"{lieu} : SQL brut qui retire ou renomme — sa cible ne se lit pas. "
                 "Passer par op.drop_table, op.drop_column ou op.alter_column."
@@ -281,7 +308,7 @@ def ecarts(
                 f"{lieu} : `{g.cible}` est retirée, mais un modèle la déclare encore — "
                 "le code en dépend toujours."
             )
-        elif g.geste in PERTES and g.cible not in preuves and _preuve_exigee(fichier):
+        elif g.geste in PERTES and g.cible not in preuves and _apres(fichier, PREUVE_EXIGEE_APRES):
             sortie.append(
                 f"{lieu} : `{g.cible}` est retirée sans preuve sans perte lue sur la "
                 "PRODUCTION (`standards/06` §3) — jouer sur l'actif la requête qui montre "
@@ -352,6 +379,7 @@ def test_le_releve_reconnait_chaque_forme():
         ("rename_table", "avant"),
         ("renommer_colonne", "facture.nom"),
         ("colonne_obligatoire", "facture.montant"),
+        ("colonne_facultative", "facture.montant"),
         ("drop_column", "lot.etage"),
         ("ajout_sans_defaut", "lot.surface"),
         ("sql", None),
@@ -399,6 +427,18 @@ def test_la_regle_refuse_et_admet_ce_qu_il_faut():
     )
     assert ecarts("m.py", [Geste("sql", None, 5)], annonce, "2.120.0", set())
     assert ecarts("m.py", [Geste("ajout_sans_defaut", "facture.code", 6)], {}, "2.120.0", set())
+
+
+def test_une_colonne_facultative_exige_une_version_servie_qui_la_tolere(monkeypatch):
+    """#4370 : la CI ne voyait pas qu'un schéma ÉLARGI met l'image précédente en erreur."""
+    libre = [Geste("colonne_facultative", "facture.montant", 4)]
+    assert ecarts("m.py", libre, {}, "2.120.0", set())
+    monkeypatch.setitem(RELACHEMENTS, "facture.montant", ("2.120.0", "lue vide sans erreur"))
+    assert not ecarts("m.py", libre, {}, "2.120.0", set())
+    assert ecarts("m.py", libre, {}, "2.119.9", set()), "la version tolérante n'est pas servie"
+    #  Celles d'avant la règle ne se déclarent pas après coup.
+    monkeypatch.delitem(RELACHEMENTS, "facture.montant")
+    assert not ecarts("copropriete/0378_x.py", libre, {}, "2.120.0", set())
 
 
 def test_le_releve_des_modeles_dit_ce_que_le_code_declare():

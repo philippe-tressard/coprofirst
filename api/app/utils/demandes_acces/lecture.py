@@ -92,7 +92,7 @@ def _lignes(session: Session, commandes: list[CommandeAcces], langue: str) -> li
                 type_libelle=libelle_type_acces(commande.type, langue),
                 commentaire=commande.motif,
                 demandeur_nom=_nom(comptes.get(commande.user_id)) or commande.demandeur_nom or "?",
-                sans_compte=commande.user_id is None,
+                sans_compte=commande.sans_compte,
                 lot=nom_du_lot(lot, langue) if lot else "?",
                 batiment_situation=situes.get(commande.lot_id),
                 etape=etape,

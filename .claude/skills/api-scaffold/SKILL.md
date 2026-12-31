@@ -289,7 +289,10 @@ Le code de départ : `GABARIT.md`, §3.
   annoncé dans `CONTRACTIONS` (`tests/aides_contractions.py`) par le lot où le code cesse
   d'en dépendre ; une TABLE retirée se déclare aussi dans `import_copropriete.TABLES_RETIREES`,
   sans quoi ses sauvegardes d'avant ne se restaurent plus (#3098). Pas de SQL brut qui
-  retire ou renomme. 🔒 `test_migrations_compatibles.py`, sur les deux chaînes.
+  retire ou renomme. **Élargir n'est pas sans effet** : une colonne rendue facultative
+  (`alter_column(nullable=True)`) exige une version DÉJÀ servie qui tolère d'y lire un vide,
+  déclarée dans `RELACHEMENTS` — sinon un retour en arrière met en erreur ce qui lit la ligne
+  (#4370). 🔒 `test_migrations_compatibles.py`, sur les deux chaînes.
 
 Et :
 - tester l'existence d'une colonne avant `add_column` par

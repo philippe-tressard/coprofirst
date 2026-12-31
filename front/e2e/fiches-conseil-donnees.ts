@@ -316,6 +316,7 @@ const RECHERCHE: ResultatRecherche = {
 			sans_compte: false,
 			fiche_sans_compte: null,
 			compte_ouvert: true,
+			attend_son_entree: false,
 			nb_a_verifier: 1,
 
 			rang_coproprietaire: null,
@@ -330,6 +331,7 @@ const RECHERCHE: ResultatRecherche = {
 			sans_compte: true,
 			fiche_sans_compte: 'bail-3',
 			compte_ouvert: false,
+			attend_son_entree: false,
 			nb_a_verifier: 0,
 
 			rang_coproprietaire: null,
