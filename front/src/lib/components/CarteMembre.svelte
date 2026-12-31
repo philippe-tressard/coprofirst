@@ -104,6 +104,8 @@
 	export let edite = false;
 	/** Un enregistrement est en cours pour CE membre. */
 	export let enregistrement = false;
+	/** La liste entière est en route vers le serveur : « Délier » attend sa réponse (#4408). */
+	export let envoiEnCours = false;
 	/** Gestes propres à l'écran, rendus avant le trio commun (ordre du syndic). */
 	export let gestes: Geste[] = [];
 	/**
@@ -228,7 +230,12 @@
 					{#if membre.user_id}
 						<span class="user-linked">
 							<span>&#x1F517; {inscritLie}</span>
-							<button type="button" class="btn-unlink" on:click={() => dispatch('delier')}>
+							<button
+								type="button"
+								class="btn-unlink"
+								disabled={envoiEnCours}
+								on:click={() => dispatch('delier')}
+							>
 								{$t('Délier')}
 							</button>
 						</span>
@@ -342,8 +349,13 @@
 		text-decoration: underline;
 		padding: 0;
 	}
+	/*  Sans soulignement, il ne s'offre plus ; le texte reste lisible (pas d'`opacity`). */
+	.btn-unlink:disabled {
+		cursor: not-allowed;
+		text-decoration: none;
+	}
 	@media (hover: hover) and (pointer: fine) {
-		.btn-unlink:hover {
+		.btn-unlink:hover:not(:disabled) {
 			color: var(--color-danger);
 		}
 	}

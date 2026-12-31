@@ -146,7 +146,9 @@ async function conseilEnregistre(page: Page, ecart = false): Promise<void> {
 	});
 }
 
-test('« Délier » pendant l’enregistrement tient, et part au suivant', async ({ page }) => {
+test('« Délier » attend la fin de l’envoi, et part ensuite', async ({ page }) => {
+	//  Cliqué pendant l'envoi, il ne partait qu'au suivant : la fiche se repliait sans lien,
+	//  « enregistrée », et le serveur l'avait gardé (#4408).
 	const { envois, conseil, lie, delier } = await modifierLaFicheLiee(page);
 	await conseilEnregistre(page);
 	let repondre = () => {};
@@ -156,12 +158,12 @@ test('« Délier » pendant l’enregistrement tient, et part au suivant', async
 		await route.fallback();
 	});
 	await enregistrer(conseil, envois);
-	await delier.click();
+	await expect(delier).toBeDisabled();
 	repondre();
-	//  La réponse décrit le lien d'AVANT le clic : elle ne le repose pas.
 	await expect(delier).toHaveCount(0);
-	await expect(lie).toHaveCount(0);
 	await conseil.getByRole('button', { name: 'Modifier' }).last().click();
+	await expect(lie).toHaveText(/Inscrit lié : Anne DURAND/);
+	await delier.click();
 	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 	await expect.poll(() => envois.length).toBe(2);
 	expect(envois[1].corps.membres[0]).toMatchObject({ user_id: null, lien_retire: true });
@@ -179,6 +181,8 @@ test('sans réponse à la frappe, la confirmation suit l’enregistrement', asyn
 	await expect(boite).toContainText('Anne DURAND');
 	await boite.getByRole('button', { name: 'Revenir à la fiche' }).click();
 	await expect(delier).toBeVisible();
+	//  L'enregistrement est fait, lien compris : quitter la page le garderait sans un mot (#4408).
+	await expect(page.locator('.toast-warning')).toContainText('reste liée à Anne DURAND');
 	//  Un lien gardé ne se redemande pas à chaque enregistrement.
 	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 	await boite.getByRole('button', { name: 'Garder le lien' }).click();
@@ -248,4 +252,21 @@ test('un membre ajouté garde son identifiant à l’enregistrement suivant', as
 	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 	await expect.poll(() => envois.length).toBe(2);
 	expect(envois[1].corps.membres.map((m) => m.id)).toEqual([31, 91]);
+});
+
+test('un serveur qui ne répond plus à la frappe ne retient pas l’enregistrement', async ({
+	page,
+}) => {
+	const { envois, conseil, boite, prenom, nom } = await modifierLaFicheLiee(page);
+	await conseilEnregistre(page, true);
+	//  Ni le rapprochement, ni le nom rendu pour l'annonce : aucune réponse, jamais.
+	await retenirApi(page, (chemin) =>
+		['/api/admin/annuaire/rapprochement', '/api/noms/affiche'].includes(chemin),
+	);
+	await prenom.fill('Paul');
+	await nom.fill('Martin');
+	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	await expect.poll(() => envois.length, { timeout: 12_000 }).toBe(1);
+	//  La question reste posée, après l'enregistrement qui l'a révélée.
+	await expect(boite).toContainText('Anne DURAND', { timeout: 12_000 });
 });

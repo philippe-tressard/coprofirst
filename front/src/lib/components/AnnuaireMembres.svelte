@@ -23,7 +23,7 @@
   | ajouter, retirer, délier, enregistrer une fiche | le membre vierge (`nouveau`), l'envoi (`envoyer`) |
   | faire confirmer une fiche liée devenue celle d'un autre (#4386) | — |
   | refuser un enregistrement, avec son motif | le motif (`refus`) — le syndic exige un téléphone |
-  | monter / descendre, sauvegardés en silence | `ordonnable` — l'ordre du syndic est celui que lit un arrivant |
+  | monter / descendre, sauvegardés sans annonce — un échec se dit (#4408) | `ordonnable` — l'ordre du syndic est celui que lit un arrivant |
   | lier et loger la fiche dont on saisit le prénom ou le NOM (`#lib/annuaire-rapprochement`) | si ses membres ont un logement (`localiser`) |
   | — | les gestes en plus (`gestes`), l'accent |
   | — | le contenu des fiches, par les emplacements de `CarteMembre` |
@@ -45,7 +45,7 @@
 	} from '#lib/annuaire-rapprochement.ts';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { tenter } from '#lib/erreurs.ts';
+	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { nomSaisiImmediat } from '#lib/apercu-nom.ts';
 	import {
 		REPLIE,
@@ -77,7 +77,7 @@
 	export let libelleAjout: string;
 	/** La bordure de rôle d'une fiche (`CarteMembre`). */
 	export let accent: (m: T) => 'president' | 'principal' | null = () => null;
-	/** L'ordre COMPTE : ↑ / ↓ sur chaque fiche, l'ordre sauvegardé en silence. */
+	/** L'ordre COMPTE : ↑ / ↓ sur chaque fiche, l'ordre sauvegardé sans annonce. */
 	export let ordonnable = false;
 	/** Les gestes propres à cette liste, rendus après ↑ / ↓. */
 	export let gestes: (i: number, m: T) => Geste[] = () => [];
@@ -87,6 +87,8 @@
 	let chargement = true;
 	let enregistrement = false;
 	let enregistrementIdx: number | null = null;
+	/** Les envois partis et sans réponse : « Délier » attend, il manquerait à ce qui est parti. */
+	let envoisEnCours = 0;
 	//  La mécanique déplier/éditer/ajouter/retirer : `#lib/listeDepliable` (#640).
 	let etat: EtatDepliable = REPLIE;
 	//  L'accordéon (30/09/2026) : conseil et syndic n'ont qu'une carte ouverte À
@@ -163,7 +165,8 @@
 	 */
 	async function envoyerTout(): Promise<void> {
 		const envoyes = membres;
-		const { membres: enregistres } = await envoyer(envoyes);
+		envoisEnCours += 1;
+		const { membres: enregistres } = await envoyer(envoyes).finally(() => (envoisEnCours -= 1));
 		envoyes.forEach((m, i) => {
 			const garde = enregistres[i];
 			if (garde) Object.assign(m, { id: garde.id, ...lienEnregistre(garde, m) });
@@ -171,10 +174,24 @@
 		membres = [...membres];
 		rapprochement.enregistre();
 	}
-	/** Confirmer ce qui doit l'être, envoyer, et le dire — puis confirmer ce que seul
-	 *  l'enregistrement a révélé, la question posée à la frappe étant restée sans réponse. */
+	/** Confirmer ce que seul l'enregistrement a révélé, la question posée à la frappe étant
+	 *  restée sans réponse. Revenir à la fiche ne défait pas ce qui est enregistré : le dire,
+	 *  sinon quitter la page vaudrait « Garder le lien » (#4408). */
+	async function liensReveles(): Promise<boolean> {
+		if (await liensConfirmes()) return true;
+		const inscrit = membres[etat.edite ?? -1]?.inscrit_nom_affiche ?? '…';
+		toast(
+			'warning',
+			$t(
+				'La fiche est enregistrée, et reste liée à {inscrit}. Pour retirer ce lien, cliquez sur « Délier », puis enregistrez.',
+				{ inscrit },
+			),
+		);
+		return false;
+	}
+	/** Confirmer ce qui doit l'être, envoyer, et le dire. */
 	const enregistrer = async (succes: string): Promise<boolean> =>
-		(await liensConfirmes()) && (await tenter(envoyerTout, succes)) && (await liensConfirmes());
+		(await liensConfirmes()) && (await tenter(envoyerTout, succes)) && (await liensReveles());
 
 	async function deplacer(i: number, sens: -1 | 1) {
 		const j = i + sens;
@@ -183,12 +200,19 @@
 		[copie[i], copie[j]] = [copie[j], copie[i]];
 		membres = copie;
 		etat = REPLIE;
-		// Sauvegarde silencieuse de l'ordre
-		try {
-			if (await liensConfirmes()) await envoyerTout();
-		} catch {
-			/* silencieux */
+		//  Réussi, il ne se dit pas ; sinon, l'ordre affiché n'est pas celui du serveur (#4408).
+		if (!(await liensConfirmes())) {
+			toast('warning', $t('Le nouvel ordre n’est pas enregistré : il le sera avec la fiche.'));
+			return;
 		}
+		try {
+			await envoyerTout();
+		} catch (e) {
+			const motif = messageErreur(e);
+			toast('error', $t('Le nouvel ordre n’est pas enregistré. {motif}', { motif }));
+			return;
+		}
+		await liensReveles();
 	}
 
 	/** ↑ (sauf en tête) et ↓ (désactivé en dernier), quand l'ordre compte. */
@@ -255,6 +279,7 @@
 			ouvert={etat.ouvert === i}
 			edite={etat.edite === i}
 			enregistrement={enregistrementIdx === i}
+			envoiEnCours={envoisEnCours > 0}
 			accent={accent(m)}
 			gestes={[...gestesOrdre(i), ...gestes(i, m)]}
 			detailPropre={$$slots.detail}
