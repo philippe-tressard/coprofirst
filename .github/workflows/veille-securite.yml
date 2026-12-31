@@ -50,6 +50,7 @@ jobs:
       packages: read     # lire les images publiées
       id-token: write    # gh attestation verify
       attestations: read
+      vulnerability-alerts: read   # les alertes Dependabot, comme le point 24 (#4395)
     steps:
       #  `github.sha`, et non `main` relu au démarrage : le commit que la veille annonce
       #  est celui dont elle audite le code ET les images (#3552). Planifiée ou lancée à
@@ -102,6 +103,16 @@ jobs:
           node ../front/scripts/check-audit.mjs --dossier . > "$RUNNER_TEMP/node-bridge.txt" 2>&1 || rc=$?
           cat "$RUNNER_TEMP/node-bridge.txt"
           bash ../scripts/ci/veille-securite.sh etape "$RESULTATS" node-bridge "$rc" < "$RUNNER_TEMP/node-bridge.txt"
+
+      #  La base d'avis de GitHub, par la règle même du point 24 du pré-check : `npm audit`
+      #  lit le registre npm, qui l'a suivie avec plus d'une heure de retard (#4395).
+      - name: Alertes Dependabot ouvertes
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { python3 scripts/poste/reprendre-dependabot.py --alertes || true; } | tee "$RUNNER_TEMP/dependabot.txt"
+          bash scripts/ci/veille-securite.sh alertes "$RESULTATS" < "$RUNNER_TEMP/dependabot.txt"
 
       # ── 3. Les images PUBLIÉES pour ce commit (images.yml, #1753) ──────────
       #  Le run « Images » de CE commit, attendu au plus la borne (#3552) : réussi,
