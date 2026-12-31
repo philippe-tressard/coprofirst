@@ -26,6 +26,10 @@
  *  `--selftest` éprouve aussi les deux aides, sous un fuseau d'appareil autre
  *  que Paris.
  *
+ *  🔴 #4462 (01/01/2027) : les tests de navigateur suivent la même règle. L'année attendue
+ *  au pied de page se lisait au fuseau de Node, UTC en CI : la première heure de l'année,
+ *  toute PR était rouge. Dans `e2e/`, « maintenant » et son année viennent d'`e2e/horloge.ts`.
+ *
  *  Câblé dans `npm run lint:dates` (déjà lancé par la CI).
  *
  *  Lancer : node scripts/check-jour-paris.mjs [--selftest]
@@ -109,6 +113,7 @@ process.exit(
 	koComportement ||
 		controler({
 			extensions: ['.svelte', '.ts'],
+			racines: ['src', 'e2e'],
 			sources: ['src/lib/date.ts'],
 			exceptions: EXCEPTIONS,
 			fautes,
@@ -131,6 +136,9 @@ process.exit(
 				['\t{@const moisFin = c.dateFin.getMonth()}', 1],
 				['\t\t\tconst annee = new Date(d).getFullYear();', 1],
 				['\tconst anneeCourante = new Date().getFullYear();', 1],
+				//  Celle d'un test, au fuseau de Node (#4462).
+				['\t\t`© ${new Date(maintenant()).getFullYear()}`,', 1],
+				['\tconst courante = anneeDeParis();', 0],
 				//  Leurs formes voulues, et un calcul d'instant en UTC.
 				['\t{@const moisFin = moisDe(c.dateFin)}', 0],
 				['\tconst anneeCourante = anneeDe();', 0],
@@ -142,7 +150,7 @@ process.exit(
 			ko: 'jour(s), mois ou année(s) lu(s) au fuseau de l’appareil ou tronqué(s) d’un instant UTC',
 			conseil:
 				'Employer `jourIso()` (la valeur d’un champ date), `anneeDe()`, `moisDe()` ou un format de `#lib/date` ' +
-				'(`fmtJourMoisChiffres`, `fmtDate`…). Un écart légitime se déclare dans EXCEPTIONS ' +
+				'(`fmtJourMoisChiffres`, `fmtDate`…) ; dans un test, `anneeDeParis()` (`e2e/horloge.ts`). Un écart légitime se déclare dans EXCEPTIONS ' +
 				'de scripts/check-jour-paris.mjs, avec sa raison.',
 		}),
 );

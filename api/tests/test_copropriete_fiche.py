@@ -28,7 +28,7 @@ laquelle il existait. La classe d'erreur — une valeur mal typée qui emporte t
 l'enregistrement — n'a pas disparu avec le champ.
 """
 
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 from sqlmodel import Session, select
@@ -44,6 +44,7 @@ from app.routers.copropriete import (
     copropriete_lue,
     update_copropriete,
 )
+from app.utils import horloge
 from tests.aides_purge import vider_patrimoine
 
 
@@ -147,14 +148,16 @@ def test_les_designations_sont_bien_acceptees():
     )
 
 
-def test_l_assurance_affichee_vient_du_CONTRAT_pas_des_colonnes(copro):
+def test_l_assurance_affichee_vient_du_CONTRAT_pas_des_colonnes(copro, monkeypatch):
     """Ce que la fiche montre est celui du contrat.
 
     Les colonnes `assurance_*` ne sont plus déclarées par le modèle (#2059) : le test qui
     les renseignait « volontairement différentes » pour prouver laquelle est lue n'a plus
     de colonne à renseigner. Reste ce qui compte : la fiche rend la compagnie, le numéro
     et l'échéance du CONTRAT, et l'échéance se déduit (`prochaine_visite` n'est pas lue).
+    Elle se lit un jour donné, en cours de contrat : le terme passé, elle se reporte (#4462).
     """
+    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, 10, 1, 12))
     with Session(engine) as session:
         presta = Prestataire(nom="Nouvel Assureur", specialite="Assurance")
         session.add(presta)
