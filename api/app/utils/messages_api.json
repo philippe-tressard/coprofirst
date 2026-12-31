@@ -2734,6 +2734,10 @@
       "fr": "Cette demande est en cours de traitement : terminez-la sur le site",
       "en": "This request is being processed: finish it on the website"
     },
+    "demande_badge_sans_compte": {
+      "fr": "Demande d'une personne sans compte : traitez-la sur le site",
+      "en": "Request of a person without an account: handle it on the website"
+    },
     "demande_badge_type_inconnu": {
       "fr": "Ce type de badge ne se traite plus ici",
       "en": "This type of access fob is no longer handled here"

@@ -143,11 +143,14 @@ def traiter_commande(
 
     Le site traite la demande étape par étape (`routers/acces/demandes`, #4370). Les deux passent
     par les mêmes gestes : un badge accepté se pose sur le lot, et sort du stock s'il y était. Une
-    demande dont une étape est faite se termine sur le site : 409.
+    demande dont une étape est faite se termine sur le site : 409. Celle d'une personne sans compte
+    s'y traite en entier : les apps ne la montrent pas, elles ne la règlent pas non plus.
     """
     if body.action not in _DECISIONS:
         raise HTTPException(400, "Action invalide (accepter | refuser)")
     cmd = ou_404(session, CommandeAcces, cmd_id, "Commande")
+    if cmd.sans_compte:
+        raise HTTPException(409, "Demande d'une personne sans compte : traitez-la sur le site")
     deja = etapes.verrouiller(session, cmd)
     statut = _DECISIONS[body.action]
     if statut == StatutCommande.acceptee:

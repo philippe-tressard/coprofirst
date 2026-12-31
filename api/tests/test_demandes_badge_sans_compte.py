@@ -11,14 +11,17 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import NatureLot
+from app.models.core import RoleUtilisateur, StatutUtilisateur
 from app.models.demandes_acces import EtapeDemandeAcces
 from app.models.lot_import import LotImport
-from app.models.validations import CommandeAcces
+from app.models.notifications import Notification
+from app.models.validations import CommandeAcces, StatutCommande
 from app.utils import horloge
 from app.utils.demandes_acces.conservation import purger
 from app.utils.locataire_du_bail import rattacher_compte
@@ -32,7 +35,10 @@ from tests.aides_demandes_acces import (  # noqa: F401 — fixture
     scene_fixture,
 )
 from tests.aides_horloge import il_y_a_jours
-from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_http import (  # noqa: F401 — la fixture `moteur`
+    client_http,
+    moteur_et_batiments_fixture,
+)
 
 pytestmark = pytest.mark.usefixtures("heure_hostile")
 
@@ -78,6 +84,11 @@ def saisir(scene, reference, lot, attendu=201, qui=None, **corps):
     )
     assert r.status_code == attendu, r.text
     return r.json()
+
+
+def _notifications(scene) -> list[int]:
+    with scene.session() as s:
+        return list(s.exec(select(Notification.id)).all())
 
 
 def _lots(scene, reference, qui=None):
@@ -200,9 +211,10 @@ def test_la_perte_ne_propose_que_les_badges_de_son_lot(scene):
 def test_un_refus_et_une_liste_a_verifier_n_ecrivent_a_personne(scene):
     lot = posseder_sans_compte(scene)
     demande = saisir(scene, f"fichier-{lot}", lot)["id"]
+    avant = _notifications(scene)
     scene.geste(demande, "liste", attendu=409)
     assert scene.geste(demande, "refus", motif="Déjà quatre badges.")["statut"] == "refusee"
-    assert scene.courriels == []
+    assert (scene.courriels, _notifications(scene)) == ([], avant)
 
 
 # ── Qui saisit, pour qui ─────────────────────────────────────────────────────
@@ -255,6 +267,21 @@ def test_le_bail_qui_attend_un_depart_ne_donne_pas_encore_de_badge(scene):
 # ── La personne s'inscrit ────────────────────────────────────────────────────
 
 
+def _inscrire(scene, bail: int, prenom: str, nom: str) -> tuple[TestClient, int]:
+    """Ce compte devient le locataire du bail, comme à une inscription."""
+    client, ident = client_http(
+        scene.moteur,
+        RoleUtilisateur.résident,
+        prenom=prenom,
+        nom=nom,
+        statut=StatutUtilisateur.locataire,
+    )
+    with scene.session() as s:
+        rattacher_compte(s.get(LocationBail, bail), ident, inscription=True)
+        s.commit()
+    return client, ident
+
+
 def test_inscrite_elle_retrouve_ses_demandes_et_son_compte_les_emporte(scene):
     """Le bail est à son compte : ses demandes aussi, closes comprises, et leur nom saisi s'efface."""
     regler(scene)
@@ -263,21 +290,34 @@ def test_inscrite_elle_retrouve_ses_demandes_et_son_compte_les_emporte(scene):
     scene.jusqu_a_la_remise(close, "V-1")
     scene.geste(close, "facturation", montant_centimes=1200)
     d_un_autre = saisir(scene, f"fichier-{(lot := posseder_sans_compte(scene))}", lot)["id"]
+    claire, compte = _inscrire(scene, bail, "Claire", "Morel")
     with scene.session() as s:
-        rattacher_compte(s.get(LocationBail, bail), scene.locataire_id, inscription=True)
-        s.commit()
         siennes = {d: s.get(CommandeAcces, d) for d in (close, ouverte)}
-        assert {(d.user_id, d.demandeur_nom) for d in siennes.values()} == {
-            (scene.locataire_id, None)
-        }
+        assert {(d.user_id, d.demandeur_nom) for d in siennes.values()} == {(compte, None)}
         autre = s.get(CommandeAcces, d_un_autre)
         assert (autre.user_id, autre.demandeur_nom) == (None, PROPRIETAIRE)
-    vues = scene.locataire.get("/acces/mes-commandes").json()
-    assert {close, ouverte} <= {c["id"] for c in vues}
+    assert {close, ouverte} == {c["id"] for c in claire.get("/acces/mes-commandes").json()}
     with scene.session() as s:
-        supprimer_compte(s, scene.locataire_id)
+        supprimer_compte(s, compte)
         s.commit()
         assert [c.id for c in s.exec(select(CommandeAcces)).all()] == [d_un_autre]
+
+
+@pytest.mark.parametrize(("prenom", "nom"), [("Test", "Bernard"), ("Hugo", "Morel")])
+def test_un_autre_compte_mis_sur_son_bail_ne_recoit_pas_ses_demandes(scene, prenom, nom):
+    """Un bail peut passer à qui la demande ne nomme pas, un proche du même nom compris : elle garde
+    son nom, et ce compte ne la lit ni ne l'emporte."""
+    bail = louer_sans_compte(scene)
+    demande = saisir(scene, f"bail-{bail}", scene.logement)["id"]
+    client, compte = _inscrire(scene, bail, prenom, nom)
+    assert client.get("/acces/mes-commandes").json() == []
+    [lue] = scene.conseil.get("/acces/demandes").json()
+    assert (lue["demandeur_nom"], lue["sans_compte"]) == (LOCATAIRE, True)
+    with scene.session() as s:
+        supprimer_compte(s, compte)
+        s.commit()
+        gardee = s.get(CommandeAcces, demande)
+        assert (gardee.user_id, gardee.demandeur_nom) == (None, LOCATAIRE)
 
 
 @pytest.mark.parametrize("nom", [None, LOCATAIRE])
@@ -304,6 +344,18 @@ def test_les_apps_publiees_ne_recoivent_que_les_demandes_d_un_compte(scene):
     assert (file.status_code, apps.status_code) == (200, 200)
     assert len(file.json()) == 2
     assert [c["id"] for c in apps.json()] == [avec_compte]
+
+
+@pytest.mark.parametrize("action", ["accepter", "refuser"])
+def test_les_apps_ne_reglent_pas_d_un_geste_une_demande_qu_elles_ne_montrent_pas(scene, action):
+    lot = posseder_sans_compte(scene)
+    demande = saisir(scene, f"fichier-{lot}", lot)["id"]
+    avant = _notifications(scene)
+    r = scene.conseil.post(f"/admin/commandes-acces/{demande}/traiter", json={"action": action})
+    assert r.status_code == 409 and "sur le site" in r.json()["detail"], r.text
+    with scene.session() as s:
+        assert s.get(CommandeAcces, demande).statut == StatutCommande.en_attente
+    assert (scene.courriels, _notifications(scene)) == ([], avant)
 
 
 # ── Un an après ──────────────────────────────────────────────────────────────

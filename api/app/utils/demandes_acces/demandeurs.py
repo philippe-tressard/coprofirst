@@ -25,7 +25,9 @@ from app.utils.annuaire_sans_compte import Annuaire, Mention
 from app.utils.baux_en_cours import clause_en_place, en_attente
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.lots_rattaches import est_au_lot, loue_le_lot
+from app.utils.nom_valide import nom_de
 from app.utils.noms import cle_de_personne, contexte_personne, nom_affiche, nom_du_fichier_affiche
+from app.utils.rapprochement_noms import rien_que_son_nom
 from app.utils.recuperer import ou_rien
 
 
@@ -48,16 +50,24 @@ def contexte(session: Session, commande: CommandeAcces) -> dict:
 
 
 def rejoindre_le_compte(session: Session, bail: LocationBail) -> None:
-    """Ce bail a maintenant un compte : les demandes saisies pour son locataire deviennent les
-    siennes, closes comprises. Il les suit, elles partent avec son compte, et son nom saisi
-    s'efface. Sans `commit`."""
+    """Ce bail a maintenant un compte : les demandes saisies à SON nom deviennent les siennes,
+    closes comprises. Il les suit, elles partent avec son compte, et le nom saisi s'efface.
+
+    🔒 Le nom décide, pas le bail : il peut passer à qui la demande ne nomme pas — un proche, le
+    locataire suivant, une correction. Elle garde alors son nom et sa règle d'un an ; donnée à un
+    autre, elle ne se reprendrait plus. Un nom de famille saisi seul suffit. Sans `commit`."""
+    qui = ou_rien(session, Utilisateur, bail.locataire_id)
+    if qui is None:
+        return
+    famille, prenom = nom_de(qui)
     for commande in session.exec(
         select(CommandeAcces).where(
             CommandeAcces.bail_id == bail.id, col(CommandeAcces.user_id).is_(None)
         )
     ).all():
-        commande.user_id, commande.demandeur_nom = bail.locataire_id, None
-        session.add(commande)
+        if rien_que_son_nom(commande.demandeur_nom, prenom, famille):
+            commande.user_id, commande.demandeur_nom = qui.id, None
+            session.add(commande)
 
 
 def bail_en_place(session: Session, commande: CommandeAcces) -> Optional[LocationBail]:
