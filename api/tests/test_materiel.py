@@ -118,6 +118,21 @@ def test_ce_que_la_cle_ouvre_se_dit_et_se_controle(conseil):
     assert vide["perimetre_cible"] == [] and vide["ouvre_libelle"] == ""
 
 
+@pytest.mark.parametrize("nature", ["cle", "materiel", "consommable"])
+def test_le_perimetre_du_rangement_se_dit_se_vide_et_se_controle(conseil, nature):
+    """Facultatif, pour les trois natures, et sans rien dire de ce que la clé ouvre."""
+    assert creer_objet(conseil, nature=nature)["rangement_lieu"] == ""
+    objet = creer_objet(conseil, nature=nature, rangement_perimetre=["bat:1"])
+    assert objet["rangement_perimetre"] == ["bat:1"] and objet["rangement_lieu"]
+    assert objet["perimetre_cible"] == [] and objet["ouvre_libelle"] == ""
+
+    url = f"/materiel/{objet['id']}"
+    assert conseil.patch(url, json={"note": "x"}).json()["rangement_perimetre"] == ["bat:1"]
+    assert conseil.patch(url, json={"rangement_perimetre": ["nulle-part"]}).status_code == 422
+    vide = conseil.patch(url, json={"rangement_perimetre": []}).json()
+    assert vide["rangement_perimetre"] == [] and vide["rangement_lieu"] == ""
+
+
 def test_une_correction_ne_touche_que_ce_qu_elle_envoie(conseil):
     cle = creer_objet(conseil, note="Serrure dure", quantite=3)
     url = f"/materiel/{cle['id']}"
