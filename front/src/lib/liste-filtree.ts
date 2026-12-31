@@ -48,12 +48,3 @@ export function listeFiltree<C extends { q: string }, R>(
 		annuler: dernier.annuler,
 	};
 }
-
-/** Les critères non vides en requête d'adresse, `?` compris — vide sans critère. */
-export function requeteDe(criteres: Record<string, string>): string {
-	const params = new URLSearchParams();
-	for (const [cle, valeur] of Object.entries(criteres))
-		if (valeur.trim()) params.set(cle, valeur.trim());
-	const suite = params.toString();
-	return suite ? `?${suite}` : '';
-}

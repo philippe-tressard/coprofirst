@@ -8,8 +8,8 @@
 //
 //  ⚠️ La surface publique NE BOUGE PAS : `index.ts` réexporte tout, et les
 //  quarante et un `from '#lib/api/index.ts'` du front ne changent pas d'une ligne.
-import { requeteDe } from '#lib/liste-filtree.ts';
 import { api, BASE, buildQuery, postFormData } from './client';
+import { requeteDe } from './requete';
 import type { ConsommationIA, UsageIA } from './assistant';
 import type { ServiceCopropriete } from './services';
 import type { FiltreGestionnaire, PorteeTelemetrie, TableauTelemetrie } from './telemetrie';

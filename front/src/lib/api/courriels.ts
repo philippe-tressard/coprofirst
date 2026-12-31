@@ -4,8 +4,8 @@
 //  Né le 05/10/2026 avec l'onglet Espace CS › Courriels dossiers. Le client de
 //  l'administration (`administration.ts`) et ses types sont au plafond de
 //  modularité : un domaine neuf a son propre fichier.
-import { requeteDe } from '#lib/liste-filtree.ts';
 import { api } from './client';
+import { requeteDe } from './requete';
 
 /**  Un message relevé dans la boîte des réponses (`GET /courriels-affaires`).
  *   Jamais son texte : le journal dit ce qu'on a DÉCIDÉ (#1447). L'expéditeur est
