@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from html import escape
+from math import ceil
 
 from app.models.materiel import CLE, ObjetCommun
 from app.utils.extrait_texte import couper_au_mot
@@ -31,7 +32,7 @@ from app.utils.pdf_theme import (
     regle_page,
 )
 
-#: Le nom d'un objet tient dans les cinq lignes à côté du QR code.
+#: Le nom d'un objet tient dans les cinq lignes à côté du QR code, sous un repère d'une ligne.
 NOM_MAX = 60
 
 #: La largeur d'un caractère gras, en part de sa taille, arrondie au-dessus de la police de
@@ -45,6 +46,11 @@ _LARGEUR_COURANTE = 0.86
 _PLACE_SEUL, _PLACE_AVEC_QR = 145, 66
 #: En dessous, un repère ne se lit plus d'un coup d'œil : à côté du QR code, il passe à la ligne.
 _TAILLE_MIN = 9
+#: Un repère qui passe à la ligne perd au plus un caractère large au bout de chacune.
+_LIGNE_REMPLIE = _PLACE_AVEC_QR - 1.11 * _TAILLE_MIN
+#: La hauteur du repère et du nom, du haut du texte au bord du cadre, et celle d'une ligne de
+#: chacun (`.repere`, en part de sa taille ; `.dessous`), en points.
+_HAUTEUR, _INTERLIGNE_REPERE, _LIGNE_DU_NOM = 79, 1.2, 10
 
 _CSS = f"""
 body {{ font-family: {FONT_SANS}; color: var(--ink); }}
@@ -54,11 +60,16 @@ body {{ font-family: {FONT_SANS}; color: var(--ink); }}
   break-inside: avoid; overflow: hidden; }}
 .etiquette img {{ position: absolute; top: 3mm; left: 3mm; width: 26mm; height: 26mm; }}
 .repere {{ display: block; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }}
-.dessous {{ display: block; font-size: 8pt; line-height: 1.25; color: var(--muted); }}
+.dessous {{ display: block; font-size: 8pt; line-height: 1.25; color: var(--muted);
+  overflow-wrap: anywhere; }}
 .avec-qr span {{ margin-left: 28mm; }}
 .seul {{ text-align: center; }}
 .seul .repere {{ line-height: 18mm; }}
 """
+
+
+def _largeur(repere: str) -> float:
+    return sum(_LARGEURS.get(c, _LARGEUR_COURANTE) for c in repere) or 1
 
 
 def _taille_du_repere(repere: str, avec_qr: bool) -> float:
@@ -66,19 +77,31 @@ def _taille_du_repere(repere: str, avec_qr: bool) -> float:
 
     Une référence gravée sur la clé a neuf caractères : à taille fixe, elle était coupée au bord de
     l'étiquette, ou tombait sous le QR code (#4421)."""
-    largeur = sum(_LARGEURS.get(c, _LARGEUR_COURANTE) for c in repere) or 1
+    largeur = _largeur(repere)
     if avec_qr:
         return max(_TAILLE_MIN, min(20, _PLACE_AVEC_QR / largeur))
     return min(30, _PLACE_SEUL / largeur)
 
 
+def _lignes_du_nom(repere: str) -> int:
+    """Celles que ce repère laisse à côté du QR code : au-delà, le nom finit par « … ».
+
+    Sous un repère de quatre lignes, la fin d'un long nom sortait du cadre, coupée au milieu
+    des lettres (#4426)."""
+    taille = _taille_du_repere(repere, avec_qr=True)
+    largeur = _largeur(repere) * taille
+    lignes = 1 if largeur <= _PLACE_AVEC_QR + 0.01 else ceil(largeur / _LIGNE_REMPLIE)
+    return int((_HAUTEUR - lignes * taille * _INTERLIGNE_REPERE) // _LIGNE_DU_NOM)
+
+
 def _etiquette(repere: str, dessous: str, qr: str = "") -> str:
     image = f'<img src="{qr}" alt="">' if qr else ""
     taille = _taille_du_repere(repere, bool(qr))
+    borne = f' style="line-clamp:{_lignes_du_nom(repere)}"' if qr else ""
     return (
         f'<div class="etiquette{" avec-qr" if qr else " seul"}">{image}'
         f'<span class="repere" style="font-size:{taille:.1f}pt">{escape(repere)}</span>'
-        f'<span class="dessous">{dessous}</span></div>'
+        f'<span class="dessous"{borne}>{dessous}</span></div>'
     )
 
 

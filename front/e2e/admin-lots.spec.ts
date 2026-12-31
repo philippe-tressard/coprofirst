@@ -11,6 +11,7 @@ import type { ConstatPatrimoine } from '../src/lib/api/etat-descriptif';
 import type { CleDeChargesReglee } from '../src/lib/api/lots-admin';
 import type { MonLot } from '../src/lib/api/patrimoine';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { attendreCibleTactile } from './cible-tactile';
 import { attendreLisible, forcerTheme } from './contraste-ecran';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 import { bandeau, deplier } from './sections';
@@ -234,7 +235,7 @@ test('au doigt, les trois champs d’un lot sont entiers à l’écran et font a
 	await ouvrirEtage(page);
 	for (const nom of ['Nom courant', 'Porte ou place', 'Étage']) {
 		const boite = await page.getByLabel(nom, { exact: true }).boundingBox();
-		expect(boite?.height, nom).toBeGreaterThanOrEqual(44);
+		attendreCibleTactile(boite, nom);
 		//  Le tableau a défilé jusqu'au chevron : le champ reste ENTIER à l'écran.
 		expect(boite!.x, nom).toBeGreaterThanOrEqual(0);
 		expect(boite!.x + boite!.width, nom).toBeLessThanOrEqual(page.viewportSize()!.width);

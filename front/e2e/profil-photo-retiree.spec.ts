@@ -6,6 +6,7 @@
 import type { Page } from '@playwright/test';
 import type { User } from '/src/lib/api/index.ts';
 import { attendreHydratation, boiteStable, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { attendreCibleTactile } from './cible-tactile';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const PHOTO = '/uploads/avatars/temoin.webp';
@@ -120,6 +121,9 @@ test('les deux gestes tiennent côte à côte, à la taille du doigt @mise-en-pa
 	if (!c || !r) throw new Error('gestes non rendus');
 	expect(Math.abs(c.y - r.y)).toBeLessThanOrEqual(1);
 	expect(r.x).toBeGreaterThan(c.x + c.width);
-	if (hasTouch) expect(Math.min(c.height, r.height)).toBeGreaterThanOrEqual(44);
+	if (hasTouch) {
+		attendreCibleTactile(c, '« Changer »');
+		attendreCibleTactile(r, '« Retirer »');
+	}
 	await attendreSansDefilementHorizontal(page);
 });

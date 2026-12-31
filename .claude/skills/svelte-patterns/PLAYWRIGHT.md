@@ -51,6 +51,9 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
   seulement, sinon il attrape `/src/lib/api/…` (`standards/05` §13).
 - Position ou taille lue juste après l'ouverture d'une boîte : `boiteStable` (`e2e/aides.ts`),
   jamais `boundingBox()` seul (#1625).
+- Une cible tactile (44 px) : `attendreCibleTactile` au doigt, `attendreSousLaCibleTactile` à la
+  souris (`e2e/cible-tactile.ts`), jamais une comparaison à 44 : `boundingBox()` rend 43,99997
+  pour 44 (#4451, `npm run lint:cible-tactile`).
 - « La page ne défile pas en largeur » : `attendreSansDefilementHorizontal`
   (`e2e/defilement.ts`), précédée d'`elargirLeTexte` pour un tableau ou une longue rangée
   (#2437, `npm run lint:defilement`).

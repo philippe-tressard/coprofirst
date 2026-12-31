@@ -28,6 +28,8 @@ from tests.aides_compose import RACINE, declencheurs, services_construits
 from tests.aides_compose import lire_yaml as _yaml
 
 WORKFLOW = RACINE / ".github" / "workflows" / "images.yml"
+#: Où les étiquettes se posent (#4449).
+ETIQUETER = RACINE / "scripts" / "ci" / "etiqueter-images.sh"
 
 
 def services_publies() -> dict[str, tuple[str, str]]:
@@ -90,12 +92,12 @@ def test_chaque_commit_publie_sous_son_empreinte():
     assert "if" not in flux["jobs"]["construire"], "la construction ne dépend pas d'un bump"
     assert "if" not in flux["jobs"]["publier"]
     texte = WORKFLOW.read_text(encoding="utf-8")
-    assert '"$IMAGE:sha-$COMMIT"' in texte
+    assert '(-t "$IMAGE:sha-$COMMIT")' in ETIQUETER.read_text(encoding="utf-8")
     assert "COMMIT: ${{ github.sha }}" in texte, "l'empreinte complète, pas une abréviation"
 
 
 def test_aucune_etiquette_flottante():
-    texte = WORKFLOW.read_text(encoding="utf-8")
+    texte = "".join(f.read_text(encoding="utf-8") for f in (WORKFLOW, ETIQUETER))
     assert ":latest" not in texte and "type=raw,value=latest" not in texte
 
 

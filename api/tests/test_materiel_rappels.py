@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from io import BytesIO
 
@@ -204,7 +205,7 @@ def test_la_planche_se_rend(moteur, s, monkeypatch):
 def test_un_nom_trop_long_est_coupe_et_ne_passe_pas_sous_le_qr_code(s, monkeypatch):
     long = _objet(s, nature="materiel", libelle="Nettoyeur haute pression " * 4, repere="M-02")
     html, _ = _planche(monkeypatch, long)
-    dessous = html.split('<span class="dessous">')[1].split("</span>")[0]
+    dessous = html.split('<span class="dessous"')[1].split(">", 1)[1].split("</span>")[0]
     assert len(dessous) <= etiquettes.NOM_MAX + 1 and dessous.endswith("…")
     assert 'class="etiquette avec-qr"' in html
 
@@ -226,41 +227,88 @@ def test_un_repere_de_la_serie_garde_sa_taille():
     assert etiquettes._taille_du_repere("ABC001234", True) < 20
 
 
-def _defauts_du_repere(repere: str) -> list[str]:
-    """Rend les deux étiquettes d'une clé, et dit où son repère sort de sa place."""
+@pytest.mark.parametrize(
+    ("repere", "lignes"),
+    [("C-01", 5), ("ABC001234", 6), ("0" * REPERE_MAX, 4), ("W" * REPERE_MAX, 3)],
+)
+def test_un_long_repere_laisse_moins_de_lignes_au_nom(repere, lignes):
+    """Ce que le rendu ci-dessous éprouve avec le vrai moteur, joué aussi sans lui (#4426)."""
+    assert etiquettes._lignes_du_nom(repere) == lignes
+
+
+def _defauts(objet: ObjetCommun, borne: bool = True) -> list[str]:
+    """Rend les étiquettes d'un objet dans la police de l'image, et dit où un texte sort de sa
+    place. `borne=False` : sans la limite de lignes du nom, pour la contre-épreuve."""
     from weasyprint import HTML
     from weasyprint.formatting_structure.boxes import InlineBlockBox, TextBox
 
-    cle = ObjetCommun(id=1, nature="cle", repere=repere, libelle="Chaufferie", rangement="Loge")
-    (page,) = HTML(string=etiquettes.planche_html([cle])).render().pages
+    html = etiquettes.planche_html([objet])
+    assert etiquettes.FONT_SANS in html
+    html = html.replace(etiquettes.FONT_SANS, "'DejaVu Sans'")
+    if not borne:
+        html = re.sub(r"line-clamp:\d+", "", html)
+    (page,) = HTML(string=html).render().pages
     cadres = [b for b in page._page_box.descendants() if isinstance(b, InlineBlockBox)]
-    defauts = [] if len(cadres) == 2 else [f"{len(cadres)} étiquette(s)"]
+    attendues = 2 if objet.nature == "cle" else 1
+    defauts = [] if len(cadres) == attendues else [f"{len(cadres)} étiquette(s)"]
     for cadre in cadres:
         avec_qr = "avec-qr" in cadre.element.get("class")
         #  À droite du QR code : la marge de 3 mm, puis ses 26 mm.
         gauche = cadre.position_x + (29 * 96 / 25.4 if avec_qr else 0)
         droite = cadre.position_x + cadre.border_width()
         bas = cadre.position_y + cadre.border_height()
-        textes = [
-            b
-            for b in cadre.descendants()
-            if isinstance(b, TextBox) and b.element.get("class") == "repere"
-        ]
-        if "".join(b.text for b in textes) != repere:
-            defauts.append("incomplet")
+        textes = [b for b in cadre.descendants() if isinstance(b, TextBox)]
+        lu = "".join(b.text for b in textes if b.element.get("class") == "repere")
+        if lu != objet.repere:
+            defauts.append("repère incomplet")
         for b in textes:
+            quoi = b.element.get("class")
             if b.position_x < gauche:
-                defauts.append("sur le QR code")
+                defauts.append(f"{quoi} sur le QR code")
             if b.position_x + b.width > droite:
-                defauts.append("coupé à droite")
+                defauts.append(f"{quoi} coupé à droite")
             if b.position_y + b.height > bas:
-                defauts.append("sous le cadre")
+                defauts.append(f"{quoi} sous le cadre")
     return defauts
+
+
+#: Un nom de matériel de soixante caractères, en mots courants.
+LIBELLE_LONG = "Nettoyeur haute pression à eau froide, parking du sous-sol 2"
+
+
+@pytest.fixture
+def site_fictif(monkeypatch):
+    monkeypatch.setattr(etiquettes, "adresse_du_site", lambda: "https://residence.exemple.test")
 
 
 @besoin_weasyprint
 @pytest.mark.parametrize("repere", ["C-01", "ABC001234", "0" * REPERE_MAX, "W" * REPERE_MAX])
-def test_un_repere_tient_dans_son_cadre_a_cote_du_qr_code(monkeypatch, repere):
+def test_un_repere_tient_dans_son_cadre_a_cote_du_qr_code(site_fictif, repere):
     """Un repère de neuf caractères était coupé au bord, ou tombait sous le QR code (#4421)."""
-    monkeypatch.setattr(etiquettes, "adresse_du_site", lambda: "https://residence.exemple.test")
-    assert _defauts_du_repere(repere) == []
+    cle = ObjetCommun(id=1, nature="cle", repere=repere, libelle="Chaufferie", rangement="Loge")
+    assert _defauts(cle) == []
+
+
+@besoin_weasyprint
+@pytest.mark.parametrize("repere", ["M-01", "0" * REPERE_MAX, "W" * REPERE_MAX])
+@pytest.mark.parametrize(
+    "nom",
+    [
+        LIBELLE_LONG,
+        "Électropompe-submersible-anticorrosion",
+        "W" * etiquettes.NOM_MAX,
+    ],
+    ids=["mots", "mot long", "lettres larges"],
+)
+def test_le_nom_d_un_materiel_tient_sous_son_repere(site_fictif, repere, nom):
+    """Sous un repère de plusieurs lignes, la fin du nom sortait du cadre (#4426)."""
+    assert len(nom) <= etiquettes.NOM_MAX
+    assert _defauts(ObjetCommun(id=1, nature="materiel", repere=repere, libelle=nom)) == []
+
+
+@besoin_weasyprint
+def test_sans_sa_limite_le_nom_sortirait_du_cadre(site_fictif):
+    """La contre-épreuve du test précédent : c'est la limite de lignes qui le retient, et la
+    police plus étroite d'un poste sans DejaVu ne l'aurait pas montré."""
+    objet = ObjetCommun(id=1, nature="materiel", repere="W" * REPERE_MAX, libelle=LIBELLE_LONG)
+    assert set(_defauts(objet, borne=False)) == {"dessous sous le cadre"}

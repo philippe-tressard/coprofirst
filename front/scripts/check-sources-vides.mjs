@@ -57,6 +57,7 @@ const LIT_LE_MANUEL = 'lit le manuel (`docs/`), jamais `src/`';
 const LIT_LES_SCRIPTS = 'lit `scripts/`, jamais `src/`';
 const EXCEPTIONS = {
 	'check-ci-complete.mjs': 'lit `package.json`, `ci.yml` et `scripts/`, jamais `src/`',
+	'check-cible-tactile.mjs': LIT_E2E,
 	'check-defilement.mjs': LIT_E2E,
 	'check-e2e-lectures.mjs': LIT_E2E,
 	'check-e2e-mise-en-page.mjs': LIT_E2E,
