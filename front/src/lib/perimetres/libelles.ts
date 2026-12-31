@@ -179,6 +179,7 @@ export const ICONES_PERIMETRE: { nom: string; libelle: string }[] = [
 	{ nom: 'waves', libelle: 'Piscine' },
 	{ nom: 'lightbulb', libelle: 'Éclairage' },
 	{ nom: 'zap', libelle: 'Électricité' },
+	{ nom: 'gauge', libelle: 'Compteur' },
 	{ nom: 'droplet', libelle: 'Eau' },
 	{ nom: 'flame', libelle: 'Chauffage' },
 	{ nom: 'fire-extinguisher', libelle: 'Extincteurs' },
