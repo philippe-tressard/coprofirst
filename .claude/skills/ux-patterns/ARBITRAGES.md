@@ -283,4 +283,4 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « comme type de matériel : consommable (ampoules, ...) », « des sections pliables par type de matériel ».
 - **Écarté** : un seuil d'alerte « À racheter » ; un consommable sans compte ; le premier bandeau ouvert à l'arrivée.
 - **Remplace** : au n° 134, la liste à plat et le stock laissé en attente.
-- **Tenu par** : `front/e2e/materiel-bandeaux.spec.ts`, `api/tests/test_materiel.py`, `npm run lint:accordeon`.
+- **Tenu par** : `front/e2e/materiel-bandeaux.spec.ts`, `api/tests/test_materiel_stock.py`, `npm run lint:accordeon`.
