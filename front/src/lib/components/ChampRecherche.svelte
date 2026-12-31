@@ -29,6 +29,9 @@
   - le slot par défaut se pose à droite de la saisie (le bouton « Chercher »
     d'une recherche au serveur).
   - `on:keydown` est relayé (Entrée lance une recherche au serveur).
+  - `aideAuFocus`, `libelleMasque` : pour une recherche sur la ligne d'une rangée
+    (`ReglagesUneLigne`, #4429). L'aide et le libellé restent dans la page — la
+    voix les lit —, ils ne se montrent plus d'office. Rien d'autre ne change.
 
   🔒 `npm run lint:recherche` refuse un champ de recherche écrit sans lui.
 -->
@@ -44,17 +47,28 @@
 	/** Ce que la recherche fouille — la phrase d'aide le dit. */
 	export let dans: string;
 	export let sansAccents = true;
+	/** Au bureau, l'aide ne paraît que dans le champ, par-dessus la suite. */
+	export let aideAuFocus = false;
+	/** Le libellé « Recherche » n'est que lu, jamais montré. */
+	export let libelleMasque = false;
 
 	let saisie: HTMLInputElement;
 
+	/** Met le curseur dans la saisie — l'appelant qui vient de montrer le champ. */
+	export function focaliser() {
+		saisie.focus();
+	}
+
 	function effacer() {
 		valeur = '';
-		saisie.focus();
+		focaliser();
 	}
 </script>
 
-<div class="field champ-en-ligne champ-recherche">
-	<label class="libelle-groupe libelle-devant" for={id}>{$t('Recherche')}</label>
+<div class="field champ-en-ligne champ-recherche" class:aide-au-focus={aideAuFocus}>
+	<label class="libelle-groupe libelle-devant" class:sr-only={libelleMasque} for={id}>
+		{$t('Recherche')}
+	</label>
 	<div class="recherche-saisie">
 		<div class="recherche-cadre">
 			<span class="loupe" aria-hidden="true"><Icon name="search" size={16} /></span>
@@ -170,6 +184,23 @@
 	.champ-recherche .aide {
 		grid-column: 2;
 		margin: 0;
+	}
+	/*  Posée par-dessus la suite : dans le flux, elle ferait bouger la liste à
+	    l'entrée ET à la sortie du champ, et le clic sur un résultat tomberait à
+	    côté. Masquée par `visibility`, elle reste la description du champ. */
+	@media (min-width: 768px) {
+		.aide-au-focus {
+			position: relative;
+		}
+		.aide-au-focus .aide {
+			position: absolute;
+			top: 100%;
+			visibility: hidden;
+			pointer-events: none;
+		}
+		.aide-au-focus:focus-within .aide {
+			visibility: visible;
+		}
 	}
 	@media (max-width: 767px) {
 		.champ-recherche {

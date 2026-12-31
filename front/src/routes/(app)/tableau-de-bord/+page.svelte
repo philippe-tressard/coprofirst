@@ -37,18 +37,22 @@
 	import RaccourcisRapides from '#lib/components/RaccourcisRapides.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
-	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
+	import ReglagesUneLigne from '#lib/components/ReglagesUneLigne.svelte';
 	import { chronologieSelonPortee, OPTIONS_PORTEE, offrirLaPastille } from '#lib/me-concerne.ts';
 	// Les règles du fil (apparence, liens, jours) vivent dans ce module — cf. `#lib/flux.ts` ;
 	// le registre de chaque ligne est servi (`item.registre`, #3169).
 	import {
+		badgesDuFlux,
 		dateDeReference,
 		estNonResolu,
 		grouperParJour,
 		repartirParRegistre,
 		TITRE_FIL,
 	} from '#lib/flux.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { rechercheAffaires } from '#lib/recherche-affaires.ts';
+	import { cartesTrouvees, rechercheActive } from '#lib/recherche-fil.ts';
+	import { equipementsStore } from '#lib/stores/equipements.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	$: _pc = getPageConfig($configStore, 'tableau-de-bord', defautsDePage('tableau-de-bord'), $t);
 	$: _siteNom = $siteNomStore;
@@ -67,6 +71,12 @@
 	//  y a de quoi filtrer. Urgences et épinglés restent : ils ne se trient pas.
 	let offrirMeConcerne = false;
 	let portee = '';
+
+	//  🔎 La recherche du fil (#4429) : la règle est dans `#lib/recherche-fil`.
+	let recherche = '';
+	const moteur = rechercheAffaires();
+	$: moteur.chercher(recherche);
+	$: enRecherche = rechercheActive($moteur);
 
 	onMount(async () => {
 		offrirMeConcerne = await offrirLaPastille();
@@ -107,7 +117,10 @@
 	$: optionsPortee = OPTIONS_PORTEE.map((o) => ({ ...o, label: $t(o.label) }));
 
 	// ── Expand state (unique entre prochaines échéances et fil d'activité) ─
+	//  Une recherche montre aussi ce que les bandeaux ont en tête : l'endroit compte,
+	//  sans quoi la même carte se déplierait deux fois.
 	let expandedItem: string | null = null;
+	let deplieEnTete = false;
 	/**  Retirer une carte du fil. Le droit est vérifié côté SERVEUR
 	 *   (`require_admin`) : le bouton n'est qu'une commodité.
 	 *
@@ -128,9 +141,14 @@
 		}
 	}
 
-	function toggleItem(id: string) {
-		expandedItem = expandedItem === id ? null : id;
+	function basculer(id: string, enTete: boolean) {
+		expandedItem = expandedItem === id && deplieEnTete === enTete ? null : id;
+		deplieEnTete = enTete;
 	}
+	const basculerEnTete = (id: string) => basculer(id, true);
+	const basculerAuFil = (id: string) => basculer(id, false);
+	$: deplieBandeau = deplieEnTete ? expandedItem : null;
+	$: deplieFil = deplieEnTete ? null : expandedItem;
 
 	// ── Filtrage rôle/périmètre sur items ──────────────────────────────────
 	$: filteredItems = (data?.items ?? []).filter((item) => {
@@ -155,7 +173,17 @@
 	//  L'épinglé en devient insensible au vieillissement : gardé en vue, il ne s'efface
 	//  pas au bout de 30 jours.
 	$: ({ urgences, epingles, chronologie } = repartirParRegistre(filteredItems));
-	$: filItems = chronologieSelonPortee(chronologie, portee);
+	//  Une recherche couvre TOUT le fil, urgences et épinglés compris : ils peuvent être
+	//  hors de vue, au-dessus du champ.
+	$: trouves = relire($equipementsStore, () =>
+		cartesTrouvees(
+			enRecherche ? filteredItems : chronologie,
+			$moteur,
+			(item) => badgesDuFlux(item).map((b) => b.texte),
+			$t,
+		),
+	);
+	$: filItems = chronologieSelonPortee(trouves, portee);
 
 	// ── Classement du fil : récent / ancien / masqué ───────────────────────
 	//  🔴 UN SEUL délai, pour tout le site (#513 puis #515) — voir `#lib/archivage`.
@@ -174,7 +202,9 @@
 			const age = now - dateDeReference(item);
 			//  Une urgence que le bandeau plafonné ne montre pas reste en vue, quel que soit
 			//  son âge : rangée aux Archives ou écartée, elle serait introuvable (#4331).
-			if (item.registre === 'urgent' || estNonResolu(item)) {
+			//  Une recherche se lit à plat : repliée aux Archives, une carte trouvée serait
+			//  comptée sans se voir.
+			if (enRecherche || item.registre === 'urgent' || estNonResolu(item)) {
 				_recent.push(item);
 				continue;
 			}
@@ -259,8 +289,8 @@
 				<FriseDuFil
 					groupes={[{ label: null, items: urgences }]}
 					variante="bandeau"
-					itemDeplie={expandedItem}
-					onBasculer={toggleItem}
+					itemDeplie={deplieBandeau}
+					onBasculer={basculerEnTete}
 					onMasquer={masquerItem}
 				/>
 			</BandeauRegistre>
@@ -278,8 +308,8 @@
 				<FriseDuFil
 					groupes={[{ label: null, items: epingles }]}
 					variante="bandeau"
-					itemDeplie={expandedItem}
-					onBasculer={toggleItem}
+					itemDeplie={deplieBandeau}
+					onBasculer={basculerEnTete}
 					onMasquer={masquerItem}
 				/>
 			</BandeauRegistre>
@@ -299,17 +329,30 @@
 			<Icon name="newspaper" size={16} />
 			{$t(TITRE_FIL)}
 		</h2>
-		{#if offrirMeConcerne}
-			<ReglagesListe>
-				<ChoixPastilles
-					options={optionsPortee}
-					bind:valeur={portee}
-					tous={$t('Tout')}
-					compte={filItems.length}
-					libelle={$t('Portée')}
-					libelleDevant
-				/>
-			</ReglagesListe>
+		<ReglagesUneLigne
+			id="recherche-fil"
+			bind:recherche
+			placeholder={$t('Un mot, un nom, un n° de dossier…')}
+			dans={$t('dossiers et leurs suites, actualités, annonces, archives')}
+			seule={!offrirMeConcerne}
+		>
+			<ChoixPastilles
+				options={optionsPortee}
+				bind:valeur={portee}
+				tous={$t('Tout')}
+				compte={filItems.length}
+				libelle={$t('Portée')}
+				libelleDevant
+			/>
+		</ReglagesUneLigne>
+		<!--  Le nombre se lit sur la pastille ; la voix, elle, l'entend ici. -->
+		<p class="sr-only" role="status">
+			{#if enRecherche}{$tn('{n} élément trouvé', '{n} éléments trouvés', filItems.length)}{/if}
+		</p>
+		{#if $moteur.erreur}
+			<p class="alert alert-error" role="alert">
+				{$t("La recherche n'a pas abouti : {erreur}", { erreur: $moteur.erreur })}
+			</p>
 		{/if}
 	</div>
 
@@ -317,17 +360,26 @@
 		<div class="empty-state">
 			<Icon name="inbox" size={32} />
 			<h3>
-				{portee ? $t('Rien de récent qui vous concerne') : $t('Aucune activité récente')}
+				{enRecherche
+					? $t('Rien pour « {terme} »', { terme: $moteur.terme })
+					: portee
+						? $t('Rien de récent qui vous concerne')
+						: $t('Aucune activité récente')}
 			</h3>
-			<p>{$t('Les mouvements de la résidence apparaîtront ici.')}</p>
+			<p>
+				{enRecherche
+					? $t('Essayez un autre mot, ou un mot de moins.')
+					: $t('Les mouvements de la résidence apparaîtront ici.')}
+			</p>
 		</div>
 	{:else}
 		<!-- Fil récent (<30 jours) -->
 		<div class="section-reveal delai-7" class:section-visible={ready}>
 			<FriseDuFil
 				groupes={recentDayGroups}
-				itemDeplie={expandedItem}
-				onBasculer={toggleItem}
+				correspondances={$moteur.resultats}
+				itemDeplie={deplieFil}
+				onBasculer={basculerAuFil}
 				onMasquer={masquerItem}
 			/>
 		</div>
@@ -339,8 +391,8 @@
 					groupesParJour={olderDayGroups}
 					compte={olderItems.length}
 					bind:ouvert={olderOpen}
-					itemDeplie={expandedItem}
-					onBasculer={toggleItem}
+					itemDeplie={deplieFil}
+					onBasculer={basculerAuFil}
 					onMasquer={masquerItem}
 				/>
 			</div>

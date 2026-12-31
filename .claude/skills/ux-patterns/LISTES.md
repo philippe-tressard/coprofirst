@@ -202,6 +202,10 @@ maquettes, la **B** retenue :
   (`#lib/texte`) ; une recherche au serveur qui garde les accents passe
   `sansAccents={false}` (le compte d'un locataire).
 - Un bouton (« Chercher ») se pose dans le slot ; `on:keydown` est relayé.
+- **Sur la ligne d'une rangée UNIQUE** : `ReglagesUneLigne` (arbitrage n° 139, le fil
+  de l'accueil, #4429). Il compose `ReglagesListe uneLigne` et `ChampRecherche
+  aideAuFocus libelleMasque`, et porte la loupe du téléphone ; deux rangées ou plus
+  gardent la recherche en tête. La règle du fil : `#lib/recherche-fil`.
 - Exception déclarée : `ChoixAffaire`, un sélecteur dont le libellé nomme ce
   qu'on choisit. 🔒 `npm run lint:recherche`.
 
