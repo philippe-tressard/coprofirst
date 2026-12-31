@@ -4,6 +4,7 @@
 //  `api/app/routers/carnet.py`). `index.ts` réexporte tout : la surface publique
 //  ne bouge pas.
 import { api } from './client';
+import { requeteDe } from './requete';
 import type { ExerciceLu, ResumeAffaires, SyntheseAffaire } from './synthese';
 
 /**  Une entrée du carnet d'entretien — un fait daté qui concerne le bâti.
@@ -100,11 +101,7 @@ export const carnet = {
 	lire: (perimetre?: string | null, annee?: string | null) => {
 		//  `annee` : une année civile (« 2025 ») ; absente, tout le carnet. Les
 		//  contrats en vigueur restent quelle que soit l'année (décret n° 2001-477).
-		const params = new URLSearchParams();
-		if (perimetre) params.set('perimetre', perimetre);
-		if (annee) params.set('annee', annee);
-		const requete = params.toString();
-		return api.get<Carnet>(`/carnet-entretien${requete ? `?${requete}` : ''}`);
+		return api.get<Carnet>(`/carnet-entretien${requeteDe({ perimetre, annee })}`);
 	},
 	/**  Le bilan d'un exercice — RÉSERVÉ au conseil syndical (`require_cs_or_admin`,
 	 *   arbitré le 04/10/2026). `exercice` est l'année où il commence ; absent,

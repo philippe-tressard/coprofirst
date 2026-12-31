@@ -51,7 +51,9 @@ export const GLOSSAIRE_HORS_NOTION = {
 	'Ce texte est identique au prompt d’origine, mais il en est une {copie} : il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert':
 		'les changements d’un texte (« changes »), pas la catégorie du fil (#3368)',
 	'(sans objet)': 'l’objet vide d’un courriel (« no subject ») (#3368)',
-	"Les {limite} derniers messages reçus à l'adresse des dossiers, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro de dossier dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner de dossier : ouvrez-le pour le rattacher à un dossier, en créer un ou l'écarter.":
+	'objet, expéditeur, n° de dossier et motif, sur 90 jours':
+		'l’objet d’un courriel (« subject »), pas un objet remis (#4428)',
+	"Les derniers messages reçus à l'adresse des dossiers, du plus récent au plus ancien, et tous ceux qui restent à classer. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro de dossier dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner de dossier : ouvrez-le pour le rattacher à un dossier, en créer un ou l'écarter.":
 		'l’objet d’un courriel (« subject »), pas un objet remis (#3368)',
 };
 

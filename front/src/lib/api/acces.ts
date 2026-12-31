@@ -98,6 +98,9 @@ export interface AccesAdmin extends AccesPorteur {
 	 *  fichier des lots ; la colonne « Porteur » se trie sur lui, jamais sur
 	 *  `porteur_nom`, qui commence par le prénom (#2522). */
 	porteur_rang: number;
+	/** La même pour tous les badges de ce porteur, et pour eux seuls : deux personnes peuvent
+	 *  avoir le même `porteur_nom` (#4424). Opaque — elle se compare, elle ne se lit pas. */
+	porteur_cle: string;
 	/** Porteur nommé par le fichier des lots, faute de compte : la pastille « Sans compte ». */
 	porteur_sans_compte: boolean;
 	/** Le prestataire qui le détient — le ménage, l'ascensoriste : `porteur_nom` le nomme,
