@@ -204,7 +204,7 @@ def test_la_planche_se_rend(moteur, s, monkeypatch):
 def test_un_nom_trop_long_est_coupe_et_ne_passe_pas_sous_le_qr_code(s, monkeypatch):
     long = _objet(s, nature="materiel", libelle="Nettoyeur haute pression " * 4, repere="M-02")
     html, _ = _planche(monkeypatch, long)
-    dessous = html.split('<span class="dessous">')[1].split("</span>")[0]
+    dessous = html.split('<span class="dessous"')[1].split(">", 1)[1].split("</span>")[0]
     assert len(dessous) <= etiquettes.NOM_MAX + 1 and dessous.endswith("…")
     assert 'class="etiquette avec-qr"' in html
 
@@ -224,6 +224,15 @@ def test_la_planche_se_rend_par_le_vrai_moteur(s, monkeypatch):
 def test_un_repere_de_la_serie_garde_sa_taille():
     assert [etiquettes._taille_du_repere("C-01", qr) for qr in (False, True)] == [30, 20]
     assert etiquettes._taille_du_repere("ABC001234", True) < 20
+
+
+@pytest.mark.parametrize(
+    ("repere", "lignes"),
+    [("C-01", 5), ("ABC001234", 6), ("0" * REPERE_MAX, 4), ("W" * REPERE_MAX, 3)],
+)
+def test_un_long_repere_laisse_moins_de_lignes_au_nom(repere, lignes):
+    """Ce que le rendu ci-dessous éprouve avec le vrai moteur, joué aussi sans lui (#4426)."""
+    assert etiquettes._lignes_du_nom(repere) == lignes
 
 
 def _defauts(objet: ObjetCommun) -> list[str]:
