@@ -2545,6 +2545,11 @@ jobs:
           # élargir le texte — le débordement d'Admin › Lots leur échappait (#2437).
           npm run lint:defilement
 
+          # ▸ Les tests de navigateur mesurent la cible tactile par une seule aide
+          # `boundingBox()` rend un flottant : 43,99997 pour 44 px a fait tomber une PR
+          # sans rapport (#4451). La tolérance vit dans `e2e/cible-tactile.ts` seul.
+          npm run lint:cible-tactile
+
           # ▸ Les tests de mise en page sont joués aussi sous WebKit, le profil lu par son usage
           #  Une mesure du défilement neuve, sans l'étiquette, ne serait jouée que
           #  sous Chromium : le défaut propre à Safari repasserait (#2639, #2640).

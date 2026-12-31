@@ -14,6 +14,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { attendreCibleTactile } from './cible-tactile';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
@@ -159,8 +160,6 @@ test('au doigt : pas de défilement de page, cibles de 44 px @mise-en-page', asy
 	await expect(onglets(page).first()).toBeVisible();
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);
-	for (const cible of [groupes(page).first(), onglets(page).first()]) {
-		const boite = await cible.boundingBox();
-		expect(boite?.height ?? 0).toBeGreaterThanOrEqual(44);
-	}
+	attendreCibleTactile(await groupes(page).first().boundingBox(), 'un groupe');
+	attendreCibleTactile(await onglets(page).first().boundingBox(), 'un onglet');
 });

@@ -11,6 +11,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, simulerApi, test } from './aides';
+import { attendreCibleTactile } from './cible-tactile';
 
 /** Hauteur occupée par le bandeau replié, marge basse comprise. */
 async function encombrement(page: Page): Promise<number> {
@@ -35,6 +36,5 @@ test('au doigt, le bandeau replié reste une cible tactile', async ({ page }, in
 	await simulerApi(page);
 	await page.goto('/tickets');
 	const boite = await page.locator('.urgence-disclaimer-toggle').boundingBox();
-	expect(boite, 'le bandeau n’a pas été rendu').not.toBeNull();
-	expect(boite!.height, 'hauteur de la cible tactile').toBeGreaterThanOrEqual(44);
+	attendreCibleTactile(boite, 'le bandeau replié');
 });

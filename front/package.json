@@ -187,6 +187,7 @@
 		"lint:onglet-local": "node scripts/check-onglet-local.mjs",
 		"lint:e2e-test": "node scripts/check-e2e-test.mjs",
 		"lint:e2e-lectures": "node scripts/check-e2e-lectures.mjs --selftest && node scripts/check-e2e-lectures.mjs",
+		"lint:cible-tactile": "node scripts/check-cible-tactile.mjs --selftest && node scripts/check-cible-tactile.mjs",
 		"lint:defilement": "node scripts/check-defilement.mjs --selftest && node scripts/check-defilement.mjs",
 		"lint:e2e-mise-en-page": "node scripts/check-e2e-mise-en-page.mjs --selftest && node scripts/check-e2e-mise-en-page.mjs",
 		"lint:intitules-section": "node scripts/check-intitules-section.mjs --selftest && node scripts/check-intitules-section.mjs",
