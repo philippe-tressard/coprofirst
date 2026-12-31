@@ -91,6 +91,27 @@ class _Liens:
             ids |= self.partages(objet.user_id)
         return ids
 
+    def foyers(self, noms: dict[int, str]) -> dict[int, int]:
+        """`{compte: celui qui représente son foyer}` — le même nom ET un lot en commun, de
+        proche en proche : une seule personne inscrite deux fois. Le même nom sans lot commun
+        est une homonymie (`utils/homonymes`), et chacun se représente."""
+        representant = {i: i for i in noms}
+
+        def racine(i: int) -> int:
+            while representant[i] != i:
+                i = representant[i]
+            return i
+
+        for lot_id in {*self.copros_du_lot, *self.locataires_du_lot}:
+            occupants = self.copros_du_lot.get(lot_id, set()) | self.locataires_du_lot.get(
+                lot_id, set()
+            )
+            du_nom: dict[str, int] = {}
+            for i in occupants & noms.keys():
+                premier, second = sorted((racine(i), racine(du_nom.setdefault(noms[i], i))))
+                representant[second] = premier
+        return {i: racine(i) for i in noms}
+
 
 def copros_par_lot(session: Session) -> dict[int, set[int]]:
     """`{lot: ses copropriétaires}` — ceux qui porteront un badge posé sur ce lot."""
@@ -142,7 +163,8 @@ def comptes_porteurs(session: Session, objets: Iterable) -> dict[int, list]:
     for o in objets:
         ids = () if o.prestataire_id else par_objet[o.id]
         comptes = [u for u in (session.get(Utilisateur, uid) for uid in ids) if u]
-        comptes.sort(key=lambda u: cle_de_classement(u.prenom, u.nom))
+        #  L'identifiant départage : le compte retenu ne dépend pas de l'ordre d'un ensemble.
+        comptes.sort(key=lambda u: (cle_de_classement(u.prenom, u.nom), u.id))
         uniques: dict[str, object] = {}
         for u in comptes:
             uniques.setdefault(nom_affiche(u.prenom, u.nom), u)
@@ -151,7 +173,7 @@ def comptes_porteurs(session: Session, objets: Iterable) -> dict[int, list]:
 
 
 def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
-    """`{id: (ce que la colonne affiche, la personne qui la classe, sans compte ?)}`.
+    """`{id: (ce que la colonne affiche, la personne qui la classe, sans compte ?, sa clé)}`.
 
     La personne est une clé de `colonne_porteurs` : `("compte", id)` ou
     `("fichier", lot)` — son rang se lit parmi toutes, une fois.
@@ -169,29 +191,41 @@ def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
     Une écriture pour le nom ET le rang : le rang lisait `user_id` (qui l'a en main)
     quand la colonne montrait les porteurs du lot — trié, tout badge sans détenteur
     retombait dans l'ordre des codes (signalé le 16/12/2026).
+
+    La clé dit quels badges sont au MÊME porteur affiché (#4424). Ce n'est pas la personne du
+    rang : « Anne, Paul » et « Anne » se classent ensemble et sont deux porteurs. Des comptes,
+    leurs foyers ; du fichier, le nom, qui fait d'une personne sans compte une seule personne
+    (`noms.cle_de_personne`) ; une entreprise, son identifiant.
     """
+    from app.models.core import Utilisateur
     from app.utils.acces_prestataire import noms_des_prestataires
     from app.utils.lot_des_imports import nom_du_fichier_par_lot
-    from app.utils.noms import nom_affiche, nom_du_fichier_affiche
+    from app.utils.noms import cle_de_personne, nom_affiche, nom_du_fichier_affiche
 
     par_objet = comptes_porteurs(session, objets)
+    foyers = _Liens(session).foyers(
+        {u.id: nom_affiche(u.prenom, u.nom) for u in session.exec(select(Utilisateur)).all()}
+    )
     fichier = nom_du_fichier_par_lot(session)
     entreprises = noms_des_prestataires(session, objets)
     lus: dict[int, tuple] = {}
     for o in objets:
         if o.prestataire_id in entreprises:
             nom = entreprises[o.prestataire_id]
-            lus[o.id] = (nom, ("prestataire", nom), False)
+            lus[o.id] = (nom, ("prestataire", nom), False, f"prestataire:{o.prestataire_id}")
             continue
         if comptes := par_objet[o.id]:
             affiches = [nom_affiche(u.prenom, u.nom) for u in comptes]
-            lus[o.id] = (", ".join(affiches), ("compte", comptes[0].id), False)
+            cle = "compte:" + "+".join(str(i) for i in sorted({foyers[u.id] for u in comptes}))
+            lus[o.id] = (", ".join(affiches), ("compte", comptes[0].id), False, cle)
         elif o.lot_id and o.lot_id in fichier:
-            lus[o.id] = (nom_du_fichier_affiche(fichier[o.lot_id]), ("fichier", o.lot_id), True)
+            nom = nom_du_fichier_affiche(fichier[o.lot_id])
+            lus[o.id] = (nom, ("fichier", o.lot_id), True, f"fichier:{cle_de_personne(nom)}")
         else:
             #  Perdu ou suspendu, il n'est pas en réserve (`demandes_acces.stock`, #4370).
             stocke = not o.lot_id and o.statut == StatutAcces.actif
-            lus[o.id] = ("En stock" if stocke else "—", None, False)
+            nom, cle = ("En stock", "stock") if stocke else ("—", "inconnu")
+            lus[o.id] = (nom, None, False, cle)
     return lus
 
 
@@ -203,6 +237,9 @@ class Porteur(NamedTuple):
     rang: int
     #: Nommé par le fichier des lots, faute de compte : il ne voit pas ce badge.
     sans_compte: bool
+    #: La même pour tous les badges de ce porteur, et pour eux seuls : le nom ne suffit pas,
+    #: deux personnes peuvent le porter (#4424). Comparable d'une liste à l'autre.
+    cle: str
 
 
 def colonne_porteurs(session: Session, objets: Iterable) -> dict[int, Porteur]:
@@ -223,14 +260,14 @@ def colonne_porteurs(session: Session, objets: Iterable) -> dict[int, Porteur]:
         personnes[("compte", u.id)] = (u.prenom, u.nom)
     for lot_id, cellule in nom_du_fichier_par_lot(session).items():
         personnes[("fichier", lot_id)] = personne_du_fichier(cellule)
-    for texte, personne, _ in lus.values():
+    for texte, personne, *_ in lus.values():
         if personne and personne[0] == "prestataire":
             personnes[personne] = (None, texte)  # une entreprise se classe par son nom
     rangs = rangs_de_classement(personnes)
     dernier = max(rangs.values(), default=-1) + 1
     return {
-        i: Porteur(texte, rangs.get(personne, dernier), sans_compte)
-        for i, (texte, personne, sans_compte) in lus.items()
+        i: Porteur(texte, rangs.get(personne, dernier), sans_compte, cle)
+        for i, (texte, personne, sans_compte, cle) in lus.items()
     }
 
 

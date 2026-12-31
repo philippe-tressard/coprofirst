@@ -57,6 +57,7 @@ const BADGE: AccesAdmin = {
 	porteur_nom: 'En stock',
 	porteur_id: null,
 	porteur_rang: 0,
+	porteur_cle: 'stock',
 	porteur_sans_compte: false,
 	locataire_nom: null,
 	prestataire_id: null,
@@ -66,7 +67,15 @@ const BADGE: AccesAdmin = {
 };
 const TELECOMMANDES = [
 	BADGE,
-	{ ...BADGE, id: 9, code: '417D5001', lot_id: 31, porteur_id: 12, porteur_nom: 'Paul MARTIN' },
+	{
+		...BADGE,
+		id: 9,
+		code: '417D5001',
+		lot_id: 31,
+		porteur_id: 12,
+		porteur_nom: 'Paul MARTIN',
+		porteur_cle: 'compte:12',
+	},
 ];
 
 async function ouvrir(

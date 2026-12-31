@@ -156,6 +156,7 @@ const BADGE: FicheLot['acces'][number] = {
 	porteurs: [BAILLERESSE],
 	porteur_id: 7,
 	porteur_rang: 0,
+	porteur_cle: 'compte:1',
 	porteur_sans_compte: false,
 	prestataire_id: null,
 	modifie_le: null,

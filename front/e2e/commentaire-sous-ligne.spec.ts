@@ -31,6 +31,7 @@ const BADGE: AccesAdmin = {
 	porteur_nom: 'Jean-Baptiste MARTIN-LEROY',
 	porteur_id: 12,
 	porteur_rang: 0,
+	porteur_cle: 'compte:1',
 	porteur_sans_compte: false,
 	prestataire_id: null,
 	modifie_le: '2026-12-17T09:30:00',
