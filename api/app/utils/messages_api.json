@@ -403,6 +403,10 @@
       "fr": "Ce type de compteur existe déjà",
       "en": "This type of meter already exists"
     },
+    "ce_lot_a_deja_un_locataire": {
+      "fr": "Ce lot a déjà un locataire. Le conseil syndical doit confirmer que vous le louez aussi.",
+      "en": "This unit already has a tenant. The co-owners' council must confirm that you rent it too."
+    },
     "ces_affaires_ne_sont_pas_liees_entre_elles": {
       "fr": "Ces dossiers ne sont pas liés entre eux",
       "en": "These cases are not linked to each other"
@@ -3287,6 +3291,14 @@
       "fr": "Locataire rattaché automatiquement",
       "en": "Tenant linked automatically"
     },
+    "locataire_a_rattacher_a_la_main": {
+      "fr": "Locataire à rattacher à la main",
+      "en": "Tenant to link by hand"
+    },
+    "second_locataire_a_confirmer": {
+      "fr": "Second locataire à confirmer",
+      "en": "Second tenant to confirm"
+    },
     "locataire_rattache_sur_sa_declaration": {
       "fr": "Locataire rattaché sur sa déclaration",
       "en": "Tenant linked on their own declaration"
@@ -3326,6 +3338,14 @@
     "nom_affiche_a_ete_rattache_au_quoi_de_nom_affiche_2_d_apres": {
       "fr": "{nom_affiche} a été rattaché au {quoi} de {nom_affiche_2}, d'après le nom de propriétaire déclaré. À défaire s'il s'agit d'un homonyme.",
       "en": "{nom_affiche} was linked to the {quoi} of {nom_affiche_2}, based on the declared owner's name. Undo it if it is a namesake."
+    },
+    "nom_affiche_declare_louer_un_lot_deja_loue_a_noms": {
+      "fr": "{nom_affiche} déclare louer un lot déjà loué à {noms} (n° {numeros}). Rien n'a été rattaché : confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS, ou rattachez-le à la main.",
+      "en": "{nom_affiche} states they rent a unit already let to {noms} (no. {numeros}). Nothing was linked: confirm them under “Two tenants in the same unit” in the Co-owners' council area, or link them by hand."
+    },
+    "nom_affiche_declare_louer_a_nom_affiche_2_mais_le_bail_id": {
+      "fr": "{nom_affiche} déclare louer à {nom_affiche_2}, mais le bail {id} est au nom de {noms_affiches}. Rien n'a été rattaché : si c'est bien son logement, choisissez son compte sur le bail.",
+      "en": "{nom_affiche} states they rent from {nom_affiche_2}, but lease {id} is in the name of {noms_affiches}. Nothing was linked: if it is indeed their home, choose their account on the lease."
     },
     "nom_present_a_commente_le_compte_rendu_du_point_du_date_long": {
       "fr": "{nom_present} a commenté le compte rendu du point du {date_longue} : la validation automatique est suspendue.",

@@ -24,6 +24,7 @@ le borne sans le refuser :
   des noms des imports (`lot_des_imports.lots_du_nom`, homonymes refusés) ;
 - les appartements se limitent au **bâtiment** du profil quand il en reste un ;
 - un locataire déjà rattaché (lien ou bail) n'a plus de questions ;
+- un lot qui a déjà un locataire attend le conseil (`second_locataire/accord`, #4456) ;
 - la réponse ne peut désigner QUE des lots proposés
   (`auth/appartenance.exiger_lots_proposes_au_locataire`) ;
 - chaque rattachement est **journalisé** et **signalé** au gestionnaire du
@@ -57,7 +58,11 @@ from app.utils.journal_securite import journaliser_securite
 from app.utils.lot_des_imports import lots_du_nom
 from app.utils.mes_batiments import batiments_de_l_utilisateur, invalider_cache
 from app.utils.noms import nom_affiche
-from app.utils.rattachement_bailleur import deja_rattache, prevenir_gestionnaire
+from app.utils.rattachement_bailleur import (
+    deja_rattache,
+    demander_confirmation,
+    prevenir_gestionnaire,
+)
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.lots_rattaches import (
@@ -208,6 +213,17 @@ def delier_locataire(session: Session, user_id: int, lot_id: int) -> None:
     from app.utils.lots_delegues import eteindre  # il importe ce module
 
     eteindre(session)  # son aidant tenait ce lot de lui
+
+
+def attend_le_conseil(user: Utilisateur, lots: list[Lot], session: Session) -> bool:
+    """L'un de ces lots a-t-il déjà un locataire, que le conseil doit départager (#4456) ? Le
+    gestionnaire en est alors prévenu. Ne committe pas."""
+    from app.utils.second_locataire.accord import a_confirmer
+
+    en_place = a_confirmer(session, user, [lot.id for lot in lots])
+    if en_place:
+        demander_confirmation(session, user, lots, en_place)
+    return bool(en_place)
 
 
 def rattacher_lots_declares(
@@ -371,6 +387,7 @@ def supprimer_lien(session: Session, lien: UserLot) -> None:
 
 
 __all__ = [
+    "attend_le_conseil",
     "NATURES",
     "acces_des_lots",
     "delier_locataire",

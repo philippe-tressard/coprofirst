@@ -34,11 +34,13 @@
 	import type { ValidationDemandee } from '#lib/comptes.ts';
 	import BienvenueAuGroupe from './BienvenueAuGroupe.svelte';
 	import ArriveeDuCompte from './arrivee/ArriveeDuCompte.svelte';
+	import DejaLoue from './arrivee/DejaLoue.svelte';
 	import LignesDeSociete from './arrivee/LignesDeSociete.svelte';
 	import LotsDuNom from './arrivee/LotsDuNom.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from './PiedFormulaire.svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { estLocataire } from '#lib/roles.ts';
 
 	/** L'utilisateur dont on valide le compte. */
 	export let utilisateur: User;
@@ -68,6 +70,10 @@
 
 {#if precision}
 	<p class="vc-precision">{precision}</p>
+{/if}
+
+{#if estLocataire(utilisateur)}
+	<DejaLoue compteId={utilisateur.id} />
 {/if}
 
 {#if !questionsDe(utilisateur.statut).aucune}

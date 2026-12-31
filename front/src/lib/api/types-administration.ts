@@ -64,6 +64,8 @@ export interface ResultatAutoMatch {
 	lots_d_office: number;
 	/** Badges remis à un locataire déjà lié à ses lots, qui ne les avait pas en main (#2267). */
 	badges_remis: number;
+	/** Qui loue déjà le logement d'un locataire resté sans lot (#4456). */
+	deja_loue: string[];
 	annuaire_cs: number;
 	annuaire_syndic: number;
 	total: number;

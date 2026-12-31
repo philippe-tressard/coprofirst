@@ -50,6 +50,12 @@ def _annonce_locataire(auto: dict[str, Any], statut) -> Optional[Annonce]:
         return Annonce(ton="success", texte=f"{badges} badge(s) de ses lots remis.")
     if (auto.get("baux") or 0) > 0 or (auto.get("rattache") or 0) > 0:
         return Annonce(ton="success", texte="rattaché à son bail ou à son bailleur.")
+    if en_place := auto.get("deja_loue"):
+        return Annonce(
+            ton="warning",
+            texte=f"⚠️ logement déjà loué à {', '.join(en_place)} : à confirmer dans "
+            "« Deux locataires sur un même lot » de l'Espace CS.",
+        )
     return Annonce(
         ton="warning",
         texte="⚠️ aucun lot désigné sans ambiguïté : il le déclarera dans « Mes lots », "

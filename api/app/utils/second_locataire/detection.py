@@ -25,7 +25,7 @@ from app.models.bailleur import GesteBail, NatureGeste
 from app.models.copropriete import Lot, NatureLot
 from app.models.core import StatutUtilisateur, Utilisateur
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
-from app.utils.comptes import comptes_en_attente, comptes_ouverts
+from app.utils.comptes import comptes_en_attente, comptes_ouverts, est_en_attente
 from app.utils.designation_lot import nature_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.lots_rattaches import liens_actifs_de
@@ -35,7 +35,12 @@ from app.utils.rattachement_locataire import lots_proposes
 from app.utils.recuperer import precharger
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.retour_lot import lots_ecartes
-from app.utils.second_locataire.personnes import Personne, arrivees_de, locataires_en_place
+from app.utils.second_locataire.personnes import (
+    Personne,
+    arrivees_de,
+    locataires_en_place,
+    porte_ce_nom,
+)
 from app.utils.valeurs import valeur
 
 Hypothese = Literal["meme_foyer", "remplacement", "a_confirmer"]
@@ -130,6 +135,10 @@ def _lots_designes(session: Session, compte: Utilisateur) -> set[int]:
     return siens - lots_ecartes(session, compte.id)
 
 
+def _c_est_elle(personne: Personne, compte: Utilisateur) -> bool:
+    return not personne.compte and any(porte_ce_nom(b, compte) for b in personne.baux)
+
+
 def _sans_lot(session: Session, personnes: list[Personne]) -> list[Cas]:
     connus = {p.compte.id for p in personnes if p.compte}
     seuls = [
@@ -160,7 +169,10 @@ def _sans_lot(session: Session, personnes: list[Personne]) -> list[Cas]:
         if len(cibles) != 1:
             continue
         for ancien in personnes:
-            if ancien.lots & cibles:
+            #  Le bail saisi à son nom l'attend, et la validation le lui donne. Restée sans lot
+            #  ensuite, elle se montre : le conseil le lui donne d'ici.
+            attendue = est_en_attente(compte) and _c_est_elle(ancien, compte)
+            if ancien.lots & cibles and not attendue:
                 lots = ancien.lots & designes
                 trouves.append(
                     Cas(ancien, nouveau, lots, hypothese(ancien, nouveau), rattache=False)
@@ -219,4 +231,25 @@ def detecter(session: Session) -> list[Cas]:
     return sorted(cas, key=lambda c: (c.nouveau.arrivee, c.nouveau.connue_depuis), reverse=True)
 
 
-__all__ = ["MEME_ARRIVEE_JOURS", "Cas", "Hypothese", "detecter", "hypothese"]
+def locataires_du_logement(session: Session, user: Utilisateur) -> list[str]:
+    """Qui loue déjà le logement que ce locataire sans lot désigne ; vide : personne."""
+    if valeur(user.statut) != StatutUtilisateur.locataire.value:
+        return []
+    return [
+        c.ancien.nom
+        for c in detecter(session)
+        if not c.rattache
+        and c.nouveau.compte
+        and c.nouveau.compte.id == user.id
+        and not _c_est_elle(c.ancien, user)
+    ]
+
+
+__all__ = [
+    "MEME_ARRIVEE_JOURS",
+    "Cas",
+    "Hypothese",
+    "detecter",
+    "hypothese",
+    "locataires_du_logement",
+]

@@ -115,7 +115,7 @@ def _liens_de_locataire(session: Session) -> list[tuple[int, Utilisateur]]:
     )
 
 
-def _porte_ce_nom(bail: LocationBail, compte: Utilisateur) -> bool:
+def porte_ce_nom(bail: LocationBail, compte: Utilisateur) -> bool:
     """Le bail saisi sans compte est-il celui de cette personne, inscrite sans qu'on l'ait lié ?"""
     saisi = " ".join(filter(None, (bail.locataire_prenom, bail.locataire_nom)))
     nom, prenom = nom_de(compte)
@@ -147,7 +147,7 @@ def locataires_en_place(session: Session) -> list[Personne]:
             (
                 p
                 for p in inscrits.values()
-                if bail.lot_id in p.lots and _porte_ce_nom(bail, p.compte)
+                if bail.lot_id in p.lots and porte_ce_nom(bail, p.compte)
             ),
             None,
         )
@@ -159,4 +159,4 @@ def locataires_en_place(session: Session) -> list[Personne]:
     return [*inscrits.values(), *saisis.values()]
 
 
-__all__ = ["Personne", "arrivees_de", "locataires_en_place"]
+__all__ = ["Personne", "arrivees_de", "locataires_en_place", "porte_ce_nom"]

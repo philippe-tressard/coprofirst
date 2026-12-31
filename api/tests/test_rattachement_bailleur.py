@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
 from sqlmodel import select
 
 from app.models.copropriete import TypeLot
@@ -127,3 +128,83 @@ def test_le_logement_du_bailleur_remet_ses_badges_au_locataire(session):
     session.commit()
     session.refresh(vigik)
     assert (vigik.chez_locataire, vigik.user_id) == (True, loc.id)
+
+
+# ── Le nom saisi sur le bail en décide (#4404) ───────────────────────────────
+
+
+def _bail(session, bailleur, lot, nom=None, prenom=None):
+    bail = LocationBail(
+        lot_id=lot.id,
+        bailleur_id=bailleur.id,
+        date_entree=date(2026, 9, 1),
+        locataire_nom=nom,
+        locataire_prenom=prenom,
+    )
+    session.add(bail)
+    session.commit()
+    return bail
+
+
+def _bailleur(session):
+    return compte(session, nom="DURANDAL", statut=StatutUtilisateur.copropriétaire_bailleur)
+
+
+@pytest.mark.parametrize(
+    ("nom", "prenom", "a_lui"),
+    [(None, None, True), ("LOC", None, True), ("M. Loc", None, True), ("Mercier", "Paul", False)],
+)
+def test_un_bail_qui_porte_un_nom(session, nom, prenom, a_lui):
+    """Par la porte réelle, tous les rattachements joués à la suite."""
+    from app.utils.auto_match_service import auto_match_pour_utilisateur
+
+    b = _bailleur(session)
+    bail = _bail(session, b, _logement(session, b), nom, prenom)
+    loc = _locataire(session)
+    fait = auto_match_pour_utilisateur(loc, session)
+    session.commit()
+    session.refresh(bail)
+    assert (fait["rattache"], fait["lots_d_office"]) == (int(a_lui), 0)
+    assert bail.locataire_id == (loc.id if a_lui else None)
+    assert bail.locataire_nom == (None if a_lui else nom)
+    assert _liens(session, loc) == []
+
+
+def test_la_comparaison_lit_le_nom_confirme(session):
+    """Le nom que le conseil a validé, comme tout rapprochement (`utils/nom_valide`)."""
+    from app.utils.nom_valide import changer_son_nom
+
+    b = _bailleur(session)
+    _bail(session, b, _logement(session, b), "Ly")
+    loc = _locataire(session)
+    changer_son_nom(loc, "Ly", None)
+    session.commit()
+    assert rattacher_au_bailleur(loc, session) == 0
+
+
+def test_logement_et_cave_loues_ensemble(session):
+    """Logement et cave au nom du même locataire : deux baux, un seul logement."""
+    b = _bailleur(session)
+    for lot in (_logement(session, b), _logement(session, b, "C3", TypeLot.cave)):
+        _bail(session, b, lot, "Mercier", "Paul")
+    loc = _locataire(session)
+    assert rattacher_au_bailleur(loc, session) == 0
+    session.commit()
+    assert _liens(session, loc) == []
+
+
+def test_un_nom_qui_differe_se_dit_au_gestionnaire(session, monkeypatch):
+    from app.utils import rattachement_bailleur
+
+    dits = []
+    monkeypatch.setattr(
+        rattachement_bailleur,
+        "prevenir_gestionnaire",
+        lambda _session, titre, corps: dits.append((titre, corps)),
+    )
+    b = _bailleur(session)
+    bail = _bail(session, b, _logement(session, b), "Mercier", "Paul")
+    assert rattacher_au_bailleur(_locataire(session), session) == 0
+    ((titre, corps),) = dits
+    assert titre == "Locataire à rattacher à la main"
+    assert f"bail {bail.id}" in corps and "Paul MERCIER" in corps and "LOC" in corps

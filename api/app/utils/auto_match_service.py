@@ -351,6 +351,7 @@ def auto_match_pour_utilisateur(user, session: Session) -> dict:
     badges_remis = sum(remettre_badges_manquants(user, session).values())
     annuaire = lier_a_l_annuaire(user, session)
     from app.utils.lots_du_nom import lignes_du_nom
+    from app.utils.second_locataire.detection import locataires_du_logement
 
     return {
         "lots": lots,
@@ -362,6 +363,9 @@ def auto_match_pour_utilisateur(user, session: Session) -> dict:
         "rattache": rattache,
         "lots_d_office": lots_d_office,
         "badges_remis": badges_remis,
+        "deja_loue": []
+        if baux or rattache or lots_d_office
+        else locataires_du_logement(session, user),
         "annuaire_cs": annuaire["cs"],
         "annuaire_syndic": annuaire["syndic"],
         "total": lots
