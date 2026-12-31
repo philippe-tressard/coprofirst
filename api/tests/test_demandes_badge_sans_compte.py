@@ -283,6 +283,21 @@ def test_un_autre_compte_mis_sur_son_bail_ne_recoit_pas_ses_demandes(scene, pren
         assert (gardee.user_id, gardee.demandeur_nom) == (None, LOCATAIRE)
 
 
+def test_le_badge_affecte_suit_le_bail_pas_le_nom_de_la_demande(scene):
+    """Le badge est à qui habite là ; la demande, à qui elle nomme (#3958)."""
+    bail = louer_sans_compte(scene)
+    demande = saisir(scene, f"bail-{bail}", scene.logement)["id"]
+    scene.badge(code="V-1", batiment=scene.batiment)
+    scene.geste(demande, "codes", codes=["V-1"])
+    scene.geste(demande, "affectation")
+    _, compte = _inscrire(scene, bail, "Hugo", "Bernard")
+    with scene.session() as s:
+        badge = s.exec(select(VIGIK.modele).where(VIGIK.modele.code == "V-1")).one()
+        assert (badge.user_id, badge.bail_id, badge.chez_locataire) == (compte, bail, True)
+        gardee = s.get(CommandeAcces, demande)
+        assert (gardee.user_id, gardee.demandeur_nom) == (None, LOCATAIRE)
+
+
 @pytest.mark.parametrize("nom", [None, LOCATAIRE])
 def test_la_base_exige_un_compte_ou_un_nom_jamais_les_deux(scene, nom):
     with scene.session() as s:

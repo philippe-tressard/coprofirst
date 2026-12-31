@@ -161,6 +161,33 @@ RELACHEMENTS: dict[str, tuple[str, str]] = {
 #: longtemps, et l'image précédente les connaît.
 RELACHEMENT_EXIGE_APRES = {"copropriete": 456, "plateforme": 8}
 
+#: Les contraintes posées sur une table qui EXISTE (`create_check_constraint`,
+#: `create_unique_constraint`) : `table.nom_de_la_contrainte`, la version du code qui n'écrit déjà
+#: plus rien qu'elles refusent, et pourquoi. Après un retour en arrière, l'ancien code écrit sous
+#: elles (#4404).
+RESSERREMENTS: dict[str, tuple[str, str]] = {}
+
+#: Les contraintes d'avant (0450, 0457) sont servies.
+RESSERREMENT_EXIGE_APRES = {"copropriete": 460, "plateforme": 8}
+
+#: Ce qui se déclare avec la version, DÉJÀ PUBLIÉE, dont le code s'en accommode : le registre, son
+#: seuil, et ce que l'ancien code ferait sinon.
+TOLERANCES = {
+    "colonne_facultative": (
+        "RELACHEMENTS",
+        RELACHEMENTS,
+        RELACHEMENT_EXIGE_APRES,
+        "devient facultative. Après un retour en arrière, l'ancien code y lira un vide",
+    ),
+    "contrainte": (
+        "RESSERREMENTS",
+        RESSERREMENTS,
+        RESSERREMENT_EXIGE_APRES,
+        "restreint une table servie. Après un retour en arrière, l'ancien code peut y écrire ce "
+        "qu'elle refuse",
+    ),
+}
+
 
 def numero_de(chemin: Path) -> int | None:
     tete = chemin.name.split("_", 1)[0]
@@ -180,20 +207,22 @@ def ecrite_apres(fichier: str, seuils: dict[str, int]) -> bool:
     return numero is None or numero > seuils[chaine or "copropriete"]
 
 
-def ecart_de_relachement(lieu: str, fichier: str, cible: str | None, version: str) -> str | None:
-    """Une colonne facultative que la version précédente ne sait pas lire vide."""
-    if not ecrite_apres(fichier, RELACHEMENT_EXIGE_APRES):
+def ecart_de_tolerance(
+    lieu: str, fichier: str, geste: str, cible: str | None, servie: str
+) -> str | None:
+    """Un geste de `TOLERANCES` dont la version publiée (`servie`) ne s'accommode pas."""
+    nom, registre, seuils, constat = TOLERANCES[geste]
+    if not ecrite_apres(fichier, seuils):
         return None
-    if cible not in RELACHEMENTS:
+    if cible not in registre:
         return (
-            f"{lieu} : `{cible or '?'}` devient facultative. Après un retour en arrière, l'ancien "
-            "code y lira un vide : livrer d'abord une version qui le tolère, et la déclarer dans "
-            "`RELACHEMENTS`."
+            f"{lieu} : `{cible or '?'}` {constat} : livrer d'abord une version qui le tolère, et "
+            f"la déclarer dans `{nom}`."
         )
-    if version_lue(RELACHEMENTS[cible][0]) > version_lue(version):
+    if version_lue(registre[cible][0]) > version_lue(servie):
         return (
-            f"{lieu} : `{cible}` — la version tolérante v{RELACHEMENTS[cible][0]} n'est pas "
-            f"encore servie (v{version})."
+            f"{lieu} : `{cible}` — la version tolérante v{registre[cible][0]} n'est pas encore "
+            f"publiée (v{servie})."
         )
     return None
 

@@ -23,7 +23,7 @@ from sqlmodel import Session, col, select
 from app.models.bailleur import LocationBail
 from app.models.core import Utilisateur
 from app.models.demandes_acces import EtapeDemandeAcces
-from app.models.validations import CommandeAcces
+from app.models.validations import CommandeAcces, clause_sans_compte
 from app.utils import horloge
 from app.utils.annuaire_sans_compte import Annuaire, Mention
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
@@ -101,9 +101,7 @@ def rejoindre_le_proprietaire(session: Session) -> None:
 
 
 def _sans_compte(session: Session, condition) -> Sequence[CommandeAcces]:
-    return session.exec(
-        select(CommandeAcces).where(col(CommandeAcces.user_id).is_(None), condition)
-    ).all()
+    return session.exec(select(CommandeAcces).where(clause_sans_compte(), condition)).all()
 
 
 def _ne_nomme_que(saisi: Optional[str], famille: str, prenom: str) -> bool:

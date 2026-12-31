@@ -174,6 +174,24 @@ test('« Réapprovisionner » envoie ce qu’on ajoute, dans la limite du stock'
 	await expect(combien).toHaveCount(0);
 });
 
+test('une saisie trop grande dit combien on peut encore ajouter', async ({ page }) => {
+	await ouvrir(page, [stock(990)], { ancre: '#objet-3' });
+	await fiche(page, 3).getByRole('button', { name: 'Réapprovisionner' }).click();
+	const combien = fiche(page, 3).getByLabel(/^Combien en ajouter/);
+	const limite = fiche(page, 3).getByRole('alert');
+	for (const possible of ['', '9']) {
+		await combien.fill(possible);
+		await expect(limite).toHaveCount(0);
+	}
+	await combien.fill('20');
+	await expect(limite).toHaveText('9 au plus : un stock ne dépasse pas 999 pièces.');
+	await expect(combien).toHaveAccessibleDescription(/^9 au plus/);
+	await expect(fiche(page, 3).getByRole('button', { name: 'Ajouter au stock' })).toBeDisabled();
+	await combien.fill('9');
+	await expect(limite).toHaveCount(0);
+	await expect(fiche(page, 3).getByRole('button', { name: 'Ajouter au stock' })).toBeEnabled();
+});
+
 test('corriger une note ne renvoie pas le stock ; corriger le stock, si', async ({ page }) => {
 	await ouvrir(page, [stock(4, { note: 'Culot à vis' })], {
 		ancre: '#objet-3',
@@ -207,6 +225,14 @@ test('en anglais, les bandeaux et le stock se lisent en anglais', async ({ page 
 	await bandeau(page, /^💡 Consumables \d/u).click();
 	await expect(fiche(page, 3)).toContainText('4 in stock');
 	await expect(fiche(page, 3).getByRole('button', { name: 'I’m taking one' })).toBeVisible();
+	await fiche(page, 3).getByRole('button', { name: /^S-01/ }).click();
+	await fiche(page, 3).getByRole('button', { name: 'Restock' }).click();
+	await fiche(page, 3)
+		.getByLabel(/^How many to add/)
+		.fill('996');
+	await expect(fiche(page, 3).getByRole('alert')).toHaveText(
+		'995 at most: a stock cannot go above 999 items.',
+	);
 });
 
 test('bandeaux et stock tiennent dans la page @mise-en-page', async ({ page }) => {
@@ -222,7 +248,10 @@ test('bandeaux et stock tiennent dans la page @mise-en-page', async ({ page }) =
 		{ ancre: '#objet-3' },
 	);
 	await fiche(page, 3).getByRole('button', { name: 'Réapprovisionner' }).click();
-	await expect(fiche(page, 3).getByLabel(/^Combien en ajouter/)).toBeVisible();
+	await fiche(page, 3)
+		.getByLabel(/^Combien en ajouter/)
+		.fill('1');
+	await expect(fiche(page, 3).getByRole('alert')).toContainText('0 au plus');
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page, 'stock déplié, « Réapprovisionner » ouvert');
 });
