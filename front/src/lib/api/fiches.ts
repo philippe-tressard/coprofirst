@@ -7,6 +7,7 @@
 //  `ConstatPatrimoine`), comme les schémas du serveur composent les leurs : une
 //  fiche ne redéclare ni un lot ni un bail.
 import { api, BASE } from './client';
+import { requeteDe } from './requete';
 import type { AccesAdmin, PersonneExterieure } from './acces';
 import type { Bail } from './bailleur';
 import type { EtapeDemande } from './demandes-acces';
@@ -324,17 +325,9 @@ export interface CriteresFiches {
 	a_verifier?: string;
 }
 
-function requete(criteres: CriteresFiches): string {
-	const params = new URLSearchParams();
-	for (const [cle, valeur] of Object.entries(criteres)) {
-		if (valeur) params.set(cle, valeur);
-	}
-	return params.toString();
-}
-
 export const fiches = {
 	rechercher: (criteres: CriteresFiches) =>
-		api.get<ResultatRecherche>(`/admin/fiches/recherche?${requete(criteres)}`),
+		api.get<ResultatRecherche>(`/admin/fiches/recherche${requeteDe(criteres)}`),
 	personne: (id: number) => api.get<FichePersonne>(`/admin/fiches/personnes/${id}`),
 	sansCompte: (reference: string) =>
 		api.get<FicheSansCompte>(`/admin/fiches/sans-compte/${reference}`),

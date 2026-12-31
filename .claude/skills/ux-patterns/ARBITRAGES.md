@@ -300,3 +300,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « ajouter une recherche sur les 2/3 de l'espace vide en conservant la ligne ».
 - **Écarté** : masquer les bandeaux à la frappe (le champ sauterait sous les doigts) ; ouvrir les Archives d'office ; étendre la ligne aux autres écrans.
 - **Tenu par** : `front/e2e/recherche-fil.spec.ts`.
+
+### n° 141 · en vigueur — Trois listes de plus se cherchent : FAQ, Courriels dossiers, historique des envois
+31/12/2026 · #4428 · l'utilisateur, parmi les écrans proposés ; règles dérivées (ce que lit la recherche, ce qui reste affiché) · §5 bis
+- **Décidé** : la FAQ cherche dans la question, la réponse et la catégorie. Les Courriels dossiers et l'historique des envois se cherchent et se filtrent (verdict, statut) sur tout ce qui est conservé, au serveur.
+- **Règles dérivées** : un message à classer reste affiché tant qu'il attend, au-delà des derniers. Un message classé suit l'issue qu'on lui a donnée : rattaché ou devenu un dossier, il est « Ajouté au fil » ; écarté, « Ignoré ». Le conseil cherche un expéditeur par son nom, jamais par son adresse, qu'il ne voit pas.
+- **Pourquoi** : « retient uniquement ou cela est réellement pertinent » ; un message à classer était sorti des vingt affichés.
+- **Écarté** : un filtre par catégorie dans la FAQ (n° 58) ; une recherche dans les baux, les contrats, la Communauté, les annonces de hall, les notifications et les documents de la résidence, dont les listes sont courtes.
+- **Tenu par** : `api/tests/test_courriels_affaires_route.py`, `api/tests/test_historique_courriels.py`, `front/e2e/recherches-trois-ecrans.spec.ts`.
