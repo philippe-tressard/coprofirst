@@ -50,7 +50,7 @@ from app.utils.demandes_acces.schemas import (
     RemiseIn,
 )
 from app.utils.langue import langue_de_la_requete
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, present_ou_404
 from app.utils.types_acces import TYPES_ACCES
 
 router = APIRouter(prefix="/demandes")
@@ -139,9 +139,7 @@ def lire_le_demandeur_sans_compte(
 def _mentions(session: Session, reference: str, lecteur: Utilisateur) -> list[Mention]:
     """404 si la référence ne désigne plus personne : elle s'est inscrite, ou elle est partie."""
     mentions = demandeurs.mentions(session, reference, lecteur.has_role(RoleUtilisateur.admin))
-    if not mentions:
-        raise HTTPException(404, "Personne introuvable")
-    return mentions
+    return present_ou_404(mentions or None, "Personne introuvable")
 
 
 def _a_qui(session: Session, body: DemandeSaisieIn, lecteur: Utilisateur) -> dict:

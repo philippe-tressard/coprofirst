@@ -31,6 +31,8 @@ from tests.aides_demandes_acces import (  # noqa: F401 — fixture
 from tests.aides_horloge import il_y_a_jours
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
+pytestmark = pytest.mark.usefixtures("heure_hostile")
+
 LOCATAIRE, PROPRIETAIRE = "Claire MOREL", "Paul RENARD"
 
 
@@ -248,8 +250,10 @@ def test_les_apps_publiees_ne_recoivent_que_les_demandes_d_un_compte(scene):
     lot = posseder_sans_compte(scene)
     saisir(scene, f"fichier-{lot}", lot)
     avec_compte = scene.demander()["id"]
-    assert len(scene.conseil.get("/acces/demandes").json()) == 2
-    assert [c["id"] for c in scene.conseil.get("/admin/commandes-acces").json()] == [avec_compte]
+    file, apps = (scene.conseil.get(u) for u in ("/acces/demandes", "/admin/commandes-acces"))
+    assert (file.status_code, apps.status_code) == (200, 200)
+    assert len(file.json()) == 2
+    assert [c["id"] for c in apps.json()] == [avec_compte]
 
 
 # ── Un an après ──────────────────────────────────────────────────────────────
