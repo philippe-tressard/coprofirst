@@ -23,6 +23,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, col, select
 
 from app.models.core import MembreCS, MembreSyndic, Utilisateur
+from app.utils import noms
 from app.utils.comptes import est_compte_ouvert
 from app.utils.homonymes import porteurs_du_nom
 from app.utils.nom_valide import cle_de, nom_de, noms_connus
@@ -40,17 +41,23 @@ def compte_de_la_fiche(
     return porteurs[0] if len(porteurs) == 1 else None
 
 
-def exiger_comptes_ouverts(session: Session, demandes: set[int], deja_lies: set[int]) -> None:
+def exiger_comptes_ouverts(session: Session, entrees, deja_lies: set[int]) -> None:
     """Un lien NEUF désigne le compte ouvert d'une personne, comme le rapprochement (#4386).
 
     Le `PUT` prend l'identifiant que l'écran lui envoie, et la fiche rend le nom et la photo de ce
     compte : sans ce contrôle, n'importe quel identifiant s'y lirait. Un lien déjà enregistré ne se
-    rejuge pas : son compte a pu se fermer depuis, et la liste entière repart à chaque envoi."""
-    for ident in sorted(demandes - deja_lies):
-        compte = session.get(Utilisateur, ident)
+    rejuge pas : son compte a pu se fermer depuis, et la liste entière repart à chaque envoi.
+    Le refus nomme la fiche, telle que saisie, et jamais le compte (#4408)."""
+    for entree in entrees:
+        if entree.user_id is None or entree.user_id in deja_lies:
+            continue
+        compte = session.get(Utilisateur, entree.user_id)
         if compte is None or not est_compte_ouvert(compte):
+            fiche = noms.nom_affiche(entree.prenom, entree.nom) or "…"
             raise HTTPException(
-                422, "Le compte lié à une fiche n'est pas ouvert. Déliez-la, puis enregistrez."
+                422,
+                f"Le compte lié à la fiche « {fiche} » n'est pas ouvert. "
+                "Déliez-la, puis enregistrez.",
             )
 
 

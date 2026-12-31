@@ -276,6 +276,24 @@ def test_un_lien_neuf_ne_designe_qu_un_compte_ouvert(moteur, cote, champs):
 
 
 @pytest.mark.parametrize("cote", FICHES)
+@pytest.mark.parametrize("nom, prenom, dite", [("Martin", "Paul", "Paul MARTIN"), ("", "", "…")])
+def test_le_refus_nomme_la_fiche_a_delier(moteur, cote, nom, prenom, dite):
+    """La liste entière part à chaque enregistrement (#4408) : sans le nom, le conseil cherche
+    laquelle délier. C'est celui de la FICHE, jamais celui du compte qu'elle désigne."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        ferme = compte(s, nom="Durand", prenom="Alice", actif=False).id
+    commun = {"genre": "Mr", "telephone": "0102030405"}
+    saine = commun | {"prenom": "Luc", "nom": "Bernard"}
+    fautive = commun | {"prenom": prenom, "nom": nom, "user_id": ferme}
+    r = http.put(ADRESSES[cote], json={"membres": [saine, fautive]})
+    assert r.status_code == 422, r.text
+    assert r.json()["detail"] == (
+        f"Le compte lié à la fiche « {dite} » n'est pas ouvert. Déliez-la, puis enregistrez."
+    )
+
+
+@pytest.mark.parametrize("cote", FICHES)
 def test_un_lien_enregistre_ne_se_rejuge_pas(moteur, cote):
     """Le compte s'est fermé depuis : la liste entière repart à chaque enregistrement, et ce lien
     ne doit pas le bloquer — même quand le client ne renvoie pas l'identifiant de la fiche."""

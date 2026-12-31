@@ -16,6 +16,7 @@
  * qu'il reçoit, et l'écran la DEMANDE ici pour la montrer dès la frappe.
  */
 import { annuaireAdmin } from '#lib/api/index.ts';
+import { attendreAuPlus } from '#lib/attente-bornee.ts';
 
 /** Le nom le plus court qui vaille une question — le serveur n'en cherche pas plus court. */
 const NOM_MIN = 2;
@@ -53,16 +54,15 @@ export const lienServi = (m: LienServi): LienInscrit => ({
 
 /**
  *  Le lien que le `PUT` vient d'enregistrer ; ce que le conseil a décidé en l'envoyant reste.
- *  « Délier » a pu être cliqué PENDANT l'envoi : la réponse décrit le lien d'avant, et ne le
- *  repose pas (#4386).
+ *  « Délier » attend la fin de l'envoi (#4408) : la réponse décrit donc le lien affiché.
  */
 export const lienEnregistre = (
 	m: LienServi,
 	{ lien_retire, lien_garde }: Pick<LienInscrit, 'lien_retire' | 'lien_garde'>,
 ): LienInscrit => ({
-	user_id: lien_retire ? null : (m.user_id ?? null),
-	inscrit_nom_affiche: lien_retire ? null : (m.inscrit_nom_affiche ?? null),
-	lien_a_revoir: !lien_retire && (m.lien_a_revoir ?? false),
+	user_id: m.user_id ?? null,
+	inscrit_nom_affiche: m.inscrit_nom_affiche ?? null,
+	lien_a_revoir: m.lien_a_revoir ?? false,
 	lien_retire,
 	lien_garde,
 });
@@ -83,7 +83,8 @@ export type ChampDuNom = 'prenom' | 'nom';
  * `surSaisie` pose dans la fiche ce que le serveur trouve, et rend vrai si elle a
  * changé. Une question à chaque frappe, dont seule la DERNIÈRE réponse compte, fiche par
  * fiche : la réponse lente à « Ber » ne doit pas écraser celle de « Bernard », et une
- * frappe ailleurs ne doit pas l'écarter. `reponses` attend celles qui sont en route.
+ * frappe ailleurs ne doit pas l'écarter. `reponses` attend celles qui sont en route, sans
+ * retenir l'enregistrement si le serveur ne répond plus : lui aussi rend `lien_a_revoir`.
  *
  * 🔴 La fiche est modifiée EN PLACE : la liste est clée par l'objet, un objet neuf
  * recréerait la carte et le champ perdrait le focus en pleine frappe.
@@ -142,7 +143,7 @@ export function rapprochementParNom(localiser: boolean) {
 
 	return {
 		surSaisie,
-		reponses: () => Promise.all(enRoute),
+		reponses: () => attendreAuPlus<unknown>(Promise.all(enRoute), null),
 		enregistre: () => void (trouvees = new WeakSet()),
 	};
 }

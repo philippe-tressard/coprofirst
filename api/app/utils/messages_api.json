@@ -892,8 +892,8 @@
       "en": "The account must be active to declare a new arrival"
     },
     "le_compte_lie_a_une_fiche_n_est_pas": {
-      "fr": "Le compte lié à une fiche n'est pas ouvert. Déliez-la, puis enregistrez.",
-      "en": "The account linked to a record is not open. Unlink it, then save."
+      "fr": "Le compte lié à la fiche « {fiche} » n'est pas ouvert. Déliez-la, puis enregistrez.",
+      "en": "The account linked to the record “{fiche}” is not open. Unlink it, then save."
     },
     "le_conseil_syndical_peut_commenter_et_faire_avancer": {
       "fr": "Le conseil syndical peut commenter et faire avancer le suivi, mais seul l'auteur (ou un administrateur) modifie le contenu",
