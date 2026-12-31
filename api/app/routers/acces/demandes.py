@@ -50,6 +50,7 @@ def _demande(session: Session, demande_id: int) -> CommandeAcces:
     commande = ou_404(session, CommandeAcces, demande_id, "Demande")
     if commande.type not in TYPES_ACCES:
         raise HTTPException(409, "Ce type de badge ne se traite plus ici")
+    etapes.exiger_un_compte(commande)
     return commande
 
 
