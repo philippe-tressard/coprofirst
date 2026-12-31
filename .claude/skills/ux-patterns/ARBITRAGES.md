@@ -272,4 +272,4 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Règles dérivées** : le nom de l'inscrit ne se sert qu'au conseil et à l'administration. Après « Délier », la fiche dit « Aucun inscrit lié » sans citer la règle de rapprochement, qui n'en est pas la raison ; un nom retapé se cherche de nouveau. Le serveur juge l'écart (`lien_a_revoir`), l'écran ne compare rien.
 - **Pourquoi** : la fiche montre à tous les résidents la photo du compte lié ; réutilisée pour une autre personne, elle gardait celle de la première sans le dire.
 - **Écarté** : remplacer d'office un lien posé ; un avertissement sans la phrase sur la photo ; aucun avertissement.
-- **Tenu par** : `api/tests/test_liaison_annuaire.py`, `front/e2e/annuaire-espace-cs.spec.ts`.
+- **Tenu par** : `api/tests/test_liaison_annuaire.py`, `front/e2e/annuaire-lien-inscrit.spec.ts`.
