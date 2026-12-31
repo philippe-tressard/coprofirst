@@ -2678,6 +2678,10 @@
       "fr": "Cette étape n'est pas la prochaine à faire : rafraîchissez la demande.",
       "en": "This step is not the next one to do: refresh the request."
     },
+    "demande_badge_sans_compte": {
+      "fr": "Demande d'une personne sans compte : cette version du site ne la traite pas.",
+      "en": "Request of a person without an account: this version of the site does not handle it."
+    },
     "choisissez_qui_remet_le_badge": {
       "fr": "Choisissez qui remet le badge",
       "en": "Choose who hands over the access fob"
