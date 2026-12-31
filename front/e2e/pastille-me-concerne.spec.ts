@@ -15,6 +15,7 @@ import type { Page } from '@playwright/test';
 import type { FluxItem, Ticket } from '../src/lib/api/types';
 import type { MesPerimetres } from '../src/lib/api/patrimoine';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { maintenant } from './horloge';
 
 const affaire = (id: number, me_concerne: boolean | null) =>
 	({
@@ -114,7 +115,7 @@ test('le fil d’accueil filtre de la même façon', async ({ page }) => {
 
 /** Une carte qui vieillit (une affaire ouverte, elle, reste en vue à tout âge). */
 const actualite = (id: string, titre: string, jours: number, me_concerne: boolean): FluxItem => {
-	const date = new Date(Date.now() - jours * 86400000).toISOString().slice(0, 19);
+	const date = new Date(maintenant() - jours * 86400000).toISOString().slice(0, 19);
 	return { ...element(id, titre, me_concerne), type: 'publication', date, cree_le: date };
 };
 
