@@ -10,7 +10,7 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import { fmtDate } from '#lib/date.ts';
-	import { COMMENTAIRE_DEMANDE_MAX } from '#lib/demandes-acces.ts';
+	import { ceQuIlApprend, COMMENTAIRE_DEMANDE_MAX } from '#lib/demandes-acces.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { fmtMontant } from '#lib/utils.ts';
@@ -118,7 +118,7 @@
 				<label class="field">
 					{$t('Motif')}
 					<textarea rows="2" bind:value={motif} maxlength={COMMENTAIRE_DEMANDE_MAX}></textarea>
-					<span class="aide">{$t('Envoyé au demandeur.')}</span>
+					<span class="aide">{ceQuIlApprend(demande, $t('Envoyé au demandeur.'), $t)}</span>
 				</label>
 			</GesteEnPlace>
 		{:else if demande.peut_refuser}

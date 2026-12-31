@@ -1,6 +1,6 @@
 """La fiche d'une personne SANS compte (#3972) : ce que ses baux et le fichier des lots en
 disent, assemblé comme la fiche d'un compte (`fiches_assemblage`) dont elle partage les
-lectures. Qui est cette personne se lit dans `fiches_annuaire`."""
+lectures. Qui est cette personne se lit dans `utils/annuaire_sans_compte`."""
 
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ from sqlmodel import Session, select
 
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.core import RoleUtilisateur, Utilisateur
-from app.routers.admin.fiches_annuaire import FICHIER, Annuaire
 from app.routers.admin.fiches_assemblage import lots_de_la_personne
 from app.routers.admin.fiches_lecture import Nommeur, Verifications, acces_fiche, baux_fiche
 from app.routers.admin.fiches_schemas import FicheSansCompte, PersonneLiee
+from app.utils.annuaire_sans_compte import FICHIER, Annuaire
 from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.lecture_lots import designations
 from app.utils.libelles_fiche import libelle_lien, libelle_lien_du_fichier

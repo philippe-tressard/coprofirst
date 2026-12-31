@@ -28,10 +28,12 @@ from app.utils.homonymes import a_un_homonyme
 from app.utils.nom_valide import ancien_nom, changer_son_nom, cles_de, confirmer, nom_de
 from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from tests.aides_base import compte
-from tests.aides_http import client_http
+from tests.aides_http import (
+    client_http,
+    moteur_fixture,  # noqa: F401 — la fixture `moteur`
+)
 from tests.aides_location import lot_neuf, rattacher_au_lot
 from tests.aides_sources import modules_app
-from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _personne() -> Utilisateur:
@@ -242,7 +244,7 @@ DECLARES = {
     "nom affiché : rien ne se rattache",
     ("routers/admin/fiches_sans_compte.py", "p"): "une personne sans compte",
     ("routers/admin/fiches_sans_compte.py", "mentions[0]"): "une personne sans compte",
-    ("routers/admin/fiches_annuaire.py", "mention"): "une personne sans compte",
+    ("utils/annuaire_sans_compte.py", "mention"): "une personne sans compte",
     ("utils/liaison_annuaire.py", "membre"): "un membre du conseil ou du syndic",
     ("utils/annuaire.py", "ancien"): "un membre du conseil ou du syndic",
     ("utils/annuaire.py", "entree"): "un membre du conseil ou du syndic",
@@ -251,6 +253,8 @@ DECLARES = {
     ("utils/resolution_lots.py", "compte"): "garder un lien déjà posé : la ligne attend le conseil",
     ("utils/nom_change_avis.py", "compte"): "le nom que la personne vient de prendre : rien ne "
     "s'attribue, le conseil est prévenu",
+    ("utils/nom_valide.py", "compte"): "reconnaître une personne DÉJÀ liée (`noms_connus`) : rien "
+    "ne s'attribue",
     ("utils/bienvenue_locataire.py", "user"): "un accueil déjà fait : il tait une annonce",
 }
 

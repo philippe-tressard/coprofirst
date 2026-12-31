@@ -9,9 +9,7 @@ from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, NaiveDatetime
 from sqlmodel import Session, col, select
-from app.utils.batiment_du_lot import situation_du_lot, situations
-from app.utils.batiments import libelle_batiment_ou
-from app.utils.libelles_lot import SANS_TYPE, libelle_du_type, nom_du_lot
+
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -23,17 +21,20 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas_communs import CorpsRecu
+from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
+from app.utils.batiment_du_lot import situation_du_lot, situations
+from app.utils.batiments import libelle_batiment_ou
+from app.utils.comptes import comptes_ouverts
 from app.utils.demandes_acces import etapes, gestes, stock
+from app.utils.langue import langue_de_la_requete
+from app.utils.libelles_lot import SANS_TYPE, libelle_du_type, nom_du_lot
 from app.utils.lots_delegues import eteindre
 from app.utils.lots_rattaches import retirer_des_lignes
-from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
-from app.utils.rattachement_locataire import supprimer_lien
 from app.utils.nom_valide import nom_de
 from app.utils.noms import nom_affiche
+from app.utils.rattachement_locataire import supprimer_lien
 from app.utils.recuperer import ou_404, precharger
 from app.utils.valeurs import valeur
-from app.utils.langue import langue_de_la_requete
-from app.utils.comptes import comptes_ouverts
 
 router = APIRouter()
 
@@ -93,8 +94,8 @@ def list_commandes_acces(
         select(CommandeAcces)
         .where(
             CommandeAcces.statut == StatutCommande.en_attente,
-            #  Les apps publiées exigent un compte : une seule ligne sans lui leur ferait perdre
-            #  toute la liste (`etapes.exiger_un_compte`).
+            #  Les apps publiées, seules à lire cette liste, exigent un compte : une demande sans
+            #  compte se traite sur le site (`/acces/demandes`).
             col(CommandeAcces.user_id).is_not(None),
         )
         .order_by(CommandeAcces.cree_le)
@@ -142,12 +143,14 @@ def traiter_commande(
 
     Le site traite la demande étape par étape (`routers/acces/demandes`, #4370). Les deux passent
     par les mêmes gestes : un badge accepté se pose sur le lot, et sort du stock s'il y était. Une
-    demande dont une étape est faite se termine sur le site : 409.
+    demande dont une étape est faite se termine sur le site : 409. Celle d'une personne sans compte
+    s'y traite en entier : les apps ne la montrent pas, elles ne la règlent pas non plus.
     """
     if body.action not in _DECISIONS:
         raise HTTPException(400, "Action invalide (accepter | refuser)")
     cmd = ou_404(session, CommandeAcces, cmd_id, "Commande")
-    etapes.exiger_un_compte(cmd)
+    if cmd.sans_compte:
+        raise HTTPException(409, "Demande d'une personne sans compte : traitez-la sur le site")
     deja = etapes.verrouiller(session, cmd)
     statut = _DECISIONS[body.action]
     if statut == StatutCommande.acceptee:

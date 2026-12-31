@@ -349,6 +349,8 @@ def test_le_rapprochement_se_demande_avant_d_enregistrer(moteur):
     assert r.status_code == 200, r.text
     assert r.json() == {
         "user_id": luc_id,
+        "inscrit_nom_affiche": "Luc BERNARD",
+        "lien_a_revoir": False,
         "batiment_id": bat_id,
         "batiment_nom": "4",
         "etage": 1,
@@ -358,6 +360,8 @@ def test_le_rapprochement_se_demande_avant_d_enregistrer(moteur):
     vide = http.get("/admin/annuaire/rapprochement", params={"nom": "B"}).json()
     assert vide == {
         "user_id": None,
+        "inscrit_nom_affiche": None,
+        "lien_a_revoir": False,
         "batiment_id": None,
         "batiment_nom": None,
         "etage": None,

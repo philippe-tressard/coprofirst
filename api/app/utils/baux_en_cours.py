@@ -94,6 +94,11 @@ def en_attente(session: Session, bail: LocationBail) -> bool:
     )
 
 
+def ids_en_attente(session: Session) -> set[int]:
+    """Tous les baux qui attendent d'entrer, d'une requête — pour une liste."""
+    return set(session.exec(select(LocationBail.id).where(clause_en_attente())).all())
+
+
 def suivants(session: Session, bail: LocationBail) -> Sequence[LocationBail]:
     """Les baux en cours saisis à la suite de celui-ci, dont la sortie est écrite — entrés ou
     non, le plus ancien d'abord. Sans sortie écrite, deux baux d'un lot ne se suivent pas."""

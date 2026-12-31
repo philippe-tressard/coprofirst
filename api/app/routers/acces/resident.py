@@ -314,7 +314,7 @@ def creer_commande(
         raison=body.raison,
         motif=body.motif,
     )
-    enregistrer(session, cmd, user, background_tasks)
+    enregistrer(session, cmd, background_tasks)
     session.commit()
     session.refresh(cmd)
     return cmd

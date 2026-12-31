@@ -12,7 +12,7 @@
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
-	import { centimesDepuis, eurosDepuis } from '#lib/demandes-acces.ts';
+	import { ceQuIlApprend, centimesDepuis, eurosDepuis } from '#lib/demandes-acces.ts';
 	import { tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -32,6 +32,8 @@
 
 	$: centimes = centimesDepuis(euros);
 	$: sansEnvoi = !!demande.envoi_impossible;
+	/** Ni le syndic ni personne d'autre ne reçoit rien : il n'y a pas d'envoi à relire. */
+	$: rienNePart = sansEnvoi && !demande.recap_a.length;
 	$: incomplet = !sansEnvoi && centimes === null;
 
 	async function lire() {
@@ -43,7 +45,7 @@
 				...(centimes === null || sansEnvoi
 					? []
 					: [demandesAcces.apercuFacturation(demande.id, centimes)]),
-				demandesAcces.apercuRecap(demande.id, centimes),
+				...(demande.recap_a.length ? [demandesAcces.apercuRecap(demande.id, centimes)] : []),
 			]);
 			apercu = { canaux, attribues_a_la_creation: [] };
 		});
@@ -57,12 +59,16 @@
 </script>
 
 <GesteEnPlace
-	libelle={sansEnvoi ? $t('Relire et terminer') : $t('Relire et envoyer au syndic')}
+	libelle={rienNePart
+		? $t('Terminer la demande')
+		: sansEnvoi
+			? $t('Relire et terminer')
+			: $t('Relire et envoyer au syndic')}
 	{enCours}
 	desactive={incomplet}
 	{onAnnuler}
 	{libelleAnnuler}
-	onValider={lire}
+	onValider={rienNePart ? envoyer : lire}
 >
 	{#if demande.envoi_impossible}
 		<EncartAvertissement role="note">
@@ -89,6 +95,7 @@
 		{#if demande.recap_a.length}
 			{$t('Récapitulatif envoyé à : {noms}.', { noms: demande.recap_a.join(', ') })}
 		{/if}
+		{ceQuIlApprend(demande, '', $t)}
 	</p>
 	<p>
 		<button type="button" class="btn btn-outline btn-sm" on:click={onCorrigerLaRemise}>
