@@ -91,6 +91,8 @@ class DemandeDetail(DemandeLigne):
     traite_par: Optional[str] = None
     etapes: list[EtapeFaite]
     peut_refuser: bool
+    #: Sans compte, et sans badge en cours : l'administrateur peut la supprimer (#4404).
+    peut_effacer: bool
 
     #: Ce que la personne a déjà, et le dernier envoi de cette liste.
     badges: list[BadgeConnu]

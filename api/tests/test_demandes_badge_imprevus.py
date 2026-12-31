@@ -18,19 +18,21 @@ from sqlmodel import select
 
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import Lot
-from app.models.core import RoleUtilisateur, StatutAcces, UserLot, Utilisateur
+from app.models.core import RoleUtilisateur, StatutAcces, TypeLien, UserLot, Utilisateur
 from app.models.demandes_acces import EtapeDemandeAcces, StockAcces
 from app.models.gouvernance import MembreSyndic
 from app.models.validations import CommandeAcces
 from app.utils import horloge
 from app.utils.demandes_acces import envoi, etapes, gestes, stock
 from app.utils.demandes_acces.conservation import purger
+from app.utils.demandes_acces.facturation import payeur
 from app.utils.email import send_email as envoi_reel
 from app.utils.preferences_mail import trier_destinataires
 from app.utils.suppression_compte import supprimer_compte
 from app.utils.types_acces import TELECOMMANDE, VIGIK
 from tests.aides_demandes_acces import SYNDIC, louer, regler, scene_fixture  # noqa: F401 — fixture
 from tests.aides_http import client_http, moteur_et_batiments_fixture  # noqa: F401 — `moteur`
+from tests.aides_location import rattacher_au_lot
 from tests.aides_vente import compte_de, vendre
 
 
@@ -83,6 +85,50 @@ def test_une_vente_ne_refuse_que_les_demandes_sans_badge_pose(scene):
     facture = _remise_et_facture(scene, servie)
     assert re.search("martin", facture["proprietaire"], re.I)
     assert not re.search("nouveau", facture["proprietaire"], re.I)
+
+
+def _supprimer(scene, modele, du_locataire) -> None:
+    with scene.session() as s:
+        s.delete(s.exec(select(modele).where(du_locataire == scene.locataire_id)).one())
+        s.commit()
+
+
+#: Acheteur choisi, son bail en cours : la vente elle-même le refuse (`ACHETEUR_LOCATAIRE`).
+@pytest.mark.parametrize(
+    ("parti", "loue_par", "par_son_nom"),
+    [
+        (False, UserLot, False),
+        (True, UserLot, False),
+        (True, LocationBail, False),
+        (False, UserLot, True),
+        (True, UserLot, True),
+        (False, LocationBail, True),
+        (True, LocationBail, True),
+    ],
+)
+def test_le_locataire_qui_achete_le_lot_ne_paie_pas_le_badge_demande_en_locataire(
+    scene, parti, loue_par, par_son_nom
+):
+    """Locataire par son seul bail ou son seul lien au lot, acheteur choisi ou noté par son nom."""
+    regler(scene)
+    louer(scene)
+    if loue_par is UserLot:
+        _supprimer(scene, LocationBail, LocationBail.locataire_id)
+    demande = scene.demander(scene.locataire)["id"]
+    _posee(scene, demande)
+    if loue_par is LocationBail:
+        _supprimer(scene, UserLot, UserLot.user_id)
+    if parti:
+        _partir(scene)
+    with scene.session() as s:
+        lot = s.get(Lot, scene.logement)
+        vendeur, acheteur = (s.get(Utilisateur, i) for i in (scene.proprio_id, scene.locataire_id))
+        if par_son_nom:
+            vendre(s, [lot], [vendeur], [(acheteur.nom, acheteur.prenom)])
+            rattacher_au_lot(s, acheteur, lot, TypeLien.propriétaire)
+        else:
+            vendre(s, [lot], [vendeur], [acheteur])
+        assert payeur(s, s.get(CommandeAcces, demande)).nom == "Test MARTIN"
 
 
 def test_un_badge_sans_lot_repris_au_vendeur_n_est_pas_en_reserve(scene):

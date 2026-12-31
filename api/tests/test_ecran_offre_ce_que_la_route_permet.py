@@ -58,6 +58,13 @@ GESTES = [
         "PATCH",
         "/copropriete",
     ),
+    Geste(
+        "Supprimer la demande de badge d'une personne sans compte (#4404)",
+        "lib/components/demandes-acces/CorpsDemande.svelte",
+        "on:click={supprimer}",
+        "DELETE",
+        "/acces/demandes/{demande_id}",
+    ),
 ]
 
 

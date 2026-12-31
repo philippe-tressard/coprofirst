@@ -18,8 +18,8 @@ de repos valide ; ses badges, à la fin du bail, reviennent au lot sans porteur,
 ceux d'un propriétaire sans compte (`rattachement_locataire.rendre_acces_declares`).
 
 La reprise est un BALAYAGE, rejouable sans effet : elle passe à la validation d'un
-compte (`auto_match_pour_utilisateur`) et à la résolution des imports, les deux gestes
-qui rattachent un copropriétaire à ses lots.
+compte (`auto_match_pour_utilisateur`) et à la résolution des imports, les gestes qui
+rattachent un copropriétaire à ses lots (`apres_rattachement.suivre`).
 
 L'inverse est `liberer_les_baux` : le lien d'un copropriétaire retiré, ses baux en cours sur ce
 lot n'ont plus de bailleur. Chaque geste qui retire un lien l'appelle, une fois les liens refaits.

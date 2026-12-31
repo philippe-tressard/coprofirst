@@ -47,7 +47,13 @@ V = TypeVar("V")
 
 
 def ou_404(
-    session: Session, modele: Type[T], identifiant, libelle: str, *, sous: Optional[dict] = None
+    session: Session,
+    modele: Type[T],
+    identifiant,
+    libelle: str,
+    *,
+    sous: Optional[dict] = None,
+    verrou: bool = False,
 ) -> T:
     """L'objet, ou un **404** qui le nomme.
 
@@ -59,12 +65,15 @@ def ou_404(
         souvent (`{"ticket_id": 7}`) : un objet d'une autre affaire que celle
         de l'adresse se lit comme absent, sinon l'identifiant valide d'un autre
         parent passerait le contrôle d'accès de l'URL (#1482).
+    :param verrou: l'objet retenu jusqu'au `commit` et relu en base, même déjà chargé — absent, il
+        a été supprimé pendant l'attente (`session.refresh` rendrait 500, #4404).
 
     ⚠️ `identifiant` peut valoir `None` — un chemin d'API le donne parfois ainsi.
     `session.get(Modele, None)` rend `None` sans lever : le 404 est alors la
     bonne réponse, et c'est ce qui se passe.
     """
-    objet: Optional[T] = session.get(modele, identifiant)
+    relu = {"populate_existing": True, "with_for_update": True} if verrou else {}
+    objet: Optional[T] = session.get(modele, identifiant, **relu)
     if not objet or any(getattr(objet, k, None) != v for k, v in (sous or {}).items()):
         raise HTTPException(404, f"{libelle} introuvable")
     return objet

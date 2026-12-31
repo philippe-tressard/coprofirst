@@ -75,6 +75,12 @@ def _vendeurs_depuis(session: Session, commande: CommandeAcces) -> Optional[list
     return precharger(session, Utilisateur, vendeurs)
 
 
+def _faite_en_proprietaire(session: Session, commande: CommandeAcces) -> bool:
+    """Le fichier des lots le nommait propriétaire quand il l'a faite, sans compte ; depuis, elle est
+    passée au sien, peut-être par une vente où il est l'acheteur (`rejoindre_le_proprietaire`)."""
+    return etapes.EN_PROPRIETAIRE in etapes.faites(session, [commande.id])[commande.id]
+
+
 def _louait(session: Session, commande: CommandeAcces) -> bool:
     """Le demandeur a demandé ce badge en locataire, parti ou non depuis."""
     if commande.sans_compte:
@@ -86,6 +92,8 @@ def _louait(session: Session, commande: CommandeAcces) -> bool:
 def payeur(session: Session, commande: CommandeAcces) -> Payeur:
     """Qui paie : le propriétaire du lot. Le badge affecté, c'est celui de ce jour-là : ni une
     vente ni un départ survenus avant la facturation ne la font passer à un autre."""
+    if _faite_en_proprietaire(session, commande):
+        return Payeur(demandeurs.nom(session, commande), None, False)
     bail = ou_rien(session, LocationBail, commande.bail_id)
     locataire = bail is not None or demandeurs.loue(session, commande) or _louait(session, commande)
     if commande.sans_compte and not locataire:

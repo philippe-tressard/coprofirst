@@ -16,6 +16,7 @@ from app.models.acces import PersonneExterieure
 from app.models.copropriete import Lot
 from app.models.core import StatutUtilisateur, TypeLien, UserLot, Utilisateur
 from app.schemas_ventes import AccesADire, ApercuVente, BadgeAilleurs, Devenir, VendeurApercu
+from app.utils.demandes_acces import demandeurs
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.messages_api import formuler, traduire
@@ -254,7 +255,7 @@ def _la_gestion(r: _Recit) -> list[str]:
                 "La demande de badge de {nom}, en attente, est refusée.",
                 r.langue,
                 "ventes",
-                nom=nom_de(r.session.get(Utilisateur, commande.user_id)),
+                nom=demandeurs.nom(r.session, commande),
             )
         )
     return phrases

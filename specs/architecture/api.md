@@ -126,6 +126,7 @@
 | 30 bis | DELETE | `/acces/admin/imports-vigik/{import_id}` | Supprimer une ligne erronée — le badge éventuel reste au parc | Admin |
 | 31 | GET | `/acces/demandes` | Les demandes à traiter, ou closes depuis un an (`etat`) — #4370 | CS/Admin |
 | 32 | GET | `/acces/demandes/{demande_id}` | Une demande, avec tout ce que ses étapes demandent | CS/Admin |
+| 32 bis | DELETE | `/acces/demandes/{demande_id}` | Effacer celle d'une personne sans compte, à sa demande (#4404) ; 409 pour un compte, ou s'il reste un badge à remettre | Admin |
 | 33 | POST | `/acces/demandes/{demande_id}/ancien` · `/codes` · `/affectation` · `/site` · `/remise` · `/facturation` | Une étape, dans l'ordre ; 409 si ce n'est pas la prochaine | CS/Admin |
 | 34 | GET | `/acces/demandes/{demande_id}/facturation/apercu` · `/recap/apercu` | Le courriel tel qu'il partira au syndic, au demandeur | CS/Admin |
 | 35 | POST | `/acces/demandes/{demande_id}/refus` | Refuser, tant qu'aucun badge n'est posé | CS/Admin |

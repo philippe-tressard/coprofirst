@@ -356,6 +356,10 @@ def dire_la_decision(session: Session, commande: CommandeAcces, taches: Backgrou
 # ── La liste du demandeur, et son bailleur ───────────────────────────────────
 
 
+#: Avec le nom du demandeur, ce qui fait retrouver sa notification (`conservation.effacer`).
+LIEN_DU_BAILLEUR = "/mon-lot"
+
+
 def prevenir_le_bailleur(session: Session, commande: CommandeAcces) -> None:
     """Son locataire demande un badge qu'il paiera : il l'apprend, sans le commentaire."""
     qui = facturation.payeur(session, commande)
@@ -373,7 +377,7 @@ def prevenir_le_bailleur(session: Session, commande: CommandeAcces) -> None:
         type="vigik",
         titre=f"Votre locataire demande un badge : {libelle}",
         corps=f"{nom} — {noms[langue_des_envois(qui.bailleur)]}. Le syndic vous le facturera.",
-        lien="/mon-lot",
+        lien=LIEN_DU_BAILLEUR,
     )
 
 

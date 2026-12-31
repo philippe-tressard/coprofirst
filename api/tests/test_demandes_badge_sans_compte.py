@@ -16,10 +16,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.models.bailleur import LocationBail, StatutBail
-from app.models.copropriete import NatureLot
 from app.models.core import RoleUtilisateur, StatutUtilisateur
 from app.models.demandes_acces import EtapeDemandeAcces
-from app.models.lot_import import LotImport
 from app.models.notifications import Notification
 from app.models.validations import CommandeAcces, StatutCommande
 from app.utils import horloge
@@ -27,12 +25,18 @@ from app.utils.demandes_acces.conservation import purger
 from app.utils.locataire_du_bail import rattacher_compte
 from app.utils.suppression_compte import supprimer_compte
 from app.utils.types_acces import VIGIK
-from tests.aides_badges import lot_de_nature
 from tests.aides_demandes_acces import (  # noqa: F401 — fixture
     SYNDIC,
     corps_rendu,
     regler,
     scene_fixture,
+)
+from tests.aides_demandes_sans_compte import (
+    LOCATAIRE,
+    PROPRIETAIRE,
+    louer_sans_compte,
+    posseder_sans_compte,
+    saisir,
 )
 from tests.aides_horloge import il_y_a_jours
 from tests.aides_http import (  # noqa: F401 — la fixture `moteur`
@@ -41,49 +45,6 @@ from tests.aides_http import (  # noqa: F401 — la fixture `moteur`
 )
 
 pytestmark = pytest.mark.usefixtures("heure_hostile")
-
-LOCATAIRE, PROPRIETAIRE = "Claire MOREL", "Paul RENARD"
-
-
-def louer_sans_compte(scene, *, lot=None, bailleur=True) -> int:
-    with scene.session() as s:
-        bail = LocationBail(
-            lot_id=lot or scene.logement,
-            bailleur_id=scene.proprio_id if bailleur else None,
-            locataire_prenom="Claire",
-            locataire_nom="Morel",
-            locataire_email="claire.morel@exemple.test",
-            date_entree=il_y_a_jours(100).date(),
-        )
-        s.add(bail)
-        s.commit()
-        return bail.id
-
-
-def posseder_sans_compte(scene, numero="112") -> int:
-    """Un lot que seul le fichier du syndic donne à son propriétaire."""
-    with scene.session() as s:
-        lot = lot_de_nature(s, numero, NatureLot.logement, batiment_id=scene.batiment)
-        s.add(
-            LotImport(numero=numero, type_raw="AP", nom_coproprietaire="RENARD Paul", lot_id=lot.id)
-        )
-        s.commit()
-        return lot.id
-
-
-def saisir(scene, reference, lot, attendu=201, qui=None, **corps):
-    r = (qui or scene.conseil).post(
-        "/acces/demandes",
-        json={
-            "fiche_sans_compte": reference,
-            "lot_id": lot,
-            "type": "vigik",
-            "raison": "supplementaire",
-            **corps,
-        },
-    )
-    assert r.status_code == attendu, r.text
-    return r.json()
 
 
 def _notifications(scene) -> list[int]:
@@ -297,6 +258,8 @@ def test_inscrite_elle_retrouve_ses_demandes_et_son_compte_les_emporte(scene):
         autre = s.get(CommandeAcces, d_un_autre)
         assert (autre.user_id, autre.demandeur_nom) == (None, PROPRIETAIRE)
     assert {close, ouverte} == {c["id"] for c in claire.get("/acces/mes-commandes").json()}
+    #  Elle les a faites en locataire : son bailleur paie toujours.
+    assert {scene.lire(d)["proprietaire_nom"] for d in (close, ouverte)} == {"Test MARTIN"}
     with scene.session() as s:
         supprimer_compte(s, compte)
         s.commit()

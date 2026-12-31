@@ -184,6 +184,8 @@ def motif_de_refus(session: Session, vente: Vente) -> Optional[str]:
     for effet in effets:
         cible = _cible(session, effet)
         if cible is None:
+            if effet.nature == NatureEffet.commande.value:
+                continue  # effacée avec le nom qu'elle portait (`conservation`) : rien à rendre
             return DISPARU
         if effet.nature == NatureEffet.lien_vendeur.value and effet.lien_id in repris:
             continue
@@ -251,7 +253,8 @@ def annuler(session: Session, vente: Vente, acteur: Utilisateur) -> None:
         cible = _cible(session, effet)
         session.delete(effet)
         session.flush()
-        _rendre_le_compte(session, effet, cible, acteur, le)
+        if cible is not None:
+            _rendre_le_compte(session, effet, cible, acteur, le)
     #  Ce qu'un acheteur a déclaré de cet achat redevient à traiter (#4130).
     for compte_id in _acheteurs(session, vente.id):
         for lot_id in _lots(session, vente.id):
