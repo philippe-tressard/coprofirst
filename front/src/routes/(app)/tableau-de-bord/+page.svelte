@@ -66,6 +66,8 @@
 
 	let data: FluxResponse | null = null;
 	let loading = true;
+	/** Le fil n'a pas pu être lu : à dire, jamais à rendre comme un fil vide. */
+	let erreurFlux = false;
 	let ready = false;
 	let kanbanAffaires: Ticket[] = [];
 	//  « Ce qui me concerne » (#2215) : filtre la chronologie du fil, offerte s'il
@@ -89,7 +91,10 @@
 			//  l'accueil ne lit plus `lots.mesList()`.
 			const [fluxRes, calRes] = await Promise.allSettled([flux.get(), ticketsApi.list()]);
 			if (fluxRes.status === 'fulfilled') data = fluxRes.value;
-			else toast('error', $t('Erreur chargement du flux'));
+			else {
+				erreurFlux = true;
+				toast('error', $t('Erreur chargement du flux'));
+			}
 			if (calRes.status === 'fulfilled') kanbanAffaires = calRes.value;
 		} catch (e) {
 			toast('error', $t('Erreur chargement : {erreur}', { erreur: messageErreur(e) }));
@@ -255,7 +260,7 @@
 
 {#if loading}
 	<SqueletteAccueil />
-{:else if !data}
+{:else if erreurFlux || !data}
 	<div class="empty-state">
 		<Icon name="wifi-off" size={32} />
 		<h3>{$t('Impossible de charger le flux')}</h3>
