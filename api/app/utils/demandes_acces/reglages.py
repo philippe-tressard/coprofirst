@@ -6,8 +6,10 @@ prix, le montant de la facturation se saisit à la main. En centimes entiers, co
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
-from typing import Optional
+from typing import NamedTuple, Optional
+from urllib.parse import urlsplit
 
 from sqlmodel import Session
 
@@ -24,7 +26,8 @@ SEUIL_PAR_DEFAUT = 2
 SEUIL_MAX = 50
 #: 1 000 € l'unité : une faute de frappe, pas un prix de badge.
 PRIX_MAX_CENTIMES = 100_000
-SITE_MAX = 60
+#: Un nom, une adresse, ou les deux.
+SITE_MAX = 200
 
 CLE_STOCK_VIGIK = "acces_stock_vigik"
 CLE_SEUIL = "acces_stock_seuil"
@@ -50,10 +53,40 @@ CLES = frozenset(
 class Reglages:
     #: `{type: prix d'UN badge en centimes}`, `None` tant que personne ne l'a saisi.
     prix: dict[str, Optional[int]]
-    #: `{type: le nom du site où il se programme}`, vide si on ne le connaît pas.
+    #: `{type: le site où il se programme}`, tel que saisi (`site_affiche`), vide si on ne le
+    #: connaît pas.
     site: dict[str, str]
     stock_vigik: str
     seuil: int
+
+
+class Site(NamedTuple):
+    nom: str
+    url: Optional[str]
+
+
+_ADRESSE = re.compile(r"https?://\S+", re.IGNORECASE)
+
+
+def _hote(adresse: str) -> str:
+    """PURE. L'hôte d'une adresse de site ; vide si elle n'en a pas, ou s'il se cache derrière un
+    identifiant (« https://banque.example@ailleurs »)."""
+    try:
+        lue = urlsplit(adresse)
+        return "" if "@" in lue.netloc else (lue.hostname or "")
+    except ValueError:
+        return ""
+
+
+def site_affiche(saisi: str) -> Site:
+    """PURE. Le site réglé : un nom, une adresse, ou « Intratone https://… ». Une adresse seule se
+    montre par son hôte, sans « www. ». Seul http(s) devient un lien."""
+    trouvee = _ADRESSE.search(saisi)
+    hote = _hote(trouvee.group()) if trouvee else ""
+    if not hote:
+        return Site(saisi, None)
+    nom = (saisi[: trouvee.start()] + saisi[trouvee.end() :]).strip(" :-–—")
+    return Site(nom or hote.removeprefix("www."), trouvee.group())
 
 
 def _entier(texte: Optional[str]) -> Optional[int]:
@@ -93,8 +126,10 @@ __all__ = [
     "Reglages",
     "SEUIL_MAX",
     "SITE_MAX",
+    "Site",
     "cle_prix",
     "cle_site",
     "ecrire",
     "lire",
+    "site_affiche",
 ]

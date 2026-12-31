@@ -12,6 +12,7 @@
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { siteNomStore } from '#lib/stores/pageConfig.ts';
 	import { basculerDans } from '#lib/utils.ts';
+	import LienSite from './LienSite.svelte';
 
 	export let demande: DemandeDetail;
 	export let enCours = false;
@@ -109,6 +110,7 @@
 				: $t('Le marquer « Perdu » dans {site}', { site: $siteNomStore })}
 		</label>
 	{/if}
+	<LienSite {demande} />
 	<label class="case">
 		<input type="checkbox" bind:checked={coupe} />
 		{#if demande.site}

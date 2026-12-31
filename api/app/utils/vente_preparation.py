@@ -31,7 +31,7 @@ from app.models.validations import CommandeAcces, StatutCommande
 from app.models.ventes import Vente, VenteLot
 from app.schemas_ventes import AcheteurSaisi, Devenir, VenteSaisie
 from app.utils import horloge
-from app.utils.comptes import est_compte_technique
+from app.utils.comptes import est_compte_ouvert
 from app.utils.dates_fr import date_courte
 from app.utils.demandes_acces import etapes
 from app.utils.recuperer import ou_404
@@ -204,7 +204,7 @@ def _vendeurs(session: Session, plan: Plan, saisie: VenteSaisie) -> None:
 
 def compte_refuse(compte: Utilisateur) -> Optional[str]:
     """Pourquoi ce compte ne peut pas acheter, ou `None`."""
-    if not compte.actif or est_compte_technique(compte):
+    if not est_compte_ouvert(compte):
         return "Le compte de l'acheteur n'est pas ouvert : validez-le d'abord."
     if compte.statut not in _ACHETEURS_ADMIS:
         return (

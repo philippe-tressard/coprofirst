@@ -57,6 +57,9 @@ export interface DemandeDetail extends DemandeLigne {
 	lot_id: number;
 	/** Lu par le conseil seul. */
 	commentaire_cs: string | null;
+	/** Le conseil l'a saisie au nom du demandeur : quand, et qui ; `null` si c'est le demandeur. */
+	saisie_le: string | null;
+	saisie_par: string | null;
 	motif_refus: string | null;
 	traite_par: string | null;
 	etapes: EtapeFaite[];
@@ -79,6 +82,8 @@ export interface DemandeDetail extends DemandeLigne {
 	ouvre: string;
 	/** Le nom du site de gestion ; vide s'il n'est pas réglé. */
 	site: string;
+	/** Son adresse, si elle est réglée : toujours http(s). */
+	site_url: string | null;
 	locataire: boolean;
 	proprietaire_nom: string;
 	remettants: { id: number; nom: string }[];
@@ -172,6 +177,8 @@ export interface DemandeSuivie {
 	motif_refus: string | null;
 	/** Le conseil me demande de relire la liste de mes badges. */
 	a_verifier: boolean;
+	/** Le conseil l'a enregistrée en mon nom. */
+	saisie_par_conseil: boolean;
 }
 
 /** Ce qu'une demande coûtera, et à qui. */
@@ -180,12 +187,34 @@ export interface ConditionsDemande {
 	facture_au_bailleur: boolean;
 }
 
-export interface NouvelleDemande {
+/** Le corps commun d'une demande, quel que soit celui qui la saisit. */
+export interface CorpsDemande {
 	lot_id: number;
 	type: string;
 	quantite: number;
 	raison: RaisonDemande;
+}
+
+export interface NouvelleDemande extends CorpsDemande {
 	motif: string | null;
+}
+
+/** Celle que le conseil saisit au nom d'un résident. */
+export interface DemandeSaisie extends CorpsDemande {
+	user_id: number;
+	/** Lu par le conseil seul. */
+	commentaire_cs: string | null;
+}
+
+/** Pour qui le conseil saisit : ses lots, et ce qu'un badge coûtera. */
+export interface Demandeur {
+	prix: ConditionsDemande['prix'];
+	lots: {
+		id: number;
+		nom_du_lot: string;
+		batiment_situation: string | null;
+		facture_au_bailleur: boolean;
+	}[];
 }
 
 const geste = (adresse: string, corps: unknown = {}) => api.post<DemandeDetail>(adresse, corps);
@@ -198,6 +227,8 @@ export const demandesAcces = {
 	list: (etat: 'ouvertes' | 'closes' = 'ouvertes') =>
 		api.get<DemandeLigne[]>(`/acces/demandes?etat=${etat}`),
 	get: (id: number) => api.get<DemandeDetail>(`/acces/demandes/${id}`),
+	demandeur: (compteId: number) => api.get<Demandeur>(`/acces/demandes/demandeurs/${compteId}`),
+	saisir: (demande: DemandeSaisie) => api.post<DemandeDetail>('/acces/demandes', demande),
 	/** Vide : ils ne sont pas dans la liste. */
 	desactiverAnciens: (id: number, objetIds: number[]) =>
 		geste(`/acces/demandes/${id}/ancien`, { objet_ids: objetIds, desactive: true }),

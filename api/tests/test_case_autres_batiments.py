@@ -186,7 +186,9 @@ SANS_BATIMENT: dict[tuple[str, str], str] = {
     ("utils/reponses.py", "notifier_nouvelle_reponse"): "une réponse à ce qu'il a publié",
     ("utils/reponses.py", "notifier_votants_idee"): "une idée qu'il a soutenue",
     ("utils/courriel_arrivee.py", "envoyer"): "son arrivée, ou celle que son bâtiment accueille",
-    ("routers/acces/resident.py", "creer_commande"): "une décision attendue de tout le conseil",
+    ("utils/demandes_acces/creation.py", "_prevenir_le_conseil"): (
+        "une décision attendue de tout le conseil"
+    ),
     ("utils/synthese_affaire/production.py", "envoyer_avis"): "une relecture attendue du conseil",
     ("utils/points_conseil_expedition.py", "expedier"): "le compte rendu d'un point où il était",
     ("routers/annonces_hall_courriels.py", "_envoyer_email_annonce"): "désignés par la Diffusion",

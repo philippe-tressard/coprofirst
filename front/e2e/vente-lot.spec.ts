@@ -128,6 +128,7 @@ async function servirLesComptes(page: Page) {
 						liens: [],
 						sans_compte: false,
 						fiche_sans_compte: null,
+						compte_ouvert: true,
 						nb_a_verifier: 0,
 						rang_coproprietaire: null,
 						coproprietaire: '',

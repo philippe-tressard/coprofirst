@@ -17,7 +17,8 @@ Soixante télécommandes dans ce cas, dont trente-trois sans lot au parc non plu
 « Rapprocher » reprend d'abord les lignes résolues sans lot :
 
 - leur badge a un lot au parc → la ligne le recopie, et reste résolue ;
-- il n'en a pas → la ligne repasse à rattacher ; la règle du nom lui propose son
+- il est en réserve — ni lot, ni détenteur — → la ligne reste comme elle est (#4370) ;
+- il est chez quelqu'un, sans lot → la ligne repasse à rattacher ; la règle du nom lui propose son
   lot, et « Rattacher » reste le geste de l'administration.
 """
 
@@ -29,6 +30,7 @@ from app.utils.resolution_acces import rattacher_les_reconnues
 from app.utils.types_acces import TELECOMMANDE
 from tests.aides_badges import (
     _badge,
+    _compte,
     _copro_du_fichier,
     _ligne,
     _lot,
@@ -47,7 +49,7 @@ def test_garcia_resolu_sans_lot_retrouve_son_premier_parking(session):
     """Le cas signalé : résolu, sans lot, deux parkings au fichier des lots."""
     p479, p446 = _lot(session, TELECOMMANDE, "479"), _lot(session, TELECOMMANDE, "446")
     _copro_du_fichier(session, "FAURE ALAIN", p479, p446)
-    badge = _badge(session, TELECOMMANDE, code="1106736742")
+    badge = _badge(session, TELECOMMANDE, code="1106736742", detenteur=_compte(session, "Faure"))
     ligne = _resolue(session, _ligne(session, TELECOMMANDE, nom="FAURE", code="1106736742"), badge)
 
     auto_match(TELECOMMANDE, session)
@@ -91,7 +93,7 @@ def test_cas_zero_un_nom_ambigu_reste_a_preciser(session):
     """Deux homonymes : on ne devine pas — un mauvais lot montrerait le code aux voisins."""
     _copro_du_fichier(session, "BERNARD Luc", _lot(session, TELECOMMANDE, "30"))
     _copro_du_fichier(session, "BERNARD Anne", _lot(session, TELECOMMANDE, "31"))
-    badge = _badge(session, TELECOMMANDE, code="T2")
+    badge = _badge(session, TELECOMMANDE, code="T2", detenteur=_compte(session, "Bernard"))
     ligne = _resolue(session, _ligne(session, TELECOMMANDE, nom="BERNARD", code="T2"), badge)
 
     auto_match(TELECOMMANDE, session)
