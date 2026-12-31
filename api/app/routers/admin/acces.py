@@ -8,7 +8,7 @@ from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, NaiveDatetime
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 from app.utils.batiment_du_lot import situation_du_lot, situations
 from app.utils.batiments import libelle_batiment_ou
 from app.utils.libelles_lot import SANS_TYPE, libelle_du_type, nom_du_lot
@@ -91,7 +91,12 @@ def list_commandes_acces(
     """
     commandes = session.exec(
         select(CommandeAcces)
-        .where(CommandeAcces.statut == StatutCommande.en_attente)
+        .where(
+            CommandeAcces.statut == StatutCommande.en_attente,
+            #  Les apps publiées exigent un compte : une seule ligne sans lui leur ferait perdre
+            #  toute la liste (`etapes.exiger_un_compte`).
+            col(CommandeAcces.user_id).is_not(None),
+        )
         .order_by(CommandeAcces.cree_le)
     ).all()
     #  Demandeurs, lots et bâtiments chargés d'une requête chacun (#3431) : les
@@ -142,6 +147,7 @@ def traiter_commande(
     if body.action not in _DECISIONS:
         raise HTTPException(400, "Action invalide (accepter | refuser)")
     cmd = ou_404(session, CommandeAcces, cmd_id, "Commande")
+    etapes.exiger_un_compte(cmd)
     deja = etapes.verrouiller(session, cmd)
     statut = _DECISIONS[body.action]
     if statut == StatutCommande.acceptee:
