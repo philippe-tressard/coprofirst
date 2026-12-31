@@ -23,16 +23,14 @@ from fastapi import HTTPException
 from sqlalchemy import delete, func, or_, update
 from sqlmodel import Session, col, select
 
-from app.models.copropriete import Lot
 from app.models.core import Notification, Utilisateur
 from app.models.validations import CommandeAcces, StatutCommande
 from app.utils.demandes_acces import etapes
 from app.utils.demandes_acces.etapes import Faites
 from app.utils.entete_compte_supprime import nom_propre_au_compte
-from app.utils.langue import LANGUES
-from app.utils.libelles_lot import nom_du_lot
 from app.utils.noms import nom_affiche
 from app.utils.rapprochement_noms import rien_que_son_nom
+from app.utils.recuperer import ou_404
 
 CONSERVATION_TEXTES_JOURS = 365
 
@@ -77,7 +75,7 @@ def effacable(commande: CommandeAcces, deja: Faites) -> bool:
 def effacer(session: Session, commande: CommandeAcces) -> None:
     """La personne sans compte demande l'effacement de ses données : sa demande part sans attendre
     un an. 409 si elle ne s'efface pas d'ici. Sans `commit`."""
-    session.refresh(commande, with_for_update=True)
+    ou_404(session, CommandeAcces, commande.id, "Demande", verrou=True)
     if not effacable(commande, etapes.faites(session, [commande.id])[commande.id]):
         if commande.sans_compte:
             raise HTTPException(
@@ -88,22 +86,32 @@ def effacer(session: Session, commande: CommandeAcces) -> None:
 
 
 def _supprimer(session: Session, commande: CommandeAcces) -> None:
-    """La demande sans compte, et les notifications qui citent son nom : celles du conseil, par
-    leur lien ; celle du bailleur, par ce qu'elle dit de lui et du lot. Les étapes partent par la
-    base."""
+    """La demande sans compte, et les notifications qui citent son nom. Celles du conseil portent
+    son lien. Celle du bailleur, non : c'est la première à ce nom posée à la saisie — ni celle d'une
+    autre demande de la même personne, ni le nom du lot, qui a pu changer depuis. Les étapes partent
+    par la base."""
     #  Ici : `gestes` envoie des courriels, dont les textes livrés lisent la durée de ce module.
-    from app.utils.demandes_acces.gestes import lien_demande
+    from app.utils.demandes_acces.gestes import LIEN_DU_BAILLEUR, lien_demande
 
-    lot = session.get(Lot, commande.lot_id)
-    dites = [f"{commande.demandeur_nom} — {nom_du_lot(lot, langue)}" for langue in LANGUES]
+    du_bailleur = (
+        select(Notification.id)
+        .where(
+            Notification.type == "vigik",
+            Notification.lien == LIEN_DU_BAILLEUR,
+            col(Notification.corps).startswith(f"{commande.demandeur_nom} — ", autoescape=True),
+            Notification.cree_le >= commande.cree_le,
+            Notification.cree_le < commande.cree_le + timedelta(minutes=1),
+        )
+        .order_by(col(Notification.cree_le), col(Notification.id))
+        .limit(1)
+    )
     session.execute(
         delete(Notification)
         .where(
-            Notification.type == "vigik",
             or_(
                 Notification.lien == lien_demande(commande),
-                *(col(Notification.corps).startswith(d, autoescape=True) for d in dites),
-            ),
+                col(Notification.id).in_(du_bailleur),
+            )
         )
         .execution_options(synchronize_session=False)
     )

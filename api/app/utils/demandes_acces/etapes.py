@@ -14,6 +14,7 @@ from sqlmodel import Session, col, select
 from app.models.demandes_acces import EtapeDemandeAcces
 from app.models.validations import CommandeAcces, StatutCommande
 from app.utils import horloge
+from app.utils.recuperer import ou_404
 
 #: Pourquoi on demande un badge.
 PERTE, VOL, SUPPLEMENTAIRE = "perte", "vol", "supplementaire"
@@ -82,11 +83,11 @@ def affectee(deja: Faites) -> bool:
 
 
 def verrouiller(session: Session, commande: CommandeAcces) -> Faites:
-    """La demande retenue pour ce geste, et ses étapes. 409 si elle est close.
+    """La demande retenue pour ce geste, et ses étapes. 409 si elle est close, 404 si on l'a effacée.
 
     Deux membres du conseil l'ouvrent en même temps : le second lit ce que le premier a fait.
     """
-    session.refresh(commande, with_for_update=True)
+    ou_404(session, CommandeAcces, commande.id, "Demande", verrou=True)
     if commande.statut != StatutCommande.en_attente:
         raise HTTPException(409, DEJA_TRAITEE)
     return faites(session, [commande.id])[commande.id]

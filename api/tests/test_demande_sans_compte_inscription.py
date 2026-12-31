@@ -16,8 +16,8 @@ from app.models.validations import CommandeAcces
 from app.utils.auto_match_service import auto_match_pour_utilisateur
 from tests.aides_badges import _lier
 from tests.aides_demandes_acces import scene_fixture  # noqa: F401 — fixture
+from tests.aides_demandes_sans_compte import posseder_sans_compte, saisir
 from tests.aides_http import client_http, moteur_et_batiments_fixture  # noqa: F401 — fixture
-from tests.test_demandes_badge_sans_compte import posseder_sans_compte, saisir
 
 
 @pytest.fixture(name="lot")

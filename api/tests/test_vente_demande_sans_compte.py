@@ -68,6 +68,24 @@ def test_la_vente_montre_et_refuse_la_demande_du_vendeur_sans_compte(session, lo
     assert releve_de_la_base(session) == avant
 
 
+@pytest.mark.parametrize("acheteur", [("Renard", "Marie"), ("Paul", "Sophie"), ("Renard", "")])
+def test_l_acheteur_du_meme_nom_de_famille_n_est_pas_le_demandeur(session, lot, demande, acheteur):
+    """Il vend à sa fille, ou à quelqu'un dont le nom est son prénom : la demande reste la sienne."""
+    nom, prenom = acheteur
+    assert DITE in _changements(session, lot, [], [compte_de(session, nom, prenom=prenom)])
+
+
+def test_la_demande_de_la_societe_acheteuse_reste_en_attente(session, lot, demande):
+    demande.demandeur_nom = "SCI LES LILAS"
+    session.add(demande)
+    session.commit()
+    for acheteur in (("SCI Les Lilas", None), ("Renard", "Paul")):
+        refusee = any(
+            "SCI LES LILAS, en attente" in c for c in _changements(session, lot, [], [acheteur])
+        )
+        assert refusee is (acheteur[1] is not None)
+
+
 def test_la_demande_effacee_depuis_n_empeche_pas_d_annuler_la_vente(session, lot, demande):
     """Effacée à la demande de la personne, ou un an après : il n'y a plus rien à rendre."""
     acteur = conseil(session)

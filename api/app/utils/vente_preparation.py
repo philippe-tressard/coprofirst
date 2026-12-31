@@ -37,7 +37,7 @@ from app.utils.demandes_acces import etapes
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
-from app.utils.vente_depuis_fichier import est_nomme
+from app.utils.vente_depuis_fichier import est_nomme_en_entier
 from app.utils.vente_liens import (
     COPROPRIETAIRES,
     AccesTiers,
@@ -345,7 +345,7 @@ def _d_un_vendeur_sans_compte(plan: Plan, commande: CommandeAcces) -> bool:
         and commande.bail_id is None
         and commande.lot_id not in plan.restes
         and not any(
-            est_nomme(commande.demandeur_nom, compte or Identite(saisi.nom, saisi.prenom))
+            est_nomme_en_entier(commande.demandeur_nom, compte or Identite(saisi.nom, saisi.prenom))
             for saisi, compte in plan.acheteurs
         )
     )

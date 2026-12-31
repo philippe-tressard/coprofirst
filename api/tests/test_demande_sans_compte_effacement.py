@@ -11,27 +11,36 @@ import logging
 from datetime import timedelta
 
 import pytest
+from fastapi import HTTPException
 from sqlmodel import select
 
+from app.models.bailleur import LocationBail
+from app.models.copropriete import Lot
 from app.models.notifications import Notification
 from app.models.validations import CommandeAcces
 from app.utils import horloge
-from app.utils.demandes_acces.conservation import purger
+from app.utils.demandes_acces.conservation import effacer, purger
+from app.utils.demandes_acces.etapes import verrouiller
 from app.utils.types_acces import VIGIK
 from tests.aides_demandes_acces import regler, scene_fixture  # noqa: F401 — fixture
-from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — fixture
-from tests.test_demandes_badge_sans_compte import (
+from tests.aides_demandes_sans_compte import (
     LOCATAIRE,
     louer_sans_compte,
     posseder_sans_compte,
     saisir,
 )
+from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — fixture
 
 
 def _supprimer(scene, demande, attendu=204, qui=None):
     r = (qui or scene.admin).delete(f"/acces/demandes/{demande}")
     assert r.status_code == attendu, r.text
     return r
+
+
+def _baux(scene) -> list[int]:
+    with scene.session() as s:
+        return list(s.exec(select(LocationBail.id)).all())
 
 
 def _qui_la_nomment(scene) -> list[str]:
@@ -99,6 +108,39 @@ def test_un_an_apres_les_notifications_qui_la_nomment_partent_aussi(scene, deman
         s.commit()
         assert s.get(CommandeAcces, demande) is None
     assert _qui_la_nomment(scene) == []
+
+
+def test_une_autre_demande_de_la_meme_personne_garde_ses_notifications(scene, demande):
+    """La première s'efface un an après sa fin ; la seconde attend encore, et personne ne l'a lue."""
+    [bail] = _baux(scene)
+    seconde = saisir(scene, f"bail-{bail}", scene.logement, type="telecommande")["id"]
+    avant = _qui_la_nomment(scene)
+    _supprimer(scene, demande)
+    assert len(_qui_la_nomment(scene)) == len(avant) // 2
+    with scene.session() as s:
+        restent = {(n.titre, n.lien) for n in s.exec(select(Notification)).all()}
+    assert ("Votre locataire demande un badge : Télécommande", "/mon-lot") in restent
+    assert not any(titre.endswith(": Vigik") for titre, _ in restent)
+    _supprimer(scene, seconde)
+    assert _qui_la_nomment(scene) == []
+
+
+def test_le_nom_du_lot_a_change_la_notification_du_bailleur_part_quand_meme(scene, demande):
+    with scene.session() as s:
+        s.get(Lot, scene.logement).nom_courant = "Loge"
+        s.commit()
+    _supprimer(scene, demande)
+    assert _qui_la_nomment(scene) == []
+
+
+def test_effacee_pendant_qu_un_autre_la_traite_elle_est_introuvable(scene, demande):
+    with scene.session() as s:
+        ouverte = s.get(CommandeAcces, demande)
+        _supprimer(scene, demande)
+        for geste in (verrouiller, effacer):
+            with pytest.raises(HTTPException) as refus:
+                geste(s, ouverte)
+            assert refus.value.status_code == 404
 
 
 def test_le_meme_nom_sur_un_autre_lot_garde_ses_notifications(scene, demande):

@@ -80,7 +80,7 @@
 			{ nom: demande.demandeur_nom },
 		);
 		//  Au clic sur « Supprimer » seulement : tant qu'on lit la question, rien ne s'enregistre.
-		await confirmerPuis(SUPPRESSION(quoi), $t('Demande supprimée'), async () => {
+		const fait = await confirmerPuis(SUPPRESSION(quoi), $t('Demande supprimée'), async () => {
 			enCours = true;
 			try {
 				await demandesAcces.supprimer(demandeId);
@@ -89,6 +89,8 @@
 				enCours = false;
 			}
 		});
+		//  Refusée : un collègue vient peut-être de poser le badge.
+		if (!fait && navigator.onLine) await lire();
 	}
 </script>
 
