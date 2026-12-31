@@ -310,3 +310,90 @@ def test_un_lien_enregistre_ne_se_rejuge_pas(moteur, cote):
     for identifiant in ({"id": liee["id"]}, {}):
         rendu = _enregistrer(http, cote, prenom="Alice", user_id=alice_id, **identifiant)
         assert rendu["user_id"] == alice_id
+
+
+def _fermer(moteur, ident: int, **champs) -> None:
+    with Session(moteur) as s:
+        for champ, valeur in (champs or {"actif": False}).items():
+            setattr(s.get(Utilisateur, ident), champ, valeur)
+        s.commit()
+
+
+@pytest.mark.parametrize("cote", FICHES)
+@pytest.mark.parametrize("deja_la", [True, False], ids=["fiche existante", "fiche neuve"])
+@pytest.mark.parametrize("nommee", [True, False], ids=["la liée avec son id", "la liée sans id"])
+def test_un_lien_enregistre_ne_vaut_que_pour_sa_fiche(moteur, cote, deja_la, nommee):
+    """Le contrôle se fait fiche par fiche : le lien de l'une n'ouvre rien à une autre."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+        liee = _fiche(s, FICHES[cote], "Alice", user_id=alice_id).id
+        autre = _fiche(s, FICHES[cote], "Paul", nom="Martin").id
+    _fermer(moteur, alice_id)
+    commun = {"genre": "Mme", "telephone": "0102030405", "user_id": alice_id}
+    sienne = commun | {"prenom": "Alice", "nom": "Durand"} | ({"id": liee} if nommee else {})
+    seconde = commun | {"prenom": "Paul", "nom": "Martin"} | ({"id": autre} if deja_la else {})
+    r = http.put(ADRESSES[cote], json={"membres": [sienne, seconde]})
+    assert r.status_code == 422, r.text
+    assert "Mme Paul MARTIN" in r.json()["detail"]
+    #  Déliée, la seconde ne retient plus rien, et la première garde son lien.
+    r = http.put(ADRESSES[cote], json={"membres": [sienne, seconde | {"user_id": None}]})
+    assert r.status_code == 200, r.text
+    assert [m["user_id"] for m in r.json()["membres"]] == [alice_id, None]
+
+
+@pytest.mark.parametrize("cote", FICHES)
+def test_un_lien_ne_passe_pas_a_une_autre_fiche_en_quittant_la_sienne(moteur, cote):
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+        liee = _fiche(s, FICHES[cote], "Alice", user_id=alice_id).id
+    _fermer(moteur, alice_id)
+    commun = {"genre": "Mme", "telephone": "0102030405"}
+    membres = [
+        commun | {"id": liee, "prenom": "Alice", "nom": "Durand", "lien_retire": True},
+        commun | {"prenom": "Paul", "nom": "Martin", "user_id": alice_id},
+    ]
+    assert http.put(ADRESSES[cote], json={"membres": membres}).status_code == 422
+
+
+@pytest.mark.parametrize("cote", FICHES)
+def test_deux_fiches_deja_liees_au_meme_compte_s_enregistrent_encore(moteur, cote):
+    """Rien ne l'interdisait : la liste ne doit pas se bloquer, avec ou sans identifiants."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+        ids = [_fiche(s, FICHES[cote], p, user_id=alice_id).id for p in ("Alice", "Reine")]
+    _fermer(moteur, alice_id)
+    commun = {"genre": "Mme", "nom": "Durand", "telephone": "0102030405", "user_id": alice_id}
+    for lus in (ids, [None, None]):
+        membres = [commun | {"id": i, "prenom": p} for i, p in zip(lus, ("Alice", "Reine"))]
+        r = http.put(ADRESSES[cote], json={"membres": membres})
+        assert r.status_code == 200, r.text
+
+
+@pytest.mark.parametrize(
+    "champs", [{"actif": False}, {"statut": StatutUtilisateur.admin_technique}]
+)
+def test_le_rapprochement_ne_juge_qu_un_compte_que_l_annuaire_peut_porter(moteur, champs):
+    """Ouvert, ou déjà lié à une fiche ; tout autre se lit comme un compte absent."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+
+    def lu(ident: int) -> dict:
+        saisie = {"prenom": "Paul", "nom": "Martin", "user_id": ident}
+        r = http.get("/admin/annuaire/rapprochement", params=saisie)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    assert lu(alice_id)["lien_a_revoir"] is True
+    _fermer(moteur, alice_id, **champs)
+    assert lu(alice_id) == lu(999_999)
+    #  Liée avant la fermeture, d'un côté ou de l'autre, la fiche se juge toujours.
+    for modele in FICHES.values():
+        with Session(moteur) as s:
+            fiche = _fiche(s, modele, "Alice", user_id=alice_id)
+            assert lu(alice_id)["lien_a_revoir"] is True
+            s.delete(fiche)
+            s.commit()
