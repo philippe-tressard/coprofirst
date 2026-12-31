@@ -6,8 +6,14 @@
 export const ADMIN_3: Record<string, string> = {
 	'*gras*': '*bold*',
 	'01 h ou 04 h.': '01:00 or 04:00.',
-	'10 derniers emails envoyés (ou tentatives). Purgé automatiquement après 90 jours.':
-		'Last 10 e-mails sent (or attempted). Automatically purged after 90 days.',
+	'Les 10 derniers e-mails envoyés (ou tentatives). Une recherche ou un filtre lit les 90 jours conservés.':
+		'The last 10 e-mails sent (or attempted). A search or filter covers the 90 days kept.',
+	'Une adresse, un mot du sujet…': 'An address, a word from the subject…',
+	'destinataire, sujet et modèle': 'recipient, subject and template',
+	Envoyés: 'Sent',
+	'Aucun envoi ne correspond': 'No sends match',
+	'Aucun envoi des 90 derniers jours ne réunit ces critères.':
+		'No sends in the last 90 days meet these criteria.',
 	'1234567890@g.us': '1234567890@g.us',
 	Action: 'Action',
 	'Action requise': 'Action required',

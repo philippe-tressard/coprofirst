@@ -5,7 +5,9 @@ Voir `__init__.py` pour la règle de découpage.
 """
 
 import json
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
 from app.auth.deps import require_admin
 from app.database import get_session
@@ -18,6 +20,7 @@ from app.models.core import (
 from app.schemas_communs import CorpsLibre
 from app.seed.emails import est_desactivable
 from app.utils import horloge
+from app.utils.historique_courriels import StatutEnvoi, chercher_envois
 
 router = APIRouter()
 
@@ -27,9 +30,14 @@ router = APIRouter()
 
 @router.get("/emails/historique")
 def emails_historique(
+    q: Annotated[str, Query(max_length=200)] = "",
+    statut: StatutEnvoi | None = None,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),
 ):
+    """Les derniers envois ; avec un mot ou un statut, ceux de tout l'historique conservé."""
+    if q.strip() or statut:
+        return chercher_envois(session, q=q, statut=statut)
     return derniers_rapports(session, HistoriqueEmail)
 
 

@@ -1,7 +1,8 @@
 """Les courriels reçus à l'adresse des affaires — ce que la relève en a fait.
 
 Espace CS › Courriels dossiers. Une ligne par message traité (`utils/courriel_journal`),
-les plus récents d'abord, dans la limite du paramètre du site.
+les plus récents d'abord, dans la limite du paramètre du site — sauf un message encore à
+classer, toujours montré, et une recherche, qui lit tout le journal (`courriel_recherche`).
 
 ## Qui lit quoi (05/10/2026)
 
@@ -25,8 +26,9 @@ c'est lui qui transfère, et qui écrit au fil de toute affaire.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
@@ -39,12 +41,9 @@ from app.utils import courriel_a_classer as a_classer
 from app.utils.courriel_fil import repere_ecrit
 from app.utils.limiter import LIMITE_CLASSEMENT_COURRIEL, limiter
 from app.utils.recuperer import ou_404, present_ou_404
-from app.utils.courriel_journal import (
-    derniers_releves,
-    nom_de_l_expediteur,
-    nombre_affiche,
-)
+from app.utils.courriel_journal import AFFICHES_MAX, nom_de_l_expediteur, nombre_affiche
 from app.utils.courriel_numero import affaire_du_numero
+from app.utils.courriel_recherche import VerdictCherche, chercher_releves, releves_a_montrer
 
 router = APIRouter(prefix="/courriels-affaires", tags=["courriels-affaires"])
 
@@ -83,7 +82,7 @@ class CourrielReleveRead(BaseModel):
 
 
 class JournalCourriels(BaseModel):
-    #: Le paramètre du site : combien de messages l'écran en montre au plus.
+    #: Combien de messages au plus : le paramètre du site, ou le plafond d'une recherche.
     limite: int
     messages: list[CourrielReleveRead]
 
@@ -92,13 +91,20 @@ class JournalCourriels(BaseModel):
 def courriels_affaires(
     user: Utilisateur = Depends(require_cs_or_admin),
     session: Session = Depends(get_session),
+    q: Annotated[str, Query(max_length=200)] = "",
+    verdict: VerdictCherche | None = None,
 ):
     """Ce que la relève a fait des derniers messages, et pourquoi (#1447).
 
     Les IGNORE y figurent — c'est eux qui étaient muets.
     """
     voit_l_adresse = user.has_role(RoleUtilisateur.admin)
-    releves = derniers_releves(session)
+    cherche = bool(q.strip() or verdict)
+    releves = (
+        chercher_releves(session, q=q, verdict=verdict, voit_l_adresse=voit_l_adresse)
+        if cherche
+        else releves_a_montrer(session)
+    )
     attente = a_classer.en_attente(session, [r.id for r in releves])
     messages = []
     for r in releves:
@@ -108,7 +114,8 @@ def courriels_affaires(
         if r.id in attente:
             ligne.a_classer = _a_classer_lu(session, attente[r.id])
         messages.append(ligne)
-    return JournalCourriels(limite=nombre_affiche(session), messages=messages)
+    limite = AFFICHES_MAX if cherche else nombre_affiche(session)
+    return JournalCourriels(limite=limite, messages=messages)
 
 
 def _a_classer_lu(session: Session, item: CourrielAClasser) -> AClasserRead:

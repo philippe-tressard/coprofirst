@@ -33,6 +33,7 @@ const acces = (id: number, code: string, champs: Partial<AccesAdmin>): AccesAdmi
 	porteur_nom: 'Alice MARTIN',
 	porteur_id: 12,
 	porteur_rang: 1,
+	porteur_cle: 'compte:12',
 	porteur_sans_compte: false,
 	prestataire_id: null,
 	modifie_le: null,
@@ -42,8 +43,19 @@ const acces = (id: number, code: string, champs: Partial<AccesAdmin>): AccesAdmi
 	note_occupant: null,
 	...champs,
 });
-const ZOE = { porteur_nom: 'Zoé DURAND', porteur_id: 13, porteur_rang: 0 };
-const STOCK = { porteur_nom: 'En stock', porteur_id: null, lot_id: null, porteur_rang: 2 };
+const ZOE = {
+	porteur_nom: 'Zoé DURAND',
+	porteur_id: 13,
+	porteur_rang: 0,
+	porteur_cle: 'compte:13',
+};
+const STOCK = {
+	porteur_nom: 'En stock',
+	porteur_id: null,
+	lot_id: null,
+	porteur_rang: 2,
+	porteur_cle: 'stock',
+};
 const VIGIKS = [
 	acces(1, 'V-0001', {}),
 	acces(2, 'V-0002', ZOE),
@@ -91,6 +103,41 @@ test('replié à l’arrivée ; un porteur montre d’un coup badges et téléco
 	await expect(porteur(page, 'Alice MARTIN')).toHaveAttribute('aria-expanded', 'false');
 	await porteur(page, 'Zoé DURAND').click();
 	await expect(codes(page)).toHaveCount(0);
+});
+
+test('deux porteurs au même nom affiché ont chacun leur ligne', async ({ page }) => {
+	const homonyme = { porteur_id: 15, porteur_cle: 'compte:15', lot_libelle: 'Appartement 940' };
+	const demandes: string[] = [];
+	await ouvrir(
+		page,
+		(chemin) => {
+			if (chemin === '/api/acces/admin/vigik/6') {
+				demandes.push(chemin);
+				return acces(6, 'V-0006', homonyme);
+			}
+			if (chemin === '/api/acces/admin/vigiks') return [...VIGIKS, acces(6, 'V-0006', homonyme)];
+		},
+		4,
+	);
+	//  Même nom, même rang : l'un n'emporte ni les badges ni l'ouverture de l'autre.
+	const [alice, autre] = [0, 1].map((i) => porteur(page, 'Alice MARTIN').nth(i));
+	await expect(alice).toContainText(/Alice MARTIN\s*3/);
+	await expect(autre).toContainText(/Alice MARTIN\s*1/);
+	await autre.click();
+	await expect(codes(page)).toHaveText(['V-0006']);
+	await expect(alice).toHaveAttribute('aria-expanded', 'false');
+	await alice.click();
+	await expect(codes(page)).toHaveText(['V-0001', 'V-0003', 'T-0001']);
+	await expect(autre).toHaveAttribute('aria-expanded', 'false');
+
+	//  Le badge enregistré se retrouve chez LE SIEN, pas chez son homonyme.
+	await autre.click();
+	await page.getByRole('button', { name: 'Corriger cet accès' }).click();
+	await page.locator('#acces-code').fill('V-0006');
+	await alice.click();
+	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	await expect(codes(page)).toHaveText(['V-0006']);
+	expect(demandes).toHaveLength(1);
 });
 
 test('une recherche qui n’en laisse qu’un l’ouvre sans clic', async ({ page }) => {
@@ -152,7 +199,11 @@ test('ouvrir un porteur ne fait défiler que si un autre s’est replié @mise-e
 	page,
 }) => {
 	const parc = Array.from({ length: 30 }, (_, i) =>
-		acces(i + 100, `V-${i + 100}`, { porteur_nom: `Logement ${i + 100}`, porteur_id: i + 100 }),
+		acces(i + 100, `V-${i + 100}`, {
+			porteur_nom: `Logement ${i + 100}`,
+			porteur_id: i + 100,
+			porteur_cle: `compte:${i + 100}`,
+		}),
 	);
 	const long = Array.from({ length: 40 }, (_, i) => acces(i + 200, `V-${i + 200}`, {}));
 	await ouvrir(
@@ -183,6 +234,7 @@ test('la ligne d’un porteur tient dans l’écran, et se touche @mise-en-page'
 						porteur_nom: 'Jean-Baptiste MARTIN-LEROY, Camille MARTIN-LEROY, Paul MARTIN-LEROY',
 						porteur_id: 14,
 						porteur_rang: 0,
+						porteur_cle: 'compte:14',
 					}),
 				].filter((v) => v.id !== 2)
 			: undefined,
