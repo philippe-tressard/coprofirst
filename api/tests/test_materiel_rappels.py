@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from io import BytesIO
 
@@ -235,12 +236,18 @@ def test_un_long_repere_laisse_moins_de_lignes_au_nom(repere, lignes):
     assert etiquettes._lignes_du_nom(repere) == lignes
 
 
-def _defauts(objet: ObjetCommun) -> list[str]:
-    """Rend les étiquettes d'un objet, et dit où un texte sort de sa place."""
+def _defauts(objet: ObjetCommun, borne: bool = True) -> list[str]:
+    """Rend les étiquettes d'un objet dans la police de l'image, et dit où un texte sort de sa
+    place. `borne=False` : sans la limite de lignes du nom, pour la contre-épreuve."""
     from weasyprint import HTML
     from weasyprint.formatting_structure.boxes import InlineBlockBox, TextBox
 
-    (page,) = HTML(string=etiquettes.planche_html([objet])).render().pages
+    html = etiquettes.planche_html([objet])
+    assert etiquettes.FONT_SANS in html
+    html = html.replace(etiquettes.FONT_SANS, "'DejaVu Sans'")
+    if not borne:
+        html = re.sub(r"line-clamp:\d+", "", html)
+    (page,) = HTML(string=html).render().pages
     cadres = [b for b in page._page_box.descendants() if isinstance(b, InlineBlockBox)]
     attendues = 2 if objet.nature == "cle" else 1
     defauts = [] if len(cadres) == attendues else [f"{len(cadres)} étiquette(s)"]
@@ -293,3 +300,12 @@ def test_le_nom_d_un_materiel_tient_sous_son_repere(site_fictif, repere, nom):
     """Sous un repère de plusieurs lignes, la fin du nom sortait du cadre (#4426)."""
     assert len(nom) <= etiquettes.NOM_MAX
     assert _defauts(ObjetCommun(id=1, nature="materiel", repere=repere, libelle=nom)) == []
+
+
+@besoin_weasyprint
+def test_sans_sa_limite_le_nom_sortirait_du_cadre(site_fictif):
+    """La contre-épreuve du test précédent : c'est la limite de lignes qui le retient, et la
+    police plus étroite d'un poste sans DejaVu ne l'aurait pas montré."""
+    nom = "Nettoyeur haute pression à eau froide, parking du sous-sol 2"
+    objet = ObjetCommun(id=1, nature="materiel", repere="W" * REPERE_MAX, libelle=nom)
+    assert set(_defauts(objet, borne=False)) == {"dessous sous le cadre"}

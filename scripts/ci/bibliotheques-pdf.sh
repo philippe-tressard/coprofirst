@@ -22,7 +22,9 @@ if ! command -v dpkg-query >/dev/null 2>&1; then
     echo "· dpkg absent : étape sans objet hors Debian, rien à vérifier ici."
     exit 0
 fi
-PAQUETS="libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libharfbuzz-subset0 libfribidi0 libcairo2"
+#  La police de l'image (`api/Dockerfile`) : plus large que celle du runner, elle seule dit si un
+#  texte tient (#4426 : un nom coupé en production tenait en CI).
+PAQUETS="fonts-dejavu-core libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libharfbuzz-subset0 libfribidi0 libcairo2"
 manquants=""
 for p in $PAQUETS; do
     #  `|| true` : dpkg-query rend 1 pour un paquet absent, et sous `set -e` l'affectation
