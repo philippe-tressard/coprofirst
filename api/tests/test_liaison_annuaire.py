@@ -13,6 +13,8 @@ from app.models.core import (
     MembreCS,
     MembreSyndic,
     RoleUtilisateur,
+    StatutUtilisateur,
+    Utilisateur,
 )
 from app.utils.liaison_annuaire import compte_de_la_fiche, lier_a_l_annuaire
 from app.utils.nom_valide import changer_son_nom
@@ -254,3 +256,37 @@ def test_l_annuaire_de_gestion_reste_au_conseil(moteur, cote, role):
     http, _ = client_http(moteur, role)
     assert http.get(ADRESSES[cote]).status_code == 403
     assert http.put(ADRESSES[cote], json={"membres": []}).status_code == 403
+
+
+@pytest.mark.parametrize("cote", FICHES)
+@pytest.mark.parametrize(
+    "champs", [{"actif": False}, {"statut": StatutUtilisateur.admin_technique}, None]
+)
+def test_un_lien_neuf_ne_designe_qu_un_compte_ouvert(moteur, cote, champs):
+    """La fiche rend le nom et la photo du compte lié : fermé, technique ou inexistant, il est
+    refusé, et rien ne s'enregistre."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        ident = compte(s, nom="Martin", prenom="Paul", **champs).id if champs else 999_999
+    membre = {"genre": "Mr", "prenom": "Paul", "nom": "Martin", "telephone": "0102030405"}
+    r = http.put(ADRESSES[cote], json={"membres": [membre | {"user_id": ident}]})
+    assert r.status_code == 422, r.text
+    assert "Déliez-la" in r.json()["detail"]
+    assert http.get(ADRESSES[cote]).json()["membres"] == []
+
+
+@pytest.mark.parametrize("cote", FICHES)
+def test_un_lien_enregistre_ne_se_rejuge_pas(moteur, cote):
+    """Le compte s'est fermé depuis : la liste entière repart à chaque enregistrement, et ce lien
+    ne doit pas le bloquer — même quand le client ne renvoie pas l'identifiant de la fiche."""
+    http, _ = client_http(moteur, CONSEIL)
+    with Session(moteur) as s:
+        alice_id = compte(s, nom="Durand", prenom="Alice").id
+    liee = _enregistrer(http, cote, prenom="Alice")
+    assert liee["user_id"] == alice_id
+    with Session(moteur) as s:
+        s.get(Utilisateur, alice_id).actif = False
+        s.commit()
+    for identifiant in ({"id": liee["id"]}, {}):
+        rendu = _enregistrer(http, cote, prenom="Alice", user_id=alice_id, **identifiant)
+        assert rendu["user_id"] == alice_id

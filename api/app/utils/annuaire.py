@@ -41,7 +41,11 @@ from app.utils.destinataires import site_manager_user_id as _site_manager_user_i
 from app.utils import noms
 from app.utils.etages import etage_label
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.liaison_annuaire import compte_de_la_fiche, lien_a_revoir
+from app.utils.liaison_annuaire import (
+    compte_de_la_fiche,
+    exiger_comptes_ouverts,
+    lien_a_revoir,
+)
 from app.utils.telephones import telephones_de
 from app.utils.valeurs import valeur
 
@@ -354,10 +358,16 @@ def rapprocher_les_saisies(session: Session, modele, entrees, *, localiser: bool
     un inscrit ne remplace jamais un lien posé, et ne revient pas sur une fiche que le
     conseil vient de délier (`lien_retire`, #4386) ; le logement ne remplace pas un
     champ que la même requête modifie (la saisie du conseil prime sur le registre).
+    Refuse d'abord un lien neuf vers un compte qui n'est pas ouvert.
     """
     from app.utils.rapprochement_noms import _cle_de_nom
 
     existants = {m.id: m for m in session.exec(select(modele)).all()}
+    exiger_comptes_ouverts(
+        session,
+        {e.user_id for e in entrees if e.user_id is not None},
+        {m.user_id for m in existants.values() if m.user_id is not None},
+    )
     for entree in entrees:
         ancien = existants.get(entree.id) if entree.id is not None else None
         nom_saisi = ancien is None or _cle_de_nom(ancien.nom) != _cle_de_nom(entree.nom)

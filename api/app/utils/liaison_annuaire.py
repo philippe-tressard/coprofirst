@@ -19,9 +19,11 @@ from __future__ import annotations
 
 from typing import Optional
 
+from fastapi import HTTPException
 from sqlmodel import Session, col, select
 
 from app.models.core import MembreCS, MembreSyndic, Utilisateur
+from app.utils.comptes import est_compte_ouvert
 from app.utils.homonymes import porteurs_du_nom
 from app.utils.nom_valide import cle_de, nom_de, noms_connus
 from app.utils.rapprochement_noms import _cle_de_nom
@@ -36,6 +38,20 @@ def compte_de_la_fiche(
         return None
     porteurs = porteurs_du_nom(session, nom, prenom)
     return porteurs[0] if len(porteurs) == 1 else None
+
+
+def exiger_comptes_ouverts(session: Session, demandes: set[int], deja_lies: set[int]) -> None:
+    """Un lien NEUF désigne le compte ouvert d'une personne, comme le rapprochement (#4386).
+
+    Le `PUT` prend l'identifiant que l'écran lui envoie, et la fiche rend le nom et la photo de ce
+    compte : sans ce contrôle, n'importe quel identifiant s'y lirait. Un lien déjà enregistré ne se
+    rejuge pas : son compte a pu se fermer depuis, et la liste entière repart à chaque envoi."""
+    for ident in sorted(demandes - deja_lies):
+        compte = session.get(Utilisateur, ident)
+        if compte is None or not est_compte_ouvert(compte):
+            raise HTTPException(
+                422, "Le compte lié à une fiche n'est pas ouvert. Déliez-la, puis enregistrez."
+            )
 
 
 def lien_a_revoir(compte: Optional[Utilisateur], nom: Optional[str], prenom: Optional[str]) -> bool:
