@@ -12,12 +12,15 @@ from sqlmodel import Session, select
 
 from app.models.core import CommandeAcces, Lot, Notification, TypeLien, TypeLot, UserLot
 from app.models.roles import RoleUtilisateur
-from app.routers.acces import resident
 from app.utils import email
+from app.utils.demandes_acces import creation
 from app.utils.email.langue_envoi import resoudre
 from tests.aides_base import compte, poser
-from tests.aides_http import base_http, client_http
-from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_http import (
+    base_http,
+    client_http,
+    moteur_fixture,  # noqa: F401 — la fixture `moteur`
+)
 
 
 @pytest.fixture()
@@ -25,7 +28,7 @@ def envois(monkeypatch) -> list[dict]:
     """Les courriels au conseil. Qui les reçoit est une autre règle (`utils/destinataires`)."""
     partis: list[dict] = []
     monkeypatch.setattr(email, "send_email_group", lambda **champs: partis.append(champs))
-    monkeypatch.setattr(resident, "membres_cs_notifiables", lambda _: [(1, "cs@exemple.test")])
+    monkeypatch.setattr(creation, "membres_cs_notifiables", lambda _: [(1, "cs@exemple.test")])
     return partis
 
 

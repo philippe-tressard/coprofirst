@@ -36,7 +36,7 @@ from sqlalchemy.orm import Session as SessionOrm
 from app import contexte
 from app.inscription.regime import PLAFOND_COMPTES_ACTIFS, plafond_applique
 from app.models.core import StatutUtilisateur, Utilisateur
-from app.utils.comptes import condition_hors_comptes_techniques, est_compte_technique
+from app.utils.comptes import condition_hors_comptes_techniques, est_compte_ouvert
 
 #: Le refus, pour l'administrateur : ce qui se passe, ce qui ne se passe pas, quoi faire.
 MESSAGE = (
@@ -73,7 +73,7 @@ def _avant(session, user: Utilisateur, champ: str):
 
 def _devient_actif(session, user: Utilisateur) -> bool:
     """Ce compte, écrit dans ce flush, OUVRE-t-il une place de plus ? (règle 1)"""
-    if not user.actif or est_compte_technique(user):
+    if not est_compte_ouvert(user):
         return False
     etat = inspect(user)
     if etat.pending or etat.transient:

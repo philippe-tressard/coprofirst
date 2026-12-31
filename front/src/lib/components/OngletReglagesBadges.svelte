@@ -83,7 +83,7 @@
 						{$t('Site où il se programme')}
 						<input
 							type="text"
-							maxlength="60"
+							maxlength="200"
 							bind:value={reglages.site_vigik}
 							placeholder={$t('Aucun pour l’instant')}
 						/>
@@ -122,10 +122,15 @@
 						{$t('Site où elle se programme')}
 						<input
 							type="text"
-							maxlength="60"
+							maxlength="200"
 							bind:value={reglages.site_telecommande}
 							placeholder={$t('Intratone, par exemple')}
 						/>
+						<span class="aide">
+							{$t(
+								'Un nom, ou son adresse pour l’ouvrir depuis la demande. Les deux conviennent : « Intratone https://… ».',
+							)}
+						</span>
 					</label>
 				</div>
 			</SectionFormulaire>

@@ -10,12 +10,16 @@
 from __future__ import annotations
 
 import pytest
+from sqlmodel import select
 
 from app.models.acces import PersonneExterieure, Telecommande
+from app.models.copropriete import Lot
+from app.models.core import StatutImport
 from app.utils.demandes_acces.reglages import COMMUN
 from app.utils.demandes_acces.stock import DETENTEURS, codes_du_texte, est_en_stock, reserve
 from app.utils.types_acces import TELECOMMANDE, VIGIK
 from tests.aides_affaire import _prestataire
+from tests.aides_badges import _copro_du_fichier, _ligne
 from tests.aides_demandes_acces import (  # noqa: F401 — `scene_fixture`, la fixture
     SYNDIC,
     corps_rendu,
@@ -83,6 +87,69 @@ def test_les_codes_deja_connus_sont_laisses_de_cote(scene):
     stock = scene.stock()
     assert stock[("vigik", scene.batiment)]["nombre"] == 2
     assert stock[("vigik", scene.autre)]["nombre"] == 1
+
+
+def _importer(scene, type_acces, code: str) -> int:
+    """La ligne du fichier du syndic, au nom de Martin, pour son logement ou sa place."""
+    lot = scene.logement if type_acces is VIGIK else scene.place
+    with scene.session() as s:
+        if type_acces is TELECOMMANDE:
+            _copro_du_fichier(s, "MARTIN", s.get(Lot, lot))
+        adresse = {"batiment_raw": "2", "appartement_raw": "214"} if type_acces is VIGIK else {}
+        ligne = _ligne(s, type_acces, code=code, nom="MARTIN", lot=s.get(Lot, lot), **adresse)
+        return ligne.id
+
+
+def _ligne_importee(scene, type_acces) -> tuple:
+    with scene.session() as s:
+        ligne = s.exec(select(type_acces.modele_import)).one()
+        return ligne.statut, ligne.lot_id, getattr(ligne, type_acces.colonne_import)
+
+
+_DEUX_TYPES = pytest.mark.parametrize("type_acces", [VIGIK, TELECOMMANDE], ids=lambda t: t.cle)
+
+
+@_DEUX_TYPES
+def test_un_code_que_le_fichier_du_syndic_donne_a_quelqu_un_n_entre_pas_en_stock(scene, type_acces):
+    """Sa ligne attend d'être rattachée : le badge est en main de quelqu'un, pas en réserve."""
+    regler(scene)
+    _importer(scene, type_acces, "C-ATTENDU")
+    batiment = scene.batiment if type_acces is VIGIK else None
+    lu = scene.compter("C-ATTENDU", batiment=batiment, type=type_acces.cle)["entrees"][0]
+    assert lu["nouveaux"] == []
+    assert [(e["motif"], e["precision"]) for e in lu["ecartes"]] == [("attribue", "MARTIN")]
+    assert _ligne_importee(scene, type_acces)[0] == StatutImport.en_attente
+
+
+@_DEUX_TYPES
+def test_un_badge_supprime_revient_en_stock_et_y_reste(scene, type_acces):
+    """Supprimé du registre, il laissait sa ligne du fichier au nom de l'ancien porteur : le code
+    était « déjà au nom de » quelqu'un que la liste ne montrait plus. En réserve, « Rapprocher »
+    puis « Rattacher » ne le rendent pas à l'ancien lot."""
+    regler(scene)
+    imports = "imports-vigik" if type_acces is VIGIK else "imports"
+    batiment = scene.batiment if type_acces is VIGIK else None
+
+    def compter() -> dict:
+        return scene.compter("C-RENDU", batiment=batiment, type=type_acces.cle)["entrees"][0]
+
+    ligne = _importer(scene, type_acces, "C-RENDU")
+    assert scene.admin.post(f"/acces/admin/{imports}/{ligne}/resoudre").status_code == 200
+    badge = _ligne_importee(scene, type_acces)[2]
+    #  Tant que le registre le donne à quelqu'un, il ne revient pas ; l'en retirer est à l'administrateur.
+    assert compter()["nouveaux"] == []
+    adresse = f"/acces/admin/{type_acces.cle}/{badge}"
+    assert scene.conseil.delete(adresse).status_code == 403
+    assert scene.admin.delete(adresse).status_code == 204
+    lu = compter()
+    assert (lu["nouveaux"], lu["ecartes"]) == (["C-RENDU"], [])
+
+    assert scene.admin.post(f"/acces/admin/{imports}/auto-match").status_code == 200
+    r = scene.admin.post(f"/acces/admin/{imports}/rattacher")
+    assert (r.status_code, r.json()["rattachees"]) == (200, 0)
+    assert scene.stock()[(type_acces.cle, batiment)]["nombre"] == 1
+    statut, lot, _badge = _ligne_importee(scene, type_acces)
+    assert (statut, lot) == (StatutImport.resolu, None)
 
 
 def test_une_case_designe_un_stock_qui_existe(scene):

@@ -150,20 +150,26 @@ def detail(session: Session, commande: CommandeAcces, langue: str) -> DemandeDet
     ouverts = _acces_json(session, type_acces, None, commande.lot_id, commande.user_id)
 
     motif = envoi.impossible(session)
+    site = reglages.site_affiche(regles.site[commande.type])
 
     def quand(etape: str):
         return deja[etape].fait_le if etape in deja else None
+
+    def qui_a_fait(etape: str):
+        return _nom(acteurs.get(deja[etape].fait_par_id)) if etape in deja else None
 
     return lire_objet(
         DemandeDetail,
         commande,
         **{nom: getattr(ligne, nom) for nom in DemandeLigne.model_fields},
+        saisie_le=quand(etapes.SAISIE),
+        saisie_par=qui_a_fait(etapes.SAISIE),
         traite_par=_nom(acteurs.get(commande.traite_par_id)),
         etapes=[
             EtapeFaite(
                 cle=e,
                 fait_le=quand(e),
-                fait_par=_nom(acteurs.get(deja[e].fait_par_id)) if e in deja else None,
+                fait_par=qui_a_fait(e),
             )
             for e in etapes.etapes_de(commande)
         ],
@@ -180,7 +186,8 @@ def detail(session: Session, commande: CommandeAcces, langue: str) -> DemandeDet
         stock_compte=bool(ou_se_servir and ou_se_servir.compte),
         codes=stock.codes_pris(commande),
         ouvre=perimetre_label_json(ouverts, langue=langue),
-        site=regles.site[commande.type],
+        site=site.nom,
+        site_url=site.url,
         locataire=qui.locataire,
         proprietaire_nom=qui.nom,
         remettants=[

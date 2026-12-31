@@ -6,6 +6,7 @@
  */
 import type {
 	ConditionsDemande,
+	CorpsDemande,
 	DemandeDetail,
 	DemandeLigne,
 	DemandeSuivie,
@@ -154,6 +155,44 @@ export const TEINTES_SUIVI: Record<DemandeSuivie['suivi'], string> = {
 	refusee: 'badge-red',
 };
 
+/** Une demande en cours de saisie. */
+export interface SaisieDemande {
+	type: string;
+	lotId: number | null;
+	quantite: number | null;
+	raison: RaisonDemande | '';
+	commentaire: string;
+}
+
+export const saisieVide = (): SaisieDemande => ({
+	type: 'vigik',
+	lotId: null,
+	quantite: 1,
+	raison: '',
+	commentaire: '',
+});
+
+/** Ce qui part ; `null` tant qu'un champ obligatoire manque. */
+export function corpsDemande(s: SaisieDemande): CorpsDemande | null {
+	if (!s.lotId || !s.quantite || !s.raison) return null;
+	return { lot_id: s.lotId, type: s.type, quantite: s.quantite, raison: s.raison };
+}
+
+export interface AnnonceFacturation {
+	titre: string;
+	suite: string;
+}
+
+/** Le prix réglé fois la quantité ; `null` tant qu'aucun prix n'est réglé. */
+function montantAnnonce(
+	conditions: ConditionsDemande,
+	type: string,
+	quantite: number,
+): string | null {
+	const centimes = conditions.prix.find((p) => p.type === type)?.prix_centimes ?? null;
+	return centimes === null ? null : fmtMontant((centimes * quantite) / 100);
+}
+
 /** Ce que le syndic facturera, et à qui, avant d'envoyer la demande. Sans prix réglé, il n'y a
  *  rien à annoncer au propriétaire ; au locataire, si : son bailleur paiera. */
 export function phraseFacturation(
@@ -161,9 +200,8 @@ export function phraseFacturation(
 	type: string,
 	quantite: number,
 	t: Traduire,
-): { titre: string; suite: string } | null {
-	const centimes = conditions.prix.find((p) => p.type === type)?.prix_centimes ?? null;
-	const montant = centimes === null ? null : fmtMontant((centimes * quantite) / 100);
+): AnnonceFacturation | null {
+	const montant = montantAnnonce(conditions, type, quantite);
 	if (conditions.facture_au_bailleur)
 		return {
 			titre: montant
@@ -175,5 +213,25 @@ export function phraseFacturation(
 		};
 	return montant
 		? { titre: t('Le syndic vous facturera {montant}.', { montant }), suite: '' }
+		: null;
+}
+
+/** La même annonce, lue par le conseil qui saisit la demande d'un résident. */
+export function phraseFacturationConseil(
+	conditions: ConditionsDemande,
+	type: string,
+	quantite: number,
+	t: Traduire,
+): AnnonceFacturation | null {
+	const montant = montantAnnonce(conditions, type, quantite);
+	if (conditions.facture_au_bailleur)
+		return {
+			titre: montant
+				? t('Son bailleur sera facturé {montant}.', { montant })
+				: t('Son bailleur sera facturé.'),
+			suite: t('S’il a un compte, il est prévenu de la demande.'),
+		};
+	return montant
+		? { titre: t('Le demandeur sera facturé {montant}.', { montant }), suite: '' }
 		: null;
 }

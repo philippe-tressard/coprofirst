@@ -15,13 +15,15 @@ from typing import Callable, Literal, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlmodel import Session
 
-from app.auth.deps import require_cs_or_admin
+from app.auth.deps import est_rattache_au_lot, require_cs_or_admin
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.validations import CommandeAcces, StatutCommande
+from app.routers.acces.resident_schemas import DemandeSaisieIn
 from app.utils import horloge
 from app.utils.apercu_diffusion import ApercuCanal, apercu_email
-from app.utils.demandes_acces import envoi, etapes, facturation, gestes, lecture, recap
+from app.utils.comptes import est_compte_ouvert
+from app.utils.demandes_acces import creation, envoi, etapes, facturation, gestes, lecture, recap
 from app.utils.demandes_acces.badges import contexte_liste
 from app.utils.demandes_acces.etapes import Faites
 from app.utils.demandes_acces.facturation import contexte_facturation
@@ -31,6 +33,7 @@ from app.utils.demandes_acces.schemas import (
     CommentaireIn,
     DemandeDetail,
     DemandeLigne,
+    DemandeurOut,
     FacturationIn,
     Montant,
     RefusIn,
@@ -86,6 +89,54 @@ def lire(
 ):
     demande = _demande(session, demande_id)
     return lecture.detail(session, demande, langue_de_la_requete(request))
+
+
+# ── Saisir au nom d'un résident ──────────────────────────────────────────────
+
+
+def _compte_ouvert(session: Session, compte_id: int) -> Utilisateur:
+    """Un compte fermé ou technique ne demande rien : il ne lirait jamais la suite."""
+    compte = ou_404(session, Utilisateur, compte_id, "Compte")
+    if not est_compte_ouvert(compte):
+        raise HTTPException(409, "Ce compte n'est pas ouvert : choisissez une autre personne.")
+    return compte
+
+
+@router.get("/demandeurs/{compte_id}", response_model=DemandeurOut)
+def lire_le_demandeur(
+    compte_id: int,
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Ses lots, et ce qu'un badge coûtera pour chacun."""
+    compte = _compte_ouvert(session, compte_id)
+    return creation.demandeur(session, compte, langue_de_la_requete(request))
+
+
+@router.post("", response_model=DemandeDetail, status_code=201)
+def saisir(
+    body: DemandeSaisieIn,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Une demande reçue de vive voix ou par courriel : elle est au résident, qui l'apprend."""
+    demandeur = _compte_ouvert(session, body.user_id)
+    if not est_rattache_au_lot(demandeur, body.lot_id):
+        raise HTTPException(409, "Ce compte n'est pas rattaché à ce lot")
+    commande = CommandeAcces(
+        user_id=demandeur.id,
+        lot_id=body.lot_id,
+        type=body.type,
+        quantite=body.quantite,
+        raison=body.raison,
+        commentaire_cs=(body.commentaire_cs or "").strip() or None,
+    )
+    creation.enregistrer(session, commande, demandeur, background_tasks, saisie_par=user)
+    session.commit()
+    return lecture.detail(session, commande, langue_de_la_requete(request))
 
 
 # ── Les étapes, dans l'ordre ─────────────────────────────────────────────────
