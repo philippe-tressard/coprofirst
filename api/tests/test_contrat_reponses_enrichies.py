@@ -152,6 +152,15 @@ def test_une_release_qui_ne_garde_pas_le_plancher_est_refusee():
     ]
 
 
+def test_une_release_qui_exige_plus_que_le_plancher_est_refusee():
+    #  L'app envoie la demande du plancher : elle serait refusée.
+    exigeante = inv.inventaire(_openapi())
+    exigeante[LIRE]["entree"] = ["query:annee"]
+    assert _extraire(reference=exigeante)[1] == [
+        f"réponse enrichie {CITE} : v9.9.9 n'y garde pas le plancher ({LIRE} ← query:annee)"
+    ]
+
+
 def test_un_fige_retouche_est_refuse_sans_la_release():
     fige = _extraire()[0]
     chemins = fige["reponses"][LIRE]
@@ -220,14 +229,13 @@ def test_l_ios_ne_declare_pas_ce_que_son_depot_ne_dit_pas(monkeypatch):
 
 
 def test_sur_la_vraie_route_des_demandes():
-    """La première déclarée (coprofirst-android#812), sur un plancher publié et le vrai serveur."""
+    """La première déclarée (coprofirst-android#812), sur le vrai serveur. Le plancher est ce
+    qu'il sert, sans les champs neufs : un vrai plancher finit par quitter la circulation."""
     from app.main import app
 
+    op, neufs = "GET /acces/mes-commandes", {"$[].suivi", "$[].codes", "$[].codes[]"}
     servi = inv.inventaire(app.openapi())
-    version = next(v for v in circ.EN_CIRCULATION if v.nom == "coprofirst-android 0.8.400")
+    lus = {c: t for c, t in servi[op]["reponse"].items() if c not in neufs}
     greffe = gr.Greffe("v4.82.2", enrichies=("/acces/mes-commandes:get",))
-    fige, refus = _extraire(greffe, servi, circ.contrat_fige(version)["operations"])
-    assert (refus, list(fige["reponses"])) == ([], ["GET /acces/mes-commandes"])
-    assert {"$[].suivi", "$[].codes[]", "$[].remis_le"} <= set(
-        fige["reponses"]["GET /acces/mes-commandes"]
-    )
+    fige, refus = _extraire(greffe, servi, {op: {**servi[op], "reponse": lus}})
+    assert (refus, set(fige["reponses"][op])) == ([], neufs)

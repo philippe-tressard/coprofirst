@@ -51,6 +51,12 @@ def relues(g, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
     return reponses, refus
 
 
+def _ruptures(bas: dict, haut: dict) -> list[str]:
+    """Ce que `haut` retire à `bas`, ou exige de plus : l'app envoie toujours l'ancienne demande."""
+    ecarts = inv.comparer(bas, haut)
+    return ecarts.retraits + ecarts.exigences
+
+
 def enrichies(g, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
     """Ce que chaque réponse enrichie rend au-dessus du plancher, au type de la référence."""
     reponses, refus = {}, []
@@ -63,7 +69,7 @@ def enrichies(g, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
             refus.append(f"{quoi} : la méthode n'est pas au plancher — elle se greffe")
         elif op not in reference:
             refus.append(f"{quoi} : absente de {g.au_dessus}")
-        elif perdus := inv.comparer({op: plancher[op]}, {op: reference[op]}).retraits:
+        elif perdus := _ruptures({op: plancher[op]}, {op: reference[op]}):
             refus.append(f"{quoi} : {g.au_dessus} n'y garde pas le plancher ({', '.join(perdus)})")
         else:
             #  Un champ seulement déprécié n'enrichit rien.
