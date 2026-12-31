@@ -203,6 +203,11 @@ maquettes, la **B** retenue :
 - L'aide ne promet que le vrai : une liste reçue filtre par `contientTousLesMots`
   (`#lib/texte`) ; une recherche au serveur qui garde les accents passe
   `sansAccents={false}` (le compte d'un locataire).
+- **Une liste dont l'écran n'a que les dernières lignes se cherche au SERVEUR** (#4428 :
+  Courriels dossiers, historique des envois) : `listeFiltree` (`#lib/liste-filtree`) au
+  front (l'adresse par `requeteDe`, `#lib/api/requete`), `contient_tous_les_mots` à l'API. La recherche lit tout ce qui est conservé, est
+  plafonnée, et l'écran dit quand le plafond est atteint. Ce qui attend un geste reste
+  affiché sans qu'on le cherche.
 - Un bouton (« Chercher ») se pose dans le slot ; `on:keydown` est relayé.
 - **Sur la ligne d'une rangée UNIQUE** : `ReglagesUneLigne` (arbitrage n° 140, le fil
   de l'accueil, #4429). Il compose `ReglagesListe uneLigne` et `ChampRecherche

@@ -22,6 +22,7 @@
 	} from '#lib/stores/pageConfig.ts';
 	import {
 		categorieSaisie,
+		chercherDansLaFaq,
 		estQuestionPrixBadge,
 		grouperParCategorie,
 		saisieFaqDepuis,
@@ -29,6 +30,7 @@
 		type SaisieFaq,
 	} from '#lib/faq.ts';
 	import { richEmpty } from '#lib/publications.ts';
+	import RechercheFaq from '#lib/components/RechercheFaq.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { essayer } from '#lib/chargement.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
@@ -65,7 +67,9 @@
 
 	//  Les catégories qu'un statut ne lit pas ne sont pas SERVIES (`GET /faq`,
 	//  #2506) : il n'y a plus rien à masquer ici.
-	$: filteredGrouped = grouperParCategorie(items);
+	let recherche = '';
+	$: trouvees = chercherDansLaFaq(items, recherche);
+	$: filteredGrouped = grouperParCategorie(trouvees);
 
 	onMount(async () => {
 		//  Lu AVANT la liste : il choisit `listAll` (inactives comprises) ou `list`.
@@ -120,6 +124,8 @@
 	async function openNew() {
 		editingItem = null;
 		form = saisieFaqVide();
+		//  La question créée doit se voir dans la liste, quoi qu'on ait cherché.
+		recherche = '';
 		await chargerCategories();
 		showForm = true;
 	}
@@ -284,6 +290,7 @@
 		<h2 slot="titre" class="categorie-title" let:categorie>{categorie}</h2>
 	</ReorganisationFaq>
 {:else}
+	<RechercheFaq bind:recherche trouvees={trouvees.length} />
 	{#each Object.entries(filteredGrouped) as [categorie, catItems] (categorie)}
 		<div class="entete-categorie">
 			{#if canEdit && editingCategory === categorie}

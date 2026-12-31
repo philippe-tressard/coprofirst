@@ -75,6 +75,7 @@ test('en correction, le locataire se relit ; « personne » le lui reprend', asy
 						porteur_nom: 'Luc FAURE',
 						porteur_id: null,
 						porteur_rang: 0,
+						porteur_cle: 'compte:1',
 						porteur_sans_compte: true,
 						prestataire_id: null,
 						exception_cs: false,

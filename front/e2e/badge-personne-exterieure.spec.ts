@@ -170,6 +170,7 @@ const BADGE_CONFIE: AccesAdmin = {
 	porteur_nom: '',
 	porteur_id: null,
 	porteur_rang: 0,
+	porteur_cle: 'compte:1',
 	porteur_sans_compte: false,
 	locataire_nom: null,
 	prestataire_id: null,
