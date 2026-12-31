@@ -61,7 +61,8 @@ export const MATERIEL: EntiteDeclaree = {
 		},
 		{
 			id: 'suivi',
-			objet: 'Où il se range (périmètre et lieu exact) · combien d’exemplaires · le repère de l’étiquette',
+			objet:
+				'Où il se range (périmètre et lieu exact) · combien d’exemplaires · le repère de l’étiquette',
 			requis: true,
 			titreEcran: ['Rangement'],
 		},
