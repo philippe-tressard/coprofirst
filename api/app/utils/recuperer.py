@@ -72,9 +72,8 @@ def ou_404(
     `session.get(Modele, None)` rend `None` sans lever : le 404 est alors la
     bonne réponse, et c'est ce qui se passe.
     """
-    objet: Optional[T] = session.get(
-        modele, identifiant, populate_existing=verrou, with_for_update=verrou or None
-    )
+    relu = {"populate_existing": True, "with_for_update": True} if verrou else {}
+    objet: Optional[T] = session.get(modele, identifiant, **relu)
     if not objet or any(getattr(objet, k, None) != v for k, v in (sous or {}).items()):
         raise HTTPException(404, f"{libelle} introuvable")
     return objet
