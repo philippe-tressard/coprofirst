@@ -41,9 +41,9 @@ def relues(g, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
         op, _, c = cible.partition(" → ")
         type_ = reference.get(op, {}).get("reponse", {}).get(c)
         if op not in plancher:
-            refus.append(f"réponse {cible} : l'opération n'est pas au plancher")
+            refus.append(f"réponse {cible}{eg.OPERATION_HORS_PLANCHER}")
         elif c in plancher[op]["reponse"]:
-            refus.append(f"réponse {cible} : déjà au plancher — retirer la greffe")
+            refus.append(f"réponse {cible}{eg.DEJA_AU_PLANCHER}")
         elif type_ is None:
             refus.append(f"réponse {cible} : absente de {g.au_dessus}")
         else:
@@ -73,5 +73,5 @@ def enrichies(g, plancher: dict, reference: dict) -> tuple[dict, list[str]]:
             if plus:
                 reponses[op] = plus
             else:
-                refus.append(f"{quoi} : déjà au plancher — retirer la greffe")
+                refus.append(f"{quoi}{eg.DEJA_AU_PLANCHER}")
     return reponses, refus

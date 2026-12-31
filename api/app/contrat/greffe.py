@@ -137,7 +137,7 @@ def _routes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[str]
             refus.append(f"route {chemin} : absente de {g.au_dessus}")
         for op in trouvees:
             if op in plancher:
-                refus.append(f"route {op} : déjà au plancher — retirer la greffe")
+                refus.append(f"route {op}{eg.DEJA_AU_PLANCHER}")
             else:
                 operations[op] = reference[op]
     return operations, refus
@@ -151,7 +151,7 @@ def _methodes(g: Greffe, plancher: dict, reference: dict) -> tuple[dict, list[st
         if interdit:
             refus.append(interdit)
         elif op in plancher:
-            refus.append(f"méthode {cite} : déjà au plancher — retirer la greffe")
+            refus.append(f"méthode {cite}{eg.DEJA_AU_PLANCHER}")
         elif op not in reference:
             refus.append(f"méthode {cite} : absente de {g.au_dessus}")
         else:
@@ -165,9 +165,9 @@ def _jetons(g: Greffe, plancher: dict, reference: dict) -> tuple[list[str], list
         if not reference.get(op, {}).get("jeton_appareil"):
             refus.append(f"jeton {op} : {g.au_dessus} n'y admet pas le jeton d'un appareil")
         elif op not in plancher:
-            refus.append(f"jeton {op} : l'opération n'est pas au plancher")
+            refus.append(f"jeton {op}{eg.OPERATION_HORS_PLANCHER}")
         elif plancher[op].get("jeton_appareil"):
-            refus.append(f"jeton {op} : déjà au plancher — retirer la greffe")
+            refus.append(f"jeton {op}{eg.DEJA_AU_PLANCHER}")
         else:
             jetons.append(op)
     return sorted(jetons), refus

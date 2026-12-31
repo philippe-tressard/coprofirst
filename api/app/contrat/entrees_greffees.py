@@ -28,8 +28,10 @@ from dataclasses import dataclass, field
 
 from app.contrat import inventaire as inv
 
-#: Les deux refus que `greffe` prononce aussi, pour un corps et pour un champ.
+#: Les refus que `greffe` et `reponses_greffees` prononcent aussi.
 HORS_PLANCHER = " : la route n'est pas au plancher — une route neuve se greffe"
+OPERATION_HORS_PLANCHER = " : l'opération n'est pas au plancher"
+DEJA_AU_PLANCHER = " : déjà au plancher — retirer la greffe"
 FACULTATIVE = " — une greffe est facultative"
 
 
