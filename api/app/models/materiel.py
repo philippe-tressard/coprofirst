@@ -61,6 +61,8 @@ class ObjetCommun(SQLModel, table=True):
     perimetre_cible: Optional[str] = None
     #: Où l'objet se range, en clair : « local ménage, crochet 3 ».
     rangement: str = Field(max_length=RANGEMENT_MAX)
+    #: Le périmètre où se trouve ce rangement : des codes en JSON. `None` = non précisé.
+    rangement_perimetre: Optional[str] = None
     en_panne: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
     #: Lue par le conseil seul, comme tout le reste de la fiche.
     note: Optional[str] = Field(default=None, max_length=NOTE_MAX)
