@@ -272,6 +272,10 @@ def _defauts(objet: ObjetCommun, borne: bool = True) -> list[str]:
     return defauts
 
 
+#: Un nom de matériel de soixante caractères, en mots courants.
+LIBELLE_LONG = "Nettoyeur haute pression à eau froide, parking du sous-sol 2"
+
+
 @pytest.fixture
 def site_fictif(monkeypatch):
     monkeypatch.setattr(etiquettes, "adresse_du_site", lambda: "https://residence.exemple.test")
@@ -290,7 +294,7 @@ def test_un_repere_tient_dans_son_cadre_a_cote_du_qr_code(site_fictif, repere):
 @pytest.mark.parametrize(
     "nom",
     [
-        "Nettoyeur haute pression à eau froide, parking du sous-sol 2",
+        LIBELLE_LONG,
         "Électropompe-submersible-anticorrosion",
         "W" * etiquettes.NOM_MAX,
     ],
@@ -306,6 +310,5 @@ def test_le_nom_d_un_materiel_tient_sous_son_repere(site_fictif, repere, nom):
 def test_sans_sa_limite_le_nom_sortirait_du_cadre(site_fictif):
     """La contre-épreuve du test précédent : c'est la limite de lignes qui le retient, et la
     police plus étroite d'un poste sans DejaVu ne l'aurait pas montré."""
-    nom = "Nettoyeur haute pression à eau froide, parking du sous-sol 2"
-    objet = ObjetCommun(id=1, nature="materiel", repere="W" * REPERE_MAX, libelle=nom)
+    objet = ObjetCommun(id=1, nature="materiel", repere="W" * REPERE_MAX, libelle=LIBELLE_LONG)
     assert set(_defauts(objet, borne=False)) == {"dessous sous le cadre"}
