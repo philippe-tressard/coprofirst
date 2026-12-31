@@ -24,7 +24,7 @@ from sqlalchemy import delete, func, or_, update
 from sqlmodel import Session, col, select
 
 from app.models.core import Notification, Utilisateur
-from app.models.validations import CommandeAcces, StatutCommande
+from app.models.validations import CommandeAcces, StatutCommande, clause_sans_compte
 from app.utils.demandes_acces import etapes
 from app.utils.demandes_acces.etapes import Faites
 from app.utils.entete_compte_supprime import nom_propre_au_compte
@@ -50,9 +50,7 @@ def purger(session: Session, maintenant: datetime) -> int:
     valide."""
     limite = maintenant - timedelta(days=CONSERVATION_TEXTES_JOURS)
     fin = func.coalesce(CommandeAcces.traite_le, CommandeAcces.mouvement_le, CommandeAcces.cree_le)
-    echues = session.exec(
-        select(CommandeAcces).where(col(CommandeAcces.user_id).is_(None), fin < limite)
-    ).all()
+    echues = session.exec(select(CommandeAcces).where(clause_sans_compte(), fin < limite)).all()
     for commande in echues:
         _supprimer(session, commande)
     textes = (CommandeAcces.motif, CommandeAcces.commentaire_cs, CommandeAcces.motif_refus)

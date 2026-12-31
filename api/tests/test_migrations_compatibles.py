@@ -21,6 +21,7 @@ et ce sera vrai chaque nuit pour chaque installation CoproFirst (#1756).
 | créer une table, ajouter une colonne **nullable ou avec `server_default`**, un index | libre : l'ancien code l'ignore |
 | ajouter une colonne `nullable=False` **sans** `server_default` | refusé : l'ancien code y insère des lignes sans la remplir |
 | rendre une colonne facultative (`nullable=True`) | permis si une version DÉJÀ servie tolère d'y lire un vide : `RELACHEMENTS` |
+| poser une contrainte sur une table qui existe | permis si une version DÉJÀ servie n'écrit plus rien qu'elle refuse : `RESSERREMENTS` |
 | retirer une table ou une colonne, renommer, passer une colonne à `nullable=False` | permis en **second temps** seulement |
 
 **Élargir n'est pas sans effet** (#4370) : l'ancien code n'attendait pas de vide dans la colonne,
@@ -47,9 +48,10 @@ modèle ne déclare plus la table ou la colonne retirée.
 ## Ce que le contrôle ne juge pas
 
 - Le corps de `downgrade()`, qui défait par nature.
-- Le SQL brut qui retire ou renomme : il est **refusé** dans une migration neuve,
-  faute de pouvoir en lire la cible — passer par `op.drop_column`,
-  `op.drop_table`, `op.alter_column`, que le contrôle sait lire.
+- Le SQL brut qui retire, renomme, change le caractère obligatoire d'une colonne ou pose une
+  contrainte : il est **refusé** dans une migration neuve, faute de pouvoir en lire la
+  cible — passer par `op.drop_column`, `op.drop_table`, `op.alter_column`,
+  `op.create_check_constraint`, que le contrôle sait lire.
 """
 
 from __future__ import annotations
@@ -64,14 +66,16 @@ from tests.aides_contractions import (
     PREUVE_EXIGEE_APRES,
     PREUVES_SANS_PERTE,
     RELACHEMENTS,
-    ecart_de_relachement,
+    RESSERREMENTS,
+    TOLERANCES,
+    ecart_de_tolerance,
     ecrite_apres,
     numero_de,
     tables_et_colonnes_des_modeles,
     version_du_lot,
     version_lue,
 )
-from tests.aides_migrations import sources_des_chaines
+from tests.aides_migrations import etiquette_publiee, sources_des_chaines
 
 #: Les gestes qui PERDENT des données, et donc exigent leur preuve.
 PERTES = frozenset({"drop_table", "drop_column"})
@@ -79,8 +83,11 @@ PERTES = frozenset({"drop_table", "drop_column"})
 #: Les gestes qui retirent quelque chose à l'ancien code.
 RETRAITS = frozenset({"drop_table", "drop_column", "rename_table", "renommer_colonne"})
 
-#: Le SQL brut qui retire ou renomme.
-_SQL_DESTRUCTEUR = re.compile(r"\b(DROP\s+(TABLE|COLUMN)|RENAME\s+(TO|COLUMN))\b", re.IGNORECASE)
+#: Le SQL brut qui retire, renomme, change l'obligation d'une colonne ou pose une contrainte.
+_SQL_DESTRUCTEUR = re.compile(
+    r"\b(DROP\s+(TABLE|COLUMN)|RENAME\s+(TO|COLUMN)|(DROP|SET)\s+NOT\s+NULL|ADD\s+CONSTRAINT)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -89,7 +96,7 @@ class Geste:
 
     geste: str  #: drop_table · drop_column · rename_table · renommer_colonne ·
     #: colonne_obligatoire (alter_column nullable=False) · colonne_facultative (nullable=True) ·
-    #: ajout_sans_defaut · sql
+    #: contrainte (posée sur une table qui existe) · ajout_sans_defaut · sql
     cible: str | None  #: `table` ou `table.colonne` ; None quand elle ne se lit pas
     ligne: int
 
@@ -160,6 +167,11 @@ def _geste_d_un_appel(appel: ast.Call, table_du_lot: str | None, constantes) -> 
         return Geste("drop_table", table(), ligne)
     if nom == "rename_table" and not table_du_lot:
         return Geste("rename_table", _texte(_arg(appel, 0, "old_table_name"), constantes), ligne)
+    if nom in ("create_check_constraint", "create_unique_constraint"):
+        #  Le nom vient en premier dans les deux formes ; la table, ensuite.
+        ou = table_du_lot or _texte(_arg(appel, 1, "table_name"), constantes)
+        contrainte = _texte(_arg(appel, 0, "constraint_name"), constantes)
+        return Geste("contrainte", _joindre(ou, contrainte), ligne)
     if nom == "drop_column":
         return Geste("drop_column", _joindre(table(), colonne()), ligne)
     if nom == "alter_column":
@@ -236,20 +248,22 @@ def migrations() -> dict[str, tuple[int, str]]:
 
 
 def ecarts(
-    fichier: str, gestes: list[Geste], contractions, version: str, modeles, preuves=None
+    fichier: str, gestes, contractions, version: str, modeles, preuves=None, servie: str = ""
 ) -> list[str]:
-    """Ce qui rend une migration neuve incompatible avec la version précédente du code."""
+    """Ce qui rend une migration neuve incompatible avec la version précédente du code.
+
+    `servie` : la dernière version publiée, celle où l'on reviendrait ; à défaut, `version`."""
     preuves = PREUVES_SANS_PERTE if preuves is None else preuves
     sortie = []
     for g in gestes:
         lieu = f"{fichier}:{g.ligne}"
-        if g.geste == "colonne_facultative":
-            if ecart := ecart_de_relachement(lieu, fichier, g.cible, version):
+        if g.geste in TOLERANCES:
+            if ecart := ecart_de_tolerance(lieu, fichier, g.geste, g.cible, servie or version):
                 sortie.append(ecart)
         elif g.geste == "sql":
             sortie.append(
-                f"{lieu} : SQL brut qui retire ou renomme — sa cible ne se lit pas. "
-                "Passer par op.drop_table, op.drop_column ou op.alter_column."
+                f"{lieu} : SQL brut qui change le schéma — sa cible ne se lit pas. Passer par "
+                "op.drop_table, op.drop_column, op.alter_column ou op.create_check_constraint."
             )
         elif g.geste == "ajout_sans_defaut":
             sortie.append(
@@ -303,10 +317,13 @@ def test_aucune_migration_neuve_ne_contracte_en_un_seul_temps():
     if not neuves:
         return
     version, modeles = version_du_lot(), tables_et_colonnes_des_modeles()
+    servie = etiquette_publiee().removeprefix("v")
     trouves = [
         e
         for nom, src in neuves.items()
-        for e in ecarts(nom, gestes_contractants(src), CONTRACTIONS, version, modeles)
+        for e in ecarts(
+            nom, gestes_contractants(src), CONTRACTIONS, version, modeles, servie=servie
+        )
     ]
     assert not trouves, "\n".join(trouves)
 
@@ -340,7 +357,13 @@ def test_le_releve_reconnait_chaque_forme():
         "    with op.batch_alter_table('lot') as lot:\n"
         "        lot.drop_column('etage')\n"
         "        lot.add_column(sa.Column('surface', sa.Integer, nullable=False))\n"
+        "        lot.create_unique_constraint('uq_etage', ['etage'])\n"
+        "    op.create_check_constraint('ck_montant', TABLE, 'montant > 0')\n"
         "    op.execute('ALTER TABLE x DROP COLUMN y')\n"
+        "    op.execute('ALTER TABLE x ALTER COLUMN y DROP NOT NULL')\n"
+        "    op.execute('ALTER TABLE x ALTER y SET NOT NULL')\n"
+        "    op.execute('ALTER TABLE x ADD CONSTRAINT z CHECK (y > 0)')\n"
+        "    op.execute('UPDATE facture SET note = 1 WHERE note IS NOT NULL')\n"
         "    op.execute('UPDATE facture SET note = NULL')\n"
         "def downgrade():\n"
         "    op.drop_table('neuve')\n"
@@ -356,7 +379,9 @@ def test_le_releve_reconnait_chaque_forme():
         ("colonne_facultative", "facture.montant"),
         ("drop_column", "lot.etage"),
         ("ajout_sans_defaut", "lot.surface"),
-        ("sql", None),
+        ("contrainte", "lot.uq_etage"),
+        ("contrainte", "facture.ck_montant"),
+        *[("sql", None)] * 4,
     ]
 
 
@@ -410,9 +435,22 @@ def test_une_colonne_facultative_exige_une_version_servie_qui_la_tolere(monkeypa
     monkeypatch.setitem(RELACHEMENTS, "facture.montant", ("2.120.0", "lue vide sans erreur"))
     assert not ecarts("m.py", libre, {}, "2.120.0", set())
     assert ecarts("m.py", libre, {}, "2.119.9", set()), "la version tolérante n'est pas servie"
+    #  Le train qui la pose porte déjà sa version : c'est la dernière PUBLIÉE qui compte (#4404).
+    assert ecarts("m.py", libre, {}, "2.120.0", set(), servie="2.119.9")
     #  Celles d'avant la règle ne se déclarent pas après coup.
     monkeypatch.delitem(RELACHEMENTS, "facture.montant")
     assert not ecarts("copropriete/0378_x.py", libre, {}, "2.120.0", set())
+
+
+def test_une_contrainte_neuve_exige_une_version_servie_qui_l_ecrit_deja(monkeypatch):
+    """#4404 : l'image précédente écrirait une ligne que la base refuse désormais."""
+    contrainte = [Geste("contrainte", "facture.ck_montant", 4)]
+    assert ecarts("m.py", contrainte, {}, "2.120.0", set())
+    monkeypatch.setitem(RESSERREMENTS, "facture.ck_montant", ("2.120.0", "jamais négatif"))
+    assert not ecarts("m.py", contrainte, {}, "2.120.0", set())
+    assert ecarts("m.py", contrainte, {}, "2.120.0", set(), servie="2.119.9")
+    monkeypatch.delitem(RESSERREMENTS, "facture.ck_montant")
+    assert not ecarts("copropriete/0457_x.py", contrainte, {}, "2.120.0", set())
 
 
 def test_le_releve_des_modeles_dit_ce_que_le_code_declare():

@@ -112,13 +112,19 @@ def migrations_livrees(rang: int = 1) -> tuple[str, frozenset[tuple[str, str]]]:
 
     Sans étiquette (clone partiel, archive sans `.git`) : échec INCONNU, jamais un
     ensemble vide qui laisserait tout passer (#3439)."""
+    etiquette = etiquette_publiee(rang)
+    return etiquette, migrations_de(etiquette)
+
+
+def etiquette_publiee(rang: int = 0) -> str:
+    """L'étiquette `v*` de rang `rang`, ou un échec INCONNU."""
     etiquettes = _git("tag", "-l", "v*", "--sort=-v:refname").split()
     assert len(etiquettes) > rang, (
         f"INCONNU : {len(etiquettes)} étiquette(s) `v*` pour le rang {rang} — clone sans "
-        "étiquettes ? Les migrations livrées ne sont pas mesurables : `git fetch --tags` au "
+        "étiquettes ? Ce qui est livré n'est pas mesurable : `git fetch --tags` au "
         "poste, `fetch-depth: 0` à l'`actions/checkout` du job en CI."
     )
-    return etiquettes[rang], migrations_de(etiquettes[rang])
+    return etiquettes[rang]
 
 
 def migrations_de(reference: str) -> frozenset[tuple[str, str]]:

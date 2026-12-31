@@ -29,7 +29,7 @@ from enum import Enum
 from typing import Optional
 
 from pydantic import NaiveDatetime
-from sqlmodel import CheckConstraint, Field, SQLModel
+from sqlmodel import CheckConstraint, Field, SQLModel, col
 
 from app.utils import horloge
 
@@ -112,6 +112,11 @@ class CommandeAcces(SQLModel, table=True):
     def sans_compte(self) -> bool:
         """Le demandeur n'a pas de compte : `demandeur_nom` le nomme, et rien ne lui est envoyé."""
         return self.user_id is None
+
+
+def clause_sans_compte():
+    """La même question, dans une requête. Son contraire : `~clause_sans_compte()`."""
+    return col(CommandeAcces.user_id).is_(None)
 
 
 # ──────────────────────────────────────────────

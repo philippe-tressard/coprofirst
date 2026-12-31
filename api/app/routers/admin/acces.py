@@ -8,7 +8,7 @@ from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, NaiveDatetime
-from sqlmodel import Session, col, select
+from sqlmodel import Session, select
 
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
@@ -20,6 +20,7 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
+from app.models.validations import clause_sans_compte
 from app.schemas_communs import CorpsRecu
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, liberer_les_baux
 from app.utils.batiment_du_lot import situation_du_lot, situations
@@ -96,7 +97,7 @@ def list_commandes_acces(
             CommandeAcces.statut == StatutCommande.en_attente,
             #  Les apps publiées, seules à lire cette liste, exigent un compte : une demande sans
             #  compte se traite sur le site (`/acces/demandes`).
-            col(CommandeAcces.user_id).is_not(None),
+            ~clause_sans_compte(),
         )
         .order_by(CommandeAcces.cree_le)
     ).all()
