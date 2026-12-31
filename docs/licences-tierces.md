@@ -51,7 +51,7 @@ Compilés dans l'image, jamais pris en roue PyPI — `pillow-heif` : ses roues P
 
 Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `balcony` : absente de Lucide — dessinée pour le projet le 10/11/2026; `stairs` : absente de Lucide — présumée dessinée pour le projet, à confirmer par l'auteur; `whatsapp` : Simple Icons.
 
-## Dépendances — `front` (578 paquets)
+## Dépendances — `front` (576 paquets)
 
 | Paquet | Licence | Déclaré | Admise |
 |---|---|---|---|
@@ -476,13 +476,11 @@ Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `ba
 | `locate-character` | `MIT` | devDependencies | oui |
 | `locate-path` | `MIT` | devDependencies | oui |
 | `lodash.debounce` | `MIT` | devDependencies | oui |
-| `lru-cache` | `BlueOak-1.0.0` | devDependencies | oui |
 | `lru-cache` | `ISC` | devDependencies | oui |
 | `magic-string` | `MIT` | devDependencies | oui |
 | `marked` | `MIT` | dependencies | oui |
 | `math-intrinsics` | `MIT` | devDependencies | oui |
 | `minimatch` | `BlueOak-1.0.0` | devDependencies | oui |
-| `minipass` | `BlueOak-1.0.0` | devDependencies | oui |
 | `mri` | `MIT` | devDependencies | oui |
 | `mrmime` | `MIT` | devDependencies | oui |
 | `ms` | `MIT` | devDependencies | oui |
