@@ -21,16 +21,15 @@ const RENDU: Detention = {
 
 const LIGNES: Detention[] = [
 	{ ...RENDU, id: 1 },
-	{ ...RENDU, id: 2, genre: 'prestataire', nom: 'Vitres Témoin', rendu_par_nom: 'CS TÉMOIN' },
+	{ ...RENDU, id: 2, genre: 'prestataire', nom: 'Ascenseurs Témoin', rendu_par_nom: 'CS TÉMOIN' },
 	{ ...RENDU, id: 3, perdu: true, rendu_par_nom: 'CS TÉMOIN' },
 	//  Le compte qui l'a enregistré n'existe plus.
 	{ ...RENDU, id: 4, rendu_par_nom: null },
 	{
 		...RENDU,
 		id: 5,
-		nom: 'Jean-Christophe Martin-Leroy',
 		fonction: 'Entreprise de nettoyage des vitres',
-		rendu_par_nom: 'Marie-Antoinette DE-LA-TOUR-TÉMOIN',
+		rendu_par_nom: 'Jean-Christophe MARTIN-LEROY',
 	},
 ];
 
