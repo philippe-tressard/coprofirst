@@ -155,7 +155,9 @@ uniquement pour la pastille retenue »*, à appliquer à toute nouvelle demande.
   (`affichees`, `affiches`) : c'est la page qui tient la liste.
 - **Lequel** : la liste **principale** — ce qui est rangé aux Archives a sa propre
   vignette en dessous, et ne compte pas (`enCours` de `#lib/archives`, sur le
-  `archivee` que le serveur calcule).
+  `archivee` que le serveur calcule). **Le fil d'activité de l'accueil** les ajoute
+  quand leur section est **dépliée** (demandé le 31/12/2026) : elles y sont la suite
+  du même fil, triées par la même pastille.
 - **Le style** : la vignette `Compte` des Archives, inversée sur l'aplat Bleu
   Seine — chiffres à chasse fixe, sans animation (`emil-design-eng` : ce qu'on
   voit à chaque clic ne s'anime pas).
@@ -202,6 +204,10 @@ maquettes, la **B** retenue :
   (`#lib/texte`) ; une recherche au serveur qui garde les accents passe
   `sansAccents={false}` (le compte d'un locataire).
 - Un bouton (« Chercher ») se pose dans le slot ; `on:keydown` est relayé.
+- **Sur la ligne d'une rangée UNIQUE** : `ReglagesUneLigne` (arbitrage n° 140, le fil
+  de l'accueil, #4429). Il compose `ReglagesListe uneLigne` et `ChampRecherche
+  aideAuFocus libelleMasque`, et porte la loupe du téléphone ; deux rangées ou plus
+  gardent la recherche en tête. La règle du fil : `#lib/recherche-fil`.
 - Exception déclarée : `ChoixAffaire`, un sélecteur dont le libellé nomme ce
   qu'on choisit. 🔒 `npm run lint:recherche`.
 

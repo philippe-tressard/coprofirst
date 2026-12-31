@@ -23,11 +23,12 @@
 	import { createEventDispatcher } from 'svelte';
 
 	import { isAdmin } from '#lib/stores/auth.ts';
-	import type { FluxItem, Ticket } from '#lib/api/index.ts';
+	import type { CorrespondanceAffaire, FluxItem, Ticket } from '#lib/api/index.ts';
 	import CarteListe from '#lib/components/CarteListe.svelte';
 	import EnteteCarte from '#lib/components/EnteteCarte.svelte';
 	import FluxVignette from '#lib/components/FluxVignette.svelte';
 	import FluxCorps from '#lib/components/FluxCorps.svelte';
+	import ExtraitRecherche from '#lib/components/ExtraitRecherche.svelte';
 	import { chargerCorpsAffaire } from '#lib/affaire-au-fil.ts';
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import PastillesAffaire from '#lib/components/PastillesAffaire.svelte';
@@ -62,6 +63,8 @@
 	 *   jour (`FriseDuFil`). Le bandeau Épinglé n'en a pas : l'heure seule n'y
 	 *   situait rien, la carte y prend la date (12/10/2026). */
 	export let heure = false;
+	/** Ce qui l'a fait trouver, quand le fil est une recherche — comme `CarteTicket`. */
+	export let correspondance: CorrespondanceAffaire | null = null;
 
 	/**  🗑️ Retirer la carte du FIL — admin seulement, et sur les cartes d'ANNUAIRE
 	 *   seulement. La carte n'agit pas, elle prévient — comme pour `toggle`. */
@@ -194,6 +197,7 @@
 						nbPieces={(item.meta?.pj_compte as number | undefined) ?? 0}
 					/>
 				</div>
+				{#if correspondance}<ExtraitRecherche {correspondance} />{/if}
 			{/if}
 		</svelte:fragment>
 		<!--  🔴 LA DERNIÈRE LIGNE (27/09/2026, arbitré à l'écran) : une affaire ou une
