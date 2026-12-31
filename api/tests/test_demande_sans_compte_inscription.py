@@ -118,17 +118,53 @@ def test_rattache_a_la_main_depuis_l_import_il_la_retrouve_aussi(scene, lot, dem
     assert _est_a(scene, demande) == (compte, None)
 
 
-def test_l_acheteur_que_le_fichier_nommait_deja_la_retrouve_a_la_vente(scene, lot, demande):
-    _, compte = _compte(scene)
-    saisie = {
-        "lot_ids": [lot],
-        "date_vente": "2026-12-01",
-        "acheteurs": [{"compte_id": compte}],
-    }
+def _vendre(scene, lot, acheteur: dict) -> None:
+    saisie = {"lot_ids": [lot], "date_vente": "2026-12-01", "acheteurs": [acheteur]}
     lu = scene.conseil.post("/admin/ventes/apercu", json=saisie).json()
     r = scene.conseil.post("/admin/ventes", json={**saisie, "empreinte": lu["empreinte"]})
     assert r.status_code in (200, 201), r.text
+
+
+def _il_achete_avec_son_compte(scene, lot) -> int:
+    _, compte = _compte(scene)
+    _vendre(scene, lot, {"compte_id": compte})
+    return compte
+
+
+def _il_achete_puis_s_inscrit(scene, lot) -> int:
+    _vendre(scene, lot, {"nom": "Renard", "prenom": "Paul"})
+    _, compte = _compte(scene)
+    _valider(scene, compte)
+    return compte
+
+
+def _il_achete_et_l_import_le_rattache(scene, lot) -> int:
+    """La vente ne sait toujours pas que ce compte est l'acheteur qu'elle nomme."""
+    _vendre(scene, lot, {"nom": "Renard", "prenom": "Paul"})
+    _, compte = _compte(scene)
+    _resoudre(scene, _ligne(scene, lot), compte)
+    return compte
+
+
+ACHATS = [_il_achete_avec_son_compte, _il_achete_puis_s_inscrit, _il_achete_et_l_import_le_rattache]
+
+
+@pytest.mark.parametrize("acheter", ACHATS)
+def test_l_acheteur_que_le_fichier_nommait_deja_la_retrouve(scene, lot, demande, acheter):
+    compte = acheter(scene, lot)
     assert _est_a(scene, demande) == (compte, None)
+
+
+@pytest.mark.parametrize("acheter", ACHATS)
+def test_son_badge_pose_avant_la_vente_c_est_lui_qui_paie(scene, lot, demande, acheter):
+    """Il était déjà le propriétaire du lot pour le fichier : le vendeur n'a rien demandé."""
+    scene.badge(code="V-1", batiment=scene.batiment)
+    scene.geste(demande, "codes", codes=["V-1"])
+    scene.geste(demande, "affectation")
+    assert scene.lire(demande)["proprietaire_nom"] == "Paul RENARD"
+    compte = acheter(scene, lot)
+    assert _est_a(scene, demande) == (compte, None)
+    assert scene.lire(demande)["proprietaire_nom"] == "Paul RENARD"
 
 
 # ── Le doute la laisse telle quelle ──────────────────────────────────────────

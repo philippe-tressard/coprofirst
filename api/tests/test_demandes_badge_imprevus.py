@@ -25,6 +25,7 @@ from app.models.validations import CommandeAcces
 from app.utils import horloge
 from app.utils.demandes_acces import envoi, etapes, gestes, stock
 from app.utils.demandes_acces.conservation import purger
+from app.utils.demandes_acces.facturation import payeur
 from app.utils.email import send_email as envoi_reel
 from app.utils.preferences_mail import trier_destinataires
 from app.utils.suppression_compte import supprimer_compte
@@ -83,6 +84,25 @@ def test_une_vente_ne_refuse_que_les_demandes_sans_badge_pose(scene):
     facture = _remise_et_facture(scene, servie)
     assert re.search("martin", facture["proprietaire"], re.I)
     assert not re.search("nouveau", facture["proprietaire"], re.I)
+
+
+@pytest.mark.parametrize("parti", [False, True])
+def test_le_locataire_qui_achete_le_lot_ne_paie_pas_le_badge_demande_en_locataire(scene, parti):
+    """Locataire par son seul lien au lot, sans bail au site : la vente le dit encore."""
+    regler(scene)
+    louer(scene)
+    with scene.session() as s:
+        s.delete(s.exec(select(LocationBail)).one())
+        s.commit()
+    demande = scene.demander(scene.locataire)["id"]
+    _posee(scene, demande)
+    if parti:
+        _partir(scene)
+    with scene.session() as s:
+        lot = s.get(Lot, scene.logement)
+        vendeur, acheteur = (s.get(Utilisateur, i) for i in (scene.proprio_id, scene.locataire_id))
+        vendre(s, [lot], [vendeur], [acheteur])
+        assert payeur(s, s.get(CommandeAcces, demande)).nom == "Test MARTIN"
 
 
 def test_un_badge_sans_lot_repris_au_vendeur_n_est_pas_en_reserve(scene):

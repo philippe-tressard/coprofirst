@@ -13,14 +13,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.bailleur import LocationBail
 from app.models.copropriete import Lot
 from app.models.core import TypeLien, Utilisateur
 from app.models.demandes_acces import EtapeDemandeAcces
 from app.models.validations import CommandeAcces
-from app.models.ventes import RoleVente
+from app.models.ventes import NatureEffet, RoleVente, Vente, VenteEffet
 from app.utils import montants
 from app.utils.batiment_du_lot import situation_du_lot
 from app.utils.dates_fr import date_longue
@@ -36,7 +36,8 @@ from app.utils.proprietaires_du_lot import noms_des_bailleurs, noms_des_propriet
 from app.utils.recuperer import ou_rien, precharger
 from app.utils.types_acces import libelle_type_acces
 from app.utils.valeurs import valeur
-from app.utils.ventes import parties_de, ventes_en_vigueur
+from app.utils.vente_depuis_fichier import est_nomme_en_entier
+from app.utils.ventes import INACTIF, parties_de, ventes_en_vigueur
 
 CODE_COURRIEL = "badge_facturation_syndic"
 
@@ -62,8 +63,11 @@ def _vendeurs_depuis(session: Session, commande: CommandeAcces) -> Optional[list
     ).first()
     if affectee_le is None:
         return None
+    demandeur = ou_rien(session, Utilisateur, commande.user_id)
     ventes = [
-        v for v in ventes_en_vigueur(session, commande.lot_id) if v.enregistree_le > affectee_le
+        v
+        for v in ventes_en_vigueur(session, commande.lot_id)
+        if v.enregistree_le > affectee_le and not _achete_en_proprietaire(session, v, demandeur)
     ]
     if not ventes:
         return None
@@ -73,6 +77,28 @@ def _vendeurs_depuis(session: Session, commande: CommandeAcces) -> Optional[list
         if p.role == RoleVente.vendeur.value and p.compte_id
     }
     return precharger(session, Utilisateur, vendeurs)
+
+
+def _achete_en_proprietaire(session: Session, vente: Vente, qui: Optional[Utilisateur]) -> bool:
+    """Le demandeur est l'acheteur de cette vente, et il ne louait pas ce lot : le fichier des lots
+    le donnait déjà pour propriétaire quand il a demandé ce badge (#4404). C'est lui qui paie, pas
+    le vendeur. L'acheteur qui louait, lui, l'a demandé en locataire du vendeur."""
+    if qui is None or not any(
+        p.compte_id == qui.id
+        if p.compte_id
+        else est_nomme_en_entier(nom_affiche(p.prenom, p.nom), qui)
+        for p in parties_de(session, vente.id)
+        if p.role == RoleVente.acheteur.value
+    ):
+        return False
+    locataire = TypeLien.locataire.value
+    louait = select(VenteEffet.id).where(
+        VenteEffet.vente_id == vente.id,
+        VenteEffet.nature == NatureEffet.lien_acheteur.value,
+        VenteEffet.compte_id == qui.id,
+        col(VenteEffet.avant).in_([locataire, locataire + INACTIF]),
+    )
+    return session.exec(louait).first() is None
 
 
 def _louait(session: Session, commande: CommandeAcces) -> bool:
