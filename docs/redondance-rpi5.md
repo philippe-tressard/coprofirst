@@ -68,7 +68,7 @@ En cas d'échec en phases 2 à 6, quelle que soit la commande (`lib-retour-arrie
 
 1. le pair est isolé — tunnel, application, puis sa base si elle a été promue — et **relu** ;
 2. s'il ne porte plus de primaire, la base locale repart, puis l'application, puis le tunnel (repris pendant 120 s) ;
-3. le pair est relu **après** la relance, et ce qui y tourne encore (tunnel, application, base promue) est arrêté de nouveau, pendant deux minutes au plus — une commande dont le SSH s'est rompu finit chez lui après l'isolement ;
+3. le pair est relu **après** la relance, et ce qui y tourne encore (tunnel, application, base promue) est arrêté de nouveau ; il est surveillé ainsi pendant deux minutes — une commande dont le SSH s'est rompu finit chez lui après l'isolement ;
 4. s'il porte encore un primaire avant la relance, ou s'il est illisible, la base locale ne repart **pas** (jamais deux primaires), le tunnel local non plus, et `.active` de ce nœud désigne le pair ;
 5. un courriel dit l'état **constaté** — le nœud sert de nouveau et le pair est à l'arrêt, le pair n'est pas constaté à l'arrêt, ou « SITE COUPÉ », avec les gestes — et, après une promotion, la commande qui refait la réplique du pair.
 

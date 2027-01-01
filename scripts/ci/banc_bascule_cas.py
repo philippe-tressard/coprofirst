@@ -30,6 +30,7 @@ class Cas:
     dit: tuple = ()  # motifs attendus au journal
     tait: tuple = ()  # motifs refusés au journal
     courriel: str | None = None  # motif attendu dans un courriel ; None : aucun courriel
+    courriel_tait: str = ""  # motif refusé dans un courriel
 
 
 ANNULEE = "BASCULE ANNULÉE"
@@ -160,6 +161,12 @@ CAS = [
         courriel="rpi1 sert de nouveau",
     ),
     Cas(
+        "une commande orpheline finit APRÈS une première relecture à vide du pair",
+        pannes={"orpheline-tardive": 1},
+        dit=("ÉCHEC en phase 6", "nouvel arrêt", ANNULEE),
+        courriel="rpi1 sert de nouveau",
+    ),
+    Cas(
         "la promotion aboutit en retard, sur une base dont l'arrêt était refusé",
         pannes={"promotion-tardive": True, "compose-stop-base-rpi2": 3},
         un_instant=True,
@@ -170,7 +177,8 @@ CAS = [
         "la promotion échoue net, l'arrêt du pair est refusé : le site revient, et cela se dit",
         pannes={"promotion": True, "compose-stop-base-rpi2": True},
         dit=("ÉCHEC en phase 4", "n'est pas constaté à l'arrêt"),
-        courriel="n'est pas constaté à l'arrêt",
+        courriel="n'est PAS constatée à l'arrêt",
+        courriel_tait="isolée, est arrêtée",
     ),
     Cas(
         "un signal arrête le script pendant la phase 5 : le retour arrière se joue",

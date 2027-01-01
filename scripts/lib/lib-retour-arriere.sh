@@ -185,8 +185,11 @@ retour_arriere() {  # $1 = la phase en échec
         log "  ⚠ L'API locale ne répond pas — docker logs hostachy_api --tail 50."
     fi
 
-    #  Plus long que la boucle de la phase 6 (90 s), qui peut survivre à son SSH.
-    retirer_le_pair 120
+    #  Le nœud répond : on SURVEILLE le pair avant de l'écrire, plus longtemps que la
+    #  boucle de la phase 6 (90 s), qui peut survivre à son SSH. Il ne répond pas :
+    #  le courriel d'abord, la surveillance ensuite. Le verrou couvre les deux.
+    verrou_dater
+    if [ "$tunnel" = oui ] && [ "$api" = oui ]; then retirer_le_pair 120; else retirer_le_pair 0; fi
 
     if [ "$tunnel" = oui ] && [ "$api" = oui ] && [ "$RESTE_CHEZ_LE_PAIR" = RIEN ]; then
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste actif."
@@ -200,9 +203,10 @@ Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.l
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF répond, mais $PEER n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR."
         alerter_pair_non_retire "$phase"
     else
-        [ "$RESTE_CHEZ_LE_PAIR" = RIEN ] || log "  ⚠ $PEER n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR."
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste l'actif, mais il ne sert PAS encore (tunnel démarré : $tunnel, API : $api)."
         alerter_site_coupe "$phase" "$SELF a repris la base, mais ne sert pas encore (tunnel démarré : $tunnel, API : $api) ; chez $PEER : $RESTE_CHEZ_LE_PAIR" "$(conseil_apres_retour)"
+        retirer_le_pair 120
+        [ "$RESTE_CHEZ_LE_PAIR" = RIEN ] || log "  ⚠ $PEER n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR."
     fi
 }
 
@@ -232,9 +236,11 @@ reste_chez_le_pair() {
     echo "${r:-RIEN}"
 }
 
-#  Relire le pair, et arrêter ce qui y tourne encore, pendant $1 secondes au plus
-#  (une reprise au moins). Un SSH rompu laisse sa commande FINIR chez le pair, donc
-#  après l'isolement. Pose RESTE_CHEZ_LE_PAIR : « RIEN », ou ce qui reste.
+#  Relire le pair et arrêter ce qui y tourne, PENDANT $1 secondes : « RIEN » doit
+#  tenir jusqu'à l'échéance, et c'est la DERNIÈRE lecture qui conclut. Un SSH rompu
+#  laisse sa commande finir chez le pair, donc parfois après une lecture à vide.
+#  0 : une lecture, et une reprise si elle trouve quelque chose.
+#  Pose RESTE_CHEZ_LE_PAIR : « RIEN », ou ce qui reste.
 RESTE_CHEZ_LE_PAIR="non relu"
 retirer_le_pair() {
     local fin lu reprises=0
@@ -244,12 +250,15 @@ retirer_le_pair() {
         RESTE_CHEZ_LE_PAIR=$(reste_chez_le_pair \
             "$(sed -n 's/^tunnel //p' <<< "$lu")" "$(grep -v '^tunnel' <<< "$lu")" "$(role_base_pair)" "$PROMU")
         RESTE_CHEZ_LE_PAIR=${RESTE_CHEZ_LE_PAIR:-"non relu"}
-        [ "$RESTE_CHEZ_LE_PAIR" = RIEN ] && return 0
-        [ "$reprises" -gt 0 ] && [ "$(date +%s)" -ge "$fin" ] && return 1
-        log "  ⚠ $PEER, relu : $RESTE_CHEZ_LE_PAIR — nouvel arrêt."
-        isoler_application_du_pair
-        isoler_base_pair_si_promue
-        reprises=$((reprises + 1))
+        if [ "$RESTE_CHEZ_LE_PAIR" = RIEN ]; then
+            [ "$(date +%s)" -ge "$fin" ] && return 0
+        else
+            [ "$reprises" -gt 0 ] && [ "$(date +%s)" -ge "$fin" ] && return 1
+            log "  ⚠ $PEER, relu : $RESTE_CHEZ_LE_PAIR — nouvel arrêt."
+            isoler_application_du_pair
+            isoler_base_pair_si_promue
+            reprises=$((reprises + 1))
+        fi
         sleep 10
     done
 }
@@ -269,9 +278,18 @@ isoler_application_du_pair() {
 }
 
 #  Une base promue puis isolée ne se relance pas : la redondance manque, et la
-#  prochaine bascule s'annulera tant qu'elle manque. Le geste se donne.
+#  prochaine bascule s'annulera tant qu'elle manque. Le geste se donne — selon ce
+#  qui a été RELU : « arrêtée » ne se dit pas d'une base encore en marche, ou non lue.
 conseil_apres_retour() {
     "$PROMU" || return 0
+    case "$RESTE_CHEZ_LE_PAIR" in *base*|"non relu")
+        printf '%s\n' "" \
+            "⚠ La base de $PEER, dont la promotion a été demandée, n'est PAS constatée à l'arrêt." \
+            "L'arrêter d'abord, le vérifier par « docker ps » sur $PEER, et SEULEMENT ensuite y refaire la réplique :" \
+            "  sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui" \
+            "Jamais de « docker compose up » sur $PEER : ce serait un second primaire." ""
+        return 0 ;;
+    esac
     printf '%s\n' "" \
         "⚠ $PEER n'a plus de réplique : sa base, promue puis isolée, est arrêtée. À refaire, sur $PEER :" \
         "  sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui" \

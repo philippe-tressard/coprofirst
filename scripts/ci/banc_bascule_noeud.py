@@ -90,6 +90,9 @@ def ssh(args: list[str]) -> int:
         if "while" in commande and panne(e, "orpheline-tunnel"):
             e["boucle_jusqu_a"] = e["horloge"] + 90
             return 255
+        if "while" in commande and panne(e, "orpheline-tardive"):
+            e["tunnel_a"] = e["horloge"] + 12  # après une première relecture du pair à vide
+            return 255
         #  Le sous-shell qui JUGE, avant la coupure, meurt sans rien écrire.
         if "getent" in commande and panne(e, "jugement-tue"):
             os.kill(_enfant_du_script(), signal.SIGKILL)
@@ -113,6 +116,9 @@ def passer(e: dict, secondes: float) -> None:
     """Le temps passe — et une boucle orpheline, chez le pair, relance son tunnel."""
     e["horloge"] += secondes
     if e["horloge"] < e.get("boucle_jusqu_a", 0):
+        e["noeuds"]["rpi2"]["tunnel"] = "active"
+    if e["horloge"] >= e.get("tunnel_a", float("inf")):
+        del e["tunnel_a"]
         e["noeuds"]["rpi2"]["tunnel"] = "active"
 
 

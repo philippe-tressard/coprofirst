@@ -100,6 +100,9 @@ def test_le_verrou_se_redate_avant_la_coupure_et_au_retour_arriere():
     retour = (RACINE / "lib" / "lib-retour-arriere.sh").read_text(encoding="utf-8")
     _, debut, corps = retour.partition("\nretour_arriere() {")
     assert debut and re.search(r"^ +verrou_dater\b", corps.partition("isoler_application")[0], re.M)
+    #  Et de nouveau avant les deux minutes de surveillance du pair.
+    avant_surveillance = corps.partition("retirer_le_pair 120")[0].partition("attendre_200")[2]
+    assert re.search(r"^ +verrou_dater\b", avant_surveillance, re.M)
 
 
 def test_le_verrou_du_PEER_ne_se_touche_que_dans_le_module():

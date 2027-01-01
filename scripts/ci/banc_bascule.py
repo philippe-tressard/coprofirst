@@ -140,6 +140,8 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
     gestes = (banc / "gestes").read_text()
     courriels = (banc / "courriels").read_text()
     journal = r.stdout + r.stderr
+    if "tunnel_a" in etat:  # une commande orpheline finit, que le script ait attendu ou non
+        etat["noeuds"]["rpi2"]["tunnel"] = "active"
     ecarts = [] if cas.un_instant else sorted(set(etat["violations"]))
     if cas.un_instant and not etat["violations"]:
         ecarts.append("la panne posée n'a pas produit deux primaires : le cas n'éprouve rien")
@@ -190,6 +192,8 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
         ecarts.append(f"courriel inattendu : {courriels.splitlines()[0]}")
     if cas.courriel and cas.courriel not in courriels:
         ecarts.append(f"aucun courriel ne dit « {cas.courriel} »")
+    if cas.courriel_tait and cas.courriel_tait in courriels:
+        ecarts.append(f"un courriel dit « {cas.courriel_tait} »")
     if ecarts and os.environ.get("BANC_BAVARD"):
         ecarts.append("\n" + journal + "\n--gestes\n" + gestes + "\n--courriels\n" + courriels)
     return ecarts
