@@ -142,3 +142,18 @@ cloturer_alerte() {
     log "$body"
     return 1
 }
+
+#  Une annonce DUE survit au passage qui la doit : gardée sur disque, dite quand le fait
+#  est constaté, effacée une fois partie. En mémoire aussi : un disque en lecture seule
+#  ne doit pas taire la reprise.
+ANNONCE_DUE=${ANNONCE_DUE:-/var/lib/hostachy/reprise-a-annoncer}
+retenir_annonce() {  # sujet · corps
+    ANNONCE_SUJET=$1 ANNONCE_CORPS=$2
+    { mkdir -p "${ANNONCE_DUE%/*}" && printf '%s\n' "$1" "$2" > "$ANNONCE_DUE"; } 2>/dev/null \
+        || log "  ⚠ Annonce non gardée sur disque ($ANNONCE_DUE) : elle ne survivra pas à ce passage."
+}
+dire_annonce_due() {
+    [ -n "${ANNONCE_SUJET:-}" ] || { [ -s "$ANNONCE_DUE" ] || return 0
+        ANNONCE_SUJET=$(head -n 1 "$ANNONCE_DUE"); ANNONCE_CORPS=$(tail -n +2 "$ANNONCE_DUE"); }
+    cloturer_alerte "$ANNONCE_SUJET" "$ANNONCE_CORPS" && { rm -f "$ANNONCE_DUE"; ANNONCE_SUJET=""; }
+}

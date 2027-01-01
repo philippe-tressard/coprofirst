@@ -23,11 +23,12 @@
 #  sur un même relevé. Les serveurs un par un ne font que NOMMER le coupable.
 #
 #  LE VERDICT juge l'effet, pas le nombre :
-#    • un tunnel n'y démarrerait pas dans sa limite → FAIL, même pour UN serveur : ni
-#      bascule ni failover ne sont possibles. Les serveurs annoncés par la box ont des
-#      ratés d'une minute plusieurs fois par jour (relevé du 20/10/2026) : le premier
-#      passage qui le voit dit WARN, le suivant FAIL (`confirmer_le_blocage`) ;
-#    • aucun des serveurs consultés ne répond → FAIL, tout de suite ;
+#    • un tunnel n'y démarrerait pas dans sa limite → FAIL, même pour UN serveur :
+#      aucune bascule n'est possible, ni failover vers ce nœud ;
+#    • aucun des serveurs consultés ne répond, ni les noms du tunnel → FAIL aussi ;
+#    • l'un comme l'autre se CONFIRME : les serveurs annoncés par la box ont des ratés
+#      d'une minute plusieurs fois par jour (relevé du 20/10/2026). Le premier passage
+#      qui le voit dit WARN, le suivant FAIL (`confirmer_le_blocage`) ;
 #    • l'un d'eux est muet, refuse ou traîne, mais un tunnel démarrerait → WARN ;
 #    • la glibc et cloudflared ne lisent que les TROIS premiers : le reste est
 #      compté comme ignoré, jamais jugé ;
@@ -58,7 +59,7 @@ NOMS_BLOQUES_MAX_S=2700
 
 # ── La collecte, exécutée sur CHAQUE nœud (reprise par COLLECT) ──────────────
 #  Fragment entre guillemets SIMPLES : AUCUNE apostrophe. Deux champs :
-#    dns_serveurs  « <adresse>,<ok|muet|injoignable|refus-N|vide>,<ms> » par serveur, dans
+#    dns_serveurs  « <adresse>,<ok|muet|injoignable|refus-N|vide|illisible>,<ms> » par serveur, dans
 #                  l'ordre du fichier, séparés par des espaces ; « aucun » si le
 #                  fichier n'en porte pas ; VIDE si rien n'a pu être mesuré
 #    dns_tunnel    ce que rend `noms_du_tunnel_sh`, la mesure de la bascule
@@ -74,7 +75,11 @@ serveurs = [m[1] for m in lus if len(m) > 1 and m[0] == "nameserver"]
 def demander(adresse):
     jeton = os.urandom(2)
     question = b"".join(bytes([len(p)]) + p.encode() for p in nom.split(".")) + b"\0\0\1\0\1"
-    famille, genre, _p, _c, ou = socket.getaddrinfo(adresse, port, type=socket.SOCK_DGRAM)[0]
+    try:
+        famille, genre, _p, _c, ou = socket.getaddrinfo(
+            adresse, port, type=socket.SOCK_DGRAM, flags=socket.AI_NUMERICHOST)[0]
+    except (OSError, UnicodeError):  # pas une adresse : la glibc et Go sautent la ligne
+        return "illisible", 0
     debut = time.monotonic()
     duree = lambda: int((time.monotonic() - debut) * 1000)
     try:
@@ -85,7 +90,7 @@ def demander(adresse):
             r = s.recv(4096)
             while r[:2] != jeton:
                 r = s.recv(4096)
-    except TimeoutError:
+    except (TimeoutError, socket.timeout):  # deux classes avant Python 3.10
         return "muet", duree()
     except OSError:  # port fermé, aucune route : connu aussitôt, sans attente
         return "injoignable", duree()
@@ -95,10 +100,10 @@ def demander(adresse):
     return ("ok" if r[6:8] != b"\0\0" else "vide"), duree()
 def juger(adresse):
     issue, ms = demander(adresse)
-    if issue != "ok":
+    if issue not in ("ok", "illisible"):
         time.sleep(1)
         issue, ms = demander(adresse)
-    return "%s,%s,%d" % (adresse, issue, ms)
+    return "%s,%s,%d" % (adresse.replace(",", ";"), issue, ms)
 with ThreadPoolExecutor(8) as file:
     print(" ".join(file.map(juger, serveurs)) or "aucun")
 FIN_PYTHON
@@ -115,14 +120,16 @@ echo "dns_tunnel=$(
 #    OK:<les serveurs et leur temps> | DEFAUT:<ce qui ne va pas> |
 #    AUCUN:<idem, et aucun ne résout> | INCONNU:<raison>
 etat_des_serveurs() {
-    local mot adresse issue ms n=0 repond=non bons="" maux="" ignores=""
+    local mot adresse issue ms n=0 repond=non bons="" maux="" ignores=0
     case "${1:-}" in
         "")    echo "INCONNU:rien n'a pu être mesuré"; return ;;
         aucun) echo "INCONNU:aucun serveur de noms dans /etc/resolv.conf"; return ;;
     esac
     for mot in $1; do
-        n=$((n + 1)); [ "$n" -le "$NOMS_SERVEURS_LUS" ] || break
         IFS=, read -r adresse issue ms <<< "$mot"
+        #  Elle ne prend pas la place d'un des trois : personne ne la lit.
+        [ "$issue" != illisible ] || { maux+="${maux:+ ; }« $adresse » n'est pas une adresse, personne ne la lit"; continue; }
+        n=$((n + 1)); [ "$n" -le "$NOMS_SERVEURS_LUS" ] || { ignores=$((ignores + 1)); continue; }
         case "$adresse" in 127.*|::1) echo "INCONNU:résolveur local ($adresse), les vrais serveurs ne se voient pas d'ici"; return ;; esac
         case "$ms" in ''|*[!0-9]*) echo "INCONNU:mesure illisible ($mot)"; return ;; esac
         case "$issue" in
@@ -134,8 +141,7 @@ etat_des_serveurs() {
             *) echo "INCONNU:mesure illisible ($mot)"; return ;;
         esac
     done
-    n=$(wc -w <<< "$1")
-    [ "$n" -le "$NOMS_SERVEURS_LUS" ] || ignores=" ($((n - NOMS_SERVEURS_LUS)) de plus dans la liste, que rien ne lit)"
+    [ "$ignores" -gt 0 ] && ignores=" ($ignores de plus dans la liste, que rien ne lit)" || ignores=""
     if [ "$repond" != oui ]; then echo "AUCUN:$maux$ignores"
     elif [ -n "$maux" ]; then echo "DEFAUT:$maux$ignores"
     else echo "OK:$bons$ignores"; fi
@@ -144,13 +150,15 @@ etat_des_serveurs() {
 #  PURE. $1 dns_serveurs · $2 dns_tunnel → OK:… | DEFAUT:… | AUCUN:… | BLOQUE:… | INCONNU:…
 #  L'effet l'emporte : un tunnel qui ne démarrerait pas bloque, quoi que disent les
 #  serveurs ; un tunnel qui démarrerait dément « aucun ne répond » (un raté passé).
+#  « AUCUN » ne se dit que si les noms du tunnel échouent AUSSI : muets pour la sonde
+#  de 3 s, des serveurs peuvent répondre en 5.
 verdict_serveurs_de_noms() {
     local serveurs effet
     serveurs=$(etat_des_serveurs "${1:-}")
     effet=$(verdict_noms_du_tunnel "${2:-}")
     case "$effet:$serveurs" in
         OK:AUCUN:*)        echo "DEFAUT:${serveurs#AUCUN:}" ;;
-        *:AUCUN:*)         echo "$serveurs" ;;
+        ECHEC:*:AUCUN:*)   echo "$serveurs" ;;
         LENT:*|ECHEC:*)    echo "BLOQUE:${effet#*:} — ${serveurs#*:}" ;;
         INCONNU:INCONNU:*) echo "$serveurs" ;;
         INCONNU:*)         echo "INCONNU:la résolution des noms du tunnel n'a pas pu être mesurée — ${serveurs#*:}" ;;
@@ -188,12 +196,13 @@ serveurs_de_noms_verdicts() {
         case "$v" in
             OK:*)     ok   "Serveurs de noms de $n : ${v#OK:}" ;;
             DEFAUT:*) warn "Serveurs de noms de $n : ${v#DEFAUT:} — un tunnel y démarrerait encore. $box" ;;
-            AUCUN:*)  fail "Serveurs de noms de $n : AUCUN ne résout — ${v#AUCUN:}. Ni le tunnel ni le courriel ne peuvent y démarrer ou partir. $box" ;;
-            BLOQUE:*) if confirmer_le_blocage "$n"; then
-                          fail "Serveurs de noms de $n : un tunnel n'y démarrerait PAS, donc ni bascule ni failover — ${v#BLOQUE:}. $box"
-                      else
-                          warn "Serveurs de noms de $n : un tunnel n'y démarrerait pas — ${v#BLOQUE:}. À confirmer au prochain passage"
-                      fi ;;
+            AUCUN:*|BLOQUE:*)
+                case "$v" in
+                    AUCUN:*) v="AUCUN ne résout, ni le tunnel ni le courriel ne peuvent y démarrer ou partir — ${v#AUCUN:}" ;;
+                    *)       v="un tunnel n'y démarrerait PAS, donc aucune bascule, ni failover vers lui — ${v#BLOQUE:}" ;;
+                esac
+                if confirmer_le_blocage "$n"; then fail "Serveurs de noms de $n : $v. $box"
+                else warn "Serveurs de noms de $n : $v. À confirmer au prochain passage"; fi ;;
             *)        warn "Serveurs de noms de $n INCONNUS : ${v#INCONNU:} — ni vert ni rouge" ;;
         esac
     done
@@ -222,9 +231,15 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "un serveur qui traîne" "DEFAUT:le n° 1 (192.0.2.1) met 1000 ms à répondre" "$(v "192.0.2.1,ok,1000")"
     t "tous répondent, mais les noms du tunnel restent introuvables : bloqué" BLOQUE "$(v "192.0.2.1,ok,9" "noms echec 20 15s" | cut -d: -f1)"
     t "aucun ne répond" "AUCUN:le n° 1 (192.0.2.1) ne répond pas ; le n° 2 (192.0.2.2) répond sans résoudre (vide)" "$(v "192.0.2.1,muet,3001 192.0.2.2,vide,8" "noms echec 12000 15s")"
+    t "muets pour la sonde, mais les noms du tunnel se résolvent, trop lentement : bloqué, pas « aucun »" BLOQUE "$(v "192.0.2.1,muet,3001 192.0.2.2,muet,3001" "$LENT" | cut -d: -f1)"
+    t "muets, et l'effet non mesuré : INCONNU" INCONNU "$(v "192.0.2.1,muet,3001" "" | cut -d: -f1)"
+    t "une ligne mal écrite : nommée, et les autres jugées" \
+        "DEFAUT:« 192.0.2.300 » n'est pas une adresse, personne ne la lit" "$(v "192.0.2.300,illisible,0 192.0.2.2,ok,9")"
+    t "… elle ne prend pas la place d'un des trois" "DEFAUT:« x » n'est pas une adresse, personne ne la lit ; le n° 3 (192.0.2.3) ne répond pas" \
+        "$(v "x,illisible,0 192.0.2.1,ok,1 192.0.2.2,ok,1 192.0.2.3,muet,1")"
     t "… démenti par les noms du tunnel, résolus juste après : un raté" DEFAUT "$(v "192.0.2.1,muet,3001" | cut -d: -f1)"
     t "le quatrième n'est lu par personne" AUCUN \
-        "$(v "192.0.2.1,muet,1 192.0.2.2,muet,1 192.0.2.3,muet,1 192.0.2.4,ok,1" "$LENT" | cut -d: -f1)"
+        "$(v "192.0.2.1,muet,1 192.0.2.2,muet,1 192.0.2.3,muet,1 192.0.2.4,ok,1" "noms echec 12000 15s" | cut -d: -f1)"
     t "… et il est compté" "OK:192.0.2.1 en 1 ms, 192.0.2.2 en 1 ms, 192.0.2.3 en 1 ms (1 de plus dans la liste, que rien ne lit)" \
         "$(v "192.0.2.1,ok,1 192.0.2.2,ok,1 192.0.2.3,ok,1 192.0.2.4,ok,1")"
     t "serveurs verts, mais l'effet non mesuré : INCONNU, jamais OK" INCONNU "$(v "192.0.2.1,ok,1" "" | cut -d: -f1)"
@@ -291,11 +306,16 @@ PY
     echo "nameserver" > "$d/resolv"
     t "aucun serveur écrit"  "aucun" "$(bash -c "$(collecte_serveurs_de_noms "$d/resolv")" | sed -n 's/^dns_serveurs=//p')"
     t "fichier absent : champ VIDE, jamais « aucun »" "" "$(bash -c "$(collecte_serveurs_de_noms "$d/absent")" | sed -n 's/^dns_serveurs=//p')"
+    printf 'nameserver 192.0.2.300\nnameserver a,b\nnameserver 127.0.0.1\n' > "$d/mal"
+    t "une adresse mal écrite ne vide pas le relevé" "192.0.2.300,illisible a;b,illisible 127.0.0.1,injoignable" \
+        "$(bash -c "$(collecte_serveurs_de_noms "$d/mal" 1)" | sed -n 's/^dns_serveurs=//p' | sed -E 's/,[0-9]+( |$)/\1/g')"
     releve=$(bash -c "$(collecte_serveurs_de_noms "$d/absent")" | sed -n 's/^dns_tunnel=//p')
     if [[ $releve =~ ^noms\ ok\ [0-9]{3,4}\ 15s$ ]]; then echo "PASS  la mesure de la bascule, telle quelle, sur une ligne"
     else echo "FAIL  la mesure de la bascule : [$releve]"; st=1; fi
     unset -f timeout systemctl getent date
     rm -rf "$d"
+    t "C41 est branché dans la conformité" 1 \
+        "$(bash -c '. "$1"; declare -f conformite_verdicts' _ "$(dirname "${BASH_SOURCE[0]}")/lib-conformite.sh" 2>/dev/null | grep -cE '^ *serveurs_de_noms_verdicts;?$')"
     t "aucune apostrophe dans le fragment (il vit entre guillemets simples)" 0 "$(collecte_serveurs_de_noms | grep -c "'")"
 
     echo "== les constats =="
@@ -310,7 +330,7 @@ PY
         "$(compte '^OK Serveurs de noms de rpi1 ')|$(compte '^WARN Serveurs de noms de rpi2 .*À confirmer')|$(compte '^FAIL')"
     t0=$(( $(date +%s) - 900 )); echo "$t0 $t0" > "$NOMS_BLOQUES_ETAT-rpi2"
     passage
-    t "un quart d'heure après, toujours bloqué → FAIL, pour UN serveur" 1 "$(compte '^FAIL Serveurs de noms de rpi2 .*ni bascule ni failover.*le n° 1 ')"
+    t "un quart d'heure après, toujours bloqué → FAIL, pour UN serveur" 1 "$(compte '^FAIL Serveurs de noms de rpi2 .*aucune bascule, ni failover vers lui.*le n° 1 ')"
     P_dns_tunnel=$VITE
     passage
     t "le tunnel démarrerait de nouveau → WARN, et le blocage est oublié" "1|non" \
@@ -320,8 +340,14 @@ PY
     t "un passage qui ne peut pas se noter → FAIL tout de suite, jamais un WARN sans fin" 1 "$(compte '^FAIL Serveurs de noms de rpi2')"
     NOMS_BLOQUES_ETAT=$d/etat/noms S_dns_serveurs="192.0.2.1,muet,3001" S_dns_tunnel="noms echec 12000 15s" P_dns_serveurs="" P_dns_tunnel=""
     passage
-    t "aucun ne résout → FAIL aussitôt ; rien de mesuré chez le pair → WARN, jamais OK" "1|1|0" \
-        "$(compte '^FAIL Serveurs de noms de rpi1 : AUCUN')|$(compte '^WARN Serveurs de noms de rpi2 INCONNUS')|$(compte '^OK')"
+    t "aucun ne résout, une minute : WARN ; rien de mesuré chez le pair → WARN, jamais OK" "1|1|0|0" \
+        "$(compte '^WARN Serveurs de noms de rpi1 : AUCUN.*À confirmer')|$(compte '^WARN Serveurs de noms de rpi2 INCONNUS')|$(compte '^OK')|$(compte '^FAIL')"
+    echo "$t0 $t0" > "$NOMS_BLOQUES_ETAT-rpi1"
+    passage
+    t "… encore là un quart d'heure après → FAIL" 1 "$(compte '^FAIL Serveurs de noms de rpi1 : AUCUN')"
+    echo "$t0 $t0" > "$NOMS_BLOQUES_ETAT-rpi1"; S_dns_tunnel=$LENT
+    passage
+    t "AUCUN puis bloqué : la même panne, toujours FAIL" 1 "$(compte '^FAIL Serveurs de noms de rpi1 : un tunnel')"
     PEER_OK=1
     passage
     t "pair injoignable → rien dit sur lui" 0 "$(compte rpi2)"

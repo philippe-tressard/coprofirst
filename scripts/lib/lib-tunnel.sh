@@ -108,6 +108,16 @@ cause_du_tunnel() {
     ' | awk '$0 != avant { print; avant = $0 }' | tail -n 3
 }
 
+#  La même, lue au journal de ce nœud : « rien » est un constat, un journal qui ne se
+#  lit pas n'en est pas un. `masquer_jeton` est celui de l'appelant.
+cause_relevee() {
+    local j c
+    j=$(journalctl -u cloudflared --since '-4 min' --no-pager -o cat 2>/dev/null) || j=""
+    case "$j" in ""|"-- No entries --") echo "INCONNUE — le journal de cloudflared ne se lit pas"; return ;; esac
+    c=$(cause_du_tunnel <<< "$j" | masquer_jeton)
+    echo "${c:-(rien avant son arrêt)}"
+}
+
 # ── Démarrer, en insistant ───────────────────────────────────────────────────
 #  $1 combien de temps insister (s). Rend 0 si l'unité est `active`, 1 sinon.
 #  Aucun `stop` à la fin : sur un échec, systemd la relance encore seul
@@ -180,6 +190,12 @@ cloudflared.service: Scheduled restart job, restart counter is at 1."
     autotest_egal "systemd renonce à relancer : dit" "cloudflared.service: Start request repeated too quickly." \
         "$(cause "cloudflared.service: Start request repeated too quickly." "$FIN")" || st=1
     autotest_egal "journal vide : rien" "" "$(cause "")" || st=1
+    . "$(dirname "${BASH_SOURCE[0]}")/lib-jeton-tunnel.sh"   # masquer_jeton
+    relevee() { J=$1 R=$2; journalctl() { printf '%s\n' "$J"; return "$R"; }; cause_relevee; unset -f journalctl; }
+    autotest_egal "le journal se lit : la cause" "limite de démarrage dépassée (systemd)" "$(relevee "$DEBUT"$'\n'"$LIMITE" 0 | cut -d: -f1 | sed 's/ $//')" || st=1
+    autotest_egal "il se lit, sans rien avant l'arrêt" "(rien avant son arrêt)" "$(relevee "$FIN" 0)" || st=1
+    autotest_egal "journalctl échoue : INCONNUE, jamais « rien »" INCONNUE "$(relevee "" 1 | cut -d' ' -f1)" || st=1
+    autotest_egal "aucune entrée : INCONNUE aussi" INCONNUE "$(relevee "-- No entries --" 0 | cut -d' ' -f1)" || st=1
     echo "== démarrer, avec systemctl et l'horloge simulés =="
     demarre() {  # $1 le nombre d'échecs avant de tenir · $2 combien de temps insister
         N=$1 bash -c 'h=0; n=0; e=activating

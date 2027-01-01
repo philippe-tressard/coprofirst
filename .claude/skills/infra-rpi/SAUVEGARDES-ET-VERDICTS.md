@@ -319,8 +319,8 @@ bascule (`noms_du_tunnel_sh`, `verdict_noms_du_tunnel`) : un tunnel y démarrera
 |---|---|---|
 | `Serveurs de noms de <nœud> : <adresse> en N ms…` | les trois premiers résolvent | — |
 | WARN `… un tunnel y démarrerait encore` | un serveur est muet, refuse ou traîne, sans effet pour l'instant | réglage DHCP de la box, pas du dépôt : sortir ce serveur de la liste |
-| WARN `… À confirmer au prochain passage`, puis FAIL `un tunnel n'y démarrerait PAS` | ni bascule (elle refuse de couper) ni failover vers ce nœud, fût-ce pour un seul serveur | le même réglage, sans attendre la nuit |
-| FAIL `AUCUN ne résout` | plus de tunnel au prochain démarrage, plus de courriel | box ou opérateur ; l'actif sert tant que son tunnel tient |
+| WARN `… À confirmer au prochain passage`, puis FAIL `un tunnel n'y démarrerait PAS` | aucune bascule (elle refuse de couper), ni failover vers ce nœud, fût-ce pour un seul serveur | le même réglage, sans attendre la nuit |
+| WARN puis FAIL `AUCUN ne résout` | les noms du tunnel échouent aussi : plus de tunnel au prochain démarrage, plus de courriel | box ou opérateur ; l'actif sert tant que son tunnel tient |
 | WARN `INCONNUS` | rien de mesuré, ou un résolveur local | `python3` et `/etc/resolv.conf` sur le nœud |
 
 Le FAIL attend un second passage parce que les serveurs de la box ont des ratés d'une minute

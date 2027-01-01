@@ -14,7 +14,7 @@
 #                                     `prendre_la_main` — DÉCIDER, puis ISOLER,
 #                                     puis PROMOUVOIR, jamais dans un autre ordre
 #    4. que conseiller ensuite ?      `conseil_apres_failover`, dit par
-#                                     `rendre_compte_du_failover`
+#                                     `rendre_compte_du_failover` (lib-reprise.sh)
 #
 #  🔴 L'INCIDENT DU 15/10/2026 (#1997). Le failover a isolé rpi2 à 20:03:02, la
 #  seconde même où son auto-deploy commençait un déploiement, lancé sur la foi
@@ -257,35 +257,6 @@ conseil_apres_failover() {
     esac
 }
 
-# ── 5. Le compte rendu, une fois le rôle pris ────────────────────────────────
-#  $1 le code du site public, relu. Lit ACTIVE, SELF, ISOLEMENT (comme
-#  `prendre_la_main`) ; `log`, `alert_if_not_in_cooldown` et `cloturer_alerte` de
-#  l'appelant. Réussi : il CLÔT l'alerte et porte le geste qui reste, quel que soit
-#  le dernier courriel envoyé (#4468).
-rendre_compte_du_failover() {
-    if [ "$1" = "200" ]; then
-        log "  ✅ Failover réussi — $SELF est maintenant actif (HTTP 200)."
-        cloturer_alerte "[5Hostachy] ✅ Site rétabli par failover : $ACTIVE HS → $SELF actif" \
-            "Le RPi actif ($ACTIVE) ne répondait plus.
-Failover automatique effectué vers $SELF.
-
-Le site répond à nouveau (HTTP 200).
-$(conseil_apres_failover "$ACTIVE" "$ISOLEMENT")
-
-Date : $(date '+%d/%m/%Y à %H:%M')"
-    else
-        log "  ❌ Failover échoué — site toujours HS (HTTP $1)."
-        alert_if_not_in_cooldown "[5Hostachy] ❌ Site HS — failover échoué ($ACTIVE et $SELF inopérants)" \
-            "Le site ne répond plus (HTTP $1).
-Le RPi actif ($ACTIVE) est HS et la tentative de failover vers $SELF a aussi échoué.
-
-Intervention manuelle requise sur les deux machines.
-$(conseil_apres_failover "$ACTIVE" "$ISOLEMENT")
-
-Date : $(date '+%d/%m/%Y à %H:%M')"
-    fi
-}
-
 # ── Autotest (job CI `test-scripts`) ──────────────────────────────────────────
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     fail=0
@@ -432,31 +403,6 @@ isole-sans-verrou" 0)"
     case "$c" in *reconstruire-replique.sh*--oui*) echo "PASS  nomme reconstruire-replique.sh" ;; *) echo "FAIL  $c"; fail=1 ;; esac
     case "$c" in *"bascule manuelle"*) echo "FAIL  conseille une bascule"; fail=1 ;; *) echo "PASS  ne conseille pas la bascule (impossible sans réplique)" ;; esac
     case "$(conseil_apres_failover rpi2 injoignable)" in *"PAS pu être isolé"*) echo "PASS  ancien actif non isolé : dit" ;; *) echo "FAIL  injoignable non dit"; fail=1 ;; esac
-
-    echo "== rendre_compte_du_failover : la reprise clôt l'alerte, silence ou pas (#4468) =="
-    #  L'envoi et la marque de silence sont ceux de lib-alert ; seul le SMTP est simulé.
-    ALERT_COOLDOWN_FILE=$(mktemp) ALERT_REPO=/nulle-part CLOTURE_PAUSE_S=0
-    # shellcheck source=lib-alert.sh
-    source "$_LIB_FAILOVER/lib-alert.sh"
-    alert_send_email() { N_ENVOIS=$((N_ENVOIS + 1)); SUJET=$1 CORPS=$2; [ "$N_ENVOIS" -gt "$REFUS_SMTP" ]; }
-    compte() {  # $1 code du site · $2 l'alerte date de (s) · $3 combien d'envois le SMTP refuse
-        N_ENVOIS=0 SUJET="" CORPS="" REFUS_SMTP=${3:-0} ACTIVE=rpi2 SELF=rpi1 ISOLEMENT=isole
-        echo $(( $(date +%s) - $2 )) > "$ALERT_COOLDOWN_FILE"
-        rendre_compte_du_failover "$1" >/dev/null || true
-    }
-    compte 200 600
-    ok_ko "01/01/2027 : alerte de 600 s, la reprise part quand même" 1 "$N_ENVOIS"
-    case "$SUJET" in *"Site rétabli"*) echo "PASS  son sujet dit le site rétabli" ;; *) echo "FAIL  sujet : $SUJET"; fail=1 ;; esac
-    case "$CORPS" in *"SUR rpi2"*reconstruire-replique.sh*--oui*) echo "PASS  il porte le geste qui reste, et où" ;; *) echo "FAIL  corps : $CORPS"; fail=1 ;; esac
-    ok_ko "l'alerte est close : la panne suivante ne sera pas tue" non "$([ -f "$ALERT_COOLDOWN_FILE" ] && echo oui || echo non)"
-    compte 200 600 2
-    ok_ko "SMTP qui refuse deux fois : le troisième essai part"     3 "$N_ENVOIS"
-    compte 200 600 9
-    ok_ko "SMTP muet : trois essais, pas davantage"                 3 "$N_ENVOIS"
-    ok_ko "… et l'alerte n'est pas close"                           oui "$([ -f "$ALERT_COOLDOWN_FILE" ] && echo oui || echo non)"
-    compte 503 600
-    ok_ko "failover échoué : le délai de silence vaut toujours"     0 "$N_ENVOIS"
-    rm -f "$ALERT_COOLDOWN_FILE"
 
     [ $fail -eq 0 ] && echo "== lib-failover : TOUS OK ==" || echo "== lib-failover : ÉCHECS =="
     exit $fail

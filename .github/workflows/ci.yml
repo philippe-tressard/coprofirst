@@ -747,7 +747,7 @@ jobs:
           bash scripts/lib/lib-volumes.sh           --selftest
           bash scripts/lib/lib-image-utilitaire.sh  --selftest
           bash scripts/exploitation/boot-role-guard.sh   --selftest
-          # Le failover (#1997, #2000) : décider, PUIS isoler l'ancien actif, PUIS promouvoir — `health-watch.sh --selftest` relaie `lib-failover.sh`, qui joue l'isolement sur un vrai verrou.
+          bash scripts/lib/lib-reprise.sh           --selftest   # puis le failover (#1997, #2000) : décider, PUIS isoler, PUIS promouvoir ; `lib-failover.sh` joue l'isolement sur un vrai verrou
           bash scripts/exploitation/health-watch.sh      --selftest
           bash scripts/lib/lib-failover.sh          --selftest
           # La bascule ENTIÈRE sur deux nœuds simulés, une panne à la fois (#4468) : jamais deux primaires.
