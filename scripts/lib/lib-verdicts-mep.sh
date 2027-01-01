@@ -275,40 +275,6 @@ verdict_cache() {          # $1 = taille brute rendue par docker system df (ex. 
   [ "$go" -lt "$CACHE_BUILD_MAX_GB" ] && echo OK || echo FAIL
 }
 
-verdict_alerte() {         # $1 = âge de la dernière « Alerte envoyée », $2 = âge du dernier [FAIL]
-                           # $3 = âge de la dernière EXÉCUTION de check-reliability
-                           # $4 = âge maximal toléré pour $3
-  #  Le canal n'écrit QUE lorsqu'il a quelque chose à dire : son silence est normal
-  #  s'il n'y a rien à signaler. On ne peut donc conclure qu'en croisant les deux.
-  #  Les lignes « Email KO » ne servent pas : elles ne sont pas horodatées — constat
-  #  du 02/08/2026, où le point a été classé INCONNU alors que l'utilisateur venait
-  #  de recevoir deux alertes.
-  #
-  #  ⚠️ $3 et $4 ajoutés le 11/08/2026 (#306). Le silence a DEUX causes : « rien à
-  #  signaler » et « le producteur de FAIL ne tourne plus ». Pendant les 2 h 15 où
-  #  check-reliability était mort sur l'actif, ce point a répondu OK deux fois de
-  #  suite — zéro FAIL au journal, donc rien à envoyer, donc tout va bien. Il a
-  #  autorisé deux MEP en affirmant que le canal d'alerte allait bien, alors que
-  #  ce qui l'alimente n'existait plus. Un contrôle qui ne peut pas s'exécuter
-  #  rend INCONNU, jamais OK — c'est la première règle de la skill `mep-precheck`,
-  #  et c'est un point du pré-check qui l'enfreignait.
-  #
-  #  La vivacité ne conditionne QUE la conclusion tirée du silence : un échec déjà
-  #  écrit prouve que le producteur a tourné, et la suite garde sa logique.
-  if [ -z "$2" ]; then
-    [ -z "$3" ] && { echo INCONNU; return; }
-    case "$3" in (*[!0-9]*) echo INCONNU; return ;; esac
-    { [ -z "$4" ] || case "$4" in (*[!0-9]*) true ;; (*) false ;; esac; } && { echo INCONNU; return; }
-    [ "$3" -gt "$4" ] && { echo INCONNU; return; }        # producteur muet : on ne sait pas
-    echo OK; return                                       # producteur vivant, rien à signaler
-  fi
-  case "$2" in (*[!0-9]*) echo INCONNU; return ;; esac
-  [ -z "$1" ] && { echo FAIL; return; }                  # un échec, aucune alerte : muet
-  case "$1" in (*[!0-9]*) echo INCONNU; return ;; esac
-  #  Cooldown d'une heure : une alerte peut légitimement suivre son échec de 60 min.
-  [ "$1" -le $(( $2 + 60 )) ] && echo OK || echo FAIL
-}
-
 # ── Contrat du module ────────────────────────────────────────────────────────
 #  Rejeu local de la CI (#319). Le point 0c regarde la CI DISTANTE et PASSÉE ;
 #  celui-ci regarde ce qu'on s'apprête à pousser. La trace est écrite par
