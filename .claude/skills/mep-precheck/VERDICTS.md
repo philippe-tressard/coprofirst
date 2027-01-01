@@ -183,8 +183,9 @@
   échec plus récent ou passé l'échéance ; INCONNU si la date du `dernier` est illisible ;
   ÉCART « à retirer » quand le point est redevenu vert. Borne et échéance s'écrivent
   `AAAA-MM-JJ HH:MM ±HHMM`, fuseau compris, et la borne est déjà passée : toute autre
-  ligne n'excuse rien (« illisible », FAIL ; ÉCART si le point est vert) — vaut aussi
-  pour les points 5 et 22. Règle et cas : `juger_exception`
+  ligne n'excuse rien (« illisible », FAIL ; ÉCART si le point est vert). De même une
+  échéance trop lointaine : la durée admise à partir d'aujourd'hui est
+  `DUREE_MAX_EXCEPTION_J`, que le détail dit (#4477). Vaut aussi pour les points 5 et 22. Règle et cas : `juger_exception`
   (`scripts/lib/lib-precheck-exception.sh`, `--selftest`) — tout point qui mesure un
   fait daté peut l'appeler : le 9, le 5 (#3230) et le 22 (#4474).
 
