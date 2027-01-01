@@ -49,6 +49,7 @@ class Cas:
     sert: str | None = "rpi1"  # le nœud qui répond au public à la fin ; None : aucun
     code: int = 1
     joignable: bool = True  # le pair répond-il encore à la fin ?
+    actif_du_pair: str = "rpi2"  # ce que dit le `.active` du pair, s'il a pris la main
     noyau: str = "exit 0"  # ce que fait noyau-standby.sh, en tout dernier
     coupure: bool = True  # le tunnel de l'actif a-t-il été arrêté ?
     dit: tuple = ()  # motifs attendus au journal
@@ -84,6 +85,12 @@ CAS = [
         pannes={"compose-stop-rpi1": 1},
         dit=("ÉCHEC en phase 2", ANNULEE),
         courriel="phase 2",
+    ),
+    Cas(
+        "l'arrêt du primaire local échoue : le pair n'est pas promu (phase 3)",
+        pannes={"compose-stop-base-rpi1": True},
+        dit=("ÉCHEC en phase 3", ANNULEE),
+        courriel="phase 3",
     ),
     Cas(
         "la promotion échoue",
@@ -146,6 +153,15 @@ CAS = [
         courriel="phase 5",
     ),
     Cas(
+        "la fin manque (phase 7) : ce nœud ne se croit plus actif, et cela se dit",
+        pannes={"ssh-phase-7": True},
+        sert="rpi2",
+        actif_du_pair="rpi1",
+        code=255,  # celui de la commande qui a échoué
+        dit=("ÉCHEC en phase 7",),
+        courriel="sa fin a échoué",
+    ),
+    Cas(
         "le nouveau standby redémarre pour son noyau : ce n'est pas un échec",
         noyau='kill -TERM "$PPID"; sleep 1',
         sert="rpi2",
@@ -198,6 +214,15 @@ CAS = [
 ]
 
 
+def table_des_noeuds(racine: pathlib.Path) -> list[list[str]]:
+    """La table hôte ⇄ rôle ⇄ adresse de `lib-role.sh`, jamais recopiée (#3467)."""
+    trouvee = re.search(
+        r'^ROLE_TABLE="([^"]+)"', (racine / "scripts/lib/lib-role.sh").read_text(), re.M
+    )
+    assert trouvee, "ROLE_TABLE introuvable dans lib-role.sh"
+    return [ligne.split(":") for ligne in trouvee.group(1).split()]
+
+
 def _noeud(
     banc: pathlib.Path, racine: pathlib.Path, nom: str, ip: str, actif: bool, noyau: str
 ) -> None:
@@ -222,8 +247,9 @@ def jouer(cas: Cas, racine: pathlib.Path) -> list[str]:
     assert bash, "bash introuvable"
     with tempfile.TemporaryDirectory() as d:
         banc = pathlib.Path(d).resolve()
-        _noeud(banc, racine, "rpi1", "192.168.1.222", True, cas.noyau)
-        _noeud(banc, racine, "rpi2", "192.168.1.223", False, cas.noyau)
+        table = table_des_noeuds(racine)
+        for _, role, ip in table:
+            _noeud(banc, racine, role, ip, role == "rpi1", cas.noyau)
         (banc / "bin").mkdir()
         faux = banc / "faux"
         faux.write_text(
@@ -269,6 +295,7 @@ def jouer(cas: Cas, racine: pathlib.Path) -> list[str]:
             "BANC": str(banc),
             "BANC_BASH": bash,
             "BANC_NOEUD": "rpi1",
+            "BANC_TABLE": " ".join(":".join(n) for n in table),
             "ALERT_COOLDOWN_FILE": str(banc / "silence"),
             "ATTENTE_API_RETOUR": "2",
             "ALERT_REPO": str(banc / "rpi1"),
@@ -310,9 +337,13 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
     if cas.sert and sert != [cas.sert]:
         ecarts.append(f"sert : {sert or 'personne'}, attendu {cas.sert} — {etat['noeuds']}")
     if cas.sert:
-        actif = (banc / cas.sert / ".active").read_text().strip()
-        if actif != cas.sert:
-            ecarts.append(f".active de {cas.sert} dit {actif}")
+        for n, attendu in (
+            ("rpi1", cas.sert),
+            ("rpi2", cas.actif_du_pair if cas.sert == "rpi2" else "rpi1"),
+        ):
+            actif = (banc / n / ".active").read_text().strip()
+            if actif != attendu:
+                ecarts.append(f".active de {n} dit {actif}, attendu {attendu}")
         for n in ("rpi1", "rpi2"):
             publique = "ORIGIN=https://" in (banc / n / ".env").read_text()
             if publique != (n == cas.sert):

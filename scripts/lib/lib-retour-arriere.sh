@@ -16,7 +16,7 @@
 #
 #  L'appelant fournit `log`, `DRY_RUN`, `REPO`, `SELF`, `SELF_IP`, `PEER`,
 #  `PEER_IP`, `SSH_CMD`, et charge lib-applicatifs, lib-promotion, lib-parite,
-#  lib-sonde, lib-tunnel, lib-verrou et lib-alert.
+#  lib-sonde, lib-tunnel, lib-ssh-noeuds, lib-verrou et lib-alert.
 # =============================================================================
 
 #  PostgreSQL (DI-7b) : vrai dès que la réplique du pair est PROMUE. Une promotion
@@ -55,7 +55,12 @@ sortie_de_bascule() {  # $1 = code de sortie du script
         faite)
             if [ "$1" -ne 0 ]; then
                 log "⚠️  ÉCHEC en phase $PHASE (code $1) : $PEER sert, mais la fin de la bascule manque."
-                $DRY_RUN || alerter_fin_manquante
+                if ! $DRY_RUN; then
+                    #  Ce nœud ne sert plus : qu'il ne se croie pas actif, son
+                    #  auto-deploy relancerait l'ancien primaire.
+                    echo "$PEER" > "$REPO/.active"
+                    alerter_fin_manquante
+                fi
             fi ;;
         finie) ;;
         *)  [ "$1" -eq 0 ] || log "Bascule arrêtée en phase $PHASE (code $1) — rien n'a été coupé, $SELF sert toujours." ;;
@@ -76,7 +81,7 @@ raison_de_ne_pas_couper() {
         || { echo "la réplique de $PEER ne rejoue pas le journal du primaire"; return 0; }
     #  Le pair, pour prendre la main ; CE nœud, pour que le retour arrière ait un tunnel.
     for n in "$PEER" "$SELF"; do
-        if [ "$n" = "$PEER" ]; then v=$($SSH_CMD ptressard@"$PEER_IP" "$(noms_du_tunnel_sh)" 2>/dev/null)
+        if [ "$n" = "$PEER" ]; then v=$($SSH_CMD "$SSH_NOEUDS_COMPTE@$PEER_IP" "$(noms_du_tunnel_sh)" 2>/dev/null)
         else v=$(bash -c "$(noms_du_tunnel_sh)" 2>/dev/null); fi
         v=$(verdict_noms_du_tunnel "$v")
         case "$v" in
@@ -170,7 +175,7 @@ retour_arriere() {  # $1 = la phase en échec
             "La bascule du $(date '+%d/%m/%Y à %H:%M') a échoué en phase : $phase
 Le retour arrière s'est joué : $SELF ($SELF_IP) sert de nouveau.
 $(conseil_apres_retour)
-Journal : ssh ptressard@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
     else
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste l'actif, mais il ne sert PAS encore (tunnel démarré : $tunnel, API : $api)."
         alerter_site_coupe "$phase" "$SELF a repris la base, mais ne sert pas encore (tunnel démarré : $tunnel, API : $api)" "$(conseil_apres_retour)"
@@ -182,7 +187,7 @@ Journal : ssh ptressard@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
 isoler_application_du_pair() {
     local sh="cd /opt/5hostachy || exit 1; sudo -n systemctl stop cloudflared 2>/dev/null; docker compose stop $SERVICES_APPLICATIFS 2>/dev/null"
     "$PROMU" && sh="$sh; . scripts/lib/lib-env-role.sh && env_role_appliquer .env standby $PEER_IP"
-    if $SSH_CMD ptressard@"$PEER_IP" "$sh" 2>/dev/null; then
+    if $SSH_CMD "$SSH_NOEUDS_COMPTE@$PEER_IP" "$sh" 2>/dev/null; then
         log "  → $PEER : tunnel et application arrêtés."
     else
         log "  ⚠ $PEER : arrêt du tunnel et de l'application NON confirmé."
@@ -211,7 +216,7 @@ Si la base de $SELF est arrêtée, ne la relancer QU'APRÈS avoir arrêté celle
   sur $PEER : cd /opt/5hostachy && docker compose stop $SERVICES_APPLICATIFS $SERVICE_BASE
   sur $SELF : cd /opt/5hostachy && echo $SELF > .active && docker compose up -d --no-recreate $SERVICE_BASE && docker compose up -d $SERVICES_APPLICATIFS && sudo systemctl start cloudflared
 $3
-Journal : ssh ptressard@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
 }
 
 alerter_fin_manquante() {
@@ -223,5 +228,5 @@ alerter_fin_manquante() {
   sur $PEER : sudo systemctl enable cloudflared
   sur $SELF : sudo systemctl disable cloudflared
   sur $SELF : sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui
-Journal : ssh ptressard@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
 }

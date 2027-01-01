@@ -23,8 +23,10 @@ import time
 
 BANC = pathlib.Path(os.environ["BANC"])
 NOEUD = os.environ.get("BANC_NOEUD", "rpi1")
-HOTES = {"rpi1": "PhT-RB5", "rpi2": "PhT-RB5i2"}
-ADRESSES = {"192.168.1.222": "rpi1", "192.168.1.223": "rpi2"}
+#: Hôte, rôle et adresse de chaque nœud : la table de `lib-role.sh`, lue par le banc.
+TABLE = [ligne.split(":") for ligne in os.environ["BANC_TABLE"].split()]
+HOTES = {role: hote for hote, role, _ in TABLE}
+ADRESSES = {ip: role for _, role, ip in TABLE}
 CONTENEURS = {
     "api": "hostachy_api",
     "front": "hostachy_front",
@@ -78,6 +80,8 @@ def ssh(args: list[str]) -> int:
     commande = " ".join(args[1:])
     with Etat() as e:
         if e["promu"] and panne(e, "ssh-apres-promotion"):
+            return 255
+        if "/.active" in commande and "echo" in commande and panne(e, "ssh-phase-7"):
             return 255
     env = {**os.environ, "BANC_NOEUD": cible}
     commande = commande.replace("/opt/5hostachy", str(BANC / cible))
@@ -133,7 +137,8 @@ def docker(args: list[str]) -> int:
             return 1
         with Etat() as e:
             en_marche = e["noeuds"][NOEUD]["services"]
-            if panne(e, f"compose-{args[1]}-{NOEUD}"):
+            base = "-base" if services == ["postgres"] else ""
+            if panne(e, f"compose-{args[1]}{base}-{NOEUD}"):
                 return 1
             for s in services:
                 if args[1] == "up" and s not in en_marche:
