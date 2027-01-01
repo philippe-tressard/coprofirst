@@ -23,7 +23,7 @@
 import type { Page } from '@playwright/test';
 import { DEPOT_SOURCE, NOM_PLATEFORME, SITE_PLATEFORME } from '../src/lib/plateforme';
 import { expect, MEMBRE_CS, simulerApi, test } from './aides';
-import { maintenant } from './horloge';
+import { anneeDeParis } from './horloge';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 //  La version seule — ni empreinte ni date de build accolées.
@@ -45,9 +45,7 @@ test('sans réglage, la carte montre la marque, les mentions et les liens', asyn
 	await expect(nom).toHaveText('5Hostachy');
 	//  « en gras » : la partie non négociable de la maquette.
 	await expect(nom).toHaveCSS('font-weight', '700');
-	await expect(pied.locator('.mentions')).toContainText(
-		`© ${new Date(maintenant()).getFullYear()}`,
-	);
+	await expect(pied.locator('.mentions')).toContainText(`© ${anneeDeParis()}`);
 	await expect(pied.locator('.mentions').getByText(VERSION)).toBeVisible();
 	const liens = pied.getByRole('navigation', { name: 'Pied de page' });
 	await expect(liens.getByRole('link')).toHaveText([
@@ -201,7 +199,7 @@ test('Admin › Connexion et pied de page : la marque est fixe, la pastille masq
 });
 
 test('l’ordre réglé vaut dans chaque place, le préfixe et l’année se lisent', async ({ page }) => {
-	const courante = new Date(maintenant()).getFullYear();
+	const courante = anneeDeParis();
 	await simulerApi(page, (chemin) =>
 		chemin === '/api/config'
 			? {
