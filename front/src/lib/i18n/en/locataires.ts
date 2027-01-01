@@ -1,6 +1,6 @@
 /**
  * Le domaine « locataires » du catalogue anglais (#4323) : deux locataires sur un même lot, ceux
- * qui s'y sont suivis, et la liste des baux (#4364). La clé est le libellé français. Contrôle : `npm run lint:catalogue`.
+ * qui s'y sont suivis, la liste des baux (#4364), et le lot qui attend le conseil (#4482). La clé est le libellé français. Contrôle : `npm run lint:catalogue`.
  */
 export const LOCATAIRES: Record<string, string> = {
 	'Deux locataires sur un même lot': 'Two tenants in the same unit',
@@ -41,4 +41,8 @@ export const LOCATAIRES: Record<string, string> = {
 	'du {debut} au {fin}': 'from {debut} to {fin}',
 	'jusqu’au {date}': 'until {date}',
 	'parti, date inconnue': 'left, date unknown',
+	'Un lot déjà loué ou promis attend l’accord du conseil syndical.':
+		"A unit already let or promised needs the co-owners' council's approval.",
+	'Rattaché : {lots}.': 'Linked: {lots}.',
+	'En attente du conseil syndical : {attente}.': "Waiting for the co-owners' council: {attente}.",
 };

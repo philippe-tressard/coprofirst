@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.130.0",
+  "version": "1.131.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -5524,7 +5524,10 @@
         "en place": "current tenant",
         "du {debut} au {fin}": "from {debut} to {fin}",
         "jusqu’au {date}": "until {date}",
-        "parti, date inconnue": "left, date unknown"
+        "parti, date inconnue": "left, date unknown",
+        "Un lot déjà loué ou promis attend l’accord du conseil syndical.": "A unit already let or promised needs the co-owners' council's approval.",
+        "Rattaché : {lots}.": "Linked: {lots}.",
+        "En attente du conseil syndical : {attente}.": "Waiting for the co-owners' council: {attente}."
       }
     },
     "categorieActualite": {
