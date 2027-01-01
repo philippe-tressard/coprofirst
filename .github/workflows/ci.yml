@@ -740,7 +740,7 @@ jobs:
           bash scripts/poste/conduire-mep.sh        --selftest
           # L'exception DATÉE d'un point du pré-check : vérifiée par le point, FAIL
           # passée l'échéance ou au premier fait plus récent (#2631).
-          bash scripts/lib/lib-precheck-exception.sh --selftest
+          bash scripts/lib/lib-precheck-exception.sh --selftest; bash scripts/lib/lib-precheck-replication.sh --selftest
           # Point 20 : la sonde de l'ordre du menu servi (#1114), décision pure.
           node front/scripts/sonde-pages-order.mjs  --selftest
           # La FORME du geste d'installation dans un volume du peer, sans `sudo` (#582).
