@@ -43,7 +43,8 @@ conduite à tenir.
 | Le rôle de la base d'un nœud ? | `docker exec hostachy_postgres psql -U coprofirst -d coprofirst -Atc "select pg_is_in_recovery()"` — `t` réplique, `f` primaire |
 | Refaire la réplique du standby | `sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh` (simulation), puis `--oui` — efface la base LOCALE et la copie du primaire (`pg_basebackup -R`) ; refuse sur l'actif, sans primaire joignable |
 | Changer d'actif | la bascule promeut la réplique du pair (phases 3-4), le failover et `boot-role-guard` aussi ; l'ancien primaire est reconstruit en réplique — tout passe par `lib-promotion.sh` |
-| La bascule échoue après la promotion (#2318) | le rollback ISOLE le pair (application, tunnel, base promue), RELIT sa base, puis relance la base locale (`--no-recreate`) et l'application — `decider_base_au_rollback` (`lib-promotion.sh`). Journal : `→ Conteneurs locaux relancés (base, puis application)` ; ou `⛔ Base locale NON relancée` — le pair porte encore un primaire, ou il est illisible : site coupé, la ligne donne les gestes (isoler chez le pair, puis relancer ici) |
+| La bascule s'annule AVANT de couper (#4468) | `peut_on_couper` (`lib-retour-arriere.sh`), juste avant la phase 2 : la réplique du pair reçoit et rejoue le journal, et les noms du tunnel se résolvent dans la limite de démarrage de son unité, **sur les deux nœuds** (`lib-tunnel.sh` ; 7 recherches au démarrage, 15 s sur l'unité livrée). Journal : `⛔ Bascule annulée AVANT la coupure : <raison>` — site intact, courriel. Sans réplique chez le pair, c'est le cas chaque nuit jusqu'à `reconstruire-replique.sh --oui` sur lui |
+| La bascule échoue après avoir coupé (#2318, #4468) | le retour arrière se décide à la SORTIE du script (piège EXIT, « une phase est ouverte »), jamais par un piège ERR, qu'une fonction n'hérite pas : le 01/01/2027 il ne s'était pas joué. Il ISOLE le pair (tunnel, application, base promue), RELIT sa base (trois essais), puis relance la base locale (`--no-recreate`), l'application et le tunnel — `decider_base_au_rollback` (`lib-promotion.sh`) —, et RELIT le pair après la relance (`retirer_le_pair`, deux minutes) : une commande au SSH rompu finit chez lui après l'isolement. Journal : `BASCULE ANNULÉE … reste actif` seulement si le tunnel et l'API répondent et que le pair est relu à l'arrêt ; `… n'est pas constaté à l'arrêt : <ce qui tourne>` sinon ; ou `⛔ Base locale NON relancée` — le pair porte encore un primaire, ou il est illisible : site coupé, `.active` de ce nœud désigne le pair (son auto-deploy ne relance rien), et le courriel donne les gestes. Après une promotion, le pair n'a plus de réplique : le courriel donne la commande. 🔒 `scripts/ci/banc_bascule.py` joue le script entier sur deux nœuds simulés, une panne à la fois |
 | Le failover (#1997, #2000) | `lib-failover.sh` : s'abstient tant que l'actif **se redéploie** (son verrou d'auto-deploy, borné à 15 min) ; DÉCIDE de la base locale avant tout geste (illisible ou absente : l'ancien actif n'est pas touché) ; ISOLE l'ancien actif en un appel, sous son verrou de déploiement (attente 5 min), `.active` réécrit avant l'arrêt de l'application, de la base et du tunnel ; renonce si l'actif sert en LAN sans pouvoir être isolé (deux primaires sinon) ; PUIS promeut. Le courriel nomme `reconstruire-replique.sh` sur l'ancien actif |
 | L'API de l'actif figée, le nœud sain (#3898) | avant de basculer, quand l'API de l'actif ne répond pas en LAN, `health-watch` la REDÉMARRE sur place par le SSH des nœuds (`lib-redemarrage-api.sh`) : la commande relit chez l'actif `.active` (qui le nomme), l'API en marche, la base saine et l'API muette aussi en local — un `docker compose restart` DÉMARRE un conteneur arrêté —, prend son verrou de déploiement, garde les 400 dernières lignes de l'API dans `/tmp/hostachy-api-figee-*.log` chez lui, puis redémarre `api` seule ; si elle répond en LAN dans la minute, pas de failover (courriel « redémarrée sur place »). SSH muet, refus, API toujours muette, ou second gel dans l'heure (`/var/lib/hostachy/api-redemarree-<actif>` chez le standby) : le failover, inchangé. Le 22/12/2026 un gel de l'API avait coûté 3 h 50 sans réplique |
 | L'ancien actif après un failover | sa base est ARRÊTÉE : `boot-role-guard` la reconstruit à son redémarrage (`decider_base_au_retrait`, primaire OU absente) ; sans redémarrage, C37 dit FAIL et le geste est `sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui` sur lui |
@@ -142,7 +143,8 @@ sonde par un autre résolveur (« Le résolveur du nœud n'est pas le site », c
 deux nœuds : `9.9.9.9`, `1.1.1.2`, `192.168.1.254` (la box), puis deux ignorés —
 le `194.242.2.4` qui répondait `REFUSED` n'y est plus. Chaque serveur a 5 s par
 défaut : deux qui se taisent suffisent à épuiser les 10 s de la sonde. Corriger
-cette liste est un réglage de la box, pas du dépôt.
+cette liste est un réglage de la box, pas du dépôt. Chaque serveur est jugé par **C41**
+(#4468).
 
 **Réflexe de diagnostic** au prochain « site public KO » : avant de suspecter un
 nœud, `curl http://<actif>/api/health` depuis l'autre RPi. S'il répond 200, le
@@ -160,7 +162,9 @@ mois** — un seul est arrivé dans le groupe, par chance (l'envoi de rpi2 étai
 « incertain »).
 
 Depuis, `health-watch.sh` démarre le tunnel **avant** les conteneurs et
-s'abstient s'il n'est pas `active` (`decide_suite_tunnel`, `--selftest`). Un tunnel
+s'abstient s'il n'est pas `active` (`decide_suite_tunnel`, `--selftest`). L'alerte cite la
+cause écrite AVANT le signal d'arrêt (`cause_du_tunnel`, `lib-tunnel.sh`) ; la reprise, elle,
+évite le délai de silence et porte le geste qui reste (`cloturer_alerte`, #4468). Un tunnel
 qui ne démarre pas sur le standby a souvent une cause **commune** — jeton, config,
 compte : basculer ne peut rien réparer.
 
@@ -247,7 +251,7 @@ Cette skill passait 1 250 lignes (#2910). Ce qui se lit en intervention — serv
 
 | Annexe | Ce qu'elle porte |
 |---|---|
-| `SAUVEGARDES-ET-VERDICTS.md` | Copie hors site des sauvegardes, et qui reçoit les verdicts de check-reliability (C1 à C40) |
+| `SAUVEGARDES-ET-VERDICTS.md` | Copie hors site des sauvegardes, et qui reçoit les verdicts de check-reliability (C1 à C41) |
 | `CRONS-ET-STANDBY.md` | Banc des volumes, crontabs et unité systemd, standby qui s'aligne, noyau, allègement d'un nœud, cloudflared |
 | `SECURITE.md` | Correctifs de sécurité (C30, C32 à C36, C38), sortie en liste blanche, audit de sécurité nocturne (S1 à S6, C40) |
 | `APSCHEDULER-WHATSAPP-CI.md` | Monitoring APScheduler, bridge WhatsApp, scripts d'infra en CI (job test-scripts) |

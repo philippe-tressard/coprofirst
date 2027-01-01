@@ -302,7 +302,7 @@ def test_le_motif_des_consignes_distingue_la_commande_de_la_mention():
     assert not _commandes_sans_liste("")
 
 
-BASCULE = RACINE / "scripts" / "exploitation" / "bascule.sh"
+RETOUR = RACINE / "scripts" / "lib" / "lib-retour-arriere.sh"
 
 #: Le retour arrière, dans l'ordre : isoler le pair, relire sa base, puis relancer.
 ORDRE_DU_ROLLBACK = [
@@ -314,8 +314,8 @@ ORDRE_DU_ROLLBACK = [
 
 def _ordre_du_rollback(texte: str) -> list[str]:
     """Les gestes du retour arrière de la bascule, dans l'ordre où il les écrit."""
-    corps = re.search(r"^rollback\(\) \{\n(.*?)^\}", texte, re.M | re.S)
-    assert corps, "`rollback()` introuvable dans bascule.sh"
+    corps = re.search(r"^retour_arriere\(\) \{[^\n]*\n(.*?)^\}", texte, re.M | re.S)
+    assert corps, "`retour_arriere()` introuvable dans lib-retour-arriere.sh"
     vus: list[str] = []
     for ligne in corps.group(1).splitlines():
         if ligne.lstrip().startswith("#"):
@@ -328,13 +328,13 @@ def test_le_rollback_isole_le_pair_avant_de_relancer_le_primaire_local():
     """#2318 : le primaire local ne reprend qu'APRÈS l'isolement du pair promu, et
     sur la décision qui relit le pair (`decider_base_au_rollback`, lib-promotion.sh).
     Il était relancé avant : deux primaires, le temps d'un SSH."""
-    assert _ordre_du_rollback(BASCULE.read_text(encoding="utf-8")) == ORDRE_DU_ROLLBACK
+    assert _ordre_du_rollback(RETOUR.read_text(encoding="utf-8")) == ORDRE_DU_ROLLBACK
 
 
 def test_l_ordre_du_rollback_voit_l_ecriture_d_avant_2318():
     """Cas zéro : le rollback d'avant #2318 (relance, puis isolement) est refusé."""
     avant = (
-        "rollback() {\n  if demarrer_conteneurs; then\n    log ok\n  fi\n"
+        "retour_arriere() {\n  if demarrer_conteneurs; then\n    log ok\n  fi\n"
         "  isoler_base_pair_si_promue   # jamais deux primaires\n}\n"
     )
     assert _ordre_du_rollback(avant) == ["demarrer_conteneurs", "isoler_base_pair_si_promue"]

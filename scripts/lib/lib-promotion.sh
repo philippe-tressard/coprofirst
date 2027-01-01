@@ -87,8 +87,9 @@ decider_base_au_retrait() {
 #  $1 PROMU (true|false) · $2 rôle de la base du pair, relu APRÈS son isolement
 #  → DEMARRER | ABSTENIR:<raison>
 #  Le primaire local (arrêté en phase 3) ne reprend que si le pair ne porte plus
-#  de primaire. L'isolement ne rend pas son échec (`|| true`) : c'est la relecture
-#  qui le dit. Un pair illisible n'est pas un pair isolé — le site reste coupé,
+#  de primaire. C'est la relecture qui le dit, pas l'isolement. « réplique » après
+#  une promotion veut dire que l'arrêt n'a pas pris : l'appelant insiste, puis relit
+#  le pair après la relance (`retirer_le_pair`, #4468). Un pair illisible n'est pas un pair isolé — le site reste coupé,
 #  ce qui se répare ; deux primaires, non.
 decider_base_au_rollback() {
     [ "${1:-false}" = true ] || { echo DEMARRER; return; }
@@ -141,16 +142,16 @@ attendre_rattrapage_pair() {
 }
 
 # ── La bascule de nuit (`bascule.sh`) ─────────────────────────────────────────
-#  Appelées par la bascule, qui fournit `log`, `drylog`, `DRY_RUN`, `rollback`,
-#  `PEER`, `PEER_IP`, `SSH_CMD`, `SELF` et `REPO`. Une étape qui échoue pose le
-#  libellé de son retour arrière (`trap … ERR`, global au shell) et rend 1 :
-#  l'appelant écrit `phases_base_postgresql || false`, qui le déclenche.
+#  Appelées par la bascule, qui fournit `log`, `drylog`, `DRY_RUN`, `PEER`,
+#  `PEER_IP`, `SSH_CMD`, `SELF`, `REPO`, et `ouvrir_phase` (lib-retour-arriere) :
+#  une étape ouvre sa phase, et rend 1 si elle échoue. L'appelant écrit
+#  `phases_base_postgresql || false` : le script sort, et le retour arrière se joue.
 
 #  Phases 3 et 4 : la réplique du pair rattrape, le primaire local s'arrête
 #  PROPREMENT (plus aucun écrivain : phase 2), le pair est PROMU.
 phases_base_postgresql() {
     log "[3/7] Base PostgreSQL : la réplique de $PEER rattrape le primaire local..."
-    trap 'rollback "3-rattrapage-postgresql"' ERR
+    ouvrir_phase "3-rattrapage-postgresql"
     local role_pair
     role_pair=$(role_base_pair)
     if [ "$role_pair" != replique_ok ]; then
@@ -171,7 +172,7 @@ phases_base_postgresql() {
     log "  → Primaire local arrêté."
 
     log "[4/7] Promotion de la réplique de $PEER..."
-    trap 'rollback "4-promotion-postgresql"' ERR
+    ouvrir_phase "4-promotion-postgresql"
     PROMU=true   # posé AVANT : un échec à mi-promotion doit aussi isoler le pair
     if ! promouvoir_pair; then
         log "ERREUR: la promotion de la base de $PEER a échoué — bascule annulée."
@@ -185,12 +186,15 @@ phases_base_postgresql() {
 #  phase 5 ; le primaire local reprend, et elle se reconstruit en réplique.
 isoler_base_pair_si_promue() {
     "${PROMU:-false}" || return 0
-    $SSH_CMD ptressard@"$PEER_IP" "cd /opt/5hostachy && docker compose stop postgres 2>/dev/null" 2>/dev/null || true
-    log "  → Base promue du peer ARRÊTÉE (isolée) — la reconstruire en réplique : sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui sur $PEER."
+    if $SSH_CMD ptressard@"$PEER_IP" "cd /opt/5hostachy && docker compose stop postgres 2>/dev/null" 2>/dev/null; then
+        log "  → Base promue du peer ARRÊTÉE (isolée) — la reconstruire en réplique : sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui sur $PEER."
+    else
+        log "  ⚠ Arrêt de la base promue du peer NON confirmé."   # la relecture tranche
+    fi
 }
 
-#  Phase 7 : l'ancien primaire (ce nœud) redevient RÉPLIQUE du nouveau. Après
-#  `trap - ERR` : un échec ne défait rien — le site est servi par le pair, et C37
+#  Phase 7 : l'ancien primaire (ce nœud) redevient RÉPLIQUE du nouveau. Le pair
+#  sert déjà : un échec ne défait rien — le site est servi par le pair, et C37
 #  dit qu'il n'a plus de réplique tant que celle-ci n'est pas refaite.
 reconstruire_apres_bascule() {
     if bash "$REPO/scripts/exploitation/reconstruire-replique.sh" --oui; then

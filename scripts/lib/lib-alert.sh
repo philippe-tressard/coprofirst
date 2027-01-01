@@ -38,6 +38,7 @@
 #    ALERT_COOLDOWN_FILE=/tmp/mon-script-cooldown   # défaut : par nom de script
 #    ALERT_COOLDOWN_SECONDS=3600                    # défaut : 1800 (30 min)
 #    alert_if_not_in_cooldown "sujet" "corps"
+#    cloturer_alerte "sujet" "corps"                # la panne est finie : toujours envoyé
 #
 #  Le cooldown évite le spam quand une panne dure (à */15, un FAIL persistant
 #  produirait 96 e-mails par jour).
@@ -82,7 +83,8 @@ msg['Subject'] = subject
 msg['From'] = from_addr
 msg['To'] = to_addr
 try:
-    s = smtplib.SMTP(server, int(port))
+    # Sans délai, un serveur muet tiendrait les verrous de l'appelant (health-watch, bascule).
+    s = smtplib.SMTP(server, int(port), timeout=30)
     s.starttls()
     s.login(user, password)
     s.sendmail(from_addr, [to_addr], msg.as_string())
@@ -115,4 +117,56 @@ alert_if_not_in_cooldown() {
         # Pas de mise à jour du cooldown : on retentera au prochain passage.
         log "  ⚠ Échec d'envoi de l'alerte — nouvelle tentative au prochain cycle."
     fi
+}
+
+#  CLORE une alerte : la panne est finie, et il reste peut-être un geste. Le délai
+#  de silence tait les répétitions d'une panne qui dure ; sa fin n'en est pas une.
+#  Le 01/01/2027, la reprise, dix minutes après l'alerte, est restée dans le journal :
+#  le dernier courriel reçu disait « site HS », et personne ne savait qu'une base
+#  était à reconstruire.
+#    • Trois essais, `CLOTURE_PAUSE_S` entre deux : rien ici ne la redira. Une annonce
+#      gardée sur disque (`dire_annonce_due`), si : `CLOTURE_ESSAIS=1` lui suffit.
+#    • Partie, elle efface la marque de silence : la panne SUIVANTE est une autre
+#      panne. Pas partie, la marque reste.
+cloturer_alerte() {
+    local subject="$1" body="$2" essai essais=${CLOTURE_ESSAIS:-3}
+    for ((essai = 1; essai <= essais; essai++)); do
+        [ "$essai" -eq 1 ] || sleep "${CLOTURE_PAUSE_S:-20}"
+        if alert_send_email "$subject" "$body"; then
+            rm -f "$ALERT_COOLDOWN_FILE"
+            log "  Fin d'alerte envoyée à $ALERT_EMAIL."
+            return 0
+        fi
+    done
+    log "  ⚠ Fin d'alerte NON envoyée après $essais essai(s) — son texte est à relire ici :"
+    log "$body"
+    return 1
+}
+
+#  Une annonce DUE survit au passage qui la doit : gardée sur disque, dite quand le fait
+#  est constaté, effacée une fois partie. En mémoire aussi : un disque en lecture seule
+#  ne doit pas taire la reprise.
+#    • Du disque, elle se RETIRE avant l'envoi (`.envoi`) et se remet s'il échoue : ce qui
+#      ne peut pas s'effacer repartirait à chaque passage, sans limite. Un `.envoi` qui
+#      reste est un envoi interrompu : il se reprend.
+#    • De la mémoire, dans le passage qui la doit, elle part toujours.
+ANNONCE_DUE=${ANNONCE_DUE:-/var/lib/hostachy/reprise-a-annoncer}
+retenir_annonce() {  # sujet · corps
+    ANNONCE_SUJET=$1 ANNONCE_CORPS=$2
+    { mkdir -p "${ANNONCE_DUE%/*}" && printf '%s\n' "$1" "$2" > "$ANNONCE_DUE.tmp" \
+        && mv -f "$ANNONCE_DUE.tmp" "$ANNONCE_DUE"; } 2>/dev/null \
+        || log "  ⚠ Annonce non gardée sur disque ($ANNONCE_DUE) : elle ne survivra pas à ce passage."
+}
+oublier_annonce() { rm -f "$ANNONCE_DUE" "$ANNONCE_DUE.envoi"; }
+dire_annonce_due() {
+    local envoi="$ANNONCE_DUE.envoi" retiree=oui
+    [ -s "$ANNONCE_DUE" ] || [ -s "$envoi" ] || [ -n "${ANNONCE_SUJET:-}" ] || return 0
+    [ -s "$ANNONCE_DUE" ] || mv -f "$envoi" "$ANNONCE_DUE" 2>/dev/null
+    mv -f "$ANNONCE_DUE" "$envoi" 2>/dev/null || retiree=non
+    if [ -z "${ANNONCE_SUJET:-}" ]; then
+        [ "$retiree" = oui ] || { log "  ⚠ Annonce due NON envoyée : $ANNONCE_DUE ne peut pas être retirée, elle repartirait à chaque passage."; return 1; }
+        ANNONCE_SUJET=$(head -n 1 "$envoi"); ANNONCE_CORPS=$(tail -n +2 "$envoi")
+    fi
+    if cloturer_alerte "$ANNONCE_SUJET" "$ANNONCE_CORPS"; then oublier_annonce; ANNONCE_SUJET=""
+    else mv -f "$envoi" "$ANNONCE_DUE" 2>/dev/null; return 1; fi
 }
