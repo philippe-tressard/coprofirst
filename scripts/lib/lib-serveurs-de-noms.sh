@@ -127,8 +127,9 @@ etat_des_serveurs() {
     esac
     for mot in $1; do
         IFS=, read -r adresse issue ms <<< "$mot"
-        #  Elle ne prend pas la place d'un des trois : personne ne la lit.
-        [ "$issue" != illisible ] || { maux+="${maux:+ ; }« $adresse » n'est pas une adresse, personne ne la lit"; continue; }
+        #  Elle ne prend pas la place d'un des trois : personne ne la lit. Après eux,
+        #  elle est ignorée comme le reste.
+        [ "$issue" != illisible ] || [ "$n" -ge "$NOMS_SERVEURS_LUS" ] || { maux+="${maux:+ ; }« $adresse » n'est pas une adresse, personne ne la lit"; continue; }
         n=$((n + 1)); [ "$n" -le "$NOMS_SERVEURS_LUS" ] || { ignores=$((ignores + 1)); continue; }
         case "$adresse" in 127.*|::1) echo "INCONNU:résolveur local ($adresse), les vrais serveurs ne se voient pas d'ici"; return ;; esac
         case "$ms" in ''|*[!0-9]*) echo "INCONNU:mesure illisible ($mot)"; return ;; esac
@@ -237,6 +238,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
         "DEFAUT:« 192.0.2.300 » n'est pas une adresse, personne ne la lit" "$(v "192.0.2.300,illisible,0 192.0.2.2,ok,9")"
     t "… elle ne prend pas la place d'un des trois" "DEFAUT:« x » n'est pas une adresse, personne ne la lit ; le n° 3 (192.0.2.3) ne répond pas" \
         "$(v "x,illisible,0 192.0.2.1,ok,1 192.0.2.2,ok,1 192.0.2.3,muet,1")"
+    t "… après les trois, elle est ignorée comme les autres" "OK:192.0.2.1 en 1 ms, 192.0.2.2 en 1 ms, 192.0.2.3 en 1 ms (2 de plus dans la liste, que rien ne lit)" \
+        "$(v "192.0.2.1,ok,1 192.0.2.2,ok,1 192.0.2.3,ok,1 x,illisible,0 192.0.2.5,ok,1")"
     t "… démenti par les noms du tunnel, résolus juste après : un raté" DEFAUT "$(v "192.0.2.1,muet,3001" | cut -d: -f1)"
     t "le quatrième n'est lu par personne" AUCUN \
         "$(v "192.0.2.1,muet,1 192.0.2.2,muet,1 192.0.2.3,muet,1 192.0.2.4,ok,1" "noms echec 12000 15s" | cut -d: -f1)"

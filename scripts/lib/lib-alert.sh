@@ -124,13 +124,13 @@ alert_if_not_in_cooldown() {
 #  Le 01/01/2027, la reprise, dix minutes après l'alerte, est restée dans le journal :
 #  le dernier courriel reçu disait « site HS », et personne ne savait qu'une base
 #  était à reconstruire.
-#    • Trois essais, `CLOTURE_PAUSE_S` entre deux : après une reprise, ce nœud est
-#      l'actif et ne repasse plus ici — il n'y a pas de « prochain cycle ».
+#    • Trois essais, `CLOTURE_PAUSE_S` entre deux : rien ici ne la redira. Une annonce
+#      gardée sur disque (`dire_annonce_due`), si : `CLOTURE_ESSAIS=1` lui suffit.
 #    • Partie, elle efface la marque de silence : la panne SUIVANTE est une autre
 #      panne. Pas partie, la marque reste.
 cloturer_alerte() {
-    local subject="$1" body="$2" essai
-    for essai in 1 2 3; do
+    local subject="$1" body="$2" essai essais=${CLOTURE_ESSAIS:-3}
+    for ((essai = 1; essai <= essais; essai++)); do
         [ "$essai" -eq 1 ] || sleep "${CLOTURE_PAUSE_S:-20}"
         if alert_send_email "$subject" "$body"; then
             rm -f "$ALERT_COOLDOWN_FILE"
@@ -138,7 +138,7 @@ cloturer_alerte() {
             return 0
         fi
     done
-    log "  ⚠ Fin d'alerte NON envoyée après $essai essais — son texte est à relire ici :"
+    log "  ⚠ Fin d'alerte NON envoyée après $essais essai(s) — son texte est à relire ici :"
     log "$body"
     return 1
 }
@@ -146,14 +146,27 @@ cloturer_alerte() {
 #  Une annonce DUE survit au passage qui la doit : gardée sur disque, dite quand le fait
 #  est constaté, effacée une fois partie. En mémoire aussi : un disque en lecture seule
 #  ne doit pas taire la reprise.
+#    • Du disque, elle se RETIRE avant l'envoi (`.envoi`) et se remet s'il échoue : ce qui
+#      ne peut pas s'effacer repartirait à chaque passage, sans limite. Un `.envoi` qui
+#      reste est un envoi interrompu : il se reprend.
+#    • De la mémoire, dans le passage qui la doit, elle part toujours.
 ANNONCE_DUE=${ANNONCE_DUE:-/var/lib/hostachy/reprise-a-annoncer}
 retenir_annonce() {  # sujet · corps
     ANNONCE_SUJET=$1 ANNONCE_CORPS=$2
-    { mkdir -p "${ANNONCE_DUE%/*}" && printf '%s\n' "$1" "$2" > "$ANNONCE_DUE"; } 2>/dev/null \
+    { mkdir -p "${ANNONCE_DUE%/*}" && printf '%s\n' "$1" "$2" > "$ANNONCE_DUE.tmp" \
+        && mv -f "$ANNONCE_DUE.tmp" "$ANNONCE_DUE"; } 2>/dev/null \
         || log "  ⚠ Annonce non gardée sur disque ($ANNONCE_DUE) : elle ne survivra pas à ce passage."
 }
+oublier_annonce() { rm -f "$ANNONCE_DUE" "$ANNONCE_DUE.envoi"; }
 dire_annonce_due() {
-    [ -n "${ANNONCE_SUJET:-}" ] || { [ -s "$ANNONCE_DUE" ] || return 0
-        ANNONCE_SUJET=$(head -n 1 "$ANNONCE_DUE"); ANNONCE_CORPS=$(tail -n +2 "$ANNONCE_DUE"); }
-    cloturer_alerte "$ANNONCE_SUJET" "$ANNONCE_CORPS" && { rm -f "$ANNONCE_DUE"; ANNONCE_SUJET=""; }
+    local envoi="$ANNONCE_DUE.envoi" retiree=oui
+    [ -s "$ANNONCE_DUE" ] || [ -s "$envoi" ] || [ -n "${ANNONCE_SUJET:-}" ] || return 0
+    [ -s "$ANNONCE_DUE" ] || mv -f "$envoi" "$ANNONCE_DUE" 2>/dev/null
+    mv -f "$ANNONCE_DUE" "$envoi" 2>/dev/null || retiree=non
+    if [ -z "${ANNONCE_SUJET:-}" ]; then
+        [ "$retiree" = oui ] || { log "  ⚠ Annonce due NON envoyée : $ANNONCE_DUE ne peut pas être retirée, elle repartirait à chaque passage."; return 1; }
+        ANNONCE_SUJET=$(head -n 1 "$envoi"); ANNONCE_CORPS=$(tail -n +2 "$envoi")
+    fi
+    if cloturer_alerte "$ANNONCE_SUJET" "$ANNONCE_CORPS"; then oublier_annonce; ANNONCE_SUJET=""
+    else mv -f "$envoi" "$ANNONCE_DUE" 2>/dev/null; return 1; fi
 }

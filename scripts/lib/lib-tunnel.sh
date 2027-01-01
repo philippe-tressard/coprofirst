@@ -112,8 +112,9 @@ cause_du_tunnel() {
 #  lit pas n'en est pas un. `masquer_jeton` est celui de l'appelant.
 cause_relevee() {
     local j c
-    j=$(journalctl -u cloudflared --since '-4 min' --no-pager -o cat 2>/dev/null) || j=""
-    case "$j" in ""|"-- No entries --") echo "INCONNUE — le journal de cloudflared ne se lit pas"; return ;; esac
+    j=$(journalctl -u cloudflared --since '-4 min' --no-pager -o cat 2>/dev/null) \
+        || { echo "INCONNUE — le journal de cloudflared ne se lit pas"; return; }
+    case "$j" in ""|"-- No entries --") echo "(journal de cloudflared vide sur 4 minutes)"; return ;; esac
     c=$(cause_du_tunnel <<< "$j" | masquer_jeton)
     echo "${c:-(rien avant son arrêt)}"
 }
@@ -195,7 +196,8 @@ cloudflared.service: Scheduled restart job, restart counter is at 1."
     autotest_egal "le journal se lit : la cause" "limite de démarrage dépassée (systemd)" "$(relevee "$DEBUT"$'\n'"$LIMITE" 0 | cut -d: -f1 | sed 's/ $//')" || st=1
     autotest_egal "il se lit, sans rien avant l'arrêt" "(rien avant son arrêt)" "$(relevee "$FIN" 0)" || st=1
     autotest_egal "journalctl échoue : INCONNUE, jamais « rien »" INCONNUE "$(relevee "" 1 | cut -d' ' -f1)" || st=1
-    autotest_egal "aucune entrée : INCONNUE aussi" INCONNUE "$(relevee "-- No entries --" 0 | cut -d' ' -f1)" || st=1
+    autotest_egal "journal lu, mais vide : dit vide, pas illisible" "(journal de cloudflared vide sur 4 minutes)" "$(relevee "-- No entries --" 0)" || st=1
+    autotest_egal "un jeton cité n'en sort jamais" "0|1" "$(relevee "$DEBUT"$'\n'"$H ERR refus du jeton eyJ""exemple" 0 | awk '/exemple/ { j++ } /<jeton masqué>/ { m++ } END { print j + 0 "|" m + 0 }')" || st=1
     echo "== démarrer, avec systemctl et l'horloge simulés =="
     demarre() {  # $1 le nombre d'échecs avant de tenir · $2 combien de temps insister
         N=$1 bash -c 'h=0; n=0; e=activating
