@@ -43,13 +43,13 @@ pytestmark = pytest.mark.usefixtures("heure_hostile")
 AU_FICHIER = "Admin › Imports"
 
 
-def _zoe(moteur):
-    """Zoé Leroy, inscrite : son client et son numéro."""
+def _zoe(moteur, nom="Leroy", prenom="Zoé"):
+    """Zoé Leroy, ou un autre, inscrite : son client et son numéro."""
     return client_http(
         moteur,
         RoleUtilisateur.résident,
-        nom="Leroy",
-        prenom="Zoé",
+        nom=nom,
+        prenom=prenom,
         statut=StatutUtilisateur.locataire,
         nom_proprietaire="Martin",
     )
@@ -220,14 +220,14 @@ def test_elle_rejoint_son_bail_avant_son_jour(moteur, porte, en_place):
         _n_a_que_son_bail(s, qui, baux, [s.merge(b) for b in badges])
 
 
-def _passer(moteur, porte, lots) -> int:
-    """Zoé Leroy s'inscrit, et passe par cette porte ; rend son numéro."""
+def _passer(moteur, porte, lots, nom="Leroy", prenom="Zoé") -> int:
+    """Cette personne s'inscrit, et passe par cette porte ; rend son numéro."""
     if porte == "mes lots":
-        zoe, qui = _zoe(moteur)
-        _demander(zoe, lots)
+        http, qui = _zoe(moteur, nom, prenom)
+        _demander(http, lots)
         return qui
     with Session(moteur) as s:
-        elle = nouveau(s)
+        elle = locataire(s, nom, prenom, cree_le=horloge.maintenant())
         auto_match_pour_utilisateur(elle, s)
         s.commit()
         return elle.id
@@ -340,3 +340,34 @@ def test_la_trace_sans_bail_ne_double_pas_celle_du_bail(moteur, cs, prenom):
             )
         ).all()
         assert traces == ([bail.id] if prenom == "Zoé" else [None])
+
+
+@pytest.mark.parametrize("porte", ["fichier", "mes lots"])
+@pytest.mark.parametrize("dit", ["Mme Leroy et M. Durand", "Leroy / Durand"])
+def test_un_bail_a_deux_noms(moteur, cs, porte, dit):
+    """La première inscrite prend le bail, et le nom saisi s'efface ; le conseil confirme le second
+    (#4456), qui a le logement à côté d'elle."""
+    with Session(moteur) as s:
+        lot = logement(s)
+        bail = LocationBail(lot_id=lot.id, locataire_nom=dit)
+        s.add(bail)
+        s.commit()
+        lot_id, bail_id = lot.id, bail.id
+
+    def elle_a_tout(s) -> bool:
+        bail = s.get(LocationBail, bail_id)
+        return (bail.locataire_id, bail.locataire_nom) == (elle, None) and lot_id in lots_de(
+            s, elle
+        )
+
+    elle = _passer(moteur, porte, {lot_id})
+    lui = _passer(moteur, porte, {lot_id}, "Durand", "Luc")
+    with Session(moteur) as s:
+        assert elle_a_tout(s)
+        assert lots_de(s, lui) == set()
+    (cas,) = siens(cs, lui)
+    assert (cas["ancien"]["ref"], cas["a_decider"]) == (f"compte:{elle}", True)
+    assert cs.post(f"{ROUTE}/meme-foyer", json=refs(cas)).status_code == 200
+    with Session(moteur) as s:
+        assert elle_a_tout(s)
+        assert lots_de(s, lui) == {lot_id}
