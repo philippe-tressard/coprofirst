@@ -19,8 +19,8 @@ import pytest
 from app.models.core import Ticket
 from app.models.prestataires import ContratEntretien, Prestataire
 from app.routers.tickets.entretien_periodique import lister_entretiens_periodiques
-from app.utils import horloge
 from tests.aides_base import compte
+from tests.aides_horloge import figer
 
 #: Le jour de la lecture : le 10 octobre 2026, midi à Paris.
 AUJOURD_HUI = datetime(2026, 10, 10, 10, 0, 0)
@@ -28,7 +28,7 @@ AUJOURD_HUI = datetime(2026, 10, 10, 10, 0, 0)
 
 @pytest.fixture()
 def conseil(session, monkeypatch):
-    monkeypatch.setattr(horloge, "maintenant", lambda: AUJOURD_HUI)
+    figer(monkeypatch, AUJOURD_HUI)
     return compte(session, roles_json="conseil_syndical")
 
 

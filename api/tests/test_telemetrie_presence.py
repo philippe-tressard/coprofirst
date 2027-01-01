@@ -20,11 +20,12 @@ from app.models.telemetrie import (
     TelemetryEvent,
     TelemetryMonthly,
 )
-from app.utils import horloge, telemetry_aggregation
+from app.utils import telemetry_aggregation
 from app.utils.telemetrie_compte import effacer_telemetrie
 from app.utils.telemetrie_presence import ACTION_VENUS, mois_a_compter
 from app.utils.telemetrie_rattrapage import derniere_agregation_ou_rejeu
 from tests.aides_base import compte
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 
 G, A, B = 7, 8, 9
@@ -39,7 +40,7 @@ class Banc:
         self.moteur, self.http, self.monkeypatch = moteur, http, monkeypatch
 
     def le(self, instant: datetime) -> "Banc":
-        self.monkeypatch.setattr(horloge, "maintenant", lambda: instant)
+        figer(self.monkeypatch, instant)
         return self
 
     def poser(self, *lignes) -> None:
