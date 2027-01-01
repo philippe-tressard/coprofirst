@@ -1,0 +1,253 @@
+"""Les commandes des deux nœuds SIMULÉS du banc de la bascule (`banc_bascule.py`, #4468).
+
+Le banc pose, devant le PATH, un lien par commande vers ce fichier : `bascule.sh` et ses
+modules s'exécutent pour de vrai, seuls `docker`, `ssh`, `systemctl`, `curl`… sont joués ici.
+Le nœud courant est `BANC_NOEUD` ; `ssh` rejoue la commande reçue sur l'autre.
+
+L'état d'un nœud tient en un fichier JSON par banc. Après chaque geste, l'invariant est
+jugé : deux bases PRIMAIRES en marche en même temps s'écrivent dans `violations`.
+L'horloge est virtuelle : `sleep`, une résolution lente ou un démarrage qui dépasse sa
+limite l'avancent, sans attendre.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import pathlib
+import signal
+import subprocess
+import sys
+import time
+
+BANC = pathlib.Path(os.environ["BANC"])
+NOEUD = os.environ.get("BANC_NOEUD", "rpi1")
+HOTES = {"rpi1": "PhT-RB5", "rpi2": "PhT-RB5i2"}
+ADRESSES = {"192.168.1.222": "rpi1", "192.168.1.223": "rpi2"}
+CONTENEURS = {
+    "api": "hostachy_api",
+    "front": "hostachy_front",
+    "caddy": "hostachy_caddy",
+    "whatsapp-bridge": "hostachy_whatsapp",
+    "postgres": "hostachy_postgres",
+}
+
+
+class Etat:
+    """L'état des deux nœuds, lu et réécrit sous verrou."""
+
+    def __enter__(self) -> dict:
+        self.verrou = open(BANC / "verrou", "w")
+        fcntl.flock(self.verrou, fcntl.LOCK_EX)
+        self.donnees = json.loads((BANC / "etat.json").read_text())
+        return self.donnees
+
+    def __exit__(self, *_exc) -> None:
+        primaires = [
+            n
+            for n, e in self.donnees["noeuds"].items()
+            if "postgres" in e["services"] and e["base"] == "primaire"
+        ]
+        if len(primaires) > 1:
+            self.donnees["violations"].append("deux primaires en marche")
+        (BANC / "etat.json").write_text(json.dumps(self.donnees))
+        self.verrou.close()
+
+
+def geste(texte: str) -> None:
+    with open(BANC / "gestes", "a") as f:
+        f.write(f"{NOEUD} {texte}\n")
+
+
+def panne(etat: dict, nom: str) -> bool:
+    """La panne `nom` est-elle posée ? Un nombre : elle dure autant d'appels."""
+    reste = etat["pannes"].get(nom, 0)
+    if isinstance(reste, bool):
+        return reste
+    if reste > 0:
+        etat["pannes"][nom] = reste - 1
+        return True
+    return False
+
+
+def ssh(args: list[str]) -> int:
+    while args and args[0].startswith("-"):
+        args = args[2:]
+    cible = ADRESSES[args[0].split("@")[1]]
+    commande = " ".join(args[1:])
+    with Etat() as e:
+        if e["promu"] and panne(e, "ssh-apres-promotion"):
+            return 255
+    env = {**os.environ, "BANC_NOEUD": cible}
+    commande = commande.replace("/opt/5hostachy", str(BANC / cible))
+    return subprocess.run([os.environ["BANC_BASH"], "-c", commande], env=env).returncode
+
+
+def psql(requete: str) -> int:
+    with Etat() as e:
+        n = e["noeuds"][NOEUD]
+        if "postgres" not in n["services"]:
+            return 1
+        if "pg_promote" in requete:
+            if panne(e, "promotion"):
+                return 1
+            n["base"] = "primaire"
+            e["promu"] = True
+            geste("promotion")
+            print("t")
+        elif "pg_is_in_recovery" in requete:
+            print("f" if n["base"] == "primaire" else "t")
+        elif "pg_stat_wal_receiver" in requete:
+            print("" if e["pannes"].get("replique-muette") else "streaming")
+        elif "pg_wal_lsn_diff" in requete:
+            print("1000")
+    return 0
+
+
+def docker(args: list[str]) -> int:
+    if args[0] == "ps":
+        with Etat() as e:
+            print("\n".join(CONTENEURS[s] for s in e["noeuds"][NOEUD]["services"]))
+        return 0
+    if args[0] == "exec" and "psql" in args:
+        return psql(
+            args[args.index("-c") + 1]
+            if "-c" in args
+            else args[-1]
+            if args[-1].startswith("select")
+            else sys.stdin.read()
+        )
+    if args[0] == "exec" and "curl" in args:
+        with Etat() as e:
+            pret = "api" in e["noeuds"][NOEUD]["services"] and not panne(e, f"api-{NOEUD}")
+        print("200" if pret else "000", end="")
+        return 0 if pret else 7
+    if args[:2] == ["volume", "inspect"]:
+        print(BANC / NOEUD)
+        return 0
+    if args[:2] == ["compose", "stop"] or args[:2] == ["compose", "up"]:
+        services = [a for a in args[2:] if not a.startswith("-")]
+        if not services:
+            geste(f"INTERDIT compose {args[1]} sans liste")
+            return 1
+        with Etat() as e:
+            en_marche = e["noeuds"][NOEUD]["services"]
+            if panne(e, f"compose-{args[1]}-{NOEUD}"):
+                return 1
+            for s in services:
+                if args[1] == "up" and s not in en_marche:
+                    en_marche.append(s)
+                elif args[1] == "stop" and s in en_marche:
+                    en_marche.remove(s)
+            geste(f"{args[1]} {' '.join(services)}")
+            if args[1] == "up" and panne(e, f"signal-{NOEUD}"):
+                os.kill(int((BANC / "pid").read_text()), signal.SIGTERM)
+    return 0
+
+
+def systemctl(args: list[str]) -> int:
+    with Etat() as e:
+        n = e["noeuds"][NOEUD]
+        if args[0] == "is-active":
+            print(n["tunnel"])
+            return 0 if n["tunnel"] == "active" else 3
+        if args[0] == "show":
+            print(e["limite"])
+            return 0
+        geste(f"tunnel {args[0]}")
+        if args[0] == "start" and n["tunnel"] != "active":
+            if panne(e, f"tunnel-{NOEUD}"):
+                n["tunnel"] = "activating"
+                e["horloge"] += 15
+                print(
+                    "Job for cloudflared.service failed because a timeout was exceeded.",
+                    file=sys.stderr,
+                )
+                return 1
+            n["tunnel"] = "active"
+        elif args[0] == "stop":
+            n["tunnel"] = "inactive"
+    return 0
+
+
+def curl(args: list[str]) -> int:
+    url = next(a for a in args if a.startswith("http"))
+    with Etat() as e:
+        noeuds = e["noeuds"]
+        if "localhost" in url:
+            pret = {"api", "caddy"} <= set(noeuds[NOEUD]["services"])
+        else:
+            avec = [n for n in noeuds.values() if n["tunnel"] == "active"]
+            pret = bool(avec) and all("api" in n["services"] for n in avec)
+            pret = pret and not e["pannes"].get("url-publique")
+    print("200" if pret else "503", end="")
+    return 0
+
+
+def horloge(args: list[str]) -> int:
+    with Etat() as e:
+        ms = int(time.time() * 1000) + int(e["horloge"] * 1000)
+    if args == ["+%s%3N"]:
+        print(ms)
+    elif args == ["+%s"]:
+        print(ms // 1000)
+    else:
+        return subprocess.run(["/bin/date", *args]).returncode
+    return 0
+
+
+def avancer(secondes: float) -> int:
+    with Etat() as e:
+        e["horloge"] += secondes
+    return 0
+
+
+def resoudre() -> int:
+    with Etat() as e:
+        e["horloge"] += e["resolution"][NOEUD]
+        muet = bool(e["pannes"].get(f"noms-{NOEUD}"))
+    return 2 if muet else 0
+
+
+def python(args: list[str]) -> int:
+    """Le moteur d'envoi de `lib-alert.sh` (`python3 - <sujet> <corps> …`) : capté."""
+    if args and args[0] == "-":
+        sys.stdin.read()
+        with open(BANC / "courriels", "a") as f:
+            f.write(f"{args[1]}\n{args[2]}\n")
+        return 0
+    return subprocess.run([sys.executable, *args]).returncode
+
+
+def main() -> int:
+    nom, args = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
+    if nom == "hostname":
+        print(HOTES[NOEUD])
+        return 0
+    if nom in ("sudo", "timeout"):
+        reste = [a for a in args if a != "-n"][1 if nom == "timeout" else 0 :]
+        return subprocess.run(reste).returncode
+    if nom == "stat":
+        print(100)
+        return 0
+    if nom == "df":
+        print("Avail\n50000")
+        return 0
+    if nom == "git":
+        print("abcdef1234567890")
+        return 0
+    if nom == "sleep":
+        return avancer(float(args[0]))
+    table = {"ssh": ssh, "docker": docker, "systemctl": systemctl, "curl": curl, "date": horloge}
+    if nom in table:
+        return table[nom](args)
+    if nom == "getent":
+        return resoudre()
+    if nom == "python3":
+        return python(args)
+    return 0  # rsync, chown, chmod : sans objet ici
+
+
+if __name__ == "__main__":
+    sys.exit(main())

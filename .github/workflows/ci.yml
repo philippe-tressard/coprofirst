@@ -754,6 +754,10 @@ jobs:
           # déploiement, PUIS promouvoir — `health-watch.sh --selftest` relaie `lib-failover.sh`, qui joue la sonde et l'isolement sur un vrai verrou.
           bash scripts/exploitation/health-watch.sh      --selftest
           bash scripts/lib/lib-failover.sh          --selftest
+          # La bascule ENTIÈRE, sur deux nœuds simulés, une panne à la fois (#4468) : le
+          # retour arrière se joue d'où que vienne l'échec, et jamais deux primaires.
+          bash scripts/lib/lib-tunnel.sh            --selftest
+          python scripts/ci/banc_bascule.py         --selftest
           bash scripts/lib/lib-redemarrage-api.sh   --selftest   # API figée : redémarrée sur place (#3898)
           bash scripts/exploitation/temoin-gel.sh        --selftest
           # C31 (#1586) : health-watch écrit son battement AVANT de décider, la

@@ -43,10 +43,17 @@ verrou_liberer() {
 #  `verrou_liberer` reste appelable pour dire « la bascule est finie » au journal,
 #  et elle est idempotente (`rm -f`).
 verrou_poser() {
-  run "$SSH_CMD ptressard@$PEER_IP 'touch /opt/5hostachy/.bascule-lock'"
-  run "touch $REPO/.bascule-lock"
+  verrou_dater
   trap verrou_liberer EXIT
   log "  → Lock bascule posé sur les DEUX nœuds (libération garantie à la sortie)."
+}
+
+#  Dater le verrou de MAINTENANT, des deux côtés. La bascule le redate juste avant
+#  de couper : la préparation (images, fichiers) ne doit rien prendre des 15 min
+#  au bout desquelles la surveillance du pair reprendrait la main sous elle (#4468).
+verrou_dater() {
+  run "$SSH_CMD ptressard@$PEER_IP 'touch /opt/5hostachy/.bascule-lock'"
+  run "touch $REPO/.bascule-lock"
 }
 
 #  ── La PÉREMPTION du verrou — une seule définition, trois lecteurs ──────────

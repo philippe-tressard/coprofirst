@@ -54,16 +54,24 @@ Tourne chaque nuit sur chaque RPi (heure : `infra/points-entree/`). Le RPi qui n
 |---|---|
 | 0 | Pre-flight : peer joignable, espace disque, lock bascule posé |
 | 1 | Sync uploads à chaud (prod reste UP) — ni la base, ni l'état WhatsApp |
+| — | **Décider avant de couper** : la réplique du pair suit le primaire, et les noms du tunnel se résolvent à temps sur les deux nœuds ; sinon la bascule s'annule, site intact, et un courriel dit pourquoi |
 | 2 | Arrêt cloudflared local + conteneurs locaux, puis copie de l'état WhatsApp **à froid** (à chaud, il arrivait déchiré : panne du 24/07/2026) |
 | 3 | La réplique du pair rattrape le primaire local, qui s'arrête |
 | 4 | La réplique du pair est **promue** primaire |
 | 5 | Démarrage conteneurs peer + health check API (60s max) |
-| 6 | Démarrage cloudflared peer + vérification URL publique (90s max) |
+| 6 | Démarrage cloudflared peer, repris pendant 90 s (un dépassement de la limite de son unité n'est pas définitif) + vérification URL publique (90s max) |
 | 7 | Mise à jour flags `.active` ; l'ancien primaire est reconstruit en réplique (`reconstruire-replique.sh`) |
 
-### Rollback automatique
+### Retour arrière automatique
 
-En cas d'échec phases 2–6 : les conteneurs locaux sont relancés, cloudflared local redémarré, conteneurs peer arrêtés, email d'alerte envoyé.
+En cas d'échec en phases 2 à 6, quelle que soit la commande (`lib-retour-arriere.sh`, décidé à la **sortie** du script) :
+
+1. le pair est isolé — tunnel, application, puis sa base si elle a été promue — et **relu** ;
+2. s'il ne porte plus de primaire, la base locale repart, puis l'application, puis le tunnel (repris pendant 120 s) ;
+3. s'il en porte encore un, ou s'il est illisible, la base locale ne repart **pas** (jamais deux primaires), le tunnel local non plus, et `.active` de ce nœud désigne le pair ;
+4. un courriel dit l'état **constaté** — le nœud sert de nouveau, ou « SITE COUPÉ » avec les gestes — et, après une promotion, la commande qui refait la réplique du pair.
+
+Le script entier se joue sur deux nœuds simulés, une panne à la fois : `python scripts/ci/banc_bascule.py --selftest` (CI, job `test-scripts`).
 
 ### Email d'alerte
 
