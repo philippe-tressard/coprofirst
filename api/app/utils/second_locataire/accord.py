@@ -22,9 +22,13 @@ from sqlmodel import Session
 
 from app.models.core import Utilisateur
 from app.utils.locataire_du_bail import baux_saisis_pour
-from app.utils.nom_du_bail import du_meme_nom, est_son_bail
+from app.utils.nom_du_bail import du_meme_nom, est_son_bail, porte_ce_nom
 from app.utils.rattachement_locataire import _deja_loue
-from app.utils.second_locataire.personnes import Personne, locataires_en_place
+from app.utils.second_locataire.personnes import (
+    Personne,
+    locataires_attendus,
+    locataires_en_place,
+)
 
 
 def deja_loue(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> bool:
@@ -35,10 +39,23 @@ def deja_loue(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> bo
 
 def _sans_bail_a_son_nom(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> list[int]:
     """Ceux de ces lots où personne n'a saisi un bail à son nom — même un bail qui attend son jour :
-    il la rejoint, et le lot suit à sa date (`rattachement_locataire.rejoindre`)."""
+    il la rejoint, et le lot suit à sa date (`rattachement_locataire.rejoindre`). Un bail qui finit
+    et ne dit que son nom de famille ne répond pas pour elle si quelqu'un d'autre est là, ou
+    attendu."""
     ids = list(lot_ids)
-    siens = {b.lot_id for b in baux_saisis_pour(session, user, ids)}
+    saisis = baux_saisis_pour(session, user, ids)
+    finissent = {
+        b.lot_id for b in saisis if b.date_sortie_reelle is not None and not porte_ce_nom(b, user)
+    }
+    if finissent:
+        finissent &= {i for p in _locataires(session, ids) if not p.est(user) for i in p.lots}
+    siens = {b.lot_id for b in saisis} - finissent
     return [i for i in ids if i not in siens]
+
+
+def _locataires(session: Session, lot_ids: Iterable[int]) -> list[Personne]:
+    """Ceux qui louent, et ceux qui attendent le départ du précédent ; un partant n'en est plus."""
+    return [*locataires_en_place(session), *locataires_attendus(session, lot_ids)]
 
 
 def _de_son_foyer(user: Utilisateur, personne: Personne) -> bool:
@@ -50,14 +67,14 @@ def _de_son_foyer(user: Utilisateur, personne: Personne) -> bool:
 def a_confirmer(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> list[Personne]:
     """Les locataires en place qui font attendre celui-ci ; vide : rien ne s'y oppose.
 
-    Un lot n'attend pas quand un seul de ceux qui y vivent est de son foyer, ni quand un bail y est
-    saisi à son nom. Un bail dont personne n'a saisi le nom ne désigne personne ; un partant n'est
-    plus en place (`personnes`).
+    Un lot n'attend pas quand un seul de ceux qui y vivent ou y sont attendus est de son foyer, ni
+    quand un bail y est saisi à son nom (`_sans_bail_a_son_nom`). Un bail dont personne n'a saisi le
+    nom ne désigne personne ; un partant n'est plus en place (`personnes`).
     """
     ids = set(_sans_bail_a_son_nom(session, user, lot_ids))
     if not deja_loue(session, user, ids):
         return []
-    ici = [p for p in locataires_en_place(session) if p.lots & ids and p.famille]
+    ici = [p for p in _locataires(session, ids) if p.lots & ids and p.famille]
     attendus: dict[str, Personne] = {}
     for lot_id in ids:
         presents = [p for p in ici if lot_id in p.lots]

@@ -14,7 +14,7 @@ from app.models.bailleur import LocationBail
 from app.models.core import TypeLien, UserLot, Utilisateur
 from app.utils import horloge
 from app.utils.arrivee_declaree import DEMARCHE_ENVOYEE
-from app.utils.baux_en_cours import clause_en_place
+from app.utils.baux_en_cours import clause_en_attente, clause_en_place
 from app.utils.nom_du_bail import porte_ce_nom
 from app.utils.nom_valide import nom_de
 from app.utils.noms import cle_de_personne, nom_affiche
@@ -162,4 +162,24 @@ def locataires_en_place(session: Session) -> list[Personne]:
     return [*inscrits.values(), *saisis.values()]
 
 
-__all__ = ["SANS_NOM", "Personne", "arrivees_de", "locataires_en_place"]
+def locataires_attendus(session: Session, lot_ids: Iterable[int]) -> list[Personne]:
+    """Ceux dont le bail, sur ces lots, attend le départ du précédent."""
+    baux = session.exec(
+        select(LocationBail)
+        .where(clause_en_attente(), col(LocationBail.lot_id).in_(list(lot_ids)))
+        .order_by(col(LocationBail.id))
+    ).all()
+    comptes = {
+        c.id: c
+        for c in precharger(session, Utilisateur, {b.locataire_id for b in baux if b.locataire_id})
+    }
+    return [Personne(comptes.get(b.locataire_id), [b], {b.lot_id}) for b in baux]
+
+
+__all__ = [
+    "SANS_NOM",
+    "Personne",
+    "arrivees_de",
+    "locataires_attendus",
+    "locataires_en_place",
+]

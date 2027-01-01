@@ -41,11 +41,23 @@ ECRITURES = {
     "particule au compte": (("Durand", "Martin"), ("de Durand", "Martin"), ("de Martin", "Paul")),
     "particule double": (("de la Durand", "Martin"), ("Durand", "Martin"), ("Martin", "Paul")),
     "particule sans prénom": (("de Durand", None), ("Durand", "Martin"), ("Martin", "Paul")),
+    "particule en un mot": (("della Durand", None), ("Durand", "Martin"), ("Martin", "Paul")),
+    "particule au pluriel": (("des Durand", None), ("Durand", "Martin"), ("Martin", "Paul")),
     "champs inversés": (("Martin", "Durand"), ("Durand", "Martin"), ("Durand", "Paul")),
     "inversés, deux mots": (
         ("Martin", "Durand Leroy"),
         ("Durand Leroy", "Martin"),
         ("Durand Leroy", "Paul"),
+    ),
+    "inversés, second prénom au bail": (
+        ("Martin Luc", "Durand"),
+        ("Durand", "Martin"),
+        ("Durand", "Paul"),
+    ),
+    "inversés, second prénom au compte": (
+        ("Martin", "Durand"),
+        ("Durand", "Martin Luc"),
+        ("Durand", "Paul"),
     ),
     "nom complet, prénom en plus": (
         ("DURAND Martin", "Martin"),
@@ -91,6 +103,8 @@ A_CONFIRMER = {
     "prénom et particule": (("Martin de Durand", None), ("Martin", "Luc")),
     "famille et prénom": (("Famille Durand Martin", None), ("Martin", "Luc")),
     "une particule seule": (("de", "Luc"), ("de Durand", "Paul")),
+    "une particule seule, sans prénom": (("Le", None), ("Le Durand", "Paul")),
+    "inversés, l'autre second prénom": (("Martin Luc", "Durand"), ("Durand", "Luc")),
     "rien de lisible": (("—", "Martin"), ("Martin", "Paul")),
 }
 

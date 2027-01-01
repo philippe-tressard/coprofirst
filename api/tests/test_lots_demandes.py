@@ -1,7 +1,8 @@
-"""Chaque lot demandé est donné, ou peut encore s'obtenir (#4456).
+"""Les lots demandés, et la réponse du conseil (#4456).
 
-- quoi que l'écran du conseil offre, le jouer ne fait perdre aucun des lots demandés ;
-- un bail saisi au nom d'une personne la rejoint, même s'il attend encore son jour d'entrée ;
+- dans chaque situation de `DEMANDES`, sans bail à son nom, le geste du conseil donne les lots
+  demandés ou les laisse à demander ;
+- un bail saisi à ses nom et prénom la rejoint, même s'il attend encore son jour d'entrée ;
 - une alerte nomme un geste qui ajoute quelqu'un au logement, jamais un geste qui en retire.
 """
 
@@ -151,19 +152,26 @@ def test_un_locataire_rattache_autrement_n_a_pas_de_questions(moteur):
     assert _proposes(zoe) == set()
 
 
-def _bail_qui_attend(s, lot, nom, prenom, bailleur_id=None) -> LocationBail:
-    """Un partant dont la sortie est écrite, et l'arrivant déjà saisi à sa suite."""
-    jour = horloge.aujourd_hui() + timedelta(days=10)
+def _bail_qui_finit(s, lot, nom="Perrin", prenom="Marc", bailleur_id=None) -> LocationBail:
+    """Un bail dont la sortie est écrite, dans dix jours."""
     partant = LocationBail(
         lot_id=lot.id,
-        locataire_nom="Perrin",
-        locataire_prenom="Marc",
+        locataire_nom=nom,
+        locataire_prenom=prenom,
         bailleur_id=bailleur_id,
-        date_sortie_reelle=jour,
+        date_sortie_reelle=horloge.aujourd_hui() + timedelta(days=10),
         statut=StatutBail.en_cours_sortie,
     )
     s.add(partant)
-    s.flush()
+    s.commit()
+    return partant
+
+
+def _bail_qui_attend(
+    s, lot, nom, prenom, bailleur_id=None, partant=("Perrin", "Marc")
+) -> LocationBail:
+    """Un partant dont la sortie est écrite, et l'arrivant déjà saisi à sa suite."""
+    jour = _bail_qui_finit(s, lot, *partant, bailleur_id).date_sortie_reelle
     arrivant = LocationBail(
         lot_id=lot.id,
         locataire_nom=nom,
@@ -210,6 +218,51 @@ def test_elle_rejoint_son_bail_avant_son_jour(moteur, porte, en_place):
             qui = elle.id
     with Session(moteur) as s:
         _n_a_que_son_bail(s, qui, baux, [s.merge(b) for b in badges])
+
+
+def _passer(moteur, porte, lots) -> int:
+    """Zoé Leroy s'inscrit, et passe par cette porte ; rend son numéro."""
+    if porte == "mes lots":
+        zoe, qui = _zoe(moteur)
+        _demander(zoe, lots)
+        return qui
+    with Session(moteur) as s:
+        elle = nouveau(s)
+        auto_match_pour_utilisateur(elle, s)
+        s.commit()
+        return elle.id
+
+
+#: Le bail qui finit, qui d'autre est là ou attendu, et si elle le rejoint.
+BAUX_QUI_FINISSENT = {
+    "le sien, quelqu'un en place": (("Leroy", "Zoé"), "en place", True),
+    "le sien, un suivant": (("Leroy", "Zoé"), "suivant", True),
+    "même nom, personne d'autre": (("Leroy", "Marc"), None, True),
+    "même nom, quelqu'un en place": (("Leroy", "Marc"), "en place", False),
+    "même nom, un suivant": (("Leroy", "Marc"), "suivant", False),
+    "autre nom, un suivant": (("Perrin", "Marc"), "suivant", False),
+}
+
+
+@pytest.mark.parametrize("porte", ["bailleur", "fichier", "mes lots"])
+@pytest.mark.parametrize("quoi", BAUX_QUI_FINISSENT)
+def test_un_bail_qui_finit(moteur, porte, quoi):
+    partant, autre, rejoint = BAUX_QUI_FINISSENT[quoi]
+    with Session(moteur) as s:
+        lot = logement(s)
+        b = bailleur(s, lot) if porte == "bailleur" else None
+        if autre == "suivant":
+            _bail_qui_attend(s, lot, "Durand", "Luc", b, partant)
+        else:
+            _bail_qui_finit(s, lot, *partant, b)
+        if autre == "en place":
+            locataire(s, "Morel", "Anne", lot)
+        lot_id = lot.id
+    qui = _passer(moteur, porte, {lot_id})
+    with Session(moteur) as s:
+        siens = s.exec(select(LocationBail.lot_id).where(LocationBail.locataire_id == qui)).all()
+        assert siens == ([lot_id] if rejoint else [])
+        assert rejoint or lots_de(s, qui) == set()
 
 
 @pytest.mark.parametrize("porte", ["bailleur", "fichier", "mes lots"])

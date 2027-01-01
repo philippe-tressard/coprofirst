@@ -8,8 +8,9 @@ qui disent qui loue (`second_locataire`) :
 - `est_son_bail` : c'est elle, ou quelqu'un de son nom de famille — le bail lui revient sans que le
   conseil ait à confirmer (`MEME_NOM_SUFFIT`).
 
-Les champs se comparent un à un : le nom au nom, le prénom au prénom. Deux exceptions, entières ou
-rien : les deux champs saisis l'un à la place de l'autre, et le prénom répété dans le champ du nom.
+Les champs se comparent un à un : le nom au nom, le prénom au prénom. Deux exceptions : les deux
+champs saisis l'un à la place de l'autre — le nom en entier, le prénom à un second prénom près —, et
+le prénom répété dans le champ du nom.
 
 **Avec un prénom**, le champ du nom est un nom de famille, en un ou plusieurs mots. **Sans prénom**,
 deux mots séparés par une espace peuvent être un nom ET un prénom : le conseil répond, sauf si le
@@ -42,7 +43,7 @@ MEME_NOM_SUFFIT = True
 _DEVANT_UN_NOM = re.compile(r"^(famille|consorts|[ée]poux|melles?)\s+(?=\S)", re.IGNORECASE)
 #: « La », « Le », « Du », « Van » sont aussi des noms de famille : ils ne s'écartent pas seuls.
 _PARTICULE = re.compile(
-    r"^(d[e']\s*(la|le|l')|de|d'|d’|des|dos|das|della|von)\s*(?=\S)", re.IGNORECASE
+    r"^(della|des|dos|das|d[e']\s*(la|le|l')|de|d'|d’|von)\s*(?=\S)", re.IGNORECASE
 )
 #: À eux seuls, ils ne rapprochent pas deux familles : « La » n'est pas « de La Tour ».
 _LIAISONS = frozenset(
@@ -80,6 +81,13 @@ def _exactement(saisi: Optional[str], attendu: Optional[str]) -> bool:
     return _a_la_lettre(saisi, attendu) or bool(mots and mots == "".join(mots_du_nom(attendu)))
 
 
+def _meme_prenom(saisi: str, prenom: Optional[str]) -> bool:
+    """Le même, ou le même suivi d'un second que l'autre ne dit pas."""
+    un, autre = mots_du_nom(saisi), mots_du_nom(prenom)
+    communs = min(len(un), len(autre))
+    return _exactement(saisi, prenom) or bool(communs and un[:communs] == autre[:communs])
+
+
 def _sans_ce_qui_precede(saisi: str) -> str:
     return _DEVANT_UN_NOM.sub("", saisi.strip())
 
@@ -111,10 +119,11 @@ def porte_ce_nom(bail: LocationBail, compte: Nomme) -> bool:
     nom, prenom = nom_de(compte)
     dit = _sans_ce_qui_precede(bail.locataire_nom or "")
     if not bail.locataire_prenom:
-        return _le_dit(dit, nom) or nomme_la_personne(dit, nom, prenom)
+        seul = not set(mots_du_nom(dit)) <= _LIAISONS and _le_dit(dit, nom)
+        return seul or _exactement(dit, nom) or nomme_la_personne(dit, nom, prenom)
     if _le_dit(bail.locataire_prenom, prenom):
         return _le_dit(dit, nom) or nomme_la_personne(dit, nom, prenom)
-    return _exactement(dit, prenom) and _exactement(bail.locataire_prenom, nom)
+    return _meme_prenom(dit, prenom) and _exactement(bail.locataire_prenom, nom)
 
 
 def est_son_bail(bail: LocationBail, compte: Nomme) -> bool:
