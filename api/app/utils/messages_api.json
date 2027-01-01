@@ -403,9 +403,9 @@
       "fr": "Ce type de compteur existe déjà",
       "en": "This type of meter already exists"
     },
-    "ce_lot_a_deja_un_locataire": {
-      "fr": "Ce lot a déjà un locataire. Le conseil syndical doit confirmer que vous le louez aussi.",
-      "en": "This unit already has a tenant. The co-owners' council must confirm that you rent it too."
+    "deja_loue_ou_promis_lot": {
+      "fr": "Déjà loué ou promis : lot n° {numeros}. Le conseil syndical doit confirmer que vous le louez aussi.",
+      "en": "Already let or promised: unit no. {numeros}. The co-owners' council must confirm that you rent it too."
     },
     "ces_affaires_ne_sont_pas_liees_entre_elles": {
       "fr": "Ces dossiers ne sont pas liés entre eux",

@@ -56,6 +56,13 @@ def _annonce_locataire(auto: dict[str, Any], statut) -> Optional[Annonce]:
             texte=f"⚠️ logement déjà loué à {', '.join(en_place)} : à confirmer dans "
             "« Deux locataires sur un même lot » de l'Espace CS.",
         )
+    if attendus := auto.get("promis_a"):
+        #  « Mes lots » le refuserait, et l'écran du conseil ne montre pas qui n'est pas entré.
+        return Annonce(
+            ton="warning",
+            texte=f"⚠️ logement promis à {', '.join(attendus)} : s'il y habite aussi, un "
+            "administrateur l'ajoute dans Admin › Imports.",
+        )
     return Annonce(
         ton="warning",
         texte="⚠️ aucun lot désigné sans ambiguïté : il le déclarera dans « Mes lots », "

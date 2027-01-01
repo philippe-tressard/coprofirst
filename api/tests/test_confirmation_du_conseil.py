@@ -186,10 +186,11 @@ def test_ce_qui_attend_se_decide_quelque_part(moteur, cs, quoi):
         gestionnaire(s)
         lots = demande.poser(s)
     reponse, ident = _repondre(moteur, lots)
-    assert reponse.status_code == 409
+    assert reponse.status_code == (200 if demande.donnes else 409), reponse.text
     with Session(moteur) as s:
         (alerte,) = alertes(s)
-        assert all(str(12 + i) in alerte for i in demande.demandes)
+        nommes = {i for i in demande.demandes if str(12 + i) in alerte}
+        assert nommes == set(demande.demandes) - set(demande.donnes)
     assert (ECRAN in alerte, AU_FICHIER in alerte) == (demande.a_l_ecran, not demande.a_l_ecran)
     offerts = siens(cs, ident)
     assert len(offerts) == demande.montres
