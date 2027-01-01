@@ -39,8 +39,7 @@ from app.models.bailleur import NatureGeste
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils.historique_bail import tracer
 from app.utils.noms import cle_de_personne, nom_affiche
-from app.utils.nom_valide import cles_de
-from app.utils.rapprochement_noms import _matches_user
+from app.utils.nom_du_bail import est_son_bail
 from app.utils.recuperer import precharger
 
 #: Les coordonnées saisies par un tiers, que l'inscription remplace.
@@ -164,20 +163,31 @@ def _cle(bail: LocationBail, nom: str) -> str:
 
 
 def saisis_au_nom_de(user: Utilisateur, baux: Iterable[LocationBail]) -> list[LocationBail]:
-    """Parmi ces baux sans compte, ceux dont le nom saisi répond à celui de cette personne."""
-    cles = cles_de(user)
-    return [
-        b
-        for b in baux
-        if b.locataire_nom
-        and _matches_user(" ".join(filter(None, (b.locataire_nom, b.locataire_prenom))), cles)
-    ]
+    """Parmi ces baux sans compte, ceux dont le nom saisi répond au sien (`nom_du_bail`)."""
+    return [b for b in baux if est_son_bail(b, user)]
+
+
+def baux_a_son_adresse(session: Session, user: Utilisateur) -> list[LocationBail]:
+    """Les baux en cours, sans compte, que l'on a saisis avec le courriel de cette personne."""
+    from app.auth.adresse_compte import normaliser_adresse
+
+    if not user.email:
+        return []
+    return list(
+        session.exec(
+            select(LocationBail).where(
+                LocationBail.locataire_email == normaliser_adresse(user.email),
+                LocationBail.locataire_id.is_(None),  # type: ignore[union-attr]
+                LocationBail.statut != StatutBail.termine,
+            )
+        ).all()
+    )
 
 
 def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) -> list[LocationBail]:
     """Les baux en cours, sans compte, que le conseil a saisis au nom de ce locataire sur ces lots.
 
-    Le nom saisi doit répondre au sien (`rapprochement_noms`, la règle des imports). Un
+    Le nom saisi doit répondre au sien (`nom_du_bail`). Un
     arrivant saisi sur plusieurs lots (logement, cave, parking) a un bail par lot, de même
     identité et de même entrée : c'est UN foyer, et tous ses baux sont rendus. Deux
     identités candidates, et aucune n'est retenue — on ne choisit pas entre deux foyers.
@@ -241,6 +251,7 @@ def rattacher_aux_baux_saisis(
 __all__ = [
     "COORDONNEES_DE_CONTACT",
     "COORDONNEES_SAISIES",
+    "baux_a_son_adresse",
     "baux_saisis_pour",
     "champs_du_locataire",
     "effacer_contact",

@@ -17,7 +17,8 @@
 
 	$: noms = [...new Set(cas.map((c) => c.ancien.nom_affiche))].join(', ');
 	$: lots = [...new Set(cas.flatMap((c) => c.lots))].join(', ');
-	$: memeFoyer = cas.some((c) => c.hypothese === 'meme_foyer');
+	/**  Le serveur le dit : la carte ne devine pas ce que la validation donnera. */
+	$: donne = cas.some((c) => c.rattache_a_la_validation);
 
 	onMount(async () => {
 		try {
@@ -34,7 +35,7 @@
 	<div class="deja-loue">
 		<EncartAvertissement role="status">
 			<strong>{$t('Logement déjà loué à {noms} ({lots}).', { noms, lots })}</strong>
-			{#if !memeFoyer}
+			{#if !donne}
 				<p>
 					{$t(
 						'Valider le compte ne lui donne pas le logement : répondez ensuite dans « Deux locataires sur un même lot ».',

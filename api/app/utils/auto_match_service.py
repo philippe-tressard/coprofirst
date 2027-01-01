@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 
 from sqlmodel import Session, select
-from app.auth.adresse_compte import normaliser_adresse
 from app.utils.demandes_acces.stock import apres_mouvement
 from app.utils.liaison_annuaire import lier_a_l_annuaire
 from app.utils.liens import adresse_du_site
@@ -385,28 +384,17 @@ def auto_match_pour_utilisateur(user, session: Session) -> dict:
 def _auto_match_baux_locataire(user, session: Session) -> int:
     """Lie ce user comme locataire sur les baux créés avec son email.
     Ne committe pas — l'appelant doit faire session.commit()."""
-    from app.models.core import LocationBail, StatutBail, StatutUtilisateur
+    from app.models.core import StatutUtilisateur
 
     # Uniquement pour les locataires
     val = str(valeur(user.statut))
     if val != StatutUtilisateur.locataire.value:
         return 0
 
-    if not user.email:
-        return 0
-
-    baux = session.exec(
-        select(LocationBail).where(
-            LocationBail.locataire_email == normaliser_adresse(user.email),
-            LocationBail.locataire_id.is_(None),  # type: ignore
-            LocationBail.statut != StatutBail.termine,
-        )
-    ).all()
-
-    from app.utils.locataire_du_bail import rattacher_compte
+    from app.utils.locataire_du_bail import baux_a_son_adresse, rattacher_compte
 
     matched = 0
-    for bail in baux:
+    for bail in baux_a_son_adresse(session, user):
         #  La porte unique : l'inscription fait foi, la saisie s'efface (#3778).
         rattacher_compte(bail, user.id, inscription=True)
         session.add(bail)

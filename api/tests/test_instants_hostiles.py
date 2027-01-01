@@ -27,33 +27,6 @@ from tests.aides_sources import sources_api
 #: Ce qui fait l'hostilité de chaque instant, à Paris : le mois et l'heure locale.
 MOIS_ET_HEURE_DE_PARIS = {"hiver-23h30": (12, 23, 30), "ete-00h30": (7, 0, 30)}
 
-#: Les gels de l'horloge écrits sans `figer` : leurs lignes neuves portent encore l'heure
-#: réelle. Ne fait que baisser, fichier par fichier, jusqu'à disparaître (#4467).
-GELS_DIRECTS: dict[str, int] = {
-    "aides_sortie_future.py": 1,
-    "test_copropriete_fiche.py": 1,
-    "test_entretien_periodique.py": 1,
-    "test_etat_taches.py": 1,
-    "test_export_imports.py": 1,
-    "test_flux_periode.py": 1,
-    "test_horloge.py": 1,
-    "test_purges_quotidiennes.py": 3,
-    "test_push_relais.py": 1,
-    "test_registre_plafond.py": 2,
-    "test_registre_suspension.py": 1,
-    "test_reglages_appliques.py": 1,
-    "test_reglages_un_seul_niveau.py": 2,
-    "test_sauvegarde_base_serveur.py": 1,
-    "test_sauvegarde_nom_heure_locale.py": 1,
-    "test_schemas_jetables_perimes.py": 2,
-    "test_telemetrie_agregation.py": 1,
-    "test_telemetrie_appareils.py": 3,
-    "test_telemetrie_bornes.py": 1,
-    "test_telemetrie_canaux.py": 3,
-    "test_telemetrie_presence.py": 1,
-    "test_telemetrie_tableau.py": 3,
-}
-
 
 def _maintenant_reel() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
@@ -117,7 +90,8 @@ def gels_directs(source: str) -> int:
         if ast.unparse(noeud.func).split(".")[-1] not in ("setattr", "patch", "object"):
             return False
         cible, *nom = [a.value if isinstance(a, ast.Constant) else None for a in noeud.args[:2]]
-        return cible == "app.utils.horloge.maintenant" or (
+        #  En chaîne, la cible se reconnaît à sa fin : tout module qui importe `horloge` y mène.
+        return str(cible).endswith("horloge.maintenant") or (
             ast.unparse(noeud.args[0]).split(".")[-1] == "horloge" and nom == ["maintenant"]
         )
 
@@ -127,6 +101,7 @@ def gels_directs(source: str) -> int:
 def test_le_detecteur_des_gels_directs():
     assert gels_directs('monkeypatch.setattr(horloge, "maintenant", lambda: x)') == 1
     assert gels_directs('mp.setattr("app.utils.horloge.maintenant", lambda: x)') == 1
+    assert gels_directs('mp.setattr("app.utils.fichiers.horloge.maintenant", lambda: x)') == 1
     assert gels_directs('mock.patch.object(horloge, "maintenant", f)') == 1
     assert gels_directs("horloge.maintenant = f") == 1
     assert not gels_directs("figer(monkeypatch, instant)")
@@ -137,15 +112,13 @@ def test_le_detecteur_des_gels_directs():
     )
 
 
-def test_aucun_gel_direct_de_plus():
-    comptes = {
-        f.name: gels_directs(source)
+def test_aucun_gel_direct():
+    trouves = {
+        str(f): n
         for f, source in sources_api("tests", minimum=500)
-        if f.name != Path(__file__).name
+        if f.name != Path(__file__).name and (n := gels_directs(source))
     }
-    trouves = {nom: n for nom, n in sorted(comptes.items()) if n}
-    assert trouves == GELS_DIRECTS, (
+    assert not trouves, (
         "Figer l'horloge par `figer(monkeypatch, instant)` (`aides_horloge`), pas par un "
-        "`setattr` : les dates par défaut des modèles resteraient à l'heure réelle. "
-        "Un gel retiré baisse `GELS_DIRECTS`."
+        f"`setattr` : les dates par défaut des modèles resteraient à l'heure réelle. {trouves}"
     )

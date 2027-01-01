@@ -23,6 +23,8 @@ export interface SecondLocataire {
 	lots: string[];
 	proprietaire: string | null;
 	rattache: boolean;
+	/** Valider le compte du second, qui attend, lui donne-t-il le logement ? */
+	rattache_a_la_validation: boolean;
 	/** Faux : un même foyer reconnu, rien n'est attendu. */
 	a_decider: boolean;
 	decide_le: string | null;

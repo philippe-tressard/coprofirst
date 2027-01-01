@@ -269,7 +269,7 @@ n'écrit **jamais** la trace qui autorise un push.
 | 10 | Parité de code entre les 2 nœuds | OK · ÉCART |
 | 11 | Auto-deploy de l'actif vivant | OK · FAIL |
 | 12 | **Chaque conteneur sert l'image bâtie sur SON commit** (api, front, bridge, Caddy) — deux faits par service, jamais une date : les images contiennent-elles le dernier commit de son répertoire, et le conteneur tourne-t-il sur le manifeste de l'image étiquetée ? Le détail donne la commande de recréation ; pourquoi pas l'ID d'image : `lib-images-servies.sh` (#1675) | OK · FAIL · INCONNU |
-| 13 | Canal d'alerte non muet | OK · FAIL |
+| 13 | **Canal d'alerte non muet** — un échec de `check-reliability` que l'actif devait annoncer, sans alerte dans son passage ni depuis, rend FAIL ; un échec que le pair annonce ne compte pas. Lu par passage, jamais par la tête d'une ligne `[FAIL]` : elle n'est pas datée (`lib-precheck-alerte.sh`, #4470) | OK · FAIL · INCONNU |
 | 14 | Hygiène disque sur les **2** nœuds | OK · FAIL |
 | 17 | **Points d'entrée conformes au dépôt** (crons, unité systemd ; sur le poste, le lien du Bureau vers le lanceur de la copie hors site, #2708) | OK · FAIL · INCONNU |
 | 18 | **Images du standby bâties sur son code** — le point 10 compare deux HEAD, pas ce qu'un failover démarre (#511) | OK · FAIL · INCONNU |

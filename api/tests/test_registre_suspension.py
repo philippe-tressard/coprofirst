@@ -25,8 +25,9 @@ from app.inscription import suspension
 from app.inscription.client import constat_courant
 from app.main import app
 from app.models.core import RoleUtilisateur
-from app.utils import horloge, installation
+from app.utils import installation
 from tests.aides_baux import replique_au_bail
+from tests.aides_horloge import figer
 from tests.aides_http import client_http
 from tests.aides_sources import operations_montees
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
@@ -145,7 +146,7 @@ def test_un_bail_suspendu_mais_echu_ramene_au_mode_limite_jamais_a_la_lecture_se
     moteur, monkeypatch, tmp_path
 ):
     echeance = replique_au_bail(monkeypatch, tmp_path, etat="suspendue")
-    monkeypatch.setattr(horloge, "maintenant", lambda: echeance + timedelta(seconds=1))
+    figer(monkeypatch, echeance + timedelta(seconds=1))
     assert constat_courant().etat == "limitee"
     http, _ = client_http(moteur, RoleUtilisateur.admin)
     assert not _refusee_par_la_garde(http.post("/faq", json={}))

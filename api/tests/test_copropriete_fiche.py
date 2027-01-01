@@ -44,7 +44,7 @@ from app.routers.copropriete import (
     copropriete_lue,
     update_copropriete,
 )
-from app.utils import horloge
+from tests.aides_horloge import figer
 from tests.aides_purge import vider_patrimoine
 
 
@@ -157,7 +157,7 @@ def test_l_assurance_affichee_vient_du_CONTRAT_pas_des_colonnes(copro, monkeypat
     et l'échéance du CONTRAT, et l'échéance se déduit (`prochaine_visite` n'est pas lue).
     Elle se lit un jour donné, en cours de contrat : le terme passé, elle se reporte (#4462).
     """
-    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, 10, 1, 12))
+    figer(monkeypatch, datetime(2026, 10, 1, 12))
     with Session(engine) as session:
         presta = Prestataire(nom="Nouvel Assureur", specialite="Assurance")
         session.add(presta)

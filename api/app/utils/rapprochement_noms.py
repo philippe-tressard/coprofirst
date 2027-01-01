@@ -147,17 +147,24 @@ def nomme_la_personne(cellule: Optional[str], nom: Optional[str], prenom: Option
     )
 
 
+def mots_du_nom(saisi: Optional[str]) -> list[str]:
+    """Les mots d'un nom, dans l'ordre, sous leur clé de comparaison et sans la civilité."""
+    return [m for m in _cle_de_nom(saisi).split() if m not in _CIVILITES]
+
+
 def rien_que_son_nom(saisi: Optional[str], prenom: Optional[str], nom: Optional[str]) -> bool:
     """Ce nom saisi ne dit-il QUE cette personne ? — tous ses mots, civilité mise à part, sont
     dans son prénom ou son nom. Un nom de famille seul, oui ; « M. et Mme X » ou un autre
     prénom, non. Plus strict que `_matches_user`, qui rapproche : ici, on efface (#3303)."""
-    mots = set(_cle_de_nom(saisi).split()) - _CIVILITES
-    return mots <= set(f"{_cle_de_nom(prenom)} {_cle_de_nom(nom)}".split())
+    return set(mots_du_nom(saisi)) <= set(f"{_cle_de_nom(prenom)} {_cle_de_nom(nom)}".split())
 
 
 def meme_famille(un: Optional[str], autre: Optional[str]) -> bool:
     """Ces deux noms de famille sont-ils ceux d'un même foyer (#4323) ? — l'un tient tout entier
     dans l'autre, civilité mise à part : « Durand » et « M. et Mme Durand », ou le nom d'usage
-    « Martin-Durand ». Un seul mot en commun ne suffit pas : « Durand-Petit », « Martin-Petit »."""
-    mots, autres = (set(_cle_de_nom(n).split()) - _CIVILITES - {"et"} for n in (un, autre))
-    return bool(mots and autres) and (mots <= autres or autres <= mots)
+    « Martin-Durand ». Un seul mot en commun ne suffit pas : « Durand-Petit », « Martin-Petit ».
+    L'espace ne fait pas deux noms : « Le Roy », « Leroy »."""
+    mots, autres = ([m for m in mots_du_nom(n) if m != "et"] for n in (un, autre))
+    if not mots or not autres:
+        return False
+    return set(mots) <= set(autres) or set(autres) <= set(mots) or "".join(mots) == "".join(autres)

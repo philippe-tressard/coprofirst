@@ -5,14 +5,20 @@ from __future__ import annotations
 from datetime import datetime
 
 import pytest
+from sqlmodel import select
 
 from app.models.core import (
+    ConfigSite,
     LotImport,
+    Notification,
     RoleUtilisateur,
     StatutUtilisateur,
+    TypeLien,
     TypeLot,
+    UserLot,
     Utilisateur,
 )
+from app.utils import horloge
 from app.utils.rattachement_locataire import lier_locataire
 from tests.aides_base import compte
 from tests.aides_http import client_http
@@ -37,9 +43,9 @@ def au_fichier(s, lot, proprietaire=PROPRIETAIRE) -> None:
     s.commit()
 
 
-def logement(s, numero="12"):
+def logement(s, numero="12", nature=TypeLot.appartement):
     lot = lot_neuf(s, numero)
-    lot.type = TypeLot.appartement
+    lot.type = nature
     s.add(lot)
     au_fichier(s, lot)
     return lot
@@ -72,3 +78,35 @@ def lire(cs) -> list[dict]:
 
 def refs(cas: dict) -> dict:
     return {"ancien": cas["ancien"]["ref"], "nouveau": cas["nouveau"]["ref"]}
+
+
+def bailleur(s, *lots) -> int:
+    b = compte(s, nom="Martin", prenom="Paul", statut=StatutUtilisateur.copropriétaire_bailleur)
+    for lot in lots:
+        s.add(UserLot(user_id=b.id, lot_id=lot.id, type_lien=TypeLien.bailleur, actif=True))
+    s.commit()
+    return b.id
+
+
+def gestionnaire(s) -> int:
+    g = compte(s, nom="Site", prenom="Alix", roles_json=RoleUtilisateur.admin.value)
+    g.role = RoleUtilisateur.admin
+    s.add(g)
+    s.add(ConfigSite(cle="site_manager_user_id", valeur=str(g.id)))
+    s.commit()
+    return g.id
+
+
+def nouveau(s, **champs) -> Utilisateur:
+    return locataire(s, "Leroy", "Zoé", cree_le=horloge.maintenant(), **champs)
+
+
+def lots_de(s, qui: int) -> set[int]:
+    return {
+        ul.lot_id for ul in s.exec(select(UserLot).where(UserLot.user_id == qui, UserLot.actif))
+    }
+
+
+def alertes(s, titre="Second locataire à confirmer") -> list[str]:
+    """Ce que le gestionnaire du site en a reçu."""
+    return [n.corps for n in s.exec(select(Notification)).all() if n.titre == titre]

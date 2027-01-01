@@ -34,6 +34,7 @@ from app.utils.push import fcm, relais, transport
 from app.utils.push.envoi import Envoi
 from app.utils.push.transport import Resultat
 from app.utils.services import SERVICE_PUSH
+from tests.aides_horloge import figer
 from tests.aides_registre import HOTE, installation_branchee, modifier_inscrite
 
 JETON_FCM = "dQw4w9WgXcQ:APA91b" + "x" * 140
@@ -182,7 +183,7 @@ def test_un_bail_suspendu_est_refuse(registre):
 
 def test_un_bail_echu_est_refuse(registre, monkeypatch):
     plus_tard = horloge.maintenant() + timedelta(days=31)
-    monkeypatch.setattr(horloge, "maintenant", lambda: plus_tard)
+    figer(monkeypatch, plus_tard)
     reponse = _poster_tel_quel(_demande(_envoi(emis_le=plus_tard)))
     assert reponse.status_code == 403 and "échu" in reponse.json()["detail"]
 

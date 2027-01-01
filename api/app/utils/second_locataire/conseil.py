@@ -14,11 +14,12 @@ from app.models.core import Utilisateur
 from app.utils import horloge
 from app.utils.comptes import est_en_attente
 from app.utils.libelles_lot import nom_du_lot
+from app.utils.messages_api import texte
 from app.utils.noms import nom_affiche
 from app.utils.proprietaires_du_lot import noms_des_proprietaires
 from app.utils.recuperer import precharger
 from app.utils.second_locataire.detection import Cas, Hypothese, detecter
-from app.utils.second_locataire.personnes import Personne
+from app.utils.second_locataire.personnes import SANS_NOM, Personne
 
 
 class LocataireLu(BaseModel):
@@ -44,6 +45,8 @@ class SecondLocataireLu(BaseModel):
     proprietaire: Optional[str] = None
     #: Le second a-t-il déjà le lot ?
     rattache: bool
+    #: Son compte attend : le valider lui donne-t-il le logement ? Sinon, la réponse se fait ici.
+    rattache_a_la_validation: bool
     #: Faux : du même foyer, rien n'est attendu du conseil.
     a_decider: bool
     decide_le: Optional[datetime] = None
@@ -74,7 +77,7 @@ def lister(session: Session, langue: str) -> list[SecondLocataireLu]:
     def personne(c: Cas, p: Personne) -> LocataireLu:
         return LocataireLu(
             ref=p.ref,
-            nom_affiche=p.nom,
+            nom_affiche=p.nom if p.nom != SANS_NOM else texte(SANS_NOM, langue),
             arrive_le=p.entree,
             inscrit_le=horloge.jour_civil(p.compte.cree_le) if p.compte else None,
             a_valider=bool(p.compte and est_en_attente(p.compte)),
@@ -89,6 +92,7 @@ def lister(session: Session, langue: str) -> list[SecondLocataireLu]:
             lots=noms(c.lots),
             proprietaire=proprietaires[min(c.lots)] or None,
             rattache=c.rattache,
+            rattache_a_la_validation=c.rattache_a_la_validation,
             a_decider=c.a_decider,
             decide_le=c.decision.le if c.decision else None,
             decide_par=decideurs.get(c.decision.acteur_id or 0) if c.decision else None,

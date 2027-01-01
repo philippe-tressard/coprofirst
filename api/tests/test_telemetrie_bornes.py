@@ -22,6 +22,7 @@ from app.models.telemetrie import AudienceCanalJour
 from app.utils import horloge
 from sqlmodel import Session
 from tests.aides_base import compte
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 
 #: lecture (UTC, comme en base) → le 30ᵉ jour de Paris avant elle.
@@ -40,7 +41,7 @@ def _tableau(monkeypatch, instant: datetime, lignes, comptes=(7, 8)):
     with base_http() as moteur:
         #  Le jeton est émis AVANT de figer l'horloge : sinon il expire dans le passé.
         http, _ = client_http(moteur, RoleUtilisateur.admin)
-        monkeypatch.setattr(horloge, "maintenant", lambda: instant)
+        figer(monkeypatch, instant)
         with Session(moteur) as s:
             for ident in comptes:
                 compte(s, id=ident)

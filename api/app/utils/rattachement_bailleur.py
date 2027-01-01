@@ -16,20 +16,22 @@ c'est le risque que l'arbitrage accepte. Ce module le borne sans le refuser :
 
 - **un seul** bailleur doit porter ce nom — deux homonymes, et rien n'est fait ;
 - ce bailleur n'a qu'**un** bail sans locataire, ou à défaut qu'**un** logement ;
-- un bail ou un logement au nom d'un autre attend le conseil (`second_locataire/accord`, #4456) ;
-- un bail saisi au nom d'un AUTRE n'est pas le sien, ni le logement qu'il occupe : le
-  gestionnaire l'apprend et tranche (#4404). Un bail sans nom saisi reste à prendre ;
+- un bail saisi au nom d'un AUTRE n'est pas le sien (`nom_du_bail`, #4404), et un logement où vit
+  quelqu'un d'une autre famille attend le conseil (`second_locataire/accord`, #4456) : le
+  gestionnaire l'apprend. Un bail sans nom, sur un logement où personne n'est, reste à prendre ;
 - le locataire n'est lié à aucun lot ni aucun bail — on ne corrige pas un lien
   posé à la main ;
 - chaque rattachement est **journalisé** (`journal_securite`) et **signalé** au
   gestionnaire du site, qui défait d'un geste ce qui serait faux.
 
-Réutilise la comparaison des noms d'`auto_match_service` (`_user_keys`,
-`_matches_user`), la même que pour les imports du syndic : deux règles pour
-« ce nom est-il le sien ? » divergeraient au premier cas limite.
+Le nom du BAILLEUR se compare comme aux imports du syndic (`_user_keys`, `_matches_user`) : deux
+règles pour « ce nom est-il le sien ? » divergeraient au premier cas limite.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from sqlmodel import Session, col, select
 
@@ -43,6 +45,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils.baux_en_cours import en_attente
+from app.utils.nom_du_bail import bail_d_un_autre
 from app.utils.nom_valide import cles_de
 from app.utils.rapprochement_noms import _matches_user
 from app.utils.cloche import redactions, sonner_systeme
@@ -52,6 +55,9 @@ from app.utils.noms import nom_affiche
 from app.utils.valeurs import valeur
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.comptes import comptes_ouverts
+
+if TYPE_CHECKING:
+    from app.utils.second_locataire.personnes import Personne
 
 #: Qui peut louer un lot : un copropriétaire, résident ou non.
 STATUTS_BAILLEUR = frozenset(
@@ -137,36 +143,79 @@ def _signaler_un_autre_nom(
         f"{nom_affiche(bailleur.prenom, bailleur.nom)}, mais le bail {bail.id} est au nom de "
         f"{noms_affiches(session, [bail])[bail.id]}. Rien n'a été rattaché : si c'est bien son "
         "logement, choisissez son compte sur le bail.",
+        une_fois=True,
     )
     return 0
 
 
-def demander_confirmation(session: Session, user: Utilisateur, lots: list[Lot], en_place) -> None:
-    """Un second locataire que le conseil confirme (`second_locataire/accord`), dit une fois."""
-    loues = {i for p in en_place for i in p.lots}
-    numeros = ", ".join(lot.numero for lot in lots if lot.id in loues)
-    noms = ", ".join(p.nom for p in en_place)
-    prevenir_gestionnaire(
-        session,
-        "Second locataire à confirmer",
-        f"{nom_affiche(user.prenom, user.nom)} déclare louer un lot déjà loué à "
-        f"{noms} (n° {numeros}). Rien n'a été rattaché : confirmez-le dans "
-        "« Deux locataires sur un même lot » de l'Espace CS, ou rattachez-le à la main.",
-        lien="/espace-cs",
-        une_fois=True,
-    )
+def demander_confirmation(
+    session: Session,
+    user: Utilisateur,
+    lots: list[Lot],
+    en_place: list[Personne],
+    bail: LocationBail | None = None,
+) -> None:
+    """Un second locataire que le conseil confirme (`second_locataire/accord`), dit une fois.
 
-
-def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
-    """Rattache le locataire au bail, sinon au logement, de son bailleur ; rend 0 ou 1.
-
-    Ne committe pas — l'appelant (`auto_match_pour_utilisateur`) le fait.
+    L'alerte ne renvoie à « Deux locataires sur un même lot » que si le cas y est : d'un propriétaire
+    de plusieurs logements, rien n'y dit lequel (`detection`). `bail` : celui qu'on lui destinait.
     """
+    from app.utils.second_locataire.detection import se_decide_a_l_ecran
+
+    declares = {lot.id: lot.numero for lot in lots}
+    loues = {i for p in en_place for i in p.lots if i in declares}
+    qui = nom_affiche(user.prenom, user.nom)
+    numeros = ", ".join(declares.values())
+    pris = ", ".join(n for i, n in declares.items() if i in loues)
+    noms = ", ".join(p.nom for p in en_place)
+    if se_decide_a_l_ecran(session, user, loues):
+        lien = "/espace-cs"
+        corps = (
+            f"{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. "
+            "Confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS."
+        )
+    elif bail:
+        lien = "/espace-cs/baux"
+        corps = (
+            f"{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. "
+            f"S'il y habite aussi, choisissez son compte sur le bail {bail.id}."
+        )
+    else:
+        lien = "/admin?onglet=imports"
+        corps = (
+            f"{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. "
+            "S'il y habite aussi, ajoutez-le aux occupants de ces lots dans "
+            "Admin › Imports."
+        )
+    prevenir_gestionnaire(session, "Second locataire à confirmer", corps, lien=lien, une_fois=True)
+
+
+@dataclass
+class Proposition:
+    """Ce que le bailleur d'un locataire lui donne : un bail, sinon son seul logement."""
+
+    bailleur: Utilisateur
+    lot_id: int
+    bail: LocationBail | None = None
+    #: Le bail porte le nom d'un autre.
+    autre_nom: bool = False
+    #: Ceux qui vivent là et font attendre le conseil.
+    en_place: list[Personne] = field(default_factory=list)
+
+    @property
+    def attend(self) -> bool:
+        """Le conseil, ou le gestionnaire, répond d'abord : rien d'autre ne se rattache."""
+        return self.autre_nom or bool(self.en_place)
+
+
+def proposer(user: Utilisateur, session: Session) -> Proposition | None:
+    """Le bail, sinon le logement, que son bailleur désigne sans ambiguïté. N'écrit rien."""
     if valeur(user.statut) != StatutUtilisateur.locataire.value or deja_rattache(user, session):
-        return 0
+        return None
     bailleur = bailleur_designe(user, session)
     if bailleur is None:
-        return 0
+        return None
+    from app.utils.second_locataire.accord import a_confirmer
 
     baux = session.exec(
         select(LocationBail).where(
@@ -175,45 +224,62 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
             LocationBail.statut != StatutBail.termine,
         )
     ).all()
-    from app.utils.second_locataire.accord import a_confirmer, bail_d_un_autre
-
     if any(en_attente(session, b) for b in baux):
         #  Deux locataires se suivent sur un lot (#4132) : seul le nom saisi dit lequel s'inscrit.
         from app.utils.locataire_du_bail import saisis_au_nom_de
 
         baux = saisis_au_nom_de(user, baux)
         if len(baux) != 1:
-            return 0
+            return None
     if len(baux) == 1:
-        if bail_d_un_autre(user, baux[0]):
-            return _signaler_un_autre_nom(session, user, bailleur, baux[0])
+        bail = baux[0]
+        if bail_d_un_autre(user, bail):
+            return Proposition(bailleur, bail.lot_id, bail, autre_nom=True)
+        en_place = a_confirmer(session, user, [bail.lot_id])
+        return Proposition(bailleur, bail.lot_id, bail, en_place=en_place)
+    logements = {
+        ul.lot_id
+        for ul in liens_actifs_de(session, bailleur.id)
+        if (lot := session.get(Lot, ul.lot_id)) is not None
+        and valeur(lot.type) == TypeLot.appartement.value
+    }
+    from app.utils.retour_lot import lots_ecartes
+
+    #  Rendu par lui, ou retiré par son bailleur : rien ne le redonne d'office (#4055).
+    if len(logements) != 1 or logements & lots_ecartes(session, user.id):
+        return None
+    (lot_id,) = logements
+    return Proposition(bailleur, lot_id, en_place=a_confirmer(session, user, [lot_id]))
+
+
+def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
+    """Rattache le locataire au bail, sinon au logement, de son bailleur ; rend 0 ou 1.
+
+    Ne committe pas — l'appelant (`auto_match_pour_utilisateur`) le fait.
+    """
+    proposition = proposer(user, session)
+    if proposition is None:
+        return 0
+    bailleur, bail = proposition.bailleur, proposition.bail
+    lots = [session.get(Lot, proposition.lot_id)]
+    if proposition.autre_nom:
+        return _signaler_un_autre_nom(session, user, bailleur, bail)
+    if proposition.en_place:
+        demander_confirmation(session, user, lots, proposition.en_place, bail)
+        return 0
+    if bail:
         #  La porte unique : l'inscription fait foi, la saisie s'efface (#3778).
         from app.utils.locataire_du_bail import rattacher_compte
 
-        rattacher_compte(baux[0], user.id, inscription=True)
-        session.add(baux[0])
-        quoi = f"bail {baux[0].id}"
+        rattacher_compte(bail, user.id, inscription=True)
+        session.add(bail)
+        quoi = f"bail {bail.id}"
     else:
-        logements = [
-            ul.lot_id
-            for ul in liens_actifs_de(session, bailleur.id)
-            if (lot := session.get(Lot, ul.lot_id)) is not None
-            and valeur(lot.type) == TypeLot.appartement.value
-        ]
-        from app.utils.retour_lot import lots_ecartes
-
-        #  Rendu par lui, ou retiré par son bailleur : rien ne le redonne d'office (#4055).
-        if len(set(logements)) != 1 or logements[0] in lots_ecartes(session, user.id):
-            return 0
-        logement = session.get(Lot, logements[0])
-        if en_place := a_confirmer(session, user, [logement.id]):
-            demander_confirmation(session, user, [logement], en_place)
-            return 0
         #  Le lien ET les badges du logement : la seule porte (#2267).
         from app.utils.rattachement_locataire import lier_locataire
 
-        lier_locataire(session, user.id, [logement])
-        quoi = f"lot {logements[0]}"
+        lier_locataire(session, user.id, lots)
+        quoi = f"lot {proposition.lot_id}"
 
     #  Des IDENTIFIANTS, jamais un nom : le journal ne porte aucune donnée
     #  personnelle (`test_journal_securite.py`).
@@ -235,5 +301,6 @@ __all__ = [
     "deja_rattache",
     "demander_confirmation",
     "prevenir_gestionnaire",
+    "proposer",
     "rattacher_au_bailleur",
 ]

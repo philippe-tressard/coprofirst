@@ -15,10 +15,14 @@ from app.models.core import TypeLien, UserLot, Utilisateur
 from app.utils import horloge
 from app.utils.arrivee_declaree import DEMARCHE_ENVOYEE
 from app.utils.baux_en_cours import clause_en_place
+from app.utils.nom_du_bail import porte_ce_nom
 from app.utils.nom_valide import nom_de
 from app.utils.noms import cle_de_personne, nom_affiche
-from app.utils.rapprochement_noms import rien_que_son_nom
 from app.utils.recuperer import precharger
+
+
+#: Ce que l'écran des baux dit d'un locataire dont personne n'a saisi le nom (`#lib/bail`).
+SANS_NOM = "Locataire non renseigné"
 
 
 @dataclass
@@ -45,7 +49,7 @@ class Personne:
         qui = self.compte
         if qui:
             return nom_affiche(qui.prenom, qui.nom)
-        return nom_affiche(self.baux[0].locataire_prenom, self.baux[0].locataire_nom)
+        return nom_affiche(self.baux[0].locataire_prenom, self.baux[0].locataire_nom) or SANS_NOM
 
     @property
     def famille(self) -> str:
@@ -75,6 +79,12 @@ class Personne:
             (self.declaree and self.declaree.emmenage)
             or (self.compte and self.compte.demarche_arrivant == DEMARCHE_ENVOYEE)
         )
+
+    def est(self, compte: Utilisateur) -> bool:
+        """C'est ce compte, ou le bail qu'on avait saisi à son nom avant qu'il s'inscrive."""
+        if self.compte:
+            return self.compte.id == compte.id
+        return any(porte_ce_nom(b, compte) for b in self.baux)
 
     def baux_sur(self, lot_id: int) -> list[LocationBail]:
         return [b for b in self.baux if b.lot_id == lot_id]
@@ -115,13 +125,6 @@ def _liens_de_locataire(session: Session) -> list[tuple[int, Utilisateur]]:
     )
 
 
-def porte_ce_nom(bail: LocationBail, compte: Utilisateur) -> bool:
-    """Le bail saisi sans compte est-il celui de cette personne, inscrite sans qu'on l'ait lié ?"""
-    saisi = " ".join(filter(None, (bail.locataire_prenom, bail.locataire_nom)))
-    nom, prenom = nom_de(compte)
-    return bool(bail.locataire_nom) and rien_que_son_nom(saisi, prenom, nom)
-
-
 def locataires_en_place(session: Session) -> list[Personne]:
     """Chaque personne qui loue un lot aujourd'hui, sans départ enregistré."""
     baux, partent = _baux_en_place(session)
@@ -159,4 +162,4 @@ def locataires_en_place(session: Session) -> list[Personne]:
     return [*inscrits.values(), *saisis.values()]
 
 
-__all__ = ["Personne", "arrivees_de", "locataires_en_place", "porte_ce_nom"]
+__all__ = ["SANS_NOM", "Personne", "arrivees_de", "locataires_en_place"]

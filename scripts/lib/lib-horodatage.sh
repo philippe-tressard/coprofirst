@@ -37,6 +37,19 @@ HEURE_DOUBLE_S=3600
 #  sur le pair) et le point 13 du pré-check (#3469) — elle vivait en deux lieux.
 CR_MAX_AGE_MIN=40
 
+#  L'en-tête daté d'un passage de check-reliability : écrit ici, lu ici (#4470). Les
+#  constats qui le suivent ne portent pas de date, c'est lui qui les date. Le motif
+#  capture la date et le nœud ; il voyage par SSH, entre guillemets doubles.
+entete_passage() { echo "═══════════ check-reliability ($(date '+%Y-%m-%d %H:%M:%S')) — vu depuis $1 ═══════════"; }
+PASSAGE_MOTIF='check-reliability \(([0-9-]{10} [0-9:]{8})\) — vu depuis ([a-z0-9]+)'
+
+#  Un fragment de shell : $2 suivi de la date du dernier passage au journal $1, entre
+#  guillemets ; vide si aucun. Lu par C15 (la collecte) et par le point 13 du pré-check.
+dernier_passage_sh() {
+  printf '%s"$(tail -3000 %s 2>/dev/null | grep -aoE "%s" | tail -1 | cut -d"(" -f2 | cut -d")" -f1)"' \
+    "$2" "$1" "$PASSAGE_MOTIF"
+}
+
 # age_min_epoch E [MAINTENANT] — minutes écoulées depuis E (epoch lu sur un horodatage
 # local) ; -1 si E ou MAINTENANT ne sont pas des entiers, ou si E reste dans le futur.
 age_min_epoch() {

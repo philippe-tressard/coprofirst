@@ -28,10 +28,11 @@ from app.utils.bailleur_du_lot import coproprietaires_des_lots
 from app.utils.comptes import comptes_en_attente, comptes_ouverts, est_en_attente
 from app.utils.designation_lot import nature_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
+from app.utils.locataire_du_bail import baux_a_son_adresse
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.rapprochement_noms import _cle_de_nom, meme_famille
-from app.utils.rattachement_bailleur import bailleur_designe, deja_rattache
-from app.utils.rattachement_locataire import lots_proposes
+from app.utils.rattachement_bailleur import bailleur_designe, deja_rattache, proposer
+from app.utils.rattachement_locataire import lots_d_office, lots_proposes
 from app.utils.recuperer import precharger
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.retour_lot import lots_ecartes
@@ -39,7 +40,6 @@ from app.utils.second_locataire.personnes import (
     Personne,
     arrivees_de,
     locataires_en_place,
-    porte_ce_nom,
 )
 from app.utils.valeurs import valeur
 
@@ -61,6 +61,8 @@ class Cas:
     hypothese: Hypothese
     #: Le second a-t-il déjà le lot ?
     rattache: bool
+    #: La validation de son compte, qui attend, le lui donnera-t-elle ?
+    rattache_a_la_validation: bool = False
     #: Le conseil l'a déjà dit du même foyer.
     decision: Optional[GesteBail] = None
     #: Ce que chacun quitterait : tous les lots qu'il loue au même propriétaire.
@@ -135,8 +137,13 @@ def _lots_designes(session: Session, compte: Utilisateur) -> set[int]:
     return siens - lots_ecartes(session, compte.id)
 
 
-def _c_est_elle(personne: Personne, compte: Utilisateur) -> bool:
-    return not personne.compte and any(porte_ce_nom(b, compte) for b in personne.baux)
+def _donnes_a_la_validation(session: Session, compte: Utilisateur) -> set[int]:
+    """Les lots qu'il recevra, dans l'ordre où `auto_match_pour_utilisateur` les cherche."""
+    if siens := baux_a_son_adresse(session, compte):
+        return {b.lot_id for b in siens}
+    if proposition := proposer(compte, session):
+        return set() if proposition.attend else {proposition.lot_id}
+    return {lot.id for lot in lots_d_office(compte, session)}
 
 
 def _sans_lot(session: Session, personnes: list[Personne]) -> list[Cas]:
@@ -168,15 +175,25 @@ def _sans_lot(session: Session, personnes: list[Personne]) -> list[Cas]:
             }
         if len(cibles) != 1:
             continue
+        donnes = _donnes_a_la_validation(session, compte) if est_en_attente(compte) else set()
         for ancien in personnes:
-            #  Le bail saisi à son nom l'attend, et la validation le lui donne. Restée sans lot
-            #  ensuite, elle se montre : le conseil le lui donne d'ici.
-            attendue = est_en_attente(compte) and _c_est_elle(ancien, compte)
-            if ancien.lots & cibles and not attendue:
-                lots = ancien.lots & designes
-                trouves.append(
-                    Cas(ancien, nouveau, lots, hypothese(ancien, nouveau), rattache=False)
+            lots = ancien.lots & designes
+            if not ancien.lots & cibles:
+                continue
+            #  Le bail saisi à son nom, ou sans nom, l'attend : la validation le lui donne. Restée
+            #  sans lot ensuite, elle se montre, et le conseil le lui donne d'ici.
+            if lots & donnes and (ancien.est(compte) or not ancien.famille):
+                continue
+            trouves.append(
+                Cas(
+                    ancien,
+                    nouveau,
+                    lots,
+                    hypothese(ancien, nouveau),
+                    rattache=False,
+                    rattache_a_la_validation=bool(lots & donnes),
                 )
+            )
     return trouves
 
 
@@ -231,18 +248,27 @@ def detecter(session: Session) -> list[Cas]:
     return sorted(cas, key=lambda c: (c.nouveau.arrivee, c.nouveau.connue_depuis), reverse=True)
 
 
-def locataires_du_logement(session: Session, user: Utilisateur) -> list[str]:
-    """Qui loue déjà le logement que ce locataire sans lot désigne ; vide : personne."""
+def _cas_de(session: Session, user: Utilisateur) -> list[Cas]:
+    """Ce que le conseil a à décider de ce locataire sans lot."""
     if valeur(user.statut) != StatutUtilisateur.locataire.value:
         return []
     return [
-        c.ancien.nom
+        c
         for c in detecter(session)
-        if not c.rattache
-        and c.nouveau.compte
-        and c.nouveau.compte.id == user.id
-        and not _c_est_elle(c.ancien, user)
+        if not c.rattache and c.nouveau.compte and c.nouveau.compte.id == user.id
     ]
+
+
+def locataires_du_logement(session: Session, user: Utilisateur) -> list[str]:
+    """Qui loue déjà le logement que ce locataire sans lot désigne ; vide : personne."""
+    return [c.ancien.nom for c in _cas_de(session, user) if not c.ancien.est(user)]
+
+
+def se_decide_a_l_ecran(session: Session, user: Utilisateur, loues: set[int]) -> bool:
+    """« Même foyer », avec n'importe lequel d'entre eux, lui donnerait-il ces lots déjà loués ? Une
+    fois répondu, elle a un lot et quitte la liste : le reste ne s'y donnerait plus."""
+    cas = _cas_de(session, user)
+    return bool(cas) and all(loues <= c.lots for c in cas)
 
 
 __all__ = [
@@ -252,4 +278,5 @@ __all__ = [
     "detecter",
     "hypothese",
     "locataires_du_logement",
+    "se_decide_a_l_ecran",
 ]

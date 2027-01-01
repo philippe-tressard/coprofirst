@@ -37,7 +37,6 @@ from app.models.core import (
 )
 from app.models.prestataires import Prestataire
 from app.utils import export_imports as X
-from app.utils import horloge
 from app.utils import import_lots, import_telecommandes, import_vigiks
 from app.utils.export_xlsx import nom_d_export, nom_date
 from app.utils.import_xlsx import (
@@ -57,6 +56,7 @@ from app.utils.resolution_lots import (
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
 from tests.aides_badges import _badge, _bail, _compte, _lier, _ligne, lot_seme
 from tests.aides_base import moteur_de_test
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 from tests.conftest import poser_quatre_batiments
 
@@ -442,6 +442,6 @@ def test_l_export_du_conseil_garde_un_autre_nom():
 @pytest.mark.parametrize("mois", [1, 7])
 def test_le_nom_d_un_export_porte_le_jour_de_paris(monkeypatch, mois):
     """Exporté juste après minuit, un fichier portait la date de la veille : celle d'UTC."""
-    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, mois, 14, 23, 30))
+    figer(monkeypatch, datetime(2026, mois, 14, 23, 30))
     assert nom_date("vigik", "csv") == f"vigik-2026-0{mois}-15.csv"
     assert nom_d_export("lots") == f"export-lots-2026-0{mois}-15.xlsx"

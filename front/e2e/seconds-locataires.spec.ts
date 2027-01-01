@@ -30,6 +30,7 @@ const CAS: SecondLocataire = {
 	lots: ['Appartement 12'],
 	proprietaire: 'Paul LEROY',
 	rattache: true,
+	rattache_a_la_validation: false,
 	a_decider: true,
 	decide_le: null,
 	decide_par: null,
@@ -173,17 +174,15 @@ test('les locataires successifs d’un lot se lisent aux Archives des baux', asy
 });
 
 for (const [cas, dit] of [
-	['un autre nom', 'répondez ensuite dans « Deux locataires sur un même lot »'],
-	['le même nom', null],
+	['le conseil répond ensuite', 'répondez ensuite dans « Deux locataires sur un même lot »'],
+	['la validation le lui donne', null],
 	['un logement libre', undefined],
 ] as const) {
 	test(`à la validation du compte, le conseil lit qui est déjà là : ${cas} @mise-en-page`, async ({
 		page,
 	}) => {
-		const second = {
-			...A_VALIDER,
-			hypothese: dit === null ? 'meme_foyer' : 'a_confirmer',
-		} as const;
+		//  L'hypothèse n'y change rien : la carte lit ce que le serveur dit de la validation.
+		const second = { ...A_VALIDER, rattache_a_la_validation: dit === null };
 		const compte = { ...MEMBRE_CS, id: 11, nom_affiche: 'Alice DUPONT', statut: 'locataire' };
 		await simulerApi(page, (chemin) => {
 			if (chemin === '/api/admin/comptes-en-attente') return [compte];

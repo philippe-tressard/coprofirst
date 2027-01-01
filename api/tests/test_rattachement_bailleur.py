@@ -200,7 +200,7 @@ def test_un_nom_qui_differe_se_dit_au_gestionnaire(session, monkeypatch):
     monkeypatch.setattr(
         rattachement_bailleur,
         "prevenir_gestionnaire",
-        lambda _session, titre, corps: dits.append((titre, corps)),
+        lambda _session, titre, corps, **_: dits.append((titre, corps)),
     )
     b = _bailleur(session)
     bail = _bail(session, b, _logement(session, b), "Mercier", "Paul")

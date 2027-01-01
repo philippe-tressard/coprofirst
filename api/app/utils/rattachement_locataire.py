@@ -62,6 +62,7 @@ from app.utils.rattachement_bailleur import (
     deja_rattache,
     demander_confirmation,
     prevenir_gestionnaire,
+    proposer,
 )
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
@@ -293,6 +294,20 @@ def _deja_loue(
     return autre is not None or bail is not None
 
 
+def lots_d_office(user: Utilisateur, session: Session) -> list[Lot]:
+    """Ce que le fichier des lots donne seul : tout ce que son propriétaire possède, s'il ne désigne
+    qu'un appartement et que personne d'autre n'y est — rien, si son bailleur inscrit a déjà fait
+    attendre le conseil (#4456)."""
+    from app.utils.second_locataire.accord import deja_loue
+
+    proposition = proposer(user, session)
+    proposes = lots_proposes(user, session)
+    if (proposition and proposition.attend) or len(proposes["appartement"]) != 1:
+        return []
+    lots = [lot for n in NATURES for lot in proposes[n]]
+    return [] if deja_loue(session, user, [lot.id for lot in lots]) else lots
+
+
 def rattacher_d_office(user: Utilisateur, session: Session) -> int:
     """À la validation du compte : la déclaration se fait seule quand rien n'est ambigu.
 
@@ -309,17 +324,8 @@ def rattacher_d_office(user: Utilisateur, session: Session) -> int:
     un autre (lien actif ou bail en cours) — on ne retire rien à personne.
     Rend le nombre de lots rattachés. Ne committe pas.
     """
-    proposes = lots_proposes(user, session)
-    if len(proposes["appartement"]) != 1:
-        return 0
-    lots = [lot for n in NATURES for lot in proposes[n]]
-    from app.utils.locataire_du_bail import baux_saisis_pour
-
-    ids = [lot.id for lot in lots]
-    saisis = [b.id for b in baux_saisis_pour(session, user, ids)]
-    if _deja_loue(session, ids, user.id, sauf_baux=saisis):
-        return 0
-    rattacher_lots_declares(user, lots, session, d_office=True)
+    if lots := lots_d_office(user, session):
+        rattacher_lots_declares(user, lots, session, d_office=True)
     return len(lots)
 
 
@@ -392,6 +398,7 @@ __all__ = [
     "acces_des_lots",
     "delier_locataire",
     "lier_locataire",
+    "lots_d_office",
     "lots_proposes",
     "rattacher_d_office",
     "rattacher_lots_declares",

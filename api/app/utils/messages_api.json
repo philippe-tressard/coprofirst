@@ -2792,6 +2792,7 @@
     }
   },
   "textes": {
+    "Locataire non renseigné": "Tenant not given",
     "Confié avant la vente": "Handed over before the sale",
     "nom connu du conseil syndical": "name known to the co-owners' council",
     "« {ligne} » : « {valeur} » n'est pas un nom de domaine": "“{ligne}”: “{valeur}” is not a domain name",
@@ -3339,9 +3340,17 @@
       "fr": "{nom_affiche} a été rattaché au {quoi} de {nom_affiche_2}, d'après le nom de propriétaire déclaré. À défaire s'il s'agit d'un homonyme.",
       "en": "{nom_affiche} was linked to the {quoi} of {nom_affiche_2}, based on the declared owner's name. Undo it if it is a namesake."
     },
-    "nom_affiche_declare_louer_un_lot_deja_loue_a_noms": {
-      "fr": "{nom_affiche} déclare louer un lot déjà loué à {noms} (n° {numeros}). Rien n'a été rattaché : confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS, ou rattachez-le à la main.",
-      "en": "{nom_affiche} states they rent a unit already let to {noms} (no. {numeros}). Nothing was linked: confirm them under “Two tenants in the same unit” in the Co-owners' council area, or link them by hand."
+    "qui_attend_son_rattachement_deja_loue_confirmez_le": {
+      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. Confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
+      "en": "{qui} is waiting to be linked: no. {numeros}. Already let to {noms}: no. {pris}. Confirm them under “Two tenants in the same unit” in the Co-owners' council area."
+    },
+    "qui_attend_son_rattachement_deja_loue_choisissez_son_compte": {
+      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. S'il y habite aussi, choisissez son compte sur le bail {id}.",
+      "en": "{qui} is waiting to be linked: no. {numeros}. Already let to {noms}: no. {pris}. If they live there too, choose their account on lease {id}."
+    },
+    "qui_attend_son_rattachement_deja_loue_ajoutez_le_aux_occupants": {
+      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. S'il y habite aussi, ajoutez-le aux occupants de ces lots dans Admin › Imports.",
+      "en": "{qui} is waiting to be linked: no. {numeros}. Already let to {noms}: no. {pris}. If they live there too, add them to the occupants of these units in Admin › Imports."
     },
     "nom_affiche_declare_louer_a_nom_affiche_2_mais_le_bail_id": {
       "fr": "{nom_affiche} déclare louer à {nom_affiche_2}, mais le bail {id} est au nom de {noms_affiches}. Rien n'a été rattaché : si c'est bien son logement, choisissez son compte sur le bail.",
