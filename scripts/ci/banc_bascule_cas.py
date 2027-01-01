@@ -196,6 +196,16 @@ CAS = [
         courriel="sa fin a échoué",
     ),
     Cas(
+        "le pair ne répond plus en phase 7, avant qu'il se sache actif",
+        pannes={"ssh-phase-7": True},
+        sert="rpi2",
+        code=255,
+        #  Le pair sert et se croit encore standby : écart connu, ouvert au ticket #4468.
+        actifs=("rpi2", "rpi1"),
+        dit=("ÉCHEC en phase 7",),
+        courriel="sa fin a échoué",
+    ),
+    Cas(
         "le nouveau standby redémarre pour son noyau : ce n'est pas un échec",
         noyau='kill -TERM "$PPID"; sleep 1',
         sert="rpi2",

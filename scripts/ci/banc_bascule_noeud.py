@@ -93,6 +93,9 @@ def ssh(args: list[str]) -> int:
         if "while" in commande and panne(e, "orpheline-tardive"):
             e["tunnel_a"] = e["horloge"] + 12  # après une première relecture du pair à vide
             return 255
+        #  La phase 7 commence, et le pair ne répond plus à son tout premier appel.
+        if "/.active" in commande and "echo" in commande and panne(e, "ssh-phase-7"):
+            return 255
         #  Le sous-shell qui JUGE, avant la coupure, meurt sans rien écrire.
         if "getent" in commande and panne(e, "jugement-tue"):
             os.kill(_enfant_du_script(), signal.SIGKILL)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  lib-conformite.sh — les contrôles de CONFORMITÉ de `check-reliability.sh`
-#                      (C20 à C25, C30, C32 à C39)
+#                      (C20 à C25, C30, C32 à C39, C41)
 #
 #  Extrait le 20/08/2026, au fil de l'eau : `check-reliability.sh` a dépassé son
 #  plafond en recevant C23 (les en-têtes de sécurité réellement servis), et le
@@ -27,6 +27,7 @@
 #    C37  la base PostgreSQL est-elle répliquée ? (`lib-replication.sh`)
 #    C38  chaque nœud refuse-t-il le mot de passe SSH ? (`lib-ssh-mot-de-passe.sh`)
 #    C39  le jeton du tunnel est-il en clair dans l'unité cloudflared ?
+#    C41  chaque serveur de noms répond-il, et en combien de temps ? (`lib-serveurs-de-noms.sh`)
 #         (`lib-jeton-tunnel-clair.sh`)
 #
 #  Les contrôles restés dans `check-reliability.sh` posent l'autre question :
@@ -256,4 +257,10 @@ conformite_verdicts() {
   #  mémoire et jamais mesuré. La collecte ne rend qu'un verdict, jamais l'unité ;
   #  mesure et constats : `lib-jeton-tunnel-clair.sh`.
   jeton_tunnel_clair_verdicts
+
+  # ── C41. Chaque serveur de noms répond-il, et en combien de temps ? (#4468) ──
+  #  Le 01/01/2027, le premier se taisait : 5 s par recherche, et le tunnel du
+  #  secours dépassait sa limite de démarrage — ni bascule ni failover possibles,
+  #  sans que rien l'ait dit. Mesure et constats : `lib-serveurs-de-noms.sh`.
+  serveurs_de_noms_verdicts
 }
