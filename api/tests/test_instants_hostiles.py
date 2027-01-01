@@ -11,7 +11,9 @@ elle avait plus d'un an d'écart avec l'application dès le 1er janvier, et troi
 d'ancienneté rougissaient jusqu'à l'été.
 """
 
+import ast
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from sqlmodel import SQLModel
@@ -23,6 +25,33 @@ from tests.aides_horloge import INSTANTS_HOSTILES, figer
 
 #: Ce qui fait l'hostilité de chaque instant, à Paris : le mois et l'heure locale.
 MOIS_ET_HEURE_DE_PARIS = {"hiver-23h30": (12, 23, 30), "ete-00h30": (7, 0, 30)}
+
+#: Les gels de l'horloge écrits sans `figer` : leurs lignes neuves portent encore l'heure
+#: réelle. Ne fait que baisser, fichier par fichier, jusqu'à disparaître (#4467).
+GELS_DIRECTS: dict[str, int] = {
+    "aides_sortie_future.py": 1,
+    "test_copropriete_fiche.py": 1,
+    "test_entretien_periodique.py": 1,
+    "test_etat_taches.py": 1,
+    "test_export_imports.py": 1,
+    "test_flux_periode.py": 1,
+    "test_horloge.py": 1,
+    "test_purges_quotidiennes.py": 3,
+    "test_push_relais.py": 1,
+    "test_registre_plafond.py": 2,
+    "test_registre_suspension.py": 1,
+    "test_reglages_appliques.py": 1,
+    "test_reglages_un_seul_niveau.py": 2,
+    "test_sauvegarde_base_serveur.py": 1,
+    "test_sauvegarde_nom_heure_locale.py": 1,
+    "test_schemas_jetables_perimes.py": 2,
+    "test_telemetrie_agregation.py": 1,
+    "test_telemetrie_appareils.py": 3,
+    "test_telemetrie_bornes.py": 1,
+    "test_telemetrie_canaux.py": 3,
+    "test_telemetrie_presence.py": 1,
+    "test_telemetrie_tableau.py": 3,
+}
 
 
 def _maintenant_reel() -> datetime:
@@ -74,3 +103,46 @@ def test_l_horloge_repart_apres_un_essai_fige():
         figer(mp, datetime(2001, 1, 1))
         assert horloge.maintenant() == datetime(2001, 1, 1)
     assert abs((horloge.maintenant() - _maintenant_reel()).total_seconds()) < 60
+
+
+def gels_directs(source: str) -> int:
+    """PURE. Combien de fois `source` remplace `horloge.maintenant` au lieu d'appeler `figer`."""
+
+    def gele(noeud: ast.AST) -> bool:
+        if isinstance(noeud, ast.Assign):
+            return any(ast.unparse(c).endswith("horloge.maintenant") for c in noeud.targets)
+        if not (isinstance(noeud, ast.Call) and noeud.args):
+            return False
+        if ast.unparse(noeud.func).split(".")[-1] not in ("setattr", "patch", "object"):
+            return False
+        cible, *nom = [a.value if isinstance(a, ast.Constant) else None for a in noeud.args[:2]]
+        return cible == "app.utils.horloge.maintenant" or (
+            ast.unparse(noeud.args[0]).split(".")[-1] == "horloge" and nom == ["maintenant"]
+        )
+
+    return sum(gele(n) for n in ast.walk(ast.parse(source)))
+
+
+def test_le_detecteur_des_gels_directs():
+    assert gels_directs('monkeypatch.setattr(horloge, "maintenant", lambda: x)') == 1
+    assert gels_directs('mp.setattr("app.utils.horloge.maintenant", lambda: x)') == 1
+    assert gels_directs('mock.patch.object(horloge, "maintenant", f)') == 1
+    assert gels_directs("horloge.maintenant = f") == 1
+    assert not gels_directs("figer(monkeypatch, instant)")
+    assert not gels_directs('monkeypatch.setattr(horloge.maintenant, "__code__", code)')
+    assert not gels_directs('monkeypatch.setattr(horloge, "aujourd_hui", lambda: jour)')
+    assert not gels_directs(
+        "# monkeypatch.setattr(horloge, 'maintenant', f)\nx = horloge.maintenant()"
+    )
+
+
+def test_aucun_gel_direct_de_plus():
+    lus = {f.name: f for f in Path(__file__).parent.rglob("*.py") if f != Path(__file__)}
+    assert len(lus) > 500, "les essais ne sont plus lus : mesure muette"
+    comptes = {nom: gels_directs(f.read_text(encoding="utf-8")) for nom, f in lus.items()}
+    trouves = {nom: n for nom, n in sorted(comptes.items()) if n}
+    assert trouves == GELS_DIRECTS, (
+        "Figer l'horloge par `figer(monkeypatch, instant)` (`aides_horloge`), pas par un "
+        "`setattr` : les dates par défaut des modèles resteraient à l'heure réelle. "
+        "Un gel retiré baisse `GELS_DIRECTS`."
+    )
