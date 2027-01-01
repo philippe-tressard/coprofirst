@@ -30,9 +30,10 @@ from app.utils.comptes import est_en_attente
 from app.utils.fin_de_bail import remplacer
 from app.utils.historique_bail import SansBail, changement, tracer
 from app.utils.journal_securite import journaliser_securite
-from app.utils.locataire_du_bail import rattacher_compte
+from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_compte
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.rattachement_locataire import lier_locataire, rejoindre
+from app.utils.nom_du_bail import porte_ce_nom
 from app.utils.recuperer import precharger
 from app.utils.retour_lot import lots_ecartes
 from app.utils.second_locataire.detection import Cas, detecter
@@ -75,8 +76,13 @@ def _donner_les_lots(session: Session, qui: Personne, lots: set[int]) -> None:
 def _faire_entrer(session: Session, compte: Utilisateur, lots: set[int], conseil_id: int) -> None:
     """Il n'avait rien : ces lots, et le bail saisi à son nom s'il y en a un. La trace sur
     chaque lot dit que c'est le conseil qui l'y a mis : ses autres questions restent ouvertes
-    (`rattachement_locataire.lots_proposes`)."""
-    rejoindre(session, compte, precharger(session, Lot, lots))
+    (`rattachement_locataire.lots_proposes`). Le bail d'un autre de sa famille reste à cet autre."""
+    donnes = precharger(session, Lot, lots)
+    saisis = baux_saisis_pour(session, compte, sorted(lots))
+    if all(porte_ce_nom(bail, compte) for bail in saisis):
+        rejoindre(session, compte, donnes)
+    else:
+        lier_locataire(session, compte.id, donnes)
     session.flush()
     for lot_id in sorted(lots & {lien.lot_id for lien in liens_actifs_de(session, compte.id)}):
         donne = SansBail(lot_id, bailleur_du_lot(session, lot_id), compte.id)

@@ -247,3 +247,21 @@ def test_meme_foyer_ne_donne_pas_le_lot_avant_le_jour(moteur, cs):
     assert cs.post(f"{ROUTE}/meme-foyer", json=refs(cas)).status_code == 200
     with Session(moteur) as s:
         _n_a_que_son_bail(s, qui, [bail_id], [s.merge(badge)])
+
+
+@pytest.mark.parametrize("logements", [1, 2])
+def test_meme_foyer_laisse_a_chacun_son_bail(moteur, cs, logements):
+    """De la même famille que celui dont le bail porte le nom : elle a le logement, il garde son
+    bail."""
+    with Session(moteur) as s:
+        lots = [logement(s, str(12 + i)) for i in range(logements)]
+        bail = LocationBail(lot_id=lots[0].id, locataire_nom="Leroy", locataire_prenom="Marc")
+        s.add(bail)
+        s.commit()
+        qui, bail_id, lot_id = nouveau(s).id, bail.id, lots[0].id
+    (cas,) = siens(cs, qui)
+    assert cs.post(f"{ROUTE}/meme-foyer", json=refs(cas)).status_code == 200
+    with Session(moteur) as s:
+        assert lots_de(s, qui) == {lot_id}
+        bail = s.get(LocationBail, bail_id)
+        assert (bail.locataire_id, bail.locataire_prenom) == (None, "Marc")

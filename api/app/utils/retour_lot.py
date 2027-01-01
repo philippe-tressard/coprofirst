@@ -28,7 +28,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.bailleur import GesteBail, LocationBail, NatureGeste
 from app.models.copropriete import Lot, NatureLot
