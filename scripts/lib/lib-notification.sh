@@ -50,7 +50,7 @@ fi
 
 # ── QUI rend compte (30/10/2026) ─────────────────────────────────────────────
 #  Deux passages de contrôles empruntent ce canal : `check-reliability.sh` (C1 à
-#  C40, le quart d'heure) et `audit-securite.sh` (S1 à S6, la nuit). Le second
+#  C41, le quart d'heure) et `audit-securite.sh` (S1 à S6, la nuit). Le second
 #  ne recopie pas ces deux cents lignes : il pose les valeurs ci-dessous AVANT
 #  de sourcer ce module. Leurs défauts sont ceux de check-reliability, mot pour
 #  mot — les fichiers de cooldown et d'état gardent leur nom d'avant.

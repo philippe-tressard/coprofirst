@@ -276,7 +276,7 @@ n'écrit **jamais** la trace qui autorise un push.
 | 19 | **Liens des courriels servis par la production** | OK · ÉCART · FAIL · INCONNU |
 | 20 | **Ordre du menu servi** (`pages_order`) — un fantôme rend ÉCART, une répétition FAIL (#1114) | OK · ÉCART · FAIL · INCONNU |
 | 21 | **Textes légaux servis complets** — un « À RENSEIGNER » dans la page publique rend ÉCART : à compléter dans Admin › Légal (#1585) | OK · ÉCART · INCONNU |
-| 22 | **Réplication PostgreSQL** — un primaire sur l'actif, une réplique qui reçoit le journal sur le standby ; deux primaires ou une réplique déconnectée rendent FAIL. Décision partagée avec C37 (`lib-replication.sh`, #1781) | OK · FAIL · INCONNU |
+| 22 | **Réplication PostgreSQL** — un primaire sur l'actif, une réplique qui reçoit le journal sur le standby ; deux primaires ou une réplique déconnectée rendent FAIL. Décision partagée avec C37 (`lib-replication.sh`, #1781) ; un actif **sans réplique** admet une exception datée, sur accord écrit de l'utilisateur (#4474, `VERDICTS.md`) | OK · ÉCART · FAIL · INCONNU |
 | 23 | **Aucune PR ouverte vers `main` hors de `dev`** — chaque MEP supprime `dev`, et GitHub réoriente vers `main` les PR qui la visaient (Dependabot compris). Une PR réorientée rend ÉCART ; la reprendre : `python scripts/poste/reprendre-dependabot.py` (relevé et montées), puis `--fermer` (qui emporte la branche distante : `--delete-branch`, #2978), et ses montées dans un lot sur `dev`. Joué aussi en `--post-mep`, premier moment où elles apparaissent (#1870) | OK · ÉCART · INCONNU |
 | 24 | **Aucune alerte Dependabot haute ou critique ouverte** — deux alertes hautes (`follow-redirects`, bridge) ont dormi deux jours sans PR ni ticket (#2148). FAIL qui nomme l'alerte, son manifeste et la version corrigée ; ÉCART si le lot modifie ce manifeste (le lot correctif ne se bloque pas lui-même). Joué aussi en `--post-mep` : l'alerte se ferme à la ré-analyse de `main`, quelques minutes après la fusion. Décision : `reprendre-dependabot.py --alertes` | OK · ÉCART · FAIL · INCONNU |
 | 25 | **Dérogations des règles partagées portées par un ticket ouvert** — neuf règles que le front calcule encore étaient portées par deux tickets fermés (#2633) : la dette n'avait plus de porteur. FAIL qui nomme le porteur fermé et ses règles — repointer sur un ticket ouvert ou migrer. Joué aussi en `--post-mep`. Décision : `check-regles-partagees.mjs --tickets` (`verdictPorteurs`, autotesté) | OK · FAIL · INCONNU |
@@ -299,7 +299,7 @@ n'écrit **jamais** la trace qui autorise un push.
 🔴 **Un point qui n'est pas OK se lit dans [`VERDICTS.md`](VERDICTS.md) avant tout geste** :
 ce que le point mesure, ce qu'il écarte, et la **déclaration** prévue quand son rouge est
 attendu — `.git/erreur-corrigee` (6), `.git/reecriture-dev` (0a, 0c), `exceptions-precheck`
-(9). Une déclaration se vérifie : elle est datée — par le commit, ou par une borne et une
+(5, 9, 22). Une déclaration se vérifie : elle est datée — par le commit, ou par une borne et une
 échéance — et ne survit pas à son objet.
 
 **Les gestes du rejeu se lisent au point 16 de la même annexe**, avant même un verdict :

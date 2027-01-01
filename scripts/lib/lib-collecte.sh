@@ -302,3 +302,8 @@ COLLECT="$COLLECT$(collecte_paquets_proscrits)"
 # `lib-jeton-tunnel-clair.sh`.
 . "$(dirname "${BASH_SOURCE[0]}")/lib-jeton-tunnel-clair.sh"
 COLLECT="$COLLECT$(collecte_jeton_tunnel)"
+
+# C41 (#4468) : chaque serveur de noms de /etc/resolv.conf repond-il, et en combien
+# de temps ? Mesure et decision vivent ensemble, dans `lib-serveurs-de-noms.sh`.
+. "$(dirname "${BASH_SOURCE[0]}")/lib-serveurs-de-noms.sh"
+COLLECT="$COLLECT$(collecte_serveurs_de_noms)"

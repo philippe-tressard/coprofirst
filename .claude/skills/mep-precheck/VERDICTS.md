@@ -180,10 +180,13 @@
 
   Le point la vérifie lui-même : OK « déclaré » tant que le `dernier` échec n'est
   pas postérieur à la borne et que l'échéance n'est pas passée ; **FAIL** au premier
-  échec plus récent ou passé l'échéance ; INCONNU si la date est illisible ; ÉCART
-  « à retirer » quand le point est redevenu vert. Règle et cas : `juger_exception`
+  échec plus récent ou passé l'échéance ; INCONNU si la date du `dernier` est illisible ;
+  ÉCART « à retirer » quand le point est redevenu vert. Borne et échéance s'écrivent
+  `AAAA-MM-JJ HH:MM ±HHMM`, fuseau compris, et la borne est déjà passée : toute autre
+  ligne n'excuse rien (« illisible », FAIL ; ÉCART si le point est vert) — vaut aussi
+  pour les points 5 et 22. Règle et cas : `juger_exception`
   (`scripts/lib/lib-precheck-exception.sh`, `--selftest`) — tout point qui mesure un
-  fait daté peut l'appeler : le 9, et le 5 (#3230).
+  fait daté peut l'appeler : le 9, le 5 (#3230) et le 22 (#4474).
 
 - **Point 5 — une déconnexion qui dure se déclare de même** (#3230). Seule la
   fermeture (« Connection closed ») se déclare ; un conteneur arrêté ou un hôte muet
@@ -192,3 +195,22 @@
   autre incident, FAIL. Aucune connexion dans un journal **lu** (`fait_lu`, marque
   `lu|`) vaut « rien depuis la borne » ; un journal illisible, INCONNU. Redevenu vert,
   le point dit l'exception « à retirer » (ÉCART), comme le 9.
+
+- **Point 22 — un actif resté sans réplique se déclare de même** (#4474), et **seulement
+  sur l'accord écrit de l'utilisateur** : c'est mettre en ligne sans nœud de secours capable
+  de reprendre. Si l'actif tombe, le site reste coupé. Le remède est
+  `reconstruire-replique.sh --oui` sur le standby ; l'exception n'attend que lui.
+
+      22|#4468|<après la reprise>|<fin de la mise en ligne, post-check compris>|réplique à refaire
+
+  Un seul état est couvert : actif primaire lisible, aucune réplique branchée, aucune base
+  en marche sur le standby. Tout autre, **illisible compris**, est FAIL dès qu'une exception
+  est déclarée. Le fait est le plus récent de deux : l'écriture de `.active` sur l'actif
+  (changement de rôle, ou redémarrage du nœud) et l'arrêt de la base du standby (réplique
+  refaite puis reperdue). Postérieur à la borne : FAIL. L'un des deux **non daté** — illisible,
+  conteneur de la base supprimé ou jamais démarré — : FAIL « non vérifiable », une réplique
+  refaite puis reperdue ayant pu emporter sa trace (aux points 5 et 9, le fait illisible
+  reste INCONNU, que le pré-check tolère s'il est seul : #4475).
+  `--post-mep` rejoue le point : une échéance trop courte arrête le conducteur sur un
+  « post-check en échec » alors que la version est en ligne. Règle et cas :
+  `scripts/lib/lib-precheck-replication.sh --selftest`.

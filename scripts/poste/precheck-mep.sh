@@ -167,21 +167,9 @@ rapporter 4 "$(verdict_precheck_base "${CONF4:-}")" "Base configurée (.env de l
 #      réplique qui reçoit le journal sur le standby. Aucune base nulle part est
 #      un échec. Collecte et décision : `lib-replication.sh`, les mêmes que C37 —
 #      un pré-check qui jugerait autrement divergerait.
-#  (lib-replication.sh est chargé au point 4.)
-#  Séparés par « | » : `read` fusionne les blancs consécutifs (tabulation
-#  comprise), et un champ vide décalerait les suivants.
-champs_replication() {  # $1 = nœud → « present|recovery|flux|retard|recepteur| »
-  local brut
-  brut=$(sur "$1" "$COLLECT_REPLICATION")
-  [ -n "$brut" ] || { echo ""; return; }
-  for c in pg_present pg_recovery pg_flux pg_retard pg_recepteur; do
-    printf '%s|' "$(printf '%s\n' "$brut" | sed -n "s/^$c=//p")"
-  done
-}
-IFS='|' read -r RA1 RA2 RA3 RA4 RA5 <<< "$(champs_replication "$ACTIF")"
-IFS='|' read -r RS1 RS2 RS3 RS4 RS5 <<< "$(champs_replication "$STANDBY")"
-V22=$(verdict_precheck_replication "${RA1:-}" "${RA2:-}" "${RA3:-}" "${RA4:-}" "${RA5:-}"                                    "${RS1:-}" "${RS2:-}" "${RS3:-}" "${RS4:-}" "${RS5:-}")
-rapporter 22 "$V22" "Réplication PostgreSQL" "actif: base=${RA1:-?} réplique=${RA2:-?} flux=${RA3:-?} retard=${RA4:-?}o · standby: base=${RS1:-?} réplique=${RS2:-?} réception=${RS5:-?}"
+#      Sans réplique, il admet UNE exception datée (#4474) : `lib-precheck-replication.sh`.
+. "$RACINE_DEPOT/scripts/lib/lib-precheck-replication.sh"
+precheck_point_replication
 
 # 5 — WhatsApp : le bridge tourne-t-il, ET sa dernière connexion est-elle
 #     postérieure à la dernière fermeture ?

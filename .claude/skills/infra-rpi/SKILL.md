@@ -143,7 +143,8 @@ sonde par un autre résolveur (« Le résolveur du nœud n'est pas le site », c
 deux nœuds : `9.9.9.9`, `1.1.1.2`, `192.168.1.254` (la box), puis deux ignorés —
 le `194.242.2.4` qui répondait `REFUSED` n'y est plus. Chaque serveur a 5 s par
 défaut : deux qui se taisent suffisent à épuiser les 10 s de la sonde. Corriger
-cette liste est un réglage de la box, pas du dépôt.
+cette liste est un réglage de la box, pas du dépôt. Chaque serveur est jugé par **C41**
+(#4468).
 
 **Réflexe de diagnostic** au prochain « site public KO » : avant de suspecter un
 nœud, `curl http://<actif>/api/health` depuis l'autre RPi. S'il répond 200, le
@@ -161,7 +162,9 @@ mois** — un seul est arrivé dans le groupe, par chance (l'envoi de rpi2 étai
 « incertain »).
 
 Depuis, `health-watch.sh` démarre le tunnel **avant** les conteneurs et
-s'abstient s'il n'est pas `active` (`decide_suite_tunnel`, `--selftest`). Un tunnel
+s'abstient s'il n'est pas `active` (`decide_suite_tunnel`, `--selftest`). L'alerte cite la
+cause écrite AVANT le signal d'arrêt (`cause_du_tunnel`, `lib-tunnel.sh`) ; la reprise, elle,
+évite le délai de silence et porte le geste qui reste (`cloturer_alerte`, #4468). Un tunnel
 qui ne démarre pas sur le standby a souvent une cause **commune** — jeton, config,
 compte : basculer ne peut rien réparer.
 
@@ -248,7 +251,7 @@ Cette skill passait 1 250 lignes (#2910). Ce qui se lit en intervention — serv
 
 | Annexe | Ce qu'elle porte |
 |---|---|
-| `SAUVEGARDES-ET-VERDICTS.md` | Copie hors site des sauvegardes, et qui reçoit les verdicts de check-reliability (C1 à C40) |
+| `SAUVEGARDES-ET-VERDICTS.md` | Copie hors site des sauvegardes, et qui reçoit les verdicts de check-reliability (C1 à C41) |
 | `CRONS-ET-STANDBY.md` | Banc des volumes, crontabs et unité systemd, standby qui s'aligne, noyau, allègement d'un nœud, cloudflared |
 | `SECURITE.md` | Correctifs de sécurité (C30, C32 à C36, C38), sortie en liste blanche, audit de sécurité nocturne (S1 à S6, C40) |
 | `APSCHEDULER-WHATSAPP-CI.md` | Monitoring APScheduler, bridge WhatsApp, scripts d'infra en CI (job test-scripts) |
