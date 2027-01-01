@@ -22,6 +22,7 @@ et ce sera vrai chaque nuit pour chaque installation CoproFirst (#1756).
 | ajouter une colonne `nullable=False` **sans** `server_default` | refusé : l'ancien code y insère des lignes sans la remplir |
 | rendre une colonne facultative (`nullable=True`) | permis si une version DÉJÀ servie tolère d'y lire un vide : `RELACHEMENTS` |
 | poser une contrainte, un index unique ou une clé étrangère sur une table qui existe | permis si une version DÉJÀ servie n'écrit plus rien qu'elle refuse : `RESSERREMENTS` |
+| une clé étrangère vers une table servie, sans `ondelete` | lui en donner un ; sinon `RESSERREMENTS` : une version DÉJÀ servie délie la ligne elle-même |
 | retirer une table ou une colonne, renommer, passer une colonne à `nullable=False` | permis en **second temps** seulement |
 
 **Élargir n'est pas sans effet** (#4370) : l'ancien code n'attendait pas de vide dans la colonne,
@@ -246,6 +247,42 @@ def test_le_releve_reconnait_chaque_forme():
         ("contrainte", "facture.ix_etat"),
         *[("sql", None)] * 5,
     ]
+
+
+def test_une_cle_vers_une_table_servie_dit_ce_que_devient_sa_ligne():
+    """#4404 : l'image précédente ne connaît ni la table ni la colonne neuve, donc ne les délie
+    pas ; sans `ondelete`, la base lui refuse la suppression de la ligne désignée."""
+    source = (
+        "import sqlalchemy as sa\n"
+        "from alembic import op\n"
+        "NEUVE = 'neuve'\n"
+        "def _qui(nom):\n"
+        "    return sa.Column(nom, sa.Integer, sa.ForeignKey('compte.id'))\n"
+        "def upgrade():\n"
+        "    op.create_table(NEUVE, sa.Column('id', sa.Integer, primary_key=True),\n"
+        "        sa.Column('nue', sa.Integer, sa.ForeignKey('compte.id')),\n"
+        "        sa.Column('muette', sa.Integer, sa.ForeignKey('compte.id', ondelete='RESTRICT')),\n"
+        "        sa.Column('suivie', sa.Integer, sa.ForeignKey('compte.id', ondelete='CASCADE')),\n"
+        "        sa.Column('soi', sa.Integer, sa.ForeignKey(f'{NEUVE}.id')),\n"
+        "        sa.ForeignKeyConstraint(['a', 'b'], ['lot.a', 'lot.b']))\n"
+        "    op.add_column('facture', sa.Column('note', sa.Integer, sa.ForeignKey('compte.id')))\n"
+        "    op.create_foreign_key('fk_a', NEUVE, 'compte', ['a'], ['id'])\n"
+        "    op.create_foreign_key('fk_b', NEUVE, 'compte', ['b'], ['id'], ondelete='SET NULL')\n"
+        "    op.create_foreign_key('fk_c', 'facture', NEUVE, ['note'], ['id'])\n"
+        "def downgrade():\n"
+        "    op.add_column('facture', sa.Column('vieux', sa.Integer, sa.ForeignKey('compte.id')))\n"
+    )
+    vus = gestes_contractants(source)
+    assert [(g.geste, g.cible) for g in vus] == [
+        ("cle_sans_suite", None),
+        ("cle_sans_suite", "neuve.nue"),
+        ("cle_sans_suite", "neuve.muette"),
+        ("cle_sans_suite", "neuve.a"),
+        ("cle_sans_suite", "facture.note"),
+        ("cle_sans_suite", "neuve.fk_a"),
+    ]
+    assert len(ecarts("m.py", vus, {}, "2.120.0", set())) == len(vus)
+    assert not ecarts("copropriete/0448_x.py", vus, {}, "2.120.0", set())
 
 
 def test_la_regle_refuse_et_admet_ce_qu_il_faut():
