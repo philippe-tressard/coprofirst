@@ -13,7 +13,8 @@
 #    3. la base peut-elle être prise, et l'ancien actif isolé ?
 #                                     `prendre_la_main` — DÉCIDER, puis ISOLER,
 #                                     puis PROMOUVOIR, jamais dans un autre ordre
-#    4. que conseiller ensuite ?      `conseil_apres_failover`
+#    4. que conseiller ensuite ?      `conseil_apres_failover`, dit par
+#                                     `rendre_compte_du_failover` (lib-reprise.sh)
 #
 #  🔴 L'INCIDENT DU 15/10/2026 (#1997). Le failover a isolé rpi2 à 20:03:02, la
 #  seconde même où son auto-deploy commençait un déploiement, lancé sur la foi

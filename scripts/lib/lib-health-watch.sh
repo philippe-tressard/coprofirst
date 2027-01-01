@@ -44,7 +44,8 @@
 # =============================================================================
 
 #  4 passages de 5 min manqués : le régime du cron (*/5), comme C14. Un
-#  passage de failover dure moins de deux minutes (30 s + 20 s d'attente).
+#  passage de failover ordinaire dure quelques minutes : 30 s de confirmation, puis
+#  jusqu'à trois d'attente du site (`attendre_le_site`).
 HW_MAX_AGE_MIN=20
 #  Le motif du battement, UNE fois : la collecte le reçoit d'ici, et
 #  l'autotest vérifie que les deux lignes de `ligne_sonde_publique` y répondent.
@@ -143,14 +144,27 @@ sonde_sortie_message() {
 }
 
 #  Le contrôle statique : la sonde est appelée DANS la branche 200, avant son
-#  `exit 0`. PURE (lit un texte) → OK | ABSENT | HORS
-sonde_sortie_dans_branche_200() { # $1 = fichier
-    awk '
+#  `exit 0` ; la reprise due aussi (#4468). PURE (lit un texte) → OK | ABSENT | HORS
+sonde_sortie_dans_branche_200() { appel_dans_branche_200 "$1" 'sonde_sortie_passage "'; }
+appel_dans_branche_200() { # $1 = fichier · $2 = l'appel, tel qu'il commence sa ligne
+    awk -v appel="$2" '
         /^[[:space:]]*#/ { next }
         !d && /"\$HTTP_CODE" = "200"/ { d = NR; next }
-        /sonde_sortie_passage "/ { vu = 1; if (d && !sortie) ok = 1 }
+        { l = $0; sub(/^[[:space:]]+/, "", l) }
+        index(l, appel) == 1 { vu = 1; if (d && !sortie) ok = 1 }
         d && !sortie && /exit 0/ { sortie = NR }
         END { if (!vu) print "ABSENT"; else if (ok) print "OK"; else print "HORS" }
+    ' "$1"
+}
+
+#  La reprise se retient AVANT d'attendre le site : ce passage peut mourir pendant
+#  l'attente (#4468). PURE (lit un texte) → OK | ABSENT | APRES
+reprise_retenue_avant_attente() { # $1 = fichier
+    awk '
+        /^[[:space:]]*#/ { next }
+        !r && /^[[:space:]]*retenir_la_reprise([[:space:]]|$)/ { r = NR }
+        !a && /attendre_le_site "/                             { a = NR }
+        END { if (!r || !a) print "ABSENT"; else if (r > a) print "APRES"; else print "OK" }
     ' "$1"
 }
 
@@ -249,6 +263,17 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "faute injectée : sonde après la sortie 200 → refusée" HORS "$(sonde_sortie_dans_branche_200 "$tmp/s.sh")"
     printf '%s\n' 'if [ "$HTTP_CODE" = "200" ]; then' '    exit 0' 'fi' > "$tmp/s.sh"
     t "faute injectée : sonde absente → refusée" ABSENT "$(sonde_sortie_dans_branche_200 "$tmp/s.sh")"
+
+    echo "== #4468 : la reprise due se dit au premier 200, et se retient avant l'attente =="
+    hw="$ICI/../exploitation/health-watch.sh"
+    t "health-watch.sh : la reprise due, dite dans la branche 200" OK "$(appel_dans_branche_200 "$hw" 'dire_la_reprise_due "')"
+    grep -v '^ *dire_la_reprise_due ' "$hw" > "$tmp/s.sh"
+    t "faute injectée : l'appel retiré → refusé" ABSENT "$(appel_dans_branche_200 "$tmp/s.sh" 'dire_la_reprise_due "')"
+    t "health-watch.sh : la reprise retenue avant l'attente du site" OK "$(reprise_retenue_avant_attente "$hw")"
+    grep -v '^retenir_la_reprise' "$hw" > "$tmp/s.sh"
+    t "faute injectée : plus rien de retenu → refusé" ABSENT "$(reprise_retenue_avant_attente "$tmp/s.sh")"
+    echo retenir_la_reprise >> "$tmp/s.sh"
+    t "faute injectée : retenue après l'attente → refusée" APRES "$(reprise_retenue_avant_attente "$tmp/s.sh")"
     IFS=$'\t' read -r x y < <(sonde_sortie_message ALERTE rpi1 refus ouvert)
     t "message : le sujet nomme le nœud et la chute" "[5Hostachy] 🔴 Sortie réseau de rpi1 : refus → ouvert" "$x"
     t "message : le remède referme au mode de la référence" 1 "$(grep -c -- '--sortant refus' <<< "$y")"
