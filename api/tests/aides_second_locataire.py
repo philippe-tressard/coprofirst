@@ -10,6 +10,7 @@ from sqlmodel import select
 
 from app.models.core import (
     ConfigSite,
+    LocationBail,
     LotImport,
     Notification,
     RoleUtilisateur,
@@ -138,6 +139,8 @@ class Demande:
     durand: tuple[int, ...] = (0,)
     morel: tuple[int, ...] = ()
     demandes: tuple[int, ...] = (0, 1)
+    #: Luc Durand a un bail sur ce qu'il loue : lié à son compte, ou saisi à son nom seulement.
+    bail: str = ""
     #: Le nombre de cas que l'écran du conseil en montre.
     montres: int = 1
     #: L'alerte y renvoie-t-elle ? Seulement s'il donne tout ce qui est demandé.
@@ -145,9 +148,14 @@ class Demande:
 
     def poser(self, s) -> list[int]:
         lots = [logement(s, str(12 + i), nature) for i, nature in enumerate(self.natures)]
-        for nom, prenom, loues in (("Durand", "Luc", self.durand), ("Morel", "Anne", self.morel)):
-            if loues:
-                locataire(s, nom, prenom, *(lots[i] for i in loues))
+        a_luc = [lots[i] for i in self.durand]
+        luc = None if self.bail == "sans compte" else locataire(s, "Durand", "Luc", *a_luc).id
+        if self.bail:
+            nomme = {} if luc else {"locataire_nom": "Durand", "locataire_prenom": "Luc"}
+            s.add_all(LocationBail(lot_id=lot.id, locataire_id=luc, **nomme) for lot in a_luc)
+        if self.morel:
+            locataire(s, "Morel", "Anne", *(lots[i] for i in self.morel))
+        s.commit()
         return [lots[i].id for i in self.demandes]
 
 
@@ -156,6 +164,8 @@ DEMANDES = {
     "un seul logement": Demande((_LOGEMENT,), demandes=(0,), a_l_ecran=True),
     "deux logements": Demande((_LOGEMENT, _LOGEMENT), demandes=(0,), montres=0),
     "logement loué, cave libre": Demande((_LOGEMENT, _CAVE)),
+    "logement sous bail, cave libre": Demande((_LOGEMENT, _CAVE), bail="avec compte"),
+    "logement sous bail saisi, cave libre": Demande((_LOGEMENT, _CAVE), bail="sans compte"),
     "logement libre, cave louée": Demande((_LOGEMENT, _CAVE), durand=(1,), montres=0),
     "logement et cave au même": Demande((_LOGEMENT, _CAVE), durand=(0, 1), a_l_ecran=True),
     "deux lots, deux locataires": Demande((_LOGEMENT, _CAVE), morel=(1,)),

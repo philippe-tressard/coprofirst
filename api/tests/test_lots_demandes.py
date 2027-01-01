@@ -91,6 +91,20 @@ def test_aucun_lot_demande_ne_se_perd(moteur, cs, quoi, rang, geste):
     assert _proposes(zoe) == set(), "elle a tout : plus rien à demander"
 
 
+@pytest.mark.parametrize("geste", ["meme-foyer", "depart"])
+def test_le_lot_donne_n_est_pas_un_lot_rendu(moteur, cs, geste):
+    """L'historique des lots sans bail montre les retours et les retraits, rien d'autre."""
+    with Session(moteur) as s:
+        DEMANDES["un seul logement"].poser(s)
+    zoe, qui = _zoe(moteur)
+    corps = refs(siens(cs, qui)[0])
+    if geste == "depart":
+        corps["parti"] = corps["ancien"]
+    assert cs.post(f"{ROUTE}/{geste}", json=corps).status_code == 200
+    assert zoe.get("/bailleur/mes-lots-rendus").json() == []
+    assert cs.get("/bailleur/lots-rendus-du-conseil").json() == []
+
+
 def _un_logement_et_une_cave(s):
     return logement(s), logement(s, "14", TypeLot.cave)
 

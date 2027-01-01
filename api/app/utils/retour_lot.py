@@ -226,8 +226,11 @@ def gestes_sans_bail(
     """
     q = select(GesteBail).where(
         GesteBail.bail_id.is_(None),  # type: ignore[union-attr]
-        #  Une décision sur le foyer (`utils/second_locataire`) ne rend ni ne retire un lot.
-        GesteBail.geste != NatureGeste.meme_foyer.value,
+        #  Une décision du conseil sur qui y habite (`utils/second_locataire`) ne rend ni ne retire
+        #  un lot.
+        col(GesteBail.geste).not_in(
+            [NatureGeste.meme_foyer.value, NatureGeste.locataire_inscrit.value]
+        ),
     )
     if lot_ids is not None:
         q = q.where(GesteBail.lot_id.in_(lot_ids))  # type: ignore[attr-defined]

@@ -73,8 +73,8 @@ def _donner_les_lots(session: Session, qui: Personne, lots: set[int]) -> None:
 
 
 def _faire_entrer(session: Session, compte: Utilisateur, lots: set[int], conseil_id: int) -> None:
-    """Il n'avait rien : ces lots, et le bail saisi à son nom s'il y en a un. L'historique de chaque
-    lot dit qui l'y a mis — c'est à cela que ses autres questions restent ouvertes
+    """Il n'avait rien : ces lots, et le bail saisi à son nom s'il y en a un. La trace sur
+    chaque lot dit que c'est le conseil qui l'y a mis : ses autres questions restent ouvertes
     (`rattachement_locataire.lots_proposes`)."""
     rejoindre(session, compte, precharger(session, Lot, lots))
     session.flush()
