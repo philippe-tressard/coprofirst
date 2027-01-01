@@ -29,6 +29,7 @@ from app.utils.courriel_authenticite import Authenticite
 from app.utils.courriel_ingestion import examiner
 from app.utils.courriel_reglages import plancher_de_releve
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 from tests.aides_tables_front import FRONT_LIB
 
@@ -121,7 +122,7 @@ def test_un_plancher_saisi_est_respecte(session):
 def test_une_releve_allumee_juste_apres_minuit_lit_ce_qui_arrive(
     session, monkeypatch, instant, jour
 ):
-    monkeypatch.setattr(horloge, "maintenant", lambda: instant)
+    figer(monkeypatch, instant)
     premiere = plancher_de_releve(session, {})
     assert session.get(ConfigSite, "imap_plancher").valeur == jour
     #  La relève suivante relit la date posée : même borne.

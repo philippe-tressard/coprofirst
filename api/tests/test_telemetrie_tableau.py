@@ -24,9 +24,9 @@ from app.models.core import (
     TelemetryEvent,
     TelemetryMonthly,
 )
-from app.utils import horloge
 from sqlmodel import Session, select
 from tests.aides_base import compte
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 
 #: Un jeudi d'automne, 12 h UTC (14 h à Paris, heure d'été).
@@ -71,7 +71,7 @@ def admin_http(monkeypatch):
     with base_http() as moteur:
         #  Le jeton est émis AVANT de figer l'horloge : sinon il expire dans le passé.
         http, _ = client_http(moteur, RoleUtilisateur.admin)
-        monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+        figer(monkeypatch, MAINTENANT)
         with Session(moteur) as s:
             _jeu(s)
             s.commit()
@@ -84,7 +84,7 @@ def gestionnaire_http(monkeypatch):
     vu deux pages aujourd'hui — et deux lignes agrégées à son nom le 20/09."""
     with base_http() as moteur:
         http, admin_id = client_http(moteur, RoleUtilisateur.admin)
-        monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+        figer(monkeypatch, MAINTENANT)
         with Session(moteur) as s:
             _jeu(s)
             s.add(ConfigSite(cle="site_manager_user_id", valeur=str(admin_id)))
@@ -230,7 +230,7 @@ def test_une_reagregation_en_attente_se_rejoue_sans_attendre_02h(monkeypatch):
     )
 
     with base_http() as moteur:
-        monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+        figer(monkeypatch, MAINTENANT)
         with Session(moteur) as s:
             #  Une agrégation réussie il y a une heure…
             s.add(HistoriqueTelemetrie(statut="succes", cree_le=MAINTENANT.replace(hour=11)))

@@ -52,6 +52,7 @@ from app.utils.purges_quotidiennes import (
 from app.utils.push.appareils import ABANDON_JOURS
 from tests.aides_base import moteur_de_test
 from tests.aides_compose import RACINE
+from tests.aides_horloge import figer
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -64,7 +65,7 @@ UN_JOUR = timedelta(days=1)
 def moteur_fixture(monkeypatch):
     moteur = moteur_de_test()
     monkeypatch.setattr("app.database.engine", moteur)
-    monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+    figer(monkeypatch, MAINTENANT)
     monkeypatch.setattr(horloge, "aujourd_hui", lambda: MAINTENANT.date())
     return moteur
 
@@ -377,7 +378,7 @@ def test_la_fenetre_de_bascule_a_l_heure_de_paris(heure, dedans, ete):
 
 
 def test_un_rattrapage_pendant_la_bascule_ne_touche_a_rien(moteur, monkeypatch):
-    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, 12, 21, 1, 5))  # 02:05
+    figer(monkeypatch, datetime(2026, 12, 21, 1, 5))  # 02:05
     vieux = MAINTENANT - timedelta(days=400)
     _ecrire(moteur, HistoriqueEmail(code="x", destinataire="a@exemple.test", cree_le=vieux))
     assert purger_chaque_jour() is None
@@ -417,7 +418,7 @@ def test_un_passage_laisse_sa_trace_et_l_alerte_se_tait(moteur, caplog):
 
 def test_une_purge_qui_se_tait_ou_echoue_alerte(moteur, monkeypatch):
     purger_chaque_jour()
-    monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT + SILENCE + timedelta(minutes=1))
+    figer(monkeypatch, MAINTENANT + SILENCE + timedelta(minutes=1))
     with Session(moteur) as s:
         assert "aucun passage réussi depuis le 21/12/2026 à 10:00" in problemes_purges(s)[0]
     monkeypatch.setattr(purges_quotidiennes, "purger", lambda _c: ({"tokens": 0}, ["étape X"]))

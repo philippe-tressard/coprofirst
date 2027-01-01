@@ -31,6 +31,7 @@ from app.utils import horloge
 from app.models.roles import ROLE_OPERATEUR
 from app.utils.etat_taches import anomalies_recentes, etat_des_taches, problemes_taches
 from app.utils.sante_taches import FENETRE_ANOMALIES_J, _PERIODICITE_ATTENDUE_H
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 
 TACHES_ATTENDUES = [*_PERIODICITE_ATTENDUE_H, "backup", "telemetrie"]
@@ -270,7 +271,7 @@ def test_la_reponse_typee_ne_perd_rien_de_la_lecture(monkeypatch):
         _ligne(s, "maintenance", "rpi2", il_y_a=timedelta(hours=3))
         _ligne(s, "bascule", "rpi1", statut="erreur", il_y_a=timedelta(hours=1))
         s.commit()
-        monkeypatch.setattr(horloge, "maintenant", lambda: maintenant)
+        figer(monkeypatch, maintenant)
         servi = http.get("/admin/maintenance/sante")
         assert servi.status_code == 200, servi.text
         lu = {

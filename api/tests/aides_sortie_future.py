@@ -21,6 +21,7 @@ from app.utils import horloge
 from app.utils.porteurs_acces import porteurs
 from app.utils.retour_lot import lots_loues
 from tests.aides_base import compte
+from tests.aides_horloge import figer
 from tests.aides_location import (
     conseil,
     lot_neuf,
@@ -43,7 +44,7 @@ def fixture_le(monkeypatch):
     def poser(jour: date) -> None:
         monkeypatch.setattr(horloge, "aujourd_hui", lambda: jour)
         midi = datetime(jour.year, jour.month, jour.day, 11, 0)
-        monkeypatch.setattr(horloge, "maintenant", lambda: midi)
+        figer(monkeypatch, midi)
 
     poser(AUJOURD_HUI)
     return poser
