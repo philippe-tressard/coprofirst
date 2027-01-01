@@ -743,10 +743,7 @@ jobs:
           bash scripts/lib/lib-precheck-exception.sh --selftest
           # Point 20 : la sonde de l'ordre du menu servi (#1114), décision pure.
           node front/scripts/sonde-pages-order.mjs  --selftest
-          # 🔒 Vérifie la FORME du geste d'installation dans un volume du peer :
-          # aucun `sudo`, source montée en lecture seule, temporaire nettoyé.
-          # Les phases de bascule qui l'emploient ÉCRIVENT — leur seule preuve
-          # est le journal du lendemain. La forme, elle, se contrôle ici (#582).
+          # La FORME du geste d'installation dans un volume du peer, sans `sudo` (#582).
           bash scripts/lib/lib-volumes.sh           --selftest
           bash scripts/lib/lib-image-utilitaire.sh  --selftest
           bash scripts/exploitation/boot-role-guard.sh   --selftest
@@ -754,6 +751,9 @@ jobs:
           # déploiement, PUIS promouvoir — `health-watch.sh --selftest` relaie `lib-failover.sh`, qui joue la sonde et l'isolement sur un vrai verrou.
           bash scripts/exploitation/health-watch.sh      --selftest
           bash scripts/lib/lib-failover.sh          --selftest
+          # La bascule ENTIÈRE sur deux nœuds simulés, une panne à la fois (#4468) : jamais deux primaires.
+          bash scripts/lib/lib-tunnel.sh            --selftest
+          python scripts/ci/banc_bascule.py         --selftest
           bash scripts/lib/lib-redemarrage-api.sh   --selftest   # API figée : redémarrée sur place (#3898)
           bash scripts/exploitation/temoin-gel.sh        --selftest
           # C31 (#1586) : health-watch écrit son battement AVANT de décider, la
