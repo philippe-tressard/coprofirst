@@ -7,7 +7,8 @@ Deux questions, l'une dans l'autre :
   la réponse est non (`rattachement_locataire.lots_d_office`) ;
 - `a_confirmer` : parmi eux, qui fait attendre le nouveau ? Les autres chemins la lisent — le bail ou
   le logement de son bailleur (`rattachement_bailleur`), sa réponse dans « Mes lots »
-  (`rattachement_locataire.attend_le_conseil`). Quelqu'un de son nom de famille est de son foyer.
+  (`rattachement_locataire.attend_le_conseil`). Quelqu'un de son nom de famille est de son foyer. Le
+  foyer se juge sur ceux qui habitent là ; un locataire attendu ne compte que si personne n'y est.
 
 « Est-ce son bail ? » se demande à `nom_du_bail`. Ce qui attend se décide dans « Deux locataires sur
 un même lot » quand le cas y est (`detection.se_decide_a_l_ecran`) ; sinon l'alerte nomme un autre
@@ -65,22 +66,26 @@ def _de_son_foyer(user: Utilisateur, personne: Personne) -> bool:
 
 
 def a_confirmer(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> list[Personne]:
-    """Les locataires en place qui font attendre celui-ci ; vide : rien ne s'y oppose.
+    """Les locataires qui font attendre celui-ci ; vide : rien ne s'y oppose.
 
-    Un lot n'attend pas quand un seul de ceux qui y vivent ou y sont attendus est de son foyer, ni
-    quand un bail y est saisi à son nom (`_sans_bail_a_son_nom`). Un bail dont personne n'a saisi le
-    nom ne désigne personne ; un partant n'est plus en place (`personnes`).
+    Un lot n'attend pas quand un seul de ceux qui y vivent est de son foyer — ou, si personne n'y
+    vit, un seul de ceux qui y sont attendus —, ni quand un bail y est saisi à son nom
+    (`_sans_bail_a_son_nom`). Un bail dont personne n'a saisi le nom ne désigne personne ; un partant
+    n'est plus en place (`personnes`).
     """
     ids = set(_sans_bail_a_son_nom(session, user, lot_ids))
     if not deja_loue(session, user, ids):
         return []
-    ici = [p for p in _locataires(session, ids) if p.lots & ids and p.famille]
-    attendus: dict[str, Personne] = {}
+    en_place = [p for p in locataires_en_place(session) if p.famille]
+    attendus = [p for p in locataires_attendus(session, ids) if p.famille]
+    confirment: dict[str, Personne] = {}
     for lot_id in ids:
-        presents = [p for p in ici if lot_id in p.lots]
+        presents = [p for p in en_place if lot_id in p.lots] or [
+            p for p in attendus if lot_id in p.lots
+        ]
         if not any(_de_son_foyer(user, p) for p in presents):
-            attendus |= {p.ref: p for p in presents}
-    return [attendus[ref] for ref in sorted(attendus)]
+            confirment |= {p.ref: p for p in presents}
+    return [confirment[ref] for ref in sorted(confirment)]
 
 
 __all__ = ["a_confirmer", "deja_loue"]

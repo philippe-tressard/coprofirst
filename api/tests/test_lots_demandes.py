@@ -14,9 +14,10 @@ import pytest
 from sqlmodel import Session, select
 
 from app.models.bailleur import GesteBail, LocationBail, NatureGeste, StatutBail
-from app.models.core import RoleUtilisateur, StatutUtilisateur, TypeLot, Utilisateur
+from app.models.core import RoleUtilisateur, StatutUtilisateur, TypeLot, Utilisateur, Vigik
 from app.utils import horloge
 from app.utils.auto_match_service import auto_match_pour_utilisateur
+from app.utils.second_locataire.accord import a_confirmer
 from tests.aides_http import (
     client_http,
     moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
@@ -263,6 +264,58 @@ def test_un_bail_qui_finit(moteur, porte, quoi):
         siens = s.exec(select(LocationBail.lot_id).where(LocationBail.locataire_id == qui)).all()
         assert siens == ([lot_id] if rejoint else [])
         assert rejoint or lots_de(s, qui) == set()
+
+
+def _un_parent_attendu(s, lot, bailleur_id=None) -> None:
+    """Marc Leroy a un compte, et un bail qui attend le départ du précédent."""
+    suivant = _bail_qui_attend(s, lot, None, None, bailleur_id)
+    suivant.locataire_id = locataire(s, "Leroy", "Marc").id
+    s.add(suivant)
+    s.commit()
+
+
+@pytest.mark.parametrize("porte", ["bailleur", "fichier", "mes lots"])
+@pytest.mark.parametrize("occupant", ["par son compte", "par un bail saisi"])
+def test_le_foyer_se_juge_sur_ceux_qui_habitent(moteur, porte, occupant):
+    """Quelqu'un de sa famille est attendu, mais un autre habite encore là : le conseil confirme."""
+    with Session(moteur) as s:
+        gestionnaire(s)
+        lot = logement(s)
+        b = bailleur(s, lot) if porte == "bailleur" else None
+        _un_parent_attendu(s, lot, b)
+        if occupant == "par son compte":
+            locataire(s, "Morel", "Anne", lot)
+        else:
+            s.add(LocationBail(lot_id=lot.id, locataire_nom="Morel", locataire_prenom="Anne"))
+            s.commit()
+        badge_id, lot_id = vigik_du_lot(s, lot, "V5").id, lot.id
+    qui = _passer(moteur, porte, {lot_id})
+    with Session(moteur) as s:
+        assert lots_de(s, qui) == set()
+        assert s.get(Vigik, badge_id).user_id != qui
+        #  L'alerte nomme qui habite là, pas qui est attendu.
+        assert not any("Marc LEROY" in corps for corps in alertes(s))
+
+
+def test_personne_en_place_le_foyer_se_juge_sur_les_attendus(moteur):
+    """Le précédent s'en va, et c'est quelqu'un de sa famille qu'on attend : rien à confirmer."""
+    with Session(moteur) as s:
+        lot = logement(s)
+        _un_parent_attendu(s, lot)
+        lot_id = lot.id
+    qui = _passer(moteur, "mes lots", {lot_id})
+    with Session(moteur) as s:
+        assert lots_de(s, qui) == {lot_id}
+
+
+def test_chaque_lot_se_juge_sur_les_siens(moteur):
+    """Quelqu'un de sa famille habite le logement ; à la cave, personne, et un autre est attendu."""
+    with Session(moteur) as s:
+        lot, cave = _un_logement_et_une_cave(s)
+        locataire(s, "Leroy", "Marc", lot)
+        _bail_qui_attend(s, cave, "Durand", "Luc")
+        confirment = a_confirmer(s, nouveau(s), [lot.id, cave.id])
+        assert [p.nom for p in confirment] == ["Luc DURAND"]
 
 
 @pytest.mark.parametrize("porte", ["bailleur", "fichier", "mes lots"])
