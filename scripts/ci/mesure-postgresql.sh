@@ -32,6 +32,9 @@
 #  joué dans `RAPPORT_TRANCHE` (`tests/aides_tranche`) ; absente — le poste —, la suite
 #  entière. Les relevés s'additionnent dans `compte_tranches.py`.
 #
+#  Horloge avancée (#4464) : `PYTEST_AVANCE_JOURS=730` joue la suite deux ans plus tard
+#  (`tests/aides_avance`), balayages compris : leur pas ne les a jugés qu'au jour réel.
+#
 #  Test : bash scripts/ci/mesure-postgresql.sh --selftest
 # =============================================================================
 set -uo pipefail
@@ -128,8 +131,9 @@ sections_echecs() {         # stdin = journal de pytest → stdout
 #  Le complément est exact : le marqueur est posé d'après le seul contenu du fichier
 #  (`tests/aides_balayages.est_un_balayage`), jamais d'après l'environnement.
 #  🔒 `test_suite_postgresql_une_fois.py` : un balayage n'est joué que par un pas.
+#    $1 = la déclaration, $2 = les jours d'avance : à une autre date, tout se rejoue (#4464)
 selection_suite() {
-    [ "${1:-}" = oui ] && echo "not balayage"
+    [ "${1:-}" = oui ] && [ -z "${2:-}" ] && echo "not balayage"
     return 0
 }
 
@@ -165,6 +169,7 @@ if [ "${1:-}" = "--selftest" ]; then
     t "balayages déjà joués : exclus"      "$(selection_suite oui)"  "not balayage"
     t "sans déclaration : tout est joué"   "$(selection_suite "")"   ""
     t "déclaration inconnue : tout"        "$(selection_suite non)"  ""
+    t "horloge avancée : tout"             "$(selection_suite oui 730)" ""
     #  #2242 : l'assertion et la trace d'un test en échec sont gardées, pas son seul nom.
     rouge=$'.F.
 =========== FAILURES ===========
@@ -230,7 +235,8 @@ journal="$dossier/suite.log"
 echo "Journal pytest : $journal"
 #  `--randomly-dont-reset-seed` : l'ordre change, pas le hasard des tests —
 #  `random` réamorcé à chaque test rendrait le même numéro d'affaire à tous.
-selection=$(selection_suite "${BALAYAGES_DEJA_JOUES:-}")
+avance="${PYTEST_AVANCE_JOURS:-}"
+selection=$(selection_suite "${BALAYAGES_DEJA_JOUES:-}" "$avance")
 [ -n "$selection" ] && echo "Sélection : -m \"$selection\" — le pas « Balayages du dépôt » les a joués (#3461)"
 tranche="${PYTEST_TRANCHE:-}"
 if [ -n "$tranche" ]; then
@@ -238,8 +244,9 @@ if [ -n "$tranche" ]; then
     echo "Tranche $tranche de la suite — relevé : $RAPPORT_TRANCHE"
 fi
 #  `--durations=25` : les tests les plus lents, publiés au résumé du job (#3461).
+[ -n "$avance" ] && echo "Horloge de l'application avancée de $avance jours (#4464)"
 # shellcheck disable=SC2086 # `-p` et le greffon : deux mots, voulu
-python -m pytest tests ${tranche:+-p tests.aides_tranche} ${selection:+-m "$selection"} -n "$WORKERS" --dist load \
+python -m pytest tests ${tranche:+-p tests.aides_tranche} ${avance:+-p tests.aides_avance} ${selection:+-m "$selection"} -n "$WORKERS" --dist load \
     --randomly-seed="$GRAINE" --randomly-dont-reset-seed --durations=25 \
     -q -p no:cacheprovider --tb=short -rfEs -o faulthandler_timeout="$DELAI_PILE_S" > "$journal" 2>&1
 code=$?
@@ -254,7 +261,7 @@ resume="${GITHUB_STEP_SUMMARY:-/dev/null}"
 {
     echo "## La suite pytest sur PostgreSQL (#1747)"
     echo
-    echo "${tranche:+**Tranche** : $tranche — }**Workers** : $WORKERS — **graine** de l'ordre : \`$GRAINE\` (\`PYTEST_GRAINE=$GRAINE\` le rejoue) — code pytest $code → issue $issue"
+    echo "${tranche:+**Tranche** : $tranche — }${avance:+**Horloge** : +$avance jours — }**Workers** : $WORKERS — **graine** de l'ordre : \`$GRAINE\` (\`PYTEST_GRAINE=$GRAINE\` le rejoue) — code pytest $code → issue $issue"
     echo
     echo "- $bilan${selection:+ — sélection \`-m \"$selection\"\` (#3461)}"
     echo

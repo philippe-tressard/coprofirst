@@ -17,8 +17,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
-import time
 from datetime import datetime
 
 from sqlalchemy import func, insert, select
@@ -29,6 +27,7 @@ from app.models.fichiers_recus import FichierRecu
 from app.utils.restes_comptes_supprimes import AGE_MINIMUM_HEURES, _principal, rattraper
 from app.utils.stockage import stockage
 from tests.aides_base import compte
+from tests.aides_horloge import vieillir
 
 #: Un identifiant qu'aucun compte ne porte : celui d'un compte supprimé avant #3805.
 DISPARU = 987_654
@@ -91,8 +90,7 @@ def test_applique_ne_vide_que_les_orphelins_et_se_relance_sans_effet(session, di
 
 def _ecrire(cle: str, *, age_heures: float) -> None:
     stockage().ecrire(cle, b"image")
-    instant = time.time() - age_heures * 3600
-    os.utime(stockage().chemin(cle), (instant, instant))
+    vieillir(stockage().chemin(cle), heures=age_heures)
 
 
 def _fichiers(session) -> dict[str, str]:
