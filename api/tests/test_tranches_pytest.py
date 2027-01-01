@@ -232,6 +232,14 @@ def test_sans_releve_ou_releve_illisible_le_verdict_est_rouge(tmp_path, capsys):
         (("success", "cancelled", "true", "lot"), "rouge"),
         (("success", "failure", "true", "lot"), "rouge"),
         (("", "", "", ""), "rouge"),
+        #  La nuit, à l'heure avancée (#4464) : due même sur l'arbre déjà jugé, jamais sautée.
+        (("skipped", "success", "nuit", "oui"), "compter"),
+        (("success", "success", "nuit", ""), "compter"),
+        (("skipped", "skipped", "nuit", "oui"), "rouge"),
+        (("success", "skipped", "nuit", "lot"), "rouge"),
+        (("skipped", "failure", "nuit", "oui"), "rouge"),
+        (("failure", "success", "nuit", "oui"), "rouge"),
+        (("skipped", "success", "nuit", ""), "rouge"),
     ],
 )
 def test_seul_un_vert_nomme_est_vert(resultats, attendu):
