@@ -22,6 +22,7 @@ from app.models import core as _modeles  # noqa: F401 — enregistre les tables
 from app.registre import modeles as _registre  # noqa: F401 — et celles du registre
 from app.utils import horloge
 from tests.aides_horloge import INSTANTS_HOSTILES, figer
+from tests.aides_sources import sources_api
 
 #: Ce qui fait l'hostilité de chaque instant, à Paris : le mois et l'heure locale.
 MOIS_ET_HEURE_DE_PARIS = {"hiver-23h30": (12, 23, 30), "ete-00h30": (7, 0, 30)}
@@ -137,9 +138,11 @@ def test_le_detecteur_des_gels_directs():
 
 
 def test_aucun_gel_direct_de_plus():
-    lus = {f.name: f for f in Path(__file__).parent.rglob("*.py") if f != Path(__file__)}
-    assert len(lus) > 500, "les essais ne sont plus lus : mesure muette"
-    comptes = {nom: gels_directs(f.read_text(encoding="utf-8")) for nom, f in lus.items()}
+    comptes = {
+        f.name: gels_directs(source)
+        for f, source in sources_api("tests", minimum=500)
+        if f.name != Path(__file__).name
+    }
     trouves = {nom: n for nom, n in sorted(comptes.items()) if n}
     assert trouves == GELS_DIRECTS, (
         "Figer l'horloge par `figer(monkeypatch, instant)` (`aides_horloge`), pas par un "
