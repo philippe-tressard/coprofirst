@@ -30,9 +30,10 @@ from app.models.core import (
     TelemetryMonthly,
 )
 from app.models.telemetrie import AudienceCanalJour, AudienceCanalMois
-from app.utils import horloge, telemetry_aggregation
+from app.utils import telemetry_aggregation
 from app.utils.limiter import limiter
 from tests.aides_base import compte, moteur_de_test
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 
 MAINTENANT = datetime(2026, 10, 1, 12, 0, 0)
@@ -81,7 +82,7 @@ def test_un_canal_inconnu_est_refuse_en_bloc():
 def jeu_agregation(monkeypatch):
     moteur = moteur_de_test()
     monkeypatch.setattr("app.database.engine", moteur)
-    monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+    figer(monkeypatch, MAINTENANT)
     with Session(moteur) as s:
         g = compte(s, prefixe="gestionnaire", roles_json="admin")
         a = compte(s, prefixe="a")
@@ -129,7 +130,7 @@ def test_un_jour_s_agrege_par_page_canal_et_serie(jeu_agregation):
 def test_le_mois_se_rebatit_depuis_le_jour(jeu_agregation, monkeypatch):
     telemetry_aggregation.run_telemetry_aggregation()
     #  Le mois de septembre se termine : l'agrégation suivante l'écrit.
-    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, 10, 2, 12))
+    figer(monkeypatch, datetime(2026, 10, 2, 12))
     telemetry_aggregation.run_telemetry_aggregation()
     with Session(jeu_agregation) as s:
         lignes = s.exec(select(AudienceCanalMois).where(AudienceCanalMois.mois == "2026-09")).all()
@@ -150,7 +151,7 @@ def gestionnaire_http(monkeypatch):
     Il y a dix jours (agrégé) : 3 vues du site, 1 de l'app. En août : 5 de l'app."""
     with base_http() as moteur:
         http, admin_id = client_http(moteur, RoleUtilisateur.admin)
-        monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+        figer(monkeypatch, MAINTENANT)
         with Session(moteur) as s:
             a = compte(s, prefixe="a")
             s.add(ConfigSite(cle="site_manager_user_id", valeur=str(admin_id)))

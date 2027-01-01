@@ -21,6 +21,7 @@ from sqlalchemy.pool import NullPool
 from app import dialecte
 from app.utils import horloge
 from tests.aides_base import url_des_tests
+from tests.aides_horloge import figer
 
 
 def test_le_nom_d_un_schema_jetable_porte_son_heure():
@@ -93,14 +94,14 @@ def test_un_schema_pose_sous_une_horloge_figee_n_est_pas_perime(monkeypatch):
     """
     url = url_des_tests()
     with monkeypatch.context() as figee:
-        figee.setattr(horloge, "maintenant", lambda: datetime(2026, 10, 9, 1, 0, 0))
+        figer(figee, datetime(2026, 10, 9, 1, 0, 0))
         nom = dialecte.poser_schema(url)
     try:
         assert abs(horloge.maintenant() - dialecte.heure_du_schema_jetable(nom)) < timedelta(
             minutes=5
         )
         with monkeypatch.context() as figee:
-            figee.setattr(horloge, "maintenant", lambda: datetime(2099, 1, 1))
+            figer(figee, datetime(2099, 1, 1))
             dialecte.retirer_schemas_jetables_perimes(url, plus_vieux_que=timedelta(hours=6))
         assert nom in _schemas(url)
     finally:

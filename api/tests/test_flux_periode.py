@@ -23,7 +23,7 @@ from sqlmodel import Session
 from app.models.core import FluxMasque, RoleUtilisateur, Ticket
 from app.routers.flux import periode
 from app.routers.flux.schemas import FluxItem
-from app.utils import horloge
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 
 MAINTENANT = datetime(2026, 11, 16, 9, 0)  # lundi 16/11/2026, 10 h à Paris
@@ -109,7 +109,7 @@ def fil(monkeypatch):
         http, admin_id = client_http(moteur, RoleUtilisateur.admin)
         resident, _ = client_http(moteur, RoleUtilisateur.propriétaire)
         #  Figée APRÈS les connexions : leurs jetons naissent à l'heure réelle.
-        monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+        figer(monkeypatch, MAINTENANT)
         with Session(moteur) as s:
             commun = dict(auteur_id=admin_id, description="—", statut="ouvert")
             s.add(

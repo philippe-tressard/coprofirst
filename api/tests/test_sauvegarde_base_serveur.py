@@ -19,7 +19,8 @@ from sqlmodel import Session, select
 from app.config import get_settings
 from app.database import engine
 from app.models.core import HistoriqueSauvegarde, StatutSauvegarde
-from app.utils import backup, horloge
+from app.utils import backup
+from tests.aides_horloge import figer
 from tests.aides_sauvegarde import relire_avec_le_code_du_poste
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
@@ -32,7 +33,7 @@ LIB_HORS_SITE = RACINE / "scripts" / "lib" / "lib-export-hors-site.sh"
 def sauvegarde(tmp_path, monkeypatch):
     #  Le dossier se lit par le contexte (`contexte.dossier_des_sauvegardes`, #2053).
     monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path))
-    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, 10, 9, 1, 0, 0))
+    figer(monkeypatch, datetime(2026, 10, 9, 1, 0, 0))
     return tmp_path
 
 

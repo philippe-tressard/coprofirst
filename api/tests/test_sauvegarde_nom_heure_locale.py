@@ -25,6 +25,7 @@ from datetime import datetime
 
 from app.utils import horloge
 from app.utils.backup import PREFIXE_ARCHIVE, horodatage_archive, nom_archive
+from tests.aides_horloge import figer
 
 
 def test_une_archive_d_ete_porte_l_heure_de_paris():
@@ -118,7 +119,7 @@ def test_run_backup_ecrit_le_nom_a_l_heure_de_paris(tmp_path, monkeypatch):
         s.commit()
     #  Le dossier se lit par le contexte (`contexte.dossier_des_sauvegardes`, #2053).
     monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path))
-    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, 10, 5, 2, 0, 0))
+    figer(monkeypatch, datetime(2026, 10, 5, 2, 0, 0))
 
     backup.run_backup()
 

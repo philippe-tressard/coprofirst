@@ -32,10 +32,11 @@ from app.models.core import (
     TelemetryMonthly,
 )
 from app.models.telemetrie import DerniereVisite
-from app.utils import horloge, telemetry_aggregation
+from app.utils import telemetry_aggregation
 from app.utils.telemetrie_presence import ACTION_VENUS
 from app.utils.telemetrie_tableau import non_distingue_jusqu_au
 from tests.aides_base import compte, moteur_de_test
+from tests.aides_horloge import figer
 
 MAINTENANT = datetime(2026, 10, 1, 12, 0, 0)
 
@@ -48,7 +49,7 @@ def _utc(jour: int, heure: int = 10, mois: int = 9) -> datetime:
 def jeu(monkeypatch):
     moteur = moteur_de_test()
     monkeypatch.setattr("app.database.engine", moteur)
-    monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+    figer(monkeypatch, MAINTENANT)
     with Session(moteur) as s:
         g = compte(s, prefixe="gestionnaire", roles_json="admin")
         a = compte(s, prefixe="a")

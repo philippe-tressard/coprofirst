@@ -25,6 +25,7 @@ from app.models.core import RoleUtilisateur, StatutUtilisateur, Utilisateur
 from app.utils import horloge, installation
 from tests.aides_base import compte
 from tests.aides_baux import replique_au_bail
+from tests.aides_horloge import figer
 from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
@@ -182,12 +183,12 @@ def test_reference_eteinte_l_installation_active_le_reste_tout_le_bail(
     l'installation est active et n'a pas de plafond ; échu, il ramène au mode limité."""
     echeance = replique_au_bail(monkeypatch, tmp_path)
     for instant in (horloge.maintenant(), echeance - timedelta(seconds=1)):
-        monkeypatch.setattr(horloge, "maintenant", lambda i=instant: i)
+        figer(monkeypatch, instant)
         assert constat_courant().etat == "active"
         assert regime.plafond_applique() is None
     _ouvrir(moteur, PLAFOND + 1)
 
-    monkeypatch.setattr(horloge, "maintenant", lambda: echeance + timedelta(seconds=1))
+    figer(monkeypatch, echeance + timedelta(seconds=1))
     assert constat_courant().etat == "limitee"
     assert not regime.est_suspendue(), "un bail échu ne met jamais en lecture seule"
     with Session(moteur) as s, pytest.raises(plafond.PlafondAtteint):

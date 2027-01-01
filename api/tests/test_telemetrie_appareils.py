@@ -23,7 +23,7 @@ from sqlmodel import Session, select
 from app.contrat import constantes_clients
 from app.models.core import ConfigSite, RoleUtilisateur, TelemetryEvent
 from app.models.telemetrie import AudienceCanalJour, AudienceCanalMois
-from app.utils import horloge, telemetry_aggregation
+from app.utils import telemetry_aggregation
 from app.utils.canaux_audience import (
     APPAREILS_PAR_CANAL,
     CANAUX,
@@ -32,6 +32,7 @@ from app.utils.canaux_audience import (
 )
 from app.utils.limiter import limiter
 from tests.aides_base import moteur_de_test
+from tests.aides_horloge import figer
 from tests.aides_http import base_http, client_http
 
 MAINTENANT = datetime(2026, 10, 1, 12, 0, 0)
@@ -88,7 +89,7 @@ def tableau_http(monkeypatch):
     ordinateur. Hier (agrégé par la tâche de la nuit) : les mêmes, rejouées."""
     with base_http() as moteur:
         http, _ = client_http(moteur, RoleUtilisateur.admin)
-        monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+        figer(monkeypatch, MAINTENANT)
         with Session(moteur) as s:
             s.add(ConfigSite(cle="site_manager_user_id", valeur="0"))
             vues = [("ios", "iphone")] * 3 + [("ios", "ipad"), ("ios", None), ("ios", None)]
@@ -120,7 +121,7 @@ def test_le_tableau_sert_les_appareils_sous_chaque_canal(tableau_http):
 def test_l_agregation_garde_l_appareil_du_jour_au_mois(monkeypatch):
     moteur = moteur_de_test()
     monkeypatch.setattr("app.database.engine", moteur)
-    monkeypatch.setattr(horloge, "maintenant", lambda: MAINTENANT)
+    figer(monkeypatch, MAINTENANT)
     attendu = {
         ("ios", "iphone"): 3,
         ("ios", "ipad"): 1,
@@ -137,7 +138,7 @@ def test_l_agregation_garde_l_appareil_du_jour_au_mois(monkeypatch):
         lignes = s.exec(select(AudienceCanalJour).where(AudienceCanalJour.jour == "2026-09-30"))
         assert {(r.canal, r.appareil): r.vues for r in lignes} == attendu
     #  Septembre terminé : l'agrégation suivante écrit le mois, appareils compris.
-    monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, 10, 2, 12))
+    figer(monkeypatch, datetime(2026, 10, 2, 12))
     telemetry_aggregation.run_telemetry_aggregation()
     with Session(moteur) as s:
         lignes = s.exec(select(AudienceCanalMois).where(AudienceCanalMois.mois == "2026-09"))
