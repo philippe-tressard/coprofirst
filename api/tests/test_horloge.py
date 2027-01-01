@@ -15,6 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from app.models.core import Utilisateur
 from app.utils import horloge
+from tests.aides_horloge import figer
 from tests.aides_sources import module_app, modules_app
 
 
@@ -97,7 +98,7 @@ def test_toute_colonne_de_date_est_naive():
 
 def _figer(monkeypatch, instant_utc: datetime) -> None:
     """Fige `horloge.maintenant()` — et donc tout ce qui en découle."""
-    monkeypatch.setattr(horloge, "maintenant", lambda: instant_utc)
+    figer(monkeypatch, instant_utc)
 
 
 def test_a_00h30_a_paris_l_ete_aujourd_hui_est_deja_le_lendemain(monkeypatch):

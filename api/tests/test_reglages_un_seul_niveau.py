@@ -27,6 +27,7 @@ from app.config import get_settings
 from app.models.core import ConfigSite
 from app.utils import smtp
 from app.utils.email import envoi_actif
+from tests.aides_horloge import figer
 from tests.aides_installation_commune import installation_commune
 from tests.aides_sources import modules_app
 import pytest
@@ -222,7 +223,7 @@ def test_la_tache_horaire_sauvegarde_une_fois_par_jour_a_son_heure(monkeypatch):
     #  Les 24 passages d'une journée d'octobre (UTC+2) : 00:00 à 23:00 à Paris.
     debut = datetime(2026, 10, 16, 22, 0, 0)
     for h in range(24):
-        monkeypatch.setattr(horloge, "maintenant", lambda h=h: debut + timedelta(hours=h))
+        figer(monkeypatch, debut + timedelta(hours=h))
         backup.sauvegarder_si_c_est_l_heure()
     assert len(lancees) == 1
     assert horloge.a_paris(lancees[0]).hour == 3
@@ -235,7 +236,7 @@ def test_la_tache_horaire_sauvegarde_une_fois_par_jour_a_son_heure(monkeypatch):
         s.commit()
     lancees.clear()
     for h in range(24):
-        monkeypatch.setattr(horloge, "maintenant", lambda h=h: debut + timedelta(hours=h))
+        figer(monkeypatch, debut + timedelta(hours=h))
         backup.sauvegarder_si_c_est_l_heure()
     assert [horloge.a_paris(x).hour for x in lancees] == [5]
 
