@@ -133,6 +133,10 @@
   pour la branche : même arbre et tous verts → OK ; un check rouge → FAIL ; en cours, PR
   absente, check de `ci.yml` pas encore créé (l'exécution attend son tour, `CHECKS_ATTENDUS`, #4064), autre arbre ou `gh` muet → INCONNU. C'est pourquoi le pré-check vient **après**
   la CI de la PR (l'ordre : `CLAUDE.md`, « Ordre d'un lot »). `--complet` joue tout au poste.
+  **Le seul point dont un INCONNU n'arrête pas la MEP** (#4475) : ce qu'il n'a pas pu lire,
+  le conducteur l'exige ensuite — les checks de la PR, verts avant chaque fusion. Aucun autre
+  point n'a ce second juge : son INCONNU refuse la trace (`inconnus_admis`,
+  `scripts/lib/lib-precheck-conclusion.sh`).
 
   ```bash
   bash scripts/poste/rejouer-ci.sh
@@ -183,8 +187,9 @@
   échec plus récent ou passé l'échéance ; INCONNU si la date du `dernier` est illisible ;
   ÉCART « à retirer » quand le point est redevenu vert. Borne et échéance s'écrivent
   `AAAA-MM-JJ HH:MM ±HHMM`, fuseau compris, et la borne est déjà passée : toute autre
-  ligne n'excuse rien (« illisible », FAIL ; ÉCART si le point est vert) — vaut aussi
-  pour les points 5 et 22. Règle et cas : `juger_exception`
+  ligne n'excuse rien (« illisible », FAIL ; ÉCART si le point est vert). De même une
+  échéance à plus de **sept jours** du pré-check (`DUREE_MAX_EXCEPTION_J`), que le détail
+  dit (#4477). Vaut aussi pour les points 5 et 22. Règle et cas : `juger_exception`
   (`scripts/lib/lib-precheck-exception.sh`, `--selftest`) — tout point qui mesure un
   fait daté peut l'appeler : le 9, le 5 (#3230) et le 22 (#4474).
 
@@ -210,7 +215,7 @@
   refaite puis reperdue). Postérieur à la borne : FAIL. L'un des deux **non daté** — illisible,
   conteneur de la base supprimé ou jamais démarré — : FAIL « non vérifiable », une réplique
   refaite puis reperdue ayant pu emporter sa trace (aux points 5 et 9, le fait illisible
-  reste INCONNU, que le pré-check tolère s'il est seul : #4475).
+  reste INCONNU : il refuse la trace, mais le post-check en tolère un, #4475).
   `--post-mep` rejoue le point : une échéance trop courte arrête le conducteur sur un
   « post-check en échec » alors que la version est en ligne. Règle et cas :
   `scripts/lib/lib-precheck-replication.sh --selftest`.

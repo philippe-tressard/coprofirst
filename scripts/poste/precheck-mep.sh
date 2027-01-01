@@ -343,3 +343,6 @@ precheck_point_site
 . "$RACINE_DEPOT/scripts/lib/lib-precheck-infra.sh"
 precheck_points_infra
 
+. "$RACINE_DEPOT/scripts/lib/lib-precheck-conclusion.sh"   # la trace, et l'INCONNU qu'elle admet (#4475)
+precheck_conclure
+
