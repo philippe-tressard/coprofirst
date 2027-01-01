@@ -100,10 +100,11 @@ def test_sous_l_horloge_figee_une_ligne_neuve_est_datee_de_l_heure_figee(heure_h
 
 
 def test_l_horloge_repart_apres_un_essai_fige():
+    avant = horloge.maintenant()  # pas l'heure de la machine : la nuit, elle est avancée (#4464)
     with pytest.MonkeyPatch.context() as mp:
         figer(mp, datetime(2001, 1, 1))
         assert horloge.maintenant() == datetime(2001, 1, 1)
-    assert abs((horloge.maintenant() - _maintenant_reel()).total_seconds()) < 60
+    assert 0 <= (horloge.maintenant() - avant).total_seconds() < 60
 
 
 def gels_directs(source: str) -> int:
