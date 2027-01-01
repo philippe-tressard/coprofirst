@@ -38,6 +38,7 @@
 #    ALERT_COOLDOWN_FILE=/tmp/mon-script-cooldown   # défaut : par nom de script
 #    ALERT_COOLDOWN_SECONDS=3600                    # défaut : 1800 (30 min)
 #    alert_if_not_in_cooldown "sujet" "corps"
+#    cloturer_alerte "sujet" "corps"                # la panne est finie : toujours envoyé
 #
 #  Le cooldown évite le spam quand une panne dure (à */15, un FAIL persistant
 #  produirait 96 e-mails par jour).
@@ -82,7 +83,8 @@ msg['Subject'] = subject
 msg['From'] = from_addr
 msg['To'] = to_addr
 try:
-    s = smtplib.SMTP(server, int(port))
+    # Sans délai, un serveur muet tiendrait les verrous de l'appelant (health-watch, bascule).
+    s = smtplib.SMTP(server, int(port), timeout=30)
     s.starttls()
     s.login(user, password)
     s.sendmail(from_addr, [to_addr], msg.as_string())
@@ -115,4 +117,28 @@ alert_if_not_in_cooldown() {
         # Pas de mise à jour du cooldown : on retentera au prochain passage.
         log "  ⚠ Échec d'envoi de l'alerte — nouvelle tentative au prochain cycle."
     fi
+}
+
+#  CLORE une alerte : la panne est finie, et il reste peut-être un geste. Le délai
+#  de silence tait les répétitions d'une panne qui dure ; sa fin n'en est pas une.
+#  Le 01/01/2027, la reprise, dix minutes après l'alerte, est restée dans le journal :
+#  le dernier courriel reçu disait « site HS », et personne ne savait qu'une base
+#  était à reconstruire.
+#    • Trois essais, `CLOTURE_PAUSE_S` entre deux : après une reprise, ce nœud est
+#      l'actif et ne repasse plus ici — il n'y a pas de « prochain cycle ».
+#    • Partie, elle efface la marque de silence : la panne SUIVANTE est une autre
+#      panne. Pas partie, la marque reste.
+cloturer_alerte() {
+    local subject="$1" body="$2" essai
+    for essai in 1 2 3; do
+        [ "$essai" -eq 1 ] || sleep "${CLOTURE_PAUSE_S:-20}"
+        if alert_send_email "$subject" "$body"; then
+            rm -f "$ALERT_COOLDOWN_FILE"
+            log "  Fin d'alerte envoyée à $ALERT_EMAIL."
+            return 0
+        fi
+    done
+    log "  ⚠ Fin d'alerte NON envoyée après $essai essais — son texte est à relire ici :"
+    log "$body"
+    return 1
 }

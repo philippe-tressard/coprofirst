@@ -1,5 +1,5 @@
 <!--
-  Les **contrôles de fiabilité** (`check-reliability.sh`, C1 à C40), nœud par
+  Les **contrôles de fiabilité** (`check-reliability.sh`, C1 à C41), nœud par
   nœud, avec leurs constats en cours — et, par `tache="audit_securite"`, la même
   carte pour l'**audit de sécurité nocturne** (`audit-securite.sh`, S1 à S6,
   30/10/2026) : même canal (`lib-notification.sh`), même forme de constats, une

@@ -6,12 +6,13 @@
 #  Le 01/01/2027, la bascule a coupé l'actif, puis le tunnel du pair a dépassé
 #  la limite de démarrage de son unité : 15 s (`TimeoutStartSec`), quand chaque
 #  recherche de nom en coûtait 5. Quatre fois de suite, puis il a démarré en
-#  moins d'une seconde. Deux leçons, une fonction chacune :
+#  moins d'une seconde. Trois leçons, une fonction chacune :
 #
 #    • cela se MESURE avant de couper : `noms_du_tunnel_sh`, puis
 #      `verdict_noms_du_tunnel` ;
 #    • un échec à la limite n'est PAS définitif : `demarrer_tunnel_sh` insiste,
-#      pendant un temps borné, et ne dit « démarré » que sur un état lu.
+#      pendant un temps borné, et ne dit « démarré » que sur un état lu ;
+#    • l'alerte doit dire la CAUSE, pas l'arrêt : `cause_du_tunnel`.
 #
 #  Les deux gestes sont des chaînes, exécutées telles quelles ici (`bash -c`) ou
 #  chez le pair par SSH : AUCUNE apostrophe dedans.
@@ -81,6 +82,32 @@ verdict_noms_du_tunnel() {
     fi
 }
 
+# ── Pourquoi il ne démarre pas : ce que dit son journal ──────────────────────
+#  PURE. Le journal de l'unité (`journalctl -o cat`) sur l'entrée → trois lignes
+#  au plus, ou rien.
+#    • Ce que cloudflared écrit APRÈS le signal d'arrêt décrit l'arrêt, jamais sa
+#      cause : ses recherches annulées y deviennent des erreurs, et son tableau de
+#      contrôle des échecs. Le 01/01/2027, l'alerte n'a cité que ces lignes-là.
+#      On ne le croit donc que dans une tentative dont on a vu le début
+#      (« Starting ») et pas encore l'arrêt : le 01/01, la surveillance est arrivée
+#      treize secondes APRÈS le signal de la tentative en cours.
+#    • Une limite dépassée, c'est systemd qui l'écrit, pas cloudflared.
+#    • Une ligne INF raconte le démarrage ; l'absence de règle d'entrée est normale
+#      (elles viennent du tableau de bord).
+cause_du_tunnel() {
+    awk '
+        /^Starting /                                  { ecoute = 1; next }
+        /Initiating graceful shutdown due to signal/  { ecoute = 0; next }
+        /^cloudflared\.service: start operation timed out/ {
+            print "limite de démarrage dépassée (systemd) : cloudflared tournait sans être prêt, le plus souvent faute de noms résolus à temps"; next }
+        /^cloudflared\.service: (Scheduled restart job|Failed with result|Main process exited|Deactivated|Consumed)/ { next }
+        /^(Stopping|Stopped|Started|Failed to start) / { next }
+        /^cloudflared\.service: /                     { print; next }
+        !ecoute || / (INF|DBG) / || /No ingress rules were defined/ || /^[[:space:]]*$/ { next }
+        { print }
+    ' | awk '$0 != avant { print; avant = $0 }' | tail -n 3
+}
+
 # ── Démarrer, en insistant ───────────────────────────────────────────────────
 #  $1 combien de temps insister (s). Rend 0 si l'unité est `active`, 1 sinon.
 #  Aucun `stop` à la fin : sur un échec, systemd la relance encore seul
@@ -120,6 +147,39 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "rien lu (SSH muet)"                       INCONNU "$(verdict_noms_du_tunnel "")"
     t "réponse inattendue"                       INCONNU "$(verdict_noms_du_tunnel "Permission denied")"
     t "durée illisible"                          INCONNU "$(verdict_noms_du_tunnel "noms ok ? 15s")"
+    echo "== pourquoi il ne démarre pas =="
+    H=2027-01-01T01:00:00Z   # la forme de `journalctl -o cat` : ni date ni hôte devant
+    DEBUT="Starting cloudflared.service - cloudflared...
+$H INF Starting tunnel tunnelID=x
+$H WRN No ingress rules were defined in provided config (if any) nor from the cli
+$H INF Initial protocol quic"
+    APRES_SIGNAL="$H INF Initiating graceful shutdown due to signal terminated ...
+$H INF |  DNS Resolution    region1.exemple.test  FAIL    lookup region1.exemple.test.: i/o timeout  |
+$H INF precheck component=\"DNS Resolution\" status=fail target=region1.exemple.test
+$H INF Tunnel server stopped
+$H ERR Failed to initialize DNS local resolver error=\"lookup region1.exemple.test: operation was canceled\"
+$H INF Metrics server stopped"
+    LIMITE="cloudflared.service: start operation timed out. Terminating."
+    FIN="cloudflared.service: Failed with result 'timeout'.
+Failed to start cloudflared.service - cloudflared.
+cloudflared.service: Scheduled restart job, restart counter is at 1."
+    cause() { printf '%s\n' "$@" | cause_du_tunnel; }
+    t "01/01/2027, la limite dépassée : elle seule, rien d'après le signal" \
+        "limite de démarrage dépassée (systemd) " "$(cause "$DEBUT" "$LIMITE" "$APRES_SIGNAL" "$FIN")"
+    autotest_egal "… en une ligne" 1 "$(cause "$DEBUT" "$LIMITE" "$APRES_SIGNAL" "$FIN" | wc -l | tr -d ' ')" || st=1
+    autotest_egal "deux tentatives de suite : la même cause n'est dite qu'une fois" 1 \
+        "$(cause "$DEBUT" "$LIMITE" "$APRES_SIGNAL" "$FIN" "$DEBUT" "$LIMITE" "$APRES_SIGNAL" "$FIN" | wc -l | tr -d ' ')" || st=1
+    autotest_egal "lu en cours de route, après un signal qu'on n'a pas vu : rien de ses lignes" "" \
+        "$(cause "${APRES_SIGNAL#*$'\n'}" "$FIN")" || st=1
+    autotest_egal "arrêté par nous (stop) pendant qu'il démarrait : aucune cause inventée" "" \
+        "$(cause "$DEBUT" "Stopping cloudflared.service - cloudflared..." "$APRES_SIGNAL" "Stopped cloudflared.service - cloudflared.")" || st=1
+    autotest_egal "jeton refusé : la ligne de cloudflared, comme avant" "Provided Tunnel token is not valid." \
+        "$(cause "Starting cloudflared.service - cloudflared..." "Provided Tunnel token is not valid." "cloudflared.service: Main process exited, code=exited, status=255/EXCEPTION" "cloudflared.service: Failed with result 'exit-code'.")" || st=1
+    autotest_egal "une erreur d'AVANT le signal reste, celles d'après tombent" "$H ERR connexion refusée" \
+        "$(cause "$DEBUT" "$H ERR connexion refusée" "$APRES_SIGNAL")" || st=1
+    autotest_egal "systemd renonce à relancer : dit" "cloudflared.service: Start request repeated too quickly." \
+        "$(cause "cloudflared.service: Start request repeated too quickly." "$FIN")" || st=1
+    autotest_egal "journal vide : rien" "" "$(cause "")" || st=1
     echo "== démarrer, avec systemctl et l'horloge simulés =="
     demarre() {  # $1 le nombre d'échecs avant de tenir · $2 combien de temps insister
         N=$1 bash -c 'h=0; n=0; e=activating

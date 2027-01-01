@@ -1,4 +1,4 @@
-# infra-rpi — Copie hors site des sauvegardes, et qui reçoit les verdicts de check-reliability (C1 à C40)
+# infra-rpi — Copie hors site des sauvegardes, et qui reçoit les verdicts de check-reliability (C1 à C41)
 
 Annexe de `SKILL.md`, chargée à la demande (#2910) : le sommaire est dans `SKILL.md`.
 Les titres et numéros de section sont ceux de toujours : un renvoi se lit au sommaire.
@@ -303,6 +303,24 @@ paramètre de `bascule_en_cours`) — et `auto-deploy.sh` n'en avait **aucune**,
 bien qu'un verrou orphelin le figeait **indéfiniment**, sans plus aucun
 déploiement et en silence. `api/tests/test_verrou_bascule.py` refuse une
 quatrième copie.
+
+### C41 — chaque serveur de noms répond-il, et en combien de temps ? (#4468)
+
+Le 01/01/2027, le premier serveur de noms s'est tu : 5 s par recherche, et le tunnel
+du secours dépassait la limite de démarrage de son unité. Ni la bascule ni le failover
+n'aboutissaient, et aucun contrôle ne le disait. C41 pose une question DNS à **chaque**
+adresse de `/etc/resolv.conf`, sur les deux nœuds, et juge la réponse : un serveur qui
+refuse répond vite et ne sert à rien. Seuls les trois premiers comptent.
+
+| Ce que C41 rend | Ce que ça veut dire | Conduite |
+|---|---|---|
+| `Serveurs de noms de <nœud> : <adresse> en N ms…` | les trois premiers résolvent | — |
+| WARN `le n° N … ne répond pas / répond sans résoudre / met N ms` | la résolution tient sur les autres ; le constat dit si un tunnel démarrerait encore | réglage DHCP de la box, pas du dépôt : sortir ce serveur de la liste. Tant que le constat dit « ni bascule ni failover », la bascule refuse de couper |
+| FAIL `AUCUN ne résout` | plus de tunnel au prochain démarrage, plus de courriel | box ou opérateur ; l'actif sert tant que son tunnel tient |
+| WARN `INCONNUS` | rien de mesuré, ou un résolveur local | `python3` et `/etc/resolv.conf` sur le nœud |
+
+WARN et non FAIL pour un seul serveur : ceux de la box ont des ratés d'une minute
+plusieurs fois par jour (`SKILL.md`, « La cause des `000` »).
 
 ### C31 — health-watch, qui décide du failover, sonde-t-il encore ? (02/10/2026, #1586)
 
