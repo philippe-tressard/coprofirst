@@ -36,6 +36,7 @@ BALAYAGES = "scripts/ci/balayages.sh"
 DECLARATION = "BALAYAGES_DEJA_JOUES"
 CONDITION_CI = "github.base_ref == 'dev' || github.event_name == 'workflow_dispatch'"
 
+NUIT = "github.event_name == 'schedule'"
 CONDITION_LOT = "${{ !cancelled() && needs.lot.outputs['suite-pytest'] != 'oui' }}"
 
 
@@ -88,13 +89,13 @@ def test_ci_yml_joue_la_suite_quand_postgresql_yml_ne_tourne_pas():
     assert "dev" in declencheurs(flux)["pull_request"]["branches"]
     job = _tranches(flux, "Tests Python (pytest)")
     etape = _etape_suite(job)
-    assert "if" not in etape and job["if"].endswith(f"&& ({CONDITION_CI}) }}}}"), (
+    assert "if" not in etape and job["if"].endswith(f"&& ({CONDITION_CI})) }}}}"), (
         f"les tranches doivent tourner exactement quand postgresql.yml ne tourne pas : "
         f"`{CONDITION_CI}`"
     )
     #  Le verdict n'accepte leur saut que sur la MÊME condition.
     juge = _job(flux, "Tests Python (pytest)")["steps"][1]
-    assert juge["with"]["due"] == f"${{{{ {CONDITION_CI} }}}}"
+    assert juge["with"]["due"] == f"${{{{ {NUIT} && 'nuit' || {CONDITION_CI} }}}}"
     #  Au niveau du job : le rejeu du poste ne lit que l'`env:` des étapes.
     assert job["env"]["TESTS_BASE_URL"].startswith("postgresql+psycopg://")
     assert "TESTS_BASE_URL" not in etape.get("env", {})

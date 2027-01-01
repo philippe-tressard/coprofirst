@@ -14,8 +14,6 @@ ne copie rien. Ce contrôle pose deux racines, A et B, sur la même base :
 from __future__ import annotations
 
 import logging
-import os
-import time
 from pathlib import Path
 
 import pytest
@@ -28,6 +26,7 @@ from app.utils import effacements
 from app.utils.effacements import empreinte, rejouer_effacements
 from app.utils.stockage import stockage
 from tests.aides_base import compte
+from tests.aides_horloge import vieillir
 
 CLE = "avatars/3878_essai_portrait.jpg"
 
@@ -36,8 +35,7 @@ def _poser(racine: Path, cle: str, age_secondes: int = 3600) -> Path:
     chemin = racine / cle
     chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_bytes(b"\xff\xd8")
-    t = time.time() - age_secondes
-    os.utime(chemin, (t, t))
+    vieillir(chemin, heures=age_secondes / 3600)
     return chemin
 
 

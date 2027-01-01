@@ -17,7 +17,7 @@ n'importe `app.database`.
 from __future__ import annotations
 
 import subprocess
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -30,7 +30,7 @@ from app.config import get_settings
 from app.main import app
 from app.models.core import HistoriqueMaintenance, RoleUtilisateur
 from app.models.jetons import EmailVerificationToken, RefreshToken
-from app.utils import maintenance
+from app.utils import horloge, maintenance
 from tests.aides_base import compte, moteur_de_test
 
 CLE = "cle-de-test-des-purges-de-trente-deux-caracteres"
@@ -53,7 +53,7 @@ def _jetons(moteur) -> list[str]:
         user = compte(
             s, prefixe="m", nom="M", prenom="M", roles_json=RoleUtilisateur.résident.value
         )
-        maintenant = datetime.now(timezone.utc)
+        maintenant = horloge.maintenant()
         s.add(
             RefreshToken(user_id=user.id, token="expire", expires_at=maintenant - timedelta(days=1))
         )
@@ -116,7 +116,7 @@ def test_avec_la_cle_les_purges_ont_lieu_et_rendent_leurs_comptes(moteur):
 def test_les_jetons_de_verification_perimes_ou_utilises_sont_purges(moteur):
     """La seule famille de jetons qu'aucune purge ne touchait (#1382)."""
     _jetons(moteur)
-    maintenant = datetime.now(timezone.utc)
+    maintenant = horloge.maintenant()
     with Session(moteur) as s:
         for jeton, expire, utilise in (
             ("perime", maintenant - timedelta(days=1), False),
@@ -141,7 +141,7 @@ def test_la_maintenance_garde_une_notification_lue_la_duree_annoncee(moteur):
     from app.models.core import Notification
     from app.utils.purge_notifications import CONSERVATION_JOURS
 
-    maintenant = datetime.now(timezone.utc).replace(tzinfo=None)
+    maintenant = horloge.maintenant()
     with Session(moteur) as s:
         dest = compte(
             s, prefixe="n", nom="N", prenom="N", roles_json=RoleUtilisateur.résident.value

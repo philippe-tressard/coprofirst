@@ -11,9 +11,9 @@ aucune. Le job qui porte le nom requis par `main` passe donc par ici, deux fois 
 DÉCIDER — `CONTROLES`, `TRANCHES` : les `needs.*.result` ; `DEJA_VERT` = oui : l'arbre a déjà
 été jugé vert (`arbre_deja_vert.py`), = lot : le lot a joué cette suite à la version près
 (`arbre_du_lot.py`), et les contrôles, qui lisent la version, sont verts ici ; `SUITE_DUE` =
-false : un autre workflow joue la suite pour cet événement. Hors de ces cas nommés, tout ce
-qui n'est pas `success` est rouge :
-échec, annulation, saut, valeur vide.
+false : un autre workflow joue la suite pour cet événement, = nuit : la suite à l'heure avancée
+est due même sur un arbre déjà jugé (#4464). Hors de ces cas nommés, tout ce qui n'est pas
+`success` est rouge : échec, annulation, saut, valeur vide.
 
 COMPTER — les relevés de TOUTES les tranches (1 à N), qui ont vu la même suite ; chaque test
 de la suite retenu par une tranche et une seule, et réellement joué. Un relevé absent ou
@@ -44,6 +44,12 @@ def decider(
     controles: str, tranches: str, due: str, deja_vert: str
 ) -> tuple[bool, str]:
     """PURE. (vert ?, raison). « compter » : vert à ce stade, les relevés restent à lire."""
+    if due == "nuit":
+        #  Les contrôles ont pu sauter (arbre jugé) ; les tranches, jamais : sautées, la nuit
+        #  n'aurait rien mesuré sous un vert.
+        if controles == "skipped" and deja_vert == "oui":
+            controles = "success"
+        deja_vert = ""
     if deja_vert == "oui" and controles == tranches == "skipped":
         return (
             True,

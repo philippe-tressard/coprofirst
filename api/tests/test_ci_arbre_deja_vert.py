@@ -41,6 +41,9 @@ MARQUE_D_UN_AUTRE = {"pytest-tranches": "test-backend"}
 TRANCHES_DE = {"test-backend": "pytest-tranches"}
 
 
+NUIT = "github.event_name == 'schedule'"
+
+
 def _jobs() -> dict:
     return yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"]
 
@@ -58,7 +61,8 @@ def test_chaque_job_requis_passe_par_arbre():
     hors_regle = {"arbre", *MARQUE_POSEE_PAR.values(), *MARQUE_D_UN_AUTRE}
     assert set(jobs) - set(_guettes(jobs)) == hors_regle
     for cle, marque in MARQUE_D_UN_AUTRE.items():
-        attendu = f"!cancelled() && needs.arbre.outputs['{marque}'] != 'oui' && "
+        #  La nuit le joue malgré l'arbre déjà jugé, à une autre heure (#4464).
+        attendu = f"!cancelled() && ({NUIT} || needs.arbre.outputs['{marque}'] != 'oui' && ("
         assert jobs[cle]["if"].startswith("${{ " + attendu), cle
         assert cle in jobs[MARQUE_POSEE_PAR[marque]]["needs"], f"{cle} : jugé par personne"
     for cle in _guettes(jobs):
@@ -119,6 +123,9 @@ def test_la_marque_est_la_derniere_etape_et_porte_job_et_arbre():
     for cle, verdict in MARQUE_POSEE_PAR.items():
         tranches = TRANCHES_DE.get(cle, cle)
         assert f"needs.{tranches}.result == 'success'" in jobs[verdict]["steps"][-1]["if"]
+    #  La suite de la nuit est jouée à une autre heure : elle ne juge pas l'arbre (#4464).
+    marque = jobs["pytest-verdict"]["steps"][-1]["if"]
+    assert marque.endswith("&& github.event_name != 'schedule'"), marque
 
 
 def test_l_agregat_ne_lit_un_saut_comme_vert_que_sur_la_marque():
