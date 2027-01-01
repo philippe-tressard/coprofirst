@@ -180,8 +180,11 @@
 
   Le point la vérifie lui-même : OK « déclaré » tant que le `dernier` échec n'est
   pas postérieur à la borne et que l'échéance n'est pas passée ; **FAIL** au premier
-  échec plus récent ou passé l'échéance ; INCONNU si la date est illisible ; ÉCART
-  « à retirer » quand le point est redevenu vert. Règle et cas : `juger_exception`
+  échec plus récent ou passé l'échéance ; INCONNU si la date du `dernier` est illisible ;
+  ÉCART « à retirer » quand le point est redevenu vert. Borne et échéance s'écrivent
+  `AAAA-MM-JJ HH:MM ±HHMM`, fuseau compris, et la borne est déjà passée : toute autre
+  ligne n'excuse rien (« illisible », FAIL ; ÉCART si le point est vert) — vaut aussi
+  pour les points 5 et 22. Règle et cas : `juger_exception`
   (`scripts/lib/lib-precheck-exception.sh`, `--selftest`) — tout point qui mesure un
   fait daté peut l'appeler : le 9, le 5 (#3230) et le 22 (#4474).
 
@@ -204,8 +207,10 @@
   en marche sur le standby. Tout autre, **illisible compris**, est FAIL dès qu'une exception
   est déclarée. Le fait est le plus récent de deux : l'écriture de `.active` sur l'actif
   (changement de rôle, ou redémarrage du nœud) et l'arrêt de la base du standby (réplique
-  refaite puis reperdue). Postérieur à la borne, ou l'un des deux **illisible** : FAIL (aux
-  points 5 et 9, l'illisible reste INCONNU, que le pré-check tolère s'il est seul : #4475).
+  refaite puis reperdue). Postérieur à la borne : FAIL. L'un des deux **non daté** — illisible,
+  conteneur de la base supprimé ou jamais démarré — : FAIL « non vérifiable », une réplique
+  refaite puis reperdue ayant pu emporter sa trace (aux points 5 et 9, le fait illisible
+  reste INCONNU, que le pré-check tolère s'il est seul : #4475).
   `--post-mep` rejoue le point : une échéance trop courte arrête le conducteur sur un
   « post-check en échec » alors que la version est en ligne. Règle et cas :
   `scripts/lib/lib-precheck-replication.sh --selftest`.

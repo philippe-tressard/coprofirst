@@ -19,6 +19,9 @@
 #    - point FAIL, échéance non passée, aucun fait après la borne → OK « déclaré » ;
 #    - échéance passée, ou un fait PLUS RÉCENT que la borne → FAIL : l'exception ne
 #      couvre que ce qu'elle a nommé, et seulement jusqu'à sa date ;
+#    - borne ou échéance d'une autre forme que `AAAA-MM-JJ HH:MM ±HHMM`, ou borne à venir →
+#      FAIL : GNU date lit `02/01/2027` le 1er février et accepte `tomorrow`, et une borne
+#      à venir couvrirait tout fait (#4474) ;
 #    - fait illisible → INCONNU : une exception qu'on ne peut pas vérifier n'excuse rien ;
 #    - point OK et exception encore là → ÉCART « sans objet, à retirer » — elle ne
 #      sert plus, et une exception qui ne sert plus couvrirait le prochain défaut.
@@ -26,10 +29,12 @@
 #  Lancer : bash scripts/lib/lib-precheck-exception.sh --selftest   (job `test-scripts`)
 # =============================================================================
 
-# ligne_exception fichier point → « ticket|borne|échéance|motif » (la dernière déclarée), vide sinon
+# ligne_exception fichier point → « ticket|borne|échéance|motif » (la dernière déclarée), vide
+#  sinon. Une ligne réduite à son numéro rend « | » : présente, et mal écrite.
 ligne_exception() {
   [ -f "${1:-}" ] || return 0
-  tr -d '\r' < "$1" | grep -vE '^[[:space:]]*(#|$)' | awk -F'|' -v p="${2:-}" '$1 == p' | tail -1 | cut -d'|' -f2-
+  tr -d '\r' < "$1" | grep -vE '^[[:space:]]*(#|$)' | awk -F'|' -v p="${2:-}" \
+    '$1 == p { l = substr($0, length($1) + 2); if (l == "") l = "|" } END { if (l != "") print l }'
 }
 
 # epoch_de « date lisible par GNU date » → secondes, vide si illisible. La route de
@@ -43,17 +48,26 @@ epoch_de() {
   esac
 }
 
-# verdict_exception brut fait borne echeance maintenant (epochs ; borne et échéance
-# vides = pas d'exception) → « VERDICT raison »
+# epoch_de_ligne « AAAA-MM-JJ HH:MM ±HHMM » → secondes, vide pour toute autre forme.
+#  `epoch_de` reste large : il lit aussi l'API et Docker.
+epoch_de_ligne() {
+  [[ "${1:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}\ [+-][0-9]{4}$ ]] && epoch_de "$1"
+}
+
+# verdict_exception brut fait borne echeance maintenant (epochs) → « VERDICT raison », pour une
+#  ligne DÉCLARÉE : son absence se juge avant, sur la ligne (`juger_exception`).
 verdict_exception() {
   local brut="${1:-}" fait="${2:-}" borne="${3:-}" ech="${4:-}" now="${5:-}"
-  [ -z "$borne$ech" ] && { echo "$brut sans"; return; }
   #  Chacun des trois : collés, une échéance VIDE se cachait derrière la borne, et
   #  l'exception valait sans limite (#4474).
-  local n
+  local n mal=""
   for n in "$borne" "$ech" "$now"; do
-    case "$n" in ""|*[!0-9]*) echo "$brut illisible"; return ;; esac
+    case "$n" in ""|*[!0-9]*) mal=1 ;; esac
   done
+  if [ -n "$mal" ] || [ "$borne" -gt "$now" ]; then
+    [ "$brut" = OK ] && echo "ECART illisible" || echo "$brut illisible"
+    return
+  fi
   case "$brut" in
     OK)   [ "$now" -gt "$ech" ] && echo "ECART echue" || echo "ECART sans_objet" ;;
     FAIL) if [ "$now" -gt "$ech" ]; then echo "FAIL echue"
@@ -83,17 +97,17 @@ fait_lu() {
 juger_exception() {
   local l ticket borne ech motif r
   l=$(ligne_exception "$1" "$2")
+  [ -n "$l" ] || { EXC_V=$3; EXC_D=""; return; }
   IFS='|' read -r ticket borne ech motif <<<"$l"
-  r=$(verdict_exception "$3" "$(epoch_de "${4:-}")" "$(epoch_de "${borne:-}")" "$(epoch_de "${ech:-}")" "${MAINTENANT_EPOCH:-$(date +%s)}")
+  r=$(verdict_exception "$3" "$(epoch_de "${4:-}")" "$(epoch_de_ligne "$borne")" "$(epoch_de_ligne "$ech")" "${MAINTENANT_EPOCH:-$(date +%s)}")
   EXC_V=${r%% *}
   case "${r#* }" in
-    sans)           EXC_D="" ;;
     declaree)       EXC_D=" — déclaré : $ticket, aucun fait après $borne (dernier : ${4:-?}), jusqu'au $ech — $motif" ;;
     echue)          EXC_D=" — exception $ticket ÉCHUE le $ech : la retirer ($1)" ;;
     sans_objet)     EXC_D=" — exception $ticket sans objet (le point est vert) : la retirer ($1)" ;;
     posterieur)     EXC_D=" — fait du ${4:-?} POSTÉRIEUR à la borne de $ticket ($borne) : un nouvel échec" ;;
     fait_illisible) EXC_D=" — exception $ticket non vérifiable : fait le plus récent illisible" ;;
-    illisible)      EXC_D=" — exception du point $2 illisible (borne ou échéance) dans $1" ;;
+    illisible)      EXC_D=" — exception du point $2 illisible dans $1 : borne et échéance s'écrivent AAAA-MM-JJ HH:MM ±HHMM, la borne déjà passée" ;;
     *)              EXC_D="" ;;
   esac
 }
@@ -107,13 +121,15 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     else echo "FAIL  $libelle — attendu « $att », obtenu « $obtenu »"; echecs=$((echecs + 1)); fi
   }
   #  Instants fixes : borne 1000, échéance 2000.
-  t "aucune exception : le verdict brut"        "FAIL sans"            verdict_exception FAIL 900 "" "" 1500
   t "incident déclaré, rien après la borne"     "OK declaree"          verdict_exception FAIL 900 1000 2000 1500
   t "fait exactement à la borne"                "OK declaree"          verdict_exception FAIL 1000 1000 2000 1500
   t "🔴 un nouvel échec après la borne"          "FAIL posterieur"      verdict_exception FAIL 1001 1000 2000 1500
   t "🔴 échéance passée"                         "FAIL echue"           verdict_exception FAIL 900 1000 2000 2001
   t "🔴 échéance seule illisible"                "FAIL illisible"       verdict_exception FAIL 900 1000 "" 1500
   t "🔴 borne seule illisible"                   "FAIL illisible"       verdict_exception FAIL 900 "" 2000 1500
+  t "🔴 borne à venir : elle couvrirait tout fait" "FAIL illisible"      verdict_exception FAIL 900 1501 2000 1500
+  t "borne à l'instant présent"                 "OK declaree"          verdict_exception FAIL 900 1500 2000 1500
+  t "🔴 point vert, ligne mal écrite : à retirer" "ECART illisible"      verdict_exception OK 900 1000 "" 1500
   t "fait illisible : rien n'est excusé"        "INCONNU fait_illisible" verdict_exception FAIL "" 1000 2000 1500
   t "exception mal écrite : FAIL reste FAIL"    "FAIL illisible"       verdict_exception FAIL 900 "x" 2000 1500
   t "point vert, exception encore là"           "ECART sans_objet"     verdict_exception OK 900 1000 2000 1500
@@ -138,6 +154,23 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "bout à bout : échéance passée"             FAIL                   echo "$EXC_V"
   juger_exception "$TMPX/exc" 6 FAIL "2026-11-04T20:00:00"
   t "bout à bout : point sans exception"        "FAIL|"                echo "$EXC_V|$EXC_D"
+  #  Une ligne PRÉSENTE ne se lit jamais comme une absence de ligne, et ses dates n'ont qu'une forme (#4474).
+  MAINTENANT_EPOCH=$(epoch_de "2027-01-01 12:00 +0100")
+  ligne() { printf '%s\n' "$2" > "$TMPX/l"; juger_exception "$TMPX/l" 9 "$1" "2027-01-01T05:00:00Z"
+            case "$EXC_D" in *illisible*) echo "$EXC_V illisible" ;; *) echo "$EXC_V ${EXC_D:-muet}" ;; esac; }
+  B="2027-01-01 07:00 +0100" E="2027-01-02 12:00 +0100"
+  t "témoin : la même ligne, bien écrite"       OK                     eval 'ligne FAIL "9|#1|$B|$E|m" | cut -d" " -f1'
+  for mal in "02/01/2027 07:00 +0100" tomorrow now "2027-01-02" "2027-01-02 12:00" "2027-01-02T12:00:00Z" \
+             "2027-01-02 12:00 +01:00" "2027-02-30 12:00 +0100" " $E" "" ; do
+    t "🔴 échéance « $mal »"                     "FAIL illisible"       ligne FAIL "9|#1|$B|$mal|m"
+  done
+  for mal in "01/01/2027 07:00 +0100" yesterday now "2027-01-01 07:00" "2030-01-01 07:00 +0100" ""; do
+    t "🔴 borne « $mal »"                        "FAIL illisible"       ligne FAIL "9|#1|$mal|$E|m"
+  done
+  t "🔴 les deux dates illisibles"               "FAIL illisible"       ligne FAIL "9|#1|x|y|m"
+  t "🔴 une ligne réduite à son numéro"          "FAIL illisible"       ligne FAIL "9|"
+  t "point vert, les deux dates illisibles"     "ECART illisible"      ligne OK "9|#1|x|y|m"
+  t "point non mesuré, ligne mal écrite"        "INCONNU illisible"    ligne INCONNU "9|#1|x|y|m"
   #  Point 5 (#3230) : le fait est la dernière CONNEXION du bridge ; « lu| » sans instant
   #  = aucune connexion dans le journal lu, donc aucune depuis la borne.
   t "lecture : une connexion datée"             "2026-12-01T00:14:03Z" fait_lu "lu|2026-12-01T00:14:03Z" "B"

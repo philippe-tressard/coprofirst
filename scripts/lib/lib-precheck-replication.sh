@@ -18,7 +18,7 @@
 #    • l'écriture de `.active` sur l'actif — bascule, failover, garde au démarrage ;
 #    • l'arrêt du conteneur de la base du standby : une réplique refaite puis reperdue
 #      depuis la borne est un autre incident.
-#  L'un des deux illisible : FAIL. Une exception invérifiable n'excuse rien.
+#  L'un des deux non daté : FAIL. Une exception invérifiable n'excuse rien.
 #
 #  Sourcé par `precheck-mep.sh`, qui fournit `sur`, `rapporter`, `ACTIF`, `STANDBY` et
 #  `EXCEPTIONS_PRECHECK` ; collecte et verdict brut : `lib-replication.sh`, ceux de C37.
@@ -47,25 +47,29 @@ seulement_sans_replique() {
   [ "$1" = 1 ] && [ "$2" = f ] && [ "$3" = 0 ] && [ "$6" = 0 ] && echo oui || echo non
 }
 
-#  Les deux lectures : « lu|<instant UTC> », « lu| » s'il n'y a rien à dater, vide si
-#  la lecture a échoué (`fait_lu`, même convention).
+#  Les deux lectures : un instant UTC, ou rien. Une trace disparue (conteneur supprimé) et un
+#  conteneur jamais démarré (Docker rend l'an 1) ne datent rien : `instant_lu` les refuse.
 lecture_role_sh() {     # $1 = le dépôt du nœud
-  printf '%s' "t=\$(date -u -r $1/.active +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) && echo \"lu|\$t\""
+  printf '%s' "date -u -r $1/.active +%Y-%m-%dT%H:%M:%SZ 2>/dev/null"
 }
-LECTURE_ARRET_BASE='noms=$(docker ps -a --format "{{.Names}}" 2>/dev/null) || exit 0
-[ -n "$(printf "%s\n" "$noms" | grep -x hostachy_postgres)" ] || { echo "lu|"; exit 0; }
-t=$(docker inspect -f "{{.State.FinishedAt}}" hostachy_postgres 2>/dev/null) && echo "lu|$(printf "%s" "$t" | cut -c1-19)Z"'
+LECTURE_ARRET_BASE='docker inspect -f "{{.State.FinishedAt}}" hostachy_postgres 2>/dev/null'
 
-# PURE. $1 lecture du rôle · $2 lecture de l'arrêt → l'instant le plus récent, vide si
-#  l'une des deux n'a pas eu lieu. Même forme des deux côtés : l'ordre du texte est celui du temps.
+# PURE. Une lecture → l'instant à la seconde, vide si ce n'en est pas un.
+instant_lu() {
+  [[ "${1:-}" =~ ^(20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(\.[0-9]+)?Z$ ]] && echo "${BASH_REMATCH[1]}Z"
+}
+
+# PURE. $1 lecture du rôle · $2 lecture de l'arrêt → l'instant le plus récent, vide si l'un
+#  des deux manque. Même forme des deux côtés : l'ordre du texte est celui du temps.
 fait_sans_replique() {
-  case "$1" in "lu|"?*) ;; *) return ;; esac
-  case "$2" in "lu|"*) ;; *) return ;; esac
-  printf '%s\n' "${1#lu|}" "${2#lu|}" | LC_ALL=C sort | tail -n 1
+  local r b
+  r=$(instant_lu "$1"); b=$(instant_lu "$2")
+  [ -n "$r" ] && [ -n "$b" ] || return 0
+  printf '%s\n' "$r" "$b" | LC_ALL=C sort | tail -n 1
 }
 
 precheck_point_replication() {
-  local a s v detail fait=""
+  local a s v detail role arret
   IFS='|' read -ra a <<< "$(champs_replication "$ACTIF")"
   IFS='|' read -ra s <<< "$(champs_replication "$STANDBY")"
   set -- "${a[0]:-}" "${a[1]:-}" "${a[2]:-}" "${a[3]:-}" "${a[4]:-}" \
@@ -76,10 +80,10 @@ precheck_point_replication() {
     if [ "$v" = OK ]; then
       juger_exception "$EXCEPTIONS_PRECHECK" 22 OK ""; v=$EXC_V; detail+=$EXC_D
     elif [ "$(seulement_sans_replique "$@")" = oui ]; then
-      fait=$(fait_sans_replique "$(sur "$ACTIF" "$(lecture_role_sh /opt/5hostachy)")" "$(sur "$STANDBY" "$LECTURE_ARRET_BASE")")
-      juger_exception "$EXCEPTIONS_PRECHECK" 22 FAIL "$fait"; v=$EXC_V; detail+=$EXC_D
+      role=$(sur "$ACTIF" "$(lecture_role_sh /opt/5hostachy)"); arret=$(sur "$STANDBY" "$LECTURE_ARRET_BASE")
+      juger_exception "$EXCEPTIONS_PRECHECK" 22 FAIL "$(fait_sans_replique "$role" "$arret")"; v=$EXC_V; detail+=$EXC_D
       #  Invérifiable = FAIL ici : un INCONNU seul laisse le pré-check écrire sa trace (#4475).
-      [ "$v" != INCONNU ] || v=FAIL
+      [ "$v" != INCONNU ] || { v=FAIL; detail+=" (rôle : ${role:-?} · arrêt de la base du standby : ${arret:-?})"; }
       [ "$v" != OK ] || detail+=" — ⚠ AUCUN nœud ne peut reprendre : réplique à refaire sur le standby"
     else
       v=FAIL; detail+=" — l'exception déclarée ne couvre que « actif primaire, sans réplique » : pas cet état"
@@ -113,7 +117,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   point() { V="" D=""; precheck_point_replication; echo "$V"; }
   raison() { point > /dev/null; case "$D" in *"$1"*) echo oui ;; *) echo "non : $D" ;; esac; }
 
-  sans_replique() { base actif 1 f 0 -1 ""; base standby 0 "" "" "" ""; fait actif "lu|2026-11-05T01:00:00Z"; fait standby "lu|2026-11-05T00:58:00Z"; }
+  sans_replique() { base actif 1 f 0 -1 ""; base standby 0 "" "" "" ""; fait actif 2026-11-05T01:00:00Z; fait standby 2026-11-05T00:58:07.123456789Z; }
   declarer() { echo "22|#1|2026-11-05 03:00 +0100|${1:-2026-11-06 12:00 +0100}|réplique à refaire" > "$EXCEPTIONS_PRECHECK"; }
   MAINTENANT_EPOCH=$(epoch_de "2026-11-05 20:00 +0100")
 
@@ -129,14 +133,15 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "… le détail dit ce que cela engage" oui "$(raison "AUCUN nœud ne peut reprendre")"
   t "🔴 échéance passée" FAIL "$(declarer "2026-11-05 19:00 +0100"; point)"
   declarer
-  fait actif "lu|2026-11-05T02:00:01Z";              t "🔴 changement de rôle après la borne" FAIL "$(point)"
-  fait actif "lu|2026-11-05T02:00:00Z";              t "à la borne exactement : couvert" OK "$(point)"
-  fait standby "lu|2026-11-05T09:00:00Z";            t "🔴 réplique refaite, puis reperdue après la borne" FAIL "$(point)"
-  fait standby "lu|";                                t "plus de conteneur sur le standby : le rôle seul date" OK "$(point)"
-  : > "$d/standby.fait";                             t "🔴 arrêt illisible" "FAIL|oui" "$(point)|$(raison "non vérifiable")"
-  sans_replique; : > "$d/actif.fait";                t "🔴 rôle illisible" "FAIL|oui" "$(point)|$(raison "non vérifiable")"
-  fait actif "lu|";                                  t "🔴 rôle lu sans date" "FAIL|oui" "$(point)|$(raison "non vérifiable")"
-  sans_replique; declarer "bientôt";                 t "🔴 échéance illisible" FAIL "$(point)"
+  fait actif 2026-11-05T02:00:01Z;                   t "🔴 changement de rôle après la borne" FAIL "$(point)"
+  fait actif 2026-11-05T02:00:00Z;                   t "à la borne exactement : couvert" OK "$(point)"
+  fait standby 2026-11-05T09:00:00.5Z;               t "🔴 réplique refaite, puis reperdue après la borne" FAIL "$(point)"
+  non_date() { t "🔴 $1" "FAIL|oui|oui" "$(point)|$(raison "non vérifiable")|$(raison "arrêt de la base du standby : ")"; }
+  for lu in "" Z 0001-01-01T00:00:00Z 2026-11-05T00:58:07 2026-11-05T01:58:07+01:00 "2026-11-05 00:58" "lu|"; do
+    sans_replique; fait standby "$lu";               non_date "arrêt de la base non daté : « $lu »"
+    sans_replique; fait actif "$lu";                 non_date "rôle non daté : « $lu »"
+  done
+  sans_replique; declarer "bientôt";                 t "🔴 échéance illisible" "FAIL|oui" "$(point)|$(raison "illisible dans")"
   declarer
 
   echo "== tout autre état : FAIL, exception ou non =="
@@ -145,6 +150,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   base standby 1 t "" "" streaming;                  autre "actif illisible, réplique en marche"
   rm -f "$d/actif.base";                             autre "actif muet"
   sans_replique; base actif 1 f "" "" "";            autre "compte des répliques illisible"
+  base actif "" f 0 -1 "";                           autre "présence de la base de l'actif non lue"
   base actif 1 t 0 -1 "";                            autre "actif qui porte une réplique"
   base actif 0 "" "" "" "";                          autre "aucune base"
   sans_replique; base standby 1 f 0 -1 "";           autre "deux primaires"
@@ -157,25 +163,24 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   echo "== le point redevenu vert =="
   base actif 1 f 1 0 ""; base standby 1 t "" "" streaming
   t "exception restée déclarée : à retirer" "ECART|oui" "$(point)|$(raison "la retirer")"
+  declarer "bientôt"
+  t "… même mal écrite" "ECART|oui" "$(point)|$(raison "illisible dans")"
   echo "9|#1|2026-11-05 03:00 +0100|2026-11-06 12:00 +0100|autre point" > "$EXCEPTIONS_PRECHECK"
   sans_replique;                                     t "l'exception d'un autre point n'excuse rien" FAIL "$(point)"
 
   echo "== les deux lectures, exécutées =="
   echo rpi1 > "$d/.active"; TZ=UTC touch -t 202611050100.00 "$d/.active"
-  t "la date de .active, en UTC" "lu|2026-11-05T01:00:00Z" "$(bash -c "$(lecture_role_sh "$d")")"
+  t "la date de .active, en UTC" 2026-11-05T01:00:00Z "$(instant_lu "$(bash -c "$(lecture_role_sh "$d")")")"
   t "pas de .active : rien de lu" "" "$(bash -c "$(lecture_role_sh "$d/absent")")"
+  #  `inspect` lit un conteneur ARRÊTÉ comme un autre ; absent, il échoue.
   docker() {
-    [ "$MODE" != panne ] || return 1
-    case "$1:$MODE" in
-      ps:absent)  echo hostachy_api ;;
-      ps:*)       printf 'hostachy_api\nhostachy_postgres\n' ;;
-      inspect:*)  echo "2026-11-05T00:58:07.123456789Z" ;;
-    esac
+    [ "$1 $4" = "inspect hostachy_postgres" ] && [ "$3" = "{{.State.FinishedAt}}" ] && [ -n "$FIN" ] && echo "$FIN"
   }
   export -f docker
-  t "l'arrêt du conteneur de la base" "lu|2026-11-05T00:58:07Z" "$(MODE=arrete bash -c "$LECTURE_ARRET_BASE")"
-  t "aucun conteneur : lu, sans date" "lu|" "$(MODE=absent bash -c "$LECTURE_ARRET_BASE")"
-  t "docker en panne : rien de lu" "" "$(MODE=panne bash -c "$LECTURE_ARRET_BASE")"
+  arret() { instant_lu "$(FIN=$1 bash -c "$LECTURE_ARRET_BASE")"; }
+  t "l'arrêt du conteneur de la base, à la seconde" 2026-11-05T00:58:07Z "$(arret 2026-11-05T00:58:07.123456789Z)"
+  t "conteneur supprimé, ou docker en panne : rien" "" "$(arret "")"
+  t "conteneur créé, jamais démarré : rien" "" "$(arret 0001-01-01T00:00:00Z)"
   unset -f docker
 
   [ "$st" -eq 0 ] && echo "lib-precheck-replication : tous les cas passent."
