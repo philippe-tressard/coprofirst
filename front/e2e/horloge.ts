@@ -53,6 +53,7 @@ export function maintenant(): number {
  * L'année de Paris de ce « maintenant », celle que l'écran affiche. `getFullYear()` lirait
  * celle du fuseau de Node — UTC en CI, en retard d'un an le 1er janvier jusqu'à une heure
  * du matin (#4462, 🔒 `npm run lint:dates`).
+ * Pas `anneeDe()` de `#lib/date` : importer une valeur de `src/` casse la collecte des specs.
  */
 export function anneeDeParis(): number {
 	const format = new Intl.DateTimeFormat('en-CA', { year: 'numeric', timeZone: 'Europe/Paris' });
