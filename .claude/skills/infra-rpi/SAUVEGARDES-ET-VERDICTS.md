@@ -312,15 +312,20 @@ n'aboutissaient, et aucun contrôle ne le disait. C41 pose une question DNS à *
 adresse de `/etc/resolv.conf`, sur les deux nœuds, et juge la réponse : un serveur qui
 refuse répond vite et ne sert à rien. Seuls les trois premiers comptent.
 
+Le niveau juge l'**effet**, par la mesure et la règle du contrôle d'avant coupure de la
+bascule (`noms_du_tunnel_sh`, `verdict_noms_du_tunnel`) : un tunnel y démarrerait-il ?
+
 | Ce que C41 rend | Ce que ça veut dire | Conduite |
 |---|---|---|
 | `Serveurs de noms de <nœud> : <adresse> en N ms…` | les trois premiers résolvent | — |
-| WARN `le n° N … ne répond pas / répond sans résoudre / met N ms` | la résolution tient sur les autres ; le constat dit si un tunnel démarrerait encore | réglage DHCP de la box, pas du dépôt : sortir ce serveur de la liste. Tant que le constat dit « ni bascule ni failover », la bascule refuse de couper |
+| WARN `… un tunnel y démarrerait encore` | un serveur est muet, refuse ou traîne, sans effet pour l'instant | réglage DHCP de la box, pas du dépôt : sortir ce serveur de la liste |
+| WARN `… À confirmer au prochain passage`, puis FAIL `un tunnel n'y démarrerait PAS` | ni bascule (elle refuse de couper) ni failover vers ce nœud, fût-ce pour un seul serveur | le même réglage, sans attendre la nuit |
 | FAIL `AUCUN ne résout` | plus de tunnel au prochain démarrage, plus de courriel | box ou opérateur ; l'actif sert tant que son tunnel tient |
 | WARN `INCONNUS` | rien de mesuré, ou un résolveur local | `python3` et `/etc/resolv.conf` sur le nœud |
 
-WARN et non FAIL pour un seul serveur : ceux de la box ont des ratés d'une minute
-plusieurs fois par jour (`SKILL.md`, « La cause des `000` »).
+Le FAIL attend un second passage parce que les serveurs de la box ont des ratés d'une minute
+plusieurs fois par jour (`SKILL.md`, « La cause des `000` ») ; le premier vu se garde dans
+`/var/lib/hostachy/noms-bloques-<nœud>`.
 
 ### C31 — health-watch, qui décide du failover, sonde-t-il encore ? (02/10/2026, #1586)
 
