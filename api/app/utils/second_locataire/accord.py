@@ -28,11 +28,17 @@ from app.utils.second_locataire.personnes import Personne, locataires_en_place
 
 
 def deja_loue(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> bool:
-    """Un AUTRE que lui tient-il l'un de ces lots ? Le bail saisi à son nom est le sien (#3778) ;
-    celui d'un partant, ou sans nom, compte."""
+    """Un AUTRE que lui tient-il l'un de ces lots ? Là où un bail est saisi à son nom (#3778), la
+    question ne se pose pas ; celui d'un partant, ou sans nom, compte."""
+    return _deja_loue(session, _sans_bail_a_son_nom(session, user, lot_ids), user.id)
+
+
+def _sans_bail_a_son_nom(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> list[int]:
+    """Ceux de ces lots où personne n'a saisi un bail à son nom — même un bail qui attend son jour :
+    il la rejoint, et le lot suit à sa date (`rattachement_locataire.rejoindre`)."""
     ids = list(lot_ids)
-    siens = [b.id for b in baux_saisis_pour(session, user, ids)]
-    return _deja_loue(session, ids, user.id, sauf_baux=siens)
+    siens = {b.lot_id for b in baux_saisis_pour(session, user, ids)}
+    return [i for i in ids if i not in siens]
 
 
 def _de_son_foyer(user: Utilisateur, personne: Personne) -> bool:
@@ -44,10 +50,11 @@ def _de_son_foyer(user: Utilisateur, personne: Personne) -> bool:
 def a_confirmer(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> list[Personne]:
     """Les locataires en place qui font attendre celui-ci ; vide : rien ne s'y oppose.
 
-    Un lot n'attend pas quand un seul de ceux qui y vivent est de son foyer. Un bail dont personne
-    n'a saisi le nom ne désigne personne ; un partant n'est plus en place (`personnes`).
+    Un lot n'attend pas quand un seul de ceux qui y vivent est de son foyer, ni quand un bail y est
+    saisi à son nom. Un bail dont personne n'a saisi le nom ne désigne personne ; un partant n'est
+    plus en place (`personnes`).
     """
-    ids = set(lot_ids)
+    ids = set(_sans_bail_a_son_nom(session, user, lot_ids))
     if not deja_loue(session, user, ids):
         return []
     ici = [p for p in locataires_en_place(session) if p.lots & ids and p.famille]

@@ -264,11 +264,11 @@ def locataires_du_logement(session: Session, user: Utilisateur) -> list[str]:
     return [c.ancien.nom for c in _cas_de(session, user) if not c.ancien.est(user)]
 
 
-def se_decide_a_l_ecran(session: Session, user: Utilisateur, loues: set[int]) -> bool:
-    """« Même foyer », avec n'importe lequel d'entre eux, lui donnerait-il ces lots déjà loués ? Une
-    fois répondu, elle a un lot et quitte la liste : le reste ne s'y donnerait plus."""
+def se_decide_a_l_ecran(session: Session, user: Utilisateur, demandes: set[int]) -> bool:
+    """« Même foyer », avec n'importe lequel d'entre eux, lui donnerait-il TOUS ces lots ? Une fois
+    répondu, elle a un lot et quitte la liste : le reste ne s'y donnerait plus."""
     cas = _cas_de(session, user)
-    return bool(cas) and all(loues <= c.lots for c in cas)
+    return bool(cas) and all(demandes <= c.lots for c in cas)
 
 
 __all__ = [

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 
 import pytest
@@ -110,3 +111,55 @@ def lots_de(s, qui: int) -> set[int]:
 def alertes(s, titre="Second locataire à confirmer") -> list[str]:
     """Ce que le gestionnaire du site en a reçu."""
     return [n.corps for n in s.exec(select(Notification)).all() if n.titre == titre]
+
+
+def ajouter_au_fichier(moteur, qui: int, lots: set[int]) -> None:
+    """Le geste qu'une alerte nomme : l'ajouter aux occupants, dans Admin › Imports."""
+    admin, _ = client_http(moteur, RoleUtilisateur.admin)
+    for ligne in admin.get("/lots/admin/imports").json():
+        if ligne["lot_id"] in lots:
+            chemin = f"/lots/admin/imports/{ligne['id']}"
+            occupant = {"user_id": qui, "type_lien": "locataire"}
+            assert admin.patch(chemin, json={"utilisateurs": [occupant]}).status_code == 200
+            assert admin.post(f"{chemin}/resoudre").status_code == 200
+
+
+def siens(cs, qui: int) -> list[dict]:
+    """Ce que l'écran offre de décider de cette personne, qui n'a encore aucun lot."""
+    return [c for c in lire(cs) if c["nouveau"]["ref"] == f"compte:{qui}" and not c["rattache"]]
+
+
+@dataclass(frozen=True)
+class Demande:
+    """Des lots du même propriétaire : `D` et `M`, ceux que Luc Durand et Anne Morel louent ;
+    `demandes`, ceux que la nouvelle dit louer. Le reste est libre."""
+
+    natures: tuple[TypeLot, ...]
+    durand: tuple[int, ...] = (0,)
+    morel: tuple[int, ...] = ()
+    demandes: tuple[int, ...] = (0, 1)
+    #: Le nombre de cas que l'écran du conseil en montre.
+    montres: int = 1
+    #: L'alerte y renvoie-t-elle ? Seulement s'il donne tout ce qui est demandé.
+    a_l_ecran: bool = False
+
+    def poser(self, s) -> list[int]:
+        lots = [logement(s, str(12 + i), nature) for i, nature in enumerate(self.natures)]
+        for nom, prenom, loues in (("Durand", "Luc", self.durand), ("Morel", "Anne", self.morel)):
+            if loues:
+                locataire(s, nom, prenom, *(lots[i] for i in loues))
+        return [lots[i].id for i in self.demandes]
+
+
+_LOGEMENT, _CAVE = TypeLot.appartement, TypeLot.cave
+DEMANDES = {
+    "un seul logement": Demande((_LOGEMENT,), demandes=(0,), a_l_ecran=True),
+    "deux logements": Demande((_LOGEMENT, _LOGEMENT), demandes=(0,), montres=0),
+    "logement loué, cave libre": Demande((_LOGEMENT, _CAVE)),
+    "logement libre, cave louée": Demande((_LOGEMENT, _CAVE), durand=(1,), montres=0),
+    "logement et cave au même": Demande((_LOGEMENT, _CAVE), durand=(0, 1), a_l_ecran=True),
+    "deux lots, deux locataires": Demande((_LOGEMENT, _CAVE), morel=(1,)),
+    "logement partagé, deux caves": Demande(
+        (_LOGEMENT, _CAVE, _CAVE), durand=(0, 1), morel=(0, 2), demandes=(0, 1, 2), montres=2
+    ),
+}

@@ -11,7 +11,13 @@ import pytest
 from sqlmodel import Session, select
 
 from app.models.bailleur import LocationBail
-from app.models.core import LotImport, RoleUtilisateur, StatutUtilisateur, TypeLot, Utilisateur
+from app.models.core import (
+    LotImport,
+    Notification,
+    RoleUtilisateur,
+    StatutUtilisateur,
+    Utilisateur,
+)
 from app.utils.annonce_compte import annonce_validation
 from app.utils.auto_match_service import auto_match_pour_utilisateur
 from tests.aides_http import (
@@ -19,7 +25,9 @@ from tests.aides_http import (
     moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
 )
 from tests.aides_second_locataire import (
+    DEMANDES,
     ROUTE,
+    ajouter_au_fichier,
     alertes,
     bailleur,
     cs_fixture,  # noqa: F401 — la fixture `cs`
@@ -30,6 +38,7 @@ from tests.aides_second_locataire import (
     lots_de,
     nouveau,
     refs,
+    siens,
 )
 from tests.aides_sources import modules_app
 
@@ -168,90 +177,68 @@ def test_l_alerte_du_bail_se_dit_une_fois(moteur):
         assert len(alertes(s, A_LA_MAIN)) == 1
 
 
-def _un_seul_logement(s) -> list[int]:
-    lot = logement(s)
-    locataire(s, "Durand", "Luc", lot)
-    return [lot.id]
-
-
-def _deux_logements(s) -> list[int]:
-    lot, _ = logement(s), logement(s, "14")
-    locataire(s, "Durand", "Luc", lot)
-    return [lot.id]
-
-
-def _logement_libre_et_cave_louee(s) -> list[int]:
-    lot, cave = logement(s), logement(s, "14", TypeLot.cave)
-    locataire(s, "Durand", "Luc", cave)
-    return [lot.id, cave.id]
-
-
-def _deux_lots_deux_locataires(s) -> list[int]:
-    lot, cave = logement(s), logement(s, "14", TypeLot.cave)
-    locataire(s, "Durand", "Luc", lot)
-    locataire(s, "Morel", "Anne", cave)
-    return [lot.id, cave.id]
-
-
-def _un_logement_partage_et_deux_caves(s) -> list[int]:
-    """Aucun des deux ne loue tout ce qu'elle demande."""
-    lot = logement(s)
-    caves = [logement(s, n, TypeLot.cave) for n in ("14", "15")]
-    locataire(s, "Durand", "Luc", lot, caves[0])
-    locataire(s, "Morel", "Anne", lot, caves[1])
-    return [lot.id, *(c.id for c in caves)]
-
-
-@pytest.mark.parametrize(
-    ("situation", "a_l_ecran"),
-    [
-        (_un_seul_logement, True),
-        (_deux_logements, False),
-        (_logement_libre_et_cave_louee, False),
-        (_deux_lots_deux_locataires, False),
-        (_un_logement_partage_et_deux_caves, False),
-    ],
-)
-def test_ce_qui_attend_se_decide_quelque_part(moteur, cs, situation, a_l_ecran):
-    """L'alerte ne nomme l'écran que si le cas y est, et s'y décide ; sinon, le geste qui existe."""
+@pytest.mark.parametrize("quoi", DEMANDES)
+def test_ce_qui_attend_se_decide_quelque_part(moteur, cs, quoi):
+    """L'alerte ne nomme l'écran que s'il donne tout ce qui est demandé ; sinon, le geste qui le
+    donne. Ce que l'écran offre d'autre : `test_lots_demandes`."""
+    demande = DEMANDES[quoi]
     with Session(moteur) as s:
         gestionnaire(s)
-        lots = situation(s)
+        lots = demande.poser(s)
     reponse, ident = _repondre(moteur, lots)
     assert reponse.status_code == 409
     with Session(moteur) as s:
         (alerte,) = alertes(s)
-        assert all(n in alerte for n in ("12", "14", "15")[: len(lots)])
-    assert (ECRAN in alerte, AU_FICHIER in alerte) == (a_l_ecran, not a_l_ecran)
-    siens = [c for c in lire(cs) if c["nouveau"]["ref"] == f"compte:{ident}" and c["a_decider"]]
-    if a_l_ecran:
-        (cas,) = siens
-        assert cas["ancien"]["nom_affiche"]
-        assert cs.post(f"{ROUTE}/meme-foyer", json=refs(cas)).status_code == 200
+        assert all(str(12 + i) in alerte for i in demande.demandes)
+    assert (ECRAN in alerte, AU_FICHIER in alerte) == (demande.a_l_ecran, not demande.a_l_ecran)
+    offerts = siens(cs, ident)
+    assert len(offerts) == demande.montres
+    if demande.a_l_ecran:
+        assert cs.post(f"{ROUTE}/meme-foyer", json=refs(offerts[0])).status_code == 200
     else:
-        admin, _ = client_http(moteur, RoleUtilisateur.admin)
-        lignes = admin.get("/lots/admin/imports").json()
-        for ligne in lignes:
-            if ligne["lot_id"] not in lots:
-                continue
-            chemin = f"/lots/admin/imports/{ligne['id']}"
-            occupant = {"user_id": ident, "type_lien": "locataire"}
-            assert admin.patch(chemin, json={"utilisateurs": [occupant]}).status_code == 200
-            assert admin.post(f"{chemin}/resoudre").status_code == 200
+        ajouter_au_fichier(moteur, ident, set(lots))
     with Session(moteur) as s:
         assert lots_de(s, ident) == set(lots)
 
 
-def test_un_bail_parmi_plusieurs_logements_nomme_le_bail(moteur):
+def test_un_bail_parmi_plusieurs_logements(moteur):
+    """Rien à l'écran : l'alerte nomme les occupants du lot."""
     with Session(moteur) as s:
         lot, autre = logement(s), logement(s, "14")
         gestionnaire(s)
-        bail = _bail(s, lot, bailleur_id=bailleur(s, lot, autre))
+        _bail(s, lot, bailleur_id=bailleur(s, lot, autre))
         locataire(s, "Durand", "Luc", lot)
         auto_match_pour_utilisateur(nouveau(s), s)
         s.commit()
         (alerte,) = alertes(s)
-        assert ECRAN not in alerte and f"sur le bail {bail.id}" in alerte
+        assert ECRAN not in alerte and AU_FICHIER in alerte
+
+
+@pytest.mark.parametrize("logements", [1, 2])
+def test_le_bail_d_un_autre_se_partage_sans_le_retirer(moteur, cs, logements):
+    """L'alerte mène à un geste qui ajoute au logement : le premier locataire garde son bail."""
+    with Session(moteur) as s:
+        lots = [logement(s, str(12 + i)) for i in range(logements)]
+        gestionnaire(s)
+        bail_id = _bail(s, lots[0], "Durand", "Luc", bailleur(s, *lots)).id
+        second = nouveau(s)
+        auto_match_pour_utilisateur(second, s)
+        s.commit()
+        (alerte,) = alertes(s, A_LA_MAIN)
+        lien = s.exec(select(Notification.lien).where(Notification.titre == A_LA_MAIN)).one()
+        qui, lot_id = second.id, lots[0].id
+    offerts = siens(cs, qui)
+    assert (ECRAN in alerte, AU_FICHIER in alerte) == (bool(offerts), not offerts)
+    assert lien == ("/espace-cs" if offerts else "/admin?onglet=imports")
+    assert len(offerts) == (1 if logements == 1 else 0)
+    if offerts:
+        assert cs.post(f"{ROUTE}/meme-foyer", json=refs(offerts[0])).status_code == 200
+    else:
+        ajouter_au_fichier(moteur, qui, {lot_id})
+    with Session(moteur) as s:
+        assert lots_de(s, qui) == {lot_id}
+        bail = s.get(LocationBail, bail_id)
+        assert (bail.locataire_nom, bail.locataire_id) == ("Durand", None)
 
 
 @pytest.mark.parametrize(

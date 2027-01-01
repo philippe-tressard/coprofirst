@@ -3344,17 +3344,17 @@
       "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. Confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
       "en": "{qui} is waiting to be linked: no. {numeros}. Already let to {noms}: no. {pris}. Confirm them under “Two tenants in the same unit” in the Co-owners' council area."
     },
-    "qui_attend_son_rattachement_deja_loue_choisissez_son_compte": {
-      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. S'il y habite aussi, choisissez son compte sur le bail {id}.",
-      "en": "{qui} is waiting to be linked: no. {numeros}. Already let to {noms}: no. {pris}. If they live there too, choose their account on lease {id}."
-    },
     "qui_attend_son_rattachement_deja_loue_ajoutez_le_aux_occupants": {
       "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. S'il y habite aussi, ajoutez-le aux occupants de ces lots dans Admin › Imports.",
       "en": "{qui} is waiting to be linked: no. {numeros}. Already let to {noms}: no. {pris}. If they live there too, add them to the occupants of these units in Admin › Imports."
     },
-    "nom_affiche_declare_louer_a_nom_affiche_2_mais_le_bail_id": {
-      "fr": "{nom_affiche} déclare louer à {nom_affiche_2}, mais le bail {id} est au nom de {noms_affiches}. Rien n'a été rattaché : si c'est bien son logement, choisissez son compte sur le bail.",
-      "en": "{nom_affiche} states they rent from {nom_affiche_2}, but lease {id} is in the name of {noms_affiches}. Nothing was linked: if it is indeed their home, choose their account on the lease."
+    "qui_declare_louer_a_chez_mais_le_bail_id_confirmez_le": {
+      "fr": "{qui} déclare louer à {chez}, mais le bail {id} est au nom de {autre}. Rien n'a été rattaché : s'il y habite aussi, confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
+      "en": "{qui} states they rent from {chez}, but lease {id} is in the name of {autre}. Nothing was linked: if they live there too, confirm them under “Two tenants in the same unit” in the Co-owners' council area."
+    },
+    "qui_declare_louer_a_chez_mais_le_bail_id_ajoutez_le": {
+      "fr": "{qui} déclare louer à {chez}, mais le bail {id} est au nom de {autre}. Rien n'a été rattaché : s'il y habite aussi, ajoutez-le aux occupants du lot dans Admin › Imports.",
+      "en": "{qui} states they rent from {chez}, but lease {id} is in the name of {autre}. Nothing was linked: if they live there too, add them to the occupants of the unit in Admin › Imports."
     },
     "nom_present_a_commente_le_compte_rendu_du_point_du_date_long": {
       "fr": "{nom_present} a commenté le compte rendu du point du {date_longue} : la validation automatique est suspendue.",

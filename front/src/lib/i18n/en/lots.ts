@@ -245,6 +245,7 @@ export const LOTS: Record<string, string> = {
 	'Votre propriétaire doit vous rattacher depuis la section {section} de son espace.':
 		'Your landlord needs to link you from the {section} section of their area.',
 	'Votre location': 'Your tenancy',
+	'Louez-vous un autre lot à ce propriétaire ?': 'Do you rent another unit from this owner?',
 	'D’après le fichier des lots du syndic, voici les lots de votre propriétaire ({proprietaire}).':
 		"According to the managing agent's unit register, here are your landlord's units ({proprietaire}).",
 	'D’après le fichier des lots du syndic, voici les lots de votre propriétaire.':

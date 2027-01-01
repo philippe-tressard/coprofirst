@@ -76,3 +76,42 @@ test('trois questions, puis seuls les lots retenus partent', async ({ page }) =>
 	await enregistrer.click();
 	expect((await requete).postDataJSON()).toEqual({ lot_ids: [13, 462] });
 });
+
+test('logé par le conseil, ce qu’il louait aussi se demande encore, une fois', async ({ page }) => {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/auth/me') return LOCATAIRE;
+		if (chemin === '/api/lots/mes-lots')
+			return [{ ...PROPOSITIONS.appartement[0], type_lien: 'locataire' }];
+		if (chemin === '/api/lots/ma-location/propositions')
+			return { ...PROPOSITIONS, appartement: [], parking: [] };
+		if (chemin === '/api/lots/ma-location') return { lots: 1, vigik: 0, telecommande: 0 };
+	});
+	await page.goto('/mon-lot');
+
+	const bandeau = page.getByRole('button', { name: /Louez-vous un autre lot à ce propriétaire/ });
+	const cave = page.getByRole('radiogroup', { name: /une cave/ });
+	await expect(bandeau).toHaveAttribute('aria-expanded', 'false');
+	await expect(cave).toBeHidden();
+	await bandeau.click();
+	await cave.getByText('Oui', { exact: true }).click();
+	const requete = page.waitForRequest(
+		(r) => r.method() === 'POST' && r.url().endsWith('/api/lots/ma-location'),
+	);
+	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	expect((await requete).postDataJSON()).toEqual({ lot_ids: [408] });
+	await expect(bandeau).toHaveCount(0);
+});
+
+test('logé, sans rien d’autre à demander : aucun bandeau', async ({ page }) => {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/auth/me') return LOCATAIRE;
+		if (chemin === '/api/lots/mes-lots')
+			return [{ ...PROPOSITIONS.appartement[0], type_lien: 'locataire' }];
+	});
+	const lues = page.waitForResponse((r) => r.url().endsWith('/ma-location/propositions'));
+	await page.goto('/mon-lot');
+	await lues;
+	await expect(page.getByText('Lots loués')).toBeVisible();
+	await expect(page.getByText(/Louez-vous un autre lot/)).toHaveCount(0);
+	await expect(page.getByText('Aucun bail actif')).toHaveCount(0);
+});

@@ -68,6 +68,12 @@ STATUTS_BAILLEUR = frozenset(
 )
 
 
+#: Où le conseil répond d'un second locataire : l'écran qui les montre tous les deux, sinon les
+#: occupants du fichier des lots.
+A_L_ECRAN = "/espace-cs"
+AU_FICHIER = "/admin?onglet=imports"
+
+
 def deja_rattache(user: Utilisateur, session: Session) -> bool:
     liens = liens_actifs_de(session, user.id)
     bail = session.exec(select(LocationBail).where(LocationBail.locataire_id == user.id)).first()
@@ -133,17 +139,29 @@ def bailleur_designe(user: Utilisateur, session: Session) -> Utilisateur | None:
 def _signaler_un_autre_nom(
     session: Session, user: Utilisateur, bailleur: Utilisateur, bail: LocationBail
 ) -> int:
-    """Rien n'est rattaché : le gestionnaire sait pourquoi, et peut le faire à la main."""
+    """Rien n'est rattaché : le gestionnaire sait pourquoi, et où répondre. Le locataire du bail y
+    reste : on ajoute quelqu'un au logement, on ne le remplace pas."""
     from app.utils.locataire_du_bail import noms_affiches
+    from app.utils.second_locataire.detection import se_decide_a_l_ecran
 
+    qui, chez = nom_affiche(user.prenom, user.nom), nom_affiche(bailleur.prenom, bailleur.nom)
+    autre = noms_affiches(session, [bail])[bail.id] or "—"
+    if se_decide_a_l_ecran(session, user, {bail.lot_id}):
+        lien = A_L_ECRAN
+        corps = (
+            f"{qui} déclare louer à {chez}, mais le bail {bail.id} est au nom de {autre}. Rien n'a "
+            "été rattaché : s'il y habite aussi, confirmez-le dans « Deux locataires sur un même "
+            "lot » de l'Espace CS."
+        )
+    else:
+        lien = AU_FICHIER
+        corps = (
+            f"{qui} déclare louer à {chez}, mais le bail {bail.id} est au nom de {autre}. Rien n'a "
+            "été rattaché : s'il y habite aussi, ajoutez-le aux occupants du lot dans "
+            "Admin › Imports."
+        )
     prevenir_gestionnaire(
-        session,
-        "Locataire à rattacher à la main",
-        f"{nom_affiche(user.prenom, user.nom)} déclare louer à "
-        f"{nom_affiche(bailleur.prenom, bailleur.nom)}, mais le bail {bail.id} est au nom de "
-        f"{noms_affiches(session, [bail])[bail.id]}. Rien n'a été rattaché : si c'est bien son "
-        "logement, choisissez son compte sur le bail.",
-        une_fois=True,
+        session, "Locataire à rattacher à la main", corps, lien=lien, une_fois=True
     )
     return 0
 
@@ -153,12 +171,11 @@ def demander_confirmation(
     user: Utilisateur,
     lots: list[Lot],
     en_place: list[Personne],
-    bail: LocationBail | None = None,
 ) -> None:
     """Un second locataire que le conseil confirme (`second_locataire/accord`), dit une fois.
 
-    L'alerte ne renvoie à « Deux locataires sur un même lot » que si le cas y est : d'un propriétaire
-    de plusieurs logements, rien n'y dit lequel (`detection`). `bail` : celui qu'on lui destinait.
+    L'alerte ne renvoie à « Deux locataires sur un même lot » que si le cas y est et donne tout ce
+    qui est demandé : d'un propriétaire de plusieurs logements, rien n'y dit lequel (`detection`).
     """
     from app.utils.second_locataire.detection import se_decide_a_l_ecran
 
@@ -168,20 +185,14 @@ def demander_confirmation(
     numeros = ", ".join(declares.values())
     pris = ", ".join(n for i, n in declares.items() if i in loues)
     noms = ", ".join(p.nom for p in en_place)
-    if se_decide_a_l_ecran(session, user, loues):
-        lien = "/espace-cs"
+    if se_decide_a_l_ecran(session, user, set(declares)):
+        lien = A_L_ECRAN
         corps = (
             f"{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. "
             "Confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS."
         )
-    elif bail:
-        lien = "/espace-cs/baux"
-        corps = (
-            f"{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. "
-            f"S'il y habite aussi, choisissez son compte sur le bail {bail.id}."
-        )
     else:
-        lien = "/admin?onglet=imports"
+        lien = AU_FICHIER
         corps = (
             f"{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. "
             "S'il y habite aussi, ajoutez-le aux occupants de ces lots dans "
@@ -265,7 +276,7 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
     if proposition.autre_nom:
         return _signaler_un_autre_nom(session, user, bailleur, bail)
     if proposition.en_place:
-        demander_confirmation(session, user, lots, proposition.en_place, bail)
+        demander_confirmation(session, user, lots, proposition.en_place)
         return 0
     if bail:
         #  La porte unique : l'inscription fait foi, la saisie s'efface (#3778).
@@ -276,9 +287,9 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
         quoi = f"bail {bail.id}"
     else:
         #  Le lien ET les badges du logement : la seule porte (#2267).
-        from app.utils.rattachement_locataire import lier_locataire
+        from app.utils.rattachement_locataire import rejoindre
 
-        lier_locataire(session, user.id, lots)
+        rejoindre(session, user, lots)
         quoi = f"lot {proposition.lot_id}"
 
     #  Des IDENTIFIANTS, jamais un nom : le journal ne porte aucune donnée
