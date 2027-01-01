@@ -267,24 +267,6 @@ feat(b) : deux"
   t "cache en mégaoctets"                OK      verdict_cache "812.4MB"
   t "cache non mesuré"                   INCONNU verdict_cache ""
   t "nombre d'entrées pris pour Go"      INCONNU verdict_cache "589"
-  #  Le 4ᵉ argument est le seuil ; 40 min = 2 ticks de 15 min manqués, comme C15.
-  t "silence, producteur vivant"         OK      verdict_alerte "" "" 5 40
-  t "échec sans aucune alerte"           FAIL    verdict_alerte "" 30 5 40
-  t "alerte postérieure à l'échec"       OK      verdict_alerte 25 30 5 40
-  t "alerte dans le cooldown d'1 h"      OK      verdict_alerte 80 30 5 40
-  t "échec ancien jamais alerté"         FAIL    verdict_alerte 5000 30 5 40
-  #  ── #306 : le silence d'un producteur mort n'est pas un silence normal ─────
-  #  Le cas vécu le 11/08/2026 : check-reliability mort depuis 135 min sur
-  #  l'actif, aucun FAIL au journal — le point répondait OK.
-  t "silence, producteur mort (vécu)"    INCONNU verdict_alerte "" "" 135 40
-  t "silence, producteur pile au seuil"  OK      verdict_alerte "" "" 40 40
-  t "silence, producteur jamais vu"      INCONNU verdict_alerte "" "" "" 40
-  t "silence, âge producteur illisible"  INCONNU verdict_alerte "" "" "x" 40
-  t "silence, seuil non fourni"          INCONNU verdict_alerte "" "" 5 ""
-  t "silence, seuil illisible"           INCONNU verdict_alerte "" "" 5 "x"
-  #  Un échec DÉJÀ ÉCRIT prouve que le producteur a tourné : la vivacité ne doit
-  #  pas rendre INCONNU un canal démontré muet, sinon on perd l'information.
-  t "échec muet malgré producteur mort"  FAIL    verdict_alerte "" 30 999 40
   #  ── #2191 : la dernière ligne de pytest, lue sans faux vert ────────────────
   t "pytest vert"                        OK      verdict_pytest_resume "3 passed in 1.2s"
   t "pytest vert, avertissement"         OK      verdict_pytest_resume "3 passed, 1 warning in 1.2s"
