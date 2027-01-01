@@ -18,6 +18,7 @@
 #    • l'écriture de `.active` sur l'actif — bascule, failover, garde au démarrage ;
 #    • l'arrêt du conteneur de la base du standby : une réplique refaite puis reperdue
 #      depuis la borne est un autre incident.
+#  L'un des deux illisible : FAIL. Une exception invérifiable n'excuse rien.
 #
 #  Sourcé par `precheck-mep.sh`, qui fournit `sur`, `rapporter`, `ACTIF`, `STANDBY` et
 #  `EXCEPTIONS_PRECHECK` ; collecte et verdict brut : `lib-replication.sh`, ceux de C37.
@@ -77,6 +78,8 @@ precheck_point_replication() {
     elif [ "$(seulement_sans_replique "$@")" = oui ]; then
       fait=$(fait_sans_replique "$(sur "$ACTIF" "$(lecture_role_sh /opt/5hostachy)")" "$(sur "$STANDBY" "$LECTURE_ARRET_BASE")")
       juger_exception "$EXCEPTIONS_PRECHECK" 22 FAIL "$fait"; v=$EXC_V; detail+=$EXC_D
+      #  Invérifiable = FAIL ici : un INCONNU seul laisse le pré-check écrire sa trace (#4475).
+      [ "$v" != INCONNU ] || v=FAIL
       [ "$v" != OK ] || detail+=" — ⚠ AUCUN nœud ne peut reprendre : réplique à refaire sur le standby"
     else
       v=FAIL; detail+=" — l'exception déclarée ne couvre que « actif primaire, sans réplique » : pas cet état"
@@ -126,9 +129,11 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   fait actif "lu|2026-11-05T02:00:00Z";              t "à la borne exactement : couvert" OK "$(point)"
   fait standby "lu|2026-11-05T09:00:00Z";            t "🔴 réplique refaite, puis reperdue après la borne" FAIL "$(point)"
   fait standby "lu|";                                t "plus de conteneur sur le standby : le rôle seul date" OK "$(point)"
-  : > "$d/standby.fait";                             t "🔴 arrêt illisible" INCONNU "$(point)"
-  sans_replique; : > "$d/actif.fait";                t "🔴 rôle illisible" INCONNU "$(point)"
-  fait actif "lu|";                                  t "🔴 rôle lu sans date" INCONNU "$(point)"
+  : > "$d/standby.fait";                             t "🔴 arrêt illisible" "FAIL|oui" "$(point)|$(raison "non vérifiable")"
+  sans_replique; : > "$d/actif.fait";                t "🔴 rôle illisible" "FAIL|oui" "$(point)|$(raison "non vérifiable")"
+  fait actif "lu|";                                  t "🔴 rôle lu sans date" "FAIL|oui" "$(point)|$(raison "non vérifiable")"
+  sans_replique; declarer "bientôt";                 t "🔴 échéance illisible" FAIL "$(point)"
+  declarer
 
   echo "== tout autre état : FAIL, exception ou non =="
   autre() { t "🔴 $1" "FAIL|oui" "$(point)|$(raison "pas cet état")"; }

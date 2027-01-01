@@ -48,8 +48,12 @@ epoch_de() {
 verdict_exception() {
   local brut="${1:-}" fait="${2:-}" borne="${3:-}" ech="${4:-}" now="${5:-}"
   [ -z "$borne$ech" ] && { echo "$brut sans"; return; }
-  case "$borne$ech$now" in ""|*[!0-9]*)
-    [ "$brut" = FAIL ] && echo "FAIL illisible" || echo "$brut illisible"; return ;; esac
+  #  Chacun des trois : collés, une échéance VIDE se cachait derrière la borne, et
+  #  l'exception valait sans limite (#4474).
+  local n
+  for n in "$borne" "$ech" "$now"; do
+    case "$n" in ""|*[!0-9]*) echo "$brut illisible"; return ;; esac
+  done
   case "$brut" in
     OK)   [ "$now" -gt "$ech" ] && echo "ECART echue" || echo "ECART sans_objet" ;;
     FAIL) if [ "$now" -gt "$ech" ]; then echo "FAIL echue"
@@ -108,6 +112,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "fait exactement à la borne"                "OK declaree"          verdict_exception FAIL 1000 1000 2000 1500
   t "🔴 un nouvel échec après la borne"          "FAIL posterieur"      verdict_exception FAIL 1001 1000 2000 1500
   t "🔴 échéance passée"                         "FAIL echue"           verdict_exception FAIL 900 1000 2000 2001
+  t "🔴 échéance seule illisible"                "FAIL illisible"       verdict_exception FAIL 900 1000 "" 1500
+  t "🔴 borne seule illisible"                   "FAIL illisible"       verdict_exception FAIL 900 "" 2000 1500
   t "fait illisible : rien n'est excusé"        "INCONNU fait_illisible" verdict_exception FAIL "" 1000 2000 1500
   t "exception mal écrite : FAIL reste FAIL"    "FAIL illisible"       verdict_exception FAIL 900 "x" 2000 1500
   t "point vert, exception encore là"           "ECART sans_objet"     verdict_exception OK 900 1000 2000 1500
