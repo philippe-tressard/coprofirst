@@ -10,9 +10,9 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from sqlmodel import Session
+from sqlmodel import Session, select
 
-from app.models.bailleur import LocationBail, StatutBail
+from app.models.bailleur import GesteBail, LocationBail, NatureGeste, StatutBail
 from app.models.core import RoleUtilisateur, StatutUtilisateur, TypeLot, Utilisateur
 from app.utils import horloge
 from app.utils.auto_match_service import auto_match_pour_utilisateur
@@ -265,3 +265,25 @@ def test_meme_foyer_laisse_a_chacun_son_bail(moteur, cs, logements):
         assert lots_de(s, qui) == {lot_id}
         bail = s.get(LocationBail, bail_id)
         assert (bail.locataire_id, bail.locataire_prenom) == (None, "Marc")
+
+
+@pytest.mark.parametrize("prenom", ["Zoé", "Marc"])
+def test_la_trace_sans_bail_ne_double_pas_celle_du_bail(moteur, cs, prenom):
+    """Son bail la rejoint : c'est lui qui le dit. Celui d'un autre de sa famille ne la dit pas."""
+    with Session(moteur) as s:
+        lot = logement(s)
+        locataire(s, "Morel", "Anne", lot)
+        s.add(LocationBail(lot_id=lot.id, locataire_nom="Leroy", locataire_prenom=prenom))
+        s.commit()
+        qui = nouveau(s).id
+    cas = next(c for c in siens(cs, qui) if c["ancien"]["nom_affiche"] == "Anne MOREL")
+    assert cs.post(f"{ROUTE}/meme-foyer", json=refs(cas)).status_code == 200
+    with Session(moteur) as s:
+        bail = s.exec(select(LocationBail)).one()
+        traces = s.exec(
+            select(GesteBail.bail_id).where(
+                GesteBail.geste == NatureGeste.locataire_inscrit.value,
+                GesteBail.locataire_id == qui,
+            )
+        ).all()
+        assert traces == ([bail.id] if prenom == "Zoé" else [None])

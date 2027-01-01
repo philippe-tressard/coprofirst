@@ -24,8 +24,9 @@ le borne sans le refuser :
   des noms des imports (`lot_des_imports.lots_du_nom`, homonymes refusés) ;
 - les appartements se limitent au **bâtiment** du profil quand il en reste un ;
 - un locataire déjà rattaché (lien ou bail) n'a plus de questions — sauf celui que le conseil vient
-  de confirmer dans un logement déjà loué : il n'a reçu que ce logement, le reste se demande encore,
-  une fois (`_reste_a_demander`, #4456) ;
+  de confirmer dans un logement déjà loué : il n'a reçu que ce logement, le reste se demande encore
+  (`_reste_a_demander`, #4456), jusqu'à un « Oui », un bail ou un rattachement par l'administration.
+  « Non » partout ne s'envoie pas, donc ne se retient pas : la question reste, pliée ;
 - un lot qui a déjà un locataire attend le conseil (`second_locataire/accord`, #4456) ;
 - la réponse ne peut désigner QUE des lots proposés
   (`auth/appartenance.exiger_lots_proposes_au_locataire`) ;
@@ -89,7 +90,7 @@ NATURES = ("appartement", "cave", "parking")
 def lots_proposes(user: Utilisateur, session: Session) -> dict[str, list[Lot]]:
     """Les lots que ce locataire peut se dire louer, rangés par nature.
 
-    Vide pour tout autre profil, pour un locataire déjà rattaché qui a répondu, et pour un
+    Vide pour tout autre profil, pour un locataire déjà rattaché (sauf `_reste_a_demander`), et pour un
     nom de propriétaire qui ne désigne personne au fichier des lots.
     """
     vide: dict[str, list[Lot]] = {n: [] for n in NATURES}

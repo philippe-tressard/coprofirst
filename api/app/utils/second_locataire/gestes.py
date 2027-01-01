@@ -74,15 +74,18 @@ def _donner_les_lots(session: Session, qui: Personne, lots: set[int]) -> None:
 
 
 def _faire_entrer(session: Session, compte: Utilisateur, lots: set[int], conseil_id: int) -> None:
-    """Il n'avait rien : ces lots, et le bail saisi à son nom s'il y en a un. La trace sur
-    chaque lot dit que c'est le conseil qui l'y a mis : ses autres questions restent ouvertes
-    (`rattachement_locataire.lots_proposes`). Le bail d'un autre de sa famille reste à cet autre."""
+    """Il n'avait rien : ces lots, et le bail saisi à son nom s'il y en a un — celui d'un autre de
+    sa famille reste à cet autre.
+
+    Sans bail, la trace sur chaque lot dit que c'est le conseil qui l'y a mis : ses autres questions
+    restent ouvertes (`rattachement_locataire.lots_proposes`). Un bail les ferme, et dit lui-même
+    son arrivée."""
     donnes = precharger(session, Lot, lots)
     saisis = baux_saisis_pour(session, compte, sorted(lots))
-    if all(porte_ce_nom(bail, compte) for bail in saisis):
+    if saisis and all(porte_ce_nom(bail, compte) for bail in saisis):
         rejoindre(session, compte, donnes)
-    else:
-        lier_locataire(session, compte.id, donnes)
+        return
+    lier_locataire(session, compte.id, donnes)
     session.flush()
     for lot_id in sorted(lots & {lien.lot_id for lien in liens_actifs_de(session, compte.id)}):
         donne = SansBail(lot_id, bailleur_du_lot(session, lot_id), compte.id)

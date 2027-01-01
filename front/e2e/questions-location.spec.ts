@@ -77,7 +77,9 @@ test('trois questions, puis seuls les lots retenus partent', async ({ page }) =>
 	expect((await requete).postDataJSON()).toEqual({ lot_ids: [13, 462] });
 });
 
-test('logé par le conseil, ce qu’il louait aussi se demande encore, une fois', async ({ page }) => {
+test('logé par le conseil, ce qu’il louait aussi se demande encore, jusqu’à son « Oui »', async ({
+	page,
+}) => {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return LOCATAIRE;
 		if (chemin === '/api/lots/mes-lots')
@@ -100,6 +102,34 @@ test('logé par le conseil, ce qu’il louait aussi se demande encore, une fois'
 	await page.getByRole('button', { name: 'Enregistrer' }).click();
 	expect((await requete).postDataJSON()).toEqual({ lot_ids: [408] });
 	await expect(bandeau).toHaveCount(0);
+});
+
+test('logé, « Non » partout : rien ne part, et la question reste pliée', async ({ page }) => {
+	const envois: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() === 'POST' && r.url().endsWith('/api/lots/ma-location')) envois.push(r.url());
+	});
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/auth/me') return LOCATAIRE;
+		if (chemin === '/api/lots/mes-lots')
+			return [{ ...PROPOSITIONS.appartement[0], type_lien: 'locataire' }];
+		if (chemin === '/api/lots/ma-location/propositions')
+			return { ...PROPOSITIONS, appartement: [] };
+	});
+	await page.goto('/mon-lot');
+
+	const bandeau = page.getByRole('button', { name: /Louez-vous un autre lot à ce propriétaire/ });
+	await bandeau.click();
+	for (const nom of [/une cave/, /place de parking/])
+		await page.getByRole('radiogroup', { name: nom }).getByText('Non', { exact: true }).click();
+	await expect(page.getByText('Aucun lot n’est retenu : rien ne sera rattaché.')).toBeVisible();
+	const enregistrer = page.getByRole('button', { name: 'Enregistrer' });
+	await expect(enregistrer).toBeDisabled();
+	await page.getByRole('radiogroup', { name: /une cave/ }).press('Enter');
+
+	await page.reload();
+	await expect(bandeau).toHaveAttribute('aria-expanded', 'false');
+	expect(envois, 'un envoi que le serveur refuserait').toEqual([]);
 });
 
 test('logé, sans rien d’autre à demander : aucun bandeau', async ({ page }) => {
