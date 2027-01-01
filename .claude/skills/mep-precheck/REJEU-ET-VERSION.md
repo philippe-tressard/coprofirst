@@ -14,10 +14,13 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   pré-check rend INCONNU : `brew install coreutils findutils gnu-sed grep bash`. Ce qui n'a pas
   d'homonyme GNU a sa branche `Darwin` (`ci_ps_bsd_lire`, `sysctl vm.loadavg`). 🔒 L'autotest
   de la porte exige que chaque script du poste l'appelle.
-- **Le catalogue de la base des tests se mesure** au pré-vol (#2399) : relations, tuples morts,
-  place par ligne, temps d'un DDL témoin ; au-delà d'un seuil, `VACUUM FULL` du catalogue
-  d'office, puis refus s'il reste gonflé ; illisible → INCONNU (`ci_catalogue_verdict`,
-  `lib-ci-base.sh`).
+- **La base des tests s'entretient à chaque rejeu qui la joint**, pytest joué ici ou confié à
+  la CI (#4488) : purge des schémas abandonnés, puis catalogue mesuré au pré-vol (#2399 :
+  relations, tuples morts, place par ligne, temps d'un DDL témoin) ; au-delà d'un seuil,
+  `VACUUM FULL` d'office, table par table, de la plus petite à la plus grosse. **Une autre
+  connexion ouverte : ni purge ni compactage**, et le rejeu le dit. Catalogue resté gonflé ou
+  illisible (INCONNU) : refus seulement si pytest est joué ici (`ci_base_entretenir`,
+  `ci_catalogue_verdict`, `lib-ci-base.sh`).
 - **Une migration de texte légal sans prise sur le texte servi refuse le rejeu** (#4064) : le
   pré-vol d'un rejeu entier joue le contrôle du point 0h (`ci_textes_legaux_etat`), pour ne pas
   l'apprendre au pré-check, un rejeu et une CI plus tard. Site muet : noté, 0h jugera.
@@ -50,9 +53,10 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   (`lib-ci-gel.sh`, `faulthandler_timeout`).
 - **Mort du rejeu** : l'arbre de processus se retrouve par la fermeture des ppid
   (`lib-ci-arbre.sh`) ; sortir, arrêter une étape ou la mort du lanceur tuent tout l'arbre ;
-  le pré-vol tue les restes d'un rejeu mort (`REJEU_ORPHELINS=signaler` pour seulement les
-  nommer) et retire les schémas de test abandonnés (créateur mort, ou inconnu et de plus d'une
-  heure ; jamais celui d'une connexion ouverte).
+  le pré-vol d'un rejeu qui joue pytest tue les restes d'un rejeu mort
+  (`REJEU_ORPHELINS=signaler` pour seulement les nommer) ; tout pré-vol retire les schémas de
+  test abandonnés (créateur mort, ou de plus d'une heure), sauf si une autre connexion est
+  ouverte.
 - **E2E relancé une fois sur une cause propre au poste** (« Failed to fetch dynamically
   imported module », #1809 ; `net::ERR_NO_BUFFER_SPACE`, #1989 — liste dans `ci_cause_relance`,
   plafond dans `ci_relance_e2e`, `lib-ci-e2e.sh`) : vert, l'étape reste OK, le point 16 reprend

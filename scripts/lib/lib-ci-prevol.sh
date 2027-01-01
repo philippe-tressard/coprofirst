@@ -14,9 +14,10 @@
 #  un échec du lot : rien n'a été mesuré, et rien n'est écrit.
 #
 #  Ce qui est sondé dépend des jobs RETENUS : un rejeu de `lint-backend` seul ne
-#  demande ni Playwright ni la base des tests — c'est aussi l'issue de secours
-#  quand un écart ne se répare pas tout de suite.
-#  Les verdicts sont purs ; les sondes, à côté, ne font que lire.
+#  demande pas Playwright, et la base des tests ne l'arrête jamais — c'est aussi
+#  l'issue de secours quand un écart ne se répare pas tout de suite.
+#  Les verdicts sont purs ; les sondes, à côté, ne font que lire. La base des tests
+#  s'entretient, elle, à chaque rejeu qui la joint (`ci_base_entretenir`, #4488).
 # =============================================================================
 
 # ── Verdicts (PURS) ─────────────────────────────────────────────────────────
@@ -187,22 +188,29 @@ ci_prevol() {
       "$(grep -q 'pip' "$d/corps" && echo " — ou un venv aligné sur le lot : rejouer-ci.sh --venv")" >> "$refus"
   done
   [ "$nb_ecarts" -eq 0 ] && echo "dépendances alignées sur le lot" >> "$faits"
+  #  La base des tests, sondée à chaque rejeu : son entretien n'attend pas pytest (#4488).
+  local rep_base="" env_base=/dev/null base_refus="$TMP/prevol-base"
+  [ -n "$pytest" ] && { rep_base=$(<"$pytest/rep"); env_base="$pytest/env"; }
+  : > "$base_refus"
+  motif=$(ci_base_tests_etat "$(ci_dans_etape "$rep_base" "$env_base" ci_sonder_base_tests)")
   if [ -n "$pytest" ]; then
-    motif=$(ci_base_tests_etat "$(ci_dans_etape "$(<"$pytest/rep")" "$pytest/env" ci_sonder_base_tests)")
     if [ -n "$motif" ]; then printf '%s\t%s\n' "$(<"$pytest/job")" "$motif" >> "$refus"
     else echo "base des tests jointe" >> "$faits"; fi
     #  Un arbre de rejeu mort tient la base des tests : pytest s'y figerait (#2270). Le rejeu
     #  tient le verrou, aucun autre rejeu ne peut donc en être l'auteur : ces restes sont
-    #  tués (`REJEU_ORPHELINS=signaler` : seulement nommés), puis les schémas abandonnés
-    #  sont retirés (`ci_gel_schemas_purger`). Un reste qui résiste refuse le rejeu.
+    #  tués (`REJEU_ORPHELINS=signaler` : seulement nommés), avant la purge des schémas
+    #  abandonnés (`ci_base_entretenir`). Un reste qui résiste refuse le rejeu.
     if ! ci_orphelins_traiter "${REJEU_ORPHELINS:-tuer}"; then
-      printf '%s	%s
-' "$(<"$pytest/job")" "un reste de rejeu mort résiste et tient la base des tests · arrêter : taskkill //F //T //PID <pid ci-dessus>" >> "$refus"
+      printf '%s\t%s\n' "$(<"$pytest/job")" "un reste de rejeu mort résiste et tient la base des tests · arrêter : taskkill //F //T //PID <pid ci-dessus>" >> "$refus"
     fi
-    ci_gel_schemas_purger "$RACINE"
-    #  …puis le catalogue, mesuré et compacté d'office s'il est gonflé (#2399).
-    [ -z "$motif" ] && ci_catalogue_prevol "$pytest" "$refus" "$faits"
   fi
+  #  …purge, puis catalogue mesuré et compacté d'office s'il est gonflé (#2399).
+  #  Joué ici, pytest joint déjà son refus à la base injoignable : rien à redire.
+  [ -n "$pytest" ] && [ -n "$motif" ] || ci_base_entretenir "$rep_base" "$env_base" "$motif" "$base_refus" "$faits"
+  while IFS= read -r ligne; do
+    if [ -n "$pytest" ]; then printf '%s\t%s\n' "$(<"$pytest/job")" "$ligne" >> "$refus"
+    else echo "· base des tests : $ligne · pytest n'est pas joué ici, le rejeu continue"; fi
+  done < "$base_refus"
   if [ -n "$vite" ]; then
     job=$(<"$vite/job")
     motif=$(ci_node_modules_etat "$(ci_genre_node_modules "$RACINE")")
