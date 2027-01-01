@@ -374,8 +374,9 @@ ci_plan "$SEUIL_LENTE" "$TMP/reprendre" "$TMP/rougies" < "$TMP/a-jouer-durees" >
 #  ── pytest et les tests de navigateur, confiés à la CI de la PR (#2571) ──────
 #  `ci_phase_confiee` : par NATURE (l'étape lance pytest ou les e2e, ou en suit une
 #  dans son couloir), jamais par sa durée mesurée, qui suit la charge du poste.
-#  Marquées AVANT le pré-vol : il ne sonde ni la base des tests ni Chromium pour
-#  une étape qui ne se joue pas ici. Un rejeu partiel (un job nommé) joue tout.
+#  Marquées AVANT le pré-vol : il ne sonde pas Chromium pour une étape qui ne se
+#  joue pas ici (la base des tests, elle, s'entretient toujours, #4488).
+#  Un rejeu partiel (un job nommé) joue tout.
 [ -n "$FILTRE" ] && COMPLET=oui
 : > "$TMP/lourdes"
 declare -A LOURDE_VUE=()

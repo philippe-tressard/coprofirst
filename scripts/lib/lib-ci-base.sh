@@ -75,11 +75,18 @@ PYTHON
 #  payait le catalogue : un DDL témoin prenait 396 ms, un `CREATE TABLE` sous
 #  12 workers 5 à 6 s. Rien ne le disait — la CI GitHub, base neuve à chaque
 #  passage, ne le voit jamais. Le pré-vol MESURE donc le catalogue après la purge
-#  des schémas abandonnés, le compacte d'office au-delà d'un seuil (le rôle des
-#  tests est superutilisateur), puis refuse s'il reste gonflé.
+#  des schémas abandonnés, et le compacte d'office au-delà d'un seuil (le rôle des
+#  tests est superutilisateur).
+#
+#  À CHAQUE rejeu qui joint la base, que pytest soit joué ici ou confié à la CI
+#  (#4488) : réservé à pytest, l'entretien ne tournait plus, les suites lancées à la
+#  main gonflaient le catalogue, et la base a rempli le disque (28 Go, 01/01/2027).
+#  Seul un rejeu qui joue pytest en est REFUSÉ ; les autres le disent et continuent.
 
-#: Les tables du catalogue que les schémas jetables gonflent — mesurées ET compactées.
-CI_CATALOGUE_TABLES="pg_attribute pg_class pg_type pg_depend pg_index pg_constraint"
+#: Les tables du catalogue que les schémas jetables gonflent — mesurées ET compactées :
+#: ce que créer puis retirer un schéma y écrit (colonnes, types, clés, déclencheurs,
+#: défauts, énumérations, séquences, dépendances — `pg_shdepend` est commun à l'instance).
+CI_CATALOGUE_TABLES="pg_attribute pg_class pg_type pg_depend pg_index pg_constraint pg_trigger pg_attrdef pg_enum pg_sequence pg_shdepend pg_namespace"
 #: Seuils. Sain le 31/10/2026 : témoin 3 à 16 ms, 22 000 relations, quelques centaines
 #: d'octets par ligne vivante après compactage ; gonflé : 396 ms et 22 Ko par ligne.
 CI_CATALOGUE_TEMOIN_MS=150        # DDL témoin, meilleur de trois essais
@@ -168,9 +175,40 @@ except Exception as erreur:
 PYTHON
 }
 
-#  Le geste : compacter les tables du catalogue. Superutilisateur ; verrou exclusif sur
-#  le catalogue le temps du compactage (18 s pour 7,6 Go le 31/10/2026) — une suite
-#  d'une autre session attendrait ce temps. Borné : 30 s d'attente de verrou, 5 min en tout.
+#  Qui d'autre est connecté ? Toute l'instance : `pg_shdepend` y est commun. Lecture seule.
+#    → « libre » | « occupée <N> connexion(s) … » | « illisible : … »
+ci_sonder_connexions() {
+  python - "${TESTS_BASE_URL:-}" 2>/dev/null <<'PYTHON' | tr -d '\r' | tail -1
+import sys
+try:
+    import psycopg
+    url = sys.argv[1].replace("postgresql+psycopg://", "postgresql://", 1)
+    with psycopg.connect(url, connect_timeout=5) as c:
+        nombre, noms = c.execute(
+            "SELECT count(*), string_agg(DISTINCT datname || ':' || application_name, ', ')"
+            " FROM pg_stat_activity WHERE backend_type = 'client backend'"
+            " AND pid <> pg_backend_pid()"
+        ).fetchone()
+    print(f"occupée {nombre} connexion(s) d'autrui ({(noms or '')[:120]})" if nombre else "libre")
+except Exception as erreur:
+    print("illisible : " + (str(erreur).strip().splitlines() or ["sans message"])[0][:160])
+PYTHON
+}
+
+#  Ce que la sonde a répondu → "" (on peut toucher à la base) | motif qui l'interdit. (PURE)
+ci_connexions_etat() {
+  case "${1:-}" in
+    libre)       echo "" ;;
+    occupée*)    echo "une autre suite est connectée : ${1#occupée }" ;;
+    illisible*)  echo "connexions non lues (INCONNU) ${1}" ;;
+    *)           echo "connexions non lues (INCONNU), sonde muette" ;;
+  esac
+}
+
+#  Le geste : compacter les tables du catalogue, UNE à UNE, de la plus petite à la plus
+#  grosse — chacune rend sa place au disque avant la suivante, qui en a besoin pour se
+#  réécrire (#4488). Superutilisateur ; verrou exclusif sur la table le temps de son
+#  compactage. Borné : 30 s d'attente de verrou, 5 min en tout.
 #    → « ok » | « échec : <raison> »
 ci_compacter_catalogue() {
   # shellcheck disable=SC2086  # la liste des tables, mot par mot
@@ -182,21 +220,32 @@ try:
     url = sys.argv[1].replace("postgresql+psycopg://", "postgresql://", 1)
     with psycopg.connect(url, connect_timeout=5, autocommit=True) as c:
         c.execute("SET lock_timeout = '30s'")
-        c.execute("VACUUM (FULL, ANALYZE) " + ", ".join(f"pg_catalog.{t}" for t in tables))
+        tailles = c.execute(
+            "SELECT t, pg_total_relation_size(('pg_catalog.' || t)::regclass)"
+            " FROM unnest(%s::text[]) AS t",
+            (tables,),
+        ).fetchall()
+        for table, _ in sorted(tailles, key=lambda ligne: ligne[1]):
+            c.execute(f"VACUUM (FULL, ANALYZE) pg_catalog.{table}")
     print("ok")
 except Exception as erreur:
     print("échec : " + (str(erreur).strip().splitlines() or ["sans message"])[0][:160])
 PYTHON
 }
 
-#  Au pré-vol, après la purge : mesurer, compacter d'office, remesurer. Un refus s'écrit
-#  dans le fichier des refus (`job<TAB>motif`), un catalogue sain dans celui des faits.
-ci_catalogue_prevol() {        # $1 = dossier de l'étape pytest · $2 = refus · $3 = faits
-  local rep env mesure verdict geste t0 compacte=""
-  rep=$(<"$1/rep"); env="$1/env"
+#  Mesurer, compacter d'office si rien ne l'interdit, remesurer. Un motif de refus
+#  s'écrit dans $4, un catalogue sain dans le fichier des faits.
+#    $1 = rép · $2 = fichier `env` · $3 = motif qui interdit le geste, ou vide
+ci_catalogue_prevol() {        # … · $4 = refus · $5 = faits
+  local rep="$1" env="$2" interdit="$3" mesure verdict geste t0 compacte=""
   mesure=$(ci_dans_etape "$rep" "$env" ci_sonder_catalogue)
   verdict=$(ci_catalogue_verdict "$mesure" non)
-  if [ "${verdict%% *}" = COMPACTER ]; then
+  if [ -n "$interdit" ]; then
+    case "$verdict" in
+      COMPACTER*) verdict="catalogue gonflé (${verdict#COMPACTER }), non compacté : $interdit · attendre la fin, puis relancer" ;;
+      REFUS*)     verdict="$verdict (rien purgé : $interdit)" ;;
+    esac
+  elif [ "${verdict%% *}" = COMPACTER ]; then
     echo "· catalogue de la base des tests : ${verdict#COMPACTER } — compactage d'office (#2399)"
     t0=$EPOCHSECONDS
     geste=$(ci_dans_etape "$rep" "$env" ci_compacter_catalogue)
@@ -206,8 +255,130 @@ ci_catalogue_prevol() {        # $1 = dossier de l'étape pytest · $2 = refus �
     [ "$geste" = ok ] || [ -z "$verdict" ] || verdict="$verdict · compactage : ${geste:-muet}"
     compacte=", compacté en $(( EPOCHSECONDS - t0 )) s"
   fi
-  if [ -n "$verdict" ]; then printf '%s\t%s\n' "$(<"$1/job")" "${verdict#REFUS }" >> "$2"
-  else echo "catalogue sain (${mesure// /, }$compacte)" >> "$3"; fi
+  if [ -n "$verdict" ]; then echo "${verdict#REFUS }" >> "$4"
+  else echo "catalogue sain (${mesure// /, }$compacte)" >> "$5"; fi
+}
+
+#  L'ENTRETIEN de la base au pré-vol : purge des schémas abandonnés puis catalogue, et
+#  ni l'un ni l'autre tant qu'une autre suite est connectée.
+#    $1 = rép · $2 = fichier `env` · $3 = verdict de `ci_base_tests_etat` · $4 = refus · $5 = faits
+ci_base_entretenir() {
+  if [ -n "$3" ]; then echo "ni purge ni compactage (INCONNU) : $3" >> "$4"; return; fi
+  local interdit
+  interdit=$(ci_connexions_etat "$(ci_dans_etape "$1" "$2" ci_sonder_connexions)")
+  if [ -n "$interdit" ]; then echo "· base des tests : ni purge ni compactage — $interdit"
+  else ci_gel_schemas_purger "$RACINE"; fi
+  ci_catalogue_prevol "$1" "$2" "$interdit" "$4" "$5"
+}
+
+# ── L'entretien, éprouvé par le PRÉ-VOL entier (#4488) ──────────────────────
+#  `ci_prevol` et les sondes réelles, sur un faux `psycopg` placé devant le vrai
+#  (`PYTHONPATH`) : aucun serveur n'est joint, chaque geste s'écrit dans un journal.
+#    $1 = genre de l'étape pytest (CONFIEE | CONTROLE) ; FAUX_PG_AUTRES (connexions
+#    d'autrui), FAUX_PG_INJOIGNABLE → journal des gestes, sortie, puis « rc=N »
+ci_entretien_essai() {
+  local bac; bac=$(mktemp -d) || return 1
+  mkdir -p "$bac/faux" "$bac/tmp" "$bac/e/0001"
+  cat > "$bac/faux/psycopg.py" <<'PYTHON'
+import contextlib, os
+
+TABLES = os.environ["FAUX_PG_TABLES"].split()
+
+
+def _journal():
+    try:
+        with open(os.environ["FAUX_PG_JOURNAL"], encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return ""
+
+
+class _Lignes(list):
+    def fetchone(self):
+        return self[0]
+
+    def fetchall(self):
+        return self
+
+
+class _Connexion:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def close(self):
+        pass
+
+    def transaction(self, **_):
+        return contextlib.nullcontext()
+
+    def execute(self, requete, parametres=None):
+        if requete.startswith("VACUUM"):
+            with open(os.environ["FAUX_PG_JOURNAL"], "a", encoding="utf-8") as f:
+                f.write(requete + "\n")
+        elif "pg_stat_activity" in requete:
+            autres = int(os.environ.get("FAUX_PG_AUTRES") or 0)
+            return _Lignes([(autres, "essai:t_autre" if autres else None)])
+        elif "pg_stat_sys_tables" in requete:
+            octets = 300_000 if "VACUUM" in _journal() else 9_000_000
+            return _Lignes([(1000, 0, octets, len(parametres[0]))])
+        elif "pg_total_relation_size" in requete:
+            # La première de la liste est la plus grosse : l'ordre attendu est l'inverse.
+            return _Lignes([(t, len(TABLES) - TABLES.index(t)) for t in parametres[0]])
+        elif "pg_namespace" in requete:
+            return _Lignes([(6000, 0)])
+        return _Lignes([])
+
+
+def connect(url, **_):
+    if os.environ.get("FAUX_PG_INJOIGNABLE"):
+        raise OSError("connection refused")
+    return _Connexion()
+PYTHON
+  printf 'test' > "$bac/e/0001/job"; echo "$1" > "$bac/e/0001/genre"; : > "$bac/e/0001/rep"; : > "$bac/e/0001/env"
+  echo 'pytest tests/ -q' > "$bac/e/0001/corps"
+  (
+    # shellcheck source=lib-ci-execution.sh
+    . "$(dirname "${BASH_SOURCE[0]}")/lib-ci-execution.sh"
+    export PYTHONPATH="$bac/faux" FAUX_PG_JOURNAL="$bac/journal" FAUX_PG_TABLES="$CI_CATALOGUE_TABLES"
+    export TESTS_BASE_URL="postgresql+psycopg://essai@base.invalid/essai"
+    unset VIRTUAL_ENV
+    TMP="$bac/tmp" RACINE="$bac" FILTRE=essai
+    ci_orphelins_traiter() { :; }
+    ci_gel_schemas_purger() { echo purge >> "$FAUX_PG_JOURNAL"; }
+    ci_prevol "$bac/e" 2>&1; echo "rc=$?"
+  ) > "$bac/sortie"
+  sed -n 's/^VACUUM (FULL, ANALYZE) pg_catalog\./vacuum /p; /^purge$/p' "$bac/journal" 2>/dev/null
+  cat "$bac/sortie"
+  rm -rf "$bac"
+}
+
+ci_entretien_cas() {
+  local s attendu
+  gestes() { grep -E '^(purge$|vacuum )' <<<"$1" | paste -sd, -; }
+  #  🔴 LE cas de #4488 : pytest confié à la CI, catalogue gonflé — il se compacte
+  #  quand même, table par table, de la plus petite à la plus grosse.
+  s=$(ci_entretien_essai CONFIEE)
+  #  Le faux serveur pèse la liste à l'envers : l'ordre attendu est la liste retournée.
+  attendu=$(tr ' ' '\n' <<<"$CI_CATALOGUE_TABLES" | sed '1!G;h;$!d' | sed 's/^/vacuum /' | paste -sd, -)
+  t "entretien — pytest confié, catalogue gonflé : purgé puis compacté, petite d'abord" \
+    "$(gestes "$s")" "purge,$attendu"
+  t "entretien — pytest confié : le rejeu n'est pas refusé" "$(grep '^rc=' <<<"$s")" "rc=0"
+  s=$(FAUX_PG_AUTRES=2 ci_entretien_essai CONFIEE)
+  t "entretien — une autre suite connectée : ni purge ni compactage" "$(gestes "$s")" ""
+  t "entretien — et c'est dit, sans refus" \
+    "$(grep -q '2 connexion(s) d.autrui' <<<"$s" && grep '^rc=' <<<"$s")" "rc=0"
+  s=$(FAUX_PG_AUTRES=2 ci_entretien_essai CONTROLE)
+  t "entretien — pytest joué ici, autre suite, catalogue gonflé : rien touché, refus" \
+    "$(gestes "$s")|$(grep -c '\[test\] catalogue gonflé.*non compacté' <<<"$s")|$(grep '^rc=' <<<"$s")" "|1|rc=2"
+  s=$(FAUX_PG_INJOIGNABLE=1 ci_entretien_essai CONFIEE)
+  t "entretien — base injoignable, pytest confié : aucun geste, pas de refus" \
+    "$(gestes "$s")|$(grep '^rc=' <<<"$s")" "|rc=0"
+  t "entretien — base injoignable : dite INCONNU" "$(grep -c 'INCONNU.*connection refused' <<<"$s")" "1"
+  s=$(FAUX_PG_INJOIGNABLE=1 ci_entretien_essai CONTROLE)
+  t "entretien — base injoignable, pytest joué ici : refus, comme avant" "$(grep '^rc=' <<<"$s")" "rc=2"
 }
 
 # ── Cas d'autotest — appelés par `ci_replay_selftest`, avec son `t` ─────────
@@ -266,6 +437,11 @@ ci_base_cas() {
     "$(ci_catalogue_verdict "relations=22000 jetables=x morts=0 octets=300 temoin=3" non | cut -c1-5)" "REFUS"
   t "catalogue — mesure incomplète : INCONNU" \
     "$(ci_catalogue_verdict "relations=22000 temoin=3" non | cut -c1-5)" "REFUS"
-  t "catalogue — la réparation compacte les six tables" \
-    "$(grep -o 'pg_catalog\.pg_[a-z]*' <<<"$CI_CATALOGUE_REPARER" | wc -l | tr -d ' ')" "6"
+  t "catalogue — la réparation compacte toutes les tables de la liste" \
+    "$(grep -o 'pg_catalog\.pg_[a-z]*' <<<"$CI_CATALOGUE_REPARER" | wc -l | tr -d ' ')" \
+    "$(wc -w <<<"$CI_CATALOGUE_TABLES" | tr -d ' ')"
+  t "connexions — seul : on peut toucher"      "$(ci_connexions_etat libre)" ""
+  t "connexions — illisibles : rien, INCONNU"  "$(ci_connexions_etat 'illisible : refus' | grep -c INCONNU)" "1"
+  t "connexions — sonde muette : rien, INCONNU" "$(ci_connexions_etat '' | grep -c INCONNU)" "1"
+  ci_entretien_cas
 }
