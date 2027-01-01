@@ -254,6 +254,10 @@
 	{/each}
 {/each}
 
+{#if enCours.length === 0 && loues.length > 0 && !erreurBaux}
+	<QuestionsLocation complement {onRattache} />
+{/if}
+
 <style>
 	.carte-lot {
 		margin-bottom: 1.5rem;

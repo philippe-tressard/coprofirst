@@ -14,11 +14,16 @@
 
   Une question sans lot à proposer ne se pose pas ; sans aucune, le composant
   rend le message d'attente d'avant.
+
+  `complement` : il a déjà un logement, que le conseil vient de lui confirmer ; ce qu'il a demandé
+  avec se redemande ici, sous un bandeau plié. Sans rien à proposer — presque toujours —, rien.
 -->
 <script lang="ts">
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import ChargementPartiel from '#lib/components/ChargementPartiel.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { lots as lotsApi, type LotPropose, type PropositionsLocation } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -28,6 +33,7 @@
 
 	/** Appelé une fois le locataire rattaché : la page relit ses lots. */
 	export let onRattache: () => void = () => {};
+	export let complement = false;
 
 	type Nature = 'appartement' | 'cave' | 'parking';
 
@@ -109,6 +115,8 @@
 		try {
 			await lotsApi.declarerLocation(retenus.map((l) => l.id));
 			toast('success', $t('Vos lots et leurs badges vous sont rattachés'));
+			//  Il a répondu : le serveur n'a plus rien à lui proposer.
+			if (complement) propositions = null;
 			onRattache();
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Impossible d’enregistrer vos réponses')));
@@ -118,90 +126,103 @@
 	}
 </script>
 
-<EtatListe compact {chargement} {erreur}>
-	{#if questions.length === 0}
-		<div class="empty-state">
-			<h3>{$t('Aucun bail actif')}</h3>
-			<p>
-				<PhraseBalisee
-					phrase={$t(
-						'Votre propriétaire doit vous rattacher depuis la section {section} de son espace.',
-					)}
-					gras={{ section: $t('Gestion locative') }}
-				/>
-			</p>
-		</div>
-	{:else}
-		<div class="lots-section-label">🏠 {$t('Votre location')}</div>
-		<form class="card largeur-saisie questions" on:submit|preventDefault={enregistrer}>
-			<p class="aide">
-				{propositions?.proprietaire
-					? $t(
-							'D’après le fichier des lots du syndic, voici les lots de votre propriétaire ({proprietaire}).',
-							{ proprietaire: propositions.proprietaire },
-						)
-					: $t('D’après le fichier des lots du syndic, voici les lots de votre propriétaire.')}
-				{$t('Chaque « Oui » vous rattache au lot et vous remet ses badges.')}
-			</p>
-			{#each questions as n (n)}
-				<ChoixPastilles
-					options={OUI_NON}
-					bind:valeur={reponses[n]}
-					tous={false}
-					radio={`location-${n}`}
-					libelle={question(n)}
-					libelleVisible
-					requis
-					defilante={false}
-				/>
-				{#if reponses[n] === 'oui'}
-					{#if n === 'appartement' && appartements.length > 1}
-						<ChoixPastilles
-							options={appartements.map((l) => ({
-								val: String(l.id),
-								label: lotSitue(l.batiment_situation, l.nom_du_lot),
-							}))}
-							bind:valeur={appartementChoisi}
-							tous={false}
-							radio="location-appartement-choisi"
-							libelle={$t('Lequel ?')}
-							libelleVisible
-							requis
-							defilante={false}
-						/>
-					{:else if n !== 'appartement'}
-						<div class="lots-coches">
-							{#each proposes(n) as l (l.id)}
-								<label class="checkbox-field">
-									<input type="checkbox" bind:checked={coches[l.id]} />
-									<span>{lotSitue(l.batiment_situation, l.nom_du_lot)}</span>
-									{#if libelleAcces(l)}<span class="acces">{libelleAcces(l)}</span>{/if}
-								</label>
-							{/each}
-						</div>
-					{/if}
-					{#if n === 'appartement' && appartements.length === 1 && libelleAcces(appartements[0])}
-						<p class="aide">
-							{$t('Vous recevrez : {acces}.', { acces: libelleAcces(appartements[0]) })}
-						</p>
-					{/if}
-				{/if}
-			{/each}
-			<div class="form-actions">
-				<button
-					type="submit"
-					class="btn btn-primary"
-					disabled={enCours || !complet || retenus.length === 0}
-				>
-					{enCours ? $t('Enregistrement…') : $t('Enregistrer')}
-				</button>
-			</div>
-			{#if complet && retenus.length === 0}
-				<p class="aide">{$t('Aucun lot n’est retenu : rien ne sera rattaché.')}</p>
-			{/if}
-		</form>
+{#if complement}
+	<ChargementPartiel {erreur} />
+	{#if questions.length > 0}
+		<SectionRepliee titre={$t('Louez-vous un autre lot à ce propriétaire ?')}>
+			{@render formulaire()}
+		</SectionRepliee>
 	{/if}
-</EtatListe>
+{:else}
+	<EtatListe compact {chargement} {erreur}>
+		{#if questions.length === 0}
+			<div class="empty-state">
+				<h3>{$t('Aucun bail actif')}</h3>
+				<p>
+					<PhraseBalisee
+						phrase={$t(
+							'Votre propriétaire doit vous rattacher depuis la section {section} de son espace.',
+						)}
+						gras={{ section: $t('Gestion locative') }}
+					/>
+				</p>
+			</div>
+		{:else}
+			<div class="lots-section-label">🏠 {$t('Votre location')}</div>
+			{@render formulaire()}
+		{/if}
+	</EtatListe>
+{/if}
+
+{#snippet formulaire()}
+	<form class="card largeur-saisie questions" on:submit|preventDefault={enregistrer}>
+		<p class="aide">
+			{propositions?.proprietaire
+				? $t(
+						'D’après le fichier des lots du syndic, voici les lots de votre propriétaire ({proprietaire}).',
+						{ proprietaire: propositions.proprietaire },
+					)
+				: $t('D’après le fichier des lots du syndic, voici les lots de votre propriétaire.')}
+			{$t('Chaque « Oui » vous rattache au lot et vous remet ses badges.')}
+		</p>
+		{#each questions as n (n)}
+			<ChoixPastilles
+				options={OUI_NON}
+				bind:valeur={reponses[n]}
+				tous={false}
+				radio={`location-${n}`}
+				libelle={question(n)}
+				libelleVisible
+				requis
+				defilante={false}
+			/>
+			{#if reponses[n] === 'oui'}
+				{#if n === 'appartement' && appartements.length > 1}
+					<ChoixPastilles
+						options={appartements.map((l) => ({
+							val: String(l.id),
+							label: lotSitue(l.batiment_situation, l.nom_du_lot),
+						}))}
+						bind:valeur={appartementChoisi}
+						tous={false}
+						radio="location-appartement-choisi"
+						libelle={$t('Lequel ?')}
+						libelleVisible
+						requis
+						defilante={false}
+					/>
+				{:else if n !== 'appartement'}
+					<div class="lots-coches">
+						{#each proposes(n) as l (l.id)}
+							<label class="checkbox-field">
+								<input type="checkbox" bind:checked={coches[l.id]} />
+								<span>{lotSitue(l.batiment_situation, l.nom_du_lot)}</span>
+								{#if libelleAcces(l)}<span class="acces">{libelleAcces(l)}</span>{/if}
+							</label>
+						{/each}
+					</div>
+				{/if}
+				{#if n === 'appartement' && appartements.length === 1 && libelleAcces(appartements[0])}
+					<p class="aide">
+						{$t('Vous recevrez : {acces}.', { acces: libelleAcces(appartements[0]) })}
+					</p>
+				{/if}
+			{/if}
+		{/each}
+		<div class="form-actions">
+			<button
+				type="submit"
+				class="btn btn-primary"
+				disabled={enCours || !complet || retenus.length === 0}
+			>
+				{enCours ? $t('Enregistrement…') : $t('Enregistrer')}
+			</button>
+		</div>
+		{#if complet && retenus.length === 0}
+			<p class="aide">{$t('Aucun lot n’est retenu : rien ne sera rattaché.')}</p>
+		{/if}
+	</form>
+{/snippet}
 
 <style>
 	/*  Une question, sa phrase d'aide et ses cases forment un bloc : l'écart les

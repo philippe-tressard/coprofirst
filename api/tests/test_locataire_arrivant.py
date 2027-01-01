@@ -48,7 +48,8 @@ from app.utils.locataire_du_bail import (
     noms_affiches,
     rattacher_compte,
 )
-from app.utils.rattachement_locataire import _deja_loue, rattacher_lots_declares
+from app.utils.rattachement_locataire import rattacher_lots_declares
+from app.utils.second_locataire.accord import deja_loue
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
@@ -298,7 +299,7 @@ def test_le_locataire_qui_déclare_son_lot_reçoit_le_bail_saisi_à_son_nom(sess
 
     assert [b.id for b in baux_saisis_pour(session, loc, [lot.id])] == [servi.id]
     #  Le bail saisi à son nom n'est pas « un autre locataire » : il ne bloque pas.
-    assert not _deja_loue(session, [lot.id], loc.id, sauf_baux=[servi.id])
+    assert not deja_loue(session, loc, [lot.id])
 
     rattacher_lots_declares(loc, [lot], session)
     session.commit()
@@ -331,7 +332,7 @@ def test_le_locataire_saisi_sur_son_logement_et_sa_cave_reçoit_les_deux_baux(se
     assert sorted(b.id for b in baux_saisis_pour(session, loc, [lot.id for lot in lots])) == sorted(
         ids
     )
-    assert not _deja_loue(session, [lot.id for lot in lots], loc.id, sauf_baux=ids)
+    assert not deja_loue(session, loc, [lot.id for lot in lots])
 
     rattacher_lots_declares(loc, lots, session)
     session.commit()
@@ -364,7 +365,7 @@ def test_un_autre_nom_ne_reçoit_pas_le_bail_saisi(session):
     autre = compte(session, prefixe="loc", nom="Martin", statut=StatutUtilisateur.locataire)
 
     assert baux_saisis_pour(session, autre, [lot.id]) == []
-    assert _deja_loue(session, [lot.id], autre.id)
+    assert deja_loue(session, autre, [lot.id])
 
 
 # ── Les droits ─────────────────────────────────────────────────────────────────

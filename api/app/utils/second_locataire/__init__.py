@@ -15,6 +15,7 @@ tait), ou partageait le lot et ses badges avec un locataire parti depuis longtem
 - `personnes` : qui loue quoi aujourd'hui, une personne par compte ou par nom saisi ;
 - `detection` : les cas, calculés à CHAQUE lecture. Rien n'est enregistré, donc les situations
   anciennes sortent d'elles-mêmes, et un cas réglé ailleurs disparaît seul ;
+- `accord` : qui fait attendre un nouveau locataire, que le conseil confirme d'abord (#4456) ;
 - `gestes` : ce que le conseil décide — même foyer, ou départ de l'un des deux ;
 - `conseil` : ce que l'écran « Comptes & accès » en lit.
 

@@ -5,7 +5,8 @@
  */
 import type { Page } from '@playwright/test';
 import type { LocatairesDuLot, SecondLocataire } from '../src/lib/api/locataires';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { attendreSansDefilementHorizontal } from './defilement';
 
 const ANCIEN: SecondLocataire['ancien'] = {
 	ref: 'compte:7',
@@ -29,6 +30,7 @@ const CAS: SecondLocataire = {
 	lots: ['Appartement 12'],
 	proprietaire: 'Paul LEROY',
 	rattache: true,
+	rattache_a_la_validation: false,
 	a_decider: true,
 	decide_le: null,
 	decide_par: null,
@@ -170,3 +172,36 @@ test('les locataires successifs d’un lot se lisent aux Archives des baux', asy
 		'Luc DURAND · jusqu’au 30/11/2026',
 	]);
 });
+
+for (const [cas, dit] of [
+	['le conseil répond ensuite', 'répondez ensuite dans « Deux locataires sur un même lot »'],
+	['la validation le lui donne', null],
+	['un logement libre', undefined],
+] as const) {
+	test(`à la validation du compte, le conseil lit qui est déjà là : ${cas} @mise-en-page`, async ({
+		page,
+	}) => {
+		//  L'hypothèse n'y change rien : la carte lit ce que le serveur dit de la validation.
+		const second = { ...A_VALIDER, rattache_a_la_validation: dit === null };
+		const compte = { ...MEMBRE_CS, id: 11, nom_affiche: 'Alice DUPONT', statut: 'locataire' };
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/admin/comptes-en-attente') return [compte];
+			//  Le cas d'un autre compte ne se dit pas ici.
+			if (chemin === '/api/admin/seconds-locataires')
+				return dit === undefined ? [CAS] : [CAS, second];
+		});
+		await page.goto('/espace-cs');
+		await attendreHydratation(page);
+		await page
+			.locator('.pending-row', { hasText: 'Alice DUPONT' })
+			.getByRole('button', { name: /Approuver/ })
+			.click();
+		const carte = page.locator('.pending-form');
+		await expect(carte.getByText('Nouvel Arrivant')).toBeVisible();
+		if (dit === undefined) return expect(carte).not.toContainText('déjà loué');
+		await expect(carte).toContainText('Logement déjà loué à Luc DURAND (Appartement 12).');
+		if (dit) await expect(carte).toContainText(dit);
+		else await expect(carte).not.toContainText('répondez ensuite');
+		await attendreSansDefilementHorizontal(page);
+	});
+}

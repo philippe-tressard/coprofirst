@@ -19,6 +19,7 @@ from app.auth.appartenance import exiger_lots_proposes_au_locataire
 from app.database import get_session
 from app.utils.rattachement_locataire import (
     acces_des_lots,
+    attend_le_conseil,
     lots_proposes,
     rattacher_lots_declares,
 )
@@ -348,6 +349,11 @@ class PropositionsLocation(BaseModel):
     parking: list[LotPropose] = []
 
 
+LOT_DEJA_LOUE = (
+    "Ce lot a déjà un locataire. Le conseil syndical doit confirmer que vous le louez aussi."
+)
+
+
 class RattachementLocation(CorpsRecu):
     lot_ids: list[int]
 
@@ -385,6 +391,9 @@ def declarer_ma_location(
 ):
     """Le locataire se rattache aux lots qu'il dit louer, et en reçoit les badges."""
     lots = exiger_lots_proposes_au_locataire(session, body.lot_ids, user)
+    if attend_le_conseil(user, lots, session):
+        session.commit()  # l'alerte du gestionnaire part, le rattachement attend
+        raise HTTPException(409, LOT_DEJA_LOUE)
     remis = rattacher_lots_declares(user, lots, session)
     session.commit()
     return remis

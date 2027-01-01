@@ -403,6 +403,10 @@
       "fr": "Ce type de compteur existe déjà",
       "en": "This type of meter already exists"
     },
+    "ce_lot_a_deja_un_locataire": {
+      "fr": "Ce lot a déjà un locataire. Le conseil syndical doit confirmer que vous le louez aussi.",
+      "en": "This unit already has a tenant. The co-owners' council must confirm that you rent it too."
+    },
     "ces_affaires_ne_sont_pas_liees_entre_elles": {
       "fr": "Ces dossiers ne sont pas liés entre eux",
       "en": "These cases are not linked to each other"
@@ -2788,6 +2792,7 @@
     }
   },
   "textes": {
+    "Locataire non renseigné": "Tenant not given",
     "Confié avant la vente": "Handed over before the sale",
     "nom connu du conseil syndical": "name known to the co-owners' council",
     "« {ligne} » : « {valeur} » n'est pas un nom de domaine": "“{ligne}”: “{valeur}” is not a domain name",
@@ -3287,6 +3292,14 @@
       "fr": "Locataire rattaché automatiquement",
       "en": "Tenant linked automatically"
     },
+    "locataire_a_rattacher_a_la_main": {
+      "fr": "Locataire à rattacher à la main",
+      "en": "Tenant to link by hand"
+    },
+    "second_locataire_a_confirmer": {
+      "fr": "Second locataire à confirmer",
+      "en": "Second tenant to confirm"
+    },
     "locataire_rattache_sur_sa_declaration": {
       "fr": "Locataire rattaché sur sa déclaration",
       "en": "Tenant linked on their own declaration"
@@ -3326,6 +3339,22 @@
     "nom_affiche_a_ete_rattache_au_quoi_de_nom_affiche_2_d_apres": {
       "fr": "{nom_affiche} a été rattaché au {quoi} de {nom_affiche_2}, d'après le nom de propriétaire déclaré. À défaire s'il s'agit d'un homonyme.",
       "en": "{nom_affiche} was linked to the {quoi} of {nom_affiche_2}, based on the declared owner's name. Undo it if it is a namesake."
+    },
+    "qui_attend_son_rattachement_deja_loue_confirmez_le": {
+      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. Confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
+      "en": "{qui} is waiting to be linked: no. {numeros}. Already let or promised to {noms}: no. {pris}. Confirm them under “Two tenants in the same unit” in the Co-owners' council area."
+    },
+    "qui_attend_son_rattachement_deja_loue_ajoutez_le_aux_occupants": {
+      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. S'il y habite aussi, ajoutez-le aux occupants de ces lots dans Admin › Imports.",
+      "en": "{qui} is waiting to be linked: no. {numeros}. Already let or promised to {noms}: no. {pris}. If they live there too, add them to the occupants of these units in Admin › Imports."
+    },
+    "qui_declare_louer_a_chez_mais_le_bail_id_confirmez_le": {
+      "fr": "{qui} déclare louer à {chez}, mais le bail {id} est au nom de {autre}. Rien n'a été rattaché : s'il y habite aussi, confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
+      "en": "{qui} states they rent from {chez}, but lease {id} is in the name of {autre}. Nothing was linked: if they live there too, confirm them under “Two tenants in the same unit” in the Co-owners' council area."
+    },
+    "qui_declare_louer_a_chez_mais_le_bail_id_ajoutez_le": {
+      "fr": "{qui} déclare louer à {chez}, mais le bail {id} est au nom de {autre}. Rien n'a été rattaché : s'il y habite aussi, ajoutez-le aux occupants du lot dans Admin › Imports.",
+      "en": "{qui} states they rent from {chez}, but lease {id} is in the name of {autre}. Nothing was linked: if they live there too, add them to the occupants of the unit in Admin › Imports."
     },
     "nom_present_a_commente_le_compte_rendu_du_point_du_date_long": {
       "fr": "{nom_present} a commenté le compte rendu du point du {date_longue} : la validation automatique est suspendue.",

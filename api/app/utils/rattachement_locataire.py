@@ -23,7 +23,11 @@ le borne sans le refuser :
   nom que l'administration a vu en validant le compte —, désigné par la règle
   des noms des imports (`lot_des_imports.lots_du_nom`, homonymes refusés) ;
 - les appartements se limitent au **bâtiment** du profil quand il en reste un ;
-- un locataire déjà rattaché (lien ou bail) n'a plus de questions ;
+- un locataire déjà rattaché (lien ou bail) n'a plus de questions — sauf celui que le conseil vient
+  de confirmer dans un logement déjà loué : il n'a reçu que ce logement, le reste se demande encore
+  (`_reste_a_demander`, #4456), jusqu'à un « Oui », un bail ou un rattachement par l'administration.
+  « Non » partout ne s'envoie pas, donc ne se retient pas : la question reste, pliée ;
+- un lot qui a déjà un locataire attend le conseil (`second_locataire/accord`, #4456) ;
 - la réponse ne peut désigner QUE des lots proposés
   (`auth/appartenance.exiger_lots_proposes_au_locataire`) ;
 - chaque rattachement est **journalisé** et **signalé** au gestionnaire du
@@ -41,9 +45,10 @@ et les rendra à sa fin, comme ceux qu'il aurait remis lui-même.
 
 from __future__ import annotations
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
-from app.models.copropriete import Lot
+from app.models.bailleur import GesteBail, NatureGeste
+from app.models.copropriete import Lot, NatureLot
 from app.models.core import (
     LocationBail,
     StatutAcces,
@@ -53,15 +58,23 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
+from app.utils.designation_lot import nature_du_lot
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lot_des_imports import lots_du_nom
 from app.utils.mes_batiments import batiments_de_l_utilisateur, invalider_cache
 from app.utils.noms import nom_affiche
-from app.utils.rattachement_bailleur import deja_rattache, prevenir_gestionnaire
+from app.utils.rattachement_bailleur import (
+    deja_rattache,
+    demander_confirmation,
+    prevenir_gestionnaire,
+    proposer,
+)
+from app.utils.recuperer import precharger
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.lots_rattaches import (
     lien_compte_lot,
+    liens_actifs_de,
     loue_le_lot,
     poser_titre,
     retirer_des_lignes,
@@ -77,16 +90,19 @@ NATURES = ("appartement", "cave", "parking")
 def lots_proposes(user: Utilisateur, session: Session) -> dict[str, list[Lot]]:
     """Les lots que ce locataire peut se dire louer, rangés par nature.
 
-    Vide pour tout autre profil, pour un locataire déjà rattaché, et pour un
+    Vide pour tout autre profil, pour un locataire déjà rattaché (sauf `_reste_a_demander`), et pour un
     nom de propriétaire qui ne désigne personne au fichier des lots.
     """
     vide: dict[str, list[Lot]] = {n: [] for n in NATURES}
-    if valeur(user.statut) != StatutUtilisateur.locataire.value or deja_rattache(user, session):
+    if valeur(user.statut) != StatutUtilisateur.locataire.value:
+        return vide
+    siens = {lien.lot_id for lien in liens_actifs_de(session, user.id)}
+    if deja_rattache(user, session) and not _reste_a_demander(session, user.id, siens):
         return vide
     from app.utils.retour_lot import lots_ecartes
 
     #  Rendu par lui, ou retiré par son bailleur : le lot ne se propose plus (#4055).
-    ids = set(lots_du_nom(session)(user.nom_proprietaire)) - lots_ecartes(session, user.id)
+    ids = set(lots_du_nom(session)(user.nom_proprietaire)) - lots_ecartes(session, user.id) - siens
     if not ids:
         return vide
     lots = session.exec(select(Lot).where(Lot.id.in_(ids))).all()  # type: ignore[union-attr]
@@ -100,7 +116,29 @@ def lots_proposes(user: Utilisateur, session: Session) -> dict[str, list[Lot]]:
     dans_le_batiment = [lot for lot in par_nature["appartement"] if lot.batiment_id in batiments]
     if dans_le_batiment:
         par_nature["appartement"] = dans_le_batiment
+    #  Logé, il n'a plus qu'une cave ou une place à demander.
+    if any(nature_du_lot(lot) == NatureLot.logement for lot in precharger(session, Lot, siens)):
+        par_nature["appartement"] = []
     return par_nature
+
+
+def _reste_a_demander(session: Session, user_id: int, siens: set[int]) -> bool:
+    """N'a-t-il que des lots que le conseil lui a donnés en répondant de ce logement
+    (`second_locataire/gestes`) ? Sa propre réponse, un bail ou l'administration ferment les
+    questions."""
+    if (
+        not siens
+        or session.exec(select(LocationBail.id).where(LocationBail.locataire_id == user_id)).first()
+    ):
+        return False
+    donnes = session.exec(
+        select(GesteBail.lot_id).where(
+            GesteBail.geste == NatureGeste.locataire_inscrit.value,
+            GesteBail.locataire_id == user_id,
+            col(GesteBail.bail_id).is_(None),
+        )
+    ).all()
+    return siens <= set(donnes)
 
 
 def acces_des_lots(session: Session, lot_ids: list[int]) -> dict[int, dict[str, int]]:
@@ -210,6 +248,30 @@ def delier_locataire(session: Session, user_id: int, lot_id: int) -> None:
     eteindre(session)  # son aidant tenait ce lot de lui
 
 
+def attend_le_conseil(user: Utilisateur, lots: list[Lot], session: Session) -> bool:
+    """L'un de ces lots a-t-il déjà un locataire, que le conseil doit départager (#4456) ? Le
+    gestionnaire en est alors prévenu. Ne committe pas."""
+    from app.utils.second_locataire.accord import a_confirmer
+
+    en_place = a_confirmer(session, user, [lot.id for lot in lots])
+    if en_place:
+        demander_confirmation(session, user, lots, en_place)
+    return bool(en_place)
+
+
+def rejoindre(session: Session, user: Utilisateur, lots: list[Lot]) -> dict[str, int]:
+    """Ce locataire entre dans ces lots : le lien et les badges, et les baux que le conseil a saisis
+    à son nom deviennent les siens (#3778). Attendu sur un lot que le précédent n'a pas quitté
+    (#4132), il a son bail, pas encore le lot. Ne committe pas."""
+    from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_aux_baux_saisis
+
+    saisis = baux_saisis_pour(session, user, [lot.id for lot in lots])
+    attendu = {b.lot_id for b in saisis if en_attente(session, b)}
+    remis = lier_locataire(session, user.id, [lot for lot in lots if lot.id not in attendu])
+    rattacher_aux_baux_saisis(session, user, [lot.id for lot in lots])
+    return remis
+
+
 def rattacher_lots_declares(
     user: Utilisateur, lots: list[Lot], session: Session, *, d_office: bool = False
 ) -> dict[str, int]:
@@ -218,15 +280,7 @@ def rattacher_lots_declares(
     `d_office` : c'est la validation du compte qui l'a fait, pas sa réponse
     (`rattacher_d_office`). Ne committe pas : l'appelant le fait.
     """
-    #  Les baux que le conseil a saisis à son nom sur ces lots deviennent les siens (#3778).
-    from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_aux_baux_saisis
-
-    #  Attendu sur un lot que le précédent n'a pas quitté (#4132) : il a son bail, pas le lot.
-    saisis = baux_saisis_pour(session, user, [lot.id for lot in lots])
-    attendu = {b.lot_id for b in saisis if en_attente(session, b)}
-    remis = lier_locataire(session, user.id, [lot for lot in lots if lot.id not in attendu])
-    rattacher_aux_baux_saisis(session, user, [lot.id for lot in lots])
-
+    remis = rejoindre(session, user, lots)
     numeros = ", ".join(lot.numero for lot in lots)
     #  Des IDENTIFIANTS, jamais un nom : le journal ne porte aucune donnée
     #  personnelle (`test_journal_securite.py`).
@@ -251,14 +305,8 @@ def rattacher_lots_declares(
     return {"lots": len(lots), **remis}
 
 
-def _deja_loue(
-    session: Session, lot_ids: list[int], user_id: int, *, sauf_baux: list[int] = ()
-) -> bool:
-    """Un de ces lots a-t-il déjà un AUTRE locataire — lien actif ou bail en cours ?
-
-    `sauf_baux` : les baux que le conseil a saisis au nom de CE locataire (#3778) — ils
-    ne sont pas « un autre » locataire, c'est lui.
-    """
+def _deja_loue(session: Session, lot_ids: list[int], user_id: int) -> bool:
+    """Un de ces lots a-t-il déjà un AUTRE locataire — lien actif ou bail en cours ?"""
     autre = session.exec(
         select(UserLot).where(
             UserLot.lot_id.in_(lot_ids),  # type: ignore[union-attr]
@@ -271,10 +319,25 @@ def _deja_loue(
         select(LocationBail).where(
             LocationBail.lot_id.in_(lot_ids),  # type: ignore[union-attr]
             LocationBail.statut != StatutBail.termine,
-            LocationBail.id.not_in(list(sauf_baux) or [-1]),  # type: ignore[union-attr]
         )
     ).first()
     return autre is not None or bail is not None
+
+
+def lots_d_office(user: Utilisateur, session: Session) -> list[Lot]:
+    """Ce que le fichier des lots donne seul : tout ce que son propriétaire possède, s'il ne désigne
+    qu'un appartement et que personne d'autre n'y est — rien, si son bailleur inscrit a déjà fait
+    attendre le conseil (#4456)."""
+    from app.utils.second_locataire.accord import deja_loue
+
+    if deja_rattache(user, session):
+        return []
+    proposition = proposer(user, session)
+    proposes = lots_proposes(user, session)
+    if (proposition and proposition.attend) or len(proposes["appartement"]) != 1:
+        return []
+    lots = [lot for n in NATURES for lot in proposes[n]]
+    return [] if deja_loue(session, user, [lot.id for lot in lots]) else lots
 
 
 def rattacher_d_office(user: Utilisateur, session: Session) -> int:
@@ -293,17 +356,8 @@ def rattacher_d_office(user: Utilisateur, session: Session) -> int:
     un autre (lien actif ou bail en cours) — on ne retire rien à personne.
     Rend le nombre de lots rattachés. Ne committe pas.
     """
-    proposes = lots_proposes(user, session)
-    if len(proposes["appartement"]) != 1:
-        return 0
-    lots = [lot for n in NATURES for lot in proposes[n]]
-    from app.utils.locataire_du_bail import baux_saisis_pour
-
-    ids = [lot.id for lot in lots]
-    saisis = [b.id for b in baux_saisis_pour(session, user, ids)]
-    if _deja_loue(session, ids, user.id, sauf_baux=saisis):
-        return 0
-    rattacher_lots_declares(user, lots, session, d_office=True)
+    if lots := lots_d_office(user, session):
+        rattacher_lots_declares(user, lots, session, d_office=True)
     return len(lots)
 
 
@@ -371,12 +425,15 @@ def supprimer_lien(session: Session, lien: UserLot) -> None:
 
 
 __all__ = [
+    "attend_le_conseil",
     "NATURES",
     "acces_des_lots",
     "delier_locataire",
     "lier_locataire",
+    "lots_d_office",
     "lots_proposes",
     "rattacher_d_office",
+    "rejoindre",
     "rattacher_lots_declares",
     "remettre_badges_manquants",
     "rendre_acces_declares",

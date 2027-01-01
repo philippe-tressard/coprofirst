@@ -21,6 +21,11 @@ export const LOCATAIRES: Record<string, string> = {
 	'Aucun bail ne correspond à cette recherche.': 'No lease matches this search.',
 	'confirmé le {date} par {nom}': 'confirmed on {date} by {nom}',
 	'Validez d’abord son compte, plus haut.': 'Approve their account first, above.',
+	'Logement déjà loué à {noms} ({lots}).': 'Home already let to {noms} ({lots}).',
+	'Valider le compte ne lui donne pas le logement : répondez ensuite dans « Deux locataires sur un même lot ».':
+		'Approving the account does not give them the home: then answer under “Two tenants in the same unit”.',
+	'Impossible de savoir si le logement est déjà loué.':
+		'Unable to tell whether the home is already let.',
 	'Même foyer enregistré': 'Same household recorded',
 	'Enregistrer un départ': 'Record a departure',
 	'Enregistrer le départ': 'Record the departure',
