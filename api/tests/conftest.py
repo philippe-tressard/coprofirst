@@ -178,10 +178,9 @@ def heure_hostile(request, monkeypatch):
     Sans elle, il n'échouait qu'entre 23 h et minuit — un rouge qu'aucun lot ne causait.
     `horloge.aujourd_hui()` et `jour_civil` se tirent de `maintenant()` : figer l'un fige tout.
     """
-    from app.utils import horloge
-    from tests.aides_horloge import INSTANTS_HOSTILES
+    from tests.aides_horloge import INSTANTS_HOSTILES, figer
 
-    monkeypatch.setattr(horloge, "maintenant", lambda: INSTANTS_HOSTILES[request.param])
+    figer(monkeypatch, INSTANTS_HOSTILES[request.param])
     return INSTANTS_HOSTILES[request.param]
 
 
