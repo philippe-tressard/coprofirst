@@ -310,6 +310,19 @@ def test_le_foyer_se_juge_sur_ceux_qui_habitent(moteur, porte, occupant):
         assert not any("Marc LEROY" in corps for corps in alertes(s))
 
 
+def test_l_alerte_ne_dit_pas_loue_un_lot_promis(moteur):
+    """Luc Durand est attendu : il n'y habite pas encore."""
+    with Session(moteur) as s:
+        gestionnaire(s)
+        lot = logement(s)
+        _bail_qui_attend(s, lot, "Durand", "Luc")
+        lot_id = lot.id
+    _passer(moteur, "mes lots", {lot_id})
+    with Session(moteur) as s:
+        (alerte,) = alertes(s)
+        assert "Déjà loué ou promis à Luc DURAND : n° 12." in alerte
+
+
 def test_personne_en_place_le_foyer_se_juge_sur_les_attendus(moteur):
     """Le précédent s'en va, et c'est quelqu'un de sa famille qu'on attend : rien à confirmer."""
     with Session(moteur) as s:

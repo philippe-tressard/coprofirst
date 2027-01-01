@@ -188,13 +188,13 @@ def demander_confirmation(
     if se_decide_a_l_ecran(session, user, set(declares)):
         lien = A_L_ECRAN
         corps = (
-            f"{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. "
+            f"{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. "
             "Confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS."
         )
     else:
         lien = AU_FICHIER
         corps = (
-            f"{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. "
+            f"{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. "
             "S'il y habite aussi, ajoutez-le aux occupants de ces lots dans "
             "Admin › Imports."
         )
@@ -210,7 +210,7 @@ class Proposition:
     bail: LocationBail | None = None
     #: Le bail porte le nom d'un autre.
     autre_nom: bool = False
-    #: Ceux qui vivent là et font attendre le conseil.
+    #: Ceux qui font attendre le conseil : ils vivent là ou, à défaut, y sont attendus.
     en_place: list[Personne] = field(default_factory=list)
 
     @property

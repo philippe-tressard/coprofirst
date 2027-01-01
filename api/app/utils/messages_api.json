@@ -3341,12 +3341,12 @@
       "en": "{nom_affiche} was linked to the {quoi} of {nom_affiche_2}, based on the declared owner's name. Undo it if it is a namesake."
     },
     "qui_attend_son_rattachement_deja_loue_confirmez_le": {
-      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. Confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
-      "en": "{qui} is waiting to be linked: no. {numeros}. Already let to {noms}: no. {pris}. Confirm them under “Two tenants in the same unit” in the Co-owners' council area."
+      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. Confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
+      "en": "{qui} is waiting to be linked: no. {numeros}. Already let or promised to {noms}: no. {pris}. Confirm them under “Two tenants in the same unit” in the Co-owners' council area."
     },
     "qui_attend_son_rattachement_deja_loue_ajoutez_le_aux_occupants": {
-      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué à {noms} : n° {pris}. S'il y habite aussi, ajoutez-le aux occupants de ces lots dans Admin › Imports.",
-      "en": "{qui} is waiting to be linked: no. {numeros}. Already let to {noms}: no. {pris}. If they live there too, add them to the occupants of these units in Admin › Imports."
+      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. S'il y habite aussi, ajoutez-le aux occupants de ces lots dans Admin › Imports.",
+      "en": "{qui} is waiting to be linked: no. {numeros}. Already let or promised to {noms}: no. {pris}. If they live there too, add them to the occupants of these units in Admin › Imports."
     },
     "qui_declare_louer_a_chez_mais_le_bail_id_confirmez_le": {
       "fr": "{qui} déclare louer à {chez}, mais le bail {id} est au nom de {autre}. Rien n'a été rattaché : s'il y habite aussi, confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
