@@ -10,7 +10,7 @@
 #  CE QU'ELLE COUVRE — un état et un seul, relevé sur les DEUX nœuds : l'actif porte un
 #  primaire lisible que personne ne rejoue, et le standby n'a pas de base en marche.
 #  Tout autre état est FAIL dès qu'une exception est déclarée, illisible compris : un
-#  standby muet peut porter un second primaire, et le pré-check tolère UN point INCONNU.
+#  standby muet peut porter un second primaire, et le post-check tolère UN point INCONNU.
 #
 #  CE QU'ELLE ENGAGE : une mise en ligne sans nœud capable de reprendre.
 #
@@ -82,7 +82,7 @@ precheck_point_replication() {
     elif [ "$(seulement_sans_replique "$@")" = oui ]; then
       role=$(sur "$ACTIF" "$(lecture_role_sh /opt/5hostachy)"); arret=$(sur "$STANDBY" "$LECTURE_ARRET_BASE")
       juger_exception "$EXCEPTIONS_PRECHECK" 22 FAIL "$(fait_sans_replique "$role" "$arret")"; v=$EXC_V; detail+=$EXC_D
-      #  Invérifiable = FAIL ici : un INCONNU seul laisse le pré-check écrire sa trace (#4475).
+      #  Invérifiable = FAIL ici : le post-check, lui, tolère un INCONNU (#4475).
       [ "$v" != INCONNU ] || { v=FAIL; detail+=" (rôle : ${role:-?} · arrêt de la base du standby : ${arret:-?})"; }
       [ "$v" != OK ] || detail+=" — ⚠ AUCUN nœud ne peut reprendre : réplique à refaire sur le standby"
     else

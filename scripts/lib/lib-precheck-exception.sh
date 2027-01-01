@@ -22,12 +22,18 @@
 #    - borne ou échéance d'une autre forme que `AAAA-MM-JJ HH:MM ±HHMM`, ou borne à venir →
 #      FAIL : GNU date lit `02/01/2027` le 1er février et accepte `tomorrow`, et une borne
 #      à venir couvrirait tout fait (#4474) ;
+#    - échéance à plus de DUREE_MAX_EXCEPTION_J jours d'aujourd'hui → FAIL : une année mal
+#      tapée excuserait le point pendant des décennies (#4477) ;
 #    - fait illisible → INCONNU : une exception qu'on ne peut pas vérifier n'excuse rien ;
 #    - point OK et exception encore là → ÉCART « sans objet, à retirer » — elle ne
 #      sert plus, et une exception qui ne sert plus couvrirait le prochain défaut.
 #
 #  Lancer : bash scripts/lib/lib-precheck-exception.sh --selftest   (job `test-scripts`)
 # =============================================================================
+
+# Ce qu'une exception peut couvrir au plus, tous points confondus : la plus longue déclarée
+#  avant cette borne valait sept jours. Un incident qui dure se redéclare, donc se relit.
+DUREE_MAX_EXCEPTION_J=7
 
 # ligne_exception fichier point → « ticket|borne|échéance|motif » (la dernière déclarée), vide
 #  sinon. Une ligne réduite à son numéro rend « | » : présente, et mal écrite.
@@ -66,6 +72,10 @@ verdict_exception() {
   done
   if [ -n "$mal" ] || [ "$borne" -gt "$now" ]; then
     [ "$brut" = OK ] && echo "ECART illisible" || echo "$brut illisible"
+    return
+  fi
+  if [ $((ech - now)) -gt $((DUREE_MAX_EXCEPTION_J * 86400)) ]; then
+    [ "$brut" = OK ] && echo "ECART trop_longue" || echo "$brut trop_longue"
     return
   fi
   case "$brut" in
@@ -108,6 +118,7 @@ juger_exception() {
     posterieur)     EXC_D=" — fait du ${4:-?} POSTÉRIEUR à la borne de $ticket ($borne) : un nouvel échec" ;;
     fait_illisible) EXC_D=" — exception $ticket non vérifiable : fait le plus récent illisible" ;;
     illisible)      EXC_D=" — exception du point $2 illisible dans $1 : borne et échéance s'écrivent AAAA-MM-JJ HH:MM ±HHMM, la borne déjà passée" ;;
+    trop_longue)    EXC_D=" — exception $ticket trop longue : échéance au $ech, $DUREE_MAX_EXCEPTION_J jours au plus à partir d'aujourd'hui ($1)" ;;
     *)              EXC_D="" ;;
   esac
 }
@@ -132,6 +143,12 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "🔴 point vert, ligne mal écrite : à retirer" "ECART illisible"      verdict_exception OK 900 1000 "" 1500
   t "fait illisible : rien n'est excusé"        "INCONNU fait_illisible" verdict_exception FAIL "" 1000 2000 1500
   t "exception mal écrite : FAIL reste FAIL"    "FAIL illisible"       verdict_exception FAIL 900 "x" 2000 1500
+  #  L'échéance n'est jamais à plus de DUREE_MAX_EXCEPTION_J jours d'aujourd'hui (#4477).
+  LIMITE=$((1500 + DUREE_MAX_EXCEPTION_J * 86400))
+  t "échéance à la limite exacte"               "OK declaree"          verdict_exception FAIL 900 1000 "$LIMITE" 1500
+  t "🔴 une minute au-delà"                      "FAIL trop_longue"     verdict_exception FAIL 900 1000 "$((LIMITE + 60))" 1500
+  t "🔴 point vert, échéance trop lointaine"     "ECART trop_longue"    verdict_exception OK 900 1000 "$((LIMITE + 60))" 1500
+  t "point non mesuré, échéance trop lointaine" "INCONNU trop_longue"  verdict_exception INCONNU 900 1000 "$((LIMITE + 60))" 1500
   t "point vert, exception encore là"           "ECART sans_objet"     verdict_exception OK 900 1000 2000 1500
   t "point vert, exception échue"               "ECART echue"          verdict_exception OK 900 1000 2000 2001
   t "point non mesuré : INCONNU reste INCONNU"  "INCONNU mesure"       verdict_exception INCONNU 900 1000 2000 1500
@@ -171,6 +188,10 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "🔴 une ligne réduite à son numéro"          "FAIL illisible"       ligne FAIL "9|"
   t "point vert, les deux dates illisibles"     "ECART illisible"      ligne OK "9|#1|x|y|m"
   t "point non mesuré, ligne mal écrite"        "INCONNU illisible"    ligne INCONNU "9|#1|x|y|m"
+  printf '9|#1|%s|2072-01-02 12:00 +0100|m\n' "$B" > "$TMPX/l"
+  juger_exception "$TMPX/l" 9 FAIL "2027-01-01T05:00:00Z"
+  t "🔴 une année mal tapée, et la durée admise se lit" "FAIL 7 jours" \
+    eval 'echo "$EXC_V $(grep -oE "[0-9]+ jours" <<<"$EXC_D")"'
   #  Point 5 (#3230) : le fait est la dernière CONNEXION du bridge ; « lu| » sans instant
   #  = aucune connexion dans le journal lu, donc aucune depuis la borne.
   t "lecture : une connexion datée"             "2026-12-01T00:14:03Z" fait_lu "lu|2026-12-01T00:14:03Z" "B"

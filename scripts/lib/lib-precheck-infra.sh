@@ -88,44 +88,4 @@ precheck_points_infra() {
   H18=$(sur "$STANDBY_H" 'git -C /opt/5hostachy rev-parse --short HEAD')
   I18=$(sur "$STANDBY_H" "tr -d ' \t\r\n' < /opt/5hostachy/.images-construites 2>/dev/null")
   rapporter 18 "$(verdict_images_standby "$H18" "$I18")" "Images du standby bâties sur son code"           "code=${H18:-?} images=${I18:-absent} (marqueur posé par auto-deploy après un build RÉUSSI)"
-
-  echo
-  echo "───────────────────────────────────────────────────────────────"
-  printf "OK=%d  ÉCART=%d  INCONNU=%d  ÉCHEC=%d\n" "$NB_OK" "$NB_ECART" "$NB_INCONNU" "$NB_FAIL"
-
-  #  Le mode post-MEP (#1282) conclut sur la PRODUCTION, et n'écrit JAMAIS la
-  #  trace : elle autorise un push, et il n'y a rien à pousser.
-  if [ -n "${MODE_POST_MEP:-}" ]; then
-    if [ "$NB_FAIL" -gt 0 ]; then
-      echo "✗ MEP NON VÉRIFIÉE — la production porte un échec (ci-dessus) : diagnostiquer, ou rollback."
-      exit 1
-    fi
-    if [ "$NB_INCONNU" -gt 1 ]; then
-      echo "? Trop de points non mesurables : un INCONNU n'est pas un vert (socle 04 §1)."
-      exit 2
-    fi
-    echo "✓ MEP VÉRIFIÉE — l'actif sert ${VERSION_SERVIE:-?}, déployée depuis origin/main."
-    [ "$NB_INCONNU" -gt 0 ] && echo "  (non mesuré : point(s) $POINTS_INCONNUS — un INCONNU n'est pas un vert.)"
-    exit 0
-  fi
-  if [ "$NB_FAIL" -gt 0 ]; then
-    echo "✗ MEP NON AUTORISÉE — diagnostiquer les échecs, corriger, relancer."
-    exit 1
-  fi
-  if [ "$NB_INCONNU" -gt 1 ]; then
-    echo "? Trop de points non mesurables : un INCONNU n'est pas un vert (socle 04 §1)."
-    exit 2
-  fi
-
-  #  Le marqueur porte le commit couvert : le hook refusera un push d'autre chose.
-  mkdir -p "$(dirname "$MARQUEUR")"
-  printf '%s %s\n' "$(git rev-parse HEAD)" "$(date +%s)" > "$MARQUEUR"
-  echo "✓ Pré-check passé pour $(git rev-parse --short HEAD) — push autorisé."
-  #  Le message nommait le point 9 en dur : n'importe quel INCONNU était donc
-  #  présenté comme normal et attribué à une limite connue. Constaté le 14/08/2026,
-  #  le point 9 étant OK et le 16 (CI rejouée) INCONNU : le script disait le
-  #  contraire de ce qu'il avait mesuré. Un contrôle qui ne sait pas dire CE QU'IL
-  #  n'a pas mesuré fabrique la confiance qu'il devrait retirer (socle 04 §1).
-  [ "$NB_INCONNU" -gt 0 ] && echo "  (non mesuré : point(s) $POINTS_INCONNUS — un INCONNU n'est pas un vert.)"
-  exit 0
 }
