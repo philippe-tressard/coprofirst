@@ -133,6 +133,10 @@
   pour la branche : même arbre et tous verts → OK ; un check rouge → FAIL ; en cours, PR
   absente, check de `ci.yml` pas encore créé (l'exécution attend son tour, `CHECKS_ATTENDUS`, #4064), autre arbre ou `gh` muet → INCONNU. C'est pourquoi le pré-check vient **après**
   la CI de la PR (l'ordre : `CLAUDE.md`, « Ordre d'un lot »). `--complet` joue tout au poste.
+  **Le seul point dont un INCONNU n'arrête pas la MEP** (#4475) : ce qu'il n'a pas pu lire,
+  le conducteur l'exige ensuite — les checks de la PR, verts avant chaque fusion. Aucun autre
+  point n'a ce second juge : son INCONNU refuse la trace (`inconnus_admis`,
+  `scripts/lib/lib-precheck-conclusion.sh`).
 
   ```bash
   bash scripts/poste/rejouer-ci.sh
@@ -210,7 +214,7 @@
   refaite puis reperdue). Postérieur à la borne : FAIL. L'un des deux **non daté** — illisible,
   conteneur de la base supprimé ou jamais démarré — : FAIL « non vérifiable », une réplique
   refaite puis reperdue ayant pu emporter sa trace (aux points 5 et 9, le fait illisible
-  reste INCONNU, que le pré-check tolère s'il est seul : #4475).
+  reste INCONNU : il refuse la trace, mais le post-check en tolère un, #4475).
   `--post-mep` rejoue le point : une échéance trop courte arrête le conducteur sur un
   « post-check en échec » alors que la version est en ligne. Règle et cas :
   `scripts/lib/lib-precheck-replication.sh --selftest`.

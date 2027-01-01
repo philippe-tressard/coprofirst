@@ -287,7 +287,11 @@ n'écrit **jamais** la trace qui autorise un push.
 - **FAIL** → MEP non autorisée. Diagnostiquer, corriger, **relancer le script**.
 - **ÉCART** → toléré, mais à lire.
 - **INCONNU** → le contrôle n'a **pas pu** mesurer. Ce n'est jamais un vert. Le
-  script sort en 2 au-delà d'un seul INCONNU.
+  script sort en 2, sans trace, dès qu'un point **non admis** est INCONNU, même seul
+  (#4475). Le seul admis est le 16 : le conducteur exige les checks de la PR verts avant
+  chaque fusion. La liste : `inconnus_admis` (`lib-precheck-conclusion.sh`). Un pré-check
+  refusé retire la trace d'un passage précédent. Le post-check, qui n'en écrit pas, tolère
+  encore un INCONNU et le nomme.
 - **0f** → le lot doit porter son titre et son descriptif de PR dans
   `.git/pr-brief.md`, rédigés avant d'ouvrir la PR : première ligne `commit: <sha de HEAD>` (court ou complet), deuxième
   ligne le titre en `# …`, puis le corps (5 lignes minimum). Un brief rédigé pour
