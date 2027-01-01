@@ -335,12 +335,14 @@ def test_le_syndic_recoit_meme_s_il_a_coupe_ses_courriels(scene, monkeypatch):
 
 def test_une_demande_jamais_close_ne_garde_pas_ses_textes_sans_fin(scene):
     """Remise, jamais facturée : sans fin, rien ne s'effaçait. Le nom compte de la remise ; les
-    commentaires, du dernier geste — celui qu'on vient d'écrire ne part pas la nuit d'après."""
+    commentaires, du dernier geste — celui qu'on vient d'écrire ne part pas la nuit d'après.
+    Remise le jour même : à une date posée, l'an passait avant la purge d'essai (#4462)."""
+    le = horloge.aujourd_hui().isoformat()
     regler(scene)
     demande = scene.demander(motif="Le soir.")["id"]
     _posee(scene, demande)
     scene.geste(demande, "site")
-    scene.geste(demande, "remise", remis_par_nom="Le gardien", le="2026-12-30", lieu="main_propre")
+    scene.geste(demande, "remise", remis_par_nom="Le gardien", le=le, lieu="main_propre")
     r = scene.conseil.put(
         f"/acces/demandes/{demande}/commentaire", json={"commentaire": "Relancé."}
     )

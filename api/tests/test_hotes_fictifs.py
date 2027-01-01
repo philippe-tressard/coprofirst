@@ -96,6 +96,7 @@ _PAR_RAISON: dict[str, tuple[str, ...]] = {
         "get.docker.com",
         "pkg.cloudflare.com",
         "region1.v2.argotunnel.com",
+        "region2.v2.argotunnel.com",
         "argotunnel.com",
         "www.cloudflare.com",
         "playwright.azureedge.net",

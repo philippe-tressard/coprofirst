@@ -187,6 +187,14 @@ TOLERANCES = {
         "restreint une table servie. Après un retour en arrière, l'ancien code peut y écrire ce "
         "qu'elle refuse",
     ),
+    "cle_sans_suite": (
+        "RESSERREMENTS",
+        RESSERREMENTS,
+        RESSERREMENT_EXIGE_APRES,
+        "désigne une table servie sans dire ce que devient sa ligne : après un retour en arrière, "
+        "l'ancien code ne la délie pas et ne peut plus supprimer ce qu'elle désigne. Donner un "
+        "`ondelete` à la clé ; à défaut",
+    ),
 }
 
 

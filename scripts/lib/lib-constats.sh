@@ -2,7 +2,7 @@
 # =============================================================================
 #  lib-constats.sh — les trois verdicts d'un passage de contrôles, écrits UNE fois
 #
-#  Module SOURCÉ (mode 100644) par `check-reliability.sh` (C1 à C40) et par
+#  Module SOURCÉ (mode 100644) par `check-reliability.sh` (C1 à C41) et par
 #  `audit-securite.sh` (S1 à S6). Jamais exécuté par un cron.
 #
 #  POURQUOI ce module (30/10/2026). `ok`, `warn` et `fail` vivaient dans

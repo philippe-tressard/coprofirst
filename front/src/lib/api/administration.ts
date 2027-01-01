@@ -283,7 +283,7 @@ export const admin = {
 
 	/**
 	 *  Les derniers comptes rendus d'un passage de contrôles, tous nœuds
-	 *  confondus — `check-reliability.sh` (C1 à C40, `reliability`) ou l'audit de
+	 *  confondus — `check-reliability.sh` (C1 à C41, `reliability`) ou l'audit de
 	 *  sécurité nocturne (`audit-securite.sh`, S1 à S6, `audit_securite`) —, lus
 	 *  par `ControlesFiabilite`. Même route que `historiqueTache`, mais TYPÉE :
 	 *  l'écran lit `details.constats`, et un `any` retypé dans l'écran est ce que

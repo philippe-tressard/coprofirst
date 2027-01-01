@@ -30,6 +30,19 @@ INSTANTS_HOSTILES = {
 }
 
 
+def figer(monkeypatch, instant: datetime) -> None:
+    """L'horloge de l'application figée à `instant`, dates par défaut des modèles comprises.
+
+    `Field(default_factory=horloge.maintenant)` garde la FONCTION lue à l'import : remplacer
+    l'attribut du module laissait les lignes créées par un test datées de l'heure réelle, sous
+    une application à l'heure figée. L'écart passait inaperçu tant qu'il restait sous un an
+    (#4462, 01/01/2027) ; c'est donc le corps de la fonction qui change, et toutes ses
+    références le suivent. 🔒 `test_instants_hostiles.py`.
+    """
+    monkeypatch.setattr(horloge, "_INSTANT_FIGE", instant, raising=False)
+    monkeypatch.setattr(horloge.maintenant, "__code__", (lambda: _INSTANT_FIGE).__code__)  # noqa: F821
+
+
 def il_y_a_jours(jours: int) -> datetime:
     """Midi de Paris, `jours` jours civils avant aujourd'hui — en UTC naïf, comme la base."""
     jour = horloge.aujourd_hui() - timedelta(days=jours)
