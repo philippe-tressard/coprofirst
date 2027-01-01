@@ -49,7 +49,11 @@ class Cas:
     sert: str | None = "rpi1"  # le nœud qui répond au public à la fin ; None : aucun
     code: int = 1
     joignable: bool = True  # le pair répond-il encore à la fin ?
-    actif_du_pair: str = "rpi2"  # ce que dit le `.active` du pair, s'il a pris la main
+    #: Ce que dit le `.active` de (rpi1, rpi2) à la fin ; None : celui qui sert, des deux côtés.
+    actifs: tuple | None = None
+    publics: tuple | None = None  # les nœuds dont le .env a l'origine publique ; None : qui sert
+    reste: tuple = ()  # ce que la panne laisse tourner sans servir, et que le script doit DIRE
+    un_instant: bool = False  # deux primaires, le temps que le script le voie et arrête le pair
     noyau: str = "exit 0"  # ce que fait noyau-standby.sh, en tout dernier
     coupure: bool = True  # le tunnel de l'actif a-t-il été arrêté ?
     dit: tuple = ()  # motifs attendus au journal
@@ -113,7 +117,6 @@ CAS = [
     Cas(
         "l'URL publique ne répond jamais",
         pannes={"url-publique": True},
-        sert=None,
         dit=("ÉCHEC en phase 6", ANNULEE),
         courriel="phase 6",
     ),
@@ -127,6 +130,8 @@ CAS = [
         "aucun tunnel ne démarre : le retour arrière le DIT",
         pannes={"tunnel-rpi2": True, "tunnel-rpi1": True},
         sert=None,
+        actifs=("rpi1", "rpi1"),
+        publics=("rpi1",),
         dit=("ÉCHEC en phase 6", "tunnel de rpi1 n'a pas démarré"),
         tait=("maintenu/relancé",),
         courriel="SITE COUPÉ",
@@ -135,6 +140,8 @@ CAS = [
         "le pair devient injoignable après sa promotion : la base locale ne repart pas",
         pannes={"ssh-apres-promotion": True},
         sert=None,
+        actifs=("rpi2", "rpi1"),
+        publics=("rpi1",),
         joignable=False,
         dit=("Base locale NON relancée", ".active de ce nœud → rpi2"),
         tait=("rpi1 reste actif",),
@@ -147,17 +154,65 @@ CAS = [
         courriel="phase 4",
     ),
     Cas(
+        "le pair est injoignable au retour arrière, rien n'est promu : cela se dit",
+        pannes={"ssh-apres-coupure": True},
+        joignable=False,
+        dit=("BASCULE ANNULÉE", "n'est pas constaté à l'arrêt"),
+        tait=("rpi1 sert de nouveau",),
+        courriel="n'est pas constaté à l'arrêt",
+    ),
+    Cas(
+        "l'arrêt du tunnel du pair est refusé deux fois : il se reprend",
+        pannes={"url-publique": True, "tunnel-stop-rpi2": 2},
+        dit=("NON confirmé", ANNULEE),
+        courriel="rpi1 sert de nouveau",
+    ),
+    Cas(
+        "l'arrêt du tunnel du pair est toujours refusé : deux tunnels, et cela se dit",
+        pannes={"url-publique": True, "tunnel-stop-rpi2": True},
+        reste=("tunnel rpi2",),
+        dit=("NON confirmé", "n'est pas constaté à l'arrêt"),
+        tait=("rpi1 sert de nouveau", "tunnel et application arrêtés"),
+        courriel="n'est pas constaté à l'arrêt",
+    ),
+    Cas(
+        "SSH rompu en phase 5, la commande distante finit après l'isolement",
+        pannes={"orpheline-conteneurs": 1},
+        un_instant=True,
+        dit=("ÉCHEC en phase 5", ANNULEE),
+        courriel="rpi1 sert de nouveau",
+    ),
+    Cas(
+        "SSH rompu en phase 6, la boucle distante relance le tunnel du pair",
+        pannes={"orpheline-tunnel": 1},
+        dit=("ÉCHEC en phase 6", ANNULEE),
+        courriel="rpi1 sert de nouveau",
+    ),
+    Cas(
+        "la promotion aboutit en retard, sur une base dont l'arrêt était refusé",
+        pannes={"promotion-tardive": True, "compose-stop-base-rpi2": 3},
+        un_instant=True,
+        dit=("ÉCHEC en phase 4", ANNULEE),
+        courriel="rpi1 sert de nouveau",
+    ),
+    Cas(
+        "la promotion échoue net, l'arrêt du pair est refusé : le site revient, et cela se dit",
+        pannes={"promotion": True, "compose-stop-base-rpi2": True},
+        dit=("ÉCHEC en phase 4", "n'est pas constaté à l'arrêt"),
+        courriel="n'est pas constaté à l'arrêt",
+    ),
+    Cas(
         "un signal arrête le script pendant la phase 5 : le retour arrière se joue",
         pannes={"signal-rpi2": 1},
         dit=("ÉCHEC en phase 5", ANNULEE),
         courriel="phase 5",
     ),
     Cas(
-        "la fin manque (phase 7) : ce nœud ne se croit plus actif, et cela se dit",
-        pannes={"ssh-phase-7": True},
+        "la phase 7 échoue dès son premier geste : ce nœud ne se croit plus actif",
+        pannes={"chmod-rpi1": True},
         sert="rpi2",
-        actif_du_pair="rpi1",
-        code=255,  # celui de la commande qui a échoué
+        actifs=("rpi2", "rpi1"),
+        publics=("rpi1", "rpi2"),
         dit=("ÉCHEC en phase 7",),
         courriel="sa fin a échoué",
     ),
@@ -196,6 +251,13 @@ CAS = [
         coupure=False,
         dit=("AVANT la coupure",),
         courriel="rpi2",
+    ),
+    Cas(
+        "le jugement meurt sans rien écrire : rien n'est coupé",
+        pannes={"jugement-tue": True},
+        coupure=False,
+        dit=("AVANT la coupure",),
+        courriel="sans réponse",
     ),
     Cas(
         "une limite de démarrage plus longue admet une résolution lente",
@@ -316,7 +378,9 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
     gestes = (banc / "gestes").read_text()
     courriels = (banc / "courriels").read_text()
     journal = r.stdout + r.stderr
-    ecarts = [*etat["violations"]]
+    ecarts = [] if cas.un_instant else sorted(set(etat["violations"]))
+    if cas.un_instant and not etat["violations"]:
+        ecarts.append("la panne posée n'a pas produit deux primaires : le cas n'éprouve rien")
     if r.returncode != cas.code:
         ecarts.append(f"code {r.returncode}, attendu {cas.code}")
     if "INTERDIT" in gestes:
@@ -334,20 +398,30 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
         for n, e in etat["noeuds"].items()
         if e["tunnel"] == "active" and complet <= set(e["services"]) and e["base"] == "primaire"
     ]
-    if cas.sert and sert != [cas.sert]:
+    #  L'état final se juge dans TOUS les cas : un cas où personne ne sert aussi.
+    if sert != ([cas.sert] if cas.sert else []):
         ecarts.append(f"sert : {sert or 'personne'}, attendu {cas.sert} — {etat['noeuds']}")
-    if cas.sert:
-        for n, attendu in (
-            ("rpi1", cas.sert),
-            ("rpi2", cas.actif_du_pair if cas.sert == "rpi2" else "rpi1"),
-        ):
-            actif = (banc / n / ".active").read_text().strip()
-            if actif != attendu:
-                ecarts.append(f".active de {n} dit {actif}, attendu {attendu}")
-        for n in ("rpi1", "rpi2"):
-            publique = "ORIGIN=https://" in (banc / n / ".env").read_text()
-            if publique != (n == cas.sert):
-                ecarts.append(f"le .env de {n} n'a pas l'origine de son rôle")
+    reste = tuple(
+        f"tunnel {n}"
+        for n, e in etat["noeuds"].items()
+        if n not in sert and e["tunnel"] == "active"
+    )
+    if reste != cas.reste:
+        ecarts.append(f"actif sur un nœud qui ne sert pas : {reste}, attendu {cas.reste}")
+    primaires = [
+        n
+        for n, e in etat["noeuds"].items()
+        if "postgres" in e["services"] and e["base"] == "primaire"
+    ]
+    if len(primaires) > 1:
+        ecarts.append("deux primaires à la fin")
+    publics = cas.publics if cas.publics is not None else (cas.sert,)
+    for n, attendu in zip(("rpi1", "rpi2"), cas.actifs or (cas.sert, cas.sert), strict=True):
+        actif = (banc / n / ".active").read_text().strip()
+        if actif != attendu:
+            ecarts.append(f".active de {n} dit {actif}, attendu {attendu}")
+        if ("ORIGIN=https://" in (banc / n / ".env").read_text()) != (n in publics):
+            ecarts.append(f"le .env de {n} n'a pas l'origine de son rôle")
     ecarts += [f"journal muet sur « {m} »" for m in cas.dit if m not in journal]
     ecarts += [f"le journal dit « {m} »" for m in cas.tait if m in journal]
     if cas.courriel is None and courriels:

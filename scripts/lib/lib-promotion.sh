@@ -87,8 +87,9 @@ decider_base_au_retrait() {
 #  $1 PROMU (true|false) · $2 rôle de la base du pair, relu APRÈS son isolement
 #  → DEMARRER | ABSTENIR:<raison>
 #  Le primaire local (arrêté en phase 3) ne reprend que si le pair ne porte plus
-#  de primaire. L'isolement ne rend pas son échec (`|| true`) : c'est la relecture
-#  qui le dit. Un pair illisible n'est pas un pair isolé — le site reste coupé,
+#  de primaire. C'est la relecture qui le dit, pas l'isolement. « réplique » après
+#  une promotion veut dire que l'arrêt n'a pas pris : l'appelant insiste, puis relit
+#  le pair après la relance (`retirer_le_pair`, #4468). Un pair illisible n'est pas un pair isolé — le site reste coupé,
 #  ce qui se répare ; deux primaires, non.
 decider_base_au_rollback() {
     [ "${1:-false}" = true ] || { echo DEMARRER; return; }

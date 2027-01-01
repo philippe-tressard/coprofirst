@@ -9,9 +9,10 @@
 #  piège ne voit pas non plus une variable absente (`set -u`) ni un `exit`.
 #
 #  D'où la règle : le retour arrière se décide à la SORTIE du script, sur un
-#  état — « une phase est ouverte, et rien ne l'a refermée ». Peu importe ce qui
-#  a fait sortir, et d'où : le piège EXIT voit tout, une seule fois, et jamais
-#  depuis un sous-shell. 🔒 `scripts/ci/banc_bascule.py` joue le vrai script sur
+#  état — « une phase est ouverte, et rien ne l'a refermée ». Une
+#  commande en échec, une variable absente, un signal : le piège EXIT les voit,
+#  une seule fois, et jamais depuis un sous-shell. Il ne voit PAS un arrêt forcé
+#  (`kill -9`), une coupure de courant, ni un SSH figé. 🔒 `scripts/ci/banc_bascule.py` joue le vrai script sur
 #  deux nœuds simulés, une panne à la fois, et refuse un piège ERR qui décide.
 #
 #  L'appelant fournit `log`, `DRY_RUN`, `REPO`, `SELF`, `SELF_IP`, `PEER`,
@@ -69,8 +70,9 @@ sortie_de_bascule() {  # $1 = code de sortie du script
 }
 
 # ── Décider avant de couper ──────────────────────────────────────────────────
-#  Une raison de ne PAS couper, ou rien. Ne fait que LIRE : jouée aussi en
-#  `--dry-run`. Ce qui ne se lit pas est une raison, jamais un feu vert.
+#  Écrit « OUI », ou une raison de ne PAS couper. Ne fait que LIRE : jouée aussi en
+#  `--dry-run`. Ce qui ne se lit pas est une raison, jamais un feu vert — et le
+#  VIDE non plus : un sous-shell tué n'écrit rien. Seul « OUI » laisse couper.
 raison_de_ne_pas_couper() {
     local role n v
     role=$(role_base_pair)
@@ -90,6 +92,7 @@ raison_de_ne_pas_couper() {
             *) echo "le tunnel de $n ne démarrerait pas : ${v#*:}"; return 0 ;;
         esac
     done
+    echo OUI
 }
 
 #  Rend 0 si l'on peut couper. Une raison se relit une fois, 20 s plus tard : un
@@ -97,12 +100,13 @@ raison_de_ne_pas_couper() {
 peut_on_couper() {
     local raison
     raison=$(raison_de_ne_pas_couper)
-    if [ -n "$raison" ]; then
-        log "  ⚠ $raison — relu dans 20 s."
+    if [ "$raison" != OUI ]; then
+        log "  ⚠ ${raison:-vérification sans réponse} — relu dans 20 s."
         sleep 20
         raison=$(raison_de_ne_pas_couper)
     fi
-    [ -n "$raison" ] || { log "  → $PEER peut prendre la main : réplique à jour, noms du tunnel résolus à temps sur les deux nœuds."; return 0; }
+    raison=${raison:-vérification sans réponse}
+    [ "$raison" != OUI ] || { log "  → $PEER peut prendre la main : réplique à jour, noms du tunnel résolus à temps sur les deux nœuds."; return 0; }
     log "⛔ Bascule annulée AVANT la coupure : $raison. Le site n'a pas été touché."
     $DRY_RUN || alert_if_not_in_cooldown \
         "[5Hostachy] ⚠️ Bascule annulée avant la coupure — $SELF reste actif" \
@@ -124,17 +128,29 @@ Si ce sont les noms, sur le nœud nommé :
 #  promue. Le primaire local ne reprend qu'une fois le pair RELU sans primaire
 #  (#2318) — jamais deux primaires. Un SSH qui hoquette se reprend : conclure
 #  « illisible » sur un essai laisserait le site coupé pour rien.
-#  Ce qu'il dit, il l'a lu : « relancé » ne s'écrit que sur un état constaté.
+#
+#  « réplique » après l'arrêt d'une base promue veut dire que l'arrêt n'a PAS pris,
+#  et qu'une promotion en retard peut encore aboutir. On insiste trois fois ; puis
+#  on relance quand même ici, et `retirer_le_pair` relit : s'abstenir couperait le
+#  site pour une simple réplique, quand la promotion a échoué net.
+#
+#  Ce qu'il dit, il l'a lu : « sert de nouveau » ne s'écrit que si ce nœud répond ET
+#  que le pair, relu APRÈS la relance, n'a plus ni tunnel, ni application, ni primaire.
 retour_arriere() {  # $1 = la phase en échec
-    local phase=$1 base_locale essai tunnel=non api=non
+    local phase=$1 base_locale role essai tunnel=non api=non
     log "⚠️  ÉCHEC en phase $phase — retour arrière en cours..."
-    verrou_dater   # il dure jusqu'à six minutes : le verrou, posé à la coupure, expirerait sous lui
+    verrou_dater   # il dure jusqu'à huit minutes : le verrou, posé à la coupure, expirerait sous lui
     for essai in 1 2 3; do
         isoler_application_du_pair
         isoler_base_pair_si_promue   # `lib-promotion.sh` — jamais deux primaires
-        base_locale=$(decider_base_au_rollback "$PROMU" "$("$PROMU" && role_base_pair)")
-        [ "$base_locale" = DEMARRER ] && break
-        log "  ⚠ ${base_locale#ABSTENIR:} (essai $essai sur 3)."
+        role=$("$PROMU" && role_base_pair)
+        base_locale=$(decider_base_au_rollback "$PROMU" "$role")
+        if [ "$base_locale" = DEMARRER ]; then
+            { ! "$PROMU" || [ "$role" = absente ]; } && break
+            log "  ⚠ la base de $PEER tourne encore ($role) : son arrêt n'a pas pris (essai $essai sur 3)."
+        else
+            log "  ⚠ ${base_locale#ABSTENIR:} (essai $essai sur 3)."
+        fi
         [ "$essai" -lt 3 ] && sleep 5
     done
 
@@ -162,31 +178,89 @@ retour_arriere() {  # $1 = la phase en échec
     else
         log "  ⚠ Le tunnel de $SELF n'a pas démarré en 120 s — systemd le relance encore (systemctl status cloudflared)."
     fi
+    retirer_le_pair 0   # tôt : une commande rompue a pu finir chez lui après l'isolement
     if attendre_200 "${ATTENTE_API_RETOUR:-90}" 2 http_code http://localhost/api/health 3 >/dev/null; then
         api=oui; log "  → L'API locale répond."
     else
         log "  ⚠ L'API locale ne répond pas — docker logs hostachy_api --tail 50."
     fi
 
-    if [ "$tunnel" = oui ] && [ "$api" = oui ]; then
+    #  Plus long que la boucle de la phase 6 (90 s), qui peut survivre à son SSH.
+    retirer_le_pair 120
+
+    if [ "$tunnel" = oui ] && [ "$api" = oui ] && [ "$RESTE_CHEZ_LE_PAIR" = RIEN ]; then
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste actif."
         alert_if_not_in_cooldown \
             "[5Hostachy] ⚠️ Bascule ANNULÉE — phase $phase — $SELF reste actif" \
             "La bascule du $(date '+%d/%m/%Y à %H:%M') a échoué en phase : $phase
-Le retour arrière s'est joué : $SELF ($SELF_IP) sert de nouveau.
+Le retour arrière s'est joué : $SELF sert de nouveau, et $PEER est relu à l'arrêt.
 $(conseil_apres_retour)
 Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+    elif [ "$tunnel" = oui ] && [ "$api" = oui ]; then
+        log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF répond, mais $PEER n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR."
+        alerter_pair_non_retire "$phase"
     else
+        [ "$RESTE_CHEZ_LE_PAIR" = RIEN ] || log "  ⚠ $PEER n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR."
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste l'actif, mais il ne sert PAS encore (tunnel démarré : $tunnel, API : $api)."
-        alerter_site_coupe "$phase" "$SELF a repris la base, mais ne sert pas encore (tunnel démarré : $tunnel, API : $api)" "$(conseil_apres_retour)"
+        alerter_site_coupe "$phase" "$SELF a repris la base, mais ne sert pas encore (tunnel démarré : $tunnel, API : $api) ; chez $PEER : $RESTE_CHEZ_LE_PAIR" "$(conseil_apres_retour)"
     fi
+}
+
+#  PURE : ce qui tourne encore chez le pair, ou « RIEN ». Le non-lu se dit aussi.
+#  $1 état de l'unité du tunnel · $2 conteneurs de l'application · $3 rôle de sa
+#  base · $4 PROMU — sans promotion, sa réplique est à sa place.
+reste_chez_le_pair() {
+    local r=""
+    case "${1:-}" in
+        inactive|failed) ;;
+        '') r="$r, tunnel non lu" ;;
+        *)  r="$r, tunnel encore « $1 »" ;;
+    esac
+    case "${2:-}" in
+        0) ;;
+        ''|*[!0-9]*) r="$r, conteneurs non comptés" ;;
+        *) r="$r, $2 conteneur(s) de l'application en marche" ;;
+    esac
+    case "${3:-}" in
+        absente) ;;
+        replique_ok|replique_ko)
+            [ "${4:-false}" = true ] && r="$r, base encore en marche (réplique dont la promotion peut aboutir)" ;;
+        primaire) r="$r, base PRIMAIRE en marche" ;;
+        *) r="$r, base non lue" ;;
+    esac
+    r=${r#, }
+    echo "${r:-RIEN}"
+}
+
+#  Relire le pair, et arrêter ce qui y tourne encore, pendant $1 secondes au plus
+#  (une reprise au moins). Un SSH rompu laisse sa commande FINIR chez le pair, donc
+#  après l'isolement. Pose RESTE_CHEZ_LE_PAIR : « RIEN », ou ce qui reste.
+RESTE_CHEZ_LE_PAIR="non relu"
+retirer_le_pair() {
+    local fin lu reprises=0
+    fin=$(( $(date +%s) + $1 ))
+    while :; do
+        lu=$($SSH_CMD "$SSH_NOEUDS_COMPTE@$PEER_IP" "echo \"tunnel \$(systemctl is-active cloudflared 2>/dev/null)\"; $COMPTER_APPLICATIFS" 2>/dev/null)
+        RESTE_CHEZ_LE_PAIR=$(reste_chez_le_pair \
+            "$(sed -n 's/^tunnel //p' <<< "$lu")" "$(grep -v '^tunnel' <<< "$lu")" "$(role_base_pair)" "$PROMU")
+        RESTE_CHEZ_LE_PAIR=${RESTE_CHEZ_LE_PAIR:-"non relu"}
+        [ "$RESTE_CHEZ_LE_PAIR" = RIEN ] && return 0
+        [ "$reprises" -gt 0 ] && [ "$(date +%s)" -ge "$fin" ] && return 1
+        log "  ⚠ $PEER, relu : $RESTE_CHEZ_LE_PAIR — nouvel arrêt."
+        isoler_application_du_pair
+        isoler_base_pair_si_promue
+        reprises=$((reprises + 1))
+        sleep 10
+    done
 }
 
 #  L'application et le tunnel du pair, puis son `.env` s'il avait pris le rôle
 #  actif (phase 5) : un standby resté sur l'origine publique est un écart de rôle.
 isoler_application_du_pair() {
-    local sh="cd /opt/5hostachy || exit 1; sudo -n systemctl stop cloudflared 2>/dev/null; docker compose stop $SERVICES_APPLICATIFS 2>/dev/null"
-    "$PROMU" && sh="$sh; . scripts/lib/lib-env-role.sh && env_role_appliquer .env standby $PEER_IP"
+    #  Chaque geste compte : par `;`, seul le code du dernier était rendu.
+    local sh="cd /opt/5hostachy || exit 1; rc=0; sudo -n systemctl stop cloudflared 2>/dev/null || rc=1; docker compose stop $SERVICES_APPLICATIFS 2>/dev/null || rc=1"
+    "$PROMU" && sh="$sh; { . scripts/lib/lib-env-role.sh && env_role_appliquer .env standby $PEER_IP; } || rc=1"
+    sh="$sh; exit \$rc"
     if $SSH_CMD "$SSH_NOEUDS_COMPTE@$PEER_IP" "$sh" 2>/dev/null; then
         log "  → $PEER : tunnel et application arrêtés."
     else
@@ -202,6 +276,19 @@ conseil_apres_retour() {
         "⚠ $PEER n'a plus de réplique : sa base, promue puis isolée, est arrêtée. À refaire, sur $PEER :" \
         "  sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui" \
         "Jamais de « docker compose up » sur $PEER : ce serait un second primaire." ""
+}
+
+alerter_pair_non_retire() {  # $1 = phase
+    alert_if_not_in_cooldown \
+        "[5Hostachy] ⚠️ Bascule ANNULÉE — phase $1 — $PEER n'est pas constaté à l'arrêt" \
+        "La bascule du $(date '+%d/%m/%Y à %H:%M') a échoué en phase : $1
+Le retour arrière s'est joué et $SELF ($SELF_IP) répond, mais $PEER ($PEER_IP) n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR.
+
+Un tunnel resté actif chez lui prend une partie des visites ; une base primaire y ferait un second primaire. À arrêter sur $PEER :
+  sudo systemctl stop cloudflared
+  cd /opt/5hostachy && docker compose stop $SERVICES_APPLICATIFS$("$PROMU" && echo " $SERVICE_BASE")
+$(conseil_apres_retour)
+Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
 }
 
 alerter_site_coupe() {  # $1 = phase · $2 = raison · $3 = conseil, ou rien

@@ -81,11 +81,39 @@ def ssh(args: list[str]) -> int:
     with Etat() as e:
         if e["promu"] and panne(e, "ssh-apres-promotion"):
             return 255
-        if "/.active" in commande and "echo" in commande and panne(e, "ssh-phase-7"):
+        if e.get("coupe") and panne(e, "ssh-apres-coupure"):
             return 255
+        #  Le SSH se rompt, la commande distante continue : elle finira APRÈS l'isolement.
+        if "demarrer_conteneurs" in commande and panne(e, "orpheline-conteneurs"):
+            e["differee"] = commande.replace("/opt/5hostachy", str(BANC / cible))
+            return 255
+        if "while" in commande and panne(e, "orpheline-tunnel"):
+            e["boucle_jusqu_a"] = e["horloge"] + 90
+            return 255
+        #  Le sous-shell qui JUGE, avant la coupure, meurt sans rien écrire.
+        if "getent" in commande and panne(e, "jugement-tue"):
+            os.kill(_enfant_du_script(), signal.SIGKILL)
     env = {**os.environ, "BANC_NOEUD": cible}
     commande = commande.replace("/opt/5hostachy", str(BANC / cible))
     return subprocess.run([os.environ["BANC_BASH"], "-c", commande], env=env).returncode
+
+
+def _enfant_du_script() -> int:
+    """Le processus né directement du script, dont celui-ci descend."""
+    script, pid = int((BANC / "pid").read_text()), os.getpid()
+    while True:
+        parent = int(subprocess.check_output(["ps", "-o", "ppid=", "-p", str(pid)]))
+        if parent == script:
+            return pid
+        assert parent > 1, "le script n'est pas un ancêtre"
+        pid = parent
+
+
+def passer(e: dict, secondes: float) -> None:
+    """Le temps passe — et une boucle orpheline, chez le pair, relance son tunnel."""
+    e["horloge"] += secondes
+    if e["horloge"] < e.get("boucle_jusqu_a", 0):
+        e["noeuds"]["rpi2"]["tunnel"] = "active"
 
 
 def psql(requete: str) -> int:
@@ -96,6 +124,10 @@ def psql(requete: str) -> int:
         if "pg_promote" in requete:
             if panne(e, "promotion"):
                 return 1
+            if panne(e, "promotion-tardive"):
+                e["promotion_en_attente"] = True
+                print("f")
+                return 0
             n["base"] = "primaire"
             e["promu"] = True
             geste("promotion")
@@ -148,6 +180,18 @@ def docker(args: list[str]) -> int:
             geste(f"{args[1]} {' '.join(services)}")
             if args[1] == "up" and panne(e, f"signal-{NOEUD}"):
                 os.kill(int((BANC / "pid").read_text()), signal.SIGTERM)
+            differee = None
+            if args[1] == "up" and NOEUD == "rpi1" and "api" in services:
+                passer(e, 5)
+                differee = e.pop("differee", None)
+                if (
+                    e.pop("promotion_en_attente", False)
+                    and "postgres" in e["noeuds"]["rpi2"]["services"]
+                ):
+                    e["noeuds"]["rpi2"]["base"] = "primaire"
+        if differee:
+            env = {**os.environ, "BANC_NOEUD": "rpi2"}
+            subprocess.run([os.environ["BANC_BASH"], "-c", differee], env=env)
     return 0
 
 
@@ -172,7 +216,10 @@ def systemctl(args: list[str]) -> int:
                 return 1
             n["tunnel"] = "active"
         elif args[0] == "stop":
+            if panne(e, f"tunnel-stop-{NOEUD}"):
+                return 1
             n["tunnel"] = "inactive"
+            e["coupe"] = e.get("coupe") or NOEUD == "rpi1"
     return 0
 
 
@@ -204,7 +251,7 @@ def horloge(args: list[str]) -> int:
 
 def avancer(secondes: float) -> int:
     with Etat() as e:
-        e["horloge"] += secondes
+        passer(e, secondes)
     return 0
 
 
@@ -251,7 +298,10 @@ def main() -> int:
         return resoudre()
     if nom == "python3":
         return python(args)
-    return 0  # rsync, chown, chmod : sans objet ici
+    if nom == "chmod":
+        with Etat() as e:
+            return int(panne(e, f"chmod-{NOEUD}"))
+    return 0  # rsync, chown : sans objet ici
 
 
 if __name__ == "__main__":

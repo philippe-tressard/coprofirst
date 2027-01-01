@@ -58,7 +58,7 @@ Tourne chaque nuit sur chaque RPi (heure : `infra/points-entree/`). Le RPi qui n
 | 2 | Arrêt cloudflared local + conteneurs locaux, puis copie de l'état WhatsApp **à froid** (à chaud, il arrivait déchiré : panne du 24/07/2026) |
 | 3 | La réplique du pair rattrape le primaire local, qui s'arrête |
 | 4 | La réplique du pair est **promue** primaire |
-| 5 | Démarrage conteneurs peer + health check API (60s max) |
+| 5 | Démarrage conteneurs peer + health check API (150 s max) |
 | 6 | Démarrage cloudflared peer, repris pendant 90 s (un dépassement de la limite de son unité n'est pas définitif) + vérification URL publique (90s max) |
 | 7 | Mise à jour flags `.active` ; l'ancien primaire est reconstruit en réplique (`reconstruire-replique.sh`) |
 
@@ -68,8 +68,9 @@ En cas d'échec en phases 2 à 6, quelle que soit la commande (`lib-retour-arrie
 
 1. le pair est isolé — tunnel, application, puis sa base si elle a été promue — et **relu** ;
 2. s'il ne porte plus de primaire, la base locale repart, puis l'application, puis le tunnel (repris pendant 120 s) ;
-3. s'il en porte encore un, ou s'il est illisible, la base locale ne repart **pas** (jamais deux primaires), le tunnel local non plus, et `.active` de ce nœud désigne le pair ;
-4. un courriel dit l'état **constaté** — le nœud sert de nouveau, ou « SITE COUPÉ » avec les gestes — et, après une promotion, la commande qui refait la réplique du pair.
+3. le pair est relu **après** la relance, et ce qui y tourne encore (tunnel, application, base promue) est arrêté de nouveau, pendant deux minutes au plus — une commande dont le SSH s'est rompu finit chez lui après l'isolement ;
+4. s'il porte encore un primaire avant la relance, ou s'il est illisible, la base locale ne repart **pas** (jamais deux primaires), le tunnel local non plus, et `.active` de ce nœud désigne le pair ;
+5. un courriel dit l'état **constaté** — le nœud sert de nouveau et le pair est à l'arrêt, le pair n'est pas constaté à l'arrêt, ou « SITE COUPÉ », avec les gestes — et, après une promotion, la commande qui refait la réplique du pair.
 
 Le script entier se joue sur deux nœuds simulés, une panne à la fois : `python scripts/ci/banc_bascule.py --selftest` (CI, job `test-scripts`).
 
