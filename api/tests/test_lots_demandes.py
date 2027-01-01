@@ -242,6 +242,19 @@ BAUX_QUI_FINISSENT = {
     "même nom, quelqu'un en place": (("Leroy", "Marc"), "en place", False),
     "même nom, un suivant": (("Leroy", "Marc"), "suivant", False),
     "autre nom, un suivant": (("Perrin", "Marc"), "suivant", False),
+    "le sien, second prénom au bail, un suivant": (("Leroy", "Zoé Anne"), "suivant", True),
+    "le sien, second prénom au bail, quelqu'un": (("Leroy", "Zoé Anne"), "en place", True),
+    "le sien, second prénom abrégé, un suivant": (("Leroy", "Zoé A."), "suivant", True),
+    "le sien et celui d'un autre, un suivant": (("Leroy", "Marc et Zoé"), "suivant", True),
+    "celui d'un autre et le sien, un suivant": (("Leroy", "Zoé et Marc"), "suivant", True),
+    #  Un trait d'union ne fait qu'un prénom, et le sien n'est pas le premier : un autre, peut-être.
+    "prénom composé, un suivant": (("Leroy", "Zoé-Anne"), "suivant", False),
+    "le sien en second, un suivant": (("Leroy", "Anne Zoé"), "suivant", False),
+    #  Le bail ne dit pas lequel des deux : le conseil répond.
+    "couple, un suivant": (("M. et Mme Leroy", None), "suivant", False),
+    "couple et prénom, un suivant": (("M. et Mme Leroy", "Zoé"), "suivant", False),
+    "initiale, un suivant": (("Leroy", "Z."), "suivant", False),
+    "nom de naissance, un suivant": (("Leroy née Petit", "Zoé"), "suivant", False),
 }
 
 
@@ -373,7 +386,7 @@ def test_meme_foyer_laisse_a_chacun_son_bail(moteur, cs, logements):
         assert (bail.locataire_id, bail.locataire_prenom) == (None, "Marc")
 
 
-@pytest.mark.parametrize("prenom", ["Zoé", "Marc"])
+@pytest.mark.parametrize("prenom", ["Zoé", "Zoé Anne", "Marc et Zoé", "Marc", "Zoé-Anne"])
 def test_la_trace_sans_bail_ne_double_pas_celle_du_bail(moteur, cs, prenom):
     """Son bail la rejoint : c'est lui qui le dit. Celui d'un autre de sa famille ne la dit pas."""
     with Session(moteur) as s:
@@ -392,7 +405,11 @@ def test_la_trace_sans_bail_ne_double_pas_celle_du_bail(moteur, cs, prenom):
                 GesteBail.locataire_id == qui,
             )
         ).all()
-        assert traces == ([bail.id] if prenom == "Zoé" else [None])
+        le_sien = prenom not in ("Marc", "Zoé-Anne")
+        assert traces == ([bail.id] if le_sien else [None])
+        assert (bail.locataire_id, bail.locataire_prenom) == (
+            (qui, None) if le_sien else (None, prenom)
+        )
 
 
 @pytest.mark.parametrize("porte", ["fichier", "mes lots"])

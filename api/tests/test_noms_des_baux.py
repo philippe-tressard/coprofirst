@@ -104,6 +104,7 @@ A_CONFIRMER = {
     "famille et prénom": (("Famille Durand Martin", None), ("Martin", "Luc")),
     "une particule seule": (("de", "Luc"), ("de Durand", "Paul")),
     "une particule seule, sans prénom": (("Le", None), ("Le Durand", "Paul")),
+    "une particule seule, second prénom": (("Le", "Paul Martin"), ("Le Durand", "Paul")),
     "inversés, l'autre second prénom": (("Martin Luc", "Durand"), ("Durand", "Luc")),
     "rien de lisible": (("—", "Martin"), ("Martin", "Paul")),
 }

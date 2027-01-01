@@ -174,6 +174,19 @@ def test_la_dispense_du_meme_nom_tient_a_un_reglage(moteur, monkeypatch):
 
 
 @pytest.mark.parametrize(
+    ("prenom", "elle_seule"), [("Zoé", True), ("Zoé Anne", True), ("Zoé-Anne", False)]
+)
+def test_son_bail_saisi_ne_fait_pas_un_second_locataire(moteur, cs, prenom, elle_seule):
+    """Elle a le logement, et le bail saisi à son nom n'est pas encore lié à son compte."""
+    with Session(moteur) as s:
+        lot = logement(s)
+        locataire(s, "Leroy", "Zoé", lot)
+        s.add(LocationBail(lot_id=lot.id, locataire_nom="Leroy", locataire_prenom=prenom))
+        s.commit()
+    assert len(lire(cs)) == int(not elle_seule)
+
+
+@pytest.mark.parametrize(
     ("nom", "prenom", "le_sien"), [("Leroy", "Zoé", True), ("Durand", "Leroy", False)]
 )
 def test_un_bail_saisi_avant_l_inscription(moteur, cs, nom, prenom, le_sien):

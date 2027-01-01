@@ -10,7 +10,8 @@ qui disent qui loue (`second_locataire`) :
 
 Les champs se comparent un à un : le nom au nom, le prénom au prénom. Deux exceptions : les deux
 champs saisis l'un à la place de l'autre — le nom en entier, le prénom à un second prénom près —, et
-le prénom répété dans le champ du nom.
+le prénom répété dans le champ du nom. Sous le même nom, en entier, le champ du prénom peut en dire
+plus que le sien : un second à la suite (« Marc Antoine »), ou celui d'un autre (« Marc et Zoé »).
 
 **Avec un prénom**, le champ du nom est un nom de famille, en un ou plusieurs mots. **Sans prénom**,
 deux mots séparés par une espace peuvent être un nom ET un prénom : le conseil répond, sauf si le
@@ -88,6 +89,16 @@ def _meme_prenom(saisi: str, prenom: Optional[str]) -> bool:
     return _exactement(saisi, prenom) or bool(communs and un[:communs] == autre[:communs])
 
 
+def _dit_le_prenom(saisi: str, prenom: Optional[str]) -> bool:
+    """Le sien ouvre-t-il ce champ, ou ce qui suit « et » ? Un trait d'union ne sépare rien :
+    « Marc-Antoine » n'est pas Marc."""
+    return any(
+        _exactement(" ".join(mots[:rang]), prenom)
+        for mots in map(str.split, _split_name_candidates(saisi))
+        for rang in range(1, len(mots) + 1)
+    )
+
+
 def _sans_ce_qui_precede(saisi: str) -> str:
     return _DEVANT_UN_NOM.sub("", saisi.strip())
 
@@ -123,6 +134,8 @@ def porte_ce_nom(bail: LocationBail, compte: Nomme) -> bool:
         return seul or _exactement(dit, nom) or nomme_la_personne(dit, nom, prenom)
     if _le_dit(bail.locataire_prenom, prenom):
         return _le_dit(dit, nom) or nomme_la_personne(dit, nom, prenom)
+    if _dit_le_prenom(bail.locataire_prenom, prenom):
+        return _exactement(dit, nom)
     return _meme_prenom(dit, prenom) and _exactement(bail.locataire_prenom, nom)
 
 
