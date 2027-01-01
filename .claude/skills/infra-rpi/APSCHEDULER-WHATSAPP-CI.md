@@ -197,3 +197,6 @@ le seul moyen de tester une décision de bascule sans les deux RPi. Lancer : `ba
   sans le `|| true`, `set -e` tue le script quand le producteur sort non nul.
   `python scripts/ci/pipe_grep_quiet.py` refuse les deux formes ; son `--selftest` en prouve le
   mécanisme.
+- **Un `exec` sans commande redirige le shell, pas sa ligne** (#4473) : `exec 9>verrou 2>/dev/null`
+  tait l'erreur standard de tout le reste du script. Écrire `{ exec 9>verrou; } 2>/dev/null`
+  (🔒 `api/tests/test_exec_sans_commande.py`).
