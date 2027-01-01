@@ -172,10 +172,19 @@ SON_ADRESSE = "martin@exemple.test"
 
 @pytest.mark.parametrize("porte", PORTES)
 @pytest.mark.parametrize("courriel", [SON_ADRESSE, None])
-@pytest.mark.parametrize("nom", ["de Durand", "Durand Leroy Morel"])
-def test_logement_cave_et_parking_au_meme_nom(moteur, porte, courriel, nom):
+@pytest.mark.parametrize(
+    ("nom", "au_compte"),
+    [
+        ("de Durand", "de Durand"),
+        ("de Durand", "Durand"),
+        ("Durand Leroy Morel", "Durand Leroy Morel"),
+        ("Durand Leroy Morel", "Durand"),
+        ("Durand Leroy Morel", "Morel"),
+    ],
+)
+def test_logement_cave_et_parking_au_meme_nom(moteur, porte, courriel, nom, au_compte):
     lots = _saisir(moteur, porte, nom, "Martin", NATURES, locataire_email=courriel)
-    qui = _inscrire(moteur, porte, lots, nom, "Martin", email=SON_ADRESSE)
+    qui = _inscrire(moteur, porte, lots, au_compte, "Martin", email=SON_ADRESSE)
     siens, baux = _ce_qu_elle_a(moteur, qui)
     if porte == "bailleur" and not courriel:
         #  De plusieurs baux, son bailleur inscrit ne désigne que le logement.
