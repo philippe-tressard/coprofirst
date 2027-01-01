@@ -148,7 +148,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "réponse inattendue"                       INCONNU "$(verdict_noms_du_tunnel "Permission denied")"
     t "durée illisible"                          INCONNU "$(verdict_noms_du_tunnel "noms ok ? 15s")"
     echo "== pourquoi il ne démarre pas =="
-    H=2027-01-01T01:00:00Z   # la forme de `journalctl -o cat` : ni date ni hôte devant
+    H=$(date -u +%FT%TZ)   # la forme de `journalctl -o cat` : ni date ni hôte devant
     DEBUT="Starting cloudflared.service - cloudflared...
 $H INF Starting tunnel tunnelID=x
 $H WRN No ingress rules were defined in provided config (if any) nor from the cli
