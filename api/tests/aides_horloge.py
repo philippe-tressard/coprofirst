@@ -12,7 +12,9 @@ d'heure ne le déplace d'un jour. Pour une ancienneté que l'application compte 
 civils, c'est la seule écriture admise (`test_anciennete_jours_civils.py`).
 """
 
+import os
 from datetime import UTC, datetime, time, timedelta
+from pathlib import Path
 
 from app.utils import horloge
 
@@ -47,3 +49,11 @@ def il_y_a_jours(jours: int) -> datetime:
     """Midi de Paris, `jours` jours civils avant aujourd'hui — en UTC naïf, comme la base."""
     jour = horloge.aujourd_hui() - timedelta(days=jours)
     return horloge.de_paris(datetime.combine(jour, time(12)))
+
+
+def vieillir(chemin: Path, *, heures: float) -> None:
+    """La date d'écriture d'un fichier, `heures` avant l'heure de l'APPLICATION : c'est à elle
+    que l'âge d'un fichier se juge. Prise à l'horloge de la machine, elle ne vaut plus rien dès
+    que l'une des deux est figée ou avancée (#4464)."""
+    instant = (horloge.maintenant() - timedelta(hours=heures)).replace(tzinfo=UTC).timestamp()
+    os.utime(chemin, (instant, instant))

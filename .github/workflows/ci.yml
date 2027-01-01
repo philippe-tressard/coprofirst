@@ -23,8 +23,8 @@ on:
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
-  #  Chaque nuit sur `main` (#3454, arbitrage du 13/12/2026) : la suite jouée deux ans
-  #  plus tard, seule ; WebKit s'y installe sans tests, son cache sous `main` (`tranche-e2e.sh`) ;
+  #  Chaque nuit sur `main` (#3454, arbitrage du 13/12/2026) : les suites jouées deux ans
+  #  plus tard, seules ; WebKit s'y installe sans tests, son cache sous `main` (`tranche-e2e.sh`) ;
   #  un rouge ouvre un ticket par l'alerte d'échec. 03:07 UTC : hors MEP et autres créneaux.
   schedule:
     - cron: "7 3 * * *"
@@ -421,13 +421,12 @@ jobs:
   # ── Backend: la suite pytest, sur PostgreSQL, en tranches (#4063) ─
   #  Vers `main` (PR et push), la suite tourne dans « Suite pytest sur PostgreSQL »
   #  (`postgresql.yml`), requis lui aussi : ici, les PR vers `dev` et le lancement à la
-  #  main. 🔒 test_suite_postgresql_une_fois.py tient les deux déclencheurs ensemble.
-  #  Comme les tranches de Playwright, plus bas : rien de `matrix` dans une commande, le
-  #  poste joue la suite entière.
+  #  main. 🔒 test_suite_postgresql_une_fois.py tient les deux déclencheurs ensemble. Rien de `matrix`
+  #  dans une commande : le poste joue la suite entière. La nuit, à l'heure avancée (#4464).
   pytest-tranches:
     name: Suite pytest — tranche ${{ matrix.tranche }}
     needs: arbre
-    if: ${{ !cancelled() && needs.arbre.outputs['test-backend'] != 'oui' && (github.base_ref == 'dev' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.arbre.outputs['test-backend'] != 'oui' && (github.base_ref == 'dev' || github.event_name == 'workflow_dispatch')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -456,6 +455,7 @@ jobs:
       TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
       PYTEST_TRANCHE: ${{ matrix.tranche }}/${{ strategy.job-total }}
       RAPPORT_TRANCHE: /tmp/tranche-pytest
+      PYTEST_AVANCE_JOURS: ${{ github.event_name == 'schedule' && '730' || '' }} # `aides_avance.py`
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -517,7 +517,7 @@ jobs:
         with:
           controles: ${{ needs.test-backend.result }}
           tranches: ${{ needs.pytest-tranches.result }}
-          due: ${{ github.base_ref == 'dev' || github.event_name == 'workflow_dispatch' }}
+          due: ${{ github.event_name == 'schedule' && 'nuit' || github.base_ref == 'dev' || github.event_name == 'workflow_dispatch' }}
           deja_vert: ${{ needs.arbre.outputs['test-backend'] }}
 
       #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
@@ -526,9 +526,9 @@ jobs:
         uses: ./.github/actions/alerte-echec
 
       - name: Marque « arbre jugé vert »
-        #  Seulement quand la suite a tourné : une marque d'un passage sans elle (vers
-        #  `main`, où `postgresql.yml` la joue) ne vaut pas pour une PR vers `dev`.
-        if: needs.arbre.outputs.arbre != '' && needs.pytest-tranches.result == 'success'
+        #  Seulement quand la suite a tourné, à l'heure réelle : une marque d'un passage sans
+        #  elle (vers `main`, `postgresql.yml` la joue) ou de la nuit ne vaut pas pour une PR.
+        if: needs.arbre.outputs.arbre != '' && needs.pytest-tranches.result == 'success' && github.event_name != 'schedule'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arbre-vert-test-backend-${{ needs.arbre.outputs.arbre }}
