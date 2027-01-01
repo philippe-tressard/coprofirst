@@ -48,30 +48,8 @@ precheck_points_infra() {
   [ -z "$R12" ] && D12="; relevé vide (actif injoignable ?)"
   rapporter 12 "$V12" "Chaque conteneur sert l'image bâtie sur son commit" "${D12#; }"
 
-  # 13 — le canal d'alerte a-t-il émis ? On croise la dernière ALERTE et le dernier
-  #      ÉCHEC, tous deux horodatés. Les « Email KO » ne le sont pas : les compter
-  #      donnait 7 depuis toujours, indatables (mémoire du 02/08/2026).
-  age_ligne() {  # $1 = hôte, $2 = motif, $3 = fichier — âge en minutes, vide si absent
-    age_min_releve "$(sur "$1" "d=\$(grep \"$2\" $3 2>/dev/null | grep -oE '^\[[0-9-]+ [0-9:]+' | tail -1 | tr -d '[');             [ -n \"\$d\" ] && echo \"\$(date -d \"\$d\" +%s) \$(date +%s)\"")"
-  }
-  AGE_ALERTE=$(age_ligne "$ACTIF" "Alerte envoyée" /var/log/hostachy-reliability.log)
-  AGE_FAIL=$(age_ligne "$ACTIF" "^\[FAIL\]" /var/log/hostachy-reliability.log)
-  #  Vivacité du PRODUCTEUR de FAIL. Sans elle, un script mort rend ce point vert :
-  #  zéro FAIL au journal se lit « rien à signaler » alors que plus rien n'écrit.
-  #  Vécu le 11/08/2026 — deux MEP autorisées pendant que check-reliability était
-  #  mort sur l'actif (#306). L'horodatage est celui de l'en-tête de chaque
-  #  exécution, le même repère que C15 utilise pour surveiller le peer.
-  #  CR_MAX_AGE_MIN : `lib-horodatage.sh`, la déclaration que C15 lit aussi (#3469).
-  AGE_CR=$(age_min_releve "$(sur "$ACTIF" "d=\$(grep -oE 'check-reliability \([0-9-]{10} [0-9:]{8}\)' /var/log/hostachy-reliability.log 2>/dev/null | tail -1 | tr -d '()' | cut -d' ' -f2-);             [ -n \"\$d\" ] && echo \"\$(date -d \"\$d\" +%s) \$(date +%s)\"")")
-  if [ -n "${AGE_FAIL:-}" ]; then
-    DETAIL13="dernier échec il y a ${AGE_FAIL} min, alerte ${AGE_ALERTE:-jamais envoyée}"
-  elif [ -z "${AGE_CR:-}" ] || [ "${AGE_CR:-999}" -gt "$CR_MAX_AGE_MIN" ] 2>/dev/null; then
-    DETAIL13="check-reliability muet depuis ${AGE_CR:-?} min — son silence ne prouve rien"
-  else
-    DETAIL13="aucun échec à signaler, et le contrôle tourne (il y a ${AGE_CR} min)"
-  fi
-  rapporter 13 "$(verdict_alerte "${AGE_ALERTE:-}" "${AGE_FAIL:-}" "${AGE_CR:-}" "$CR_MAX_AGE_MIN")" \
-            "Canal d'alerte non muet" "$DETAIL13"
+  # 13 — un échec de check-reliability a-t-il été suivi d'une alerte ? (#4470)
+  precheck_point_alerte
 
   # 14 — hygiène disque sur les DEUX nœuds
   for h in "$RPI1" "$RPI2"; do

@@ -140,7 +140,7 @@ echo "envcles=$(cut -d= -f1 $R/.env 2>/dev/null | grep -E "^[A-Za-z_][A-Za-z0-9_
 #  qui porte ECHEC du build dit que le code est aligne et pas les images — la
 #  parite git n est pas la parite d image (C27).
 echo "deploy_dernier=$(tail -40 /var/log/hostachy-deploy.log 2>/dev/null | grep -E "^\[" | tail -1 | tr -d "\"" | cut -c1-160)"
-echo "reliability_last=$(tail -3000 /var/log/hostachy-reliability.log 2>/dev/null | grep -oE "check-reliability \([0-9-]{10} [0-9:]{8}\)" | tail -1 | tr -d "()" | cut -d" " -f2-)"
+'"$(dernier_passage_sh /var/log/hostachy-reliability.log 'echo reliability_last=')"'
 echo "buildcache=$(docker system df --format "{{.Type}}|{{.Size}}" 2>/dev/null | grep -i "^Build Cache" | cut -d"|" -f2 | tr -d " ")"
 # Date du dernier rapport de maintenance EN BASE, pour ce nœud — la seconde sonde
 # de C19. Lue par l'\''API in-process, donc elle ne répond que sur l'\''ACTIF.
