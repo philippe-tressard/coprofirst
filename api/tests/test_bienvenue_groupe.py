@@ -24,7 +24,7 @@ from app.routers.admin.arrivants import (
     accueil_arrivant,
     accueil_arrivant_me,
 )
-from app.utils import bienvenue_groupe, whatsapp
+from app.utils import bienvenue_groupe, horloge, whatsapp
 from tests.aides_base import compte
 from tests.aides_bienvenue import (
     allumer_le_groupe,
@@ -117,8 +117,13 @@ def test_accueilli_depuis_baux_il_ne_l_est_pas_deux_fois(accueil, session):
     from app.models.core import Batiment
 
     bat = session.exec(select(Batiment)).first()
+    #  Entrée le jour même : deux mois plus tard, ce n'est plus un arrivant (#4462).
     bail = arrivant_saisi(
-        session, cs, lot_du_batiment(session, "B-1", bat), locataire_prenom="Alice"
+        session,
+        cs,
+        lot_du_batiment(session, "B-1", bat),
+        locataire_prenom="Alice",
+        date_entree=horloge.aujourd_hui(),
     )
     publier_le_message(session, bail.id, cs, whatsapp=True)
     rendu, envois = accueillir(partager_whatsapp=True)
