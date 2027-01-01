@@ -53,7 +53,7 @@ lecture_role_sh() {     # $1 = le dépôt du nœud
   printf '%s' "t=\$(date -u -r $1/.active +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) && echo \"lu|\$t\""
 }
 LECTURE_ARRET_BASE='noms=$(docker ps -a --format "{{.Names}}" 2>/dev/null) || exit 0
-printf "%s\n" "$noms" | grep -qx hostachy_postgres || { echo "lu|"; exit 0; }
+[ -n "$(printf "%s\n" "$noms" | grep -x hostachy_postgres)" ] || { echo "lu|"; exit 0; }
 t=$(docker inspect -f "{{.State.FinishedAt}}" hostachy_postgres 2>/dev/null) && echo "lu|$(printf "%s" "$t" | cut -c1-19)Z"'
 
 # PURE. $1 lecture du rôle · $2 lecture de l'arrêt → l'instant le plus récent, vide si
@@ -92,16 +92,20 @@ precheck_point_replication() {
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   # shellcheck source=lib-autotest.sh
   . "$_LIB_PRECHECK_REPLICATION/lib-autotest.sh"
+  # shellcheck source=lib-ssh-poste.sh
+  . "$_LIB_PRECHECK_REPLICATION/lib-ssh-poste.sh"
   st=0
   t() { autotest_egal "$@" || st=1; }
   d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
   ACTIF=actif STANDBY=standby EXCEPTIONS_PRECHECK=$d/exceptions
   rapporter() { V=$2 D=$4; }
-  #  Un nœud = ce que rend sa collecte, et sa lecture datée. `muet` : rien ne revient.
-  sur() {
-    case "$2" in
-      *pg_is_in_recovery*) cat "$d/$1.base" 2>/dev/null ;;
-      *)                   cat "$d/$1.fait" 2>/dev/null ;;
+  #  Un nœud = ce que rend sa collecte, et sa lecture datée ; fichier absent : muet.
+  #  `sur` est le vrai (#3466) : c'est son transport qui est simulé.
+  timeout() {     # … <nœud> <commande>
+    local noeud="${*: -2:1}"
+    case "${*: -1}" in
+      *pg_is_in_recovery*) cat "$d/$noeud.base" 2>/dev/null ;;
+      *)                   cat "$d/$noeud.fait" 2>/dev/null ;;
     esac
   }
   base() { printf 'pg_present=%s\npg_recovery=%s\npg_flux=%s\npg_retard=%s\npg_recepteur=%s\n' "$2" "$3" "$4" "$5" "$6" > "$d/$1.base"; }
