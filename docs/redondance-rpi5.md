@@ -52,9 +52,9 @@ Tourne chaque nuit sur chaque RPi (heure : `infra/points-entree/`). Le RPi qui n
 
 | Phase | Action |
 |---|---|
-| 0 | Pre-flight : peer joignable, espace disque, lock bascule posé |
+| 0 | Pre-flight : peer joignable, espace disque, lock bascule posé, conteneurs du peer comptés, code du peer synchronisé |
 | 1 | Sync uploads à chaud (prod reste UP) — ni la base, ni l'état WhatsApp |
-| — | **Décider avant de couper** : la réplique du pair suit le primaire, et les noms du tunnel se résolvent à temps sur les deux nœuds ; sinon la bascule s'annule, site intact, et un courriel dit pourquoi |
+| — | **Décider avant de couper** : la réplique du pair suit le primaire, et les noms du tunnel se résolvent à temps sur les deux nœuds ; sinon la bascule s'annule, site intact, et un courriel dit pourquoi — comme pour tout refus de la phase 0 et tout échec de la phase 1 |
 | 2 | Arrêt cloudflared local + conteneurs locaux, puis copie de l'état WhatsApp **à froid** (à chaud, il arrivait déchiré : panne du 24/07/2026) |
 | 3 | La réplique du pair rattrape le primaire local, qui s'arrête |
 | 4 | La réplique du pair est **promue** primaire |
@@ -64,19 +64,31 @@ Tourne chaque nuit sur chaque RPi (heure : `infra/points-entree/`). Le RPi qui n
 
 ### Retour arrière automatique
 
-En cas d'échec en phases 2 à 6, quelle que soit la commande (`lib-retour-arriere.sh`, décidé à la **sortie** du script) :
+En cas d'échec en phases 2 à 6, quelle que soit la commande (`lib-retour-arriere.sh`, décidé à la **sortie** du script).
+
+Si `.active` de ce nœud désigne déjà le pair, sa surveillance a pris la main pendant la bascule (un SSH suspendu a laissé expirer le verrou) : rien n'est arrêté chez lui, rien n'est relancé ici, et le courriel dit s'il répond. Si sa promotion a échoué, le site reste coupé jusqu'à une décision humaine. Cela se relit avant chaque essai, et avant de relancer la base locale. Sinon :
 
 1. le pair est isolé — tunnel, application, puis sa base si elle a été promue — et **relu** ;
 2. s'il ne porte plus de primaire, la base locale repart, puis l'application, puis le tunnel (repris pendant 120 s) ;
 3. le pair est relu **après** la relance, et ce qui y tourne encore (tunnel, application, base promue) est arrêté de nouveau ; il est surveillé ainsi pendant deux minutes — une commande dont le SSH s'est rompu finit chez lui après l'isolement ;
 4. s'il porte encore un primaire avant la relance, ou s'il est illisible, la base locale ne repart **pas** (jamais deux primaires), le tunnel local non plus, et `.active` de ce nœud désigne le pair ;
-5. un courriel dit l'état **constaté** — le nœud sert de nouveau et le pair est à l'arrêt, le pair n'est pas constaté à l'arrêt, ou « SITE COUPÉ », avec les gestes — et, après une promotion, la commande qui refait la réplique du pair.
+5. les verrous rendus sur les deux nœuds, un courriel dit l'état **constaté** — le nœud sert de nouveau et le pair est à l'arrêt, le pair n'est pas constaté à l'arrêt, ou « SITE COUPÉ », avec les gestes — et, après une promotion, la commande qui refait la réplique du pair. Base locale non relancée, il ne conseille d'arrêter la base du pair que si le pair ne répond ni par l'adresse publique ni par le réseau local. « SITE COUPÉ » demande toujours de relire le pair, sur lui, avant d'y arrêter quoi que ce soit : les verrous rendus, il a pu prendre la main depuis.
+
+Chaque commande SSH jouée après l'échec est bornée : 30 s pour une lecture, 90 s pour celle qui décide de relancer la base locale, 120 s pour un arrêt (`ssh_pair_borne`, `lib-ssh-noeuds.sh`). Une limite dépassée se lit « non lu » ou « non confirmé », jamais « arrêté ». Un pair lent ou figé retarde donc le courriel (de 4 à 40 minutes, au lieu de 2 à 5), il ne l'empêche pas ; les verrous se redatent pendant ce temps, sauf celui du pair figé.
 
 Le script entier se joue sur deux nœuds simulés, une panne à la fois : `python scripts/ci/banc_bascule.py --selftest` (CI, job `test-scripts`).
 
 ### Email d'alerte
 
 Envoyé via **Python3 standalone** (lit la config SMTP depuis `.env`) — fonctionne même si les conteneurs sont arrêtés.
+
+Un seul par passage, **après** la libération des verrous, et en 90 s au plus (`ALERT_DELAI_S`, `lib-alert.sh`) : un serveur de courriel muet ne retient ni le failover du pair ni le script.
+
+Une bascule qui ne se lance pas n'envoie rien. Son absence se lit dans Administration › Maintenance › Santé des tâches planifiées (« Exécution manquante », 54 h après la dernière réussie, donc le matin de la deuxième nuit manquée) et dans le courriel de santé de 06:00, à partir de la troisième (`sante_taches.py`).
+
+### Simulation
+
+`sudo bash /opt/5hostachy/scripts/exploitation/bascule.sh --dry-run` écrit ce qu'elle ferait : aucun geste, aucun courriel, et les verrous d'une opération en cours restent en place.
 
 ---
 

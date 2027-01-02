@@ -53,6 +53,9 @@ ALERT_EMAIL="${ALERT_EMAIL:-ptressard@icloud.com}"
 ALERT_REPO="${ALERT_REPO:-/opt/5hostachy}"
 ALERT_COOLDOWN_SECONDS="${ALERT_COOLDOWN_SECONDS:-1800}"
 ALERT_COOLDOWN_FILE="${ALERT_COOLDOWN_FILE:-/tmp/alert-cooldown-$(basename "${0%.sh}")}"
+#  L'envoi ENTIER, au plus. Le délai de `smtplib` vaut par échange, et ne couvre pas la
+#  résolution des noms. 90 s : une recherche à 5 s, deux ou trois fois, n'empêche pas l'envoi.
+ALERT_DELAI_S="${ALERT_DELAI_S:-90}"
 
 # Journalisation : réutilise le log() du script appelant s'il en définit un.
 if ! declare -f log >/dev/null 2>&1; then
@@ -74,7 +77,7 @@ alert_send_email() {
         return 1
     fi
 
-    python3 - "$subject" "$body" "$server" "$port" "$username" "$password" "$from" "$ALERT_EMAIL" <<'PYEOF'
+    timeout "$ALERT_DELAI_S" python3 - "$subject" "$body" "$server" "$port" "$username" "$password" "$from" "$ALERT_EMAIL" <<'PYEOF'
 import sys, smtplib
 from email.mime.text import MIMEText
 subject, body, server, port, user, password, from_addr, to_addr = sys.argv[1:]
@@ -83,7 +86,7 @@ msg['Subject'] = subject
 msg['From'] = from_addr
 msg['To'] = to_addr
 try:
-    # Sans délai, un serveur muet tiendrait les verrous de l'appelant (health-watch, bascule).
+    # Par échange ; la borne de l'envoi entier est celle de l'appel (ALERT_DELAI_S).
     s = smtplib.SMTP(server, int(port), timeout=30)
     s.starttls()
     s.login(user, password)
