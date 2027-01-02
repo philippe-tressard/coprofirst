@@ -36,6 +36,7 @@ from app.utils.rattachement_locataire import lots_d_office, lots_proposes
 from app.utils.recuperer import precharger
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.retour_lot import lots_ecartes
+from app.utils.second_locataire.accord import a_confirmer
 from app.utils.second_locataire.personnes import (
     Personne,
     arrivees_de,
@@ -137,6 +138,14 @@ def _lots_designes(session: Session, compte: Utilisateur) -> set[int]:
     return siens - lots_ecartes(session, compte.id)
 
 
+def _logements(session: Session, lot_ids: set[int]) -> set[int]:
+    return {
+        lot.id
+        for lot in precharger(session, Lot, lot_ids)
+        if nature_du_lot(lot) == NatureLot.logement
+    }
+
+
 def _donnes_a_la_validation(session: Session, compte: Utilisateur) -> set[int]:
     """Les lots qu'il recevra, dans l'ordre où `auto_match_pour_utilisateur` les cherche."""
     if siens := baux_a_son_adresse(session, compte):
@@ -160,13 +169,8 @@ def _sans_lot(session: Session, personnes: list[Personne]) -> list[Cas]:
     trouves = []
     for compte in seuls:
         designes = _lots_designes(session, compte)
-        logements = {
-            lot.id
-            for lot in precharger(session, Lot, designes)
-            if nature_du_lot(lot) == NatureLot.logement
-        }
         nouveau = Personne(compte=compte, declaree=arrivees.get(compte.id))
-        cibles = logements or designes
+        cibles = _logements(session, designes) or designes
         if len(cibles) > 1:
             cibles = {
                 i
@@ -259,9 +263,19 @@ def _cas_de(session: Session, user: Utilisateur) -> list[Cas]:
     ]
 
 
-def locataires_du_logement(session: Session, user: Utilisateur) -> list[str]:
-    """Qui loue déjà le logement que ce locataire sans lot désigne ; vide : personne."""
-    return [c.ancien.nom for c in _cas_de(session, user) if not c.ancien.est(user)]
+def occupation_du_logement(session: Session, user: Utilisateur) -> dict[str, list[str]]:
+    """Pourquoi ce locataire reste sans lot (`annonce_compte`) : qui loue déjà le logement qu'il
+    désigne (`deja_loue`), sinon qui y est attendu (`promis_a`) — l'écran du conseil ne montre pas
+    celui-là."""
+    dit: dict[str, list[str]] = {"deja_loue": [], "promis_a": []}
+    if valeur(user.statut) != StatutUtilisateur.locataire.value or deja_rattache(user, session):
+        return dit
+    dit["deja_loue"] = [c.ancien.nom for c in _cas_de(session, user) if not c.ancien.est(user)]
+    logements = _logements(session, _lots_designes(session, user))
+    if not dit["deja_loue"] and len(logements) == 1:
+        attendus = a_confirmer(session, user, logements)
+        dit["promis_a"] = list(dict.fromkeys(p.nom for p in attendus))
+    return dit
 
 
 def se_decide_a_l_ecran(session: Session, user: Utilisateur, demandes: set[int]) -> bool:
@@ -277,6 +291,6 @@ __all__ = [
     "Hypothese",
     "detecter",
     "hypothese",
-    "locataires_du_logement",
+    "occupation_du_logement",
     "se_decide_a_l_ecran",
 ]

@@ -139,6 +139,8 @@ class Demande:
     durand: tuple[int, ...] = (0,)
     morel: tuple[int, ...] = ()
     demandes: tuple[int, ...] = (0, 1)
+    #: Parmi eux, ceux que sa réponse donne sans attendre.
+    donnes: tuple[int, ...] = ()
     #: Luc Durand a un bail sur ce qu'il loue : lié à son compte, ou saisi à son nom seulement.
     bail: str = ""
     #: Le nombre de cas que l'écran du conseil en montre.
@@ -166,7 +168,7 @@ DEMANDES = {
     "logement loué, cave libre": Demande((_LOGEMENT, _CAVE)),
     "logement sous bail, cave libre": Demande((_LOGEMENT, _CAVE), bail="avec compte"),
     "logement sous bail saisi, cave libre": Demande((_LOGEMENT, _CAVE), bail="sans compte"),
-    "logement libre, cave louée": Demande((_LOGEMENT, _CAVE), durand=(1,), montres=0),
+    "logement libre, cave louée": Demande((_LOGEMENT, _CAVE), durand=(1,), donnes=(0,), montres=0),
     "logement et cave au même": Demande((_LOGEMENT, _CAVE), durand=(0, 1), a_l_ecran=True),
     "deux lots, deux locataires": Demande((_LOGEMENT, _CAVE), morel=(1,)),
     "logement partagé, deux caves": Demande(

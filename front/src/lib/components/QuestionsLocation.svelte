@@ -8,7 +8,9 @@
   du syndic connaît pourtant les lots de ce propriétaire. Arbitré : le locataire
   répond — appartement, cave, parking —, et chaque « Oui » le rattache tout de
   suite, avec tous les badges du lot (Vigik de l'appartement, télécommandes du
-  parking). Ce qui borne ce geste vit côté serveur
+  parking) — sauf un lot déjà loué ou promis, qui attend l'accord du conseil, ou celui que le
+  précédent n'a pas encore quitté : la réponse du serveur nomme les uns et les autres (#4482), et
+  l'écran n'en déduit rien. Ce qui borne ce geste vit côté serveur
   (`api/app/utils/rattachement_locataire.py`) : l'écran ne propose que ce que
   le serveur propose, et le serveur refuse tout autre lot.
 
@@ -25,14 +27,19 @@
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { lots as lotsApi, type LotPropose, type PropositionsLocation } from '#lib/api/index.ts';
+	import {
+		lots as lotsApi,
+		type LotPropose,
+		type PropositionsLocation,
+		type ReponseLocation,
+	} from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { onMount } from 'svelte';
 	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
-	/** Appelé une fois le locataire rattaché : la page relit ses lots. */
-	export let onRattache: () => void = () => {};
+	/** Appelé une fois le locataire rattaché : la page relit ses lots, et le bouton l'attend. */
+	export let onRattache: () => void | Promise<void> = () => {};
 	export let complement = false;
 
 	type Nature = 'appartement' | 'cave' | 'parking';
@@ -110,14 +117,29 @@
 		questions.every((n) => reponses[n] !== '') &&
 		!(reponses.appartement === 'oui' && appartements.length > 1 && !appartementChoisi);
 
+	function direLaReponse({ rattaches = [], a_l_entree = [], en_attente = [] }: ReponseLocation) {
+		if (a_l_entree.length === 0 && en_attente.length === 0) {
+			toast('success', $t('Vos lots et leurs badges vous sont rattachés'));
+			return;
+		}
+		//  Rien d'autre à l'écran ne dit ce qui attend : l'avis reste jusqu'à ce qu'on le ferme.
+		const phrases = [
+			rattaches.length > 0 && $t('Rattaché : {lots}.', { lots: rattaches.join(', ') }),
+			a_l_entree.length > 0 &&
+				$t('À votre entrée dans les lieux : {lots}.', { lots: a_l_entree.join(', ') }),
+			en_attente.length > 0 &&
+				$t('En attente du conseil syndical : {attente}.', { attente: en_attente.join(', ') }),
+		];
+		toast('warning', phrases.filter(Boolean).join(' '));
+	}
+
 	async function enregistrer() {
 		enCours = true;
 		try {
-			await lotsApi.declarerLocation(retenus.map((l) => l.id));
-			toast('success', $t('Vos lots et leurs badges vous sont rattachés'));
+			direLaReponse(await lotsApi.declarerLocation(retenus.map((l) => l.id)));
 			//  Il a répondu : le serveur n'a plus rien à lui proposer.
 			if (complement) propositions = null;
-			onRattache();
+			await onRattache();
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Impossible d’enregistrer vos réponses')));
 		} finally {
@@ -164,6 +186,7 @@
 					)
 				: $t('D’après le fichier des lots du syndic, voici les lots de votre propriétaire.')}
 			{$t('Chaque « Oui » vous rattache au lot et vous remet ses badges.')}
+			{$t('Un lot déjà loué ou promis attend l’accord du conseil syndical.')}
 		</p>
 		{#each questions as n (n)}
 			<ChoixPastilles

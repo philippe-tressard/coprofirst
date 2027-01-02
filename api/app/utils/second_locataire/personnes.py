@@ -162,11 +162,10 @@ def locataires_en_place(session: Session) -> list[Personne]:
     return [*inscrits.values(), *saisis.values()]
 
 
-def locataires_attendus(session: Session, lot_ids: Iterable[int]) -> list[Personne]:
-    """Ceux dont le bail, sur ces lots, attend le départ du précédent."""
+def _par_bail(session: Session, lot_ids: Iterable[int], clause) -> list[Personne]:
     baux = session.exec(
         select(LocationBail)
-        .where(clause_en_attente(), col(LocationBail.lot_id).in_(list(lot_ids)))
+        .where(clause, col(LocationBail.lot_id).in_(list(lot_ids)))
         .order_by(col(LocationBail.id))
     ).all()
     comptes = {
@@ -176,10 +175,24 @@ def locataires_attendus(session: Session, lot_ids: Iterable[int]) -> list[Person
     return [Personne(comptes.get(b.locataire_id), [b], {b.lot_id}) for b in baux]
 
 
+def locataires_attendus(session: Session, lot_ids: Iterable[int]) -> list[Personne]:
+    """Ceux dont le bail, sur ces lots, attend le départ du précédent."""
+    return _par_bail(session, lot_ids, clause_en_attente())
+
+
+def habitants(session: Session, lot_ids: Iterable[int]) -> list[Personne]:
+    """Ceux qui vivent là ce jour, lien par lien et bail par bail — un partant compris : il y est
+    jusqu'à sa sortie (`locataires_en_place`, lui, ne le compte plus)."""
+    ids = set(lot_ids)
+    liens = [Personne(c, [], {i}) for i, c in _liens_de_locataire(session) if i in ids]
+    return [*liens, *_par_bail(session, ids, clause_en_place())]
+
+
 __all__ = [
     "SANS_NOM",
     "Personne",
     "arrivees_de",
+    "habitants",
     "locataires_attendus",
     "locataires_en_place",
 ]

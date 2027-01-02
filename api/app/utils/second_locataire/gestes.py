@@ -33,7 +33,6 @@ from app.utils.journal_securite import journaliser_securite
 from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_compte
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.rattachement_locataire import lier_locataire, rejoindre
-from app.utils.nom_du_bail import porte_ce_nom
 from app.utils.recuperer import precharger
 from app.utils.retour_lot import lots_ecartes
 from app.utils.second_locataire.detection import Cas, detecter
@@ -74,20 +73,17 @@ def _donner_les_lots(session: Session, qui: Personne, lots: set[int]) -> None:
 
 
 def _faire_entrer(session: Session, compte: Utilisateur, lots: set[int], conseil_id: int) -> None:
-    """Il n'avait rien : ces lots, et le bail saisi à son nom s'il y en a un — celui d'un autre de
+    """Il n'avait rien : ces lots, et les baux saisis à son nom s'il y en a — celui d'un autre de
     sa famille reste à cet autre.
 
-    Sans bail, la trace sur chaque lot dit que c'est le conseil qui l'y a mis : ses autres questions
-    restent ouvertes (`rattachement_locataire.lots_proposes`). Un bail les ferme, et dit lui-même
-    son arrivée."""
+    La trace dit, sur chaque bail et sur chaque lot sans bail, que c'est le conseil qui l'y a mis :
+    ses autres questions restent ouvertes (`rattachement_locataire.lots_proposes`)."""
+    saisis = baux_saisis_pour(session, compte, sorted(lots), par_le_conseil=True)
     donnes = precharger(session, Lot, lots)
-    saisis = baux_saisis_pour(session, compte, sorted(lots))
-    if saisis and all(porte_ce_nom(bail, compte) for bail in saisis):
-        rejoindre(session, compte, donnes)
-        return
-    lier_locataire(session, compte.id, donnes)
+    rejoindre(session, compte, donnes, saisis=saisis, conseil_id=conseil_id)
     session.flush()
-    for lot_id in sorted(lots & {lien.lot_id for lien in liens_actifs_de(session, compte.id)}):
+    sans_bail = lots - {bail.lot_id for bail in saisis}
+    for lot_id in sorted(sans_bail & {li.lot_id for li in liens_actifs_de(session, compte.id)}):
         donne = SansBail(lot_id, bailleur_du_lot(session, lot_id), compte.id)
         tracer(session, donne, NatureGeste.locataire_inscrit, conseil_id)
 

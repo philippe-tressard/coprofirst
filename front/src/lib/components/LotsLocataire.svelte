@@ -53,7 +53,7 @@
 	export let niveaux: NiveauATracer[] = [];
 	export let erreurPlan = '';
 	/** Appelé quand ses lots ont changé (il en déclare, il en rend) : la page les relit. */
-	export let onRattache: () => void = () => {};
+	export let onRattache: () => void | Promise<void> = () => {};
 
 	$: ({ actifs: enCours, termines } = bauxParEtat(baux));
 	//  Sans bail, un lot loué se lit sur son lien (04/10/2026) : le locataire
@@ -102,7 +102,7 @@
 		rendu = null;
 		revision += 1;
 		void lireRetours();
-		onRattache();
+		void onRattache();
 	}
 </script>
 
@@ -254,7 +254,8 @@
 	{/each}
 {/each}
 
-{#if enCours.length === 0 && loues.length > 0 && !erreurBaux}
+<!--  Logé, avec ou sans bail : le serveur dit s'il lui reste une cave ou une place à demander. -->
+{#if (enCours.length > 0 || loues.length > 0) && !erreurBaux}
 	<QuestionsLocation complement {onRattache} />
 {/if}
 

@@ -8,21 +8,25 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 import pytest
 from sqlmodel import Session, select
 
-from app.models.bailleur import GesteBail, LocationBail, NatureGeste, StatutBail
-from app.models.core import RoleUtilisateur, StatutUtilisateur, TypeLot, Utilisateur, Vigik
-from app.utils import horloge
+from app.models.bailleur import GesteBail, LocationBail, NatureGeste
+from app.models.core import TypeLot, Utilisateur, Vigik
 from app.utils.auto_match_service import auto_match_pour_utilisateur
 from app.utils.second_locataire.accord import a_confirmer
-from tests.aides_http import (
-    client_http,
-    moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
-)
+from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_location import vigik_du_lot
+from tests.aides_lots_demandes import (
+    bail_qui_attend,
+    bail_qui_finit,
+    demander,
+    inscrite,
+    n_a_que_son_bail,
+    passer,
+    proposes,
+    un_logement_et_une_cave,
+)
 from tests.aides_second_locataire import (
     DEMANDES,
     ROUTE,
@@ -44,27 +48,6 @@ pytestmark = pytest.mark.usefixtures("heure_hostile")
 AU_FICHIER = "Admin › Imports"
 
 
-def _zoe(moteur, nom="Leroy", prenom="Zoé"):
-    """Zoé Leroy, ou un autre, inscrite : son client et son numéro."""
-    return client_http(
-        moteur,
-        RoleUtilisateur.résident,
-        nom=nom,
-        prenom=prenom,
-        statut=StatutUtilisateur.locataire,
-        nom_proprietaire="Martin",
-    )
-
-
-def _demander(http, lots):
-    return http.post("/lots/ma-location", json={"lot_ids": sorted(lots)})
-
-
-def _proposes(http) -> set[int]:
-    servis = http.get("/lots/ma-location/propositions").json()
-    return {lot["id"] for n in ("appartement", "cave", "parking") for lot in servis[n]}
-
-
 @pytest.mark.parametrize("geste", ["meme-foyer", "depart"])
 @pytest.mark.parametrize(
     ("quoi", "rang"), [(quoi, r) for quoi, d in DEMANDES.items() for r in range(d.montres)]
@@ -73,8 +56,8 @@ def test_aucun_lot_demande_ne_se_perd(moteur, cs, quoi, rang, geste):
     with Session(moteur) as s:
         gestionnaire(s)
         demandes = set(DEMANDES[quoi].poser(s))
-    zoe, qui = _zoe(moteur)
-    assert _demander(zoe, demandes).status_code == 409
+    zoe, qui = inscrite(moteur)
+    assert demander(zoe, demandes).status_code == 409
     corps = refs(siens(cs, qui)[rang])
     if geste == "depart":
         corps["parti"] = corps["ancien"]
@@ -83,14 +66,14 @@ def test_aucun_lot_demande_ne_se_perd(moteur, cs, quoi, rang, geste):
     with Session(moteur) as s:
         restent = demandes - lots_de(s, qui)
     assert restent < demandes, "le geste n'a rien donné"
-    assert restent <= _proposes(zoe), "un lot demandé ne peut plus s'obtenir"
-    if restent and _demander(zoe, restent).status_code == 409:
+    assert restent <= proposes(zoe), "un lot demandé ne peut plus s'obtenir"
+    if restent and demander(zoe, restent).status_code == 409:
         with Session(moteur) as s:
             assert AU_FICHIER in alertes(s)[-1]
         ajouter_au_fichier(moteur, qui, restent)
     with Session(moteur) as s:
         assert lots_de(s, qui) == demandes
-    assert _proposes(zoe) == set(), "elle a tout : plus rien à demander"
+    assert proposes(zoe) == set(), "elle a tout : plus rien à demander"
 
 
 @pytest.mark.parametrize("geste", ["meme-foyer", "depart"])
@@ -98,7 +81,7 @@ def test_le_lot_donne_n_est_pas_un_lot_rendu(moteur, cs, geste):
     """L'historique des lots sans bail montre les retours et les retraits, rien d'autre."""
     with Session(moteur) as s:
         DEMANDES["un seul logement"].poser(s)
-    zoe, qui = _zoe(moteur)
+    zoe, qui = inscrite(moteur)
     corps = refs(siens(cs, qui)[0])
     if geste == "depart":
         corps["parti"] = corps["ancien"]
@@ -107,90 +90,46 @@ def test_le_lot_donne_n_est_pas_un_lot_rendu(moteur, cs, geste):
     assert cs.get("/bailleur/lots-rendus-du-conseil").json() == []
 
 
-def _un_logement_et_une_cave(s):
-    return logement(s), logement(s, "14", TypeLot.cave)
-
-
 def test_une_reponse_ferme_les_questions(moteur, cs):
     """Comme pour tout locataire : elle a répondu, on ne redemande pas."""
     with Session(moteur) as s:
-        lot, cave = _un_logement_et_une_cave(s)
+        lot, cave = un_logement_et_une_cave(s)
         place = logement(s, "15", TypeLot.parking)
         voisin = logement(s, "16", TypeLot.cave)
         locataire(s, "Durand", "Luc", lot)
         cave_id, autres = cave.id, {place.id, voisin.id}
-    zoe, qui = _zoe(moteur)
+    zoe, qui = inscrite(moteur)
     assert cs.post(f"{ROUTE}/meme-foyer", json=refs(siens(cs, qui)[0])).status_code == 200
-    assert _proposes(zoe) == {cave_id, *autres}
-    assert _demander(zoe, {cave_id}).status_code == 200
-    assert _proposes(zoe) == set()
-    assert _demander(zoe, autres).status_code == 403
+    assert proposes(zoe) == {cave_id, *autres}
+    assert demander(zoe, {cave_id}).status_code == 200
+    assert proposes(zoe) == set()
+    assert demander(zoe, autres).status_code == 403
 
 
 def test_les_questions_restantes_ne_donnent_rien_d_office(moteur, cs):
     """Le reste se demande : relancer l'appariement ne le donne pas, et l'autre logement du
     propriétaire ne se propose plus à qui en a un."""
     with Session(moteur) as s:
-        lot, cave = _un_logement_et_une_cave(s)
+        lot, cave = un_logement_et_une_cave(s)
         locataire(s, "Durand", "Luc", lot)
         lot_id, cave_id = lot.id, cave.id
-    zoe, qui = _zoe(moteur)
+    zoe, qui = inscrite(moteur)
     assert cs.post(f"{ROUTE}/meme-foyer", json=refs(siens(cs, qui)[0])).status_code == 200
     with Session(moteur) as s:
         logement(s, "13")
         auto_match_pour_utilisateur(s.get(Utilisateur, qui), s)
         s.commit()
         assert lots_de(s, qui) == {lot_id}
-    assert _proposes(zoe) == {cave_id}
+    assert proposes(zoe) == {cave_id}
 
 
 def test_un_locataire_rattache_autrement_n_a_pas_de_questions(moteur):
     with Session(moteur) as s:
-        lot, _ = _un_logement_et_une_cave(s)
+        lot, _ = un_logement_et_une_cave(s)
         lot_id = lot.id
-    zoe, _ = _zoe(moteur)
-    assert _demander(zoe, {lot_id}).status_code == 200
-    assert _proposes(zoe) == set()
-
-
-def _bail_qui_finit(s, lot, nom="Perrin", prenom="Marc", bailleur_id=None) -> LocationBail:
-    """Un bail dont la sortie est écrite, dans dix jours."""
-    partant = LocationBail(
-        lot_id=lot.id,
-        locataire_nom=nom,
-        locataire_prenom=prenom,
-        bailleur_id=bailleur_id,
-        date_sortie_reelle=horloge.aujourd_hui() + timedelta(days=10),
-        statut=StatutBail.en_cours_sortie,
-    )
-    s.add(partant)
-    s.commit()
-    return partant
-
-
-def _bail_qui_attend(
-    s, lot, nom, prenom, bailleur_id=None, partant=("Perrin", "Marc")
-) -> LocationBail:
-    """Un partant dont la sortie est écrite, et l'arrivant déjà saisi à sa suite."""
-    jour = _bail_qui_finit(s, lot, *partant, bailleur_id).date_sortie_reelle
-    arrivant = LocationBail(
-        lot_id=lot.id,
-        locataire_nom=nom,
-        locataire_prenom=prenom,
-        bailleur_id=bailleur_id,
-        date_entree=jour + timedelta(days=1),
-    )
-    s.add(arrivant)
-    s.commit()
-    return arrivant
-
-
-def _n_a_que_son_bail(s, qui: int, bail_ids: list[int], badges: list) -> None:
-    assert {s.get(LocationBail, i).locataire_id for i in bail_ids} == {qui}
-    assert lots_de(s, qui) == set()
-    for badge in badges:
-        s.refresh(badge)
-        assert badge.user_id != qui
+    zoe, _ = inscrite(moteur)
+    assert demander(zoe, {lot_id}).status_code == 200
+    assert proposes(zoe) == set()
 
 
 @pytest.mark.parametrize("en_place", [True, False])
@@ -202,14 +141,14 @@ def test_elle_rejoint_son_bail_avant_son_jour(moteur, porte, en_place):
         if "trois" in porte:
             lots += [logement(s, "14", TypeLot.cave), logement(s, "15", TypeLot.parking)]
         b = bailleur(s, *lots) if porte == "bailleur" else None
-        baux = [_bail_qui_attend(s, lot, "Leroy", "Zoé", b).id for lot in lots]
+        baux = [bail_qui_attend(s, lot, "Leroy", "Zoé", b).id for lot in lots]
         badges = [vigik_du_lot(s, lots[0], "V3")]
         if en_place:
             locataire(s, "Morel", "Anne", lots[0])
         ids = [lot.id for lot in lots]
     if porte.startswith("mes lots"):
-        zoe, qui = _zoe(moteur)
-        reponse = _demander(zoe, ids)
+        zoe, qui = inscrite(moteur)
+        reponse = demander(zoe, ids)
         assert reponse.status_code == 200, reponse.text
     else:
         with Session(moteur) as s:
@@ -218,20 +157,7 @@ def test_elle_rejoint_son_bail_avant_son_jour(moteur, porte, en_place):
             s.commit()
             qui = elle.id
     with Session(moteur) as s:
-        _n_a_que_son_bail(s, qui, baux, [s.merge(b) for b in badges])
-
-
-def _passer(moteur, porte, lots, nom="Leroy", prenom="Zoé") -> int:
-    """Cette personne s'inscrit, et passe par cette porte ; rend son numéro."""
-    if porte == "mes lots":
-        http, qui = _zoe(moteur, nom, prenom)
-        _demander(http, lots)
-        return qui
-    with Session(moteur) as s:
-        elle = locataire(s, nom, prenom, cree_le=horloge.maintenant())
-        auto_match_pour_utilisateur(elle, s)
-        s.commit()
-        return elle.id
+        n_a_que_son_bail(s, qui, baux, [s.merge(b) for b in badges])
 
 
 #: Le bail qui finit, qui d'autre est là ou attendu, et si elle le rejoint.
@@ -266,13 +192,13 @@ def test_un_bail_qui_finit(moteur, porte, quoi):
         lot = logement(s)
         b = bailleur(s, lot) if porte == "bailleur" else None
         if autre == "suivant":
-            _bail_qui_attend(s, lot, "Durand", "Luc", b, partant)
+            bail_qui_attend(s, lot, "Durand", "Luc", b, partant)
         else:
-            _bail_qui_finit(s, lot, *partant, b)
+            bail_qui_finit(s, lot, *partant, b)
         if autre == "en place":
             locataire(s, "Morel", "Anne", lot)
         lot_id = lot.id
-    qui = _passer(moteur, porte, {lot_id})
+    qui = passer(moteur, porte, {lot_id})
     with Session(moteur) as s:
         siens = s.exec(select(LocationBail.lot_id).where(LocationBail.locataire_id == qui)).all()
         assert siens == ([lot_id] if rejoint else [])
@@ -281,7 +207,7 @@ def test_un_bail_qui_finit(moteur, porte, quoi):
 
 def _un_parent_attendu(s, lot, bailleur_id=None) -> None:
     """Marc Leroy a un compte, et un bail qui attend le départ du précédent."""
-    suivant = _bail_qui_attend(s, lot, None, None, bailleur_id)
+    suivant = bail_qui_attend(s, lot, None, None, bailleur_id)
     suivant.locataire_id = locataire(s, "Leroy", "Marc").id
     s.add(suivant)
     s.commit()
@@ -302,7 +228,7 @@ def test_le_foyer_se_juge_sur_ceux_qui_habitent(moteur, porte, occupant):
             s.add(LocationBail(lot_id=lot.id, locataire_nom="Morel", locataire_prenom="Anne"))
             s.commit()
         badge_id, lot_id = vigik_du_lot(s, lot, "V5").id, lot.id
-    qui = _passer(moteur, porte, {lot_id})
+    qui = passer(moteur, porte, {lot_id})
     with Session(moteur) as s:
         assert lots_de(s, qui) == set()
         assert s.get(Vigik, badge_id).user_id != qui
@@ -315,9 +241,9 @@ def test_l_alerte_ne_dit_pas_loue_un_lot_promis(moteur):
     with Session(moteur) as s:
         gestionnaire(s)
         lot = logement(s)
-        _bail_qui_attend(s, lot, "Durand", "Luc")
+        bail_qui_attend(s, lot, "Durand", "Luc")
         lot_id = lot.id
-    _passer(moteur, "mes lots", {lot_id})
+    passer(moteur, "mes lots", {lot_id})
     with Session(moteur) as s:
         (alerte,) = alertes(s)
         assert "Déjà loué ou promis à Luc DURAND : n° 12." in alerte
@@ -329,7 +255,7 @@ def test_personne_en_place_le_foyer_se_juge_sur_les_attendus(moteur):
         lot = logement(s)
         _un_parent_attendu(s, lot)
         lot_id = lot.id
-    qui = _passer(moteur, "mes lots", {lot_id})
+    qui = passer(moteur, "mes lots", {lot_id})
     with Session(moteur) as s:
         assert lots_de(s, qui) == {lot_id}
 
@@ -337,9 +263,9 @@ def test_personne_en_place_le_foyer_se_juge_sur_les_attendus(moteur):
 def test_chaque_lot_se_juge_sur_les_siens(moteur):
     """Quelqu'un de sa famille habite le logement ; à la cave, personne, et un autre est attendu."""
     with Session(moteur) as s:
-        lot, cave = _un_logement_et_une_cave(s)
+        lot, cave = un_logement_et_une_cave(s)
         locataire(s, "Leroy", "Marc", lot)
-        _bail_qui_attend(s, cave, "Durand", "Luc")
+        bail_qui_attend(s, cave, "Durand", "Luc")
         confirment = a_confirmer(s, nouveau(s), [lot.id, cave.id])
         assert [p.nom for p in confirment] == ["Luc DURAND"]
 
@@ -348,14 +274,14 @@ def test_chaque_lot_se_juge_sur_les_siens(moteur):
 def test_le_bail_qui_attend_un_autre_n_est_pas_le_sien(moteur, porte):
     with Session(moteur) as s:
         lot = logement(s)
-        bail_id = _bail_qui_attend(
+        bail_id = bail_qui_attend(
             s, lot, "Durand", "Leroy", bailleur(s, lot) if porte == "bailleur" else None
         ).id
         locataire(s, "Morel", "Anne", lot)
         lot_id = lot.id
     if porte == "mes lots":
-        zoe, qui = _zoe(moteur)
-        assert _demander(zoe, {lot_id}).status_code == 409
+        zoe, qui = inscrite(moteur)
+        assert demander(zoe, {lot_id}).status_code == 409
     else:
         with Session(moteur) as s:
             elle = nouveau(s)
@@ -371,14 +297,14 @@ def test_meme_foyer_ne_donne_pas_le_lot_avant_le_jour(moteur, cs):
     """Le conseil répond avant elle : son bail la rejoint, le lot et le badge suivront."""
     with Session(moteur) as s:
         lot = logement(s)
-        bail_id = _bail_qui_attend(s, lot, "Leroy", "Zoé").id
+        bail_id = bail_qui_attend(s, lot, "Leroy", "Zoé").id
         badge = vigik_du_lot(s, lot, "V4")
         locataire(s, "Morel", "Anne", lot)
         qui = nouveau(s).id
     (cas,) = siens(cs, qui)
     assert cs.post(f"{ROUTE}/meme-foyer", json=refs(cas)).status_code == 200
     with Session(moteur) as s:
-        _n_a_que_son_bail(s, qui, [bail_id], [s.merge(badge)])
+        n_a_que_son_bail(s, qui, [bail_id], [s.merge(badge)])
 
 
 @pytest.mark.parametrize("logements", [1, 2])
@@ -443,8 +369,8 @@ def test_un_bail_a_deux_noms(moteur, cs, porte, dit):
             s, elle
         )
 
-    elle = _passer(moteur, porte, {lot_id})
-    lui = _passer(moteur, porte, {lot_id}, "Durand", "Luc")
+    elle = passer(moteur, porte, {lot_id})
+    lui = passer(moteur, porte, {lot_id}, "Durand", "Luc")
     with Session(moteur) as s:
         assert elle_a_tout(s)
         assert lots_de(s, lui) == set()

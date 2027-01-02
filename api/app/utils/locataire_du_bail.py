@@ -39,7 +39,7 @@ from app.models.bailleur import NatureGeste
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils.historique_bail import tracer
 from app.utils.noms import cle_de_personne, nom_affiche
-from app.utils.nom_du_bail import est_son_bail
+from app.utils.nom_du_bail import dit_nom_et_prenom, est_son_bail, porte_ce_nom
 from app.utils.recuperer import precharger
 
 #: Les coordonnées saisies par un tiers, que l'inscription remplace.
@@ -55,13 +55,18 @@ COORDONNEES_DE_CONTACT = ("locataire_email", "locataire_telephone")
 
 
 def rattacher_compte(
-    bail: LocationBail, user_id: Optional[int], *, inscription: bool = False
+    bail: LocationBail,
+    user_id: Optional[int],
+    *,
+    inscription: bool = False,
+    conseil_id: Optional[int] = None,
 ) -> None:
     """LA porte : ce compte devient le locataire du bail, et ce qui était saisi s'efface.
 
     `user_id` vide ne détache rien ici : un bail sans compte garde ce qu'on y a saisi.
     `inscription` : c'est la personne qui, en s'inscrivant, rejoint son bail — l'historique
     le dit (`utils/historique_bail`) ; une correction s'y inscrit, elle, chez qui la fait.
+    `conseil_id` : le membre du conseil qui l'y a mise (« Même foyer »), auteur de ce geste.
     Ne committe pas.
     """
     if user_id is None or bail.locataire_id == user_id:
@@ -77,7 +82,7 @@ def rattacher_compte(
 
     rejoindre_le_compte(session, bail)
     if inscription:
-        tracer(session, bail, NatureGeste.locataire_inscrit, user_id)
+        tracer(session, bail, NatureGeste.locataire_inscrit, conseil_id or user_id)
 
 
 def detacher_compte(bail: LocationBail) -> None:
@@ -184,13 +189,21 @@ def baux_a_son_adresse(session: Session, user: Utilisateur) -> list[LocationBail
     )
 
 
-def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) -> list[LocationBail]:
+def baux_saisis_pour(
+    session: Session, user: Utilisateur, lot_ids: list[int], *, par_le_conseil: bool = False
+) -> list[LocationBail]:
     """Les baux en cours, sans compte, que le conseil a saisis au nom de ce locataire sur ces lots.
 
-    Le nom saisi doit répondre au sien (`nom_du_bail`). Un
-    arrivant saisi sur plusieurs lots (logement, cave, parking) a un bail par lot, de même
-    identité et de même entrée : c'est UN foyer, et tous ses baux sont rendus. Deux
-    identités candidates, et aucune n'est retenue — on ne choisit pas entre deux foyers.
+    Le nom saisi doit répondre au sien (`nom_du_bail`). Un arrivant saisi sur plusieurs lots
+    (logement, cave, parking) a un bail par lot, de même identité et de même entrée : c'est UN
+    foyer, et tous ses baux sont rendus. Plusieurs identités, ou plusieurs entrées, et seuls la
+    désignent ceux qui disent ses nom ET prénom, tous, quelle que soit leur date (#4482) —
+    sauf là où vit déjà quelqu'un de son nom : elle y est chez elle, et son lot n'attend pas
+    le jour de ce bail (`second_locataire/accord.lots_d_un_parent`).
+
+    Son nom de famille seul suffit à qui n'a encore rien. Dès qu'elle a un lot ou un bail, ou que
+    le conseil l'y fait entrer (`par_le_conseil`), seuls la rejoignent ceux qui portent son nom à
+    elle (`porte_ce_nom`) : celui d'un parent reste à ce parent.
     """
     if not lot_ids:
         return []
@@ -207,7 +220,17 @@ def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) ->
     #  Une entrée que personne ne connaît (#3956) ne fait pas un second foyer.
     entrees = {b.date_entree for b in candidats} - {None}
     un_seul = len({_identite(b) for b in candidats}) == 1 and len(entrees) <= 1
-    return sorted(candidats, key=lambda b: b.id) if un_seul else []
+    if not un_seul:
+        from app.utils.second_locataire.accord import lots_d_un_parent
+
+        candidats = [b for b in candidats if dit_nom_et_prenom(b, user)]
+        parent = lots_d_un_parent(session, user, {b.lot_id for b in candidats})
+        candidats = [b for b in candidats if b.lot_id not in parent]
+    from app.utils.rattachement_bailleur import deja_rattache
+
+    if par_le_conseil or deja_rattache(user, session):
+        candidats = [b for b in candidats if porte_ce_nom(b, user)]
+    return sorted(candidats, key=lambda b: b.id)
 
 
 def _identite(bail: LocationBail) -> tuple:
@@ -219,33 +242,36 @@ def _identite(bail: LocationBail) -> tuple:
 
 
 def rattacher_aux_baux_saisis(
-    session: Session, user: Utilisateur, lot_ids: list[int]
-) -> list[LocationBail]:
-    """Le locataire qui déclare ses lots devient le locataire des baux que le conseil a saisis.
+    session: Session,
+    user: Utilisateur,
+    baux: list[LocationBail],
+    *,
+    conseil_id: Optional[int] = None,
+) -> None:
+    """Le locataire qui entre dans ses lots devient celui des baux que le conseil y a saisis pour
+    lui (`baux_saisis_pour`).
 
     Ses badges, qu'il vient de recevoir hors bail, deviennent ceux du bail de leur lot : sa
-    fin les rendra (`acces_bail.adopter_declares`). Rend les baux. Ne committe pas.
+    fin les rendra (`acces_bail.adopter_declares`). Ne committe pas.
     """
     from app.utils.acces_bail import adopter_declares
     from app.utils.journal_securite import journaliser_securite
 
-    baux = baux_saisis_pour(session, user, lot_ids)
     for bail in baux:
-        rattacher_compte(bail, user.id, inscription=True)
+        rattacher_compte(bail, user.id, inscription=True, conseil_id=conseil_id)
         session.add(bail)
     if not baux:
-        return []
+        return
     session.flush()
     for bail in baux:
         adopter_declares(session, bail)
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(
         "rattachement_bail_saisi",
-        acteur_id=user.id,
+        acteur_id=conseil_id or user.id,
         cible_id=user.id,
         detail="baux " + ", ".join(str(b.id) for b in baux),
     )
-    return baux
 
 
 __all__ = [

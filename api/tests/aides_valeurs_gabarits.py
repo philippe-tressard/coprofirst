@@ -193,6 +193,7 @@ VALEURS_GARDEES: dict[str, str] = {
 NOMS_DE_DONNEES: dict[str, str] = {
     "jour": "une date en chiffres (`date_courte`)",
     "numero": "un numéro d'affaire, de lot ou de bâtiment",
+    "numeros": "des numéros de lot",
     "i": "un rang ou un identifiant",
     "id": "un identifiant",
     "code": "un code saisi (périmètre, équipement, accès)",
