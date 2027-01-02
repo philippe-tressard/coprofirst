@@ -124,7 +124,7 @@ def _en_place(personnes: list[Personne]) -> list[Cas]:
     return list(cas.values())
 
 
-def _lots_designes(session: Session, compte: Utilisateur) -> set[int]:
+def lots_designes(session: Session, compte: Utilisateur) -> set[int]:
     """Les lots du propriétaire que ce locataire a nommé : au fichier des lots, sinon ceux du
     copropriétaire inscrit."""
     proposes = {lot.id for lots in lots_proposes(compte, session).values() for lot in lots}
@@ -166,7 +166,7 @@ def _sans_lot(session: Session, personnes: list[Personne]) -> list[Cas]:
     arrivees = arrivees_de(session, [c.id for c in seuls])
     trouves = []
     for compte in seuls:
-        designes = _lots_designes(session, compte)
+        designes = lots_designes(session, compte)
         nouveau = Personne(compte=compte, declaree=arrivees.get(compte.id))
         cibles = _logements(session, designes) or designes
         if len(cibles) > 1:
@@ -269,7 +269,7 @@ def occupation_du_logement(session: Session, user: Utilisateur) -> dict[str, lis
     if valeur(user.statut) != StatutUtilisateur.locataire.value or deja_rattache(user, session):
         return dit
     dit["deja_loue"] = [c.ancien.nom for c in _cas_de(session, user) if not c.ancien.est(user)]
-    designes = _lots_designes(session, user)
+    designes = lots_designes(session, user)
     logements = _logements(session, designes)
     if not dit["deja_loue"] and len(logements) == 1:
         #  Ce que « Mes lots » lui répondrait : ses baux s'y cherchent sur tous ces lots.
@@ -292,6 +292,7 @@ __all__ = [
     "Hypothese",
     "detecter",
     "hypothese",
+    "lots_designes",
     "occupation_du_logement",
     "se_decide_a_l_ecran",
 ]

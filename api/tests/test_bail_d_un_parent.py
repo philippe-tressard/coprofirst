@@ -42,6 +42,7 @@ from tests.aides_second_locataire import (
 pytestmark = pytest.mark.usefixtures("heure_hostile")
 
 PORTES = ["bailleur", "fichier", "mes lots"]
+ZOE = {"locataire_nom": "Leroy", "locataire_prenom": "Zoé"}
 
 
 def _deux_de_suite(s, lot, suivante: str, porte: str, partant=("Leroy", "Marc")) -> list[int]:
@@ -284,3 +285,18 @@ def test_deja_logee_la_cave_d_un_autre_attend_meme_si_son_parent_y_est_attendu(m
     with Session(moteur) as s:
         assert (lots_de(s, zoe), _baux_de(s, zoe)) == ({lot_id}, set())
         assert s.get(LocationBail, bail_id).locataire_prenom == "Marc"
+
+
+def test_meme_foyer_cherche_ses_baux_sur_tous_les_lots(moteur, cs):
+    """Son bail est à la cave : « Leroy », au logement que le conseil lui donne, est donc un autre."""
+    with Session(moteur) as s:
+        lot, cave = un_logement_et_une_cave(s)
+        locataire(s, "Morel", "Anne", lot)
+        de_leroy = LocationBail(lot_id=lot.id, locataire_nom="Leroy")
+        s.add_all([de_leroy, LocationBail(lot_id=cave.id, **ZOE)])
+        s.commit()
+        lot_id, bail_id = lot.id, de_leroy.id
+    _, zoe = _logee_par_le_conseil(moteur, cs)
+    with Session(moteur) as s:
+        assert (lots_de(s, zoe), _baux_de(s, zoe)) == ({lot_id}, set())
+        assert s.get(LocationBail, bail_id).locataire_nom == "Leroy"
