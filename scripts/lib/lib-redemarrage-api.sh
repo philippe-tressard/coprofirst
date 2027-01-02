@@ -144,7 +144,7 @@ dernier_redemarrage() {  # $1 actif
 #  qui ne rend rien vaut `injoignable`, et le failover suit.
 redemarrer_api_distant() {
     local sortie code
-    sortie=$(timeout 90 $(ssh_noeud_cmd 8) "$(noeud_ssh "$ACTIVE")" "$(redemarrer_api_sh "$ACTIVE")" 2>/dev/null); code=$?
+    sortie=$(timeout 90 $(ssh_noeud_cmd_avant_promotion 8) "$(noeud_ssh "$ACTIVE")" "$(redemarrer_api_sh "$ACTIVE")" 2>/dev/null); code=$?
     bilan_redemarrage "$sortie" "$code"
 }
 sonder_api_lan()    { [ "$(http_code "http://$ACTIVE_IP/api/health" 5)" = 200 ]; }

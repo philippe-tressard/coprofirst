@@ -12,8 +12,9 @@
 #  état — « une phase est ouverte, et rien ne l'a refermée ». Une
 #  commande en échec, une variable absente, un signal : le piège EXIT les voit,
 #  une seule fois, et jamais depuis un sous-shell. Il ne voit PAS un arrêt forcé
-#  (`kill -9`), une coupure de courant, ni un SSH figé AVANT l'échec ; après lui, tout
-#  SSH est borné (`ssh_pair_borne`), sinon le courriel ne partirait pas.
+#  (`kill -9`), une coupure de courant, ni une commande figée AVANT l'échec chez un pair
+#  qui répond encore (muet, il est coupé : `ssh_noeud_cmd`) ; après lui, tout SSH est
+#  borné (`ssh_pair_borne`), sinon le courriel ne partirait pas.
 #  🔒 `scripts/ci/banc_bascule.py` joue le vrai script sur deux nœuds simulés, une panne
 #  à la fois, et refuse un piège ERR qui décide.
 #

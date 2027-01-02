@@ -152,3 +152,62 @@ def test_un_outil_lance_a_la_main_exige_root():
         "ces outils joignent le pair par la clé de root sans exiger root "
         f'(`ssh_noeud_exiger_root "$0"` après le chargement de lib-ssh-noeuds) : {fautes}'
     )
+
+
+#: Ce qui promeut la base d'ICI, hors de la bascule (`lib-failover.sh`, `lib-promotion.sh`).
+_PROMEUT_ICI = re.compile(r"\b(prendre_la_main|promouvoir_local)\b")
+_MODULE_SSH = "lib-ssh-noeuds.sh"
+
+
+def _code(chemin: Path) -> str:
+    return _sans_commentaires(chemin.read_text(encoding="utf-8"))
+
+
+def test_rien_ne_coupe_un_pair_muet_avant_une_promotion():
+    """Un ancien actif gelé pendant qu'on l'écarte ne se lit pas « injoignable » plus tôt.
+
+    `ssh_noeud_cmd` coupe un pair muet en une minute environ (#4468). Dans un script qui
+    peut ensuite promouvoir la base d'ici, cette coupure ouvrirait plus tôt la voie à deux
+    primaires : il emploie `ssh_noeud_cmd_avant_promotion`, et les modules qu'il charge
+    aussi. Les autres ne l'emploient pas : elle ne protège rien là où rien ne se promeut.
+    """
+    scripts = {p.name: p for p in scripts_shell_versionnes() if "scripts" in p.parts}
+    concernes = {n for n, p in scripts.items() if p.parent.name != "lib"} & {
+        n for n, p in scripts.items() if _PROMEUT_ICI.search(_code(p))
+    }
+    assert concernes == {"health-watch.sh", "boot-role-guard.sh"}, (
+        f"qui promeut la base de son nœud a changé ({sorted(concernes)}) : le dire ici"
+    )
+    for nom in sorted(concernes):  # leurs modules, sauf celui qui définit les deux commandes
+        concernes |= set(re.findall(r"lib/(lib-[a-z0-9-]+\.sh)", _code(scripts[nom])))
+    concernes -= {_MODULE_SSH}
+    coupes, exceptes = set(), set()
+    for nom, chemin in scripts.items():
+        code = _code(chemin)
+        if nom in concernes and re.search(r"\bssh_noeud_cmd\b(?!_)|ServerAlive", code):
+            coupes.add(nom)
+        if nom != _MODULE_SSH and "ssh_noeud_cmd_avant_promotion" in code:
+            exceptes.add(nom)
+    assert not coupes, (
+        f"{sorted(coupes)} : employer `ssh_noeud_cmd_avant_promotion`, sans signal de vie"
+    )
+    assert exceptes == {"health-watch.sh", "boot-role-guard.sh", "lib-redemarrage-api.sh"}
+
+
+def test_un_fichier_envoye_par_ssh_n_est_installe_qu_entier():
+    """`… | ssh "cat > f && mv f …"` : la connexion tombe, `cat` lit une fin normale.
+
+    Le fichier du pair est alors remplacé par un vide (#4468) ; `visudo` accepte aussi un
+    fichier vide. La réception passe par `recevoir_entier_sh`, qui exige un témoin de fin.
+    """
+    motif = re.compile(r"\$SSH(?:_CMD)?\b[^|]*?\bcat > ", re.DOTALL)
+    fautes, emplois = [], set()
+    for script in scripts_shell_versionnes():
+        code = _code(script)
+        if "$(recevoir_entier_sh " in code:
+            emplois.add(script.name)
+        fautes += [script.name for ligne in code.split("\n\n") if motif.search(ligne)]
+    assert not fautes, f"fichier reçu sans témoin de fin : {fautes} — `recevoir_entier_sh`"
+    assert emplois >= {"lib-env-base.sh", "durcir-sudoers.sh"}, (
+        f"cas zéro : le relevé ne voit plus les envois ({sorted(emplois)})"
+    )

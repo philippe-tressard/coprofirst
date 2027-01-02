@@ -56,6 +56,8 @@ fi
 
 # shellcheck source=../lib/lib-role.sh
 . "$REPO/scripts/lib/lib-role.sh"   # les nœuds : une table, jamais recopiée (#3467)
+# shellcheck source=../lib/lib-ssh-noeuds.sh
+. "$REPO/scripts/lib/lib-ssh-noeuds.sh"   # un fichier envoyé entier, ou pas installé (#4468)
 TOUS_NOEUDS="$(role_ip rpi1) $(role_ip rpi2)"
 [ -n "${TOUS_NOEUDS// /}" ] || { echo "ERREUR : table des nœuds (lib-role.sh) illisible : aucun nœud à mesurer, rien ne serait jugé (#3467)" >&2; exit 2; }
 
@@ -167,13 +169,14 @@ appliquer() {  # $1 = "oui" pour écrire réellement
     #  Écriture en deux temps : un fichier temporaire VALIDÉ par visudo, puis
     #  une installation atomique. `visudo -cf` est le seul contrôle qui dise si
     #  le fichier est acceptable AVANT qu'il ne casse sudo.
-    if printf '%s\n' "$ATTENDU" | $SSH "$COMPTE@$ip" "cat > /tmp/5hostachy.sudoers && \
-         sudo -n visudo -cf /tmp/5hostachy.sudoers >/dev/null && \
+    #  Et reçu ENTIER : `visudo` accepte un fichier vide (#4468).
+    if envoyer_entier "$ATTENDU" | $SSH "$COMPTE@$ip" "$(recevoir_entier_sh /tmp/5hostachy.sudoers \
+         "sudo -n visudo -cf /tmp/5hostachy.sudoers >/dev/null && \
          sudo -n install -o root -g root -m 0440 /tmp/5hostachy.sudoers $SUDOERS_CIBLE && \
-         sudo -n visudo -c >/dev/null && rm -f /tmp/5hostachy.sudoers" 2>/dev/null; then
+         sudo -n visudo -c >/dev/null && rm -f /tmp/5hostachy.sudoers")" 2>/dev/null; then
       log "   installée et validée (visudo -c global OK)"
     else
-      log "   ÉCHEC — règle NON installée. Vérifier depuis la session root ouverte."
+      log "   ÉCHEC — installation non confirmée. Vérifier depuis la session root ouverte."
       $SSH "$COMPTE@$ip" "rm -f /tmp/5hostachy.sudoers" 2>/dev/null
       return 1
     fi

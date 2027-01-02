@@ -29,9 +29,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 from banc_bascule_cas import CAS as CAS_COMMUNS
 from banc_bascule_cas import Cas
+from banc_bascule_cas_muet import CAS_MUETS
 from banc_bascule_cas_pair import CAS_DU_PAIR
 
-CAS = CAS_COMMUNS + CAS_DU_PAIR
+CAS = CAS_COMMUNS + CAS_DU_PAIR + CAS_MUETS
 ICI = pathlib.Path(__file__).resolve()
 APPLICATIFS = ["api", "front", "caddy", "whatsapp-bridge"]
 COMMANDES = (
@@ -90,7 +91,8 @@ def jouer(cas: Cas, racine: pathlib.Path) -> list[str]:
         (banc / "bin").mkdir()
         faux = banc / "faux"
         faux.write_text(
-            f"#!{sys.executable}\n" + (ICI.parent / "banc_bascule_noeud.py").read_text()
+            f"#!{sys.executable}\nimport sys\n\nsys.path.insert(0, {str(ICI.parent)!r})\n"
+            "from banc_bascule_noeud import main\n\nsys.exit(main())\n"
         )
         faux.chmod(0o755)
         for c in COMMANDES:

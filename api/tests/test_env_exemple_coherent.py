@@ -113,8 +113,11 @@ AJUSTEMENTS_DECLARES: dict[tuple[str, str], str] = {
     ("essai-reinitialiser-demo.sh", '> "$d/.env"'): (
         "autotest : le .env d'une installation factice, dans un dossier jetable"
     ),
-    ("lib-env-base.sh", "cat > /opt/5hostachy/.env.tmp"): (
+    ("lib-env-base.sh", "recevoir_entier_sh /opt/5hostachy/.env.tmp"): (
         "DATABASE_URL du pair, réécrit en 600 (bascule des données DI-7c et son retour)"
+    ),
+    ("lib-env-base.sh", '> "$d/.env"; echo'): (
+        "autotest : le .env d'un faux pair, dans un dossier jetable (#4468)"
     ),
     #  Vue le 14/10/2026 seulement (#1965) : `deploiement/` échappait au relevé.
     #  La mise à jour nocturne d'une RÉPLIQUE (#1756) pose UNE ligne, la version
@@ -386,9 +389,9 @@ def test_aucun_script_ne_regenere_env_ni_caddyfile():
             nue = ligne.strip()
             if nue.startswith("#"):
                 continue
-            #  Une REDIRECTION vers .env ou un Caddyfile — pas une simple lecture
-            #  (`source .env`, `grep … .env`), qui reste légitime.
-            if not re.search(r">\s*[\"']?\S*(\.env\b|Caddyfile)", nue):
+            #  Une REDIRECTION vers .env ou un Caddyfile, ou son envoi au pair — pas une
+            #  simple lecture (`source .env`, `grep … .env`), qui reste légitime.
+            if not re.search(r"(>|recevoir_entier_sh)\s*[\"']?\S*(\.env\b|Caddyfile)", nue):
                 continue
             declare = next(
                 (cle for cle in restants if cle[0] == script.name and cle[1] in nue), None

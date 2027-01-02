@@ -76,6 +76,8 @@ Si `.active` de ce nœud désigne déjà le pair, sa surveillance a pris la main
 
 Chaque commande SSH jouée après l'échec est bornée : 30 s pour une lecture, 90 s pour celle qui décide de relancer la base locale, 120 s pour un arrêt (`ssh_pair_borne`, `lib-ssh-noeuds.sh`). Une limite dépassée se lit « non lu » ou « non confirmé », jamais « arrêté ». Un pair lent ou figé retarde donc le courriel (de 4 à 40 minutes, au lieu de 2 à 5), il ne l'empêche pas ; les verrous se redatent pendant ce temps, sauf celui du pair figé.
 
+Dans toutes les phases, un pair devenu **muet** est coupé au bout de 75 s environ (`ssh_noeud_cmd`), et l'échec se traite comme celui d'une commande ; c'était environ 20 minutes, plus que la validité des verrous. Un pair qui répond n'est jamais coupé, même si sa commande dure. `health-watch.sh` et `boot-role-guard.sh` gardent les 20 minutes : ils peuvent promouvoir la base de leur nœud, et un ancien actif qui se réveille ferait deux primaires.
+
 Le script entier se joue sur deux nœuds simulés, une panne à la fois : `python scripts/ci/banc_bascule.py --selftest` (CI, job `test-scripts`).
 
 ### Email d'alerte
