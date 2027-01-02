@@ -54,6 +54,29 @@ ssh_noeud_cmd() { # [délai de connexion, défaut 10] [known_hosts, défaut SSH_
        "-o GlobalKnownHostsFile=/dev/null"
 }
 
+# ── Joindre le pair sans pouvoir y rester (#4468) ────────────────────────────
+#  `ConnectTimeout` ne borne que la connexion : un pair qui se fige APRÈS elle
+#  retient l'appelant sans fin, et le courriel qui devait le dire ne part jamais.
+#    • L'échéance ne dit RIEN du pair, où la commande continue peut-être : le code
+#      n'est jamais 0, et l'appelant dit « non lu » ou « non confirmé ».
+#    • `-k 5` : ce qui ignore l'arrêt poli est tué.
+#    • `</dev/null` : `timeout` met la commande en arrière-plan, où lire le
+#      terminal la suspendrait. Rien ne se transmet donc par l'entrée.
+#  L'appelant a posé `SSH_CMD` et `PEER_IP`.
+PAIR_LECTURE_S=30
+PAIR_ROLE_S=90     # le rôle de sa base après l'arrêt : non lu, le site reste coupé ; un pair lent doit pouvoir répondre
+PAIR_ARRET_S=120   # un arrêt légitime dépasse 30 s : délais de grâce du tunnel et des services
+ssh_pair_borne() { # limite (s) · commande
+  timeout -k 5 "$1" $SSH_CMD "$SSH_NOEUDS_COMPTE@$PEER_IP" "$2" </dev/null
+}
+#  Ce que le pair répond, ou RIEN et un code non nul : une réponse interrompue
+#  n'est pas une réponse.
+lire_du_pair() { # commande
+  local lu
+  lu=$(ssh_pair_borne "$PAIR_LECTURE_S" "$1" 2>/dev/null) || return
+  printf '%s\n' "$lu"
+}
+
 # ── La sonde d'authentification : quelles méthodes le nœud OFFRE-t-il ? ──────
 #  C38 (#1941). La méthode `none` est demandée, et elle seule : le serveur la
 #  refuse en listant ce qu'il accepte (« Permission denied (publickey) »). Aucune
@@ -177,6 +200,16 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   contient "absent : la vérification"          "/etc/ssh/ssh_host_ed25519_key.pub" "$(ssh_noeud_diagnostic 10.0.0.2 "$tmp/rien")"
   t "épinglage local : clé illisible → rien (cas zéro)" "" "$(ssh_noeud_epingle_local 10.0.0.9 "$tmp/rien")"
   t "épinglage local : clé vide → rien"        "" "$(ssh_noeud_epingle_local 10.0.0.9 "$tmp/vide")"
+
+  #  Un pair qui répond, puis se fige : un faux `ssh` joue la commande ici (#4468).
+  printf '%s\n' '#!/bin/bash' 'eval "${@: -1}"' > "$tmp/ssh"; chmod +x "$tmp/ssh"
+  SSH_CMD="$tmp/ssh -o Faux=oui"; PEER_IP=10.0.0.2; PAIR_LECTURE_S=1
+  lu() { local r; r=$(lire_du_pair "$1") && echo "lu:$r" || echo "non lu:$r"; }
+  t "lecture entière : la réponse"             "lu:absente" "$(lu 'echo absente')"
+  t "lecture figée : rien, même après « absente »" "non lu:" "$(lu 'echo absente; sleep 30')"
+  t "lecture rompue : rien, même après « absente »" "non lu:" "$(lu 'echo absente; exit 255')"
+  t "borne : l'entrée du script n'est pas lue" "" "$(echo saisie | ssh_pair_borne 1 cat)"
+  contient "borne : la limite, puis l'arrêt forcé" "-k 5 7 $SSH_CMD" "$(timeout() { echo "$*"; }; ssh_pair_borne 7 x)"
   [ $st -eq 0 ] && echo "== TOUS OK ==" || echo "== ÉCHECS (code $st) =="
   exit $st
 fi

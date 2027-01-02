@@ -8,7 +8,9 @@ c'est leur ENCHAÎNEMENT que rien n'exerçait. Ici, le vrai script tourne de bou
 une panne posée à la fois, et l'on juge l'état où il laisse les deux nœuds.
 
 Tenu dans chaque cas, quel que soit l'incident : jamais deux primaires en marche, jamais un
-`docker compose` sans liste de services, le verrou rendu sur les deux nœuds.
+`docker compose` sans liste de services, le verrou rendu sur les deux nœuds, jamais expiré en
+cours de route, un courriel au plus, parti les verrous rendus et sous un délai, et dont les
+commandes se recopient sans risque (`conseils_faux`).
 
     python scripts/ci/banc_bascule.py --selftest [--racine <arbre à juger>]
 """
@@ -25,13 +27,16 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
-from banc_bascule_cas import CAS, Cas
+from banc_bascule_cas import CAS as CAS_COMMUNS
+from banc_bascule_cas import Cas
+from banc_bascule_cas_pair import CAS_DU_PAIR
 
+CAS = CAS_COMMUNS + CAS_DU_PAIR
 ICI = pathlib.Path(__file__).resolve()
 APPLICATIFS = ["api", "front", "caddy", "whatsapp-bridge"]
 COMMANDES = (
     "ssh docker systemctl curl date sleep getent python3 hostname sudo timeout stat df git "
-    "rsync chown chmod"
+    "rsync chown chmod touch"
 ).split()
 #: Les seules constantes du script raccourcies : sa racine, et l'attente de l'API (150 s réelles).
 RACINE_ECRITE = "REPO=/opt/5hostachy"
@@ -45,6 +50,14 @@ def table_des_noeuds(racine: pathlib.Path) -> list[list[str]]:
     )
     assert trouvee, "ROLE_TABLE introuvable dans lib-role.sh"
     return [ligne.split(":") for ligne in trouvee.group(1).split()]
+
+
+def peremption(racine: pathlib.Path) -> str:
+    """Le seuil de `lib-verrou.sh`, jamais recopié."""
+    texte = (racine / "scripts/lib/lib-verrou.sh").read_text()
+    trouvee = re.search(r"^VERROU_STALE_S=\$\{VERROU_STALE_S:-(\d+)\}", texte, re.M)
+    assert trouvee, "VERROU_STALE_S introuvable dans lib-verrou.sh"
+    return trouvee.group(1)
 
 
 def _noeud(
@@ -104,10 +117,17 @@ def jouer(cas: Cas, racine: pathlib.Path) -> list[str]:
                     "limite": cas.limite,
                     "horloge": 0,
                     "promu": False,
+                    "retour": False,
+                    "verrous": {},
                     "violations": [],
+                    "defauts": [],
+                    "envois": [],
                 }
             )
         )
+        if cas.verrous_d_un_autre:
+            for n in ("rpi1", "rpi2"):
+                (banc / n / ".bascule-lock").touch()
         texte = (racine / "scripts/exploitation/bascule.sh").read_text()
         assert RACINE_ECRITE in texte and ATTENTE_ECRITE.search(texte), "constantes introuvables"
         texte = texte.replace(RACINE_ECRITE, f"REPO={banc / 'rpi1'}; echo $$ > {banc}/pid")
@@ -120,6 +140,7 @@ def jouer(cas: Cas, racine: pathlib.Path) -> list[str]:
             "BANC_BASH": bash,
             "BANC_NOEUD": "rpi1",
             "BANC_TABLE": " ".join(":".join(n) for n in table),
+            "BANC_PEREMPTION": peremption(racine),
             "ALERT_COOLDOWN_FILE": str(banc / "silence"),
             "ATTENTE_API_RETOUR": "2",
             "ALERT_REPO": str(banc / "rpi1"),
@@ -130,6 +151,7 @@ def jouer(cas: Cas, racine: pathlib.Path) -> list[str]:
             env=env,
             capture_output=True,
             text=True,
+            input="",  # un tube : `</dev/null` s'y reconnaît
             timeout=180,
         )
         return _ecarts(cas, banc, r)
@@ -147,6 +169,8 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
         ecarts.append("la panne posée n'a pas produit deux primaires : le cas n'éprouve rien")
     if r.returncode != cas.code:
         ecarts.append(f"code {r.returncode}, attendu {cas.code}")
+    if ": command not found" in journal:  # un module appelé avant d'être chargé
+        ecarts.append("une commande ou une fonction du script n'existe pas")
     if "INTERDIT" in gestes:
         ecarts.append("un `docker compose` sans liste de services")
     if ("rpi1 tunnel stop" in gestes) != cas.coupure:
@@ -154,8 +178,17 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
     if not cas.coupure and gestes:
         ecarts.append(f"des gestes alors que rien ne devait bouger : {gestes.split(chr(10))[:3]}")
     for n in ("rpi1", "rpi2"):
-        if (banc / n / ".bascule-lock").exists() and (cas.joignable or n == "rpi1"):
-            ecarts.append(f"le verrou reste posé sur {n}")
+        pose = (banc / n / ".bascule-lock").exists()
+        if cas.verrous_d_un_autre or (cas.verrou_du_pair and n == "rpi2"):
+            ecarts += [] if pose else [f"le verrou d'un autre a été retiré de {n}"]
+        elif cas.joignable or n == "rpi1":  # injoignable, le verrou du pair ne se rend pas
+            ecarts += [f"le verrou reste posé sur {n}"] if pose else []
+            if any(n in v["verrous"] for v in etat["envois"]):
+                ecarts.append(f"un courriel part, le verrou de {n} encore posé")
+    if any(v["delai"] is None for v in etat["envois"]):
+        ecarts.append("un courriel part sans délai : un serveur muet retiendrait le script")
+    if len(etat["envois"]) > 1:
+        ecarts.append(f"{len(etat['envois'])} courriels pour un seul passage")
     complet = {*APPLICATIFS, "postgres"}
     sert = [
         n
@@ -179,6 +212,7 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
     ]
     if len(primaires) > 1:
         ecarts.append("deux primaires à la fin")
+    ecarts += sorted(set(etat["defauts"])) + conseils_faux(courriels, etat, primaires)
     publics = cas.publics if cas.publics is not None else (cas.sert,)
     for n, attendu in zip(("rpi1", "rpi2"), cas.actifs or (cas.sert, cas.sert), strict=True):
         actif = (banc / n / ".active").read_text().strip()
@@ -197,6 +231,45 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
     if ecarts and os.environ.get("BANC_BAVARD"):
         ecarts.append("\n" + journal + "\n--gestes\n" + gestes + "\n--courriels\n" + courriels)
     return ecarts
+
+
+#: Les règles de `conseils_faux` qui ont eu un courriel à juger ; `main` les exige toutes.
+REGLES = {"réplique", "site coupé", "ne pas arrêter", "disque"}
+REGLES_JOUEES: set[str] = set()
+
+
+def conseils_faux(courriel: str, etat: dict, primaires: list[str]) -> list[str]:
+    """Un courriel se recopie tel quel : sur quel nœud, et dans quel ordre (rpi1 a basculé)."""
+    faux = []
+
+    def juge(regle: str, tenue: bool, ecart: str) -> None:
+        REGLES_JOUEES.add(regle)
+        faux.extend([] if tenue else [f"courriel : {ecart}"])
+
+    #  Elle EFFACE la base du nœud où on la lance : jamais celui du primaire.
+    for m in re.finditer(r"reconstruire-replique\.sh", courriel):
+        ou = re.findall(r"[Ss]ur (rpi\d)", courriel[: m.start()])[-1:]
+        juge("réplique", bool(ou) and ou[0] not in primaires, f"la réplique se referait sur {ou}")
+    garde_la_base = "NE PAS arrêter la base" in courriel
+    if "SITE COUPÉ" in courriel and not garde_la_base:
+        #  La base du pair s'arrête après l'avoir mesuré, et AVANT que celle d'ici reparte.
+        etapes = (
+            r"Si rpi2 répond 200 depuis.*ne rien y arrêter",
+            r"sur rpi2 : .*docker compose stop .*postgres",
+            r"sur rpi1 : .*docker compose up -d --no-recreate postgres",
+        )
+        ordre = "(?s:.*)".join(etapes)
+        juge("site coupé", bool(re.search(ordre, courriel)), "garde, arrêt du pair, relance ici")
+    if garde_la_base:
+        #  Comme la phase 7 : sans cela, un redémarrage rendrait le tunnel à l'ancien actif.
+        ordre = (
+            r"sur rpi1 : .*systemctl stop cloudflared && sudo systemctl disable cloudflared.*\n"
+            r" *sur rpi2 : .*systemctl enable cloudflared && sudo systemctl start cloudflared"
+        )
+        juge("ne pas arrêter", bool(re.search(ordre, courriel)), "tunnels laissés au redémarrage")
+    for chemin in re.findall(r"df -h (\S+)", courriel):
+        juge("disque", chemin == etat["mesure"], f"df {chemin}, mesuré sur {etat['mesure']}")
+    return faux
 
 
 #: Un piège ERR qui DÉCIDE : sans `errtrace` il ne voit pas l'intérieur d'une fonction, et
@@ -239,6 +312,10 @@ def main() -> int:
     for f in fautifs:
         print(f"        {f}")
     echec += bool(fautifs)
+    muettes = sorted(REGLES - REGLES_JOUEES)  # une règle sans courriel à juger ne prouve rien
+    print(f"{'FAIL' if muettes else 'PASS'}  chaque règle sur les courriels en a jugé un")
+    print("".join(f"        aucun courriel pour « {r} »\n" for r in muettes), end="")
+    echec += bool(muettes)
     print("== banc de la bascule : TOUS OK ==" if not echec else f"== {echec} ÉCHEC(S) ==")
     return 1 if echec else 0
 

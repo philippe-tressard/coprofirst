@@ -270,7 +270,7 @@ fi
 # « Jamais exécutée » EN PERMANENCE, alors qu'elle réussissait chaque nuit — et,
 # plus grave, l'écran serait resté IDENTIQUE si elle s'était arrêtée pour de bon.
 # Un rouge permanent ne signale rien : c'est le battement manquant de
-# standards/04 §4. Elle alerte quand elle échoue (send_alert_email) ET rend
+# standards/04 §4. Elle alerte quand elle échoue (`annuler_avant_coupure`) ET rend
 # compte quand elle réussit — une alerte ne prouve jamais que la tâche tourne.
 #
 # La cible est le PEER : les flags viennent d'être inversés, c'est lui qui porte
