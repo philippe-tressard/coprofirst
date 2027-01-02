@@ -34,10 +34,10 @@ from app.models.bailleur import GesteBail, LocationBail, NatureGeste
 from app.models.copropriete import Lot, NatureLot
 from app.models.core import StatutBail, TypeLien, UserLot, Utilisateur
 from app.utils.acces_bail import baux_en_cours_du_locataire, rendre_au_bailleur
-from app.utils.bailleur_du_lot import coproprietaires_inscrits
+from app.utils.bailleur_du_lot import coproprietaires_inscrits, lot_sans_bail
 from app.utils.cloche import sonner_systeme
 from app.utils.designation_lot import nature_du_lot
-from app.utils.historique_bail import Parole, SansBail, tracer
+from app.utils.historique_bail import Parole, tracer
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import precharger
@@ -58,6 +58,9 @@ REATTRIBUE = (
 #: Où le bailleur, puis le conseil, lisent le motif : les Archives de leurs baux.
 LIEN_BAILLEUR = "/mon-lot/location/archives"
 LIEN_CONSEIL = "/espace-cs/baux/archives"
+
+#: Ce qui rend ou retire un lot. Tout autre geste sans bail se lit à part (`gestes_sans_bail`).
+RETOURS = (NatureGeste.rendu_par_locataire, NatureGeste.retire)
 
 
 def lots_loues(session: Session, user_id: int) -> dict[int, Optional[LocationBail]]:
@@ -88,7 +91,7 @@ def deja_rendus(session: Session, user_id: int) -> set[int]:
 
 def lots_ecartes(session: Session, user_id: int) -> set[int]:
     """Rendus par ce locataire ou retirés par le bailleur : rien ne les lui redonne d'office."""
-    return _lots_du_geste(session, user_id, NatureGeste.rendu_par_locataire, NatureGeste.retire)
+    return _lots_du_geste(session, user_id, *RETOURS)
 
 
 def refus_de_rendre(
@@ -175,9 +178,7 @@ def defaire_le_lien(
                 rendre_au_bailleur(session, bail, {t.cle: list(du_lot)}, acteur_id)
     rendre_acces_declares(session, locataire_id, lot_id)
     delier_locataire(session, locataire_id, lot_id)
-    inscrits = coproprietaires_inscrits(session, lot_id)
-    #  Un repère : à plusieurs, chacun le lit (`gestes_sans_bail`).
-    concerne = SansBail(lot_id, min(inscrits) if inscrits else None, locataire_id)
+    concerne = lot_sans_bail(session, lot_id, locataire_id)
     tracer(session, concerne, geste, acteur_id, parole=parole)
 
 
@@ -215,8 +216,12 @@ def gestes_sans_bail(
     lot_ids: Optional[list[int]] = None,
     lecteur_id: Optional[int] = None,
     locataire_id: Optional[int] = None,
+    retours: bool = True,
 ) -> list[GesteBail]:
     """Ce qui s'est fait sur des lots loués sans bail, le plus récent d'abord.
+
+    `retours` : les lots rendus ou retirés ; faux, TOUT le reste — ce que le conseil y a décidé
+    (`utils/second_locataire`, #4485) et toute nature à venir : aucune ligne n'est sans lecteur.
 
     Sans filtre, tout (le conseil). `lot_ids` : ceux d'un copropriétaire, et seulement les
     gestes faits quand lui, ou un copropriétaire ACTUEL du même lot, en était le bailleur —
@@ -224,13 +229,10 @@ def gestes_sans_bail(
     copropriétaire, qui ne lit rien d'avant la vente par laquelle il est entré
     (`ventes.lu_depuis`, #4129).
     """
+    rend = col(GesteBail.geste).in_([n.value for n in RETOURS])
     q = select(GesteBail).where(
         GesteBail.bail_id.is_(None),  # type: ignore[union-attr]
-        #  Une décision du conseil sur qui y habite (`utils/second_locataire`) ne rend ni ne retire
-        #  un lot.
-        col(GesteBail.geste).not_in(
-            [NatureGeste.meme_foyer.value, NatureGeste.locataire_inscrit.value]
-        ),
+        rend if retours else ~rend,
     )
     if lot_ids is not None:
         q = q.where(GesteBail.lot_id.in_(lot_ids))  # type: ignore[attr-defined]

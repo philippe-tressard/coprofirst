@@ -25,7 +25,7 @@
 	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import GesteCommente from '#lib/components/GesteCommente.svelte';
-	import LotsRendus from '#lib/components/LotsRendus.svelte';
+	import LotsSansBail from '#lib/components/LotsSansBail.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import QuestionsLocation from '#lib/components/QuestionsLocation.svelte';
 	import { onMount } from 'svelte';
@@ -226,7 +226,7 @@
 	</SectionRepliee>
 {/if}
 <BauxSupprimes charger={bailleur.mesLocationsSupprimees} />
-{#key revision}<LotsRendus charger={bailleur.mesLotsRendus} />{/key}
+{#key revision}<LotsSansBail lecteur="locataire" />{/key}
 
 {#each sections as section (section.titre)}
 	<div class="lots-section-label" class:lots-en-propre={section.enPropre}>

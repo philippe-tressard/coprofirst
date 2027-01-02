@@ -69,23 +69,28 @@ def moteur_et_batiments_fixture(batiments):
         yield moteur
 
 
+def client_du_compte(ident: int) -> TestClient:
+    """Un client connecté avec ce compte, déjà en base."""
+    http = TestClient(app)
+    http.cookies.set("access_token", creer_jeton_acces(ident, "x"))
+    return http
+
+
 def client_http(moteur, role: RoleUtilisateur | None, **champs) -> tuple[TestClient, int | None]:
     """Un client anonyme (`role=None`), ou connecté avec un compte ACTIF de ce rôle.
 
     Rend aussi l'identifiant du compte (`None` pour l'anonyme). `champs` passe tel
     quel à `aides_base.compte` (`statut=`, `batiment_id=`…).
     """
-    http = TestClient(app)
     if role is None:
-        return http, None
+        return TestClient(app), None
     with Session(moteur) as s:
         ident = compte(
             s,
             prefixe=role.value,
             **{"nom": role.value, "prenom": "Test", "roles_json": role.value, **champs},
         ).id
-    http.cookies.set("access_token", creer_jeton_acces(ident, "x"))
-    return http, ident
+    return client_du_compte(ident), ident
 
 
 def session_ouverte(moteur, http: TestClient, ident: int, origine: str | None = None) -> TestClient:
