@@ -15,16 +15,16 @@ from sqlmodel import Session, select
 
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.core import Utilisateur, Vigik
-from app.utils import fin_de_bail, horloge
+from app.utils import horloge
 from app.utils.auto_match_service import auto_match_pour_utilisateur
 from app.utils.porteurs_acces import porteurs
-from tests.aides_horloge import figer
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_location import vigik_du_lot
 from tests.aides_lots_demandes import (
     bail_qui_attend,
     demander,
     inscrite,
+    le_jour_du_depart_passe,
     proposes,
     un_logement_et_une_cave,
 )
@@ -67,11 +67,6 @@ def _baux_de(s, qui: int) -> set[int]:
     return set(s.exec(select(LocationBail.id).where(LocationBail.locataire_id == qui)).all())
 
 
-def _lendemain_du_depart(monkeypatch) -> None:
-    """L'heure avance avec le jour : un départ se reconnaît à ce qu'il suit la saisie de l'arrivant."""
-    figer(monkeypatch, horloge.maintenant() + timedelta(days=11))
-
-
 def _tient(s, qui: int, badge_id: int) -> tuple[set[int], bool]:
     return lots_de(s, qui), s.get(Vigik, badge_id).user_id == qui
 
@@ -90,9 +85,7 @@ def test_celui_qui_part_a_son_bail_jusqu_a_son_depart(moteur, monkeypatch, porte
         assert _tient(s, marc, badge_id) == ({lot_id}, True)
         assert _baux_de(s, marc) == {sien}
 
-    _lendemain_du_depart(monkeypatch)
-    with Session(moteur) as s:
-        assert fin_de_bail.eteindre_les_baux_echus(s) == 1
+    le_jour_du_depart_passe(moteur, monkeypatch)
     with Session(moteur) as s:
         assert _tient(s, marc, badge_id) == (set(), False)
         assert s.get(LocationBail, sien).statut == StatutBail.termine
@@ -116,9 +109,7 @@ def test_sans_prenom_au_bail_le_suivant_entre_a_son_depart(moteur, monkeypatch, 
     with Session(moteur) as s:
         assert _tient(s, zoe, badge_id) == ({lot_id}, True)
 
-    _lendemain_du_depart(monkeypatch)
-    with Session(moteur) as s:
-        assert fin_de_bail.eteindre_les_baux_echus(s) == 1
+    le_jour_du_depart_passe(moteur, monkeypatch)
     with Session(moteur) as s:
         assert _tient(s, zoe, badge_id) == (set(), False)
     if inscrit == "apres ce jour":
@@ -226,10 +217,8 @@ def test_deux_qui_succedent_a_un_autre_foyer_entrent_le_meme_jour(
             assert (_baux_de(s, qui), lots_de(s, qui)) == ({siens[prenom]}, set())
         assert not porteurs(s, s.get(Vigik, badge_id)) & set(eux.values())
 
-    _lendemain_du_depart(monkeypatch)
+    le_jour_du_depart_passe(moteur, monkeypatch)
     assert horloge.aujourd_hui() == jour
-    with Session(moteur) as s:
-        assert fin_de_bail.eteindre_les_baux_echus(s) == 1
     with Session(moteur) as s:
         assert s.get(LocationBail, de_perrin).statut == StatutBail.termine
         for prenom, qui in eux.items():

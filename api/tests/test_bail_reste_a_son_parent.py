@@ -30,6 +30,7 @@ from app.utils.auto_match_service import auto_match_pour_utilisateur
 from tests.aides_base import compte
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_location import vigik_du_lot
+from tests.aides_lots_demandes import le_jour_du_depart_passe, passer
 from tests.aides_second_locataire import (
     alertes,
     bailleur,
@@ -44,7 +45,7 @@ pytestmark = pytest.mark.usefixtures("heure_hostile")
 MARC, LEROY, ZOE = ("Leroy", "Marc"), ("Leroy", None), ("Leroy", "Zoé")
 PERRIN, DURAND = ("Perrin", "Guy"), ("Durand", "Luc")
 LOGEMENT, CAVE = 0, 1
-AUTRE_ADRESSE = "famille@exemple.test"
+AUTRE_ADRESSE, SON_ADRESSE = "famille@exemple.test", "zoe.leroy@exemple.test"
 
 #: Son bailleur est inscrit, seul, et les baux le nomment ; ou il possède les lots avec quelqu'un
 #: d'inscrit aussi, et les baux ne nomment personne (`bailleur_du_lot`) ; ou seul le fichier le dit.
@@ -110,20 +111,24 @@ def _valider(moteur, par: str, *baux, y_loue=None, **dit) -> Scene:
         if y_loue:
             locataire(s, *y_loue, lots[LOGEMENT])
         vue.libre, vue.lots = vigik_du_lot(s, lots[LOGEMENT], "L12").id, [lot.id for lot in lots]
-        elle = locataire(s, *ZOE, cree_le=horloge.maintenant())
+        elle = locataire(s, *ZOE, email=SON_ADRESSE, cree_le=horloge.maintenant())
         vue.zoe, vue.dit = elle.id, auto_match_pour_utilisateur(elle, s)
         s.commit()
     return vue
 
 
-def _ce_qu_elle_a(moteur, vue: Scene) -> tuple[list[int], list[int], bool]:
-    """Ses lots et ses baux, par leur rang ; et le badge libre du logement est-il chez elle ?"""
+def _ce_qu_elle_a(
+    moteur, vue: Scene, qui: Optional[int] = None
+) -> tuple[list[int], list[int], bool]:
+    """Ses lots et ses baux, par leur rang ; et le badge libre du logement est-il chez elle ?
+    `qui` : un autre que Zoé."""
+    qui = qui or vue.zoe
     with Session(moteur) as s:
-        lots, badge = lots_de(s, vue.zoe), s.get(Vigik, vue.libre)
+        lots, badge = lots_de(s, qui), s.get(Vigik, vue.libre)
         return (
             [rang for rang, lot_id in enumerate(vue.lots) if lot_id in lots],
-            [r for r, i in enumerate(vue.baux) if s.get(LocationBail, i).locataire_id == vue.zoe],
-            badge.user_id == vue.zoe,
+            [r for r, i in enumerate(vue.baux) if s.get(LocationBail, i).locataire_id == qui],
+            badge.user_id == qui,
         )
 
 
@@ -211,13 +216,55 @@ def test_un_autre_y_loue_et_son_parent_y_est_attendu(moteur, la_cave_est_a_elle)
 # ── Par le fichier des lots ───────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("comment", ["loue", "part"])
-def test_par_le_fichier_elle_a_les_lots_et_son_parent_garde_son_bail(moteur, comment):
+def test_par_le_fichier_elle_a_les_lots_et_son_parent_garde_son_bail(moteur):
     """Les deux moitiés : le rattachement d'office, badge libre compris ; et rien de perdu pour lui."""
-    vue = _valider(moteur, FICHIER, (LOGEMENT, MARC, comment))
+    vue = _valider(moteur, FICHIER, (LOGEMENT, MARC, "loue"))
     assert vue.dit["lots_d_office"] == 2
     assert _ce_qu_elle_a(moteur, vue) == ([LOGEMENT, CAVE], [], True)
     _garde_tout(moteur, vue, 0)
+
+
+@pytest.mark.parametrize("la_cave_reste", [False, True], ids=["le logement", "et garde la cave"])
+@pytest.mark.parametrize("qui", [MARC, LEROY], ids=["Marc Leroy", "Leroy"])
+def test_un_parent_part_rien_d_office_et_le_suivant_a_les_lots(
+    moteur, monkeypatch, qui, la_cave_reste
+):
+    """La sortie est déjà écrite : le lot se demande, et il est libre ce jour-là pour Luc Durand."""
+    baux = [(LOGEMENT, qui, "part"), (CAVE, qui, "loue")][: 1 + la_cave_reste]
+    vue = _valider(moteur, FICHIER, *baux, locataire_email=AUTRE_ADRESSE)
+    assert _ce_qu_elle_a(moteur, vue) == ([], [], False)
+    _garde_tout(moteur, vue, 0, qui[1], AUTRE_ADRESSE)
+    le_jour_du_depart_passe(moteur, monkeypatch)
+    assert _ce_qu_elle_a(moteur, vue) == ([], [], False)
+    if not la_cave_reste:
+        luc = passer(moteur, "fichier", vue.lots, *DURAND)
+        assert _ce_qu_elle_a(moteur, vue, luc) == ([LOGEMENT, CAVE], [], True)
+
+
+#: Luc Durand loue un de ces lots, et un bail « Leroy » y est saisi, sans prénom ni courriel : peut-être
+#: elle. Ce que les baux disent, et s'il a le logement par son compte.
+DURAND_Y_LOUE = {
+    "par son compte": ([(LOGEMENT, LEROY, "loue")], DURAND),
+    "par un bail": ([(LOGEMENT, LEROY, "loue"), (LOGEMENT, DURAND, "loue")], None),
+    "la cave": ([(LOGEMENT, LEROY, "loue"), (CAVE, LEROY, "loue"), (CAVE, DURAND, "loue")], None),
+    "la cave seule": ([(CAVE, LEROY, "loue"), (CAVE, DURAND, "loue")], None),
+    "Leroy part": ([(LOGEMENT, LEROY, "part")], DURAND),
+    "deux qui se suivent": ([(LOGEMENT, LEROY, "part"), (LOGEMENT, LEROY, "attendu")], DURAND),
+}
+
+
+@pytest.mark.parametrize("quoi", DURAND_Y_LOUE)
+def test_son_nom_de_famille_ne_repond_pas_la_ou_un_autre_foyer_loue(moteur, quoi):
+    baux, y_loue = DURAND_Y_LOUE[quoi]
+    vue = _valider(moteur, FICHIER, *baux, y_loue=y_loue)
+    assert _ce_qu_elle_a(moteur, vue) == ([], [], False)
+    _garde_tout(moteur, vue, 0, None)
+
+
+def test_ses_nom_et_prenom_repondent_meme_la_ou_un_autre_foyer_loue(moteur):
+    """Le conseil a écrit que c'était elle : elle loue là avec lui."""
+    vue = _valider(moteur, FICHIER, (LOGEMENT, ZOE, "loue"), y_loue=DURAND)
+    assert _ce_qu_elle_a(moteur, vue)[:2] == ([LOGEMENT, CAVE], [0])
 
 
 @pytest.mark.parametrize("par", [NOMME, FICHIER])
@@ -319,7 +366,7 @@ def test_sans_prenom_son_parent_attendu_le_garde(moteur):
 @pytest.mark.parametrize("par", [NOMME, A_DEUX, FICHIER])
 def test_l_annonce_cherche_ses_baux_sur_les_memes_lots(moteur, par):
     """Son bail est à la cave ; celui du logement, qui finit, n'est pas le sien : Luc Durand y est
-    attendu, et « Mes lots » le refuserait. La validation le dit."""
+    attendu, et « Mes lots » la ferait attendre pour ces deux lots. La validation le dit."""
     baux = [(LOGEMENT, LEROY, "part"), (LOGEMENT, DURAND, "attendu"), (CAVE, ZOE, "loue")]
     vue = _valider(moteur, par, *baux)
     assert _ce_qu_elle_a(moteur, vue) == ([], [], False)

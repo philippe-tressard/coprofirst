@@ -35,20 +35,27 @@ from app.utils.second_locataire.personnes import (
 
 
 def deja_loue(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> bool:
-    """Un AUTRE que lui tient-il l'un de ces lots ? Là où un bail est saisi à son nom (#3778), la
-    question ne se pose pas ; celui d'un partant, ou sans nom, compte. Le bail en cours d'un parent,
-    qui reste à lui, ne s'oppose pas à elle — si aucun autre foyer ne loue ce lot, ou n'y est
-    attendu. Celui d'un parent attendu s'y oppose : le locataire d'avant est encore là."""
+    """Un AUTRE que lui tient-il l'un de ces lots ? Là où un bail répond pour elle, la question ne
+    se pose pas (#3778) ; celui d'un partant, ou sans nom, compte.
+
+    Répond pour elle un bail qui dit ses nom ET prénom ; ou son nom de famille seul, si aucun autre
+    foyer ne loue ce lot. Celui d'un parent, qui reste à lui, répond aussi (#4496), à deux
+    conditions : aucune sortie n'y est écrite — un lot donné d'office ne finit pas avec le bail d'un
+    autre — ; et aucun autre foyer ne loue ce lot, ni personne, même un parent, n'y est attendu."""
     ids = list(lot_ids)
     siens, du_foyer = (baux_saisis_pour(session, user, ids, elle_repond=r) for r in (False, True))
     a_elle = {b.id for b in siens}
     en_place = [p for p in locataires_en_place(session) if not _de_son_foyer(user, p)]
     attendus = [p for p in locataires_attendus(session, ids) if not a_elle & {b.id for b in p.baux}]
-    s_opposent = {i for p in [*en_place, *attendus] for i in p.lots}
-    a_d_autres = set(_sans_bail_a_son_nom(session, user, ids, siens)) & (
-        s_opposent | set(_sans_bail_a_son_nom(session, user, ids, du_foyer))
-    )
-    return _deja_loue(session, list(a_d_autres), user.id)
+    loues, promis = ({i for p in autres for i in p.lots} for autres in (en_place, attendus))
+
+    def repond(bail: LocationBail) -> bool:
+        if bail.id in a_elle:
+            return bail.lot_id not in loues or dit_nom_et_prenom(bail, user)
+        return bail.date_sortie_reelle is None and bail.lot_id not in loues | promis
+
+    saisis = [b for b in du_foyer if repond(b)]
+    return _deja_loue(session, _sans_bail_a_son_nom(session, user, ids, saisis), user.id)
 
 
 def _sans_bail_a_son_nom(
