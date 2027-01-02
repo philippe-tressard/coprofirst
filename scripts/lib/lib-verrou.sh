@@ -13,7 +13,8 @@
 #  `action_auto_deploy` rend « attendre » dès qu'elle voit le verrou, **quel que
 #  soit le rôle lu**. C'est la seule coordination entre les deux crons.
 #
-#  L'appelant fournit `$REPO`, `$PEER_IP`, `$SSH_CMD`, `run` et `log`.
+#  L'appelant fournit `$REPO`, `$PEER_IP`, `$SSH_CMD`, `run` et `log`, et charge
+#  lib-ssh-noeuds.sh (`ssh_pair_borne`).
 
 #  ── Le verrou de bascule, posé et relâché des DEUX côtés ────────────────────
 #
@@ -29,11 +30,14 @@
 #  aboutir même si le peer est injoignable. Un verrou local jamais relâché
 #  laisserait ce nœud sans aucun déploiement, en silence. Une simulation n'a rien
 #  posé : elle ne retire rien, ni son verrou ni celui d'une vraie opération (#4468).
-#  Le SSH est borné : le courriel de la bascule part APRÈS lui.
+#  Le SSH est borné : le courriel de la bascule part APRÈS lui. Rendus, les verrous ne
+#  sont plus à nous : la sortie du script ne les retire pas une seconde fois, une autre
+#  opération a pu poser les siens entre-temps.
 verrou_liberer() {
   if "${DRY_RUN:-false}"; then return 0; fi
-  timeout 30 $SSH_CMD ptressard@"$PEER_IP" "rm -f /opt/5hostachy/.bascule-lock" 2>/dev/null || true
+  ssh_pair_borne "$PAIR_LECTURE_S" "rm -f /opt/5hostachy/.bascule-lock" 2>/dev/null || true
   rm -f "$REPO/.bascule-lock" 2>/dev/null || true
+  VERROU_TENU=false
 }
 
 #  🔴 Le `trap` est armé PAR la pose, et c'est la règle la plus déployée :
@@ -55,8 +59,9 @@ verrou_poser() {
 #  Dater le verrou de MAINTENANT, des deux côtés. La bascule le redate juste avant
 #  de couper : la préparation (images, fichiers) ne doit rien prendre des 15 min
 #  au bout desquelles la surveillance du pair reprendrait la main sous elle (#4468).
+#  Un pair figé ne se redate pas : c'est alors SON verrou qui expire.
 verrou_dater() {
-  run "$SSH_CMD ptressard@$PEER_IP 'touch /opt/5hostachy/.bascule-lock'"
+  run "ssh_pair_borne $PAIR_LECTURE_S 'touch /opt/5hostachy/.bascule-lock'"
   run "touch $REPO/.bascule-lock"
 }
 

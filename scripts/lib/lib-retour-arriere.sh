@@ -12,8 +12,10 @@
 #  état — « une phase est ouverte, et rien ne l'a refermée ». Une
 #  commande en échec, une variable absente, un signal : le piège EXIT les voit,
 #  une seule fois, et jamais depuis un sous-shell. Il ne voit PAS un arrêt forcé
-#  (`kill -9`), une coupure de courant, ni un SSH figé. 🔒 `scripts/ci/banc_bascule.py` joue le vrai script sur
-#  deux nœuds simulés, une panne à la fois, et refuse un piège ERR qui décide.
+#  (`kill -9`), une coupure de courant, ni un SSH figé AVANT l'échec ; après lui, tout
+#  SSH est borné (`ssh_pair_borne`), sinon le courriel ne partirait pas.
+#  🔒 `scripts/ci/banc_bascule.py` joue le vrai script sur deux nœuds simulés, une panne
+#  à la fois, et refuse un piège ERR qui décide.
 #
 #  Chaque sortie en échec prévient, par UN courriel : retenu pendant la bascule,
 #  envoyé quand les deux nœuds sont libérés (`sortie_de_bascule`).
@@ -168,11 +170,15 @@ Si ce sont les noms, sur le nœud nommé :
 #
 #  Ce qu'il dit, il l'a lu : « sert de nouveau » ne s'écrit que si ce nœud répond ET
 #  que le pair, relu APRÈS la relance, n'a plus ni tunnel, ni application, ni primaire.
+#
+#  Le verrou expire à 15 minutes (`VERROU_STALE_S`), et les limites mises bout à bout
+#  les dépassent : plus de 5 minutes par essai, puis 7 pour la première relecture du
+#  pair, et 9 pour sa surveillance. Il se redate donc à chaque essai et avant chacune.
 retour_arriere() {  # $1 = la phase en échec
     local phase=$1 base_locale role essai tunnel=non api=non
     log "⚠️  ÉCHEC en phase $phase — retour arrière en cours..."
-    verrou_dater   # il dure jusqu'à huit minutes : le verrou, posé à la coupure, expirerait sous lui
     for essai in 1 2 3; do
+        verrou_dater
         isoler_application_du_pair
         isoler_base_pair_si_promue   # `lib-promotion.sh` — jamais deux primaires
         role=$("$PROMU" && role_base_pair)
@@ -210,6 +216,7 @@ retour_arriere() {  # $1 = la phase en échec
     else
         log "  ⚠ Le tunnel de $SELF n'a pas démarré en 120 s — systemd le relance encore (systemctl status cloudflared)."
     fi
+    verrou_dater
     retirer_le_pair 0   # tôt : une commande rompue a pu finir chez lui après l'isolement
     if attendre_200 "${ATTENTE_API_RETOUR:-90}" 2 http_code http://localhost/api/health 3 >/dev/null; then
         api=oui; log "  → L'API locale répond."
@@ -278,7 +285,8 @@ retirer_le_pair() {
     local fin lu reprises=0
     fin=$(( $(date +%s) + $1 ))
     while :; do
-        lu=$($SSH_CMD "$SSH_NOEUDS_COMPTE@$PEER_IP" "echo \"tunnel \$(systemctl is-active cloudflared 2>/dev/null)\"; $COMPTER_APPLICATIFS" 2>/dev/null)
+        #  `|| true` : docker en échec, l'état du tunnel a été lu quand même.
+        lu=$(lire_du_pair "echo \"tunnel \$(systemctl is-active cloudflared 2>/dev/null)\"; $COMPTER_APPLICATIFS || true")
         RESTE_CHEZ_LE_PAIR=$(reste_chez_le_pair \
             "$(sed -n 's/^tunnel //p' <<< "$lu")" "$(grep -v '^tunnel' <<< "$lu")" "$(role_base_pair)" "$PROMU")
         RESTE_CHEZ_LE_PAIR=${RESTE_CHEZ_LE_PAIR:-"non relu"}
@@ -302,7 +310,7 @@ isoler_application_du_pair() {
     local sh="cd /opt/5hostachy || exit 1; rc=0; sudo -n systemctl stop cloudflared 2>/dev/null || rc=1; docker compose stop $SERVICES_APPLICATIFS 2>/dev/null || rc=1"
     "$PROMU" && sh="$sh; { . scripts/lib/lib-env-role.sh && env_role_appliquer .env standby $PEER_IP; } || rc=1"
     sh="$sh; exit \$rc"
-    if $SSH_CMD "$SSH_NOEUDS_COMPTE@$PEER_IP" "$sh" 2>/dev/null; then
+    if ssh_pair_borne "$PAIR_ARRET_S" "$sh" 2>/dev/null; then
         log "  → $PEER : tunnel et application arrêtés."
     else
         log "  ⚠ $PEER : arrêt du tunnel et de l'application NON confirmé."
@@ -340,31 +348,34 @@ Un tunnel resté actif chez lui prend une partie des visites ; une base primaire
 $(conseil_apres_retour)"
 }
 
-#  Ce nœud ne sert pas. Sa base ARRÊTÉE, celle du pair ne s'arrête que si LUI ne sert pas
-#  non plus : promue, c'est elle qui reçoit les écritures. On le mesure, par l'adresse
-#  publique (ce nœud n'y répond plus : un 200 vient du pair) et par le réseau local (il ne
-#  lui manque qu'un tunnel). Base RELANCÉE ici, un 200 ne dirait rien de tel : le primaire
-#  est celui-ci, et le tunnel de ce nœud a pu repartir. On ne protège alors rien chez le pair.
+#  Ce nœud ne sert pas. La base du pair ne s'arrête que si LUI ne sert pas non plus : c'est
+#  elle, alors, qui reçoit les écritures. Cela se juge deux fois.
+#    • À l'ENVOI, si la base d'ici est arrêtée : on mesure le pair, par l'adresse publique
+#      (ce nœud n'y répond plus : un 200 vient du pair) et par le réseau local (il ne lui
+#      manque qu'un tunnel). Base RELANCÉE ici, un 200 public ne dirait rien du pair : le
+#      tunnel de ce nœud a pu repartir.
+#    • À la LECTURE, dans les DEUX cas : les verrous sont rendus, le pair a pu isoler ce
+#      nœud et prendre la main depuis. La garde précède donc tout arrêt, et se lit SUR lui.
 alerter_site_coupe() {  # $1 = phase · $2 = raison · $3 = base locale : arretee|relancee · $4 = conseil, ou rien
-    local public="" local_="" constat="" si="Si" gestes etat="❌ SITE COUPÉ"
+    local public="" local_="" constat="" gestes etat="❌ SITE COUPÉ"
     if [ "$3" = arretee ]; then
         public=$(http_code "$PUBLIC_URL" 8); local_=$(http_code "http://$PEER_IP/api/health" 5)
         constat="
 $PEER, vu de $SELF : HTTP $public par l'adresse publique, HTTP $local_ par le réseau local."
-        si="Si $PEER répond 200 depuis, ne rien y arrêter. Sinon, si"
     fi
     if "$PROMU" && { [ "$public" = 200 ] || [ "$local_" = 200 ]; }; then
         [ "$public" != 200 ] || etat="⚠️ $PEER SERT SEUL"
         gestes="NE PAS arrêter la base de $PEER : il répond, et c'est elle qui reçoit les écritures.
-  sur $SELF : cd /opt/5hostachy && echo $PEER > .active && sudo systemctl stop cloudflared && docker compose stop $SERVICES_APPLICATIFS $SERVICE_BASE
-  sur $PEER : cd /opt/5hostachy && echo $PEER > .active && . scripts/lib/lib-env-role.sh && env_role_appliquer .env actif && sudo systemctl start cloudflared
+  sur $SELF : cd /opt/5hostachy && echo $PEER > .active && sudo systemctl stop cloudflared && sudo systemctl disable cloudflared && docker compose stop $SERVICES_APPLICATIFS $SERVICE_BASE
+  sur $PEER : cd /opt/5hostachy && echo $PEER > .active && . scripts/lib/lib-env-role.sh && env_role_appliquer .env actif && sudo systemctl enable cloudflared && sudo systemctl start cloudflared
 Le site revenu, refaire la réplique, sur $SELF :
   sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui"
     else
         gestes="Regarder d'abord QUI porte le primaire, sur chaque nœud ($SELF $SELF_IP, $PEER $PEER_IP) :
   docker ps ; cat /opt/5hostachy/.active ; systemctl is-active cloudflared
   curl -s -o /dev/null -w '%{http_code}' http://localhost/api/health
-$si la base de $SELF est arrêtée, ne la relancer QU'APRÈS avoir arrêté celle de $PEER :
+Si $PEER répond 200 depuis (ce curl, joué sur $PEER), ne rien y arrêter.
+Sinon, si la base de $SELF est arrêtée, ne la relancer QU'APRÈS avoir arrêté celle de $PEER :
   sur $PEER : cd /opt/5hostachy && docker compose stop $SERVICES_APPLICATIFS $SERVICE_BASE
   sur $SELF : cd /opt/5hostachy && echo $SELF > .active && docker compose up -d --no-recreate $SERVICE_BASE && docker compose up -d $SERVICES_APPLICATIFS && sudo systemctl start cloudflared
 ${4:-}"

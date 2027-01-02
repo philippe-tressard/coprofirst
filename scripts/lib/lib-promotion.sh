@@ -46,7 +46,7 @@ esac'
 PSQL_ENTREE="docker exec -i hostachy_postgres psql -U coprofirst -d coprofirst -Atq"
 
 role_base_locale() { bash -c "$ROLE_BASE_SH"; }
-role_base_pair()   { $SSH_CMD ptressard@"$PEER_IP" "$ROLE_BASE_SH" 2>/dev/null || echo illisible; }
+role_base_pair()   { lire_du_pair "$ROLE_BASE_SH" || echo illisible; }   # lib-ssh-noeuds.sh
 pgq_local()        { $PSQL_ENTREE <<< "$1" 2>/dev/null; }
 pgq_pair()         { $SSH_CMD ptressard@"$PEER_IP" "$PSQL_ENTREE" <<< "$1" 2>/dev/null; }
 
@@ -186,7 +186,7 @@ phases_base_postgresql() {
 #  phase 5 ; le primaire local reprend, et elle se reconstruit en réplique.
 isoler_base_pair_si_promue() {
     "${PROMU:-false}" || return 0
-    if $SSH_CMD ptressard@"$PEER_IP" "cd /opt/5hostachy && docker compose stop postgres 2>/dev/null" 2>/dev/null; then
+    if ssh_pair_borne "$PAIR_ARRET_S" "cd /opt/5hostachy && docker compose stop postgres 2>/dev/null" 2>/dev/null; then
         log "  → Base promue du peer ARRÊTÉE (isolée) — la reconstruire en réplique : sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui sur $PEER."
     else
         log "  ⚠ Arrêt de la base promue du peer NON confirmé."   # la relecture tranche

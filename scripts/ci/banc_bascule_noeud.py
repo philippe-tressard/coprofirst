@@ -17,6 +17,7 @@ import json
 import os
 import pathlib
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -34,6 +35,9 @@ CONTENEURS = {
     "whatsapp-bridge": "hostachy_whatsapp",
     "postgres": "hostachy_postgres",
 }
+VERROU = ".bascule-lock"
+#: L'âge (s) au bout duquel un verrou ne protège plus : `VERROU_STALE_S`, lue par le banc.
+PEREMPTION = int(os.environ["BANC_PEREMPTION"])
 
 
 class Etat:
@@ -53,6 +57,13 @@ class Etat:
         ]
         if len(primaires) > 1:
             self.donnees["violations"].append("deux primaires en marche")
+        for role, pose in self.donnees["verrous"].items():
+            #  Le pair figé ne se redate pas : son verrou à lui expirera, et c'est connu.
+            tenu = (BANC / role / VERROU).exists() and not (
+                role == "rpi2" and self.donnees.get("fige")
+            )
+            if tenu and self.donnees["horloge"] - pose > PEREMPTION:
+                self.donnees["defauts"].append(f"le verrou de {role} a expiré en cours de route")
         (BANC / "etat.json").write_text(json.dumps(self.donnees))
         self.verrou.close()
 
@@ -73,6 +84,35 @@ def panne(etat: dict, nom: str) -> bool:
     return False
 
 
+def attente_du_pair(e: dict, commande: str) -> int:
+    """Le SSH qui se fige, ou l'arrêt qui dure : 124 quand la limite posée passe d'abord.
+
+    Un SSH figé sans limite ne rendrait jamais la main : le défaut se note, et l'on continue."""
+    limite = float(os.environ.get("BANC_DELAI", "inf"))
+    if "BANC_DELAI" in os.environ and not stat.S_ISCHR(os.fstat(0).st_mode):
+        e["defauts"].append("un SSH borné garde l'entrée du script : une touche le suspendrait")
+    #  Seul le retour arrière arrête le tunnel du pair : c'est là qu'il commence.
+    retour = e["retour"] = e["retour"] or "stop cloudflared" in commande
+    relance = retour and "api" in e["noeuds"]["rpi1"]["services"]
+    arret = retour and "compose stop" in commande
+    duree = 0.0
+    if (
+        (retour and panne(e, "ssh-fige"))
+        or (relance and panne(e, "ssh-fige-a-la-relance"))
+        or ("GIT_CURL_VERBOSE" in commande and panne(e, "fetch-fige"))
+    ):
+        duree, e["fige"] = float("inf"), True
+    elif arret and panne(e, "arret-fige"):
+        duree = float("inf")
+    elif arret and panne(e, "arret-lent"):
+        duree = 80  # les délais de grâce du tunnel et des services, mis bout à bout
+    if duree == limite == float("inf"):
+        e["defauts"].append(f"un SSH figé n'a pas de limite : « {commande[:50]} »")
+        return 255
+    passer(e, min(duree, limite))
+    return 124 if duree > limite else 0
+
+
 def ssh(args: list[str]) -> int:
     while args and args[0].startswith("-"):
         args = args[2:]
@@ -81,6 +121,8 @@ def ssh(args: list[str]) -> int:
     with Etat() as e:
         if e.get("partition") or panne(e, "ssh"):
             return 255
+        if code := attente_du_pair(e, commande):
+            return code
         #  Le réseau local se rompt quand le pair démarre son tunnel : lui sert, seul.
         if "while" in commande and panne(e, "partition"):
             e["partition"] = True
@@ -107,6 +149,7 @@ def ssh(args: list[str]) -> int:
         if "getent" in commande and panne(e, "jugement-tue"):
             os.kill(_enfant_du_script(), signal.SIGKILL)
     env = {**os.environ, "BANC_NOEUD": cible}
+    env.pop("BANC_DELAI", None)  # la limite est celle du SSH, pas de la commande distante
     commande = commande.replace("/opt/5hostachy", str(BANC / cible))
     return subprocess.run([os.environ["BANC_BASH"], "-c", commande], env=env).returncode
 
@@ -123,13 +166,15 @@ def _enfant_du_script() -> int:
 
 
 def passer(e: dict, secondes: float) -> None:
-    """Le temps passe — et une boucle orpheline, chez le pair, relance son tunnel."""
+    """Le temps passe — une boucle orpheline, chez le pair, relance son tunnel ; ici, systemd."""
     e["horloge"] += secondes
     if e["horloge"] < e.get("boucle_jusqu_a", 0):
         e["noeuds"]["rpi2"]["tunnel"] = "active"
     if e["horloge"] >= e.get("tunnel_a", float("inf")):
         del e["tunnel_a"]
         e["noeuds"]["rpi2"]["tunnel"] = "active"
+    if e["horloge"] >= e.get("relance_a", float("inf")):
+        e["noeuds"]["rpi1"]["tunnel"] = "active"
 
 
 def psql(requete: str) -> int:
@@ -203,7 +248,7 @@ def docker(args: list[str]) -> int:
                 os.kill(int((BANC / "pid").read_text()), signal.SIGTERM)
             differee = None
             if args[1] == "up" and NOEUD == "rpi1" and "api" in services:
-                passer(e, 5)
+                passer(e, 300 if panne(e, "relance-lente") else 5)
                 differee = e.pop("differee", None)
                 if (
                     e.pop("promotion_en_attente", False)
@@ -229,6 +274,8 @@ def systemctl(args: list[str]) -> int:
         if args[0] == "start" and n["tunnel"] != "active":
             if panne(e, f"tunnel-{NOEUD}"):
                 n["tunnel"] = "activating"
+                if panne(e, f"tunnel-tardif-{NOEUD}"):  # après les 120 s où le script insiste
+                    e["relance_a"] = e["horloge"] + 180
                 e["horloge"] += 15
                 print(
                     "Job for cloudflared.service failed because a timeout was exceeded.",
@@ -251,6 +298,8 @@ def curl(args: list[str]) -> int:
         voisin = ADRESSES.get(url.split("/")[2])
         if "localhost" in url:
             pret = {"api", "caddy"} <= set(noeuds[NOEUD]["services"])
+            if e["pannes"].get(f"api-tardive-{NOEUD}"):
+                pret = pret and e["horloge"] >= e.setdefault("api_a", e["horloge"] + 110)
         elif voisin:
             pret = {"api", "caddy"} <= set(noeuds[voisin]["services"])
             pret = pret and not e.get("partition")
@@ -293,7 +342,7 @@ def python(args: list[str]) -> int:
     Chaque envoi dit dans quel état il part : les verrous encore posés, et son délai."""
     if args and args[0] == "-":
         sys.stdin.read()
-        verrous = [role for role in HOTES if (BANC / role / ".bascule-lock").exists()]
+        verrous = [role for role in HOTES if (BANC / role / VERROU).exists()]
         delai = os.environ.get("BANC_DELAI")
         with Etat() as e:
             e["envois"].append({"verrous": verrous, "delai": delai})
@@ -306,20 +355,31 @@ def python(args: list[str]) -> int:
     return subprocess.run([sys.executable, *args]).returncode
 
 
+def touch(args: list[str]) -> int:
+    for chemin in map(pathlib.Path, args):
+        chemin.touch()
+        if chemin.name == VERROU:
+            with Etat() as e:
+                e["verrous"][chemin.parent.name] = e["horloge"]
+    return 0
+
+
 def main() -> int:
     nom, args = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
     if nom == "hostname":
         print(HOTES[NOEUD])
         return 0
-    if nom in ("sudo", "timeout"):
-        reste = [a for a in args if a != "-n"][1 if nom == "timeout" else 0 :]
-        delai = {"BANC_DELAI": args[0]} if nom == "timeout" else {}
-        return subprocess.run(reste, env={**os.environ, **delai}).returncode
+    if nom == "sudo":
+        return subprocess.run([a for a in args if a != "-n"]).returncode
+    if nom == "timeout":
+        args = args[2:] if args[0] == "-k" else args
+        return subprocess.run(args[1:], env={**os.environ, "BANC_DELAI": args[0]}).returncode
     if nom == "stat":
         print(100)
         return 0
     if nom == "df":
         with Etat() as e:
+            e["mesure"] = args[0]
             if panne(e, f"df-{NOEUD}"):
                 return 1
             sans_mesure = panne(e, f"df-tiret-{NOEUD}")  # `df` écrit « - » quand il ne sait pas
@@ -335,6 +395,7 @@ def main() -> int:
     if nom == "sleep":
         return avancer(float(args[0]))
     table = {"ssh": ssh, "docker": docker, "systemctl": systemctl, "curl": curl, "date": horloge}
+    table["touch"] = touch
     if nom in table:
         return table[nom](args)
     if nom == "getent":
