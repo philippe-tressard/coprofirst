@@ -69,8 +69,8 @@ def _courriel(prenom: Optional[str]) -> Optional[str]:
 
 
 def _a_deux(s, *lots) -> None:
-    """Jeanne Petit possède ces lots avec lui : aucun bail n'y a de bailleur."""
-    elle = compte(s, nom="Petit", prenom="Jeanne", statut=StatutUtilisateur.copropriétaire_bailleur)
+    """Jeanne Caron possède ces lots avec lui : aucun bail n'y a de bailleur."""
+    elle = compte(s, nom="Caron", prenom="Jeanne", statut=StatutUtilisateur.copropriétaire_bailleur)
     for lot in lots:
         s.add(UserLot(user_id=elle.id, lot_id=lot.id, type_lien=TypeLien.bailleur, actif=True))
     s.commit()
