@@ -90,6 +90,16 @@ def lots_d_un_parent(session: Session, user: Utilisateur, lot_ids: Iterable[int]
     return {i for p in habitants(session, lot_ids) if parent(p) for i in p.lots}
 
 
+def un_parent_y_est(session: Session, user: Utilisateur, bail: LocationBail) -> bool:
+    """Quelqu'un d'autre de son nom de famille loue-t-il le lot de ce bail, ou y est-il attendu ? Ce
+    bail-là ne se compte pas lui-même ; un partant n'y est plus."""
+    return any(
+        bail.lot_id in p.lots and not p.est(user) and _de_son_foyer(user, p)
+        for p in _locataires(session, [bail.lot_id])
+        if p.compte or bail.id not in {b.id for b in p.baux}
+    )
+
+
 def qui_fait_attendre(
     session: Session, user: Utilisateur, lot_ids: Iterable[int], saisis: list[LocationBail]
 ) -> dict[int, list[Personne]]:
@@ -135,4 +145,11 @@ def a_confirmer(
     return reunir(qui_fait_attendre(session, user, ids, saisis))
 
 
-__all__ = ["a_confirmer", "deja_loue", "lots_d_un_parent", "qui_fait_attendre", "reunir"]
+__all__ = [
+    "a_confirmer",
+    "deja_loue",
+    "lots_d_un_parent",
+    "qui_fait_attendre",
+    "reunir",
+    "un_parent_y_est",
+]

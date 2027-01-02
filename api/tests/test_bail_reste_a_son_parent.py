@@ -44,6 +44,7 @@ pytestmark = pytest.mark.usefixtures("heure_hostile")
 MARC, LEROY, ZOE = ("Leroy", "Marc"), ("Leroy", None), ("Leroy", "Zoé")
 PERRIN, DURAND = ("Perrin", "Guy"), ("Durand", "Luc")
 LOGEMENT, CAVE = 0, 1
+AUTRE_ADRESSE = "famille@exemple.test"
 
 #: Son bailleur est inscrit, seul, et les baux le nomment ; ou il possède les lots avec quelqu'un
 #: d'inscrit aussi, et les baux ne nomment personne (`bailleur_du_lot`) ; ou seul le fichier le dit.
@@ -63,8 +64,8 @@ class Scene:
     dit: dict = field(default_factory=dict)
 
 
-def _courriel(prenom: Optional[str]) -> str:
-    return f"{(prenom or 'famille').lower()}@exemple.test"
+def _courriel(prenom: Optional[str]) -> Optional[str]:
+    return f"{prenom.lower()}@exemple.test" if prenom else None
 
 
 def _a_deux(s, *lots) -> None:
@@ -75,7 +76,7 @@ def _a_deux(s, *lots) -> None:
     s.commit()
 
 
-def _bail(lot_id: int, chez: Optional[int], qui, comment: str) -> LocationBail:
+def _bail(lot_id: int, chez: Optional[int], qui, comment: str, **dit) -> LocationBail:
     """« part » : dans dix jours ; « attendu » : le lendemain ; « loue » : en cours."""
     depart = horloge.aujourd_hui() + timedelta(days=10)
     quand = {
@@ -84,12 +85,14 @@ def _bail(lot_id: int, chez: Optional[int], qui, comment: str) -> LocationBail:
         "attendu": {"date_entree": depart + timedelta(days=1)},
     }[comment]
     nom, prenom = qui
-    dit = {"locataire_nom": nom, "locataire_prenom": prenom, "locataire_email": _courriel(prenom)}
+    dit = {"locataire_nom": nom, "locataire_prenom": prenom, **dit}
+    dit.setdefault("locataire_email", _courriel(prenom))
     return LocationBail(lot_id=lot_id, bailleur_id=chez, **dit, **quand)
 
 
-def _valider(moteur, par: str, *baux, y_loue=None) -> Scene:
-    """`baux` : (quel lot, qui, comment). `y_loue` : quelqu'un qui a le logement par son compte."""
+def _valider(moteur, par: str, *baux, y_loue=None, **dit) -> Scene:
+    """`baux` : (quel lot, qui, comment). `y_loue` : quelqu'un qui a le logement par son compte.
+    `dit` : ce que les baux disent de plus."""
     vue = Scene()
     with Session(moteur) as s:
         gestionnaire(s)
@@ -98,7 +101,7 @@ def _valider(moteur, par: str, *baux, y_loue=None) -> Scene:
         if par == A_DEUX:
             _a_deux(s, *lots)
         for quel, qui, comment in baux:
-            bail = _bail(lots[quel].id, chez if par == NOMME else None, qui, comment)
+            bail = _bail(lots[quel].id, chez if par == NOMME else None, qui, comment, **dit)
             s.add(bail)
             s.commit()
             badge = {"bail_id": bail.id, "chez_locataire": True}
@@ -124,12 +127,14 @@ def _ce_qu_elle_a(moteur, vue: Scene) -> tuple[list[int], list[int], bool]:
         )
 
 
-def _garde_tout(moteur, vue: Scene, rang: int, prenom: Optional[str] = "Marc") -> None:
+def _garde_tout(
+    moteur, vue: Scene, rang: int, prenom: Optional[str] = "Marc", courriel: Optional[str] = None
+) -> None:
     """Ce bail est resté à qui l'avait : son nom, son courriel, et le badge qu'il lui a remis."""
     with Session(moteur) as s:
         bail, badge = s.get(LocationBail, vue.baux[rang]), s.get(Vigik, vue.remis[rang])
         dit = (bail.locataire_id, bail.locataire_nom, bail.locataire_prenom, bail.locataire_email)
-        assert dit == (None, "Leroy", prenom, _courriel(prenom))
+        assert dit == (None, "Leroy", prenom, courriel or _courriel(prenom))
         assert (badge.bail_id, badge.user_id) == (bail.id, None)
 
 
@@ -229,6 +234,63 @@ def test_attendue_elle_meme_son_bail_la_rejoint(moteur):
     """À ses nom et prénom : elle a son bail, et le lot le jour de son entrée."""
     vue = _valider(moteur, FICHIER, (LOGEMENT, PERRIN, "part"), (LOGEMENT, ZOE, "attendu"))
     assert _ce_qu_elle_a(moteur, vue) == ([CAVE], [1], False)
+
+
+# ── Un bail qui ne dit pas de prénom ──────────────────────────────────────────
+
+
+def _le_bail_de_leroy(moteur, par: str, **champs) -> Scene:
+    """« Leroy », sans prénom, au logement : peut-être elle."""
+    return _valider(moteur, par, (LOGEMENT, LEROY, "loue"), **champs)
+
+
+@pytest.mark.parametrize("par", [A_DEUX, FICHIER])
+def test_sans_prenom_et_sans_autre_indice_il_la_rejoint(moteur, par):
+    lots, baux, _ = _ce_qu_elle_a(moteur, _le_bail_de_leroy(moteur, par))
+    assert LOGEMENT in lots and baux == [0]
+
+
+@pytest.mark.parametrize("par", [A_DEUX, FICHIER])
+def test_sans_prenom_le_courriel_d_un_autre_le_garde(moteur, par):
+    vue = _le_bail_de_leroy(moteur, par, locataire_email=AUTRE_ADRESSE)
+    lots, baux, libre = _ce_qu_elle_a(moteur, vue)
+    assert LOGEMENT in lots and (baux, libre) == ([], True)
+    _garde_tout(moteur, vue, 0, None, AUTRE_ADRESSE)
+
+
+def test_a_ses_nom_et_prenom_un_autre_courriel_ne_compte_pas(moteur):
+    """Elle s'inscrit avec une autre adresse que celle qu'on avait notée."""
+    vue = _valider(moteur, A_DEUX, (LOGEMENT, ZOE, "loue"), locataire_email=AUTRE_ADRESSE)
+    assert _ce_qu_elle_a(moteur, vue)[1] == [0]
+
+
+def test_sans_prenom_son_parent_qui_y_loue_le_garde(moteur):
+    """Marc loue le logement par son compte : « Leroy » est aussi bien lui."""
+    vue = _le_bail_de_leroy(moteur, A_DEUX, y_loue=MARC)
+    assert _ce_qu_elle_a(moteur, vue)[:2] == ([LOGEMENT], [])
+    _garde_tout(moteur, vue, 0, None)
+
+
+def test_sans_prenom_son_parent_attendu_le_garde(moteur):
+    """Marc a un compte, et son bail attend que « Leroy » parte : à qui est ce départ ? On ne sait."""
+    with Session(moteur) as s:
+        lot = logement(s)
+        bailleur(s, lot)
+        _a_deux(s, lot)
+        de_leroy, de_marc = (
+            _bail(lot.id, None, qui, comment)
+            for qui, comment in ((LEROY, "part"), ((None, None), "attendu"))
+        )
+        de_marc.locataire_id = locataire(s, *MARC).id
+        s.add(de_leroy)
+        s.commit()
+        s.add(de_marc)
+        s.commit()
+        elle, bail_id = locataire(s, *ZOE, cree_le=horloge.maintenant()), de_leroy.id
+        auto_match_pour_utilisateur(elle, s)
+        s.commit()
+        assert lots_de(s, elle.id) == {lot.id}
+        assert s.get(LocationBail, bail_id).locataire_id is None
 
 
 # ── Ce que la validation en dit ───────────────────────────────────────────────

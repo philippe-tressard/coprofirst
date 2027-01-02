@@ -201,9 +201,9 @@ def baux_saisis_pour(
     sauf là où vit déjà quelqu'un de son nom : elle y est chez elle, et son lot n'attend pas
     le jour de ce bail (`second_locataire/accord.lots_d_un_parent`).
 
-    Celui d'un parent, qui dit un autre prénom que le sien, reste à ce parent (#4496). Une
-    exception, `elle_repond` : dans « Mes lots », c'est elle qui dit louer ces lots, et leur nom de
-    famille commun suffit tant qu'elle n'a ni lot ni bail.
+    Celui d'un parent reste à ce parent (#4496, `_a_un_parent`). Une exception, `elle_repond` : dans
+    « Mes lots », c'est elle qui dit louer ces lots, et leur nom de famille commun suffit tant
+    qu'elle n'a ni lot ni bail.
 
     À demander pour TOUS les lots où elle peut avoir un bail, jamais pour une partie : la réponse
     dépend des autres baux trouvés.
@@ -232,8 +232,21 @@ def baux_saisis_pour(
     from app.utils.rattachement_bailleur import deja_rattache
 
     if not elle_repond or deja_rattache(user, session):
-        candidats = [b for b in candidats if not dit_un_autre_prenom(b, user)]
+        candidats = [b for b in candidats if not _a_un_parent(session, user, b)]
     return sorted(candidats, key=lambda b: b.id)
+
+
+def _a_un_parent(session: Session, user: Utilisateur, bail: LocationBail) -> bool:
+    """Ce bail à leur nom de famille est-il à un parent, ou peut-être ? Il dit un autre prénom que le
+    sien ; ou il n'en dit pas, et on y a noté un autre courriel que le sien, ou un parent loue ce
+    lot, ou y est attendu."""
+    if bail.locataire_prenom or dit_nom_et_prenom(bail, user):
+        return dit_un_autre_prenom(bail, user)
+    from app.utils.second_locataire.accord import un_parent_y_est
+
+    note = (bail.locataire_email or "").strip()
+    a_son_adresse = {b.id for b in baux_a_son_adresse(session, user)} if note else {bail.id}
+    return bail.id not in a_son_adresse or un_parent_y_est(session, user, bail)
 
 
 def _identite(bail: LocationBail) -> tuple:
