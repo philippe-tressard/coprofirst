@@ -41,14 +41,14 @@ def deja_loue(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> bo
     qui reste à lui, ne s'oppose pas à elle — si aucun autre foyer ne loue ce lot, ou n'y est
     attendu. Celui d'un parent attendu s'y oppose : le locataire d'avant est encore là."""
     ids = list(lot_ids)
-    en_cours = {
-        b.lot_id
-        for b in baux_saisis_pour(session, user, ids, elle_repond=True)
-        if not en_attente(session, b)
+    siens, du_foyer = (baux_saisis_pour(session, user, ids, elle_repond=r) for r in (False, True))
+    en_cours = [b for b in du_foyer if not en_attente(session, b)]
+    d_un_autre = {
+        i for p in _locataires(session, ids) if not _de_son_foyer(user, p) for i in p.lots
     }
-    en_cours -= {i for p in _locataires(session, ids) if not _de_son_foyer(user, p) for i in p.lots}
-    siens = baux_saisis_pour(session, user, ids)
-    a_d_autres = set(_sans_bail_a_son_nom(session, user, ids, siens)) - en_cours
+    a_d_autres = set(_sans_bail_a_son_nom(session, user, ids, siens)) & (
+        d_un_autre | set(_sans_bail_a_son_nom(session, user, ids, en_cours))
+    )
     return _deja_loue(session, list(a_d_autres), user.id)
 
 
