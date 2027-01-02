@@ -266,6 +266,8 @@ def test_celui_qui_achete_le_lot_ne_lit_rien_d_avant_la_vente(moteur):
 def test_chaque_ecriture_sans_bail_est_jouee_ici():
     """Le lot, son bailleur, son locataire s'assemblent à une seule porte, qui dit à qui la ligne
     se lit ; qui l'emploie s'ajoute à `GESTES`, et ses trois lecteurs s'éprouvent."""
+    #  Aucune ligne ne s'écrit à côté de `tracer`, qui demande un bail ou ce repère.
+    assert set(appelants("GesteBail")) == {("utils/historique_bail.py", "tracer")}
     assert set(appelants("SansBail")) == {("utils/bailleur_du_lot.py", "lot_sans_bail")}
     jouees = {qui for geste in GESTES.values() for qui in geste.ecrit_par}
     assert set(appelants("lot_sans_bail")) == jouees
