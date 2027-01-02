@@ -357,9 +357,7 @@
 			{/if}
 			<!--  Un copropriétaire résident n'a pas la gestion locative : l'avis « lot rendu »
 			      le ramène ici (#4055). -->
-			{#if $isCoproprietaire}
-				<LotsSansBail rendus={bailApi.lotsRendus} decisions={bailApi.lotsSansBail} />
-			{/if}
+			{#if $isCoproprietaire}<LotsSansBail lecteur="bailleur" />{/if}
 		{/if}
 	</EtatListe>
 {/if}

@@ -299,7 +299,7 @@
 
 	{#if bailTab === 'archives'}
 		<BauxSupprimes charger={routes.supprimes} />
-		<LotsSansBail rendus={routes.rendus} decisions={routes.decisions} />
+		<LotsSansBail lecteur={conseil ? 'conseil' : 'bailleur'} />
 		{#if conseil}<LocatairesSuccessifs />{/if}
 	{/if}
 </div>

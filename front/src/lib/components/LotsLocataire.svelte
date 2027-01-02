@@ -226,9 +226,7 @@
 	</SectionRepliee>
 {/if}
 <BauxSupprimes charger={bailleur.mesLocationsSupprimees} />
-{#key revision}
-	<LotsSansBail rendus={bailleur.mesLotsRendus} decisions={bailleur.mesLotsSansBail} />
-{/key}
+{#key revision}<LotsSansBail lecteur="locataire" />{/key}
 
 {#each sections as section (section.titre)}
 	<div class="lots-section-label" class:lots-en-propre={section.enPropre}>
