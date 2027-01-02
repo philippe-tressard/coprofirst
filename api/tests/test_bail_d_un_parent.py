@@ -99,6 +99,35 @@ def test_celui_qui_part_a_son_bail_jusqu_a_son_depart(moteur, monkeypatch, porte
         assert s.get(LocationBail, suivant).statut == StatutBail.actif
 
 
+@pytest.mark.parametrize("inscrit", ["avant ce jour", "apres ce jour"])
+def test_sans_prenom_au_bail_le_suivant_entre_a_son_depart(moteur, monkeypatch, inscrit):
+    """« Leroy » part, Luc Durand est attendu : ce jour-là, le lot et le badge passent de l'un à l'autre."""
+    with Session(moteur) as s:
+        lot = logement(s)
+        badge_id, lot_id = vigik_du_lot(s, lot, "V12").id, lot.id
+        de_luc = bail_qui_attend(s, lot, "Durand", "Luc", partant=("Leroy", None)).id
+    http, zoe = inscrite(moteur)
+    _entrer(moteur, http, zoe, "fichier", {lot_id})
+    if inscrit == "avant ce jour":
+        http, luc = inscrite(moteur, "Durand", "Luc")
+        _entrer(moteur, http, luc, "mes lots", {lot_id})
+        with Session(moteur) as s:
+            assert _tient(s, luc, badge_id) == (set(), False)
+    with Session(moteur) as s:
+        assert _tient(s, zoe, badge_id) == ({lot_id}, True)
+
+    _lendemain_du_depart(monkeypatch)
+    with Session(moteur) as s:
+        assert fin_de_bail.eteindre_les_baux_echus(s) == 1
+    with Session(moteur) as s:
+        assert _tient(s, zoe, badge_id) == (set(), False)
+    if inscrit == "apres ce jour":
+        http, luc = inscrite(moteur, "Durand", "Luc")
+        _entrer(moteur, http, luc, "fichier", {lot_id})
+    with Session(moteur) as s:
+        assert (_tient(s, luc, badge_id), _baux_de(s, luc)) == (({lot_id}, True), {de_luc})
+
+
 #: Qui vit déjà là : le nom saisi sur le bail qui finit — ou rien, on n'en sait rien —, ou un
 #: compte lié au lot.
 @pytest.mark.parametrize("partant", ["Marc", None, "sans nom", "compte"])
