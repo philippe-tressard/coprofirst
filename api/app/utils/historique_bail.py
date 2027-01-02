@@ -191,6 +191,8 @@ class Ligne:
     type_acces: Optional[str] = None
     motif: Optional[str] = None
     commentaire: Optional[str] = None
+    #: Le lot était loué sans bail : sa phrase n'en annonce pas un (`historique_bail_phrases`).
+    sans_bail: bool = False
 
 
 def gestes(session: Session, bail_ids: Iterable[int]) -> dict[int, list[GesteBail]]:
@@ -239,6 +241,7 @@ def lignes(gestes_du_bail: list[GesteBail], badges: list[RemiseAcces]) -> list[L
             json.loads(g.changements or "[]"),
             motif=g.motif,
             commentaire=g.commentaire,
+            sans_bail=g.bail_id is None,
         )
         for g in gestes_du_bail
     ] + [

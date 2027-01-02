@@ -20,7 +20,7 @@ chaque module a sa propre raison de changer.
 | `objets` | l'inventaire : remise, correction, retour, suppression | 130 |
 | `acces` | transfert et récupération des badges | 347 |
 | `vue_locataire` | ce que le locataire lit de son bail et de ses badges | 128 |
-| `retour` | rendre un lot, le retirer, commenter un bail (#4055) | 300 |
+| `retour` | rendre un lot, le retirer, commenter un bail (#4055) ; l'historique d'un lot sans bail | 330 |
 | `commun` | l'autorisation d'accès à un bail, et les schémas partagés | 154 |
 
 ## 🔴 Ce que le découpage a mis en commun, et pourquoi c'était le point sensible

@@ -25,10 +25,10 @@ from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.utils import horloge
 from app.utils.acces_bail import adopter_declares
-from app.utils.bailleur_du_lot import bailleur_du_lot
+from app.utils.bailleur_du_lot import bailleur_du_lot, lot_sans_bail
 from app.utils.comptes import est_en_attente
 from app.utils.fin_de_bail import remplacer
-from app.utils.historique_bail import SansBail, changement, tracer
+from app.utils.historique_bail import changement, tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_compte
 from app.utils.lots_rattaches import liens_actifs_de
@@ -84,7 +84,7 @@ def _faire_entrer(session: Session, compte: Utilisateur, lots: set[int], conseil
     session.flush()
     sans_bail = lots - {bail.lot_id for bail in saisis}
     for lot_id in sorted(sans_bail & {li.lot_id for li in liens_actifs_de(session, compte.id)}):
-        donne = SansBail(lot_id, bailleur_du_lot(session, lot_id), compte.id)
+        donne = lot_sans_bail(session, lot_id, compte.id)
         tracer(session, donne, NatureGeste.locataire_inscrit, conseil_id)
 
 
@@ -101,7 +101,7 @@ def meme_foyer(session: Session, ancien: str, nouveau: str, conseil: Utilisateur
     tracer(
         session,
         #  Sans bail à ce lot, les deux y sont par leur compte.
-        bail or SansBail(lot_id, bailleur_du_lot(session, lot_id), comptes[0]),
+        bail or lot_sans_bail(session, lot_id, comptes[0]),
         NatureGeste.meme_foyer,
         conseil.id,
         #  Des numéros, jamais un nom : ce que `detection` relit.

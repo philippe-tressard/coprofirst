@@ -19,7 +19,7 @@ from typing import Optional
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.models.bailleur import LocationBail, NatureGeste, StatutBail
+from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur
 from app.utils import horloge
@@ -81,12 +81,7 @@ def _passages(session: Session) -> dict[int, list[_Passage]]:
     for lot_id, compte in locataires_sans_bail(session, list(lots)):
         nom = nom_affiche(compte.prenom, compte.nom)
         par_lot[lot_id].append(_Passage(f"compte:{compte.id}", nom, None, None, True))
-    partis = [
-        g
-        for g in gestes_sans_bail(session)
-        if g.locataire_id
-        and g.geste in (NatureGeste.rendu_par_locataire.value, NatureGeste.retire.value)
-    ]
+    partis = [g for g in gestes_sans_bail(session) if g.locataire_id]
     noms = {
         c.id: nom_affiche(c.prenom, c.nom)
         for c in precharger(session, Utilisateur, {g.locataire_id for g in partis})
