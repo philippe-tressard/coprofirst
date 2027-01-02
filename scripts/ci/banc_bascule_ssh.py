@@ -7,13 +7,11 @@ répond aux signaux de vie même quand sa commande dure ; un pair muet n'y répo
 from __future__ import annotations
 
 import os
-import pathlib
 import signal
 import stat
 import subprocess
 
 from banc_bascule_etat import ADRESSES, BANC, CONTENEURS, NOEUD, VERROU, Etat, panne, passer
-
 
 #: Ce qu'une connexion muette peut tenir (s) : au-delà, le site coupé attend pour rien.
 SILENCE_ADMIS = 90
