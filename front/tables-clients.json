@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.131.0",
+  "version": "1.132.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -9077,6 +9077,16 @@
         }
       }
     },
+    "teintesSuiviDemandeAcces": {
+      "source": "front/src/lib/demandes-acces.ts#TEINTES_SUIVI",
+      "valeur": {
+        "recue": "badge-gray",
+        "en_preparation": "badge-blue",
+        "remise": "badge-green",
+        "terminee": "badge-green",
+        "refusee": "badge-red"
+      }
+    },
     "themeParDefaut": {
       "source": "front/src/lib/theme.ts#THEME_PAR_DEFAUT",
       "valeur": "auto"
@@ -9084,6 +9094,26 @@
     "titreFil": {
       "source": "front/src/lib/flux.ts#TITRE_FIL",
       "valeur": "Fil d'activité"
+    },
+    "titresEtapesDemandeAcces": {
+      "source": {
+        "etapes": "front/src/lib/demandes-acces.ts#TITRES_ETAPES",
+        "sansSite": "front/src/lib/demandes-acces.ts#TITRES_SANS_SITE"
+      },
+      "valeur": {
+        "etapes": {
+          "ancien": "Désactiver l’ancien badge",
+          "stock": "Prendre dans le stock",
+          "affectation": "Affecter dans {site}",
+          "site": "Affecter dans {site}",
+          "remise": "Remettre au demandeur",
+          "facturation": "Envoyer la facturation"
+        },
+        "sansSite": {
+          "vigik": "Programmer le Vigik",
+          "telecommande": "Programmer la télécommande"
+        }
+      }
     },
     "tranchesRepartition": {
       "source": "front/src/lib/components/reporting/BarresCroisees.svelte@[data-teinte='*']",
