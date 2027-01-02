@@ -33,7 +33,6 @@ from app.utils.journal_securite import journaliser_securite
 from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_compte
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.rattachement_locataire import lier_locataire, rejoindre
-from app.utils.nom_du_bail import porte_ce_nom
 from app.utils.recuperer import precharger
 from app.utils.retour_lot import lots_ecartes
 from app.utils.second_locataire.detection import Cas, detecter
@@ -79,9 +78,7 @@ def _faire_entrer(session: Session, compte: Utilisateur, lots: set[int], conseil
 
     La trace dit, sur chaque bail et sur chaque lot sans bail, que c'est le conseil qui l'y a mis :
     ses autres questions restent ouvertes (`rattachement_locataire.lots_proposes`)."""
-    saisis = baux_saisis_pour(session, compte, sorted(lots))
-    if not all(porte_ce_nom(bail, compte) for bail in saisis):
-        saisis = []
+    saisis = baux_saisis_pour(session, compte, sorted(lots), par_le_conseil=True)
     donnes = precharger(session, Lot, lots)
     rejoindre(session, compte, donnes, saisis=saisis, conseil_id=conseil_id)
     session.flush()

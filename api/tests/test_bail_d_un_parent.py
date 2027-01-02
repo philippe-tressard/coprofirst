@@ -2,7 +2,8 @@
 
 - celui qui part rejoint SON bail, et rend le lot et ses badges le jour dit ;
 - celle dont le bail commence ensuite vit déjà là avec lui : elle a son lot sans attendre ce jour ;
-- deux qui succèdent ENSEMBLE à un autre foyer ont chacun leur bail, et entrent le même jour.
+- deux qui succèdent ENSEMBLE à un autre foyer ont chacun leur bail, et entrent le même jour ;
+- déjà logée par le conseil, seuls les baux à son nom la rejoignent : celui d'un parent reste à lui.
 """
 
 from __future__ import annotations
@@ -27,7 +28,16 @@ from tests.aides_lots_demandes import (
     proposes,
     un_logement_et_une_cave,
 )
-from tests.aides_second_locataire import bailleur, locataire, logement, lots_de
+from tests.aides_second_locataire import (
+    ROUTE,
+    bailleur,
+    cs_fixture,  # noqa: F401 — la fixture `cs`
+    locataire,
+    logement,
+    lots_de,
+    refs,
+    siens,
+)
 
 pytestmark = pytest.mark.usefixtures("heure_hostile")
 
@@ -195,3 +205,58 @@ def test_deux_qui_succedent_a_un_autre_foyer_entrent_le_meme_jour(
         for prenom, qui in eux.items():
             assert (_baux_de(s, qui), lots_de(s, qui)) == ({siens[prenom]}, {lot_id})
         assert set(eux.values()) <= porteurs(s, s.get(Vigik, badge_id))
+
+
+def _logee_par_le_conseil(moteur, cs):
+    """Anne Morel loue le logement ; le conseil répond que Zoé vit avec elle."""
+    http, zoe = inscrite(moteur)
+    (cas,) = [c for c in siens(cs, zoe) if c["ancien"]["nom_affiche"] == "Anne MOREL"]
+    assert cs.post(f"{ROUTE}/meme-foyer", json=refs(cas)).status_code == 200
+    return http, zoe
+
+
+@pytest.mark.parametrize("au_logement", ["Zoé", "Marc", None])
+def test_deja_logee_la_cave_est_a_elle_et_son_parent_garde_son_bail(moteur, cs, au_logement):
+    """Le bail du logement est au nom de Zoé, et la rejoint ; à celui de Marc, ou absent, non."""
+    with Session(moteur) as s:
+        lot, cave = un_logement_et_une_cave(s)
+        locataire(s, "Morel", "Anne", lot)
+        marc = {"locataire_nom": "Leroy", "locataire_email": "marc.leroy@example.org"}
+        de_marc = LocationBail(lot_id=cave.id, locataire_prenom="Marc", **marc)
+        du_logement = LocationBail(
+            lot_id=lot.id, locataire_nom="Leroy", locataire_prenom=au_logement
+        )
+        s.add_all([de_marc, du_logement] if au_logement else [de_marc])
+        s.commit()
+        badge = vigik_du_lot(s, cave, "V14")
+        badge.chez_locataire, badge.bail_id = True, de_marc.id
+        s.add(badge)
+        s.commit()
+        ids, bail_id, badge_id = {lot.id, cave.id}, de_marc.id, badge.id
+        sien = {du_logement.id} if au_logement == "Zoé" else set()
+        cave_id = cave.id
+    http, zoe = _logee_par_le_conseil(moteur, cs)
+    with Session(moteur) as s:
+        assert _baux_de(s, zoe) == sien
+    assert demander(http, {cave_id}).status_code == 200
+    with Session(moteur) as s:
+        assert (lots_de(s, zoe), _baux_de(s, zoe)) == (ids, sien)
+        bail, badge = s.get(LocationBail, bail_id), s.get(Vigik, badge_id)
+        assert (bail.locataire_id, bail.locataire_prenom) == (None, "Marc")
+        assert bail.locataire_email == "marc.leroy@example.org"
+        assert (badge.bail_id, badge.user_id) == (bail_id, None)
+
+
+def test_deja_logee_la_cave_d_un_autre_attend_meme_si_son_parent_y_est_attendu(moteur, cs):
+    """Luc Durand loue la cave et y reste : le bail de Marc ne la donne pas à Zoé."""
+    with Session(moteur) as s:
+        lot, cave = un_logement_et_une_cave(s)
+        locataire(s, "Morel", "Anne", lot)
+        locataire(s, "Durand", "Luc", cave)
+        bail_id = bail_qui_attend(s, cave, "Leroy", "Marc").id
+        lot_id, cave_id = lot.id, cave.id
+    http, zoe = _logee_par_le_conseil(moteur, cs)
+    assert demander(http, {cave_id}).status_code == 409
+    with Session(moteur) as s:
+        assert (lots_de(s, zoe), _baux_de(s, zoe)) == ({lot_id}, set())
+        assert s.get(LocationBail, bail_id).locataire_prenom == "Marc"
