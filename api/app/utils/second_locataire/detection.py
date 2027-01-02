@@ -27,6 +27,7 @@ from app.models.core import StatutUtilisateur, Utilisateur
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
 from app.utils.comptes import comptes_en_attente, comptes_ouverts, est_en_attente
 from app.utils.designation_lot import nature_du_lot
+from app.utils.lecture_unique import lecture_unique
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.locataire_du_bail import baux_a_son_adresse, baux_saisis_pour
 from app.utils.rapprochement_noms import _cle_de_nom, meme_famille
@@ -238,8 +239,9 @@ def _ce_que_chacun_quitterait(session: Session, cas: list[Cas]) -> None:
 
 def detecter(session: Session) -> list[Cas]:
     """Chaque paire de locataires d'un même logement, du plus récent second au plus ancien."""
-    personnes = locataires_en_place(session)
-    cas = [*_en_place(personnes), *_sans_lot(session, personnes)]
+    with lecture_unique():
+        personnes = locataires_en_place(session)
+        cas = [*_en_place(personnes), *_sans_lot(session, personnes)]
     decisions = _decisions(session) if cas else []
     for c in cas:
         c.decision = _deja_dit(decisions, c.ancien, c.nouveau)

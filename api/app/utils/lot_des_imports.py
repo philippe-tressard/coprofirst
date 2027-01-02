@@ -47,6 +47,7 @@ from app.models.copropriete import Lot
 from app.models.core import LotImport
 from app.utils.homonymes import comptes_nommables, foyer_nomme
 from app.utils.import_xlsx import NOTE_NOM_PARTAGE, normaliser
+from app.utils.lecture_unique import lue_une_fois
 from app.utils.nom_valide import nom_de
 from app.utils.rapprochement_noms import _cle_de_nom, _matches_user, nomme_la_personne
 from app.utils.tri_naturel import cle_naturelle
@@ -120,6 +121,7 @@ def nom_du_fichier_par_lot(session: Session) -> dict[int, str]:
     return noms
 
 
+@lue_une_fois
 def lots_du_nom(session: Session) -> Callable[[str | None], set[int]]:
     """Un nom → TOUS les lots du copropriétaire qu'il désigne au fichier des lots.
 
