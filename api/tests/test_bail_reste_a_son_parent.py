@@ -230,6 +230,18 @@ def test_un_parent_attendu_ne_lui_donne_rien_d_office(moteur, par):
     _garde_tout(moteur, vue, 2)
 
 
+@pytest.mark.parametrize("quand", ["y loue", "y est attendu"])
+@pytest.mark.parametrize("qui", [MARC, LEROY], ids=["Marc Leroy", "Leroy"])
+def test_un_autre_foyer_au_logement_ne_laisse_rien_d_office(moteur, qui, quand):
+    """Le bail d'un parent ne s'oppose pas à elle, mais ne répond pas pour Luc Durand."""
+    if quand == "y loue":
+        baux, y_loue = [(LOGEMENT, qui, "loue")], DURAND
+    else:
+        baux, y_loue = [(LOGEMENT, qui, "part"), (LOGEMENT, DURAND, "attendu")], None
+    vue = _valider(moteur, FICHIER, *baux, y_loue=y_loue, locataire_email=AUTRE_ADRESSE)
+    assert _ce_qu_elle_a(moteur, vue) == ([], [], False)
+
+
 def test_attendue_elle_meme_son_bail_la_rejoint(moteur):
     """À ses nom et prénom : elle a son bail, et le lot le jour de son entrée."""
     vue = _valider(moteur, FICHIER, (LOGEMENT, PERRIN, "part"), (LOGEMENT, ZOE, "attendu"))

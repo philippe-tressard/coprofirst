@@ -37,16 +37,19 @@ from app.utils.second_locataire.personnes import (
 
 def deja_loue(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> bool:
     """Un AUTRE que lui tient-il l'un de ces lots ? Là où un bail est saisi à son nom (#3778), la
-    question ne se pose pas ; celui d'un partant, ou sans nom, compte. Le bail en cours d'un parent
-    ne s'oppose pas à elle, et reste à lui ; attendu après un autre, si : cet autre est encore là."""
+    question ne se pose pas ; celui d'un partant, ou sans nom, compte. Le bail en cours d'un parent,
+    qui reste à lui, ne s'oppose pas à elle — si aucun autre foyer ne loue ce lot, ou n'y est
+    attendu. Celui d'un parent attendu s'y oppose : le locataire d'avant est encore là."""
     ids = list(lot_ids)
-    siens = {b.id for b in baux_saisis_pour(session, user, ids)}
-    du_foyer = [
-        b
+    en_cours = {
+        b.lot_id
         for b in baux_saisis_pour(session, user, ids, elle_repond=True)
-        if b.id in siens or not en_attente(session, b)
-    ]
-    return _deja_loue(session, _sans_bail_a_son_nom(session, user, ids, du_foyer), user.id)
+        if not en_attente(session, b)
+    }
+    en_cours -= {i for p in _locataires(session, ids) if not _de_son_foyer(user, p) for i in p.lots}
+    siens = baux_saisis_pour(session, user, ids)
+    a_d_autres = set(_sans_bail_a_son_nom(session, user, ids, siens)) - en_cours
+    return _deja_loue(session, list(a_d_autres), user.id)
 
 
 def _sans_bail_a_son_nom(

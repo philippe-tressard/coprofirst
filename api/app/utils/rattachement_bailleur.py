@@ -16,6 +16,8 @@ c'est le risque que l'arbitrage accepte. Ce module le borne sans le refuser :
 
 - **un seul** bailleur doit porter ce nom — deux homonymes, et rien n'est fait ;
 - ce bailleur n'a qu'**un** bail sans locataire, ou à défaut qu'**un** logement ;
+- le bail d'un parent, sous le même nom de famille, reste à ce parent (`baux_saisis_pour`, #4496) —
+  sauf si son bailleur n'a que celui-là à donner ;
 - un bail saisi au nom d'un AUTRE n'est pas le sien (`nom_du_bail`, #4404), et un logement où vit
   quelqu'un d'une autre famille attend le conseil (`second_locataire/accord`, #4456) : le
   gestionnaire l'apprend. Un bail sans nom, sur un logement où personne n'est, reste à prendre ;
