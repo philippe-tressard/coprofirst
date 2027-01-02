@@ -70,7 +70,9 @@ En cas d'échec en phases 2 à 6, quelle que soit la commande (`lib-retour-arrie
 2. s'il ne porte plus de primaire, la base locale repart, puis l'application, puis le tunnel (repris pendant 120 s) ;
 3. le pair est relu **après** la relance, et ce qui y tourne encore (tunnel, application, base promue) est arrêté de nouveau ; il est surveillé ainsi pendant deux minutes — une commande dont le SSH s'est rompu finit chez lui après l'isolement ;
 4. s'il porte encore un primaire avant la relance, ou s'il est illisible, la base locale ne repart **pas** (jamais deux primaires), le tunnel local non plus, et `.active` de ce nœud désigne le pair ;
-5. les verrous rendus sur les deux nœuds, un courriel dit l'état **constaté** — le nœud sert de nouveau et le pair est à l'arrêt, le pair n'est pas constaté à l'arrêt, ou « SITE COUPÉ », avec les gestes — et, après une promotion, la commande qui refait la réplique du pair. Base locale non relancée, il ne conseille d'arrêter la base du pair que si le pair ne répond ni par l'adresse publique ni par le réseau local.
+5. les verrous rendus sur les deux nœuds, un courriel dit l'état **constaté** — le nœud sert de nouveau et le pair est à l'arrêt, le pair n'est pas constaté à l'arrêt, ou « SITE COUPÉ », avec les gestes — et, après une promotion, la commande qui refait la réplique du pair. Base locale non relancée, il ne conseille d'arrêter la base du pair que si le pair ne répond ni par l'adresse publique ni par le réseau local. « SITE COUPÉ » demande toujours de relire le pair, sur lui, avant d'y arrêter quoi que ce soit : les verrous rendus, il a pu prendre la main depuis.
+
+Chaque commande SSH jouée après l'échec est bornée : 30 s pour une lecture, 120 s pour un arrêt (`ssh_pair_borne`, `lib-ssh-noeuds.sh`). Une limite dépassée se lit « non lu » ou « non confirmé », jamais « arrêté ». Un pair figé retarde donc le courriel (de 15 à 40 minutes, au lieu de 2 à 5), il ne l'empêche pas ; les verrous se redatent pendant ce temps, sauf celui du pair figé.
 
 Le script entier se joue sur deux nœuds simulés, une panne à la fois : `python scripts/ci/banc_bascule.py --selftest` (CI, job `test-scripts`).
 
