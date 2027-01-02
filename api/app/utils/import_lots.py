@@ -7,7 +7,7 @@ Structure attendue du fichier (première ligne = en-tête ignorée) :
   Colonne C : type              (AP, ST, T2, T3, T4, T5, CA, PS, LC, DIV)
   Colonne D : étage             (RDC, 1ER, 2EME, 1SS, 2SS)
   Colonne E : numéro de porte   (optionnel, ignoré)
-  Colonne F : N° copropriétaire (ex. 408920)
+  Colonne F : N° copropriétaire (ex. 408001)
   Colonne G : Nom copropriétaire (ex. ABEL CARON)
 
 Règles métier :

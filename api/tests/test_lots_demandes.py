@@ -22,6 +22,7 @@ from tests.aides_lots_demandes import (
     bail_qui_finit,
     demander,
     inscrite,
+    le_jour_du_depart_passe,
     n_a_que_son_bail,
     passer,
     proposes,
@@ -186,7 +187,9 @@ BAUX_QUI_FINISSENT = {
 
 @pytest.mark.parametrize("porte", ["bailleur", "fichier", "mes lots"])
 @pytest.mark.parametrize("quoi", BAUX_QUI_FINISSENT)
-def test_un_bail_qui_finit(moteur, porte, quoi):
+def test_un_bail_qui_finit(moteur, monkeypatch, porte, quoi):
+    """Ce qu'elle a aujourd'hui, et le lendemain de la sortie : le logement est alors libre pour
+    d'autres, qu'elle ait rejoint ce bail ou non."""
     partant, autre, rejoint = BAUX_QUI_FINISSENT[quoi]
     with Session(moteur) as s:
         lot = logement(s)
@@ -201,8 +204,13 @@ def test_un_bail_qui_finit(moteur, porte, quoi):
     qui = passer(moteur, porte, {lot_id})
     with Session(moteur) as s:
         siens = s.exec(select(LocationBail.lot_id).where(LocationBail.locataire_id == qui)).all()
+        #  Par le fichier des lots, un parent qui part garde son bail, et le lot se demande (#4496).
+        rejoint = rejoint and (porte, quoi) != ("fichier", "même nom, personne d'autre")
         assert siens == ([lot_id] if rejoint else [])
-        assert rejoint or lots_de(s, qui) == set()
+        assert rejoint or not lots_de(s, qui)
+    le_jour_du_depart_passe(moteur, monkeypatch)
+    with Session(moteur) as s:
+        assert lots_de(s, qui) == set()
 
 
 def _un_parent_attendu(s, lot, bailleur_id=None) -> None:

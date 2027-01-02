@@ -95,6 +95,10 @@ ECRITURES = {
     "autre alphabet, sans prénom": (("Леруа", None), ("ЛЕРУА", "Зоя"), ("Зоя", "Павел")),
 }
 
+#: Le bail y dit un autre prénom : c'est celui d'un parent. Par le fichier des lots, elle a les lots,
+#: et il garde son bail (#4496) ; seul à donner chez son bailleur, ou à sa demande, il est pour elle.
+D_UN_PARENT = {"même famille, deux mots", "autre alphabet, même famille"}
+
 #: Sans prénom, deux mots peuvent être un nom et un prénom : le conseil répond, pour tous.
 A_CONFIRMER = {
     "deux mots": (("Durand Martin", None), ("Durand", "Luc")),
@@ -161,7 +165,11 @@ def _ce_qu_elle_a(moteur, qui: int) -> tuple[set[int], set[int]]:
 def test_la_personne_que_le_bail_nomme_le_rejoint(moteur, porte, ecriture):
     bail, elle, _ = ECRITURES[ecriture]
     lots = _saisir(moteur, porte, *bail)
-    assert _ce_qu_elle_a(moteur, _inscrire(moteur, porte, lots, *elle))[1] == set(lots)
+    ses_lots, ses_baux = _ce_qu_elle_a(moteur, _inscrire(moteur, porte, lots, *elle))
+    if porte == "fichier" and ecriture in D_UN_PARENT:
+        assert (ses_lots, ses_baux) == (set(lots), set())
+    else:
+        assert ses_baux == set(lots)
 
 
 @pytest.mark.parametrize("porte", PORTES)

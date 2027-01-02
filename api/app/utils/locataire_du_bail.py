@@ -39,7 +39,7 @@ from app.models.bailleur import NatureGeste
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils.historique_bail import tracer
 from app.utils.noms import cle_de_personne, nom_affiche
-from app.utils.nom_du_bail import dit_nom_et_prenom, est_son_bail, porte_ce_nom
+from app.utils.nom_du_bail import dit_nom_et_prenom, dit_un_autre_prenom, est_son_bail
 from app.utils.recuperer import precharger
 
 #: Les coordonnées saisies par un tiers, que l'inscription remplace.
@@ -190,7 +190,7 @@ def baux_a_son_adresse(session: Session, user: Utilisateur) -> list[LocationBail
 
 
 def baux_saisis_pour(
-    session: Session, user: Utilisateur, lot_ids: list[int], *, par_le_conseil: bool = False
+    session: Session, user: Utilisateur, lot_ids: list[int], *, elle_repond: bool = False
 ) -> list[LocationBail]:
     """Les baux en cours, sans compte, que le conseil a saisis au nom de ce locataire sur ces lots.
 
@@ -201,9 +201,13 @@ def baux_saisis_pour(
     sauf là où vit déjà quelqu'un de son nom : elle y est chez elle, et son lot n'attend pas
     le jour de ce bail (`second_locataire/accord.lots_d_un_parent`).
 
-    Son nom de famille seul suffit à qui n'a encore rien. Dès qu'elle a un lot ou un bail, ou que
-    le conseil l'y fait entrer (`par_le_conseil`), seuls la rejoignent ceux qui portent son nom à
-    elle (`porte_ce_nom`) : celui d'un parent reste à ce parent.
+    Celui d'un parent reste à ce parent (#4496, `_a_un_parent`). Une exception, `elle_repond` : dans
+    « Mes lots », c'est elle qui dit louer ces lots, et leur nom de famille commun suffit tant
+    qu'elle n'a ni lot ni bail.
+
+    La réponse dépend des autres baux trouvés. À la validation et par « Même foyer », elle se demande
+    pour TOUS les lots où elle peut avoir un bail ; dans « Mes lots », pour ceux qu'elle dit louer,
+    d'une seule fois.
     """
     if not lot_ids:
         return []
@@ -228,9 +232,24 @@ def baux_saisis_pour(
         candidats = [b for b in candidats if b.lot_id not in parent]
     from app.utils.rattachement_bailleur import deja_rattache
 
-    if par_le_conseil or deja_rattache(user, session):
-        candidats = [b for b in candidats if porte_ce_nom(b, user)]
+    if not elle_repond or deja_rattache(user, session):
+        candidats = [b for b in candidats if not _a_un_parent(session, user, b)]
     return sorted(candidats, key=lambda b: b.id)
+
+
+def _a_un_parent(session: Session, user: Utilisateur, bail: LocationBail) -> bool:
+    """Ce bail à leur nom de famille est-il à un parent, ou peut-être ? Il dit un autre prénom que le
+    sien ; ou il n'en dit pas, et on y a noté un autre courriel que le sien, ou un parent loue ce
+    lot, ou y est attendu."""
+    if bail.locataire_prenom or dit_nom_et_prenom(bail, user):
+        return dit_un_autre_prenom(bail, user)
+    from app.auth.adresse_compte import normaliser_adresse
+    from app.utils.second_locataire.accord import un_parent_y_est
+
+    note = normaliser_adresse(bail.locataire_email)
+    if note and note != normaliser_adresse(user.email):
+        return True
+    return un_parent_y_est(session, user, bail)
 
 
 def _identite(bail: LocationBail) -> tuple:

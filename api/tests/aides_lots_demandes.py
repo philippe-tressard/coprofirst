@@ -9,8 +9,9 @@ from sqlmodel import Session
 
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.core import RoleUtilisateur, StatutUtilisateur, TypeLot
-from app.utils import horloge
+from app.utils import fin_de_bail, horloge
 from app.utils.auto_match_service import auto_match_pour_utilisateur
+from tests.aides_horloge import figer
 from tests.aides_http import client_http
 from tests.aides_second_locataire import locataire, logement, lots_de
 
@@ -75,6 +76,14 @@ def bail_qui_attend(
     s.add(arrivant)
     s.commit()
     return arrivant
+
+
+def le_jour_du_depart_passe(moteur, monkeypatch) -> None:
+    """Le lendemain de cette sortie. L'heure avance avec le jour : un départ se reconnaît à ce qu'il
+    suit la saisie de l'arrivant."""
+    figer(monkeypatch, horloge.maintenant() + timedelta(days=11))
+    with Session(moteur) as s:
+        assert fin_de_bail.eteindre_les_baux_echus(s) == 1
 
 
 def n_a_que_son_bail(s, qui: int, bail_ids: list[int], badges: list) -> None:

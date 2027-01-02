@@ -15,16 +15,16 @@ from sqlmodel import Session, select
 
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.core import Utilisateur, Vigik
-from app.utils import fin_de_bail, horloge
+from app.utils import horloge
 from app.utils.auto_match_service import auto_match_pour_utilisateur
 from app.utils.porteurs_acces import porteurs
-from tests.aides_horloge import figer
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_location import vigik_du_lot
 from tests.aides_lots_demandes import (
     bail_qui_attend,
     demander,
     inscrite,
+    le_jour_du_depart_passe,
     proposes,
     un_logement_et_une_cave,
 )
@@ -42,6 +42,7 @@ from tests.aides_second_locataire import (
 pytestmark = pytest.mark.usefixtures("heure_hostile")
 
 PORTES = ["bailleur", "fichier", "mes lots"]
+ZOE = {"locataire_nom": "Leroy", "locataire_prenom": "Zoé"}
 
 
 def _deux_de_suite(s, lot, suivante: str, porte: str, partant=("Leroy", "Marc")) -> list[int]:
@@ -66,11 +67,6 @@ def _baux_de(s, qui: int) -> set[int]:
     return set(s.exec(select(LocationBail.id).where(LocationBail.locataire_id == qui)).all())
 
 
-def _lendemain_du_depart(monkeypatch) -> None:
-    """L'heure avance avec le jour : un départ se reconnaît à ce qu'il suit la saisie de l'arrivant."""
-    figer(monkeypatch, horloge.maintenant() + timedelta(days=11))
-
-
 def _tient(s, qui: int, badge_id: int) -> tuple[set[int], bool]:
     return lots_de(s, qui), s.get(Vigik, badge_id).user_id == qui
 
@@ -89,13 +85,46 @@ def test_celui_qui_part_a_son_bail_jusqu_a_son_depart(moteur, monkeypatch, porte
         assert _tient(s, marc, badge_id) == ({lot_id}, True)
         assert _baux_de(s, marc) == {sien}
 
-    _lendemain_du_depart(monkeypatch)
-    with Session(moteur) as s:
-        assert fin_de_bail.eteindre_les_baux_echus(s) == 1
+    le_jour_du_depart_passe(moteur, monkeypatch)
     with Session(moteur) as s:
         assert _tient(s, marc, badge_id) == (set(), False)
         assert s.get(LocationBail, sien).statut == StatutBail.termine
         assert s.get(LocationBail, suivant).statut == StatutBail.actif
+
+
+@pytest.mark.parametrize("avec_cave", [False, True], ids=["un logement", "et une cave"])
+@pytest.mark.parametrize("inscrit", ["avant ce jour", "apres ce jour"])
+@pytest.mark.parametrize("porte", ["fichier", "mes lots"])
+def test_sans_prenom_au_bail_le_suivant_entre_a_son_depart(
+    moteur, monkeypatch, porte, inscrit, avec_cave
+):
+    """« Leroy » part, Luc Durand est attendu. Zoé n'a rien d'office ; elle a le logement si elle
+    répond qu'elle le loue. Ce jour-là, tout est à Luc : son bail, les lots, et le badge — sauf déjà
+    inscrit, celui que personne n'avait en main, qui reste à remettre."""
+    repond = porte == "mes lots"
+    with Session(moteur) as s:
+        lots = un_logement_et_une_cave(s) if avec_cave else [logement(s)]
+        badge_id, lot_id, ids = vigik_du_lot(s, lots[0], "V12").id, lots[0].id, {x.id for x in lots}
+        de_luc = bail_qui_attend(s, lots[0], "Durand", "Luc", partant=("Leroy", None)).id
+    http, zoe = inscrite(moteur)
+    _entrer(moteur, http, zoe, porte, {lot_id})
+    if inscrit == "avant ce jour":
+        http, luc = inscrite(moteur, "Durand", "Luc")
+        _entrer(moteur, http, luc, "fichier", ids)
+        with Session(moteur) as s:
+            assert _tient(s, luc, badge_id) == (ids - {lot_id}, False)
+    with Session(moteur) as s:
+        assert _tient(s, zoe, badge_id) == ({lot_id} if repond else set(), repond)
+
+    le_jour_du_depart_passe(moteur, monkeypatch)
+    with Session(moteur) as s:
+        assert _tient(s, zoe, badge_id) == (set(), False)
+    if inscrit == "apres ce jour":
+        http, luc = inscrite(moteur, "Durand", "Luc")
+        _entrer(moteur, http, luc, "fichier", ids)
+    with Session(moteur) as s:
+        a_le_badge = repond or inscrit == "apres ce jour"
+        assert (_tient(s, luc, badge_id), _baux_de(s, luc)) == ((ids, a_le_badge), {de_luc})
 
 
 #: Qui vit déjà là : le nom saisi sur le bail qui finit — ou rien, on n'en sait rien —, ou un
@@ -196,10 +225,8 @@ def test_deux_qui_succedent_a_un_autre_foyer_entrent_le_meme_jour(
             assert (_baux_de(s, qui), lots_de(s, qui)) == ({siens[prenom]}, set())
         assert not porteurs(s, s.get(Vigik, badge_id)) & set(eux.values())
 
-    _lendemain_du_depart(monkeypatch)
+    le_jour_du_depart_passe(moteur, monkeypatch)
     assert horloge.aujourd_hui() == jour
-    with Session(moteur) as s:
-        assert fin_de_bail.eteindre_les_baux_echus(s) == 1
     with Session(moteur) as s:
         assert s.get(LocationBail, de_perrin).statut == StatutBail.termine
         for prenom, qui in eux.items():
@@ -284,3 +311,18 @@ def test_deja_logee_la_cave_d_un_autre_attend_meme_si_son_parent_y_est_attendu(m
     with Session(moteur) as s:
         assert (lots_de(s, zoe), _baux_de(s, zoe)) == ({lot_id}, set())
         assert s.get(LocationBail, bail_id).locataire_prenom == "Marc"
+
+
+def test_meme_foyer_cherche_ses_baux_sur_tous_les_lots(moteur, cs):
+    """Son bail est à la cave : « Leroy », au logement que le conseil lui donne, est donc un autre."""
+    with Session(moteur) as s:
+        lot, cave = un_logement_et_une_cave(s)
+        locataire(s, "Morel", "Anne", lot)
+        de_leroy = LocationBail(lot_id=lot.id, locataire_nom="Leroy")
+        s.add_all([de_leroy, LocationBail(lot_id=cave.id, **ZOE)])
+        s.commit()
+        lot_id, bail_id = lot.id, de_leroy.id
+    _, zoe = _logee_par_le_conseil(moteur, cs)
+    with Session(moteur) as s:
+        assert (lots_de(s, zoe), _baux_de(s, zoe)) == ({lot_id}, set())
+        assert s.get(LocationBail, bail_id).locataire_nom == "Leroy"

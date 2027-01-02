@@ -103,7 +103,7 @@ def test_cas_zero_un_nom_ambigu_reste_a_preciser(session):
 
 
 def test_un_meme_nom_sous_deux_numeros_de_compte_est_un_seul_coproprietaire(session):
-    """BLONDEL, 26/09/2026 : « BLONDEL MARC ; CATHERINE » sous 408944 ET 408946.
+    """BLONDEL, 26/09/2026 : « BLONDEL MARC ; CATHERINE » sous 408002 ET 408003.
 
     Deux numéros de compte, un seul ménage : la règle y voyait deux
     copropriétaires et refusait de choisir. Un nom COMPLET identique désigne les
@@ -117,7 +117,7 @@ def test_un_meme_nom_sous_deux_numeros_de_compte_est_un_seul_coproprietaire(sess
     )
     appart.type = "appartement"
     session.add(appart)
-    for no, lot in (("408944", appart), ("408944", p12), ("408946", p7)):
+    for no, lot in (("408002", appart), ("408002", p12), ("408003", p7)):
         session.add(
             LotImport(
                 numero=lot.numero,
