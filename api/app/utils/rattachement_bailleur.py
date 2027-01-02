@@ -170,21 +170,22 @@ def demander_confirmation(
     session: Session,
     user: Utilisateur,
     lots: list[Lot],
-    en_place: list[Personne],
+    attendent: dict[int, list[Personne]],
 ) -> None:
-    """Un second locataire que le conseil confirme (`second_locataire/accord`), dit une fois.
+    """Un second locataire que le conseil confirme (`second_locataire/accord`), dit une fois —
+    les mêmes lots dans un autre ordre font la même alerte. `attendent` : qui loue, par lot.
 
     L'alerte ne renvoie à « Deux locataires sur un même lot » que si le cas y est et donne tout ce
     qui est demandé : d'un propriétaire de plusieurs logements, rien n'y dit lequel (`detection`).
     """
+    from app.utils.second_locataire.accord import reunir
     from app.utils.second_locataire.detection import se_decide_a_l_ecran
 
-    declares = {lot.id: lot.numero for lot in lots}
-    loues = {i for p in en_place for i in p.lots if i in declares}
+    declares = {lot.id: lot.numero for lot in sorted(lots, key=lambda lot: lot.numero)}
     qui = nom_affiche(user.prenom, user.nom)
     numeros = ", ".join(declares.values())
-    pris = ", ".join(n for i, n in declares.items() if i in loues)
-    noms = ", ".join(p.nom for p in en_place)
+    pris = ", ".join(n for i, n in declares.items() if i in attendent)
+    noms = ", ".join(dict.fromkeys(p.nom for p in reunir(attendent)))
     if se_decide_a_l_ecran(session, user, set(declares)):
         lien = A_L_ECRAN
         corps = (
@@ -195,7 +196,7 @@ def demander_confirmation(
         lien = AU_FICHIER
         corps = (
             f"{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. "
-            "S'il y habite aussi, ajoutez-le aux occupants de ces lots dans "
+            "S'il les loue aussi, ajoutez-le aux occupants de ces lots dans "
             "Admin › Imports."
         )
     prevenir_gestionnaire(session, "Second locataire à confirmer", corps, lien=lien, une_fois=True)
@@ -276,7 +277,7 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
     if proposition.autre_nom:
         return _signaler_un_autre_nom(session, user, bailleur, bail)
     if proposition.en_place:
-        demander_confirmation(session, user, lots, proposition.en_place)
+        demander_confirmation(session, user, lots, {proposition.lot_id: proposition.en_place})
         return 0
     if bail:
         #  La porte unique : l'inscription fait foi, la saisie s'efface (#3778).

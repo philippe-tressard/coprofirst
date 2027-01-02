@@ -19,10 +19,9 @@ from app.auth.appartenance import exiger_lots_proposes_au_locataire
 from app.database import get_session
 from app.utils.rattachement_locataire import (
     acces_des_lots,
-    attend_le_conseil,
     lots_proposes,
-    rattacher_lots_declares,
 )
+from app.utils.second_locataire.reponse import ReponseLocation, repondre
 from app.utils.valeurs import valeur
 from app.utils.visibility import lit_les_tantiemes
 from app.utils.designation_lot import nature_du_lot
@@ -349,11 +348,6 @@ class PropositionsLocation(BaseModel):
     parking: list[LotPropose] = []
 
 
-LOT_DEJA_LOUE = (
-    "Ce lot a déjà un locataire. Le conseil syndical doit confirmer que vous le louez aussi."
-)
-
-
 class RattachementLocation(CorpsRecu):
     lot_ids: list[int]
 
@@ -383,20 +377,26 @@ def propositions_de_location(
     )
 
 
-@router.post("/ma-location")
+@router.post("/ma-location", response_model=ReponseLocation)
 def declarer_ma_location(
     body: RattachementLocation,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    """Le locataire se rattache aux lots qu'il dit louer, et en reçoit les badges."""
+    """Le locataire se rattache aux lots qu'il dit louer, et en reçoit les badges ; ce qui est
+    déjà loué attend le conseil. 409 quand rien ne se donne."""
     lots = exiger_lots_proposes_au_locataire(session, body.lot_ids, user)
-    if attend_le_conseil(user, lots, session):
-        session.commit()  # l'alerte du gestionnaire part, le rattachement attend
-        raise HTTPException(409, LOT_DEJA_LOUE)
-    remis = rattacher_lots_declares(user, lots, session)
-    session.commit()
-    return remis
+    reponse = repondre(session, user, lots)
+    session.commit()  # l'alerte du gestionnaire part aussi quand tout attend
+    if reponse.tout_attend:
+        numeros = ", ".join(lot.numero for lot in reponse.pris)
+        raise HTTPException(
+            409,
+            f"Déjà loué ou promis : lot n° {numeros}. Le conseil syndical doit confirmer que "
+            "vous le louez aussi.",
+        )
+    return reponse.servie(langue_de_la_requete(request))
 
 
 #  🔴 « COMMANDER UN ACCÈS » N'EXISTE QU'UNE FOIS — ici, il n'existe plus

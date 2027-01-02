@@ -66,6 +66,8 @@ export interface ResultatAutoMatch {
 	badges_remis: number;
 	/** Qui loue déjà le logement d'un locataire resté sans lot (#4456). */
 	deja_loue: string[];
+	/** Sinon, qui y est attendu : le départ du précédent est déjà écrit (#4482). */
+	promis_a: string[];
 	annuaire_cs: number;
 	annuaire_syndic: number;
 	total: number;

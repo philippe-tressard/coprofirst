@@ -308,6 +308,15 @@ export interface PropositionsLocation {
 	parking: LotPropose[];
 }
 
+/** Ce que sa réponse a donné, par le nom des lots (`utils/second_locataire/reponse.py`, #4482). */
+export interface ReponseLocation {
+	rattaches: string[];
+	/** Son bail attend le départ du précédent : il les aura à son jour d'entrée. */
+	a_l_entree: string[];
+	/** Déjà loués ou promis à un autre : le conseil syndical confirme. */
+	en_attente: string[];
+}
+
 /**  Le compte rendu de l'import des lots — `upload_import_lots` (`routers/lots_imports.py`) :
  *   celui du tableur, puis celui de la résolution automatique (`resoudre_imports`),
  *   ses clés préfixées par `auto_`. L'écran lisait d'anciens noms de compteurs
@@ -336,7 +345,7 @@ export const lots = {
 	//  (04/10/2026) : les lots proposés, puis sa réponse.
 	propositionsLocation: () => api.get<PropositionsLocation>('/lots/ma-location/propositions'),
 	declarerLocation: (lot_ids: number[]) =>
-		api.post<Record<string, number>>('/lots/ma-location', { lot_ids }),
+		api.post<ReponseLocation>('/lots/ma-location', { lot_ids }),
 	//  🔴 `get` A ÉTÉ RETIRÉE (12/09/2026, #932), avec son endpoint : les écrans
 	//  tiennent leurs lots par `mesList()` / `tous()` et travaillent dessus.
 	//  Relire un lot seul donnait un second exemplaire du même objet, libre de
