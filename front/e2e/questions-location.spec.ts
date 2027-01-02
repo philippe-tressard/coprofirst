@@ -50,14 +50,25 @@ const PROPOSITIONS = {
 	parking: [lot(462, '462', 'parking', { vigik: 0, telecommande: 1 })],
 };
 
-test('trois questions, puis seuls les lots retenus partent', async ({ page }) => {
+/** Sans lot, devant « Mes lots » : ce que le serveur lui propose, et ce qu'il rend à sa réponse. */
+async function ouvrirSansLot(
+	page: Page,
+	propositions: typeof PROPOSITIONS,
+	reponse: { rattaches: readonly string[]; en_attente: string[] },
+) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return LOCATAIRE;
-		if (chemin === '/api/lots/ma-location/propositions') return PROPOSITIONS;
-		if (chemin === '/api/lots/ma-location')
-			return { rattaches: ['Logement 21', 'Parking 50'], en_attente: [] };
+		if (chemin === '/api/lots/ma-location/propositions') return propositions;
+		if (chemin === '/api/lots/ma-location') return reponse;
 	});
 	await page.goto('/mon-lot');
+}
+
+test('trois questions, puis seuls les lots retenus partent', async ({ page }) => {
+	await ouvrirSansLot(page, PROPOSITIONS, {
+		rattaches: ['Logement 21', 'Parking 50'],
+		en_attente: [],
+	});
 
 	const appartement = page.getByRole('radiogroup', { name: /Résidez-vous dans ce logement/ });
 	const cave = page.getByRole('radiogroup', { name: /une cave/ });
@@ -94,14 +105,8 @@ for (const [cas, rattaches, dit] of [
 	],
 ] as const)
 	test(`une réponse en partie donnée nomme chaque lot : ${cas}`, async ({ page }) => {
-		const propositions = { ...PROPOSITIONS, parking: [] };
-		await simulerApi(page, (chemin) => {
-			if (chemin === '/api/auth/me') return LOCATAIRE;
-			if (chemin === '/api/lots/ma-location/propositions') return propositions;
-			if (chemin === '/api/lots/ma-location')
-				return { rattaches, en_attente: [PROPOSITIONS.cave[0].nom_du_lot] };
-		});
-		await page.goto('/mon-lot');
+		const en_attente = [PROPOSITIONS.cave[0].nom_du_lot];
+		await ouvrirSansLot(page, { ...PROPOSITIONS, parking: [] }, { rattaches, en_attente });
 		await expect(
 			page.getByText('Un lot déjà loué ou promis attend l’accord du conseil syndical.'),
 		).toBeVisible();
@@ -153,17 +158,22 @@ async function ouvrirLoge(
 	};
 }
 
+/** Il ouvre le bandeau et dit louer la cave : elle seule part, et la question avec. */
+async function demanderLaCave(ecran: Awaited<ReturnType<typeof ouvrirLoge>>) {
+	await ecran.bandeau.click();
+	await ecran.repondre(/une cave/, 'Oui');
+	await ecran.enregistrer.click();
+	await expect(ecran.bandeau).toHaveCount(0);
+	expect(ecran.envois).toEqual([{ lot_ids: [408] }]);
+}
+
 test('logé par le conseil, ce qu’il louait aussi se demande encore, jusqu’à son « Oui »', async ({
 	page,
 }) => {
 	const ecran = await ouvrirLoge(page, { cave: PROPOSITIONS.cave });
 	await expect(ecran.bandeau).toHaveAttribute('aria-expanded', 'false');
 	await expect(page.getByRole('radiogroup')).toHaveCount(0);
-	await ecran.bandeau.click();
-	await ecran.repondre(/une cave/, 'Oui');
-	await ecran.enregistrer.click();
-	await expect(ecran.bandeau).toHaveCount(0);
-	expect(ecran.envois).toEqual([{ lot_ids: [408] }]);
+	await demanderLaCave(ecran);
 });
 
 test('logé avec son bail, ce qu’il louait aussi se demande encore', async ({ page }) => {
@@ -172,11 +182,7 @@ test('logé avec son bail, ce qu’il louait aussi se demande encore', async ({ 
 	const ecran = await ouvrirLoge(page, { cave: PROPOSITIONS.cave }, [
 		{ ...bail, lot_numero: '13', lot_type: 'appartement', objets: [], acces: [] },
 	]);
-	await ecran.bandeau.click();
-	await ecran.repondre(/une cave/, 'Oui');
-	await ecran.enregistrer.click();
-	await expect(ecran.bandeau).toHaveCount(0);
-	expect(ecran.envois).toEqual([{ lot_ids: [408] }]);
+	await demanderLaCave(ecran);
 });
 
 test('logé, « Non » partout : rien ne part, et la question reste pliée', async ({ page }) => {
