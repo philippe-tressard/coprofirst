@@ -63,6 +63,7 @@ from app.utils.designation_lot import nature_du_lot
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lot_des_imports import lots_du_nom
 from app.utils.mes_batiments import batiments_de_l_utilisateur, invalider_cache
+from app.utils.nom_du_bail import dit_nom_et_prenom
 from app.utils.noms import nom_affiche
 from app.utils.rattachement_bailleur import (
     deja_rattache,
@@ -244,7 +245,7 @@ def rejoindre(
 ) -> dict[str, int]:
     """Ce locataire entre dans ces lots : le lien et les badges, et les baux que le conseil a saisis
     à son nom deviennent les siens (#3778). Attendu sur un lot que le précédent n'a pas quitté
-    (#4132), il a son bail, pas encore le lot — sauf si un autre de ses baux l'y loge déjà.
+    (#4132), il a son bail, pas encore le lot — sauf si un autre bail à ses nom et prénom l'y loge.
     `saisis` : ses baux, déjà cherchés sur plus que ces lots ; `conseil_id` : qui l'y fait entrer,
     si ce n'est pas lui. Ne committe pas."""
     from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_aux_baux_saisis
@@ -252,7 +253,8 @@ def rejoindre(
     ids = [lot.id for lot in lots]
     saisis = baux_saisis_pour(session, user, ids) if saisis is None else saisis
     baux = [b for b in saisis if b.lot_id in ids]
-    attendu = {b.lot_id for b in baux} - {b.lot_id for b in baux if not en_attente(session, b)}
+    attendu = {b.lot_id for b in baux if en_attente(session, b)}
+    attendu -= {b.lot_id for b in baux if dit_nom_et_prenom(b, user) and not en_attente(session, b)}
     remis = lier_locataire(session, user.id, [lot for lot in lots if lot.id not in attendu])
     rattacher_aux_baux_saisis(session, user, baux, conseil_id=conseil_id)
     return remis

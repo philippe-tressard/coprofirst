@@ -123,6 +123,20 @@ def test_elle_vit_deja_la_et_a_son_lot_tout_de_suite(moteur, porte, partant):
         assert _tient(s, zoe, badge_id) == ({lot_id}, partant != "compte")
 
 
+@pytest.mark.parametrize("porte", PORTES)
+def test_deux_baux_d_une_parente_ne_le_logent_pas_avant_le_jour(moteur, porte):
+    """Zoé finit un bail et en a un second à la suite : Marc, du même nom, n'a pas le lot pour autant."""
+    with Session(moteur) as s:
+        lot = logement(s)
+        badge_id, lot_id = vigik_du_lot(s, lot, "V12").id, lot.id
+        _deux_de_suite(s, lot, "Zoé", porte, ("Leroy", "Zoé"))
+    http, marc = inscrite(moteur, prenom="Marc")
+    for par in dict.fromkeys([porte, "mes lots"]):
+        _entrer(moteur, http, marc, par, {lot_id})
+        with Session(moteur) as s:
+            assert _tient(s, marc, badge_id) == (set(), False)
+
+
 def test_la_cave_a_son_nom_la_rejoint_et_le_logement_du_couple_est_a_elle(moteur):
     """Chaque lot se juge sur qui y vit : personne n'est dans la cave."""
     with Session(moteur) as s:
