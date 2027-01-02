@@ -242,6 +242,14 @@ def test_un_autre_foyer_au_logement_ne_laisse_rien_d_office(moteur, qui, quand):
     assert _ce_qu_elle_a(moteur, vue) == ([], [], False)
 
 
+@pytest.mark.parametrize("suivant", [MARC, LEROY], ids=["Marc Leroy", "Leroy"])
+@pytest.mark.parametrize("partant", [MARC, LEROY], ids=["Marc Leroy part", "Leroy part"])
+def test_un_parent_attendu_apres_un_parent_ne_laisse_rien_d_office(moteur, partant, suivant):
+    baux = [(LOGEMENT, partant, "part"), (LOGEMENT, suivant, "attendu")]
+    vue = _valider(moteur, FICHIER, *baux, locataire_email=AUTRE_ADRESSE)
+    assert _ce_qu_elle_a(moteur, vue) == ([], [], False)
+
+
 def test_attendue_elle_meme_son_bail_la_rejoint(moteur):
     """À ses nom et prénom : elle a son bail, et le lot le jour de son entrée."""
     vue = _valider(moteur, FICHIER, (LOGEMENT, PERRIN, "part"), (LOGEMENT, ZOE, "attendu"))

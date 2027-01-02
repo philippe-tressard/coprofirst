@@ -23,7 +23,6 @@ from typing import Optional
 from sqlmodel import Session
 
 from app.models.core import LocationBail, Utilisateur
-from app.utils.baux_en_cours import en_attente
 from app.utils.locataire_du_bail import baux_saisis_pour
 from app.utils.nom_du_bail import dit_nom_et_prenom, du_meme_nom, est_son_bail, porte_ce_nom
 from app.utils.rattachement_locataire import _deja_loue
@@ -42,12 +41,12 @@ def deja_loue(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> bo
     attendu. Celui d'un parent attendu s'y oppose : le locataire d'avant est encore là."""
     ids = list(lot_ids)
     siens, du_foyer = (baux_saisis_pour(session, user, ids, elle_repond=r) for r in (False, True))
-    en_cours = [b for b in du_foyer if not en_attente(session, b)]
-    d_un_autre = {
-        i for p in _locataires(session, ids) if not _de_son_foyer(user, p) for i in p.lots
-    }
+    a_elle = {b.id for b in siens}
+    en_place = [p for p in locataires_en_place(session) if not _de_son_foyer(user, p)]
+    attendus = [p for p in locataires_attendus(session, ids) if not a_elle & {b.id for b in p.baux}]
+    s_opposent = {i for p in [*en_place, *attendus] for i in p.lots}
     a_d_autres = set(_sans_bail_a_son_nom(session, user, ids, siens)) & (
-        d_un_autre | set(_sans_bail_a_son_nom(session, user, ids, en_cours))
+        s_opposent | set(_sans_bail_a_son_nom(session, user, ids, du_foyer))
     )
     return _deja_loue(session, list(a_d_autres), user.id)
 
