@@ -241,21 +241,23 @@ def test_un_parent_part_rien_d_office_et_le_suivant_a_les_lots(
         assert _ce_qu_elle_a(moteur, vue, luc) == ([LOGEMENT, CAVE], [], True)
 
 
-#: Luc Durand loue un de ces lots, et un bail « Leroy » y est saisi, sans prénom ni courriel : peut-être
-#: elle. Ce que les baux disent, et s'il a le logement par son compte.
-DURAND_Y_LOUE = {
+#: Luc Durand loue un de ces lots, ou y est attendu, et un bail « Leroy » y est saisi, sans prénom ni
+#: courriel : peut-être elle. Ce que les baux disent, et s'il a le logement par son compte.
+AVEC_DURAND = {
     "par son compte": ([(LOGEMENT, LEROY, "loue")], DURAND),
     "par un bail": ([(LOGEMENT, LEROY, "loue"), (LOGEMENT, DURAND, "loue")], None),
     "la cave": ([(LOGEMENT, LEROY, "loue"), (CAVE, LEROY, "loue"), (CAVE, DURAND, "loue")], None),
     "la cave seule": ([(CAVE, LEROY, "loue"), (CAVE, DURAND, "loue")], None),
     "Leroy part": ([(LOGEMENT, LEROY, "part")], DURAND),
     "deux qui se suivent": ([(LOGEMENT, LEROY, "part"), (LOGEMENT, LEROY, "attendu")], DURAND),
+    "il est attendu": ([(LOGEMENT, LEROY, "part"), (LOGEMENT, DURAND, "attendu")], None),
+    "attendu à la cave": ([(CAVE, LEROY, "part"), (CAVE, DURAND, "attendu")], None),
 }
 
 
-@pytest.mark.parametrize("quoi", DURAND_Y_LOUE)
-def test_son_nom_de_famille_ne_repond_pas_la_ou_un_autre_foyer_loue(moteur, quoi):
-    baux, y_loue = DURAND_Y_LOUE[quoi]
+@pytest.mark.parametrize("quoi", AVEC_DURAND)
+def test_son_nom_de_famille_ne_repond_pas_avec_un_autre_foyer(moteur, quoi):
+    baux, y_loue = AVEC_DURAND[quoi]
     vue = _valider(moteur, FICHIER, *baux, y_loue=y_loue)
     assert _ce_qu_elle_a(moteur, vue) == ([], [], False)
     _garde_tout(moteur, vue, 0, None)
@@ -311,10 +313,12 @@ def _le_bail_de_leroy(moteur, par: str, **champs) -> Scene:
     return _valider(moteur, par, (LOGEMENT, LEROY, "loue"), **champs)
 
 
+@pytest.mark.parametrize("comment", ["loue", "part"])
 @pytest.mark.parametrize("par", [A_DEUX, FICHIER])
-def test_sans_prenom_et_sans_autre_indice_il_la_rejoint(moteur, par):
-    lots, baux, _ = _ce_qu_elle_a(moteur, _le_bail_de_leroy(moteur, par))
-    assert LOGEMENT in lots and baux == [0]
+def test_sans_prenom_et_sans_autre_indice_il_la_rejoint(moteur, par, comment):
+    """Personne d'autre ne loue là, ni n'y est attendu : elle n'a rien à demander."""
+    lots, baux, libre = _ce_qu_elle_a(moteur, _valider(moteur, par, (LOGEMENT, LEROY, comment)))
+    assert LOGEMENT in lots and (baux, libre) == ([0], True)
 
 
 @pytest.mark.parametrize("par", [A_DEUX, FICHIER])

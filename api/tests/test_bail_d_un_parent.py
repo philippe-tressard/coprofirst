@@ -92,31 +92,39 @@ def test_celui_qui_part_a_son_bail_jusqu_a_son_depart(moteur, monkeypatch, porte
         assert s.get(LocationBail, suivant).statut == StatutBail.actif
 
 
+@pytest.mark.parametrize("avec_cave", [False, True], ids=["un logement", "et une cave"])
 @pytest.mark.parametrize("inscrit", ["avant ce jour", "apres ce jour"])
-def test_sans_prenom_au_bail_le_suivant_entre_a_son_depart(moteur, monkeypatch, inscrit):
-    """« Leroy » part, Luc Durand est attendu : ce jour-là, le lot et le badge passent de l'un à l'autre."""
+@pytest.mark.parametrize("porte", ["fichier", "mes lots"])
+def test_sans_prenom_au_bail_le_suivant_entre_a_son_depart(
+    moteur, monkeypatch, porte, inscrit, avec_cave
+):
+    """« Leroy » part, Luc Durand est attendu. Zoé n'a rien d'office ; elle a le logement si elle
+    répond qu'elle le loue. Ce jour-là, tout est à Luc : son bail, les lots, et le badge — sauf déjà
+    inscrit, celui que personne n'avait en main, qui reste à remettre."""
+    repond = porte == "mes lots"
     with Session(moteur) as s:
-        lot = logement(s)
-        badge_id, lot_id = vigik_du_lot(s, lot, "V12").id, lot.id
-        de_luc = bail_qui_attend(s, lot, "Durand", "Luc", partant=("Leroy", None)).id
+        lots = un_logement_et_une_cave(s) if avec_cave else [logement(s)]
+        badge_id, lot_id, ids = vigik_du_lot(s, lots[0], "V12").id, lots[0].id, {x.id for x in lots}
+        de_luc = bail_qui_attend(s, lots[0], "Durand", "Luc", partant=("Leroy", None)).id
     http, zoe = inscrite(moteur)
-    _entrer(moteur, http, zoe, "fichier", {lot_id})
+    _entrer(moteur, http, zoe, porte, {lot_id})
     if inscrit == "avant ce jour":
         http, luc = inscrite(moteur, "Durand", "Luc")
-        _entrer(moteur, http, luc, "mes lots", {lot_id})
+        _entrer(moteur, http, luc, "fichier", ids)
         with Session(moteur) as s:
-            assert _tient(s, luc, badge_id) == (set(), False)
+            assert _tient(s, luc, badge_id) == (ids - {lot_id}, False)
     with Session(moteur) as s:
-        assert _tient(s, zoe, badge_id) == ({lot_id}, True)
+        assert _tient(s, zoe, badge_id) == ({lot_id} if repond else set(), repond)
 
     le_jour_du_depart_passe(moteur, monkeypatch)
     with Session(moteur) as s:
         assert _tient(s, zoe, badge_id) == (set(), False)
     if inscrit == "apres ce jour":
         http, luc = inscrite(moteur, "Durand", "Luc")
-        _entrer(moteur, http, luc, "fichier", {lot_id})
+        _entrer(moteur, http, luc, "fichier", ids)
     with Session(moteur) as s:
-        assert (_tient(s, luc, badge_id), _baux_de(s, luc)) == (({lot_id}, True), {de_luc})
+        a_le_badge = repond or inscrit == "apres ce jour"
+        assert (_tient(s, luc, badge_id), _baux_de(s, luc)) == ((ids, a_le_badge), {de_luc})
 
 
 #: Qui vit déjà là : le nom saisi sur le bail qui finit — ou rien, on n'en sait rien —, ou un
