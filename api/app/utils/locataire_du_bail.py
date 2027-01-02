@@ -242,11 +242,13 @@ def _a_un_parent(session: Session, user: Utilisateur, bail: LocationBail) -> boo
     lot, ou y est attendu."""
     if bail.locataire_prenom or dit_nom_et_prenom(bail, user):
         return dit_un_autre_prenom(bail, user)
+    from app.auth.adresse_compte import normaliser_adresse
     from app.utils.second_locataire.accord import un_parent_y_est
 
-    note = (bail.locataire_email or "").strip()
-    a_son_adresse = {b.id for b in baux_a_son_adresse(session, user)} if note else {bail.id}
-    return bail.id not in a_son_adresse or un_parent_y_est(session, user, bail)
+    note = normaliser_adresse(bail.locataire_email)
+    if note and note != normaliser_adresse(user.email):
+        return True
+    return un_parent_y_est(session, user, bail)
 
 
 def _identite(bail: LocationBail) -> tuple:

@@ -325,6 +325,14 @@ def test_sans_prenom_le_courriel_d_un_autre_le_garde(moteur, par):
     _garde_tout(moteur, vue, 0, None, AUTRE_ADRESSE)
 
 
+@pytest.mark.parametrize("par", [A_DEUX, FICHIER])
+def test_sans_prenom_son_courriel_ecrit_autrement_est_le_sien(moteur, par):
+    """Ni la casse ni les espaces ne font une autre adresse (`adresse_compte.normaliser_adresse`)."""
+    vue = _le_bail_de_leroy(moteur, par, locataire_email=" Zoe.Leroy@Exemple.test ")
+    lots, baux, _ = _ce_qu_elle_a(moteur, vue)
+    assert LOGEMENT in lots and baux == [0]
+
+
 def test_a_ses_nom_et_prenom_un_autre_courriel_ne_compte_pas(moteur):
     """Elle s'inscrit avec une autre adresse que celle qu'on avait notée."""
     vue = _valider(moteur, A_DEUX, (LOGEMENT, ZOE, "loue"), locataire_email=AUTRE_ADRESSE)
