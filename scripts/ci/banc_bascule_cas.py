@@ -20,6 +20,7 @@ class Cas:
     sert: str | None = "rpi1"  # le nœud qui répond au public à la fin ; None : aucun
     code: int = 1
     joignable: bool = True  # le pair répond-il encore à la fin ?
+    verrous_d_un_autre: bool = False  # déjà posés au départ, par un autre : ils doivent rester
     #: Ce que dit le `.active` de (rpi1, rpi2) à la fin ; None : celui qui sert, des deux côtés.
     actifs: tuple | None = None
     publics: tuple | None = None  # les nœuds dont le .env a l'origine publique ; None : qui sert
@@ -249,6 +250,115 @@ CAS = [
         courriel="sans réponse",
     ),
     Cas(
+        "le pair est injoignable : rien n'est coupé, et cela se dit",
+        pannes={"ssh": True},
+        coupure=False,
+        dit=("AVANT la coupure",),
+        courriel="injoignable",
+    ),
+    Cas(
+        "le disque du pair est plein : rien n'est coupé, et le verrou d'un autre reste",
+        pannes={"disque-rpi2": True},
+        coupure=False,
+        verrous_d_un_autre=True,
+        dit=("AVANT la coupure",),
+        courriel="50 Mo libres",
+    ),
+    Cas(
+        "l'espace disque du pair ne se lit pas (rien) : rien n'est coupé, et cela se dit",
+        pannes={"df-rpi2": True},
+        coupure=False,
+        dit=("AVANT la coupure",),
+        courriel="l'espace disque de rpi2 ne se lit pas",
+    ),
+    Cas(
+        "l'espace disque du pair n'est pas un nombre : rien n'est coupé, et cela se dit",
+        pannes={"df-tiret-rpi2": True},
+        coupure=False,
+        dit=("AVANT la coupure",),
+        courriel="l'espace disque de rpi2 ne se lit pas",
+    ),
+    Cas(
+        "les conteneurs du pair ne se comptent pas : rien n'est coupé, et cela se dit",
+        pannes={"docker-ps-rpi2": True},
+        coupure=False,
+        dit=("AVANT la coupure",),
+        courriel="ne se comptent pas",
+    ),
+    Cas(
+        "le code du pair ne se synchronise pas : rien n'est coupé, un seul courriel",
+        pannes={"fetch-rpi2": True},
+        coupure=False,
+        dit=("AVANT la coupure",),
+        courriel="le code de rpi2",
+    ),
+    Cas(
+        "la copie des fichiers vers le pair échoue (phase 1, par `run`) : cela se dit",
+        pannes={"rsync-rpi1": True},
+        coupure=False,
+        dit=("rien n'a été coupé",),
+        courriel="phase 1",
+    ),
+    Cas(
+        "le volume des fichiers ne se lit pas (phase 1, sans `run`) : cela se dit",
+        pannes={"volume": True},
+        coupure=False,
+        dit=("rien n'a été coupé",),
+        courriel="phase 1",
+    ),
+    Cas(
+        "le serveur de courriel se tait : l'envoi est borné, le script finit",
+        pannes={"replique-muette": True, "courriel-muet": True},
+        coupure=False,
+        dit=("Échec d'envoi de l'alerte",),
+    ),
+    Cas(
+        "le pair refuse tout arrêt et répond encore : ne pas arrêter sa base",
+        pannes={
+            "url-publique": True,
+            "tunnel-stop-rpi2": True,
+            "compose-stop-rpi2": True,
+            "compose-stop-base-rpi2": True,
+        },
+        sert="rpi2",
+        actifs=("rpi2", "rpi1"),
+        publics=("rpi1",),
+        dit=("Base locale NON relancée",),
+        courriel="NE PAS arrêter la base de rpi2",
+        courriel_tait="sur rpi2 : cd /opt/5hostachy && docker compose stop",
+    ),
+    Cas(
+        "le réseau local se rompt, le pair sert seul : le courriel ne dit pas « coupé »",
+        pannes={"partition": True},
+        sert="rpi2",
+        actifs=("rpi2", "rpi1"),
+        publics=("rpi1", "rpi2"),
+        joignable=False,
+        dit=("Base locale NON relancée",),
+        courriel="NE PAS arrêter la base de rpi2",
+        courriel_tait="COUPÉ",
+    ),
+    Cas(
+        "la base est reprise ici, l'application du pair répond encore : rien ne protège sa base",
+        pannes={"url-publique": True, "compose-stop-rpi2": True, "tunnel-rpi1": True},
+        sert=None,
+        actifs=("rpi1", "rpi1"),
+        publics=("rpi1",),
+        dit=("il ne sert PAS encore",),
+        courriel="SITE COUPÉ",
+        courriel_tait="NE PAS arrêter la base",
+    ),
+    Cas(
+        "la base promue refuse de s'arrêter, mais le pair ne sert pas : l'arrêter d'abord",
+        pannes={"url-publique": True, "compose-stop-base-rpi2": True},
+        sert=None,
+        actifs=("rpi2", "rpi1"),
+        publics=("rpi1",),
+        dit=("Base locale NON relancée",),
+        courriel="sur rpi2 : cd /opt/5hostachy && docker compose stop",
+        courriel_tait="NE PAS arrêter la base",
+    ),
+    Cas(
         "une limite de démarrage plus longue admet une résolution lente",
         resolution={"rpi1": 5.0, "rpi2": 5.0},
         limite="1min 30s",
@@ -262,4 +372,18 @@ CAS = [
         coupure=False,
     ),
     Cas("--dry-run ne touche à rien", args=("--dry-run",), coupure=False, code=0),
+    Cas(
+        "--dry-run laisse en place les verrous d'une vraie opération, et ne se dit pas bascule",
+        args=("--dry-run",),
+        coupure=False,
+        code=0,
+        verrous_d_un_autre=True,
+        tait=("Bascule terminée", "Lock bascule supprimé"),
+    ),
+    Cas(
+        "--dry-run n'envoie aucun courriel, même refusé d'entrée",
+        pannes={"ssh": True},
+        args=("--dry-run",),
+        coupure=False,
+    ),
 ]

@@ -15,8 +15,11 @@
 #  (`kill -9`), une coupure de courant, ni un SSH figé. 🔒 `scripts/ci/banc_bascule.py` joue le vrai script sur
 #  deux nœuds simulés, une panne à la fois, et refuse un piège ERR qui décide.
 #
+#  Chaque sortie en échec prévient, par UN courriel : retenu pendant la bascule,
+#  envoyé quand les deux nœuds sont libérés (`sortie_de_bascule`).
+#
 #  L'appelant fournit `log`, `DRY_RUN`, `REPO`, `SELF`, `SELF_IP`, `PEER`,
-#  `PEER_IP`, `SSH_CMD`, et charge lib-applicatifs, lib-promotion, lib-parite,
+#  `PEER_IP`, `PUBLIC_URL`, `SSH_CMD`, et charge lib-applicatifs, lib-promotion, lib-parite,
 #  lib-sonde, lib-tunnel, lib-ssh-noeuds, lib-verrou et lib-alert.
 # =============================================================================
 
@@ -34,8 +37,25 @@ SI_ON_SORT=rien
 
 ouvrir_phase() { PHASE=$1; SI_ON_SORT=${2:-defaire}; }
 
-#  À armer APRÈS `verrou_poser`, qui pose son propre piège EXIT : il n'y en a
-#  qu'un par script, et celui-ci rend aussi le verrou. Un signal passe par lui.
+# ── Le courriel : retenu, puis envoyé ────────────────────────────────────────
+#  Un envoi peut durer ; verrous tenus, il interdirait au pair de prendre la main sur
+#  un site coupé, et aux deux nœuds de se déployer. On retient donc ce qu'il faut
+#  dire, et il part à la sortie. Un seul par passage : le dernier retenu.
+COURRIEL_SUJET="" COURRIEL_CORPS=""
+retenir_courriel() {  # sujet · corps
+    COURRIEL_SUJET=$1
+    COURRIEL_CORPS="$2
+Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+}
+envoyer_courriel_retenu() {
+    [ -n "$COURRIEL_SUJET" ] || return 0
+    if $DRY_RUN; then log "[DRY-RUN] (simulé) courriel : $COURRIEL_SUJET"
+    else alert_if_not_in_cooldown "$COURRIEL_SUJET" "$COURRIEL_CORPS"; fi
+}
+
+#  À armer dès que le script sait qu'il bascule : un refus d'avant le verrou prévient
+#  aussi. Puis de nouveau APRÈS `verrou_poser`, qui pose son propre piège EXIT : il n'y
+#  en a qu'un par script. Celui-ci rend le verrou s'il est à nous. Un signal passe par lui.
 surveiller_la_sortie() {
     trap 'sortie_de_bascule $?' EXIT
     trap 'exit 129' HUP
@@ -44,6 +64,7 @@ surveiller_la_sortie() {
 }
 
 sortie_de_bascule() {  # $1 = code de sortie du script
+    local code=$1
     trap - EXIT
     trap '' HUP INT TERM   # un retour arrière commencé va à son terme
     set +e
@@ -51,11 +72,10 @@ sortie_de_bascule() {  # $1 = code de sortie du script
         defaire)
             if $DRY_RUN; then log "[DRY-RUN] échec en phase $PHASE — le retour arrière se jouerait ici."
             else retour_arriere "$PHASE"; fi
-            verrou_liberer
-            exit 1 ;;
+            code=1 ;;
         faite)
-            if [ "$1" -ne 0 ]; then
-                log "⚠️  ÉCHEC en phase $PHASE (code $1) : $PEER sert, mais la fin de la bascule manque."
+            if [ "$code" -ne 0 ]; then
+                log "⚠️  ÉCHEC en phase $PHASE (code $code) : $PEER sert, mais la fin de la bascule manque."
                 if ! $DRY_RUN; then
                     #  Ce nœud ne sert plus : qu'il ne se croie pas actif, son
                     #  auto-deploy relancerait l'ancien primaire.
@@ -64,9 +84,15 @@ sortie_de_bascule() {  # $1 = code de sortie du script
                 fi
             fi ;;
         finie) ;;
-        *)  [ "$1" -eq 0 ] || log "Bascule arrêtée en phase $PHASE (code $1) — rien n'a été coupé, $SELF sert toujours." ;;
+        *)  if [ "$code" -ne 0 ]; then
+                log "Bascule arrêtée en phase $PHASE (code $code) — rien n'a été coupé, $SELF sert toujours."
+                #  Un refus a déjà dit sa raison ; un échec de la préparation, non.
+                [ -n "$COURRIEL_SUJET" ] || annuler_avant_coupure "arrêt en phase $PHASE (code $code), la cause est au journal"
+            fi ;;
     esac
-    verrou_liberer
+    "${VERROU_TENU:-false}" && verrou_liberer
+    envoyer_courriel_retenu
+    exit "$code"
 }
 
 # ── Décider avant de couper ──────────────────────────────────────────────────
@@ -95,6 +121,20 @@ raison_de_ne_pas_couper() {
     echo OUI
 }
 
+#  Renoncer, le site intact : au journal, et par courriel. $1 = la raison · $2 = les
+#  gestes, ou rien. Ne sort pas : l'appelant le fait (`|| exit 1`, `exit 1`).
+annuler_avant_coupure() {
+    log "⛔ Bascule annulée AVANT la coupure : $1. Le site n'a pas été touché."
+    retenir_courriel \
+        "[5Hostachy] ⚠️ Bascule annulée avant la coupure — $SELF reste actif" \
+        "La bascule du $(date '+%d/%m/%Y à %H:%M') n'a pas eu lieu, et le site n'a pas été coupé.
+
+Raison : $1.
+
+$SELF ($SELF_IP) sert toujours ; la bascule suivante se représentera demain.
+${2:-}"
+}
+
 #  Rend 0 si l'on peut couper. Une raison se relit une fois, 20 s plus tard : un
 #  hoquet ne doit pas coûter une nuit de bascule, et attendre ne coupe rien.
 peut_on_couper() {
@@ -107,15 +147,7 @@ peut_on_couper() {
     fi
     raison=${raison:-vérification sans réponse}
     [ "$raison" != OUI ] || { log "  → $PEER peut prendre la main : réplique à jour, noms du tunnel résolus à temps sur les deux nœuds."; return 0; }
-    log "⛔ Bascule annulée AVANT la coupure : $raison. Le site n'a pas été touché."
-    $DRY_RUN || alert_if_not_in_cooldown \
-        "[5Hostachy] ⚠️ Bascule annulée avant la coupure — $SELF reste actif" \
-        "La bascule du $(date '+%d/%m/%Y à %H:%M') n'a pas eu lieu, et le site n'a pas été coupé.
-
-Raison : $raison.
-
-$SELF ($SELF_IP) sert toujours ; la bascule suivante se représentera demain.
-Si la réplique de $PEER est en cause, sur $PEER :
+    annuler_avant_coupure "$raison" "Si la réplique de $PEER est en cause, sur $PEER :
   sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh        (simulation)
   sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui
 Si ce sont les noms, sur le nœud nommé :
@@ -161,7 +193,7 @@ retour_arriere() {  # $1 = la phase en échec
         #  prendrait la moitié des visites si le pair, lui, sert.
         echo "$PEER" > "$REPO/.active"
         log "  ⛔ Base locale NON relancée : ${base_locale#ABSTENIR:}. SITE COUPÉ tant que $PEER ne sert pas ; .active de ce nœud → $PEER."
-        alerter_site_coupe "$phase" "${base_locale#ABSTENIR:}" ""
+        alerter_site_coupe "$phase" "${base_locale#ABSTENIR:}" arretee
         return
     fi
 
@@ -185,28 +217,28 @@ retour_arriere() {  # $1 = la phase en échec
         log "  ⚠ L'API locale ne répond pas — docker logs hostachy_api --tail 50."
     fi
 
-    #  Le nœud répond : on SURVEILLE le pair avant de l'écrire, plus longtemps que la
-    #  boucle de la phase 6 (90 s), qui peut survivre à son SSH. Il ne répond pas :
-    #  le courriel d'abord, la surveillance ensuite. Le verrou couvre les deux.
+    #  On SURVEILLE le pair avant de conclure, plus longtemps que la boucle de la phase
+    #  6 (90 s), qui peut survivre à son SSH. Sous le verrou : sans lui, on arrêterait
+    #  chez le pair un failover légitime. Le courriel, lui, part après (#4468).
     verrou_dater
-    if [ "$tunnel" = oui ] && [ "$api" = oui ]; then retirer_le_pair 120; else retirer_le_pair 0; fi
+    retirer_le_pair 120
+    #  Deux minutes ont passé : systemd relance le tunnel, et l'API a pu finir de démarrer.
+    [ "$tunnel" = oui ] || [ "$(systemctl is-active cloudflared 2>/dev/null)" != active ] || tunnel=oui
+    [ "$api" = oui ] || [ "$(http_code http://localhost/api/health 3)" != 200 ] || api=oui
 
     if [ "$tunnel" = oui ] && [ "$api" = oui ] && [ "$RESTE_CHEZ_LE_PAIR" = RIEN ]; then
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste actif."
-        alert_if_not_in_cooldown \
+        retenir_courriel \
             "[5Hostachy] ⚠️ Bascule ANNULÉE — phase $phase — $SELF reste actif" \
             "La bascule du $(date '+%d/%m/%Y à %H:%M') a échoué en phase : $phase
 Le retour arrière s'est joué : $SELF sert de nouveau, et $PEER est relu à l'arrêt.
-$(conseil_apres_retour)
-Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+$(conseil_apres_retour)"
     elif [ "$tunnel" = oui ] && [ "$api" = oui ]; then
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF répond, mais $PEER n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR."
         alerter_pair_non_retire "$phase"
     else
-        log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste l'actif, mais il ne sert PAS encore (tunnel démarré : $tunnel, API : $api)."
-        alerter_site_coupe "$phase" "$SELF a repris la base, mais ne sert pas encore (tunnel démarré : $tunnel, API : $api) ; chez $PEER : $RESTE_CHEZ_LE_PAIR" "$(conseil_apres_retour)"
-        retirer_le_pair 120
-        [ "$RESTE_CHEZ_LE_PAIR" = RIEN ] || log "  ⚠ $PEER n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR."
+        log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste l'actif, mais il ne sert PAS encore (tunnel démarré : $tunnel, API : $api) ; chez $PEER : $RESTE_CHEZ_LE_PAIR."
+        alerter_site_coupe "$phase" "$SELF a repris la base, mais ne sert pas encore (tunnel démarré : $tunnel, API : $api) ; chez $PEER : $RESTE_CHEZ_LE_PAIR" relancee "$(conseil_apres_retour)"
     fi
 }
 
@@ -297,7 +329,7 @@ conseil_apres_retour() {
 }
 
 alerter_pair_non_retire() {  # $1 = phase
-    alert_if_not_in_cooldown \
+    retenir_courriel \
         "[5Hostachy] ⚠️ Bascule ANNULÉE — phase $1 — $PEER n'est pas constaté à l'arrêt" \
         "La bascule du $(date '+%d/%m/%Y à %H:%M') a échoué en phase : $1
 Le retour arrière s'est joué et $SELF ($SELF_IP) répond, mais $PEER ($PEER_IP) n'est pas constaté à l'arrêt : $RESTE_CHEZ_LE_PAIR.
@@ -305,33 +337,53 @@ Le retour arrière s'est joué et $SELF ($SELF_IP) répond, mais $PEER ($PEER_IP
 Un tunnel resté actif chez lui prend une partie des visites ; une base primaire y ferait un second primaire. À arrêter sur $PEER :
   sudo systemctl stop cloudflared
   cd /opt/5hostachy && docker compose stop $SERVICES_APPLICATIFS$("$PROMU" && echo " $SERVICE_BASE")
-$(conseil_apres_retour)
-Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+$(conseil_apres_retour)"
 }
 
-alerter_site_coupe() {  # $1 = phase · $2 = raison · $3 = conseil, ou rien
-    alert_if_not_in_cooldown \
-        "[5Hostachy] ❌ SITE COUPÉ après une bascule en échec — phase $1" \
-        "La bascule du $(date '+%d/%m/%Y à %H:%M') a échoué en phase : $1
-SITE COUPÉ au moment de ce message : $2.
-
-Regarder d'abord QUI porte le primaire, sur chaque nœud ($SELF $SELF_IP, $PEER $PEER_IP) :
+#  Ce nœud ne sert pas. Sa base ARRÊTÉE, celle du pair ne s'arrête que si LUI ne sert pas
+#  non plus : promue, c'est elle qui reçoit les écritures. On le mesure, par l'adresse
+#  publique (ce nœud n'y répond plus : un 200 vient du pair) et par le réseau local (il ne
+#  lui manque qu'un tunnel). Base RELANCÉE ici, un 200 ne dirait rien de tel : le primaire
+#  est celui-ci, et le tunnel de ce nœud a pu repartir. On ne protège alors rien chez le pair.
+alerter_site_coupe() {  # $1 = phase · $2 = raison · $3 = base locale : arretee|relancee · $4 = conseil, ou rien
+    local public="" local_="" constat="" si="Si" gestes etat="❌ SITE COUPÉ"
+    if [ "$3" = arretee ]; then
+        public=$(http_code "$PUBLIC_URL" 8); local_=$(http_code "http://$PEER_IP/api/health" 5)
+        constat="
+$PEER, vu de $SELF : HTTP $public par l'adresse publique, HTTP $local_ par le réseau local."
+        si="Si $PEER répond 200 depuis, ne rien y arrêter. Sinon, si"
+    fi
+    if "$PROMU" && { [ "$public" = 200 ] || [ "$local_" = 200 ]; }; then
+        [ "$public" != 200 ] || etat="⚠️ $PEER SERT SEUL"
+        gestes="NE PAS arrêter la base de $PEER : il répond, et c'est elle qui reçoit les écritures.
+  sur $SELF : cd /opt/5hostachy && echo $PEER > .active && sudo systemctl stop cloudflared && docker compose stop $SERVICES_APPLICATIFS $SERVICE_BASE
+  sur $PEER : cd /opt/5hostachy && echo $PEER > .active && . scripts/lib/lib-env-role.sh && env_role_appliquer .env actif && sudo systemctl start cloudflared
+Le site revenu, refaire la réplique, sur $SELF :
+  sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui"
+    else
+        gestes="Regarder d'abord QUI porte le primaire, sur chaque nœud ($SELF $SELF_IP, $PEER $PEER_IP) :
   docker ps ; cat /opt/5hostachy/.active ; systemctl is-active cloudflared
-Si la base de $SELF est arrêtée, ne la relancer QU'APRÈS avoir arrêté celle de $PEER :
+  curl -s -o /dev/null -w '%{http_code}' http://localhost/api/health
+$si la base de $SELF est arrêtée, ne la relancer QU'APRÈS avoir arrêté celle de $PEER :
   sur $PEER : cd /opt/5hostachy && docker compose stop $SERVICES_APPLICATIFS $SERVICE_BASE
   sur $SELF : cd /opt/5hostachy && echo $SELF > .active && docker compose up -d --no-recreate $SERVICE_BASE && docker compose up -d $SERVICES_APPLICATIFS && sudo systemctl start cloudflared
-$3
-Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+${4:-}"
+    fi
+    retenir_courriel \
+        "[5Hostachy] $etat après une bascule en échec — phase $1" \
+        "La bascule du $(date '+%d/%m/%Y à %H:%M') a échoué en phase : $1
+${etat#* } au moment de ce message : $2.$constat
+
+$gestes"
 }
 
 alerter_fin_manquante() {
-    alert_if_not_in_cooldown \
+    retenir_courriel \
         "[5Hostachy] ⚠️ Bascule faite, mais sa fin a échoué — $PEER sert" \
         "La bascule du $(date '+%d/%m/%Y à %H:%M') a mis $PEER en service, puis s'est arrêtée en phase : $PHASE
 
 À vérifier sur les DEUX nœuds : .active doit valoir $PEER.
   sur $PEER : sudo systemctl enable cloudflared
   sur $SELF : sudo systemctl disable cloudflared
-  sur $SELF : sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui
-Journal : ssh $SSH_NOEUDS_COMPTE@$SELF_IP 'tail -100 /var/log/hostachy-bascule.log'"
+  sur $SELF : sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui"
 }

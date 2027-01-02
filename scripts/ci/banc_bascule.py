@@ -8,7 +8,8 @@ c'est leur ENCHAÎNEMENT que rien n'exerçait. Ici, le vrai script tourne de bou
 une panne posée à la fois, et l'on juge l'état où il laisse les deux nœuds.
 
 Tenu dans chaque cas, quel que soit l'incident : jamais deux primaires en marche, jamais un
-`docker compose` sans liste de services, le verrou rendu sur les deux nœuds.
+`docker compose` sans liste de services, le verrou rendu sur les deux nœuds, et un courriel au
+plus, parti les verrous rendus et sous un délai.
 
     python scripts/ci/banc_bascule.py --selftest [--racine <arbre à juger>]
 """
@@ -105,9 +106,13 @@ def jouer(cas: Cas, racine: pathlib.Path) -> list[str]:
                     "horloge": 0,
                     "promu": False,
                     "violations": [],
+                    "envois": [],
                 }
             )
         )
+        if cas.verrous_d_un_autre:
+            for n in ("rpi1", "rpi2"):
+                (banc / n / ".bascule-lock").touch()
         texte = (racine / "scripts/exploitation/bascule.sh").read_text()
         assert RACINE_ECRITE in texte and ATTENTE_ECRITE.search(texte), "constantes introuvables"
         texte = texte.replace(RACINE_ECRITE, f"REPO={banc / 'rpi1'}; echo $$ > {banc}/pid")
@@ -147,6 +152,8 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
         ecarts.append("la panne posée n'a pas produit deux primaires : le cas n'éprouve rien")
     if r.returncode != cas.code:
         ecarts.append(f"code {r.returncode}, attendu {cas.code}")
+    if ": command not found" in journal:  # un module appelé avant d'être chargé
+        ecarts.append("une commande ou une fonction du script n'existe pas")
     if "INTERDIT" in gestes:
         ecarts.append("un `docker compose` sans liste de services")
     if ("rpi1 tunnel stop" in gestes) != cas.coupure:
@@ -154,8 +161,17 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
     if not cas.coupure and gestes:
         ecarts.append(f"des gestes alors que rien ne devait bouger : {gestes.split(chr(10))[:3]}")
     for n in ("rpi1", "rpi2"):
-        if (banc / n / ".bascule-lock").exists() and (cas.joignable or n == "rpi1"):
-            ecarts.append(f"le verrou reste posé sur {n}")
+        pose = (banc / n / ".bascule-lock").exists()
+        if cas.verrous_d_un_autre:
+            ecarts += [] if pose else [f"le verrou d'un autre a été retiré de {n}"]
+        elif cas.joignable or n == "rpi1":  # injoignable, le verrou du pair ne se rend pas
+            ecarts += [f"le verrou reste posé sur {n}"] if pose else []
+            if any(n in v["verrous"] for v in etat["envois"]):
+                ecarts.append(f"un courriel part, le verrou de {n} encore posé")
+    if any(v["delai"] is None for v in etat["envois"]):
+        ecarts.append("un courriel part sans délai : un serveur muet retiendrait le script")
+    if len(etat["envois"]) > 1:
+        ecarts.append(f"{len(etat['envois'])} courriels pour un seul passage")
     complet = {*APPLICATIFS, "postgres"}
     sert = [
         n

@@ -79,6 +79,13 @@ def ssh(args: list[str]) -> int:
     cible = ADRESSES[args[0].split("@")[1]]
     commande = " ".join(args[1:])
     with Etat() as e:
+        if e.get("partition") or panne(e, "ssh"):
+            return 255
+        #  Le réseau local se rompt quand le pair démarre son tunnel : lui sert, seul.
+        if "while" in commande and panne(e, "partition"):
+            e["partition"] = True
+            e["noeuds"][cible]["tunnel"] = "active"
+            return 255
         if e["promu"] and panne(e, "ssh-apres-promotion"):
             return 255
         if e.get("coupe") and panne(e, "ssh-apres-coupure"):
@@ -153,6 +160,8 @@ def psql(requete: str) -> int:
 def docker(args: list[str]) -> int:
     if args[0] == "ps":
         with Etat() as e:
+            if panne(e, f"docker-ps-{NOEUD}"):
+                return 1
             print("\n".join(CONTENEURS[s] for s in e["noeuds"][NOEUD]["services"]))
         return 0
     if args[0] == "exec" and "psql" in args:
@@ -169,6 +178,9 @@ def docker(args: list[str]) -> int:
         print("200" if pret else "000", end="")
         return 0 if pret else 7
     if args[:2] == ["volume", "inspect"]:
+        with Etat() as e:
+            if panne(e, "volume"):
+                return 1
         print(BANC / NOEUD)
         return 0
     if args[:2] == ["compose", "stop"] or args[:2] == ["compose", "up"]:
@@ -236,8 +248,12 @@ def curl(args: list[str]) -> int:
     url = next(a for a in args if a.startswith("http"))
     with Etat() as e:
         noeuds = e["noeuds"]
+        voisin = ADRESSES.get(url.split("/")[2])
         if "localhost" in url:
             pret = {"api", "caddy"} <= set(noeuds[NOEUD]["services"])
+        elif voisin:
+            pret = {"api", "caddy"} <= set(noeuds[voisin]["services"])
+            pret = pret and not e.get("partition")
         else:
             avec = [n for n in noeuds.values() if n["tunnel"] == "active"]
             pret = bool(avec) and all("api" in n["services"] for n in avec)
@@ -272,9 +288,18 @@ def resoudre() -> int:
 
 
 def python(args: list[str]) -> int:
-    """Le moteur d'envoi de `lib-alert.sh` (`python3 - <sujet> <corps> …`) : capté."""
+    """Le moteur d'envoi de `lib-alert.sh` (`python3 - <sujet> <corps> …`) : capté.
+
+    Chaque envoi dit dans quel état il part : les verrous encore posés, et son délai."""
     if args and args[0] == "-":
         sys.stdin.read()
+        verrous = [role for role in HOTES if (BANC / role / ".bascule-lock").exists()]
+        delai = os.environ.get("BANC_DELAI")
+        with Etat() as e:
+            e["envois"].append({"verrous": verrous, "delai": delai})
+            if panne(e, "courriel-muet"):
+                passer(e, float(delai or 0))
+                return 124
         with open(BANC / "courriels", "a") as f:
             f.write(f"{args[1]}\n{args[2]}\n")
         return 0
@@ -288,14 +313,23 @@ def main() -> int:
         return 0
     if nom in ("sudo", "timeout"):
         reste = [a for a in args if a != "-n"][1 if nom == "timeout" else 0 :]
-        return subprocess.run(reste).returncode
+        delai = {"BANC_DELAI": args[0]} if nom == "timeout" else {}
+        return subprocess.run(reste, env={**os.environ, **delai}).returncode
     if nom == "stat":
         print(100)
         return 0
     if nom == "df":
-        print("Avail\n50000")
+        with Etat() as e:
+            if panne(e, f"df-{NOEUD}"):
+                return 1
+            sans_mesure = panne(e, f"df-tiret-{NOEUD}")  # `df` écrit « - » quand il ne sait pas
+            libre = "-" if sans_mesure else "50" if panne(e, f"disque-{NOEUD}") else "50000"
+            print(f"Avail\n{libre}")
         return 0
     if nom == "git":
+        with Etat() as e:
+            if "fetch" in args and panne(e, f"fetch-{NOEUD}"):
+                return 128
         print("abcdef1234567890")
         return 0
     if nom == "sleep":
@@ -307,10 +341,10 @@ def main() -> int:
         return resoudre()
     if nom == "python3":
         return python(args)
-    if nom == "chmod":
+    if nom in ("chmod", "rsync"):
         with Etat() as e:
-            return int(panne(e, f"chmod-{NOEUD}"))
-    return 0  # rsync, chown : sans objet ici
+            return int(panne(e, f"{nom}-{NOEUD}"))
+    return 0  # chown : sans objet ici
 
 
 if __name__ == "__main__":
