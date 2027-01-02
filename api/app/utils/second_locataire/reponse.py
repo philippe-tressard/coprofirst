@@ -31,10 +31,13 @@ from app.utils.second_locataire.accord import qui_fait_attendre
 
 
 class ReponseLocation(BaseModel):
-    """Ce que l'écran dit d'une réponse : le nom des lots, dans la langue du lecteur."""
+    """Ce que l'écran dit d'une réponse : le nom des lots, dans la langue du lecteur. Chaque lot
+    demandé est dans une liste, et une seule."""
 
-    #: Ceux qu'il a maintenant. Un lot où son bail attend le départ du précédent n'y est pas.
+    #: Ceux qu'il a maintenant.
     rattaches: list[str]
+    #: Ceux où son bail attend le départ du précédent : il les aura à son jour d'entrée.
+    a_l_entree: list[str]
     #: Ceux que le conseil syndical doit confirmer.
     en_attente: list[str]
 
@@ -45,6 +48,7 @@ class Reponse:
 
     lots: list[Lot]
     rattaches: list[Lot]
+    a_l_entree: list[Lot]
     #: Ceux qui attendent le conseil, et parmi eux ceux qu'un autre loue déjà, ou attend.
     attendent: list[Lot]
     pris: list[Lot]
@@ -56,6 +60,7 @@ class Reponse:
     def servie(self, langue: str) -> ReponseLocation:
         return ReponseLocation(
             rattaches=[nom_du_lot(lot, langue) for lot in self.rattaches],
+            a_l_entree=[nom_du_lot(lot, langue) for lot in self.a_l_entree],
             en_attente=[nom_du_lot(lot, langue) for lot in self.attendent],
         )
 
@@ -77,7 +82,13 @@ def repondre(session: Session, user: Utilisateur, lots: list[Lot]) -> Reponse:
     if attendent:
         demander_confirmation(session, user, attendent, par_lot)
     siens = {lien.lot_id for lien in liens_actifs_de(session, user.id)}
-    return Reponse(lots, [lot for lot in libres if lot.id in siens], attendent, pris)
+    return Reponse(
+        lots,
+        rattaches=[lot for lot in libres if lot.id in siens],
+        a_l_entree=[lot for lot in libres if lot.id not in siens],
+        attendent=attendent,
+        pris=pris,
+    )
 
 
 __all__ = ["Reponse", "ReponseLocation", "repondre"]

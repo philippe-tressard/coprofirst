@@ -44,5 +44,6 @@ export const LOCATAIRES: Record<string, string> = {
 	'Un lot déjà loué ou promis attend l’accord du conseil syndical.':
 		"A unit already let or promised needs the co-owners' council's approval.",
 	'Rattaché : {lots}.': 'Linked: {lots}.',
+	'À votre entrée dans les lieux : {lots}.': 'When your tenancy starts: {lots}.',
 	'En attente du conseil syndical : {attente}.': "Waiting for the co-owners' council: {attente}.",
 };

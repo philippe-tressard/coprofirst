@@ -311,6 +311,8 @@ export interface PropositionsLocation {
 /** Ce que sa réponse a donné, par le nom des lots (`utils/second_locataire/reponse.py`, #4482). */
 export interface ReponseLocation {
 	rattaches: string[];
+	/** Son bail attend le départ du précédent : il les aura à son jour d'entrée. */
+	a_l_entree: string[];
 	/** Déjà loués ou promis à un autre : le conseil syndical confirme. */
 	en_attente: string[];
 }

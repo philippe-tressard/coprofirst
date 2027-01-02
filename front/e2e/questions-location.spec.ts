@@ -54,7 +54,7 @@ const PROPOSITIONS = {
 async function ouvrirSansLot(
 	page: Page,
 	propositions: typeof PROPOSITIONS,
-	reponse: { rattaches: readonly string[]; en_attente: string[] },
+	reponse: Record<'rattaches' | 'a_l_entree' | 'en_attente', string[]>,
 ) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return LOCATAIRE;
@@ -67,6 +67,7 @@ async function ouvrirSansLot(
 test('trois questions, puis seuls les lots retenus partent', async ({ page }) => {
 	await ouvrirSansLot(page, PROPOSITIONS, {
 		rattaches: ['Logement 21', 'Parking 50'],
+		a_l_entree: [],
 		en_attente: [],
 	});
 
@@ -91,26 +92,61 @@ test('trois questions, puis seuls les lots retenus partent', async ({ page }) =>
 	expect((await requete).postDataJSON()).toEqual({ lot_ids: [13, 462] });
 });
 
-//  Un lot déjà loué à un autre attend le conseil ; le reste se donne tout de suite (#4482).
-for (const [cas, rattaches, dit] of [
+//  Un lot déjà loué à un autre attend le conseil, un lot que le précédent n'a pas quitté attend son
+//  jour ; le reste se donne tout de suite (#4482). Le serveur range chaque lot, l'écran le répète.
+const [LOGEMENT, CAVE, PLACE] = [
+	PROPOSITIONS.appartement[0].nom_du_lot,
+	PROPOSITIONS.cave[0].nom_du_lot,
+	PROPOSITIONS.parking[0].nom_du_lot,
+];
+const TOUT_EST_A_LUI = 'Vos lots et leurs badges vous sont rattachés';
+const DEBUTS = {
+	rattaches: 'Rattaché :',
+	a_l_entree: 'À votre entrée dans les lieux :',
+	en_attente: 'En attente du conseil syndical :',
+};
+
+for (const [cas, rattaches, a_l_entree, en_attente, dit] of [
 	[
 		'le logement libre se donne, la cave prise attend',
-		[PROPOSITIONS.appartement[0].nom_du_lot],
+		[LOGEMENT],
+		[],
+		[CAVE],
 		'Rattaché : Logement 21 (lot 13). En attente du conseil syndical : Cave (lot 408).',
 	],
 	[
 		'rien n’est encore à lui, la cave prise attend',
 		[],
+		[],
+		[CAVE],
 		'En attente du conseil syndical : Cave (lot 408).',
 	],
-] as const)
+	[
+		'tout attend son entrée',
+		[],
+		[LOGEMENT, CAVE],
+		[],
+		'À votre entrée dans les lieux : Logement 21 (lot 13), Cave (lot 408).',
+	],
+	[
+		'les trois à la fois',
+		[PLACE],
+		[LOGEMENT],
+		[CAVE],
+		'Rattaché : Parking 50 (lot 462). À votre entrée dans les lieux : Logement 21 (lot 13). ' +
+			'En attente du conseil syndical : Cave (lot 408).',
+	],
+	['tout est à lui', [LOGEMENT, CAVE], [], [], TOUT_EST_A_LUI],
+] as [string, string[], string[], string[], string][])
 	test(`une réponse en partie donnée nomme chaque lot : ${cas}`, async ({ page }) => {
-		const en_attente = [PROPOSITIONS.cave[0].nom_du_lot];
-		await ouvrirSansLot(page, { ...PROPOSITIONS, parking: [] }, { rattaches, en_attente });
+		const reponse = { rattaches, a_l_entree, en_attente };
+		const parking = rattaches.includes(PLACE) ? PROPOSITIONS.parking : [];
+		await ouvrirSansLot(page, { ...PROPOSITIONS, parking }, reponse);
 		await expect(
 			page.getByText('Un lot déjà loué ou promis attend l’accord du conseil syndical.'),
 		).toBeVisible();
-		for (const question of [/Résidez-vous dans ce logement/, /une cave/])
+		const questions = [/Résidez-vous dans ce logement/, /une cave/, /place de parking/];
+		for (const question of questions.slice(0, 2 + parking.length))
 			await page
 				.getByRole('radiogroup', { name: question })
 				.getByText('Oui', { exact: true })
@@ -121,8 +157,11 @@ for (const [cas, rattaches, dit] of [
 		const message = page.locator('.toast');
 		await expect(message).toHaveCount(1);
 		await expect(message).toContainText(dit);
-		await expect(message).toHaveClass(/warning/);
-		if (rattaches.length === 0) await expect(message).not.toContainText('Rattaché');
+		await expect(message).toHaveClass(dit === TOUT_EST_A_LUI ? /success/ : /warning/);
+		if (dit !== TOUT_EST_A_LUI) await expect(message).not.toContainText(TOUT_EST_A_LUI);
+		for (const [liste, debut] of Object.entries(DEBUTS))
+			if (reponse[liste as keyof typeof DEBUTS].length === 0)
+				await expect(message).not.toContainText(debut);
 	});
 
 /** Logé par le conseil, devant « Mes lots » : le serveur lui propose encore `reste`. */
@@ -143,7 +182,8 @@ async function ouvrirLoge(
 		if (chemin === '/api/bailleur/mes-locations') return locations;
 		if (chemin === '/api/lots/ma-location/propositions')
 			return { ...PROPOSITIONS, appartement: [], cave: [], parking: [], ...reste };
-		if (chemin === '/api/lots/ma-location') return { rattaches: ['Cave'], en_attente: [] };
+		if (chemin === '/api/lots/ma-location')
+			return { rattaches: ['Cave'], a_l_entree: [], en_attente: [] };
 	});
 	const lues = page.waitForResponse((r) => r.url().endsWith('/ma-location/propositions'));
 	await page.goto('/mon-lot');

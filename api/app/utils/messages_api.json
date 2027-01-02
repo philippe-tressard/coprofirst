@@ -3345,8 +3345,8 @@
       "en": "{qui} is waiting to be linked: no. {numeros}. Already let or promised to {noms}: no. {pris}. Confirm them under “Two tenants in the same unit” in the Co-owners' council area."
     },
     "qui_attend_son_rattachement_deja_loue_ajoutez_le_aux_occupants": {
-      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. S'il y habite aussi, ajoutez-le aux occupants de ces lots dans Admin › Imports.",
-      "en": "{qui} is waiting to be linked: no. {numeros}. Already let or promised to {noms}: no. {pris}. If they live there too, add them to the occupants of these units in Admin › Imports."
+      "fr": "{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. S'il les loue aussi, ajoutez-le aux occupants de ces lots dans Admin › Imports.",
+      "en": "{qui} is waiting to be linked: no. {numeros}. Already let or promised to {noms}: no. {pris}. If they rent these units too, add them to the occupants in Admin › Imports."
     },
     "qui_declare_louer_a_chez_mais_le_bail_id_confirmez_le": {
       "fr": "{qui} déclare louer à {chez}, mais le bail {id} est au nom de {autre}. Rien n'a été rattaché : s'il y habite aussi, confirmez-le dans « Deux locataires sur un même lot » de l'Espace CS.",
@@ -3429,6 +3429,10 @@
     "phrase_d_apres_le_fichier_des_lots_et_en_a_recu_les_badges_a": {
       "fr": "{phrase}, d'après le fichier des lots, et en a reçu les badges. À défaire si c'est faux.",
       "en": "{phrase}, based on the unit file, and received its access fobs. Undo it if it is wrong."
+    },
+    "phrase_d_apres_le_fichier_des_lots_lots_et_badges_a_son_entree": {
+      "fr": "{phrase}, d'après le fichier des lots. Lots et badges remis à son entrée dans les lieux : n° {plus_tard}. À défaire si c'est faux.",
+      "en": "{phrase}, based on the unit file. Units and access fobs handed over when their tenancy starts: no. {plus_tard}. Undo it if it is wrong."
     },
     "pieces_jointes_non_reprises_sur_le_ticket_numero": {
       "fr": "Pièces jointes non reprises sur le ticket #{numero}",

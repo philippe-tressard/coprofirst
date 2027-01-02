@@ -2,6 +2,7 @@
 
 - le lot libre se donne tout de suite ; la cave ou la place déjà louée, ou promise, attend le conseil ;
 - le logement attend : tout ce qui est demandé avec attend aussi ;
+- la réponse range chaque lot demandé dans une liste, et une seule ;
 - tous les baux à ses nom et prénom la rejoignent, quelle que soit leur date ;
 - après un accord du conseil, avec ou sans bail, le reste se demande encore.
 """
@@ -17,6 +18,7 @@ from app.models.bailleur import GesteBail, LocationBail, NatureGeste
 from app.models.core import Telecommande, TypeLot, Utilisateur, Vigik
 from app.utils import horloge
 from app.utils.auto_match_service import auto_match_pour_utilisateur
+from app.utils.libelles_lot import nom_du_lot
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_location import vigik_du_lot
 from tests.aides_lots_demandes import (
@@ -127,6 +129,45 @@ def test_un_lot_qui_attend_son_jour_ne_se_dit_pas_rattache(moteur):
     assert (dit["rattaches"], len(dit["en_attente"])) == ([], 1)
     with Session(moteur) as s:
         n_a_que_son_bail(s, qui, [bail_id], [s.merge(badge)])
+
+
+#: Où la réponse range un lot, selon ce qu'il est pour elle.
+LISTES = {"libre": "rattaches", "à l'entrée": "a_l_entree", "pris": "en_attente"}
+
+
+@pytest.mark.parametrize(
+    "etats",
+    [
+        ("libre", "libre"),
+        ("à l'entrée",),
+        ("à l'entrée", "pris"),
+        ("à l'entrée", "libre"),
+        ("à l'entrée", "pris", "libre"),
+    ],
+    ids=", ".join,
+)
+def test_chaque_lot_demande_est_dans_une_liste_et_une_seule(moteur, etats):
+    """Un logement, une cave, une place. Ce que dit la réponse, l'alerte le dit aussi."""
+    natures = (TypeLot.appartement, TypeLot.cave, TypeLot.parking)
+    with Session(moteur) as s:
+        gestionnaire(s)
+        ids, attendu = [], {champ: [] for champ in LISTES.values()}
+        for numero, nature, etat in zip(("12", "14", "15"), natures, etats):
+            lot = logement(s, numero, nature)
+            if etat == "pris":
+                locataire(s, "Durand", "Luc", lot)
+            elif etat == "à l'entrée":
+                bail_qui_attend(s, lot, "Leroy", "Zoé")
+            ids.append(lot.id)
+            attendu[LISTES[etat]].append(nom_du_lot(lot, "fr"))
+    zoe, _ = inscrite(moteur)
+    reponse = demander(zoe, ids)
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json() == attendu
+    with Session(moteur) as s:
+        (alerte,) = alertes(s, "Locataire rattaché sur sa déclaration")
+    assert ("en a reçu les badges" in alerte) is ("à l'entrée" not in etats)
+    assert ("à son entrée dans les lieux : n° 12." in alerte) is ("à l'entrée" in etats)
 
 
 def test_logee_par_le_conseil_la_place_libre_se_donne_et_la_cave_prise_attend(moteur, cs):

@@ -8,8 +8,9 @@
   du syndic connaît pourtant les lots de ce propriétaire. Arbitré : le locataire
   répond — appartement, cave, parking —, et chaque « Oui » le rattache tout de
   suite, avec tous les badges du lot (Vigik de l'appartement, télécommandes du
-  parking) — sauf un lot déjà loué ou promis, qui attend l'accord du conseil : la
-  réponse du serveur nomme les uns et les autres (#4482). Ce qui borne ce geste vit côté serveur
+  parking) — sauf un lot déjà loué ou promis, qui attend l'accord du conseil, ou celui que le
+  précédent n'a pas encore quitté : la réponse du serveur nomme les uns et les autres (#4482), et
+  l'écran n'en déduit rien. Ce qui borne ce geste vit côté serveur
   (`api/app/utils/rattachement_locataire.py`) : l'écran ne propose que ce que
   le serveur propose, et le serveur refuse tout autre lot.
 
@@ -116,17 +117,20 @@
 		questions.every((n) => reponses[n] !== '') &&
 		!(reponses.appartement === 'oui' && appartements.length > 1 && !appartementChoisi);
 
-	function direLaReponse({ rattaches = [], en_attente = [] }: ReponseLocation) {
-		if (en_attente.length === 0) {
+	function direLaReponse({ rattaches = [], a_l_entree = [], en_attente = [] }: ReponseLocation) {
+		if (a_l_entree.length === 0 && en_attente.length === 0) {
 			toast('success', $t('Vos lots et leurs badges vous sont rattachés'));
 			return;
 		}
 		//  Rien d'autre à l'écran ne dit ce qui attend : l'avis reste jusqu'à ce qu'on le ferme.
 		const phrases = [
-			...(rattaches.length > 0 ? [$t('Rattaché : {lots}.', { lots: rattaches.join(', ') })] : []),
-			$t('En attente du conseil syndical : {attente}.', { attente: en_attente.join(', ') }),
+			rattaches.length > 0 && $t('Rattaché : {lots}.', { lots: rattaches.join(', ') }),
+			a_l_entree.length > 0 &&
+				$t('À votre entrée dans les lieux : {lots}.', { lots: a_l_entree.join(', ') }),
+			en_attente.length > 0 &&
+				$t('En attente du conseil syndical : {attente}.', { attente: en_attente.join(', ') }),
 		];
-		toast('warning', phrases.join(' '));
+		toast('warning', phrases.filter(Boolean).join(' '));
 	}
 
 	async function enregistrer() {

@@ -196,7 +196,7 @@ def demander_confirmation(
         lien = AU_FICHIER
         corps = (
             f"{qui} attend son rattachement : n° {numeros}. Déjà loué ou promis à {noms} : n° {pris}. "
-            "S'il y habite aussi, ajoutez-le aux occupants de ces lots dans "
+            "S'il les loue aussi, ajoutez-le aux occupants de ces lots dans "
             "Admin › Imports."
         )
     prevenir_gestionnaire(session, "Second locataire à confirmer", corps, lien=lien, une_fois=True)

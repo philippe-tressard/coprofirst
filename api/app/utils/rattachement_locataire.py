@@ -290,11 +290,17 @@ def rattacher_lots_declares(
     else:
         titre = "Locataire rattaché sur sa déclaration"
         phrase = f"{qui} s'est déclaré locataire des lots {numeros} de {user.nom_proprietaire}"
-    prevenir_gestionnaire(
-        session,
-        titre,
-        f"{phrase}, d'après le fichier des lots, et en a reçu les badges. À défaire si c'est faux.",
+    siens = {lien.lot_id for lien in liens_actifs_de(session, user.id)}
+    corps = (
+        f"{phrase}, d'après le fichier des lots, et en a reçu les badges. À défaire si c'est faux."
     )
+    #  Son bail attend le départ du précédent (`rejoindre`) : ni le lot ni ses badges ce jour.
+    if plus_tard := ", ".join(lot.numero for lot in lots if lot.id not in siens):
+        corps = (
+            f"{phrase}, d'après le fichier des lots. Lots et badges remis à son entrée dans les "
+            f"lieux : n° {plus_tard}. À défaire si c'est faux."
+        )
+    prevenir_gestionnaire(session, titre, corps)
     return {"lots": len(lots), **remis}
 
 
