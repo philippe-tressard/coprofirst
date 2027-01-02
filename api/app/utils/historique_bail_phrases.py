@@ -42,6 +42,11 @@ GESTES: dict[str, str] = {
     "badge_rendu": "{type_acces} {objet} : rendu",
 }
 
+#: Le même geste, sur un lot loué sans bail (#4485) : il n'y a pas de bail à nommer.
+GESTES_SANS_BAIL: dict[str, str] = {
+    NatureGeste.locataire_inscrit.value: "Compte du locataire rattaché au lot",
+}
+
 CHAMPS: dict[str, str] = {
     "date_entree": "Date d'entrée",
     "date_sortie_prevue": "Sortie prévue",
@@ -83,8 +88,9 @@ def _valeur(champ: str, brut: str | None, langue: str) -> str:
 
 def titre(ligne: Ligne, langue: str) -> str:
     """« Clé porte palière : déclaré perdu », « Bail corrigé »…"""
+    phrases = GESTES | GESTES_SANS_BAIL if ligne.sans_bail else GESTES
     return formuler(
-        GESTES.get(ligne.geste, GESTE_INCONNU),
+        phrases.get(ligne.geste, GESTE_INCONNU),
         langue,
         "baux",
         objet=ligne.objet or "—",

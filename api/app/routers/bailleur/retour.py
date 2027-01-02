@@ -235,6 +235,9 @@ def commenter_en_locataire(
 
 
 # ── L'historique des lots loués sans bail ────────────────────────────────────
+#  Deux listes par lecteur, une seule règle de lecture (`retour_lot.gestes_sans_bail`) : les lots
+#  rendus ou retirés, que les apps publiées titrent ainsi ; et le reste, que le conseil a décidé
+#  (#4485).
 
 
 def _servir_sans_bail(
@@ -259,6 +262,12 @@ def _servir_sans_bail(
     ]
 
 
+def _sur_ses_lots(session: Session, user: Utilisateur, *, retours: bool) -> List[GesteBail]:
+    return gestes_sans_bail(
+        session, lot_ids=_ses_lots(session, user), lecteur_id=user.id, retours=retours
+    )
+
+
 @router.get("/lots-rendus", response_model=List[LotSansBailOut])
 def lots_rendus_au_bailleur(
     user: Utilisateur = Depends(require_proprietaire),
@@ -266,7 +275,7 @@ def lots_rendus_au_bailleur(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Bailleur : les retours et retraits de ses lots loués sans bail."""
-    faits = gestes_sans_bail(session, lot_ids=_ses_lots(session, user), lecteur_id=user.id)
+    faits = _sur_ses_lots(session, user, retours=True)
     return _servir_sans_bail(session, faits, langue_de_la_requete(request), nommer=True)
 
 
@@ -289,4 +298,37 @@ def mes_lots_rendus(
 ):
     """Locataire : les lots loués sans bail qu'il a rendus, ou qu'on lui a retirés."""
     faits = gestes_sans_bail(session, locataire_id=user.id)
+    return _servir_sans_bail(session, faits, langue_de_la_requete(request), nommer=False)
+
+
+@router.get("/lots-sans-bail", response_model=List[LotSansBailOut])
+def decisions_lues_du_bailleur(
+    user: Utilisateur = Depends(require_proprietaire),
+    session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Bailleur : ce que le conseil a décidé sur ses lots loués sans bail."""
+    faits = _sur_ses_lots(session, user, retours=False)
+    return _servir_sans_bail(session, faits, langue_de_la_requete(request), nommer=True)
+
+
+@router.get("/lots-sans-bail-du-conseil", response_model=List[LotSansBailOut])
+def decisions_lues_du_conseil(
+    user: Utilisateur = Depends(require_cs_or_admin),
+    session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Conseil / admin : ce qu'il a décidé sur tous les lots loués sans bail."""
+    faits = gestes_sans_bail(session, retours=False)
+    return _servir_sans_bail(session, faits, langue_de_la_requete(request), nommer=True)
+
+
+@router.get("/mes-lots-sans-bail", response_model=List[LotSansBailOut])
+def decisions_lues_du_locataire(
+    user: Utilisateur = Depends(get_current_user),
+    session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Locataire : ce que le conseil a décidé sur les lots qu'il loue sans bail."""
+    faits = gestes_sans_bail(session, locataire_id=user.id, retours=False)
     return _servir_sans_bail(session, faits, langue_de_la_requete(request), nommer=False)

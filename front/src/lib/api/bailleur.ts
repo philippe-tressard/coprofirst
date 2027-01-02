@@ -356,4 +356,8 @@ export const bailleur = {
 	lotsRendus: () => api.get<LotSansBail[]>('/bailleur/lots-rendus'),
 	lotsRendusDuConseil: () => api.get<LotSansBail[]>('/bailleur/lots-rendus-du-conseil'),
 	mesLotsRendus: () => api.get<LotSansBail[]>('/bailleur/mes-lots-rendus'),
+	//  Ce que le conseil a décidé sur un lot loué sans bail (#4485).
+	lotsSansBail: () => api.get<LotSansBail[]>('/bailleur/lots-sans-bail'),
+	lotsSansBailDuConseil: () => api.get<LotSansBail[]>('/bailleur/lots-sans-bail-du-conseil'),
+	mesLotsSansBail: () => api.get<LotSansBail[]>('/bailleur/mes-lots-sans-bail'),
 };

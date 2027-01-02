@@ -192,10 +192,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 ### n° 127 · en vigueur — Deux locataires sur un même lot : une hypothèse, jamais un départ d'office
 29/12/2026 · #4323 · l'utilisateur (deux hypothèses, départ, historique) ; règle dérivée (délai, repli) · non écrit dans `SKILL.md`
 - **Décidé** : dans Espace CS › Comptes & accès, avant « Départs », le conseil voit chaque lot à deux locataires, et l'inscrit qui désigne un logement déjà loué. Même nom de famille : « Même foyer ». Sinon, second nouvel arrivant : « Remplacement probable » ; sinon « À confirmer ». Il confirme le foyer, ou enregistre un départ en disant qui est parti. Les locataires successifs d'un lot se lisent dans Espace CS › Baux › Archives, au conseil seul.
+- **Complété le 02/01/2027** (#4485, règle dérivée) : sa réponse se lit dans l'historique du bail ; sur un lot loué sans bail, sous « 📁 Lots loués sans bail : décisions du conseil », à côté des lots rendus du n° 115 et jamais parmi eux — le bailleur et le conseil aux Archives, le locataire de la ligne dans « Mes lots ».
 - **Pourquoi** : le second restait sans lot, ou partageait les badges d'un locataire parti, sans que personne ne le sache.
 - **Écarté** : un départ enregistré d'office (il retire un lot et des badges) ; deviner le logement d'un propriétaire qui en a plusieurs.
 - **Conservation** : le bail écrit au départ d'un locataire qui n'en avait pas s'efface trois ans après, avec son historique (`purge_historique_bail`) ; un vrai bail reste.
-- **Tenu par** : `api/tests/test_second_locataire.py`, `api/tests/test_second_locataire_depart.py`, `front/e2e/seconds-locataires.spec.ts`.
+- **Tenu par** : `api/tests/test_second_locataire.py`, `api/tests/test_second_locataire_depart.py`, `api/tests/test_historique_sans_bail.py`, `front/e2e/seconds-locataires.spec.ts`, `front/e2e/rendre-un-lot.spec.ts`.
 
 ### n° 128 · en vigueur — Le liseré d'un urgent est deux fois plus épais que les autres
 29/12/2026 · — · l'utilisateur · non écrit dans `SKILL.md`

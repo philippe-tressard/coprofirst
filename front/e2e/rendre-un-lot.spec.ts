@@ -6,8 +6,9 @@
  *  Chacun laisse un commentaire daté. La règle elle-même : `api/tests/test_retour_lot.py`.
  */
 import type { Page } from '@playwright/test';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { BAIL, BAILLEUR } from './bail-donnees';
+import { attendreSansDefilementHorizontal } from './defilement';
 import { lot } from './lot-donnees';
 import type {
 	GesteBail,
@@ -190,6 +191,39 @@ test('le bailleur voit le locataire sans bail, et le retire', async ({ page }) =
 	await carte.locator('.geste').getByRole('button', { name: 'Retirer' }).click();
 	expect((await envoi).postDataJSON()).toEqual({ commentaire: null });
 	await expect(carte).toContainText('Vacant');
+});
+
+test('ce que le conseil décide sur un lot sans bail se lit de ses trois lecteurs @mise-en-page', async ({
+	page,
+}) => {
+	const texte = 'Second locataire reconnu comme membre du même foyer';
+	const geste: GesteBail = { ...RENDU, texte, commentaire: null, precisions: [] };
+	const decide = { ...HISTORIQUE, historique: [{ ...geste, auteur: 'Anne CONSEIL' }] };
+	const lecteurs: [string, string, boolean, object][] = [
+		['/mon-lot/location/archives', 'lots-sans-bail', true, BAILLEUR],
+		['/espace-cs/baux/archives', 'lots-sans-bail-du-conseil', true, MEMBRE_CS],
+		['/mon-lot', 'mes-lots-sans-bail', false, LOCATAIRE],
+	];
+	for (const [adresse, route, nomme, moi] of lecteurs) {
+		await page.unrouteAll({ behavior: 'wait' });
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/auth/me') return moi;
+			if (chemin === '/api/lots/mes-lots') return [PARKING];
+			if (chemin === `/api/bailleur/${route}`)
+				return [{ ...decide, locataire: nomme ? decide.locataire : null }];
+		});
+		await page.goto(adresse);
+		await attendreHydratation(page);
+		await page.getByRole('button', { name: /sans bail : décisions du conseil/ }).click();
+		const range = page.locator('.historique-range');
+		await expect(range).toContainText(texte);
+		await expect(range).toContainText('Anne CONSEIL');
+		await expect(range).toContainText('20 déc. 2026');
+		await expect(range.getByText('Paul DURAND')).toHaveCount(nomme ? 1 : 0);
+		//  Décidé n'est pas rendu : la section voisine n'en dit rien.
+		await expect(page.getByRole('button', { name: /Lots rendus ou retirés/ })).toHaveCount(0);
+		await attendreSansDefilementHorizontal(page, adresse);
+	}
 });
 
 test('aux Archives, le bailleur et le conseil lisent le motif', async ({ page }) => {

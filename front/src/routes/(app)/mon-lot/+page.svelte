@@ -41,7 +41,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { routeOnglet, routeSousOnglet } from '#lib/routes-onglets.ts';
 	import { bauxParEtat } from '#lib/bail.ts';
-	import LotsRendus from '#lib/components/LotsRendus.svelte';
+	import LotsSansBail from '#lib/components/LotsSansBail.svelte';
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
 	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
@@ -357,7 +357,7 @@
 			{/if}
 			<!--  Un copropriétaire résident n'a pas la gestion locative : l'avis « lot rendu »
 			      le ramène ici (#4055). -->
-			{#if $isCoproprietaire}<LotsRendus charger={bailApi.lotsRendus} />{/if}
+			{#if $isCoproprietaire}<LotsSansBail lecteur="bailleur" />{/if}
 		{/if}
 	</EtatListe>
 {/if}

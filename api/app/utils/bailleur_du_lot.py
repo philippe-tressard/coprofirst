@@ -33,7 +33,7 @@ from sqlmodel import Session, select
 
 from app.models.bailleur import NatureGeste
 from app.models.core import LocationBail, StatutBail, TypeLien, UserLot, Utilisateur
-from app.utils.historique_bail import tracer
+from app.utils.historique_bail import SansBail, tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
@@ -72,6 +72,17 @@ def bailleur_du_lot(session: Session, lot_id: int) -> Optional[int]:
     """L'identifiant du SEUL copropriétaire inscrit et ouvert de ce lot, ou `None`."""
     ids = coproprietaires_inscrits(session, lot_id)
     return next(iter(ids)) if len(ids) == 1 else None
+
+
+def lot_sans_bail(session: Session, lot_id: int, locataire_id: int) -> SansBail:
+    """Ce lot, loué sans bail par ce compte, tel que l'historique l'écrit — la seule porte (#4485).
+
+    Son bailleur est un repère, pas un choix : à plusieurs copropriétaires inscrits, l'un d'eux y
+    est nommé et chacun lit le geste (`retour_lot.gestes_sans_bail`). Sans lui, aucun ne le lirait.
+    """
+    return SansBail(
+        lot_id, min(coproprietaires_inscrits(session, lot_id), default=None), locataire_id
+    )
 
 
 def etranger_au_lot(session: Session, compte_id: int, lot_id: int | None) -> bool:
@@ -144,4 +155,5 @@ __all__ = [
     "coproprietaires_des_lots",
     "coproprietaires_inscrits",
     "liberer_les_baux",
+    "lot_sans_bail",
 ]
