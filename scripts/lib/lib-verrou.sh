@@ -33,9 +33,10 @@
 #  Le SSH est borné : le courriel de la bascule part APRÈS lui. Rendus, les verrous ne
 #  sont plus à nous : la sortie du script ne les retire pas une seconde fois, une autre
 #  opération a pu poser les siens entre-temps.
-verrou_liberer() {
+#  « ici » : le pair a pris la main, le verrou posé chez lui est le SIEN, il reste.
+verrou_liberer() {  # [ici]
   if "${DRY_RUN:-false}"; then return 0; fi
-  ssh_pair_borne "$PAIR_LECTURE_S" "rm -f /opt/5hostachy/.bascule-lock" 2>/dev/null || true
+  [ "${1:-}" = ici ] || ssh_pair_borne "$PAIR_LECTURE_S" "rm -f /opt/5hostachy/.bascule-lock" 2>/dev/null || true
   rm -f "$REPO/.bascule-lock" 2>/dev/null || true
   VERROU_TENU=false
 }

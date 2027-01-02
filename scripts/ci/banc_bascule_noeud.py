@@ -84,8 +84,9 @@ def panne(etat: dict, nom: str) -> bool:
     return False
 
 
-def attente_du_pair(e: dict, commande: str) -> int:
-    """Le SSH qui se fige, ou l'arrêt qui dure : 124 quand la limite posée passe d'abord.
+def attente_du_pair(e: dict, commande: str) -> tuple[int, bool]:
+    """Le SSH qui se fige, ou qui dure : 124 quand la limite posée passe d'abord, et si la
+    commande finit quand même chez le pair (lent, oui ; figé, non).
 
     Un SSH figé sans limite ne rendrait jamais la main : le défaut se note, et l'on continue."""
     limite = float(os.environ.get("BANC_DELAI", "inf"))
@@ -95,9 +96,13 @@ def attente_du_pair(e: dict, commande: str) -> int:
     retour = e["retour"] = e["retour"] or "stop cloudflared" in commande
     relance = retour and "api" in e["noeuds"]["rpi1"]["services"]
     arret = retour and "compose stop" in commande
+    if retour and "is-active cloudflared" in commande:
+        e.setdefault("relecture", e["horloge"])  # la première fois qu'il relit le pair
+    depuis = e["horloge"] - e.get("relecture", float("inf"))
     duree = 0.0
     if (
         (retour and panne(e, "ssh-fige"))
+        or any(debut <= depuis < fin for debut, fin in e["pannes"].get("gels", []))
         or (relance and panne(e, "ssh-fige-a-la-relance"))
         or ("GIT_CURL_VERBOSE" in commande and panne(e, "fetch-fige"))
     ):
@@ -106,11 +111,46 @@ def attente_du_pair(e: dict, commande: str) -> int:
         duree = float("inf")
     elif arret and panne(e, "arret-lent"):
         duree = 80  # les délais de grâce du tunnel et des services, mis bout à bout
+    elif retour and panne(e, "pair-lent"):
+        duree = 40
     if duree == limite == float("inf"):
         e["defauts"].append(f"un SSH figé n'a pas de limite : « {commande[:50]} »")
-        return 255
+        return 255, False
     passer(e, min(duree, limite))
-    return 124 if duree > limite else 0
+    return (124 if duree > limite else 0), duree < float("inf")
+
+
+def prendre_la_main(promue: bool) -> None:
+    """Le pair s'est figé, a redémarré, et sa surveillance le fait passer actif.
+
+    Ce nœud est isolé par la vraie commande de `lib-failover.sh`. Non promue : la promotion
+    du pair échoue, ou dure encore ; son verrou à LUI est alors posé."""
+    with Etat() as e:
+        e["verrous"].clear()  # le verrou de la bascule a expiré, c'est ce qui le lui permet
+        e["horloge"] += 960
+    modules = "for m in applicatifs verrou failover env-role; do . scripts/lib/lib-$m.sh; done; "
+    isoler = 'eval "$(isoler_ancien_actif_sh rpi2 1 | sed "s#/opt/5hostachy#$PWD#")"'
+    gestes = {"rpi1": isoler, "rpi2": "env_role_appliquer .env actif" if promue else ":"}
+    for noeud, commande in gestes.items():
+        subprocess.run(
+            [os.environ["BANC_BASH"], "-c", modules + commande],
+            cwd=BANC / noeud,
+            env={**os.environ, "BANC_NOEUD": noeud},
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
+    (BANC / "rpi2" / VERROU).unlink(missing_ok=True)
+    if not promue:
+        (BANC / "rpi2" / VERROU).touch()
+        return
+    (BANC / "rpi2/.active").write_text("rpi2\n")
+    with Etat() as e:
+        e["noeuds"]["rpi2"] = {
+            "services": list(CONTENEURS),
+            "base": "primaire",
+            "tunnel": "active",
+        }
 
 
 def ssh(args: list[str]) -> int:
@@ -121,8 +161,15 @@ def ssh(args: list[str]) -> int:
     with Etat() as e:
         if e.get("partition") or panne(e, "ssh"):
             return 255
-        if code := attente_du_pair(e, commande):
+        code, finit = attente_du_pair(e, commande)
+        if code and not finit:
             return code
+        prise = e["pannes"].get("prise-de-main", {})
+        depuis = e.get(prise.get("depuis", "coupe"))  # la coupure, ou le retour arrière
+        if not (depuis and prise and prise["pendant"] in commande):
+            prise = {}
+        elif e["pannes"].pop("prise-de-main") and not prise.get("apres"):
+            commande = "exit 255"  # la commande d'ici était suspendue : elle tombe
         #  Le réseau local se rompt quand le pair démarre son tunnel : lui sert, seul.
         if "while" in commande and panne(e, "partition"):
             e["partition"] = True
@@ -151,7 +198,11 @@ def ssh(args: list[str]) -> int:
     env = {**os.environ, "BANC_NOEUD": cible}
     env.pop("BANC_DELAI", None)  # la limite est celle du SSH, pas de la commande distante
     commande = commande.replace("/opt/5hostachy", str(BANC / cible))
-    return subprocess.run([os.environ["BANC_BASH"], "-c", commande], env=env).returncode
+    sortie = subprocess.DEVNULL if code else None
+    r = subprocess.run([os.environ["BANC_BASH"], "-c", commande], env=env, stdout=sortie)
+    if prise:
+        prendre_la_main(prise["promue"])
+    return code or r.returncode
 
 
 def _enfant_du_script() -> int:
@@ -298,6 +349,9 @@ def curl(args: list[str]) -> int:
         voisin = ADRESSES.get(url.split("/")[2])
         if "localhost" in url:
             pret = {"api", "caddy"} <= set(noeuds[NOEUD]["services"])
+            if panne(e, f"api-muette-{NOEUD}"):  # toute l'attente du script y passe
+                passer(e, 90)
+                pret = False
             if e["pannes"].get(f"api-tardive-{NOEUD}"):
                 pret = pret and e["horloge"] >= e.setdefault("api_a", e["horloge"] + 110)
         elif voisin:

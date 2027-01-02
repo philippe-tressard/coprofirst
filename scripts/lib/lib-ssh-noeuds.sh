@@ -64,6 +64,7 @@ ssh_noeud_cmd() { # [délai de connexion, défaut 10] [known_hosts, défaut SSH_
 #      terminal la suspendrait. Rien ne se transmet donc par l'entrée.
 #  L'appelant a posé `SSH_CMD` et `PEER_IP`.
 PAIR_LECTURE_S=30
+PAIR_ROLE_S=90     # le rôle de sa base après l'arrêt : non lu, le site reste coupé ; un pair lent doit pouvoir répondre
 PAIR_ARRET_S=120   # un arrêt légitime dépasse 30 s : délais de grâce du tunnel et des services
 ssh_pair_borne() { # limite (s) · commande
   timeout -k 5 "$1" $SSH_CMD "$SSH_NOEUDS_COMPTE@$PEER_IP" "$2" </dev/null

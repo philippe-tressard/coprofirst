@@ -172,16 +172,17 @@ Si ce sont les noms, sur le nœud nommé :
 #  que le pair, relu APRÈS la relance, n'a plus ni tunnel, ni application, ni primaire.
 #
 #  Le verrou expire à 15 minutes (`VERROU_STALE_S`), et les limites mises bout à bout
-#  les dépassent : plus de 5 minutes par essai, puis 7 pour la première relecture du
+#  les dépassent : plus de 6 minutes par essai, puis 7 pour la première relecture du
 #  pair, et 9 pour sa surveillance. Il se redate donc à chaque essai et avant chacune.
 retour_arriere() {  # $1 = la phase en échec
     local phase=$1 base_locale role essai tunnel=non api=non
     log "⚠️  ÉCHEC en phase $phase — retour arrière en cours..."
     for essai in 1 2 3; do
+        ! pair_a_pris_la_main || break
         verrou_dater
         isoler_application_du_pair
         isoler_base_pair_si_promue   # `lib-promotion.sh` — jamais deux primaires
-        role=$("$PROMU" && role_base_pair)
+        role=$("$PROMU" && PAIR_LECTURE_S=$PAIR_ROLE_S role_base_pair)
         base_locale=$(decider_base_au_rollback "$PROMU" "$role")
         if [ "$base_locale" = DEMARRER ]; then
             { ! "$PROMU" || [ "$role" = absente ]; } && break
@@ -191,6 +192,8 @@ retour_arriere() {  # $1 = la phase en échec
         fi
         [ "$essai" -lt 3 ] && sleep 5
     done
+    #  Relu ici aussi : sa surveillance avançait peut-être pendant qu'on l'isolait.
+    if pair_a_pris_la_main; then laisser_la_main_au_pair "$phase"; return; fi
 
     if [ "$base_locale" != DEMARRER ]; then
         #  Le primaire est chez le pair, ou on n'en sait rien. Ce nœud ne sert plus :
@@ -247,6 +250,21 @@ $(conseil_apres_retour)"
         log "⚠️  BASCULE ANNULÉE (phase $phase) — $SELF reste l'actif, mais il ne sert PAS encore (tunnel démarré : $tunnel, API : $api) ; chez $PEER : $RESTE_CHEZ_LE_PAIR."
         alerter_site_coupe "$phase" "$SELF a repris la base, mais ne sert pas encore (tunnel démarré : $tunnel, API : $api) ; chez $PEER : $RESTE_CHEZ_LE_PAIR" relancee "$(conseil_apres_retour)"
     fi
+}
+
+#  Le pair a-t-il pris la main PENDANT la bascule ? Un SSH suspendu laisse expirer le
+#  verrou : la surveillance du pair isole alors ce nœud, et y écrit son nom à LUI dans
+#  `.active` (`lib-failover.sh`). Tant qu'un retour arrière est dû, la bascule, elle, ne
+#  l'écrit pas : ce nom vient du pair, ou d'une personne.
+pair_a_pris_la_main() { [ "$(tr -d '[:space:]' 2>/dev/null < "$REPO/.active")" = "$PEER" ]; }
+
+#  Alors on ne touche plus à rien : l'arrêter couperait le site, relancer la base d'ici
+#  ferait deux primaires. Écarter ce nœud précède sa promotion, qui a pu échouer ou durer
+#  encore : on ne dit pas qu'il sert, on dit ce qu'on en mesure.
+laisser_la_main_au_pair() {  # $1 = la phase en échec
+    log "  ⛔ $PEER a écarté ce nœud pendant la bascule (.active le désigne) : on n'arrête plus rien sur $PEER, on ne relance rien sur $SELF."
+    alerter_site_coupe "$1" ".active de $SELF désigne $PEER, dont la surveillance a dû écarter $SELF pendant la bascule pour prendre la main. $SELF n'a rien relancé ; le courriel de cette surveillance dit si elle y est parvenue" arretee
+    verrou_liberer ici
 }
 
 #  PURE : ce qui tourne encore chez le pair, ou « RIEN ». Le non-lu se dit aussi.
@@ -363,7 +381,7 @@ alerter_site_coupe() {  # $1 = phase · $2 = raison · $3 = base locale : arrete
         constat="
 $PEER, vu de $SELF : HTTP $public par l'adresse publique, HTTP $local_ par le réseau local."
     fi
-    if "$PROMU" && { [ "$public" = 200 ] || [ "$local_" = 200 ]; }; then
+    if [ "$public" = 200 ] || [ "$local_" = 200 ]; then
         [ "$public" != 200 ] || etat="⚠️ $PEER SERT SEUL"
         gestes="NE PAS arrêter la base de $PEER : il répond, et c'est elle qui reçoit les écritures.
   sur $SELF : cd /opt/5hostachy && echo $PEER > .active && sudo systemctl stop cloudflared && sudo systemctl disable cloudflared && docker compose stop $SERVICES_APPLICATIFS $SERVICE_BASE
@@ -377,7 +395,7 @@ Le site revenu, refaire la réplique, sur $SELF :
 Si $PEER répond 200 depuis (ce curl, joué sur $PEER), ne rien y arrêter.
 Sinon, si la base de $SELF est arrêtée, ne la relancer QU'APRÈS avoir arrêté celle de $PEER :
   sur $PEER : cd /opt/5hostachy && docker compose stop $SERVICES_APPLICATIFS $SERVICE_BASE
-  sur $SELF : cd /opt/5hostachy && echo $SELF > .active && docker compose up -d --no-recreate $SERVICE_BASE && docker compose up -d $SERVICES_APPLICATIFS && sudo systemctl start cloudflared
+  sur $SELF : cd /opt/5hostachy && echo $SELF > .active && docker compose up -d --no-recreate $SERVICE_BASE && docker compose up -d $SERVICES_APPLICATIFS && sudo systemctl enable cloudflared && sudo systemctl start cloudflared
 ${4:-}"
     fi
     retenir_courriel \

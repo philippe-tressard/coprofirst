@@ -27,8 +27,11 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
-from banc_bascule_cas import CAS, Cas
+from banc_bascule_cas import CAS as CAS_COMMUNS
+from banc_bascule_cas import Cas
+from banc_bascule_cas_pair import CAS_DU_PAIR
 
+CAS = CAS_COMMUNS + CAS_DU_PAIR
 ICI = pathlib.Path(__file__).resolve()
 APPLICATIFS = ["api", "front", "caddy", "whatsapp-bridge"]
 COMMANDES = (
@@ -176,7 +179,7 @@ def _ecarts(cas: Cas, banc: pathlib.Path, r: subprocess.CompletedProcess) -> lis
         ecarts.append(f"des gestes alors que rien ne devait bouger : {gestes.split(chr(10))[:3]}")
     for n in ("rpi1", "rpi2"):
         pose = (banc / n / ".bascule-lock").exists()
-        if cas.verrous_d_un_autre:
+        if cas.verrous_d_un_autre or (cas.verrou_du_pair and n == "rpi2"):
             ecarts += [] if pose else [f"le verrou d'un autre a été retiré de {n}"]
         elif cas.joignable or n == "rpi1":  # injoignable, le verrou du pair ne se rend pas
             ecarts += [f"le verrou reste posé sur {n}"] if pose else []
