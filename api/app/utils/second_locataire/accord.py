@@ -84,14 +84,15 @@ def qui_fait_attendre(
 ) -> dict[int, list[Personne]]:
     """Par lot, les locataires qui font attendre celui-ci ; un lot absent est libre pour lui.
 
-    Se demande pour TOUTE sa réponse à la fois : ses baux se cherchent sur l'ensemble. Un lot
+    Se demande pour TOUTE sa réponse à la fois : ses baux se cherchent sur l'ensemble, une seule
+    fois — sur les lots qui restent, celui d'un parent passerait pour le sien. Un lot
     n'attend pas quand un seul de ceux qui y vivent est de son foyer — ou, si personne n'y vit, un
     seul de ceux qui y sont attendus —, ni quand un bail y est saisi à son nom
     (`_sans_bail_a_son_nom`). Un bail dont personne n'a saisi le nom ne désigne personne ; un partant
     n'est plus en place (`personnes`).
     """
     ids = set(_sans_bail_a_son_nom(session, user, lot_ids))
-    if not deja_loue(session, user, ids):
+    if not _deja_loue(session, list(ids), user.id):
         return {}
     en_place = [p for p in locataires_en_place(session) if p.famille]
     attendus = [p for p in locataires_attendus(session, ids) if p.famille]

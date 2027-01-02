@@ -207,6 +207,30 @@ def test_deux_qui_succedent_a_un_autre_foyer_entrent_le_meme_jour(
         assert set(eux.values()) <= porteurs(s, s.get(Vigik, badge_id))
 
 
+@pytest.mark.parametrize("occupe", [True, False], ids=["Durand y loue", "personne n'y loue"])
+@pytest.mark.parametrize("quel", ["logement", "cave"])
+def test_son_bail_sur_un_lot_ne_repond_pas_pour_l_autre(moteur, quel, occupe):
+    """Un lot a un bail à son nom ; l'autre attend Marc, du même nom. Si Luc Durand y loue, le
+    conseil confirme — et si c'est le logement, pour toute la réponse."""
+    with Session(moteur) as s:
+        lot, cave = un_logement_et_une_cave(s)
+        autre, sien = (lot, cave) if quel == "logement" else (cave, lot)
+        bail = LocationBail(lot_id=sien.id, locataire_nom="Leroy", locataire_prenom="Zoé")
+        s.add(bail)
+        de_marc = bail_qui_attend(s, autre, "Leroy", "Marc").id
+        if occupe:
+            locataire(s, "Durand", "Luc", autre)
+        ids, sien_id, bail_id = {lot.id, cave.id}, sien.id, bail.id
+    http, zoe = inscrite(moteur)
+    reponse = demander(http, ids)
+    tout_attend = occupe and quel == "logement"
+    assert reponse.status_code == (409 if tout_attend else 200), reponse.text
+    with Session(moteur) as s:
+        donnes = set() if tout_attend else {sien_id} if occupe else ids
+        assert (lots_de(s, zoe), _baux_de(s, zoe)) == (donnes, set() if tout_attend else {bail_id})
+        assert s.get(LocationBail, de_marc).locataire_prenom == "Marc"
+
+
 def _logee_par_le_conseil(moteur, cs):
     """Anne Morel loue le logement ; le conseil répond que Zoé vit avec elle."""
     http, zoe = inscrite(moteur)
