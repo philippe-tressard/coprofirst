@@ -409,6 +409,10 @@ export const LOTS: Record<string, string> = {
 	//  Rendre un lot, le retirer, commenter (#4055)
 	'📁 Lots rendus ou retirés, sans bail': '📁 Units returned or withdrawn, without a lease',
 	'Impossible de lire les lots rendus': 'Unable to load the returned units',
+	//  Ce que le conseil a décidé sur un lot loué sans bail (#4485)
+	'📁 Lots loués sans bail : décisions du conseil':
+		"📁 Units rented without a lease: co-owners' council decisions",
+	'Impossible de lire les décisions du conseil': "Unable to load the co-owners' council decisions",
 	'Choisissez un motif': 'Choose a reason',
 	'Écrivez un commentaire': 'Write a comment',
 	'Commentaire (facultatif)': 'Comment (optional)',

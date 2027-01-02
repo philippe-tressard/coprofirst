@@ -35,7 +35,7 @@
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import SectionPersonneBaux from '#lib/components/SectionPersonneBaux.svelte';
 	import BauxSupprimes from '#lib/components/BauxSupprimes.svelte';
-	import LotsRendus from '#lib/components/LotsRendus.svelte';
+	import LotsSansBail from '#lib/components/LotsSansBail.svelte';
 	import LocatairesSuccessifs from '#lib/components/LocatairesSuccessifs.svelte';
 	import Onglet from '#lib/components/Onglet.svelte';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
@@ -299,7 +299,7 @@
 
 	{#if bailTab === 'archives'}
 		<BauxSupprimes charger={routes.supprimes} />
-		<LotsRendus charger={routes.rendus} />
+		<LotsSansBail rendus={routes.rendus} decisions={routes.decisions} />
 		{#if conseil}<LocatairesSuccessifs />{/if}
 	{/if}
 </div>

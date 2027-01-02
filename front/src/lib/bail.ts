@@ -431,6 +431,7 @@ export function gestesBail(conseil: boolean) {
 				supprimes: bailApi.bauxSupprimesDuConseil,
 				commenter: bailApi.commenterArrivant,
 				rendus: bailApi.lotsRendusDuConseil,
+				decisions: bailApi.lotsSansBailDuConseil,
 			}
 		: {
 				creer: bailApi.creerBailMulti,
@@ -441,6 +442,7 @@ export function gestesBail(conseil: boolean) {
 				supprimes: bailApi.bauxSupprimes,
 				commenter: bailApi.commenterBail,
 				rendus: bailApi.lotsRendus,
+				decisions: bailApi.lotsSansBail,
 			};
 }
 
