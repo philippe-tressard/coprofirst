@@ -170,6 +170,8 @@ def ssh(args: list[str]) -> int:
             prise = {}
         elif e["pannes"].pop("prise-de-main") and not prise.get("apres"):
             commande = "exit 255"  # la commande d'ici était suspendue : elle tombe
+        if e.get("coupe") and panne(e, "active-vide"):
+            (BANC / "rpi1/.active").write_text("")
         #  Le réseau local se rompt quand le pair démarre son tunnel : lui sert, seul.
         if "while" in commande and panne(e, "partition"):
             e["partition"] = True

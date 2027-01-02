@@ -132,6 +132,14 @@ CAS_DU_PAIR = [
         courriel="NE PAS arrêter la base de rpi2",
     ),
     Cas(
+        "le .active d'ici est vide à l'échec : il ne désigne pas le pair, la base d'ici repart",
+        pannes={"promotion": True, "active-vide": True},
+        actifs=("", "rpi1"),
+        dit=("ÉCHEC en phase 4", ANNULEE),
+        tait=("a écarté ce nœud",),
+        courriel="rpi1 sert de nouveau",
+    ),
+    Cas(
         "le pair a isolé ce nœud, sa promotion n'a pas abouti : son verrou reste, et cela se dit",
         pannes={"prise-de-main": {"pendant": "docker exec -i", "promue": False}},
         sert=None,
