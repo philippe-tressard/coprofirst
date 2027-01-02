@@ -4,230 +4,33 @@ Le banc pose, devant le PATH, un lien par commande vers ce fichier : `bascule.sh
 modules s'exécutent pour de vrai, seuls `docker`, `ssh`, `systemctl`, `curl`… sont joués ici.
 Le nœud courant est `BANC_NOEUD` ; `ssh` rejoue la commande reçue sur l'autre.
 
-L'état d'un nœud tient en un fichier JSON par banc. Après chaque geste, l'invariant est
-jugé : deux bases PRIMAIRES en marche en même temps s'écrivent dans `violations`.
+L'état vit dans `banc_bascule_etat.py`, le lien entre les nœuds dans `banc_bascule_ssh.py`.
 L'horloge est virtuelle : `sleep`, une résolution lente ou un démarrage qui dépasse sa
 limite l'avancent, sans attendre.
 """
 
 from __future__ import annotations
 
-import fcntl
-import json
 import os
 import pathlib
 import signal
-import stat
 import subprocess
 import sys
 import time
 
-BANC = pathlib.Path(os.environ["BANC"])
-NOEUD = os.environ.get("BANC_NOEUD", "rpi1")
-#: Hôte, rôle et adresse de chaque nœud : la table de `lib-role.sh`, lue par le banc.
-TABLE = [ligne.split(":") for ligne in os.environ["BANC_TABLE"].split()]
-HOTES = {role: hote for hote, role, _ in TABLE}
-ADRESSES = {ip: role for _, role, ip in TABLE}
-CONTENEURS = {
-    "api": "hostachy_api",
-    "front": "hostachy_front",
-    "caddy": "hostachy_caddy",
-    "whatsapp-bridge": "hostachy_whatsapp",
-    "postgres": "hostachy_postgres",
-}
-VERROU = ".bascule-lock"
-#: L'âge (s) au bout duquel un verrou ne protège plus : `VERROU_STALE_S`, lue par le banc.
-PEREMPTION = int(os.environ["BANC_PEREMPTION"])
-
-
-class Etat:
-    """L'état des deux nœuds, lu et réécrit sous verrou."""
-
-    def __enter__(self) -> dict:
-        self.verrou = open(BANC / "verrou", "w")
-        fcntl.flock(self.verrou, fcntl.LOCK_EX)
-        self.donnees = json.loads((BANC / "etat.json").read_text())
-        return self.donnees
-
-    def __exit__(self, *_exc) -> None:
-        primaires = [
-            n
-            for n, e in self.donnees["noeuds"].items()
-            if "postgres" in e["services"] and e["base"] == "primaire"
-        ]
-        if len(primaires) > 1:
-            self.donnees["violations"].append("deux primaires en marche")
-        for role, pose in self.donnees["verrous"].items():
-            #  Le pair figé ne se redate pas : son verrou à lui expirera, et c'est connu.
-            tenu = (BANC / role / VERROU).exists() and not (
-                role == "rpi2" and self.donnees.get("fige")
-            )
-            if tenu and self.donnees["horloge"] - pose > PEREMPTION:
-                self.donnees["defauts"].append(f"le verrou de {role} a expiré en cours de route")
-        (BANC / "etat.json").write_text(json.dumps(self.donnees))
-        self.verrou.close()
-
-
-def geste(texte: str) -> None:
-    with open(BANC / "gestes", "a") as f:
-        f.write(f"{NOEUD} {texte}\n")
-
-
-def panne(etat: dict, nom: str) -> bool:
-    """La panne `nom` est-elle posée ? Un nombre : elle dure autant d'appels."""
-    reste = etat["pannes"].get(nom, 0)
-    if isinstance(reste, bool):
-        return reste
-    if reste > 0:
-        etat["pannes"][nom] = reste - 1
-        return True
-    return False
-
-
-def attente_du_pair(e: dict, commande: str) -> tuple[int, bool]:
-    """Le SSH qui se fige, ou qui dure : 124 quand la limite posée passe d'abord, et si la
-    commande finit quand même chez le pair (lent, oui ; figé, non).
-
-    Un SSH figé sans limite ne rendrait jamais la main : le défaut se note, et l'on continue."""
-    limite = float(os.environ.get("BANC_DELAI", "inf"))
-    if "BANC_DELAI" in os.environ and not stat.S_ISCHR(os.fstat(0).st_mode):
-        e["defauts"].append("un SSH borné garde l'entrée du script : une touche le suspendrait")
-    #  Seul le retour arrière arrête le tunnel du pair : c'est là qu'il commence.
-    retour = e["retour"] = e["retour"] or "stop cloudflared" in commande
-    relance = retour and "api" in e["noeuds"]["rpi1"]["services"]
-    arret = retour and "compose stop" in commande
-    if retour and "is-active cloudflared" in commande:
-        e.setdefault("relecture", e["horloge"])  # la première fois qu'il relit le pair
-    depuis = e["horloge"] - e.get("relecture", float("inf"))
-    duree = 0.0
-    if (
-        (retour and panne(e, "ssh-fige"))
-        or any(debut <= depuis < fin for debut, fin in e["pannes"].get("gels", []))
-        or (relance and panne(e, "ssh-fige-a-la-relance"))
-        or ("GIT_CURL_VERBOSE" in commande and panne(e, "fetch-fige"))
-    ):
-        duree, e["fige"] = float("inf"), True
-    elif arret and panne(e, "arret-fige"):
-        duree = float("inf")
-    elif arret and panne(e, "arret-lent"):
-        duree = 80  # les délais de grâce du tunnel et des services, mis bout à bout
-    elif retour and panne(e, "pair-lent"):
-        duree = 40
-    if duree == limite == float("inf"):
-        e["defauts"].append(f"un SSH figé n'a pas de limite : « {commande[:50]} »")
-        return 255, False
-    passer(e, min(duree, limite))
-    return (124 if duree > limite else 0), duree < float("inf")
-
-
-def prendre_la_main(promue: bool) -> None:
-    """Le pair s'est figé, a redémarré, et sa surveillance le fait passer actif.
-
-    Ce nœud est isolé par la vraie commande de `lib-failover.sh`. Non promue : la promotion
-    du pair échoue, ou dure encore ; son verrou à LUI est alors posé."""
-    with Etat() as e:
-        e["verrous"].clear()  # le verrou de la bascule a expiré, c'est ce qui le lui permet
-        e["horloge"] += 960
-    modules = "for m in applicatifs verrou failover env-role; do . scripts/lib/lib-$m.sh; done; "
-    isoler = 'eval "$(isoler_ancien_actif_sh rpi2 1 | sed "s#/opt/5hostachy#$PWD#")"'
-    gestes = {"rpi1": isoler, "rpi2": "env_role_appliquer .env actif" if promue else ":"}
-    for noeud, commande in gestes.items():
-        subprocess.run(
-            [os.environ["BANC_BASH"], "-c", modules + commande],
-            cwd=BANC / noeud,
-            env={**os.environ, "BANC_NOEUD": noeud},
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            check=True,
-        )
-    (BANC / "rpi2" / VERROU).unlink(missing_ok=True)
-    if not promue:
-        (BANC / "rpi2" / VERROU).touch()
-        return
-    (BANC / "rpi2/.active").write_text("rpi2\n")
-    with Etat() as e:
-        e["noeuds"]["rpi2"] = {
-            "services": list(CONTENEURS),
-            "base": "primaire",
-            "tunnel": "active",
-        }
-
-
-def ssh(args: list[str]) -> int:
-    while args and args[0].startswith("-"):
-        args = args[2:]
-    cible = ADRESSES[args[0].split("@")[1]]
-    commande = " ".join(args[1:])
-    with Etat() as e:
-        if e.get("partition") or panne(e, "ssh"):
-            return 255
-        code, finit = attente_du_pair(e, commande)
-        if code and not finit:
-            return code
-        prise = e["pannes"].get("prise-de-main", {})
-        depuis = e.get(prise.get("depuis", "coupe"))  # la coupure, ou le retour arrière
-        if not (depuis and prise and prise["pendant"] in commande):
-            prise = {}
-        elif e["pannes"].pop("prise-de-main") and not prise.get("apres"):
-            commande = "exit 255"  # la commande d'ici était suspendue : elle tombe
-        if e.get("coupe") and panne(e, "active-vide"):
-            (BANC / "rpi1/.active").write_text("")
-        #  Le réseau local se rompt quand le pair démarre son tunnel : lui sert, seul.
-        if "while" in commande and panne(e, "partition"):
-            e["partition"] = True
-            e["noeuds"][cible]["tunnel"] = "active"
-            return 255
-        if e["promu"] and panne(e, "ssh-apres-promotion"):
-            return 255
-        if e.get("coupe") and panne(e, "ssh-apres-coupure"):
-            return 255
-        #  Le SSH se rompt, la commande distante continue : elle finira APRÈS l'isolement.
-        if "demarrer_conteneurs" in commande and panne(e, "orpheline-conteneurs"):
-            e["differee"] = commande.replace("/opt/5hostachy", str(BANC / cible))
-            return 255
-        if "while" in commande and panne(e, "orpheline-tunnel"):
-            e["boucle_jusqu_a"] = e["horloge"] + 90
-            return 255
-        if "while" in commande and panne(e, "orpheline-tardive"):
-            e["tunnel_a"] = e["horloge"] + 12  # après une première relecture du pair à vide
-            return 255
-        #  La phase 7 commence, et le pair ne répond plus à son tout premier appel.
-        if "/.active" in commande and "echo" in commande and panne(e, "ssh-phase-7"):
-            return 255
-        #  Le sous-shell qui JUGE, avant la coupure, meurt sans rien écrire.
-        if "getent" in commande and panne(e, "jugement-tue"):
-            os.kill(_enfant_du_script(), signal.SIGKILL)
-    env = {**os.environ, "BANC_NOEUD": cible}
-    env.pop("BANC_DELAI", None)  # la limite est celle du SSH, pas de la commande distante
-    commande = commande.replace("/opt/5hostachy", str(BANC / cible))
-    sortie = subprocess.DEVNULL if code else None
-    r = subprocess.run([os.environ["BANC_BASH"], "-c", commande], env=env, stdout=sortie)
-    if prise:
-        prendre_la_main(prise["promue"])
-    return code or r.returncode
-
-
-def _enfant_du_script() -> int:
-    """Le processus né directement du script, dont celui-ci descend."""
-    script, pid = int((BANC / "pid").read_text()), os.getpid()
-    while True:
-        parent = int(subprocess.check_output(["ps", "-o", "ppid=", "-p", str(pid)]))
-        if parent == script:
-            return pid
-        assert parent > 1, "le script n'est pas un ancêtre"
-        pid = parent
-
-
-def passer(e: dict, secondes: float) -> None:
-    """Le temps passe — une boucle orpheline, chez le pair, relance son tunnel ; ici, systemd."""
-    e["horloge"] += secondes
-    if e["horloge"] < e.get("boucle_jusqu_a", 0):
-        e["noeuds"]["rpi2"]["tunnel"] = "active"
-    if e["horloge"] >= e.get("tunnel_a", float("inf")):
-        del e["tunnel_a"]
-        e["noeuds"]["rpi2"]["tunnel"] = "active"
-    if e["horloge"] >= e.get("relance_a", float("inf")):
-        e["noeuds"]["rpi1"]["tunnel"] = "active"
+from banc_bascule_etat import (
+    ADRESSES,
+    BANC,
+    CONTENEURS,
+    HOTES,
+    NOEUD,
+    VERROU,
+    Etat,
+    geste,
+    panne,
+    passer,
+)
+from banc_bascule_ssh import rsync, ssh
 
 
 def psql(requete: str) -> int:
@@ -297,6 +100,8 @@ def docker(args: list[str]) -> int:
                 elif args[1] == "stop" and s in en_marche:
                     en_marche.remove(s)
             geste(f"{args[1]} {' '.join(services)}")
+            if base and args[1] == "stop" and NOEUD == "rpi1":
+                e["base_arretee"] = True
             if args[1] == "up" and panne(e, f"signal-{NOEUD}"):
                 os.kill(int((BANC / "pid").read_text()), signal.SIGTERM)
             differee = None
@@ -451,18 +256,14 @@ def main() -> int:
     if nom == "sleep":
         return avancer(float(args[0]))
     table = {"ssh": ssh, "docker": docker, "systemctl": systemctl, "curl": curl, "date": horloge}
-    table["touch"] = touch
+    table |= {"touch": touch, "rsync": rsync}
     if nom in table:
         return table[nom](args)
     if nom == "getent":
         return resoudre()
     if nom == "python3":
         return python(args)
-    if nom in ("chmod", "rsync"):
+    if nom == "chmod":
         with Etat() as e:
-            return int(panne(e, f"{nom}-{NOEUD}"))
+            return int(panne(e, f"chmod-{NOEUD}"))
     return 0  # chown : sans objet ici
-
-
-if __name__ == "__main__":
-    sys.exit(main())

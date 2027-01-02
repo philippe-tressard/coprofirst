@@ -48,15 +48,30 @@ SSH_NOEUDS_COMPTE=ptressard
 #  Rendue sous forme de chaîne : les appelants l'emploient nue (`$SSH_CMD hôte
 #  cmd`) ou la passent à `rsync -e` (lib-volumes.sh). Aucun espace ni guillemet
 #  dans les chemins : le découpage en mots du shell reste sûr.
+#
+#  Un pair muet est coupé (code 255) après SSH_NOEUDS_SIGNAUX signaux de vie sans réponse,
+#  vers 75 s ; sous BatchMode, Debian coupe d'office, mais vers 20 minutes (#4468). Un pair
+#  vivant répond à ces signaux, aussi longue que soit sa commande : il n'est jamais coupé.
+SSH_NOEUDS_SIGNAL_S=15
+SSH_NOEUDS_SIGNAUX=4
 ssh_noeud_cmd() { # [délai de connexion, défaut 10] [known_hosts, défaut SSH_NOEUDS_KNOWN_HOSTS]
+  echo "$(ssh_noeud_cmd_avant_promotion "$@")" \
+       "-o ServerAliveInterval=$SSH_NOEUDS_SIGNAL_S -o ServerAliveCountMax=$SSH_NOEUDS_SIGNAUX"
+}
+#  L'EXCEPTION : la même, sans cette coupure, pour qui peut ensuite promouvoir la base d'ici
+#  hors de la bascule (`health-watch`, `boot-role-guard`). Un ancien actif gelé pendant qu'on
+#  l'écarte se lirait « injoignable » plus tôt, et son réveil ferait deux primaires : un
+#  site qui attend se rattrape, deux bases qui divergent, non. 🔒 `test_ssh_cmd_pose.py`.
+ssh_noeud_cmd_avant_promotion() { # mêmes arguments
   echo "ssh -i $SSH_NOEUDS_CLE -o BatchMode=yes -o ConnectTimeout=${1:-10}" \
        "-o StrictHostKeyChecking=yes -o UserKnownHostsFile=${2:-$SSH_NOEUDS_KNOWN_HOSTS}" \
        "-o GlobalKnownHostsFile=/dev/null"
 }
 
 # ── Joindre le pair sans pouvoir y rester (#4468) ────────────────────────────
-#  `ConnectTimeout` ne borne que la connexion : un pair qui se fige APRÈS elle
-#  retient l'appelant sans fin, et le courriel qui devait le dire ne part jamais.
+#  `ConnectTimeout` ne borne que la connexion, et les signaux de vie ne voient qu'un pair
+#  MUET : une commande qui se fige chez un pair vivant retient l'appelant sans fin, et le
+#  courriel qui devait le dire ne part jamais.
 #    • L'échéance ne dit RIEN du pair, où la commande continue peut-être : le code
 #      n'est jamais 0, et l'appelant dit « non lu » ou « non confirmé ».
 #    • `-k 5` : ce qui ignore l'arrêt poli est tué.
@@ -75,6 +90,17 @@ lire_du_pair() { # commande
   local lu
   lu=$(ssh_pair_borne "$PAIR_LECTURE_S" "$1" 2>/dev/null) || return
   printf '%s\n' "$lu"
+}
+
+# ── Remplacer un fichier chez le pair : entier, ou pas du tout (#4468) ───────
+#  Une connexion qui tombe ferme l'entrée de la commande distante : `cat` y lit une fin
+#  normale, et un fichier vide ou tronqué prendrait la place du bon. La dernière ligne
+#  envoyée est donc un témoin, exigé avant l'installation, puis retiré. Sans lui : rien
+#  d'installé, le temporaire effacé, un code non nul. Rien du contenu ne s'affiche.
+TEMOIN_DE_FIN="# fin du fichier transmis"
+envoyer_entier() { printf '%s\n' "$1" "$TEMOIN_DE_FIN"; } # texte → à donner à l'entrée du SSH
+recevoir_entier_sh() { # temporaire · commande qui l'installe → la commande du pair
+  echo "umask 077; cat > $1 && [ \"\$(tail -n 1 $1)\" = '$TEMOIN_DE_FIN' ] && sed -i '\$d' $1 && { $2; } || { rm -f $1; exit 1; }"
 }
 
 # ── La sonde d'authentification : quelles méthodes le nœud OFFRE-t-il ? ──────
@@ -164,6 +190,17 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   contient "seule référence"                   "-o GlobalKnownHostsFile=/dev/null" "$cmd"
   case "$cmd" in *"=no"*|*accept-new*) echo "FAIL  la commande ne fait confiance à personne d'office"; st=1 ;;
                  *) echo "PASS  la commande ne fait confiance à personne d'office" ;; esac
+  contient "un pair muet est coupé (#4468)"    "-o ServerAliveInterval=15 -o ServerAliveCountMax=4" "$cmd"
+  t "avant une promotion : la même, sans la coupure" \
+    "${cmd/ -o ServerAliveInterval=15 -o ServerAliveCountMax=4/}" "$(ssh_noeud_cmd_avant_promotion 8)"
+  case "$(ssh_noeud_cmd_avant_promotion 8)" in
+    "ssh "*ServerAlive*|"") echo "FAIL  avant une promotion : aucun signal de vie demandé"; st=1 ;;
+    *) echo "PASS  avant une promotion : aucun signal de vie demandé" ;; esac
+  #  Le vrai client, sans se connecter : il comprend les options, et chacune est posée une fois.
+  if command -v ssh >/dev/null 2>&1; then
+    lu=$(${cmd/ssh /ssh -F /dev/null -G } 10.0.0.2 2>/dev/null)
+    t "le client lit les deux valeurs"         "15 4" "$(awk '$1=="serveraliveinterval"{i=$2} $1=="serveralivecountmax"{n=$2} END{print i, n}' <<< "$lu")"
+  fi
   contient "known_hosts choisi par l'appelant" "-o UserKnownHostsFile=/tmp/kh" "$(ssh_noeud_cmd 8 /tmp/kh)"
 
   sonde=$(ssh_noeud_sonde_auth_cmd 5)
@@ -172,6 +209,9 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   contient "sonde : aucune invite de mot de passe" "-o NumberOfPasswordPrompts=0" "$sonde"
   contient "sonde : clé d'hôte toujours épinglée" "-o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/known_hosts_bascule" "$sonde"
   contient "sonde : jamais d'invite"           "-o BatchMode=yes" "$sonde"
+  contient "sonde : un pair muet est coupé"    "-o ServerAliveInterval=15" "$sonde"
+  #  ssh retient la PREMIÈRE valeur d'une option : posée deux fois, la seconde ne sert à rien.
+  t "aucune option posée deux fois"            "" "$(grep -oE '[A-Za-z]+=' <<< "$sonde" | sort | uniq -d)"
   t "sonde : aucune autre méthode tentée"      "PreferredAuthentications=none" \
     "$(grep -o 'PreferredAuthentications=[^ ]*' <<< "$sonde" | paste -sd' ' -)"
 
@@ -200,6 +240,10 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   contient "absent : la vérification"          "/etc/ssh/ssh_host_ed25519_key.pub" "$(ssh_noeud_diagnostic 10.0.0.2 "$tmp/rien")"
   t "épinglage local : clé illisible → rien (cas zéro)" "" "$(ssh_noeud_epingle_local 10.0.0.9 "$tmp/rien")"
   t "épinglage local : clé vide → rien"        "" "$(ssh_noeud_epingle_local 10.0.0.9 "$tmp/vide")"
+
+  #  Un fichier reçu entier mais refusé (visudo) ; la connexion coupée : lib-env-base.sh.
+  t "fichier refusé à l'installation : un échec, rien ne reste" "1 non" \
+    "$(envoyer_entier x | bash -c "$(recevoir_entier_sh "$tmp/recu" false)"; echo "$? $([ -e "$tmp/recu" ] && echo oui || echo non)")"
 
   #  Un pair qui répond, puis se fige : un faux `ssh` joue la commande ici (#4468).
   printf '%s\n' '#!/bin/bash' 'eval "${@: -1}"' > "$tmp/ssh"; chmod +x "$tmp/ssh"

@@ -36,12 +36,14 @@ ecrire_cle_env_local() {
     t=$(reecrire_cle_env "$(cat "$REPO/.env")" "$1" "$2" "${3:-}" "${4:-}") && printf '%s\n' "$t" > "$REPO/.env"
 }
 
-#  Le `.env` du pair ($SSH_CMD, $PEER_IP) — lu et réécrit par l'entrée standard.
+#  Le `.env` du pair ($SSH_CMD, $PEER_IP) — lu et réécrit par l'entrée standard, entier
+#  ou pas du tout (lib-ssh-noeuds.sh, que l'appelant charge).
 ecrire_cle_env_pair() {
     local t
     t=$($SSH_CMD ptressard@"$PEER_IP" "cat /opt/5hostachy/.env") || return 1
-    printf '%s\n' "$(reecrire_cle_env "$t" "$1" "$2" "${3:-}" "${4:-}")" \
-        | $SSH_CMD ptressard@"$PEER_IP" "umask 077 && cat > /opt/5hostachy/.env.tmp && chmod 600 /opt/5hostachy/.env.tmp && mv /opt/5hostachy/.env.tmp /opt/5hostachy/.env"
+    envoyer_entier "$(reecrire_cle_env "$t" "$1" "$2" "${3:-}" "${4:-}")" \
+        | $SSH_CMD ptressard@"$PEER_IP" "$(recevoir_entier_sh /opt/5hostachy/.env.tmp \
+            'chmod 600 /opt/5hostachy/.env.tmp && mv /opt/5hostachy/.env.tmp /opt/5hostachy/.env')"
 }
 
 #  La clé $1 a-t-elle une valeur dans le `.env` du pair ? → oui | non (code ≠ 0 :
@@ -70,6 +72,34 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "une clé neuve s'ajoute"              1 "$(compte "$cle" '^CLE_SIGNATURE_BAUX=abc\+/=$')"
     t "et ne touche pas les autres"         1 "$(compte "$cle" '^CLE_X=ancienne$')"
     t "une clé présente se réécrit, une fois" 1       "$(compte "$(reecrire_cle_env "$cle" CLE_SIGNATURE_BAUX "xyz" "")" '^CLE_SIGNATURE_BAUX=')"
+
+    #  Le `.env` du pair, une connexion qui tombe (#4468). Un faux `ssh` joue la commande dans
+    #  un dossier jetable, et n'y laisse arriver que les $COUPE premiers octets envoyés.
+    source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-ssh-noeuds.sh"
+    d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+    ssh_faux() {
+        local c=${*: -1}; c=${c//\/opt\/5hostachy/$d}
+        case "$c" in "cat "*) bash -c "$c" </dev/null; return ;; esac
+        head -c "$COUPE" | bash -c "$c" || return
+        [ "$COUPE" -ge 9999 ] || return 255
+    }
+    SSH_CMD=ssh_faux; PEER_IP=10.0.0.2
+    avant=$'A=1\nCLE_X=ancienne\nB=2'; voulu=$(reecrire_cle_env "$avant" CLE_X s3cret-neuf "")
+    vers_le_pair() {  # $1 octets arrivés → « code, ce qu'est devenu le .env, ce qui reste »
+        local dit code etat
+        printf '%s\n' "$avant" > "$d/.env"; echo "reste d'un essai" > "$d/.env.tmp"; COUPE=$1
+        dit=$(ecrire_cle_env_pair CLE_X s3cret-neuf 2>&1) && code=0 || code=1
+        case "$(cat "$d/.env")" in "$avant") etat=intact ;; "$voulu") etat=neuf ;; *) etat=PERDU ;; esac
+        echo "$code $etat$([ -e "$d/.env.tmp" ] && echo " temporaire")$([ -n "$dit" ] && echo " bavard")"
+    }
+    n=$(printf '%s\n' "$voulu" | wc -c)
+    t "pair : tout arrive, le .env est le neuf"         "0 neuf"   "$(vers_le_pair 9999)"
+    t "… réécrit en 600"                                "-rw-------" "$(ls -l "$d/.env" | cut -c1-10)"
+    t "pair : coupé avant les données, .env intact"     "1 intact" "$(vers_le_pair 0)"
+    t "pair : coupé au milieu d'une ligne, .env intact" "1 intact" "$(vers_le_pair 9)"
+    t "pair : coupé avant le témoin, .env intact"       "1 intact" "$(vers_le_pair "$n")"
+    t "pair : coupé dans le témoin, .env intact"        "1 intact" "$(vers_le_pair $((n + 5)))"
+    t "pair : coupé après le témoin, neuf et en erreur" "1 neuf"   "$(vers_le_pair 9998)"
     [ "$st" -eq 0 ] && echo "lib-env-base : tous les cas passent."
     exit "$st"
 fi
