@@ -95,11 +95,11 @@ def _scene(moteur, *, zoe_au_lot: bool, bailleurs: int = 1) -> Scene:
         return Scene(moteur, appartement.id, cave.id, ids, luc.id, zoe.id, cs, membre)
 
 
-def _listes(qui: str, http) -> list[list[dict]]:
+def _listes(qui: str, http, langue: str = "fr") -> list[list[dict]]:
     """Ses deux listes, lot par lot."""
     lues = []
     for route in LISTES[qui]:
-        reponse = http.get(route)
+        reponse = http.get(route, headers={"Accept-Language": langue})
         assert reponse.status_code == 200, f"{qui} ne lit pas {route} : {reponse.text}"
         lues.append(reponse.json())
     return lues
@@ -111,6 +111,10 @@ def _dites(lots: list[dict]) -> list[tuple]:
         for lot in lots
         for ligne in lot["historique"]
     )
+
+
+def _textes(listes: list[list[dict]]) -> set[str]:
+    return {ligne["texte"] for lots in listes for lot in lots for ligne in lot["historique"]}
 
 
 # ── Les gestes, par leurs vraies routes ──────────────────────────────────────
@@ -190,10 +194,10 @@ def test_chaque_geste_se_lit_du_bailleur_du_conseil_et_du_locataire(moteur, nom,
         assert [_dites(rendus), _dites(reste)] == attendues, f"{qui} ne lit pas tout"
         nommes = {lot["locataire"] for lot in [*rendus, *reste]}
         assert nommes == ({None} if qui == "locataire" else {"Zoé LEROY"})
-        #  Il n'y a pas de bail : aucune ligne n'en annonce un.
-        for lot in [*rendus, *reste]:
-            for ligne in lot["historique"]:
-                assert not re.search(r"\bbail\b", ligne["texte"]), ligne["texte"]
+        #  Il n'y a pas de bail : aucune ligne n'en annonce un, dans aucune des deux langues.
+        francais, anglais = _textes([rendus, reste]), _textes(_listes(qui, http, "en"))
+        assert not [t for t in francais | anglais if re.search(r"\b(bail|lease)\b", t)]
+        assert anglais and not anglais & francais, "une phrase n'est pas traduite"
 
 
 @pytest.mark.parametrize("nom", GESTES)
