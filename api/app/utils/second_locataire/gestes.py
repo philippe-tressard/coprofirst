@@ -35,7 +35,7 @@ from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.rattachement_locataire import lier_locataire, rejoindre
 from app.utils.recuperer import precharger
 from app.utils.retour_lot import lots_ecartes
-from app.utils.second_locataire.detection import Cas, detecter
+from app.utils.second_locataire.detection import Cas, detecter, lots_designes
 from app.utils.second_locataire.personnes import Personne
 
 CAS_CHANGE = "Cette situation a changé depuis : relisez la liste"
@@ -78,7 +78,9 @@ def _faire_entrer(session: Session, compte: Utilisateur, lots: set[int], conseil
 
     La trace dit, sur chaque bail et sur chaque lot sans bail, que c'est le conseil qui l'y a mis :
     ses autres questions restent ouvertes (`rattachement_locataire.lots_proposes`)."""
-    saisis = baux_saisis_pour(session, compte, sorted(lots), par_le_conseil=True)
+    #  Cherchés sur tous ceux qu'il désigne, et pas sur les seuls lots du cas (`baux_saisis_pour`).
+    partout = lots | lots_designes(session, compte)
+    saisis = baux_saisis_pour(session, compte, sorted(partout))
     donnes = precharger(session, Lot, lots)
     rejoindre(session, compte, donnes, saisis=saisis, conseil_id=conseil_id)
     session.flush()

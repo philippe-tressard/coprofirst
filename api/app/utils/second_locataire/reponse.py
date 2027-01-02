@@ -69,14 +69,14 @@ def repondre(session: Session, user: Utilisateur, lots: list[Lot]) -> Reponse:
     """Donne ce qui est libre, et demande le reste au conseil. Ces lots lui sont déjà proposés
     (`auth/appartenance.exiger_lots_proposes_au_locataire`). Ne committe pas."""
     ids = [lot.id for lot in lots]
-    par_lot = qui_fait_attendre(session, user, ids)
+    #  Ses baux se cherchent sur toute la réponse, avant d'en rien donner : sur une partie, celui
+    #  d'un parent passerait pour le sien.
+    saisis = baux_saisis_pour(session, user, ids, elle_repond=True)
+    par_lot = qui_fait_attendre(session, user, ids, saisis)
     pris = [lot for lot in lots if lot.id in par_lot]
     loge = any(nature_du_lot(lot) == NatureLot.logement for lot in pris)
     attendent = lots if loge else pris
     if libres := [lot for lot in lots if lot not in attendent]:
-        #  Ses baux se cherchent sur toute la réponse : sur une partie, celui d'un parent
-        #  passerait pour le sien.
-        saisis = baux_saisis_pour(session, user, ids)
         rattacher_lots_declares(user, libres, session, saisis=saisis)
         session.flush()
     if attendent:

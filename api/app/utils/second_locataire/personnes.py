@@ -15,6 +15,7 @@ from app.models.core import TypeLien, UserLot, Utilisateur
 from app.utils import horloge
 from app.utils.arrivee_declaree import DEMARCHE_ENVOYEE
 from app.utils.baux_en_cours import clause_en_attente, clause_en_place
+from app.utils.lecture_unique import lue_une_fois
 from app.utils.nom_du_bail import porte_ce_nom
 from app.utils.nom_valide import nom_de
 from app.utils.noms import cle_de_personne, nom_affiche
@@ -125,6 +126,7 @@ def _liens_de_locataire(session: Session) -> list[tuple[int, Utilisateur]]:
     )
 
 
+@lue_une_fois
 def locataires_en_place(session: Session) -> list[Personne]:
     """Chaque personne qui loue un lot aujourd'hui, sans départ enregistré."""
     baux, partent = _baux_en_place(session)
