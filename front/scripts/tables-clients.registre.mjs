@@ -425,6 +425,20 @@ export const TABLES = {
 		quoi: 'les séparateurs en ligne (point, tiret, flèche) : espace sécable avant, insécable après (#2773)',
 		lecteur: 'scripts/generateurs/charte.py',
 	},
+	//  ── Les demandes de badge et de télécommande (#4493) ────────────────────────
+	teintesSuiviDemandeAcces: {
+		source: 'src/lib/demandes-acces.ts#TEINTES_SUIVI',
+		quoi: '« Mes demandes » : la pastille de chaque `suivi` servi par /acces/mes-commandes (#4493)',
+		lecteur: 'scripts/generateurs/acces_prestataires.py',
+	},
+	titresEtapesDemandeAcces: {
+		source: {
+			etapes: 'src/lib/demandes-acces.ts#TITRES_ETAPES',
+			sansSite: 'src/lib/demandes-acces.ts#TITRES_SANS_SITE',
+		},
+		quoi: "le titre de chaque étape (`cle`) d'une demande de badge traitée par le conseil : `{site}` est le nom de la copropriété à `affectation`, le `site` de la demande à `site` ; ce `site` vide, `sansSite` selon le `type` (#4493)",
+		lecteur: 'scripts/generateurs/espace_cs.py',
+	},
 	//  ── La seconde langue d'interface (#3299, chantier #3291) ──────────────────
 	catalogueAnglais: {
 		source: 'src/lib/i18n/en/index.ts#CATALOGUE_EN',

@@ -15,8 +15,11 @@ export function declarations({ valeur }) {
 	return [
 		{
 			fichier: 'lib/demandes-acces.ts',
-			raison: 'le titre d’une étape (`TITRES_ETAPES`)',
-			cles: () => Object.values(valeur(TABLES, 'TITRES_ETAPES')),
+			raison: 'le titre d’une étape (`TITRES_ETAPES`, `TITRES_SANS_SITE`)',
+			cles: () =>
+				['TITRES_ETAPES', 'TITRES_SANS_SITE'].flatMap((nom) =>
+					Object.values(valeur(TABLES, nom, true)),
+				),
 		},
 		{
 			fichier: 'lib/gouttiere.ts',

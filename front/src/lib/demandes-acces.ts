@@ -39,11 +39,23 @@ export const RAISONS_DEMANDE: readonly { val: RaisonDemande; label: string }[] =
 export const raisonLabel = (raison: RaisonDemande | null): string =>
 	RAISONS_DEMANDE.find((r) => r.val === raison)?.label ?? 'non précisé';
 
-const TITRES_ETAPES: Record<Exclude<EtapeDemande, 'site' | 'affectation'>, string> = {
+const AFFECTER_DANS = 'Affecter dans {site}';
+
+//  🔒 Tables PUBLIÉES aux clients (`tables-clients.json`, `titresEtapesDemandeAcces`, #4493) —
+//  littérales ; les retirer ou en changer la forme s'annonce (`npm run lint:tables-clients`).
+export const TITRES_ETAPES: Record<EtapeDemande, string> = {
 	ancien: 'Désactiver l’ancien badge',
 	stock: 'Prendre dans le stock',
+	affectation: AFFECTER_DANS,
+	site: AFFECTER_DANS,
 	remise: 'Remettre au demandeur',
 	facturation: 'Envoyer la facturation',
+};
+
+/** L'étape « site » quand aucun site n'est réglé, par type demandé. */
+export const TITRES_SANS_SITE = {
+	vigik: 'Programmer le Vigik',
+	telecommande: 'Programmer la télécommande',
 };
 
 /** Le titre d'une étape. Deux affectations se suivent, ici puis là où le badge se programme :
@@ -54,10 +66,9 @@ export function titreEtape(
 	t: Traduire,
 	nomIci: string,
 ): string {
-	if (etape === 'affectation') return t('Affecter dans {site}', { site: nomIci });
-	if (etape !== 'site') return t(TITRES_ETAPES[etape]);
-	if (d.site) return t('Affecter dans {site}', { site: d.site });
-	return d.type === 'vigik' ? t('Programmer le Vigik') : t('Programmer la télécommande');
+	if (etape === 'site' && !d.site)
+		return t(TITRES_SANS_SITE[d.type === 'vigik' ? 'vigik' : 'telecommande']);
+	return t(TITRES_ETAPES[etape], { site: etape === 'site' ? d.site : nomIci });
 }
 
 /** Où en est une demande, en un mot et sa teinte. */
@@ -152,6 +163,8 @@ export function centimesDepuis(euros: number | null | undefined): number | null 
 export const adresseDemande = (id: number): string => `/espace-cs/badges#demande-acces-${id}`;
 
 /** La teinte du suivi servi à qui a fait la demande. */
+//  🔒 Table PUBLIÉE aux clients (`tables-clients.json`, `teintesSuiviDemandeAcces`, #4493) —
+//  littérale ; la retirer ou en changer la forme s'annonce (`npm run lint:tables-clients`).
 export const TEINTES_SUIVI: Record<DemandeSuivie['suivi'], string> = {
 	recue: 'badge-gray',
 	en_preparation: 'badge-blue',
