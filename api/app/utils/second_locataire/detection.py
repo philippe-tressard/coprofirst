@@ -274,7 +274,7 @@ def occupation_du_logement(session: Session, user: Utilisateur) -> dict[str, lis
     designes = lots_designes(session, user)
     logements = _logements(session, designes)
     if not dit["deja_loue"] and len(logements) == 1:
-        #  Ce que « Mes lots » lui répondrait : ses baux s'y cherchent sur tous ces lots.
+        #  Ce que « Mes lots » lui répondrait si elle y disait louer tous ces lots.
         siens = baux_saisis_pour(session, user, sorted(designes), elle_repond=True)
         attendus = a_confirmer(session, user, logements, siens)
         dit["promis_a"] = list(dict.fromkeys(p.nom for p in attendus))

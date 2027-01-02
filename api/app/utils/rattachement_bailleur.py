@@ -276,7 +276,7 @@ def proposer(user: Utilisateur, session: Session) -> Proposition | None:
     if len(logements) != 1 or logements & lots_ecartes(session, user.id):
         return None
     (lot_id,) = logements
-    #  Partout chez lui, comme « Mes lots » : sur le seul logement, un bail à son nom de famille
+    #  Partout chez lui : sur le seul logement, un bail à son nom de famille
     #  passerait pour le sien quand elle a le sien à la cave (#4496).
     chez_lui = lots_du_bailleur(session, bailleur) | lots_du_nom(session)(user.nom_proprietaire)
     partout = {lot_id, *chez_lui, *(b.lot_id for b in baux)}

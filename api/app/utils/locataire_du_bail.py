@@ -205,8 +205,9 @@ def baux_saisis_pour(
     « Mes lots », c'est elle qui dit louer ces lots, et leur nom de famille commun suffit tant
     qu'elle n'a ni lot ni bail.
 
-    À demander pour TOUS les lots où elle peut avoir un bail, jamais pour une partie : la réponse
-    dépend des autres baux trouvés.
+    La réponse dépend des autres baux trouvés. À la validation et par « Même foyer », elle se demande
+    pour TOUS les lots où elle peut avoir un bail ; dans « Mes lots », pour ceux qu'elle dit louer,
+    d'une seule fois.
     """
     if not lot_ids:
         return []
