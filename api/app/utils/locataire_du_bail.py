@@ -39,7 +39,7 @@ from app.models.bailleur import NatureGeste
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils.historique_bail import tracer
 from app.utils.noms import cle_de_personne, nom_affiche
-from app.utils.nom_du_bail import dit_nom_et_prenom, est_son_bail, porte_ce_nom
+from app.utils.nom_du_bail import dit_nom_et_prenom, dit_un_autre_prenom, est_son_bail
 from app.utils.recuperer import precharger
 
 #: Les coordonnées saisies par un tiers, que l'inscription remplace.
@@ -190,7 +190,7 @@ def baux_a_son_adresse(session: Session, user: Utilisateur) -> list[LocationBail
 
 
 def baux_saisis_pour(
-    session: Session, user: Utilisateur, lot_ids: list[int], *, par_le_conseil: bool = False
+    session: Session, user: Utilisateur, lot_ids: list[int], *, elle_repond: bool = False
 ) -> list[LocationBail]:
     """Les baux en cours, sans compte, que le conseil a saisis au nom de ce locataire sur ces lots.
 
@@ -201,9 +201,12 @@ def baux_saisis_pour(
     sauf là où vit déjà quelqu'un de son nom : elle y est chez elle, et son lot n'attend pas
     le jour de ce bail (`second_locataire/accord.lots_d_un_parent`).
 
-    Son nom de famille seul suffit à qui n'a encore rien. Dès qu'elle a un lot ou un bail, ou que
-    le conseil l'y fait entrer (`par_le_conseil`), seuls la rejoignent ceux qui portent son nom à
-    elle (`porte_ce_nom`) : celui d'un parent reste à ce parent.
+    Celui d'un parent, qui dit un autre prénom que le sien, reste à ce parent (#4496). Une
+    exception, `elle_repond` : dans « Mes lots », c'est elle qui dit louer ces lots, et leur nom de
+    famille commun suffit tant qu'elle n'a ni lot ni bail.
+
+    À demander pour TOUS les lots où elle peut avoir un bail, jamais pour une partie : la réponse
+    dépend des autres baux trouvés.
     """
     if not lot_ids:
         return []
@@ -228,8 +231,8 @@ def baux_saisis_pour(
         candidats = [b for b in candidats if b.lot_id not in parent]
     from app.utils.rattachement_bailleur import deja_rattache
 
-    if par_le_conseil or deja_rattache(user, session):
-        candidats = [b for b in candidats if porte_ce_nom(b, user)]
+    if not elle_repond or deja_rattache(user, session):
+        candidats = [b for b in candidats if not dit_un_autre_prenom(b, user)]
     return sorted(candidats, key=lambda b: b.id)
 
 

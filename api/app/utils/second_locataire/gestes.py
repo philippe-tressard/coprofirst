@@ -78,7 +78,7 @@ def _faire_entrer(session: Session, compte: Utilisateur, lots: set[int], conseil
 
     La trace dit, sur chaque bail et sur chaque lot sans bail, que c'est le conseil qui l'y a mis :
     ses autres questions restent ouvertes (`rattachement_locataire.lots_proposes`)."""
-    saisis = baux_saisis_pour(session, compte, sorted(lots), par_le_conseil=True)
+    saisis = baux_saisis_pour(session, compte, sorted(lots))
     donnes = precharger(session, Lot, lots)
     rejoindre(session, compte, donnes, saisis=saisis, conseil_id=conseil_id)
     session.flush()

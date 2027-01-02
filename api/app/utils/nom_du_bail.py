@@ -7,7 +7,8 @@ qui disent qui loue (`second_locataire`) :
 - `porte_ce_nom` : c'est elle — son nom de famille, et son prénom si le bail en dit un ;
 - `dit_nom_et_prenom` : c'est elle, et le bail dit les deux — son nom seul peut être à un parent ;
 - `est_son_bail` : c'est elle, ou quelqu'un de son nom de famille — le bail lui revient sans que le
-  conseil ait à confirmer (`MEME_NOM_SUFFIT`).
+  conseil ait à confirmer (`MEME_NOM_SUFFIT`) ;
+- `dit_un_autre_prenom` : sous ce nom de famille, c'est quelqu'un d'autre — un parent.
 
 Les champs se comparent un à un : le nom au nom, le prénom au prénom. Deux exceptions : les deux
 champs saisis l'un à la place de l'autre — le nom en entier, le prénom à un second prénom près —, et
@@ -149,6 +150,15 @@ def dit_nom_et_prenom(bail: LocationBail, compte: Nomme) -> bool:
     )
 
 
+def dit_un_autre_prenom(bail: LocationBail, compte: Nomme) -> bool:
+    """Le bail dit un prénom, et ce n'est pas le sien. Une initiale ou un prénom composé peuvent être
+    à un autre : ils comptent ici."""
+    dit, prenom = bail.locataire_prenom, nom_de(compte)[1]
+    if not dit or porte_ce_nom(bail, compte):
+        return False
+    return not (_le_dit(dit, prenom) or _dit_le_prenom(dit, prenom))
+
+
 def est_son_bail(bail: LocationBail, compte: Nomme) -> bool:
     """Ce bail lui revient-il sans que personne ait à confirmer ? Sans nom saisi, on n'en sait rien."""
     return porte_ce_nom(bail, compte) or any(
@@ -165,6 +175,7 @@ __all__ = [
     "MEME_NOM_SUFFIT",
     "bail_d_un_autre",
     "dit_nom_et_prenom",
+    "dit_un_autre_prenom",
     "du_meme_nom",
     "est_son_bail",
     "porte_ce_nom",

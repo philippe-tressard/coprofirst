@@ -201,8 +201,10 @@ def test_un_bail_qui_finit(moteur, porte, quoi):
     qui = passer(moteur, porte, {lot_id})
     with Session(moteur) as s:
         siens = s.exec(select(LocationBail.lot_id).where(LocationBail.locataire_id == qui)).all()
-        assert siens == ([lot_id] if rejoint else [])
-        assert rejoint or lots_de(s, qui) == set()
+        #  Par le fichier des lots, un parent qui part garde son bail : elle a le lot (#4496).
+        sans_son_bail = porte == "fichier" and quoi == "même nom, personne d'autre"
+        assert siens == ([lot_id] if rejoint and not sans_son_bail else [])
+        assert lots_de(s, qui) == {lot_id} if sans_son_bail else rejoint or not lots_de(s, qui)
 
 
 def _un_parent_attendu(s, lot, bailleur_id=None) -> None:

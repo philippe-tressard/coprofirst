@@ -18,10 +18,12 @@ geste.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Optional
 
 from sqlmodel import Session
 
-from app.models.core import Utilisateur
+from app.models.core import LocationBail, Utilisateur
+from app.utils.baux_en_cours import en_attente
 from app.utils.locataire_du_bail import baux_saisis_pour
 from app.utils.nom_du_bail import dit_nom_et_prenom, du_meme_nom, est_son_bail, porte_ce_nom
 from app.utils.rattachement_locataire import _deja_loue
@@ -35,17 +37,26 @@ from app.utils.second_locataire.personnes import (
 
 def deja_loue(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> bool:
     """Un AUTRE que lui tient-il l'un de ces lots ? Là où un bail est saisi à son nom (#3778), la
-    question ne se pose pas ; celui d'un partant, ou sans nom, compte."""
-    return _deja_loue(session, _sans_bail_a_son_nom(session, user, lot_ids), user.id)
-
-
-def _sans_bail_a_son_nom(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> list[int]:
-    """Ceux de ces lots où personne n'a saisi un bail à son nom — même un bail qui attend son jour :
-    il la rejoint, et le lot suit à sa date (`rattachement_locataire.rejoindre`). Un bail qui finit
-    et ne dit que son nom de famille ne répond pas pour elle si quelqu'un d'autre est là, ou
-    attendu."""
+    question ne se pose pas ; celui d'un partant, ou sans nom, compte. Le bail en cours d'un parent
+    ne s'oppose pas à elle, et reste à lui ; attendu après un autre, si : cet autre est encore là."""
     ids = list(lot_ids)
-    saisis = baux_saisis_pour(session, user, ids)
+    siens = {b.id for b in baux_saisis_pour(session, user, ids)}
+    du_foyer = [
+        b
+        for b in baux_saisis_pour(session, user, ids, elle_repond=True)
+        if b.id in siens or not en_attente(session, b)
+    ]
+    return _deja_loue(session, _sans_bail_a_son_nom(session, user, ids, du_foyer), user.id)
+
+
+def _sans_bail_a_son_nom(
+    session: Session, user: Utilisateur, lot_ids: Iterable[int], saisis: list[LocationBail]
+) -> list[int]:
+    """Ceux de ces lots où aucun de ces baux, `saisis` à son nom, ne répond pour elle — même un bail
+    qui attend son jour : il la rejoint, et le lot suit à sa date
+    (`rattachement_locataire.rejoindre`). Un bail qui finit et ne dit que son nom de famille ne
+    répond pas si quelqu'un d'autre est là, ou attendu."""
+    ids = list(lot_ids)
     finissent = {
         b.lot_id for b in saisis if b.date_sortie_reelle is not None and not porte_ce_nom(b, user)
     }
@@ -80,18 +91,17 @@ def lots_d_un_parent(session: Session, user: Utilisateur, lot_ids: Iterable[int]
 
 
 def qui_fait_attendre(
-    session: Session, user: Utilisateur, lot_ids: Iterable[int]
+    session: Session, user: Utilisateur, lot_ids: Iterable[int], saisis: list[LocationBail]
 ) -> dict[int, list[Personne]]:
     """Par lot, les locataires qui font attendre celui-ci ; un lot absent est libre pour lui.
 
-    Se demande pour TOUTE sa réponse à la fois : ses baux se cherchent sur l'ensemble, une seule
-    fois — sur les lots qui restent, celui d'un parent passerait pour le sien. Un lot
+    `saisis` : ses baux, ceux-là mêmes qui la rejoindront (`baux_saisis_pour`). Un lot
     n'attend pas quand un seul de ceux qui y vivent est de son foyer — ou, si personne n'y vit, un
     seul de ceux qui y sont attendus —, ni quand un bail y est saisi à son nom
     (`_sans_bail_a_son_nom`). Un bail dont personne n'a saisi le nom ne désigne personne ; un partant
     n'est plus en place (`personnes`).
     """
-    ids = set(_sans_bail_a_son_nom(session, user, lot_ids))
+    ids = set(_sans_bail_a_son_nom(session, user, lot_ids, saisis))
     if not _deja_loue(session, list(ids), user.id):
         return {}
     en_place = [p for p in locataires_en_place(session) if p.famille]
@@ -112,9 +122,17 @@ def reunir(attendent: dict[int, list[Personne]]) -> list[Personne]:
     return [par_ref[ref] for ref in sorted(par_ref)]
 
 
-def a_confirmer(session: Session, user: Utilisateur, lot_ids: Iterable[int]) -> list[Personne]:
-    """Tous ceux qui le font attendre sur ces lots ; vide : rien ne s'y oppose."""
-    return reunir(qui_fait_attendre(session, user, lot_ids))
+def a_confirmer(
+    session: Session,
+    user: Utilisateur,
+    lot_ids: Iterable[int],
+    saisis: Optional[list[LocationBail]] = None,
+) -> list[Personne]:
+    """Tous ceux qui le font attendre sur ces lots ; vide : rien ne s'y oppose. `saisis` : ses baux,
+    s'ils se cherchent sur plus que ces lots."""
+    ids = list(lot_ids)
+    saisis = baux_saisis_pour(session, user, ids) if saisis is None else saisis
+    return reunir(qui_fait_attendre(session, user, ids, saisis))
 
 
 __all__ = ["a_confirmer", "deja_loue", "lots_d_un_parent", "qui_fait_attendre", "reunir"]

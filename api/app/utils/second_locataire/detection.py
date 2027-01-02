@@ -28,13 +28,16 @@ from app.utils.bailleur_du_lot import coproprietaires_des_lots
 from app.utils.comptes import comptes_en_attente, comptes_ouverts, est_en_attente
 from app.utils.designation_lot import nature_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
-from app.utils.locataire_du_bail import baux_a_son_adresse
-from app.utils.lots_rattaches import liens_actifs_de
+from app.utils.locataire_du_bail import baux_a_son_adresse, baux_saisis_pour
 from app.utils.rapprochement_noms import _cle_de_nom, meme_famille
-from app.utils.rattachement_bailleur import bailleur_designe, deja_rattache, proposer
+from app.utils.rattachement_bailleur import (
+    bailleur_designe,
+    deja_rattache,
+    lots_du_bailleur,
+    proposer,
+)
 from app.utils.rattachement_locataire import lots_d_office, lots_proposes
 from app.utils.recuperer import precharger
-from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.retour_lot import lots_ecartes
 from app.utils.second_locataire.accord import a_confirmer
 from app.utils.second_locataire.personnes import (
@@ -130,12 +133,7 @@ def _lots_designes(session: Session, compte: Utilisateur) -> set[int]:
     bailleur = bailleur_designe(compte, session)
     if bailleur is None:
         return set()
-    siens = {
-        lien.lot_id
-        for lien in liens_actifs_de(session, bailleur.id)
-        if valeur(lien.type_lien) in TYPES_COPROPRIETAIRES
-    }
-    return siens - lots_ecartes(session, compte.id)
+    return lots_du_bailleur(session, bailleur) - lots_ecartes(session, compte.id)
 
 
 def _logements(session: Session, lot_ids: set[int]) -> set[int]:
@@ -271,9 +269,12 @@ def occupation_du_logement(session: Session, user: Utilisateur) -> dict[str, lis
     if valeur(user.statut) != StatutUtilisateur.locataire.value or deja_rattache(user, session):
         return dit
     dit["deja_loue"] = [c.ancien.nom for c in _cas_de(session, user) if not c.ancien.est(user)]
-    logements = _logements(session, _lots_designes(session, user))
+    designes = _lots_designes(session, user)
+    logements = _logements(session, designes)
     if not dit["deja_loue"] and len(logements) == 1:
-        attendus = a_confirmer(session, user, logements)
+        #  Ce que « Mes lots » lui répondrait : ses baux s'y cherchent sur tous ces lots.
+        siens = baux_saisis_pour(session, user, sorted(designes), elle_repond=True)
+        attendus = a_confirmer(session, user, logements, siens)
         dit["promis_a"] = list(dict.fromkeys(p.nom for p in attendus))
     return dit
 

@@ -51,7 +51,9 @@ from app.utils.rapprochement_noms import _matches_user
 from app.utils.cloche import redactions, sonner_systeme
 from app.utils.destinataires import site_manager_user_id
 from app.utils.journal_securite import journaliser_securite
+from app.utils.lot_des_imports import lots_du_nom
 from app.utils.noms import nom_affiche
+from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.valeurs import valeur
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.comptes import comptes_ouverts
@@ -136,6 +138,15 @@ def bailleur_designe(user: Utilisateur, session: Session) -> Utilisateur | None:
     return candidats[0] if len(candidats) == 1 else None
 
 
+def lots_du_bailleur(session: Session, bailleur: Utilisateur) -> set[int]:
+    """Les lots dont ce compte est copropriétaire — pas celui qu'il loue lui-même."""
+    return {
+        lien.lot_id
+        for lien in liens_actifs_de(session, bailleur.id)
+        if valeur(lien.type_lien) in TYPES_COPROPRIETAIRES
+    }
+
+
 def _signaler_un_autre_nom(
     session: Session, user: Utilisateur, bailleur: Utilisateur, bail: LocationBail
 ) -> int:
@@ -209,6 +220,8 @@ class Proposition:
     bailleur: Utilisateur
     lot_id: int
     bail: LocationBail | None = None
+    #: Sans bail : ceux saisis à son nom chez ce bailleur, cherchés sur tous ses lots.
+    siens: list[LocationBail] = field(default_factory=list)
     #: Le bail porte le nom d'un autre.
     autre_nom: bool = False
     #: Ceux qui font attendre le conseil : ils vivent là ou, à défaut, y sont attendus.
@@ -227,6 +240,7 @@ def proposer(user: Utilisateur, session: Session) -> Proposition | None:
     bailleur = bailleur_designe(user, session)
     if bailleur is None:
         return None
+    from app.utils.locataire_du_bail import baux_saisis_pour, saisis_au_nom_de
     from app.utils.second_locataire.accord import a_confirmer
 
     baux = session.exec(
@@ -238,8 +252,6 @@ def proposer(user: Utilisateur, session: Session) -> Proposition | None:
     ).all()
     if any(en_attente(session, b) for b in baux):
         #  Deux locataires se suivent sur un lot (#4132) : seul le nom saisi dit lequel s'inscrit.
-        from app.utils.locataire_du_bail import saisis_au_nom_de
-
         baux = saisis_au_nom_de(user, baux)
         if len(baux) != 1:
             return None
@@ -247,7 +259,8 @@ def proposer(user: Utilisateur, session: Session) -> Proposition | None:
         bail = baux[0]
         if bail_d_un_autre(user, bail):
             return Proposition(bailleur, bail.lot_id, bail, autre_nom=True)
-        en_place = a_confirmer(session, user, [bail.lot_id])
+        #  Le seul que son bailleur ait à donner : au nom d'un parent, il est pour elle aussi.
+        en_place = a_confirmer(session, user, [bail.lot_id], saisis_au_nom_de(user, baux))
         return Proposition(bailleur, bail.lot_id, bail, en_place=en_place)
     logements = {
         ul.lot_id
@@ -261,7 +274,13 @@ def proposer(user: Utilisateur, session: Session) -> Proposition | None:
     if len(logements) != 1 or logements & lots_ecartes(session, user.id):
         return None
     (lot_id,) = logements
-    return Proposition(bailleur, lot_id, en_place=a_confirmer(session, user, [lot_id]))
+    #  Partout chez lui, comme « Mes lots » : sur le seul logement, un bail à son nom de famille
+    #  passerait pour le sien quand elle a le sien à la cave (#4496).
+    chez_lui = lots_du_bailleur(session, bailleur) | lots_du_nom(session)(user.nom_proprietaire)
+    partout = {lot_id, *chez_lui, *(b.lot_id for b in baux)}
+    siens = baux_saisis_pour(session, user, sorted(partout))
+    en_place = a_confirmer(session, user, [lot_id], siens)
+    return Proposition(bailleur, lot_id, siens=siens, en_place=en_place)
 
 
 def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
@@ -290,7 +309,7 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
         #  Le lien ET les badges du logement : la seule porte (#2267).
         from app.utils.rattachement_locataire import rejoindre
 
-        rejoindre(session, user, lots)
+        rejoindre(session, user, lots, saisis=proposition.siens)
         quoi = f"lot {proposition.lot_id}"
 
     #  Des IDENTIFIANTS, jamais un nom : le journal ne porte aucune donnée
@@ -312,6 +331,7 @@ __all__ = [
     "bailleur_designe",
     "deja_rattache",
     "demander_confirmation",
+    "lots_du_bailleur",
     "prevenir_gestionnaire",
     "proposer",
     "rattacher_au_bailleur",
