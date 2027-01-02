@@ -162,7 +162,7 @@ def lots_du_nom(session: Session) -> Callable[[str | None], set[int]]:
             candidats = [c for c in mots_de if garder(c)]
             #  🔴 Un même nom COMPLET sous plusieurs numéros de compte est UN
             #  copropriétaire (#1338, 26/09/2026) : « BLONDEL MARC ; CATHERINE »
-            #  sous 408944 et 408946 se lisait comme deux personnes, et rien ne se
+            #  sous 408002 et 408003 se lisait comme deux personnes, et rien ne se
             #  rattachait. Des homonymes aux prénoms différents restent ambigus.
             if candidats and len({nom_de[c] for c in candidats}) == 1:
                 return set().union(*(lots_de[c] for c in candidats))
